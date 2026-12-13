@@ -15,6 +15,7 @@ import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -42,7 +43,7 @@ import java.util.logging.Logger;
  * - C-F: Circular motion reversed (variants)
  */
 public class CPZPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj19 moves a platform; xFlip selects oscillation/height phase, not body facing.
 
     private static final Logger LOGGER = Logger.getLogger(CPZPlatformObjectInstance.class.getName());
@@ -84,6 +85,13 @@ public class CPZPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public CPZPlatformObjectInstance recreateForRewind(RewindRecreateContext ctx) {
         return new CPZPlatformObjectInstance(ctx.spawn(), getName());
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        baseX = centreX;
+        x = centreX;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

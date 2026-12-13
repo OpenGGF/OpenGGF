@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.level.objects.boss.BossExplosionObjectInstance;
@@ -764,6 +765,41 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
         registerFactory(Sonic2ObjectIds.GRAB,
                 (spawn, registry) -> new GrabObjectInstance(spawn,
                         registry.getPrimaryName(spawn.objectId())));
+    }
+
+    @Override
+    public SupplyPlatform supplyPlatform(int zone, int act) {
+        return switch (zone) {
+            // Obj18_Init (s2.asm:23176-23190) selects the level-art mapping.
+            // Obj18_Stationary (s2.asm:23341-23361) still allows Obj18_Nudge (s2.asm:23311-23319).
+            case Sonic2ZoneConstants.ZONE_EHZ, Sonic2ZoneConstants.ZONE_HTZ ->
+                    new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_A, 0, 12, false);
+            case Sonic2ZoneConstants.ZONE_ARZ -> new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_A, 0, 16, false);
+            // Obj19_Init (s2.asm:47948-47983) selects the lift and art.
+            // Obj19_MoveTypes (s2.asm:48028-48035) dispatches type 5 to Obj19_MoveRoutineNull (s2.asm:48110-48111).
+            case Sonic2ZoneConstants.ZONE_CPZ -> new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_B, 0x05, 16, false);
+            case Sonic2ZoneConstants.ZONE_OOZ, Sonic2ZoneConstants.ZONE_WFZ ->
+                    new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_B, 0x35, 16, false);
+            // Hold the starting pose before ObjD5_Main moves the elevator (s2.asm:59007-59035)
+            // or Obj1F_Main arms the fragment timer (s2.asm:23806-23827).
+            case Sonic2ZoneConstants.ZONE_CNZ -> new SupplyPlatform(Sonic2ObjectIds.CNZ_ELEVATOR, 0, 8, true);
+            case Sonic2ZoneConstants.ZONE_MCZ -> new SupplyPlatform(Sonic2ObjectIds.COLLAPSING_PLATFORM, 0, 16, true);
+            // Obj65_Properties (s2.asm:52844-52876) frame 1, no child cog.
+            // Type 0 stays put at return_26C8E (s2.asm:52964-52976).
+            case Sonic2ZoneConstants.ZONE_MTZ -> new SupplyPlatform(Sonic2ObjectIds.MTZ_LONG_PLATFORM, 0x10, 12, false);
+            default -> null;
+        };
+    }
+
+    @Override
+    public MonitorBody monitorBody() {
+        return new MonitorBody(MonitorObjectInstance.uprightBounds(), false);
+    }
+
+    // Obj26_Init (s2.asm:25541-25579) uses the subtype outside two-player mode.
+    @Override
+    public int monitorAnimation(com.openggf.game.mutators.MonitorContent content) {
+        return findMonitorAnimation(Sonic2ObjectIds.MONITOR, content);
     }
 
     @Override

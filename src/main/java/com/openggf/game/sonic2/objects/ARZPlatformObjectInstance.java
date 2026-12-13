@@ -26,6 +26,7 @@ import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.level.render.SpritePieceRenderer;
@@ -40,7 +41,7 @@ import java.util.logging.Logger;
  * Implements movement behaviors and rendering from the disassembly.
  */
 public class ARZPlatformObjectInstance extends AbstractObjectInstance
-        implements Sonic2NativeDisplaySource, SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements Sonic2NativeDisplaySource, SolidObjectProvider, StationaryPlatform, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj18 moves a geometric platform; bobbing/falling and placement flips do not face a body.
 
     private static final Logger LOGGER = Logger.getLogger(ARZPlatformObjectInstance.class.getName());
@@ -89,6 +90,13 @@ public class ARZPlatformObjectInstance extends AbstractObjectInstance
     public ARZPlatformObjectInstance recreateForRewind(RewindRecreateContext ctx) {
         return ObjectConstructionContext.construct(ctx.objectServices(),
                 () -> new ARZPlatformObjectInstance(ctx.spawn(), getName()));
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        baseX = centreX;
+        x = centreX;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

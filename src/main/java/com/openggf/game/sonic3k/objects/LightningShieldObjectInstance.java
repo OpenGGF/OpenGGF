@@ -162,6 +162,11 @@ public class LightningShieldObjectInstance extends ShieldObjectInstance implemen
         animationLifecycle.restoreRewindStateValue((ShieldAnimationArtLifecycle.RewindState) cursor);
     }
 
+    @Override public Playback detachedPlayback() {
+        var art = getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.LIGHTNING_SHIELD);
+        return animationLifecycle.detachedPlayback(art, REAR_FRAME_THRESHOLD, false);
+    }
+
     @Override public Pose shieldPose() {
         var player = (AbstractPlayableSprite) getPlayer();
         if (!isShieldVisible() || ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return null;

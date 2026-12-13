@@ -17,6 +17,8 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidRoutineProfile;
+import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -34,7 +36,7 @@ import java.util.List;
  * settles when released.
  */
 public final class CnzRisingPlatformInstance extends AbstractObjectInstance
-        implements S3kTopSolidProvider, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, S3kTopSolidProvider, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -71,6 +73,12 @@ public final class CnzRisingPlatformInstance extends AbstractObjectInstance
         this.motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
         this.displayFrame = 0;
         updateDynamicSpawn(spawn.x(), spawn.y());
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        motion.x = centreX;
+        updateDynamicSpawn(motion.x, motion.y);
     }
 
     @Override

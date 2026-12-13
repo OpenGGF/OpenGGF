@@ -343,19 +343,64 @@ These captures use a fixed status panel to isolate terrain movement.
 
 ![Three approaches from publication through an attackable boss](images/continuous-runway.png)
 
+### Playable stops
+
+For a stop along an active runway, call `handle.openRunwayStop()`
+after `startRunway`. The room starts beyond the right edge and scrolls
+in with the terrain. Keep admitting the usual gameplay steps. A stop
+uses the current game's monitor art and the player's usual controls.
+It needs a hosted act without live rewind.
+
+Place up to two monitors on each of two platforms. The platform
+centres are at X 80 and 208. Use the centre for one monitor or
+add and subtract 16 for a pair. When the player breaks one box,
+keep the other at its original position. Players can jump from
+either side of each platform or run along the clear floor.
+Calling `setRunwayMonitors` replaces the offers and preserves the
+animation of unchanged boxes. Here is a plain shield and a ring grant.
+
+```java
+handle.openRunwayStop();
+handle.setRunwayMonitors(Map.of(
+        RunHandle.StopView.LEFT_PLATFORM, MonitorContent.RINGS,
+        RunHandle.StopView.RIGHT_PLATFORM, MonitorContent.BASIC_SHIELD));
+```
+
+Read `handle.runwayStop()` in `admitStep`. The floor stays clear while
+running or rolling. A solid box reports its content in
+`hit()` for one step when broken with a jump or a roll. The host owns
+the amount and stock. Grant with `setPlayerLoadout` and remove spent
+monitors. A restocked box returns once the grounded runner clears
+the casing and ends the attack. Check
+`runnerX()` for an exit, call `closeRunwayStop()` and resume the
+usual approach. Boss Rush releases a live stop at X 288. Anchor
+the roadside sign to
+`left()` and `floorY()` in the level overlay. These are picture
+coordinates and include the camera's widescreen margin.
+
+For a linked fight, begin the linked approach, then call
+`handle.openLinkedStop(bankX, bankRow)` with an aligned block and
+a walkable 16-pixel floor row in the current act. Return false from
+`admitStep` while the room is open. This holds the act on the last
+hit while an independent runner takes the player's inputs. Give each
+input to one runner only. When the room has scrolled off the left
+edge (`left() <= -320`) and the runner is grounded, close the stop.
+Admit the next input to the live corridor. Leave the race clock
+suspended until the new arena locks.
+
+![Rest stops and the linked approach at both viewport widths](images/playable-stops.png)
+
 If two fights share a live corridor, call `handle.startLinkedApproach()`
 between steps once the first fight resolves. The original terrain,
-retry position, event script and objects stay live. No new build is
-submitted. The next native lock ends the timing hold. For example,
-Silver Sonic and the Death Egg Robot share one act. The host can hold
-directional input during the rest card, then let the player follow
-Eggman to the robot. Keep the original retry supplies and undo the
-first split on a retry of the pair.
+retry position, event script and objects stay live. The next native
+lock ends the timing hold. Silver Sonic and the Death Egg Robot
+share one act. Keep the original retry supplies and undo the first
+split on a retry of the pair.
 
-The first five rows below show the rest card, the change of ownership
-on flat ground, the join and the destination. The last row follows
-the same actor through the corridor and into the second room. The
-dark edges in the last column are outside the locked arena.
+The first five rows show the stop, the change of ownership on flat
+ground, the join and the destination. The last row follows the
+corridor and the entrance to the second room. The dark edges in the
+last column are outside the locked arena.
 
 ![Five continuous approaches and a linked corridor at 426 pixels](images/continuous-cartridges.png)
 
@@ -381,9 +426,12 @@ var room = new RunHandle.Destination("s3k", iceCap, 1, 128);
 ```
 
 In a scripted transfer, neutral input alone can start the next fight.
-Have the host's `admitStep` hold the world on the rest card. Keep
-polling the menu and release the hold on Continue. The last three
-rows show the handoffs that keep the same level and retry point.
+Use `openLinkedStop(bankX, bankRow)` after `startLinkedApproach()`.
+Choose one whole walkable block of the current act and its floor
+row. Hold the act by returning false from `admitStep` while the room
+is open. The engine steps a local runner before each call. Closing
+the stop returns control to the held actor on that exact script step.
+The last three rows show fights that share an act and retry point.
 
 ![Angel Island, flooded terrain, shield selection and three linked fights](images/island-approaches.png)
 

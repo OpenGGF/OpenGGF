@@ -1,11 +1,18 @@
 package com.openggf;
 
+import com.openggf.mods.run.RunHandle;
+
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.NullAudioBackend;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
+import com.openggf.game.mutators.MonitorContent;
+
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
 import com.openggf.data.RomManager;
 import com.openggf.debug.DebugOverlayManager;
 import com.openggf.debug.PerformanceProfiler;
@@ -166,7 +173,7 @@ abstract class BossRushSceneFixture {
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
         config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, screenWidth == WIDTH ? "NATIVE_4_3" : "WIDE_16_9");
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
-        // The scripted native hops must not also accept a rest-stop choice.
+        // Exercise a face button independent of the menu binding.
         config.setConfigValue(SonicConfiguration.P1_B, "B");
         config.resolveDisplayAspect();
         var graphics = GraphicsManager.getInstance();
@@ -268,24 +275,29 @@ abstract class BossRushSceneFixture {
             advanceUntil(() -> player().getCentreX() >= jumpFrom, 140, "reach the approach ledge");
             input.handleKeyEvent(jump, GLFW_PRESS);
         }
-        if (GameServices.level().getCurrentZone() == 4) {
+        boolean braking = GameServices.level().getCurrentZone() == 4;
+        BooleanSupplier triggered = () -> driver.step != null && driver.step.bossArenaActive();
+        int brake = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        if (braking) {
             // LevEvents_HTZ2_Routine7 (s2.asm:21254-21267) watches camera X.
             // In a wide view that lock comes later in the jump. Start
             // braking over the island's left bank, before passing its
             // right edge at $3000. Keep the trigger check independent.
-            advanceUntil(() -> player().getCentreX() >= 0x2F80 || driver.step != null && driver.step.bossArenaActive(),
-                    260, "reach the middle island");
+            advanceUntil(() -> player().getCentreX() >= 0x2F80 || triggered.getAsBoolean(), 260, "reach the middle island");
             input.handleKeyEvent(right, GLFW_RELEASE);
-            input.handleKeyEvent(GameServices.configuration().getInt(SonicConfiguration.LEFT), GLFW_PRESS);
+            input.handleKeyEvent(brake, GLFW_PRESS);
+            advanceUntil(() -> player().getXSpeed() <= 0 || triggered.getAsBoolean(), 75, "brake or see the trigger");
+            if (player().getXSpeed() <= 0) input.handleKeyEvent(brake, GLFW_RELEASE);
         }
-        advanceUntil(() -> driver.step != null && driver.step.bossArenaActive(), 260, "native arena flag rises");
+        advanceUntil(triggered, 260, "native arena flag rises");
         assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), "the trigger is the clock's zero point");
+        if (braking && player().getXSpeed() > 0) {
+            advanceUntil(() -> player().getXSpeed() <= 0, 75, "brake onto Hill Top's middle island");
+            input.handleKeyEvent(brake, GLFW_RELEASE);
+        }
         advanceUntil(() -> GameServices.camera().getMinX() == min && GameServices.camera().getMaxX() == max,
                 260, "native camera locks");
-        if (GameServices.level().getCurrentZone() == 4) {
-            advanceUntil(() -> player().getXSpeed() <= 0, 75, "brake onto Hill Top's middle island");
-            input.handleKeyEvent(GameServices.configuration().getInt(SonicConfiguration.LEFT), GLFW_RELEASE);
-        } else if (jumpFrom >= 0) {
+        if (!braking && jumpFrom >= 0) {
             for (int i = 0; i < 26; i++) tick();
         }
         if (jumpFrom >= 0) {
@@ -347,6 +359,129 @@ abstract class BossRushSceneFixture {
 
     static AbstractPlayableSprite player() {
         return (AbstractPlayableSprite) GameServices.camera().getFocusedSprite();
+    }
+
+    void steerStop(int mask) {
+        input.handleKeyEvent(right, (mask & INPUT_RIGHT) != 0 ? GLFW_PRESS : GLFW_RELEASE);
+        input.handleKeyEvent(GameServices.configuration().getInt(SonicConfiguration.LEFT),
+                (mask & INPUT_LEFT) != 0 ? GLFW_PRESS : GLFW_RELEASE);
+        input.handleKeyEvent(jump, (mask & INPUT_JUMP) != 0 ? GLFW_PRESS : GLFW_RELEASE);
+    }
+
+    void assertLinkedEntrance() {
+        var view = driver.stopView();
+        assertTrue(view.left() >= screenWidth && view.runnerX() < 0,
+                () -> "the supply room starts beyond the right edge " + view);
+        assertNearHeldRunner(view);
+    }
+
+    void assertNearHeldRunner(com.openggf.mods.run.RunHandle.StopView view) {
+        int heldX = player().getCentreX() - com.openggf.camera.CameraPresentationAccess.leftWithShake(GameServices.camera());
+        assertTrue(Math.abs(view.left() + view.runnerX() - heldX) <= 12,
+                () -> "within a stride of the held player at " + heldX + " " + view);
+    }
+
+    /** Compare the native boxes against the same picture without object sprites. */
+    void verifyStopPicture(String id, boolean linked) {
+        var view = driver.stopView();
+        int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
+        var full = drawGameplay();
+        loop.renderHostedRunOverlay();
+        var sign = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        int painted = 0;
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < screenWidth; x++) {
+                if (((full.argb(x, y) ^ sign.argb(x, y)) & 0xFFFFFF) == 0) continue;
+                int local = x * width / screenWidth - view.left();
+                if (local < 64 || local >= WIDTH || y < view.floorY() - 154 || y >= view.floorY()) {
+                    fail(id + " stray stop chrome at " + x + "," + y + " in " + view);
+                }
+                painted++;
+            }
+        }
+        assertTrue(painted > 600 && view.left() + 308 <= width, () -> id + " roadside sign in view " + view);
+        var terrain = drawGameplay(new LevelManager.LevelRenderOptions(true, false, true, true, true, true, true));
+        for (var box : driver.monitors().entrySet()) {
+            int x = view.left() + box.getKey();
+            int y = com.openggf.level.LevelFrameRuntimeAccess.runwayStop(GameServices.level()).monitorY(box.getKey());
+            assertTrue(x >= 16 && x + 16 <= width && y >= 16 && y + 16 <= HEIGHT,
+                    () -> id + " " + box + " in view " + view);
+            assertDrawn(id + " " + box, full, terrain, x, y, width);
+            // A moving priority plane can change many pixels even when the
+            // entire offer is hidden. Require a bright casing and a real
+            // support immediately underneath, in the very same picture.
+            int casing = 0, support = 0, columns = 0;
+            for (int px = (x - 12) * full.width() / width; px < (x + 12) * full.width() / width; px++) {
+                boolean grounded = false;
+                for (int py = y - 16; py < y + 26; py++) {
+                    int colour = full.argb(px, py);
+                    if (colour == terrain.argb(px, py)) continue;
+                    if (py >= y + 16) {
+                        support++;
+                        grounded = true;
+                    }
+                    else if ((colour >> 16 & 255) > 203 && (colour >> 8 & 255) > 203 && (colour & 255) > 203) casing++;
+                }
+                if (grounded) columns++;
+            }
+            assertTrue(casing >= 12 && support >= 40 && columns >= 12,
+                    id + " " + box + " casing " + casing + " ledge " + support + " across " + columns);
+        }
+        if (linked) {
+            com.openggf.level.RunwayGroundCheck.verifyStopDeck(id,
+                    drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()));
+            var scenery = drawGameplay(new LevelManager.LevelRenderOptions(false, true, true, true, true, true, true));
+            assertDrawn(id + " local runner", full, scenery, view.left() + view.runnerX(),
+                    com.openggf.level.LevelFrameRuntimeAccess.runwayStop(GameServices.level()).runnerScreenY(), width);
+        }
+    }
+
+    private static void assertDrawn(String id, RgbaImage full, RgbaImage control, int x, int y, int width) {
+        int changed = 0;
+        for (int py = Math.max(0, y - 16); py < Math.min(HEIGHT, y + 16); py++) {
+            for (int px = Math.max(0, (x - 16) * full.width() / width);
+                 px < Math.min(full.width(), (x + 16) * full.width() / width); px++) {
+                if (full.argb(px, py) != control.argb(px, py)) changed++;
+            }
+        }
+        assertTrue(changed >= 64, id + " visible pixels at " + x + "," + y + " = " + changed);
+    }
+
+    void takeMonitor(MonitorContent content) throws Exception {
+        takeMonitor(content, 0);
+    }
+
+    BossRushStopInput takeMonitor(MonitorContent content, int side) throws Exception {
+        int x = driver.monitorX(content);
+        var steering = new BossRushStopInput(side);
+        var room = driver.stopView();
+        for (int t = 0; t < 420; t++) {
+            assertNotNull(room, "left before taking " + content);
+            steerStop(steering.seek(room, x));
+            tick();
+            room = driver.stopView();
+            if (room != null && room.hit() != null) {
+                assertEquals(content, room.hit());
+                int centre = x < 144 ? RunHandle.StopView.LEFT_PLATFORM : RunHandle.StopView.RIGHT_PLATFORM;
+                if (side != 0) assertTrue((steering.launchX - centre) * side >= 46, "jump from the requested side");
+                if (x == centre) assertTrue(steering.climbed, "land on the platform before taking " + content);
+                else assertFalse(room.grounded(), "jump into the outside of the selected pair");
+                if (content == MonitorContent.BASIC_SHIELD
+                        && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level())) {
+                    assertTrue(player().getRolling() && player().getAir() && player().getYSpeed() < 0,
+                            "the descending roll rebounded from the box");
+                }
+                steerStop(0);
+                advanceUntil(() -> driver.stopView().grounded(), 150, "land after " + content);
+                return steering;
+            }
+        }
+        return fail("No contact with " + content + " at " + x + " from " + room);
+    }
+
+    void leaveStop() throws Exception {
+        steerStop(INPUT_RIGHT);
+        advanceUntil(() -> !driver.restStopVisible(), 400, "cross the right edge of the stop");
     }
 
     void advanceUntil(BooleanSupplier done, int limit, String phase) throws Exception {

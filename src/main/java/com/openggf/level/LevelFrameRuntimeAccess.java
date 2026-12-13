@@ -94,6 +94,18 @@ public final class LevelFrameRuntimeAccess {
         level.runway.startLinkedApproach();
     }
 
+    public static RunwayStop openRunwayStop(LevelManager level, int bankX, int bankRow) {
+        return level.runway.openStop(bankX, bankRow);
+    }
+
+    public static RunwayStop runwayStop(LevelManager level) {
+        return level == null || level.runway == null ? null : level.runway.stop;
+    }
+
+    public static void closeRunwayStop(LevelManager level) {
+        if (level != null && level.runway != null) level.runway.closeStop();
+    }
+
     public static boolean prepareEncounter(LevelManager level, int zone, int act) {
         return level.runway.prepare(zone, act);
     }
@@ -187,7 +199,10 @@ public final class LevelFrameRuntimeAccess {
     }
 
     public static void clearRunway(LevelManager level) {
-        if (level != null && level.runway != null) level.runway.resetForMissingSnapshot();
+        if (level != null && level.runway != null) {
+            level.runway.closeStop();
+            level.runway.resetForMissingSnapshot();
+        }
     }
 
     public static void registerRunwayRewind(LevelManager level, RewindRegistry registry) {

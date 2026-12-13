@@ -23,6 +23,7 @@ import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -42,7 +43,7 @@ import java.util.List;
  * floor follower, inert platform, or a stand-triggered sink/rebound platform.
  */
 public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -134,6 +135,13 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         this.y = spawn.y();
         this.hFlip = (spawn.renderFlags() & 0x01) != 0;
         this.phase = initialPhase(spawn.subtype());
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
+        spawnX = centreX;
         updateDynamicSpawn(x, y);
     }
 

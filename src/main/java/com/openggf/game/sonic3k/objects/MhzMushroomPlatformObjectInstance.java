@@ -14,6 +14,8 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
+import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.animation.SpriteAnimationEndAction;
@@ -31,7 +33,7 @@ import java.util.List;
  * {@code MoveSprite2 + addi.w #$28,y_vel}.
  */
 public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInstance
-        implements S3kSlopedTopSolidProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, S3kSlopedTopSolidProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     // Native flips orient a sloped geometric surface, not a logical horizontal-facing performer.
     private static final int ANIM_IDLE = 0;
@@ -67,6 +69,19 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
         this.motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
         this.animationState = new ObjectAnimationState(buildAnimationSet(), ANIM_IDLE, 1);
         this.mappingFrame = 0;
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        motion.x = centreX;
+        updateDynamicSpawn(motion.x, motion.y);
+    }
+
+    // Map_MHZMushroomPlatform_Frame0 (Levels/MHZ/Misc Object Data/Map - Mushroom Platform.asm:5-22)
+    // The crown compresses from -24 to -22 to -20 without moving the stem.
+    @Override
+    public int deckDisplacement() {
+        return mappingFrame * 2;
     }
 
     @Override
@@ -161,7 +176,17 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM);
+        draw(Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM);
+    }
+
+    @Override
+    public void drawStationary() {
+        draw(services().currentAct() == 0 ? Sonic3kObjectArtKeys.MHZ_EXIT_PLATFORM
+                : Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM);
+    }
+
+    private void draw(String key) {
+        PatternSpriteRenderer renderer = getRenderer(key);
         if (renderer != null) {
             renderer.drawFrameIndex(mappingFrame, motion.x, motion.y, hFlip, vFlip);
         }

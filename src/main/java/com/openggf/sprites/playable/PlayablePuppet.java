@@ -14,6 +14,10 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.level.Level;
+import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.StationaryPlatform;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.physics.CollisionSystem;
@@ -24,6 +28,8 @@ import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.managers.TailsTailsController;
 import com.openggf.timer.TimerManager;
+
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -36,6 +42,7 @@ public final class PlayablePuppet implements AutoCloseable {
     private final PlayableRuntimeContext context;
     private final AbstractPlayableSprite actor;
     private boolean closed;
+    private ObjectManager solids;
 
     private PlayablePuppet(PlayableRuntimeContext context, AbstractPlayableSprite actor) {
         this.context = context;
@@ -109,6 +116,74 @@ public final class PlayablePuppet implements AutoCloseable {
         }
     }
 
+    /** Carry the incoming stride onto an independent floor. Leave the live
+     * script, controls, timers, art and any supports with the source actor. */
+    public void enterFrom(AbstractPlayableSprite source, int floor, int clearance) {
+        requireOpen();
+        actor.setRolling(source.getRolling());
+        actor.setAir(clearance > 0);
+        actor.setJumping(clearance > 0 && source.isJumping());
+        actor.setDirection(source.getDirection());
+        NativePositionOps.writeYPosResetSubpixel(actor, floor - actor.getYRadius() - 1 - clearance);
+        actor.setSubpixelRaw(source.getXSubpixelRaw(), source.getYSubpixelRaw());
+        actor.setGSpeed(source.getGSpeed());
+        actor.setXSpeed(source.getXSpeed());
+        actor.setYSpeed(clearance > 0 ? source.getYSpeed() : (short) 0);
+    }
+
+    /** Opt in only for a runner with caller-owned solids. No object slots execute here. */
+    public void enableSolidContacts(ObjectManager source) {
+        requireOpen();
+        if (solids != null) throw new IllegalStateException("Puppet already has solid contacts");
+        // Only the private collision system may see this empty contact table.
+        // Publishing it as a live object manager would ask detached animation
+        // (including Tails' appendage) to submit art into the held act.
+        solids = ObjectManagerInternalAccess.platformContacts(source, context.camera, context.collision);
+        context.collision.setObjectManager(solids);
+    }
+
+    /** Native supports use a separate solid registry and the probe's own viewport. */
+    public void stepPlatform(StationaryPlatform platform, boolean visible, boolean held, int left) {
+        context.camera.setX((short) left);
+        ObjectManagerInternalAccess.stepPlatform(solidObjects(), platform, actor, visible, held);
+    }
+
+    public ObjectManager solidObjects() {
+        requireOpen();
+        if (solids == null) throw new IllegalStateException("Puppet solid contacts are disabled");
+        return solids;
+    }
+
+    /** Resolve one stationary support after movement, in the probe's terrain coordinates. */
+    public void touchSolid(ObjectInstance solid) {
+        solidObjects().processImmediateInlineSolidCheckpoint(Objects.requireNonNull(solid), actor, List.of());
+    }
+
+    public boolean riding(ObjectInstance support) {
+        return solidObjects().isRidingObject(actor, support);
+    }
+
+    public void retireSolid(ObjectInstance solid) {
+        ObjectManagerInternalAccess.retireSolid(solidObjects(), solid, actor);
+    }
+
+    /** Use the source act's attack policy, on this runner alone. */
+    public boolean attacksMonitor(com.openggf.level.objects.ObjectManager objects) {
+        requireOpen();
+        return com.openggf.level.objects.ObjectManagerInternalAccess.breaksUprightMonitor(objects, actor);
+    }
+
+    public void reboundFromMonitor() {
+        requireOpen();
+        actor.setYSpeed((short) -actor.getYSpeed());
+    }
+
+    /** Seal the entrance behind a runner without moving the live camera. */
+    public void setLeftWall(int x) {
+        requireOpen();
+        context.camera.setMinX((short) x);
+    }
+
     public boolean supports(com.openggf.game.CharacterDefinition.MovementAbility ability) {
         var module = context.module;
         return module.getPlayableCharacterRegistry().movementAbilities(actor.characterKey(), module).contains(ability);
@@ -121,6 +196,7 @@ public final class PlayablePuppet implements AutoCloseable {
     public void tick(boolean left, boolean right, boolean down, boolean jump, int frame) {
         requireOpen();
         if (frame < 0) throw new IllegalArgumentException("Negative puppet frame");
+        if (solids != null) ObjectManagerInternalAccess.beginPuppetSolidFrame(solids, actor);
         context.sprites.setFrameCounter(frame);
         actor.captureOnObjectAtFrameStart();
         // Poll_Controller publishes held and pressed bytes before the playable

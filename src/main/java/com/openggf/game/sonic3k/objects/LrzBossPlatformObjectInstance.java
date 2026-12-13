@@ -13,7 +13,7 @@ import java.util.List;
 
 /** Obj_LRZ3Platform ($AD): generators, rising platforms and their animated undersides. */
 public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
-        implements SlopedSolidProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SlopedSolidProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
     private static final int PLACED = 0, RISING = 1, FALLING = 2, UNDERSIDE = 3, APPROACH = 4, FLOATING = 5, DEBRIS = 6;
     private final SubpixelMotion.State motion = new SubpixelMotion.State(0,0,0,0,0,0);
     private int mode, subtype, timer, riseTimer, animationTimer, animationFrame;
@@ -26,6 +26,13 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         super(spawn,"LRZ3Platform");
         motion.x=spawn.x(); motion.y=spawn.y(); subtype=spawn.subtype() & 255;
     }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        motion.x = centreX;
+        updateDynamicSpawn(getX(), getY());
+    }
+
     /** loc_79A8E writes only the new stream platform's X; loc_79E5A initializes on dispatch. */
     public static LrzBossPlatformObjectInstance floating(int x) {
         var platform=new LrzBossPlatformObjectInstance(new ObjectSpawn(x,0,0,0,0,false,0));

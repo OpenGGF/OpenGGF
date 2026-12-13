@@ -323,6 +323,80 @@ public final class ObjectManagerInternalAccess {
         if (manager != null) manager.retireRunwayObjects(inStrip);
     }
 
+    public static ObjectManager platformContacts(ObjectManager source, com.openggf.camera.Camera camera,
+                                                   com.openggf.physics.CollisionSystem collision) {
+        var services = (DefaultObjectServices) source.services();
+        return new DefaultObjectServices.PlatformServices(services, camera, collision).objectManager();
+    }
+
+    /** Only the registry selects the native object. It belongs to the room,
+     * never to the held act's spawn set or the retiring arena's slot list. */
+    public static StationaryPlatform placePlatform(ObjectManager source, ObjectManager contacts, ObjectSpawn spawn) {
+        var services = contacts.services();
+        ObjectInstance instance = ObjectConstructionContext.construct(services, () ->
+                source.objectCallbacks().construct(spawn, () -> source.registry.create(spawn)));
+        if (!(instance instanceof StationaryPlatform platform) || !(instance instanceof SolidObjectProvider)
+                || !(instance instanceof AbstractObjectInstance object)) {
+            throw new IllegalStateException("Missing registered platform at " + spawn);
+        }
+        object.setServices(services);
+        return platform;
+    }
+
+    /** Run the ordinary execution checkpoint, including a native platform's
+     * manual rider handoff. An intact held pose owns only its solid call. */
+    public static void stepPlatform(ObjectManager objects, StationaryPlatform platform,
+                                    com.openggf.sprites.playable.AbstractPlayableSprite player,
+                                    boolean visible, boolean held) {
+        var object = (AbstractObjectInstance) platform;
+        object.captureNativeDisplayVisibility(visible);
+        if (!visible && !objects.isRidingObject(player, platform)) return;
+        object.snapshotPreUpdatePosition();
+        if (held) objects.processImmediateInlineSolidCheckpoint(object, player, List.of());
+        else objects.executeObjectWithSolidContext(object, player, List.of(), true, true);
+    }
+
+    /** The puppet has no ExecuteObjects pass to advance transient contact history. */
+    public static void beginPuppetSolidFrame(ObjectManager objects, com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        var contacts = objects.solidContacts();
+        contacts.clearSameFrameMonitorBreakBounces();
+        contacts.beginInlineFrame(player, List.of(), true);
+    }
+
+    /** Release only the retiring support. A neighbouring shelf may already own the ride. */
+    public static void retireSolid(ObjectManager objects, ObjectInstance solid,
+            com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        Objects.requireNonNull(solid);
+        var contacts = objects.solidContacts();
+        boolean riding = objects.isRidingObject(player, solid);
+        objects.releaseRidingObject(player, solid);
+        if (riding) {
+            player.setOnObject(false);
+            player.setAir(true);
+        }
+        if (contacts.releaseObjectPushLatch(player, solid) && !contacts.hasPushingLatch(player)) {
+            player.setPushing(false);
+        }
+        if (contacts.pushTarget(player) == solid) contacts.clearPushTarget(player);
+        if (player.getLatchedSolidObjectInstance() == solid) player.setLatchedSolidObject(0, null);
+    }
+
+    public static MutatorPlacementClassifier placementClassifier(ObjectManager manager) {
+        if (manager != null && manager.registry instanceof MutatorPlacementClassifier classifier) return classifier;
+        throw new IllegalStateException("No native placement classifier for the supply stop");
+    }
+
+    public static boolean breaksUprightMonitor(ObjectManager manager,
+            com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        return manager != null && manager.registry instanceof MutatorPlacementClassifier classifier
+                && !player.isCpuControlled() && classifier.breaksUprightMonitor(player);
+    }
+
+    public static int monitorAnimation(ObjectManager manager, com.openggf.game.mutators.MonitorContent content) {
+        return manager != null && manager.registry instanceof MutatorPlacementClassifier classifier
+                ? classifier.monitorAnimation(content) : -1;
+    }
+
     public static void clearNativeScreen(ObjectManager manager) {
         manager.resyncSpawnList(java.util.List.of());
         manager.reset(0, null, false, false);

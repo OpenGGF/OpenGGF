@@ -109,6 +109,11 @@ public class BubbleShieldObjectInstance extends ShieldObjectInstance implements 
         animationLifecycle.restoreRewindStateValue((ShieldAnimationArtLifecycle.RewindState) cursor);
     }
 
+    @Override public Playback detachedPlayback() {
+        var art = getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.BUBBLE_SHIELD);
+        return animationLifecycle.detachedPlayback(art, Integer.MAX_VALUE, false);
+    }
+
     @Override public Pose shieldPose() {
         var player = (AbstractPlayableSprite) getPlayer();
         if (!isShieldVisible() || ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return null;

@@ -37,7 +37,7 @@ class TestHostedElementalShield {
             var original = SessionManager.getCurrentGameplayMode();
             handle.startRunway(new RunHandle.Runway(0x1100, 128, 0xD00, 0x1500, 0x1250));
             assertTrue(handle.prepareEncounter(target));
-            // The card can supply the shield after the destination request.
+            // The stop can supply the shield after the destination request.
             handle.setPlayerLoadout(7, type);
             var source = assertInstanceOf(CarriedShieldAnimation.class, session.player().getShieldObject());
             for (int i = 0; i < 480 && !handle.encounterReady(); i++) {
@@ -64,6 +64,16 @@ class TestHostedElementalShield {
             assertNotEquals(first, incoming.shieldCursor());
             assertEquals(type, handle.playerShield());
             assertNotNull(incoming.shieldPose());
+            var held = incoming.shieldCursor();
+            var detached = incoming.detachedPlayback();
+            var mappings = new java.util.HashSet<Integer>();
+            for (int tick = 0; tick < 48; tick++) {
+                var pose = detached.step(true);
+                mappings.add(pose.mappingFrame());
+                assertEquals(type == ShieldType.FIRE, pose.hFlip(), "directional fire follows the private runner");
+                assertEquals(held, incoming.shieldCursor(), "the held animation is untouched");
+            }
+            assertTrue(mappings.size() > 1, "the private animation plays through the native script");
         }
     }
 }

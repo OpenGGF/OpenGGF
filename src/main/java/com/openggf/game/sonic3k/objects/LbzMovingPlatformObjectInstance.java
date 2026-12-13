@@ -17,6 +17,7 @@ import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
@@ -35,7 +36,7 @@ import java.util.List;
  * subtypes.
  */
 public final class LbzMovingPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -142,6 +143,15 @@ public final class LbzMovingPlatformObjectInstance extends AbstractObjectInstanc
     }
 
     @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
+        originalBaseX = centreX;
+        movementBaseX = centreX;
+        outOfRangeReferenceX = centreX;
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
     public int getX() {
         return x;
     }
@@ -193,7 +203,17 @@ public final class LbzMovingPlatformObjectInstance extends AbstractObjectInstanc
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.LBZ_MOVING_PLATFORM);
+        draw(Sonic3kObjectArtKeys.LBZ_MOVING_PLATFORM);
+    }
+
+    @Override
+    public void drawStationary() {
+        draw(services().currentAct() == 1 ? Sonic3kObjectArtKeys.LBZ_EXIT_PLATFORM
+                : Sonic3kObjectArtKeys.LBZ_MOVING_PLATFORM);
+    }
+
+    private void draw(String key) {
+        PatternSpriteRenderer renderer = getRenderer(key);
         if (renderer != null && renderer.isReady()) {
             renderer.drawFrameIndex(mappingFrame, x, y, hFlip, false);
         }

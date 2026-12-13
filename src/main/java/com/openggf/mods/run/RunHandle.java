@@ -2,6 +2,7 @@ package com.openggf.mods.run;
 
 import com.openggf.game.ModApi;
 import com.openggf.game.ShieldType;
+import com.openggf.game.mutators.MonitorContent;
 import com.openggf.game.arena.RaceEvent;
 import com.openggf.net.identity.PlayerAppearance;
 
@@ -104,6 +105,43 @@ public interface RunHandle {
         throw new UnsupportedOperationException("This run does not support linked fights");
     }
 
+    /**
+     * Presented origin of a 320-pixel stop and its floor, and the runner's X
+     * relative to the room's left edge. A hit lasts one hosted input step.
+     * The host owns the grant, stock and exit rule.
+     */
+    @ModApi
+    record StopView(int left, int floorY, int runnerX, boolean grounded, MonitorContent hit) {
+        public static final int LEFT_PLATFORM = 80;
+        public static final int RIGHT_PLATFORM = 208;
+    }
+
+    /** Place a walkable stop ahead of the player on an active runway. */
+    default void openRunwayStop() {
+        throw new UnsupportedOperationException("This run does not support runway stops");
+    }
+
+    /**
+     * Open a stop on a complete native bank of the current act, identified
+     * by its left X and aligned floor row. During a linked approach, hold
+     * the live world in admitStep until the local runner leaves the stop.
+     */
+    default void openLinkedStop(int bankX, int bankRow) {
+        throw new UnsupportedOperationException("This run does not support linked stops");
+    }
+
+    /** Keys are X positions in the 320-pixel stop. Centre one box on a
+     * platform or put a pair 16 pixels either side of its centre. */
+    default void setRunwayMonitors(java.util.Map<Integer, MonitorContent> monitors) {
+        throw new UnsupportedOperationException("This run does not support runway stops");
+    }
+
+    /** Null outside an active stop. Read once per admitStep to handle a hit. */
+    default StopView runwayStop() { return null; }
+
+    /** Release stop bounds and any private runner before continuing the approach. */
+    default void closeRunwayStop() { }
+
     /** Submits a destination build on a ready-only loader and clears the previous readiness sample. */
     default boolean prepareEncounter(int zone, int act) { return false; }
 
@@ -120,6 +158,7 @@ public interface RunHandle {
      * Whether the prepared destination was ready at the start of this hosted step.
      * Worker completion cannot change the result between the host's admission and
      * after-step callbacks. A new preparation clears it until the next sample.
+     * An open stop suppresses admission until the first sample after it closes.
      * A cartridge change also requires a steady running stride. The number of
      * runway steps depends on the worker. Keep these steps outside the attempt
      * and use this sample only in hosted orchestration, never in native gameplay.

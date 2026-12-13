@@ -20,8 +20,8 @@ import java.util.List;
 
 /** Observes the real mod's host through the same API a title-entry scene receives. */
 public final class BossRushTestDriver implements ModScene {
-    private final BossRushSettings settings;
-    private final List<BossRushEncounter> route;
+    private BossRushSettings settings;
+    private List<BossRushEncounter> route;
     private BossRushRun run;
     private BossRushRecords records;
     private BossRushRecords.Bests previousBests;
@@ -60,7 +60,13 @@ public final class BossRushTestDriver implements ModScene {
         var choices = BossRushGames.available(installed);
         var character = BossRushSettings.Character.valueOf(expectedRunner.toUpperCase(java.util.Locale.ROOT));
         var settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS, character);
-        if (!choices.isEmpty()) settings = settings.withGames(choices.getFirst());
+        if (!choices.isEmpty()) {
+            var scope = choices.getFirst();
+            if (!scope.characters().contains(character)) {
+                throw new IllegalArgumentException("Unsupported runner for " + scope.label);
+            }
+            settings = settings.withGames(scope);
+        }
         return new BossRushTestDriver(settings);
     }
 
@@ -172,7 +178,6 @@ public final class BossRushTestDriver implements ModScene {
     }
 
     public boolean startsRunway() { return run.startsRunway(); }
-    public void restInput(LogicalInputSnapshot input) { run.updateRestStop(input); }
 
     public BossRushTestDriver withComparisonTimes(int total, int... splits) {
         comparisonTotal = total;
@@ -222,16 +227,14 @@ public final class BossRushTestDriver implements ModScene {
 
             @Override
             public RunHandle launch(RunSpec spec, RunHost host) {
-                throw new UnsupportedOperationException("Boss Rush plays behind its scene");
-            }
-
-            @Override
-            public RunHandle launchBehind(RunSpec spec, RunHost host) {
                 if (menu != null) {
                     run = (BossRushRun) host;
+                    settings = run.settings();
+                    route = run.route();
+                    previousBests = records.load(settings, route);
                     ended = null;
                 }
-                handle = gameplay.launchBehind(spec, new RunHost() {
+                handle = gameplay.launch(spec, new RunHost() {
                     @Override
                     public void onLevelReady(RunLevelStart start) {
                         loads++;
@@ -242,7 +245,10 @@ public final class BossRushTestDriver implements ModScene {
                     }
 
                     @Override public boolean holdsPlayerInput() { return host.holdsPlayerInput(); }
-                    @Override public boolean admitStep(RunInput input) { return host.admitStep(input); }
+                    @Override public boolean admitStep(RunInput frame) {
+                        input = frame.input();
+                        return host.admitStep(frame);
+                    }
 
                     @Override
                     public void afterStep(RunStep next) {
@@ -274,7 +280,6 @@ public final class BossRushTestDriver implements ModScene {
             run.launch(launcher);
         } else if (ended == null) {
             input = ctx.input();
-            run.updateRestStop(input);
         }
     }
 
@@ -309,12 +314,19 @@ public final class BossRushTestDriver implements ModScene {
         return run.restStop() != null && !run.restStop().continued();
     }
 
-    public String restStopFocus() {
-        return run.restStop().selected().name();
+    public RunHandle.StopView stopView() { return handle.runwayStop(); }
+
+    public java.util.Map<Integer, com.openggf.game.mutators.MonitorContent> monitors() {
+        return run.restStop().monitors();
+    }
+
+    public int monitorX(com.openggf.game.mutators.MonitorContent content) {
+        return run.restStop().monitors().entrySet().stream()
+                .filter(e -> e.getValue() == content).mapToInt(java.util.Map.Entry::getKey).findFirst().orElseThrow();
     }
 
     public String restStopSplitId() {
-        return run.splits().get(run.restStop().splitIndex()).encounter().id();
+        return run.splits().getLast().encounter().id();
     }
 
     public boolean restStopOffersShield() {

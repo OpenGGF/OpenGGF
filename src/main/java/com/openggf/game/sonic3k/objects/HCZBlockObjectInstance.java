@@ -13,6 +13,7 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -28,7 +29,7 @@ import java.util.List;
  * ROM references: Obj_HCZBlock (sonic3k.asm:43278), byte_1F38A, Map_HCZBlock.
  */
 public class HCZBlockObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, SolidObjectProvider,
+        implements RewindRecreatable, SolidObjectProvider, StationaryPlatform,
         RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     private static final String ART_KEY = Sonic3kObjectArtKeys.HCZ_BLOCK;
@@ -58,6 +59,12 @@ public class HCZBlockObjectInstance extends AbstractObjectInstance
         this.mappingFrame = sizeIndex;
         this.halfWidth = SIZE_TABLE[sizeIndex][0];
         this.halfHeight = SIZE_TABLE[sizeIndex][1];
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

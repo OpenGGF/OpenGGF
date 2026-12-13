@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -65,7 +66,7 @@ import java.util.List;
  * Reference: docs/s1disasm/_incObj/52 Moving Blocks.asm
  */
 public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
 // MBlock travel/oscillation state moves platform geometry, without a horizontal-facing body.
 
@@ -204,6 +205,13 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public void placeStationaryX(int centreX) {
+        origX = centreX;
+        x = centreX;
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
     public int getX() {
         return x;
     }
@@ -235,6 +243,8 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // A held short block can be drawn before its first movement step.
+        ensureInitialized();
         PatternSpriteRenderer renderer = getRenderer(artKey);
         if (renderer == null) return;
 

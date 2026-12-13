@@ -389,6 +389,10 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
 
     @Override
     public SolidObjectParams getSolidParams() {
+        return uprightBounds();
+    }
+
+    static SolidObjectParams uprightBounds() {
         return SolidObjectParams.of(0x1A, 0x0F, 0x10);
     }
 

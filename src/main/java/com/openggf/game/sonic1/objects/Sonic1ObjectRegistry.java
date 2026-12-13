@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects;
 
+import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.game.sonic1.Sonic1Level;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.objects.badniks.Sonic1BallHogBadnikInstance;
@@ -442,6 +443,40 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
             case Sonic1ObjectIds.FALSE_FLOOR -> "FalseFloor";
             default -> String.format("S1_Obj_%02X", objectId & 0xFF);
         };
+    }
+
+    @Override
+    public SupplyPlatform supplyPlatform(int zone, int act) {
+        return switch (zone) {
+            // Plat_Main (_incObj/18 Platforms.asm:25-43) selects the zone mapping.
+            // Plat_Stationary (_incObj/18 Platforms.asm:154-155) still permits rider sag.
+            case Sonic1ZoneConstants.ZONE_GHZ -> new SupplyPlatform(Sonic1ObjectIds.PLATFORM, 0, 12, false);
+            case Sonic1ZoneConstants.ZONE_SYZ -> new SupplyPlatform(Sonic1ObjectIds.PLATFORM, 0, 10, false);
+            // MBlock_Var and MBlock_Main (_incObj/52 Moving Blocks.asm:26-68).
+            // The double block is stationary. Only $28 selects the short striped sheet,
+            // so hold it before MBlock_UpDown (_incObj/52 Moving Blocks.asm:231-243).
+            case Sonic1ZoneConstants.ZONE_MZ -> new SupplyPlatform(Sonic1ObjectIds.MOVING_BLOCK, 0x10, 8, false);
+            case Sonic1ZoneConstants.ZONE_SBZ, Sonic1ZoneConstants.ZONE_FZ ->
+                    new SupplyPlatform(Sonic1ObjectIds.MOVING_BLOCK, 0x28, 8, true);
+            // LBlk_Var (_incObj/61 LZ Blocks.asm:23-54) frame 1 with LBlk_Stationary (_incObj/61 LZ Blocks.asm:96-97).
+            case Sonic1ZoneConstants.ZONE_LZ -> new SupplyPlatform(Sonic1ObjectIds.LABYRINTH_BLOCK, 0x10, 12, false);
+            // Elev_Var2 (_incObj/59 SLZ Elevators.asm:30-48) arms travel on contact.
+            // Hold its initial pose. Plat_Main would force a falling platform in SLZ.
+            case Sonic1ZoneConstants.ZONE_SLZ -> new SupplyPlatform(Sonic1ObjectIds.SLZ_ELEVATOR, 0, 8, true);
+            default -> null;
+        };
+    }
+
+    @Override
+    public MonitorBody monitorBody() {
+        return new MonitorBody(Sonic1MonitorObjectInstance.uprightBounds(), true);
+    }
+
+    // Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-62) copies the subtype into obAnim.
+    // The FixBugs subtype guard only affects invalid boxes. All offered scripts are native.
+    @Override
+    public int monitorAnimation(com.openggf.game.mutators.MonitorContent content) {
+        return findMonitorAnimation(Sonic1ObjectIds.MONITOR, content);
     }
 
     @Override

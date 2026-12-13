@@ -6,9 +6,9 @@ import com.openggf.mods.run.RunEndReason;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,10 +91,8 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         assertEquals(carried, driver.handle.playerShield());
         resolve("DEZ1");
         input.handleKeyEvent(right, GLFW_PRESS);
-        advanceUntil(driver::restStopVisible, 1250, "final card");
-        tick();
-        pressPad(GLFW_GAMEPAD_BUTTON_X);
-        assertFalse(driver.restStopVisible());
+        advanceUntil(driver::restStopVisible, 1250, "final stop");
+        leaveStop();
         approach("DEZ2");
         assertEquals(rings, driver.handle.playerRings());
         assertEquals(carried, driver.handle.playerShield());
@@ -150,9 +148,10 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         assertTrue(driver.result().totalFrames() > driver.splitFrames().stream().mapToInt(Integer::intValue).sum());
     }
 
-    @Test
-    void hillTopKeepsTheRealBankWhileTheRunnerIsBelowIt() throws Exception {
-        screenWidth = 426;
+    @ParameterizedTest
+    @ValueSource(ints = {320, 426})
+    void hillTopKeepsTheRealBankWhileTheRunnerIsBelowIt(int width) throws Exception {
+        screenWidth = width;
         boot(false, List.of("s2"));
         open(new BossRushTestDriver(true, "CNZ", "HTZ", "MCZ"));
         approach("CNZ");

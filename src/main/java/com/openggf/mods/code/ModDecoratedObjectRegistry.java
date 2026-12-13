@@ -73,6 +73,19 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
                 ? provider.objectProperties(stockObjectId) : com.openggf.level.metadata.ObjectPropertySchema.FALLBACK;
     }
 
+    @Override public MonitorBody monitorBody() {
+        return base instanceof MutatorPlacementClassifier classifier
+                ? classifier.monitorBody() : MutatorPlacementClassifier.super.monitorBody();
+    }
+    @Override public SupplyPlatform supplyPlatform(int zone, int act) {
+        return base instanceof MutatorPlacementClassifier classifier ? classifier.supplyPlatform(zone, act) : null;
+    }
+    @Override public boolean breaksUprightMonitor(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        return base instanceof MutatorPlacementClassifier classifier && classifier.breaksUprightMonitor(player);
+    }
+    @Override public int monitorAnimation(MonitorContent content) {
+        return base instanceof MutatorPlacementClassifier classifier ? classifier.monitorAnimation(content) : -1;
+    }
     @Override public MonitorContent monitorContent(ObjectSpawn spawn) {
         return spawn.ownerModId() == null && base instanceof MutatorPlacementClassifier classifier
                 ? classifier.monitorContent(spawn) : null;

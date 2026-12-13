@@ -1,6 +1,5 @@
 package openggf.bossrush;
 
-import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.ShieldType;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
@@ -33,12 +32,10 @@ final class BossRushRun implements RunHost {
     private int retries;
     private Result result;
     private BossRushRestStop restStop;
-    private boolean controlsHeld;
     private int attemptFrames;
     private int totalFrames;
     private Phase phase = Phase.APPROACH;
     private RunHandle handle;
-    private int playerCentreY;
     private int previousRunwayX;
     private int wrappedDistance;
     private int departureX;
@@ -56,8 +53,12 @@ final class BossRushRun implements RunHost {
         entry = startingEntry;
     }
 
+    BossRushSettings settings() { return settings; }
+
+    List<BossRushEncounter> route() { return route; }
+
     void launch(SceneGameplay gameplay) {
-        handle = gameplay.launchBehind(route.get(encounterIndex).spec(settings.character()), this);
+        handle = gameplay.launch(route.get(encounterIndex).spec(settings.character()), this);
     }
 
     /** Called by the resumed scene while the launcher is still holding black. */
@@ -109,36 +110,28 @@ final class BossRushRun implements RunHost {
             }
             // Supplies belong to the current runway. A basic shield keeps
             // travelling until a hit removes it, even on an elemental route.
-            restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock(),
+            restStop = new BossRushRestStop(settings.restStopSupplies(), entry.stock(),
                     route.get(encounterIndex).gameId().equals("s3k"), carry);
+            next.openRestArea(handle);
+            restStop.stockRoom(handle);
             phase = Phase.RUNWAY;
         }
-        // Scripted transfers start the next machine by themselves. Keep the
-        // normal scene input alive while holding those scripts at their first
-        // boundary. A finite walkable corridor can continue with neutral input.
-        return phase != Phase.RUNWAY || route.get(encounterIndex).departure() != null || restStop.continued();
-    }
-
-    @Override
-    public boolean holdsPlayerInput() {
-        // Linked fights have a finite corridor. Release the controller while the player
-        // chooses supplies, then let them run into the native arena with the same actor.
-        return phase == Phase.RUNWAY && route.get(encounterIndex + 1).linked() && !restStop.continued();
-    }
-
-    void updateRestStop(LogicalInputSnapshot input) {
-        if (handle == null) return;
-        boolean accept = restStop != null && !restStop.continued() && restStop.update(input, handle);
-        if (controlsHeld != accept) {
-            // A menu action owns the controller for one step. The runway keeps moving.
-            handle.holdControls(accept);
-            controlsHeld = accept;
-        }
+        if (phase != Phase.RUNWAY || restStop.continued()) return true;
+        boolean linked = route.get(encounterIndex + 1).linked();
+        boolean inRoom = restStop.update(handle, linked);
+        // Keep the live script on its final hit. A linked room advances its
+        // own runner on host input until that runner reaches the exit.
+        if (!linked) return true;
+        if (inRoom) return false;
+        if (!restStop.continued()) return true; // The engine retired a dead actor's room.
+        // This input already moved the local runner. The following step is
+        // the script's first input and can itself raise the arena flag.
+        enterApproach(true);
+        return false;
     }
 
     @Override
     public void afterStep(RunStep step) {
-        playerCentreY = step.player().centreY();
         var encounter = route.get(encounterIndex);
         switch (phase) {
             case APPROACH -> {
@@ -172,7 +165,11 @@ final class BossRushRun implements RunHost {
             }
         }
 
-        if (phase == Phase.FIGHT && encounter.finished(step)) {
+        // A trade before the last fight cannot start a held room with a
+        // dead player. A simultaneous final victory still clears the run.
+        if (step.playerDead() && encounterIndex + 1 < route.size()) {
+            onDeath();
+        } else if (phase == Phase.FIGHT && encounter.finished(step)) {
             int target = previousBests.split(encounter);
             Long splitDelta = target == BossRushRecords.NO_BEST ? null : (long) attemptFrames - target;
             Long totalDelta = previousBests.prefixDelta(splits, encounter, totalFrames);
@@ -209,10 +206,6 @@ final class BossRushRun implements RunHost {
 
     private void advanceWhenReady(BossRushEncounter.Departure departure, RunStep step) {
         var next = route.get(encounterIndex + 1);
-        if (next.linked()) {
-            if (restStop.continued()) enterApproach(true);
-            return;
-        }
         int x = step.player().centreX();
         if (x - previousRunwayX < -departure.repeatWidth() / 2) {
             wrappedDistance += departure.repeatWidth();
@@ -241,6 +234,7 @@ final class BossRushRun implements RunHost {
 
     private void onDeath() {
         deaths++;
+        if (restStop != null && !restStop.continued()) handle.closeRunwayStop();
         restStop = null;
         if (remainingLives > 0) {
             remainingLives--;
@@ -283,16 +277,14 @@ final class BossRushRun implements RunHost {
 
     @Override
     public void drawOverlay(LevelOverlayCanvas canvas) {
-        if (handle != null) {
-            BossRushPresentation.drawSupport(canvas, handle.runwayJoin());
-            BossRushPresentation.drawStatus(canvas, totalFrames, handle.playerRings(), remainingLives);
-        }
-        if (restStop != null && !restStop.continued()) {
-            int playerScreenY = playerCentreY - handle.viewport().top();
-            BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits,
-                    handle.playerRings(), handle.playerShield(), playerScreenY);
+        if (handle == null) return;
+        var room = restStop != null && !restStop.continued() ? handle.runwayStop() : null;
+        if (room != null) {
+            BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits.getLast(), room);
             return;
         }
+        BossRushPresentation.drawSupport(canvas, handle.runwayJoin());
+        BossRushPresentation.drawStatus(canvas, totalFrames, handle.playerRings(), remainingLives);
         var rows = hudRows();
         if (rows != null) {
             BossRushPresentation.drawSplits(canvas, rows);
@@ -323,7 +315,6 @@ final class BossRushRun implements RunHost {
 
     @Override
     public void onRunEnded(RunEndReason reason) {
-        controlsHeld = false;
         handle = null;
     }
 

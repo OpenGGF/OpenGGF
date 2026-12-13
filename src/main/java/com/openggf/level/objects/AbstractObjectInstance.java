@@ -862,6 +862,9 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      * ({@link #isWithinSolidContactBounds()}).
      */
     protected boolean isWithinOnScreenRenderBounds() {
+        // A stationary platform on a held track has a private viewport.
+        // Only its owner can project it against that moving camera.
+        if (services instanceof DefaultObjectServices.PlatformServices) return renderFlagOnScreen;
         return cameraBounds.containsRenderSpriteBounds(
                 getX(), getY(), getOnScreenHalfWidth(), getOnScreenHalfHeight())
                 || stageplayVisible(getX(), getY(), getOnScreenHalfWidth(), getOnScreenHalfHeight());

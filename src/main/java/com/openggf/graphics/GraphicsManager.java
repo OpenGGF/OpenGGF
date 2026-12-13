@@ -1710,13 +1710,20 @@ public class GraphicsManager {
 		glInitialized = false;
 	}
 
-	void prepareLevelSprites(PatternAtlas prepared, Runnable prepare) {
+    void prepareLevelSprites(PatternAtlas prepared, Runnable prepare) {
         var previous = patternAtlas;
+        // Sprite DPLCs append to the same warm stream as the staged terrain.
+        // Only borrow scratch storage. The destination owns its texture pages
+        // and must be safe to discard even if table preparation fails.
+        boolean borrow = previous != null && previous.isInitialized()
+                && prepared != null && prepared.isInitialized();
+        if (borrow) prepared.exchangeUploadBuffers(previous);
         try {
             patternAtlas = prepared;
             prepare.run();
         } finally {
             patternAtlas = previous;
+            if (borrow) prepared.exchangeUploadBuffers(previous);
         }
     }
 

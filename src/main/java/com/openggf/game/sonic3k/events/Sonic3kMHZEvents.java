@@ -310,6 +310,11 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
      */
     public void updateSpecialEvents(int act) {
         levelRepeatOffset = 0;
+        // loc_54CB0 (sonic3k.asm:112402-112417) and
+        // loc_5564A (sonic3k.asm:113350-113359) move the arena and players back $200.
+        // Once the hosted exit replaces that arena, only its own wrap can
+        // move both the runner and the supply room by the same distance.
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager())) return;
         if (act == 0) {
             updateAct1SpecialEvent();
         } else if (act == 1) {

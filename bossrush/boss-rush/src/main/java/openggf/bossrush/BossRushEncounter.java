@@ -125,6 +125,31 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         return arrival == null;
     }
 
+    /** Each linked exit borrows one complete block from this act. */
+    void openRestArea(RunHandle handle) {
+        if (!linked()) {
+            handle.openRunwayStop();
+            return;
+        }
+        switch (id) {
+            // loc_39BA4 (s2.asm:78063-78065) and LevEvents_DEZ_Routine3 (s2.asm:21720-21726).
+            case "DEZ2" -> handle.openLinkedStop(0x300, 0x180);
+            // loc_74086 (sonic3k.asm:154138-154141) releases the lower deck.
+            case "BEAM" -> handle.openLinkedStop(0x3800, 0x660);
+            // loc_73070 (sonic3k.asm:152619-152624) uses the upper deck.
+            case "BIGARM" -> handle.openLinkedStop(0x4380, 0x3E0);
+            // loc_70870 (sonic3k.asm:148974-148982) places the capsule over $680.
+            // Reuse its deck height in the adjacent repeated $10 bank. The
+            // $6A0 laser corridor puts priority tiles in front of the boxes.
+            case "HANG" -> handle.openLinkedStop(0x2400, 0x680);
+            // loc_58D6E (sonic3k.asm:118081-118100) and loc_7BBE0 (sonic3k.asm:165015-165033).
+            case "SUPER" -> handle.openLinkedStop(0x200, 0x4C0);
+            // DEZ3_BGDrawArray (sonic3k.asm:120409-120422) draws the walking deck.
+            case "CHASE" -> handle.openLinkedStop(0x100, 0xE0);
+            default -> throw new IllegalStateException("Missing stop bank before " + name);
+        }
+    }
+
     private void requireEntrance() {
         if (linked()) throw new IllegalStateException(name + " requires the preceding fight");
     }

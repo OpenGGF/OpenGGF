@@ -405,11 +405,26 @@ final class HostedRunController {
                     GameServices.levelOrNull(), encounterControlAllowed()));
             if (host == null || leaveReason != null) return true;
         }
-        try {
+        var admission = new StepAdmission(input);
+        guarded(admission);
+        return admission.admitted;
+    }
+
+    /** A failed creator callback leaves the default decision in place.
+     * The common host boundary owns abort and cleanup for this input. */
+    private final class StepAdmission implements Runnable {
+        private final InputHandler input;
+        private boolean admitted = true;
+
+        StepAdmission(InputHandler input) {
+            this.input = input;
+        }
+
+        @Override public void run() {
             if (overlay != null) {
                 overlay.update(input);
                 if (host == null || leaveReason != null) {
-                    return true;
+                    return;
                 }
             }
             holdArea();
@@ -417,14 +432,21 @@ final class HostedRunController {
             applyLevelCover();
             boolean resumed = inputSuspended;
             inputSuspended = false;
-            boolean admitted = host.admitStep(new FrameInput(input, capturePhysicalInput(input), resumed));
+            var frame = new FrameInput(input, capturePhysicalInput(input), resumed);
+            boolean act = handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT;
+            var stop = act ? LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull()) : null;
+            if (stop != null) stop.tick(frame.input().player1().heldMask());
+            boolean advance = host.admitStep(frame);
+            if (!advance && act && stop == null) {
+                // The host can create a linked room and hold this very step.
+                // A single jump tap must also reach the newly placed runner.
+                var opened = LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull());
+                if (opened != null) opened.tick(frame.input().player1().heldMask());
+            }
             applySpectate();
             refreshLocalLook();
-            holdPlayerInput(admitted && host.holdsPlayerInput());
-            return admitted;
-        } catch (RuntimeException failure) {
-            abort(failure);
-            return true;
+            holdPlayerInput(advance && host.holdsPlayerInput());
+            admitted = advance;
         }
     }
 
@@ -870,6 +892,43 @@ final class HostedRunController {
             if (!active || !levelReady) return null;
             var join = LevelFrameRuntimeAccess.runwayJoin(GameServices.levelOrNull());
             return join == null ? null : new RunwayJoin(join.x(), join.floorY());
+        }
+
+        @Override
+        public void openRunwayStop() {
+            openStop(-1, -1);
+        }
+
+        @Override
+        public void openLinkedStop(int bankX, int bankRow) {
+            if (bankX < 0 || bankRow < 0) throw new IllegalArgumentException("Invalid stop bank");
+            openStop(bankX, bankRow);
+        }
+
+        private void openStop(int x, int row) {
+            if (!encounterControlAllowed() || spec.policy().liveRewind()) {
+                throw new IllegalStateException("Stops require a hosted act without live rewind");
+            }
+            LevelFrameRuntimeAccess.openRunwayStop(encounterLevel(), x, row);
+        }
+
+        @Override
+        public void setRunwayMonitors(java.util.Map<Integer, com.openggf.game.mutators.MonitorContent> monitors) {
+            var stop = LevelFrameRuntimeAccess.runwayStop(encounterLevel());
+            if (stop == null) throw new IllegalStateException("No stop is open");
+            stop.setMonitors(monitors);
+        }
+
+        @Override
+        public StopView runwayStop() {
+            if (!active || !levelReady) return null;
+            var stop = LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull());
+            return stop == null ? null : new StopView(stop.left(), stop.floorY(), stop.runnerX(), stop.grounded(), stop.hit());
+        }
+
+        @Override
+        public void closeRunwayStop() {
+            LevelFrameRuntimeAccess.closeRunwayStop(encounterLevel());
         }
 
         @Override

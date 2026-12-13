@@ -2322,12 +2322,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     void ensureForegroundTilemapData() {
         if (tilemapManager != null) {
-            if (camera != null) {
-                tilemapManager.setForegroundStreamFocus(camera.getX(), cachedScreenWidth);
-            }
+            boolean linked = runway.showingLinkedStop();
+            if (camera != null) tilemapManager.setForegroundStreamFocus(linked ? 0 : camera.getX(), cachedScreenWidth);
             tilemapManager.setForegroundStrip(runway.foregroundStrip());
             tilemapManager.ensureForegroundTilemapData(this::getBlockAtPosition,
-                    zoneFeatureProvider, currentZone, parallaxManager, verticalWrapEnabled);
+                    linked ? null : zoneFeatureProvider, currentZone, parallaxManager, verticalWrapEnabled);
             // The render-side ensure draws one slice of a streamed foreground; gameplay
             // readers of single tiles go to the tilemap manager and never advance it.
             tilemapManager.advanceForegroundStream();

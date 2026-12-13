@@ -201,7 +201,11 @@ class TestHostedRunwayLifetime {
         var ground = new com.openggf.level.render.ZonePictureSource.Picture(16, height * 2, new int[32 * height]);
         var scroll = new int[height];
         try {
+            var launch = com.openggf.graphics.ScreenshotCapture.captureFramebuffer(width, 224);
             pass.prepareRunway(graphics, width, height);
+            assertArrayEquals(launch.pixels(),
+                    com.openggf.graphics.ScreenshotCapture.captureFramebuffer(width, 224).pixels());
+            assertFalse(pass.hasRetainedTerrain());
             pass.retainRunway(graphics, ground, null, 0, 0, scroll, width, height);
             scroll[height - 1] = -16;
             pass.retainRunway(graphics, ground, null, 0, 16, scroll, width, height);

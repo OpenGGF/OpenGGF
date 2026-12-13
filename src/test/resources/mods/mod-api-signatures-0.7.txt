@@ -962,6 +962,7 @@ CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Destination visible @com.openg
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Encounter visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Runway visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$RunwayJoin visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$StopView visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHandle$Viewport visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunHost visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.run.RunInput visible @com.openggf.game.ModApi
@@ -1632,6 +1633,8 @@ CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_LIVES I 99
 CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_RINGS I 999
 CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_SCORE I 999990
 CF-CONSTANT FIELD com.openggf.mods.mutators.StartingStatePolicy MAX_TIME_SECONDS I 570
+CF-CONSTANT FIELD com.openggf.mods.run.RunHandle$StopView LEFT_PLATFORM I 80
+CF-CONSTANT FIELD com.openggf.mods.run.RunHandle$StopView RIGHT_PLATFORM I 208
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons A I 64
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons ACTIONS I 112
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons B I 16
@@ -2472,6 +2475,7 @@ CONSTRUCTOR com.openggf.mods.run.RunHandle$Encounter public  <init>(int,int,int,
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Runway public  <init>(int,int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Runway public  <init>(int,int,int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$RunwayJoin public  <init>(int,int)
+CONSTRUCTOR com.openggf.mods.run.RunHandle$StopView public  <init>(int,int,int,boolean,com.openggf.game.mutators.MonitorContent)
 CONSTRUCTOR com.openggf.mods.run.RunHandle$Viewport public  <init>(int,int,int,int)
 CONSTRUCTOR com.openggf.mods.run.RunLevelStart public  <init>(com.openggf.mods.run.RunSpec,java.lang.String,boolean,int,int,boolean)
 CONSTRUCTOR com.openggf.mods.run.RunLevelStart public  <init>(com.openggf.mods.run.RunSpec,java.lang.String,boolean,int,int,com.openggf.mods.run.LevelStartCause,com.openggf.game.arena.TrackGeometry)
@@ -4333,6 +4337,8 @@ FIELD com.openggf.mods.run.RunEndReason public,static,final com.openggf.mods.run
 FIELD com.openggf.mods.run.RunEndReason public,static,final com.openggf.mods.run.RunEndReason ACT_COMPLETED
 FIELD com.openggf.mods.run.RunEndReason public,static,final com.openggf.mods.run.RunEndReason LEFT
 FIELD com.openggf.mods.run.RunEndReason public,static,final com.openggf.mods.run.RunEndReason LOAD_FAILED
+FIELD com.openggf.mods.run.RunHandle$StopView public,static,final int LEFT_PLATFORM
+FIELD com.openggf.mods.run.RunHandle$StopView public,static,final int RIGHT_PLATFORM
 FIELD com.openggf.mods.run.TrackKind public,static,final com.openggf.mods.run.TrackKind ACT
 FIELD com.openggf.mods.run.TrackKind public,static,final com.openggf.mods.run.TrackKind ARENA
 FIELD com.openggf.mods.scene.RomSpriteRequest$Compression public,static,final com.openggf.mods.scene.RomSpriteRequest$Compression KOSINSKI
@@ -13079,9 +13085,13 @@ METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(com.openg
 METHOD com.openggf.mods.run.RunHandle public  boolean prepareEncounter(int,int)
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.game.ShieldType playerShield()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$RunwayJoin runwayJoin()
+METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$StopView runwayStop()
 METHOD com.openggf.mods.run.RunHandle public  com.openggf.mods.run.RunHandle$Viewport viewport()
 METHOD com.openggf.mods.run.RunHandle public  int playerRings()
+METHOD com.openggf.mods.run.RunHandle public  void closeRunwayStop()
 METHOD com.openggf.mods.run.RunHandle public  void holdControls(boolean)
+METHOD com.openggf.mods.run.RunHandle public  void openLinkedStop(int,int)
+METHOD com.openggf.mods.run.RunHandle public  void openRunwayStop()
 METHOD com.openggf.mods.run.RunHandle public  void queueRaceEvent(com.openggf.game.arena.RaceEvent)
 METHOD com.openggf.mods.run.RunHandle public  void setHudProfile(com.openggf.level.objects.HudProfile)
 METHOD com.openggf.mods.run.RunHandle public  void setHudTime(int)
@@ -13089,6 +13099,7 @@ METHOD com.openggf.mods.run.RunHandle public  void setHudTimeHundredths(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void setLevelCovered(boolean)
 METHOD com.openggf.mods.run.RunHandle public  void setPlayerAppearance(com.openggf.net.identity.PlayerAppearance)
 METHOD com.openggf.mods.run.RunHandle public  void setPlayerLoadout(int,com.openggf.game.ShieldType)
+METHOD com.openggf.mods.run.RunHandle public  void setRunwayMonitors(java.util.Map<java.lang.Integer,com.openggf.game.mutators.MonitorContent>)
 METHOD com.openggf.mods.run.RunHandle public  void startLinkedApproach()
 METHOD com.openggf.mods.run.RunHandle public  void startRunway(com.openggf.mods.run.RunHandle$Runway)
 METHOD com.openggf.mods.run.RunHandle public,abstract  boolean isActive()
@@ -13124,6 +13135,14 @@ METHOD com.openggf.mods.run.RunHandle$RunwayJoin public  int x()
 METHOD com.openggf.mods.run.RunHandle$RunwayJoin public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.mods.run.RunHandle$RunwayJoin public,final  int hashCode()
 METHOD com.openggf.mods.run.RunHandle$RunwayJoin public,final  java.lang.String toString()
+METHOD com.openggf.mods.run.RunHandle$StopView public  boolean grounded()
+METHOD com.openggf.mods.run.RunHandle$StopView public  com.openggf.game.mutators.MonitorContent hit()
+METHOD com.openggf.mods.run.RunHandle$StopView public  int floorY()
+METHOD com.openggf.mods.run.RunHandle$StopView public  int left()
+METHOD com.openggf.mods.run.RunHandle$StopView public  int runnerX()
+METHOD com.openggf.mods.run.RunHandle$StopView public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.mods.run.RunHandle$StopView public,final  int hashCode()
+METHOD com.openggf.mods.run.RunHandle$StopView public,final  java.lang.String toString()
 METHOD com.openggf.mods.run.RunHandle$Viewport public  int height()
 METHOD com.openggf.mods.run.RunHandle$Viewport public  int left()
 METHOD com.openggf.mods.run.RunHandle$Viewport public  int top()
@@ -16481,6 +16500,7 @@ NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Destination
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Encounter
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Runway
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$RunwayJoin
+NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$StopView
 NESTED com.openggf.mods.run.RunHandle com.openggf.mods.run.RunHandle$Viewport
 NESTED com.openggf.mods.scene.RomSpriteRequest com.openggf.mods.scene.RomSpriteRequest$Compression
 NESTED com.openggf.mods.scene.RomSpriteRequest com.openggf.mods.scene.RomSpriteRequest$DplcLayout
@@ -18838,6 +18858,11 @@ RECORD-COMPONENT com.openggf.mods.run.RunHandle$Runway sourceX int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Runway wrapCameraX int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$RunwayJoin floorY int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$RunwayJoin x int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$StopView floorY int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$StopView grounded boolean
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$StopView hit com.openggf.game.mutators.MonitorContent
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$StopView left int
+RECORD-COMPONENT com.openggf.mods.run.RunHandle$StopView runnerX int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Viewport height int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Viewport left int
 RECORD-COMPONENT com.openggf.mods.run.RunHandle$Viewport top int
@@ -20931,6 +20956,7 @@ TYPE record public,static,final com.openggf.mods.run.RunHandle$Destination SUPER
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Encounter SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Runway SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$RunwayJoin SUPER java.lang.Record
+TYPE record public,static,final com.openggf.mods.run.RunHandle$StopView SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.run.RunHandle$Viewport SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.scene.SceneBackdrop$Band SUPER java.lang.Record
 TYPE record public,static,final com.openggf.mods.scene.ScenePeer$Message SUPER java.lang.Record
@@ -22054,6 +22080,7 @@ TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Destination @com.openggf.game.Mod
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Encounter @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Runway @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$RunwayJoin @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.run.RunHandle$StopView @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHandle$Viewport @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunHost @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.run.RunInput @com.openggf.game.ModApi

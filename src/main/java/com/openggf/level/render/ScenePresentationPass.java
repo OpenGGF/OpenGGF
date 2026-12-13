@@ -248,7 +248,7 @@ public final class ScenePresentationPass {
     public void prepareRunway(GraphicsManager graphics, int width, int height) {
         if (shader != null || retainedTerrainTexture != 0 || width <= 0 || height <= 0) return;
         var saved = new State(graphics);
-        int sky = 0;
+        int sky = 0, scratch = 0, scratchFbo = 0;
         try {
             ensureShader();
             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
@@ -263,7 +263,16 @@ public final class ScenePresentationPass {
             var blank = new ZonePictureSource.Picture(80, 80, new int[80 * 80]);
             drawTexture(sky, Frame.stock(0, 0), width, height,
                     -1, false, new float[4], 1, 0, 0, 0, height / 2, 16, blank, width / 2, height / 2);
+            // The empty strip above exits before the first texture sample.
+            // Exercise the visible path and a runner subimage update on an
+            // isolated target while the hosted level is still launching.
+            scratch = texture(width, height);
+            scratchFbo = framebuffer(scratch);
+            drawTexture(sky, Frame.stock(0, 0), width, height,
+                    -1, false, new float[4], 1, width, 0, 0, height / 2, 16, blank, width / 2, height / 2);
         } finally {
+            if (scratchFbo != 0) glDeleteFramebuffers(scratchFbo);
+            if (scratch != 0) glDeleteTextures(scratch);
             if (sky != 0) glDeleteTextures(sky);
             if (floorTexture != 0) glDeleteTextures(floorTexture);
             if (actorTexture != 0) glDeleteTextures(actorTexture);

@@ -148,8 +148,10 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
         boolean continued = false;
         int start = -1;
         int ringsAtOpening = -1;
+        boolean drawn = false;
         RgbaImage previous = null;
         for (int i = 0; i < 1650; i++) {
+            if (linked && driver.startsRunway()) input.handleKeyEvent(jump, GLFW_PRESS);
             if (id.equals("HTZ") && start < 0 && !player().getAir() && player().getCentreX() >= 0x2FEC) {
                 input.handleKeyEvent(jump, GLFW_PRESS);
             }
@@ -174,7 +176,19 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                 assertTrue(source.getRingManager().getActiveSpawns().isEmpty(), id + " arena rings retire with the floor");
             }
             int since = i - start;
-            assertTrue(driver.step.race().suspended(), id + " holds the race clock");
+            if (!drawn && output != null && driver.restStopVisible()
+                    && driver.stopView().runnerX() >= 161) {
+                saveClassic(id + "-stop");
+                verifyStopPicture(id, linked);
+                drawn = true;
+            }
+            if (linked) {
+                // No RunStep is emitted while the native act is held. Its
+                // last sample still describes the completed fight.
+                assertTrue(LevelFrameRuntimeAccess.runwayHoldsClock(source), id + " holds the race clock");
+            } else {
+                assertTrue(driver.step.race().suspended(), id + " holds the race clock");
+            }
             if (id.equals("SYZ") && since == 24) {
                 assertFalse(player().isOnObject(), "the boss blocks have retired");
                 assertFalse(player().getAir());
@@ -182,6 +196,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                         "the runner stands on the donor's one-way surface");
             }
             if (!linked && since == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            if (!driver.restStopVisible()) continued = true;
             if (source != GameServices.level()) {
                 assertFalse(linked, "linked fights stay in their own native act");
                 assertTrue(continued);
@@ -216,34 +231,47 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                     ScreenshotCapture.savePNG(previous, output.resolve(prefix + id + "-run-" + since + ".png"));
                 }
             }
-            // Wing Fortress places rings across the native exit. Keep running
-            // for several complete wraps past them before leaving the card.
-            if (linked && !continued) {
-                assertFalse(driver.step.bossArenaActive(), "the player controls the next lock");
-                assertEquals(0, driver.step.heldMask(), "held right belongs to the linked rest menu");
-                if (since == 36) {
-                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-                    pressPad(GLFW_GAMEPAD_BUTTON_X);
-                    assertEquals(com.openggf.game.ShieldType.BASIC, driver.handle.playerShield());
-                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
-                }
+            if (linked && since == 0) {
+                assertLinkedEntrance();
+                assertFalse(driver.stopView().grounded(), "the opening jump reaches the new runner");
+                steerStop(0);
+                checkStopPause();
             }
-            int hold = linked ? 600 : id.equals("WFZ") ? 240 : 28;
-            if (!continued && since >= hold) {
-                pad(GLFW_GAMEPAD_BUTTON_X);
-                continued = true;
-            } else {
-                pads = NEUTRAL_PAD;
+            if (linked && since == 36 && driver.restStopOffersShield()) {
+                takeMonitor(com.openggf.game.mutators.MonitorContent.BASIC_SHIELD);
+                assertEquals(com.openggf.game.ShieldType.BASIC, driver.handle.playerShield());
             }
-            if (linked && continued && !driver.restStopVisible()) {
+            if (linked && since == 600) steerStop(com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT);
+            if (linked && continued) {
                 assertSame(source, GameServices.level());
                 assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(source));
+                var held = driver.step;
+                tick();
+                assertNotSame(held, driver.step, "the corridor resumes on the next input");
+                assertTrue(driver.step.race().suspended(), "the held race clock extends through the corridor");
                 assertFalse(driver.step.bossArenaActive());
                 saveClassic(id + "-corridor");
                 return;
             }
         }
         fail(id + " no native passage after escape " + driver.step);
+    }
+
+    private void checkStopPause() throws Exception {
+        var start = driver.stopView();
+        var held = driver.step;
+        int pause = GameServices.configuration().getInt(SonicConfiguration.PAUSE_KEY);
+        input.handleKeyEvent(pause, GLFW_PRESS);
+        tick();
+        assertTrue(loop.isPaused(), "Start can pause the hosted stop");
+        input.handleKeyEvent(pause, GLFW_RELEASE);
+        for (int i = 0; i < 48; i++) tick();
+        assertEquals(start, driver.stopView(), "a paused airborne runner stays in place");
+        input.handleKeyEvent(pause, GLFW_PRESS);
+        tick();
+        input.handleKeyEvent(pause, GLFW_RELEASE);
+        assertFalse(loop.isPaused());
+        assertSame(held, driver.step, "the fight stays held through pause and resume");
     }
 
     private RgbaImage drawRun() {

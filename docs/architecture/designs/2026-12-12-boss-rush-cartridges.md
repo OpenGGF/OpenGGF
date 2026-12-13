@@ -995,7 +995,7 @@ second arrival can substitute for that corridor.
   player fell through the water. The placement is in `level/objects/CPZ_2.bin`.
   Obj0B_Init (s2.asm:45879-45898) supplies the half-width. The player can
   walk back to the permanent bank. Change only the test inputs.
-* A short press to continue concealed an input bug. Holding right for
+* In the original menu, a short press to continue concealed an input bug. Holding right for
   600 steps while the card was open let the next arena start. The scene
   guard did not forward the host's input hold. The guard now routes
   that callback through the creator boundary. A one-frame supply action
@@ -1023,7 +1023,7 @@ qualify entries, resolution signals, rests, retries and transfers. They
 do not play complete fights or certify the rest of the acts.
 
 The [426-pixel captures](../../modding/guides/images/continuous-cartridges.png)
-include the card and status strip. Each picture is a whole gameplay draw.
+include the playable stop and status strip. Each picture is a whole gameplay draw.
 The locked arenas show their native margins at the edges. The preceding
 runway and the join fill the whole width. The corridor sequence has no
 publication between Silver Sonic and the robot.
@@ -1194,8 +1194,8 @@ The fixture steers into each room. It protects the player from ordinary
 damage, waits for a vulnerable machine and submits a shortened final
 contact to the live object. The cage uses its own plunger and spike
 contacts. Laser runs through the native cycles. Travel through the
-shuttle and moving ship uses player inputs. The rest card holds those
-scripts for 360 host steps in the check. A route abort, lost split,
+shuttle and moving ship uses player inputs. The rest stop holds those
+scripts for 360 host steps before the walk in the check. A route abort, lost split,
 unexpected load, fade, duplicated picture at publication or join
 remaining at contact fails the check. The floor probe compares the
 retained pixels to the actual gameplay frame outside the player.
@@ -1719,6 +1719,306 @@ could finish with a full repaint. Restarting on each new contact
 height could leave the return to Emerald Hill waiting forever on
 Angel Island's incline. Anchor these pictures to the first retained
 contact. The cartridge routes all supply explicit rows.
+
+## Playable supply stops
+
+The host owns stock, splits and carry. Run or roll straight through
+on the floor. Jump onto either platform for supplies. A single
+roadside arrow shows the next fight, the last split and any shared
+stock left. The full list of splits lives on the results screen.
+
+* Use the outgoing cartridge's monitor animations, mappings and
+  palette. Restock gives up to three rings once per stop. Shared
+  stock offers another box when the attack ends until all ten rings
+  are gone. The last box can hold a single ring. Taking a shield
+  removes all the other shields. A carried shield and the final carry
+  rule suppress ineligible boxes before entry.
+* On a live runway put the stop ahead of the camera. The monitor and
+  its touch point use the same unwrapped X through a camera rebase.
+  Keep the runner on the same level with the same controls. Arm the
+  next approach only past the right edge. Preparation can run while
+  the player chooses.
+* A scripted transfer can take control immediately after the last
+  hit. Hold that precise step. Let an isolated native runner cross a
+  short section of the same act over the held scenery. The linked
+  actor and event remain in place. Return control to them when the
+  runner exits. The act's retry point and the shared stock rules
+  survive the intermission.
+* Exercise each grant through movement, verify the 320 and 426 views,
+  and compare another set of 0, 4 and 15 second loads at the next
+  native trigger. Keep the split and results checks on the complete
+  49 and 41 fight routes.
+
+### On the track
+
+Floating monitors gave no indication where to land. Moving them to
+the ground made an accidental roll spend supplies. A full raised
+shelf kept the road clear but left no approach from the sides.
+The room now has two platforms at X 80 and 208 with an exit at
+X 288. The common 64-pixel platform gives a 48-pixel run-up at
+either end and a 64-pixel gap in the middle. Even the 96-pixel
+platform leaves 32 pixels on each side. Centre a single monitor,
+or pair two at offsets −16 and +16. A spent box leaves its neighbour
+in place. The sign stands beyond both platforms.
+
+Raise the decks 72 pixels above the bank. The deeper IceCap platform
+needs 80 pixels. The Mushroom Hill cap and the Lava Reef boss platform
+need 88. A high arena floor such as the Death Egg's leaves as little
+as 88 pixels above ground. Ease the framing up during the approach
+to leave room for the runner, boxes and sign. Keep the platforms
+above scenery such as the Angel Island waterfall and restore the
+previous sprite mask afterwards.
+
+### Platforms by act
+
+Each entry names the object and subtype in hexadecimal. The same
+registry that places ordinary level objects creates both instances.
+Use the stationary subtype when possible. The runner can still push
+a deck down. Keep the monitors on its visible surface as it moves.
+For a held pose, keep the object's mapping and solid contact and
+skip the step that would move the platform away, break it, start a
+chain or take over the camera. The linked room gives the local runner
+its own object contacts while the boss script stays paused.
+
+| Game | Stop after | Object / subtype | Routine and placement |
+| --- | --- | --- | --- |
+| 1 | GHZ, SYZ | 18/00 | Plat_Main (_incObj/18 Platforms.asm:25-43) selects the zone sheet. Plat_Stationary (_incObj/18 Platforms.asm:154-155) permits sag. |
+| 1 | MZ | 52/10 | MBlock_Main (_incObj/52 Moving Blocks.asm:26-68), stationary double block. |
+| 1 | LZ | 61/10 | LBlk_Var (_incObj/61 LZ Blocks.asm:23-54), LBlk_Stationary (_incObj/61 LZ Blocks.asm:96-97). |
+| 1 | SLZ | 59/00 | Elev_Var2 (_incObj/59 SLZ Elevators.asm:30-48), held before travel. |
+| 1 | SBZ, FZ | 52/28 | Hold the short striped block before MBlock_UpDown (_incObj/52 Moving Blocks.asm:231-243). |
+| 2 | EHZ, HTZ, ARZ | 18/00 | Obj18_Init (s2.asm:23176-23190), Obj18_Stationary (s2.asm:23341-23361) and Obj18_Nudge (s2.asm:23311-23319). |
+| 2 | CPZ | 19/05 | Obj19_Init (s2.asm:47957-47983), Obj19_MoveRoutineNull (s2.asm:48110-48111). |
+| 2 | OOZ, WFZ | 19/35 | Same stationary routine with frame 3 from Obj19_SubtypeProperties (s2.asm:47948-47954) and the act's lift art. |
+| 2 | CNZ | D5/00 | ObjD5_Main (s2.asm:59007-59035), held at the start of the lift. One monitor spans its full width. |
+| 2 | MCZ | 1F/00 | Obj1F_Main (s2.asm:23806-23827), held intact. |
+| 2 | MTZ | 65/10 | Obj65_Properties (s2.asm:52844-52876), stationary at return_26C8E (s2.asm:52964-52976). |
+| 3 & K | AIZ | 51/20 | byte_254FA (sonic3k.asm:50794-50799), Platform_Stationary (sonic3k.asm:50235-50248). |
+| 3 & K | HCZ | 40/01 | HCZBlock_SizeData (sonic3k.asm:43271-43276), 64-pixel block. |
+| 3 & K | CNZ | 43/00 | Obj_CNZRisingPlatform (sonic3k.asm:67171-67189), held before ascent. |
+| 3 & K | ICZ | B0/04 | Stopped at byte_89FB2 (sonic3k.asm:187501-187503). Hold to avoid camera writes from sub_8A3C4 (sonic3k.asm:187958-187971). |
+| 3 & K | LBZ including Beam Rocket and Big Arm | 11/00 | byte_24E34 (sonic3k.asm:50104-50107), LBZMovingPlatformIndex (sonic3k.asm:50203-50204). |
+| 3 & K | MHZ | 11/00 | loc_3F3CC (sonic3k.asm:83852-83868), non-falling mushroom. The crown compresses by two pixels per frame in Map_MHZMushroomPlatform_Frame0 (Levels/MHZ/Misc Object Data/Map - Mushroom Platform.asm:5-22). |
+| 3 & K | FBZ including the laser and hanging boss | 7E/10 | Obj_FBZPlatformBlocks (sonic3k.asm:80079-80094), size 1 with zero travel. |
+| 3 & K | SOZ | 43/00 | Hold the parent before Obj_SOZSwingingPlatform (sonic3k.asm:86370-86394) creates the chain. |
+| 3 & K | LRZ1, HPZ | 0F/00 | loc_20862 (sonic3k.asm:45085-45105), held intact. |
+| 3 & K | LRZ boss act | AD/04 | LRZ3Platform_Index (sonic3k.asm:162070-162079), wide platform held at placement. |
+| 3 & K | SSZ | 7F/00 | Obj_SSZFloatingPlatform (sonic3k.asm:90014-90049), dips underfoot. |
+| 3 & K | Death Egg 2 | 4A/00 | Obj_DEZFloatingPlatform (sonic3k.asm:51234-51267), animated with the second act's art. |
+
+Keep a private copy of the act's original platform patterns in two
+places. The Big Arm load at loc_742A8 (sonic3k.asm:154338-154359)
+overwrites the LBZ2 platform from PLC_24 (sonic3k.asm:199887-199890).
+In MHZ1, loc_7529E (sonic3k.asm:155730-155740) replaces all 32 mushroom
+patterns at $3CD from PLC_26_27_28_29 (sonic3k.asm:199896-199900).
+Keep the original mapping frames too, including the pressed cap.
+
+These stops use two short ledges of four complete 16-pixel cells
+from the top of the exit bank. Preserve flips and palette selection.
+
+* In Sonic 2 the Death Egg corridor and Robot have no lift of their
+  own. Obj19_Init (s2.asm:47957-47983) would select Chemical Plant.
+* In Marble Garden, loc_25548 (sonic3k.asm:50821-50825) selects
+  Map_MGZFloatingPlatform_Frame0 (Levels/MGZ/Misc Object Data/Map - Floating Platform.asm:3-11).
+  Its 64-pixel depth would obscure a runner below the platform.
+* The first Death Egg act's Obj_DEZConveyorPad (sonic3k.asm:93665-93694)
+  spans 128 pixels. Two leave no middle gap. In the Giant Eggman
+  Robo fight and chase, Obj_5A872 (sonic3k.asm:120745-120757)
+  fixes the breakup columns to Y $F0.
+
+### Contact and release
+
+The ordinary contact controller handles both ledges, the sides and
+the top of each box. PlatformObject (_incObj/sub PlatformObject & SlopeObject.asm:21-51),
+PlatformObject_ChkYRange (s2.asm:35968-35984) and
+loc_1E45A (sonic3k.asm:42044-42060) admit a descending player from above.
+A held corridor gives its private runner a separate contact table
+on the private collision system. Only the two platform instances
+step there. Their sprites use the same presentation offset as the
+runner. Each support retains its identity across a wrap.
+Only a runner actually riding a retired support loses that ride.
+
+With FixBugs off, React_Monitor (_incObj/Sonic ReactToItem.asm:211-241)
+and Touch_Monitor (s2.asm:85439-85476) deflect an upward hit onto
+the knock-loose path. The grounded box breaks on the Roll animation
+with nonnegative Y velocity. The shipped first game tests this
+even on an uphill slope. Its fixed branch checks the air bit first.
+Touch_Monitor (sonic3k.asm:20836-20910)
+also accepts rising rolls and Knuckles' glide and slide. Negate the
+runner's Y velocity on the break. The old Mystic Cave jump now clears
+the box. The long Casino Night jump lands on the ring monitor.
+In Chemical Plant a spin dash on the lift breaks the refilled box
+once. The host grants the contents immediately. It waits for
+the attack to end and the runner to clear the casing before showing
+a refill, so one continuous roll cannot spend the whole stock.
+
+The sign follows the room's travelled X and the bank height. The
+capture test compares the native gameplay picture with the sign pass.
+It requires visible ink and a complete arrow in the room, and fails
+on fixed plates, per-box labels or prompts elsewhere on the screen.
+
+The host places a stop beyond the visible right edge. It uses
+travelled pixels for the room and the ordinary runway rebase for the
+view. Crossing X 288 in the stop releases the camera. A native event
+could still move the player and camera independently. The Mushroom
+Hill arena repeated by $200 under the runner, and after the second
+fight the camera could still be locked. Give the runway exclusive
+control of the wrap and release the camera on entry. In Sandopolis
+the upper pillar overlay could hide a lightning monitor. Retain the
+background there and retire the arena's extra occlusion pass.
+
+For a linked corridor freeze the world at the resolved step. Keep
+the real actor, camera, object slots, map, shield cursor and script
+in the act. Translate the runner's position, fractions and velocity
+onto the same act's ground. Give the local runner its own movement
+bounds, body, tail and shield playback. The initial room is two
+native screens ahead. Camera travel depends on the runner's X.
+Expose all the boxes together and hold the view while choosing.
+When the room has passed the left edge and the runner lands back
+at the held actor's screen X, release the local banks. The next
+input belongs to the corridor. Inputs and the display can repeat
+while paused without advancing the held act.
+
+| After | Next | Native block X / floor Y |
+| --- | --- | --- |
+| Silver Sonic | Death Egg Robot | 0300 / 0180 |
+| Launch Base 2 | Beam Rocket | 3800 / 0660 |
+| Launch Base 2, Knuckles | Big Arm | 4380 / 03E0 |
+| Flying Battery laser | Flying Battery 2 | 2400 / 0680 |
+| Sky Sanctuary, Knuckles | Super Mecha Sonic | 0200 / 04C0 |
+| Giant Eggman Robo | Death Egg Chase | 0100 / 00E0 on the moving plane |
+
+The act references sit beside each block in `BossRushEncounter`.
+Flying Battery uses the repeated $10 bank at capsule height.
+The laser corridor at $2B80 has solid priority art over the boxes.
+The first retained version also used the held act's reversed plane
+and window settings. The deck check found 4,451 of 4,604 opaque
+pixels wrong in Flying Battery and 2,420 of 5,120 on the Death Egg
+deck. Render the isolated floor with its own origin and restore the
+script's presentation on exit. Check every opaque pixel in the first
+16 rows underfoot both while scrolling in and at the boxes.
+
+### First draw and first use
+
+The 4 MiB unpack buffer identified in the native bank review
+belongs to an upload stream. The private initial sprite draw can
+borrow the live stream on its GL owner, return it in a finally block
+and retain the advanced cursor. Texture pages remain separate.
+`TestTilemapGpuRendererAtlasPages` checks the lease on success and
+failure. The same first Emerald Hill to Angel Island transfer at 320
+pixels took 2.48 ms for sprite staging after the change, against
+27.71 ms on the earlier development tree. In the instrumented table
+the CPU cost went from 23.821 to 1.830 ms and Java allocations from
+98,168 to 97,720 bytes. The old 21.581 ms CPU allocation of the
+unpack buffer was absent from the calls taking at least 60 µs.
+
+A separate cold fork of
+`TestBossRushIsland#retryWithRestStopShield` measured the opening
+of a linked stop on the frame thread. Initializing its types in the
+existing runway preparation job brought that opening from 9.963 ms
+(8.920 ms CPU, 1,160,744 bytes) to 2.456 ms (2.390 ms CPU, 238,024
+bytes). The first measured draw took 1.416 ms. The measurement used
+Java 25 method instrumentation, elapsed time, thread CPU time and
+the thread allocation counter. These are inclusive attribution
+samples, with drawing on a later fixture tick. Use the paced gates
+for run timing.
+
+### Cold strip and publication
+
+The first three sets of six trips missed 10 periods in 14,721
+runway and approach ticks. The accompanying escape, native intro
+and retry draws missed 3 in 13,719 ticks. Fourteen trips were clean
+under the strict single-run check. On the slowest publish the
+step took 5.04 ms and the draw took 89.30 ms. That tick used
+5.83 ms of frame-thread CPU. There was no overlapping collection.
+
+Two gaps were visible under instrumentation.
+
+* PalCycle_GHZ (_inc/PaletteCycle.asm:47-66) changes entries 8 to B
+  on the third palette line every six frames. The first update
+  after seeding repainted 105,088 pixels when only that line changed.
+  Cache a 16-bit mask per tile when its four pattern words change.
+  Repaint if a changed entry occurs in the tile, with the same checks
+  for changes in the art, attributes, waterline and camera. The
+  instrumented first update then visited 1,024 pixels. Its CPU time
+  fell from 7.624 to 0.875 ms. The counting-pattern test exercises
+  both an unrelated entry on the same line and an entry in use.
+* The empty warm-up on the display discarded every fragment before
+  sampling. At hosted level launch also draw one full strip on a
+  disposable target and update the existing runner texture. This
+  exercises sampling and the second upload before the track opens.
+  The 240-line test checks the launch picture byte for byte, GL
+  status and ownership. The diagnostic run did not reproduce the
+  89.30 ms draw, so these measures do not identify its precise cause.
+
+Repeat the three routes at 320 and 426 pixels three times. Use
+fresh JVMs, empty shader caches, the hardware EGL renderer, G1,
+cores 2 and 3 under the same exclusive reservation and a four-second
+worker delay. Count all missed 60 Hz periods. The acceptance check
+compares runway plus approach against the native controls in those
+same forks. A single slow tick still fails the strict diagnostic.
+
+| Six trips per set | Runway and approach | Native controls | Strict passes |
+| --- | ---: | ---: | ---: |
+| First | 0 / 4,907 | 1 / 4,573 | 6 / 6 |
+| Second | 0 / 4,907 | 5 / 4,573 | 6 / 6 |
+| Third | 1 / 4,907 | 3 / 4,573 | 5 / 6 |
+| Total | 1 / 14,721 (0.0068%) | 9 / 13,719 (0.0656%) | 17 / 18 |
+
+The single late tick was Green Hill to Emerald Hill at 320,
+runway tick 240. It took 17.25 ms with 2.87 ms on the frame-thread
+CPU. A G1 safepoint overlapped its start. The two longest native
+intro ticks took 93.38 and 53.01 ms. Keep them in the comparison.
+Opening allocated 164,552 to 172,408 bytes and the first 30 runway
+ticks together allocated 1,418,352 to 1,502,072 bytes. Native
+retries allocated 201,888 to 465,200 bytes on the first tick and
+1,559,840 to 1,856,968 bytes over 30. A native level start allocated
+11,229,280 to 11,757,680 bytes on its first tick.
+
+Worst sprite stage 3.56 ms, strip seeding tick 7.32 ms, retained
+tick 10.76 ms, publication 11.61 ms and approach 12.20 ms.
+No two adjacent pictures matched across the 2,574 switch and
+approach frames. This measurement covers the three cold cartridge
+handoffs. It does not certify every fight on every machine.
+
+### Checks on the two platforms
+
+At both 320 and 426, the Green Hill and Angel Island inputs run and
+roll under both platforms without a hit. A separate attempt jumps
+from each side of each platform and takes exactly one item. Green
+Hill checks the rider dip, solid sides and rebound. In Angel Island
+the outer box breaks while the runner is airborne and the neighbour
+keeps its position. The 24 routes also check that the clock stays
+paused. Six more climbs cover the stopped IceCap platform, the
+Mushroom Hill cap and the Lava Reef boss deck. Knuckles takes the
+first two. Four climbs in Flying Battery and Launch Base verify
+that only the local runner moves and captures a shield while the
+linked boss script waits. Chemical Plant also covers a spin dash
+into a refilled monitor.
+
+A long deliberation at a stop can hide the entire worker delay.
+For the paced fixture, hold the worker even for the zero-delay
+case until the same room exit. Then inject the delay. This makes
+the treadmill extend for each comparison. Normal runs still start
+preparation when opening the stop. Each row compares all three
+runs at one width. The join and trigger snapshots, race clocks,
+timed steps, splits, result and destination pixels match within
+each row. Wait ticks include the stop. Splits exclude it.
+
+| Destination | Width | Wait ticks at 0 / 4 / 15 s | Trigger from publish | Splits | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Angel Island | 320 | 424 / 634 / 1294 | 58 | 449 + 308 | 757 |
+| Angel Island | 426 | 460 / 950 / 1330 | 70 | 449 + 308 | 757 |
+| Emerald Hill | 320 | 199 / 451 / 1099 | 73 | 150 + 449 | 599 |
+| Emerald Hill | 426 | 247 / 463 / 1135 | 87 | 150 + 449 | 599 |
+| Silver Sonic | 320 | 351 / 603 / 1251 | 91 | 150 + 260 | 410 |
+| Silver Sonic | 426 | 399 / 615 / 1263 | 104 | 150 + 260 | 410 |
+
+All 116 guide panels are unscaled RGB matches. The pictures show
+different attempts at each width, including the normal static
+frames of the monitor scripts. The complete routes use real movement
+and gameplay events with scripted hits on attackable boss objects.
+
 
 ## Earlier handoff prototype
 
