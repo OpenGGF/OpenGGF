@@ -326,7 +326,7 @@ public final class ObjectManagerInternalAccess {
     public static ObjectManager platformContacts(ObjectManager source, com.openggf.camera.Camera camera,
                                                    com.openggf.physics.CollisionSystem collision) {
         var services = (DefaultObjectServices) source.services();
-        return new DefaultObjectServices.PlatformServices(services, camera, collision).objectManager();
+        return new PlatformServices(services, camera, collision).objectManager();
     }
 
     /** Only the registry selects the native object. It belongs to the room,

@@ -187,24 +187,13 @@ public class DefaultObjectServices implements ObjectServices {
         this.gameplayMode = gameplayMode;
     }
 
-    /**
-     * Use the held act's native factories and renderers, but give their
-     * platform routines the runner's camera, contacts and collision system.
-     * No placement, script or solid history in the held act advances.
-     */
-    static final class PlatformServices extends DefaultObjectServices {
-        private final ObjectManager contacts;
-
-        PlatformServices(DefaultObjectServices source, Camera camera, CollisionSystem collision) {
-            super(source.levelManager, camera, source.gameState, source.spriteManager, source.fadeManager,
-                    source.waterSystem, source.parallaxManager, collision, source.worldSession, source.rng,
-                    source.zoneRuntimeRegistry, source.kosinskiModuleQueue, source.paletteOwnershipRegistry,
-                    source.zoneLayoutMutationPipeline, new com.openggf.game.solid.DefaultSolidExecutionRegistry(),
-                    source.backgroundPlaneCollisionProvider, source.engineServices, source.bonusStageProvider);
-            contacts = new ObjectManager(List.of(), null, 0, null, null, null, camera, this);
-        }
-
-        @Override public ObjectManager objectManager() { return contacts; }
+    /** Share the held act's providers, with a separate camera and collision history. */
+    DefaultObjectServices(DefaultObjectServices source, Camera camera, CollisionSystem collision) {
+        this(source.levelManager, camera, source.gameState, source.spriteManager, source.fadeManager,
+                source.waterSystem, source.parallaxManager, collision, source.worldSession, source.rng,
+                source.zoneRuntimeRegistry, source.kosinskiModuleQueue, source.paletteOwnershipRegistry,
+                source.zoneLayoutMutationPipeline, new com.openggf.game.solid.DefaultSolidExecutionRegistry(),
+                source.backgroundPlaneCollisionProvider, source.engineServices, source.bonusStageProvider);
     }
 
     private LevelManager lm() {
