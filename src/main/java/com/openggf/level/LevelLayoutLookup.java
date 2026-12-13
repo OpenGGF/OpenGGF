@@ -122,6 +122,8 @@ final class LevelLayoutLookup {
     }
 
     ChunkDesc getChunkDescAt(byte layer, int x, int y) {
+        var track = owner.runway.approach;
+        if (layer == 0 && track != null && track.extendsGround(x)) return track.ground(x, y);
         if (owner.level instanceof com.openggf.game.internal.EncodedCollisionLayout encoded
                 && encoded.hasEncodedCollisionLayout()) {
             return encoded.collisionChunkDescAt(layer, x, y);
@@ -166,7 +168,8 @@ final class LevelLayoutLookup {
             return null;
         }
 
-        Block block = owner.level.getBlock(blockIndex);
+        Block block = layer == 0 && track != null
+                ? track.collisionBlock(mapX, mapY, blockIndex) : owner.level.getBlock(blockIndex);
         if (block == null) {
             return null;
         }
@@ -177,6 +180,8 @@ final class LevelLayoutLookup {
     }
 
     ChunkDesc getChunkDescAt(byte layer, int x, int y, boolean loopLowPlane) {
+        var track = owner.runway.approach;
+        if (layer == 0 && track != null && track.extendsGround(x)) return track.ground(x, y);
         com.openggf.game.internal.PlayerLoopChunks stageRule =
                 owner.level instanceof com.openggf.game.internal.PlayerLoopChunks rule ? rule : null;
         if (layer != 0 || !loopLowPlane && stageRule == null) {
@@ -215,7 +220,8 @@ final class LevelLayoutLookup {
             return null;
         }
 
-        Block block = owner.level.getBlock(resolvedIndex);
+        Block block = track == null ? owner.level.getBlock(resolvedIndex)
+                : track.collisionBlock(mapX, mapY, resolvedIndex);
         if (block == null) {
             return null;
         }
@@ -255,7 +261,9 @@ final class LevelLayoutLookup {
         if (blockIndex >= owner.level.getBlockCount()) {
             return null;
         }
-        Block block = owner.level.getBlock(blockIndex);
+        var track = owner.runway.approach;
+        Block block = background || track == null ? owner.level.getBlock(blockIndex)
+                : track.collisionBlock(mapX, mapY, blockIndex);
         if (block == null) {
             return null;
         }

@@ -407,14 +407,19 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         return command;
     }
 
+    // Resolve the mailbox's decision table when the service is initialised.
+    // A first request (including the native music fade) only reads it.
+    private static final java.util.Map<Sonic2SoundRequestPipeline.DecisionKind, DecisionReason> REASONS =
+            java.util.Map.of(
+                    Sonic2SoundRequestPipeline.DecisionKind.PROMOTED_MUSIC, DecisionReason.PROMOTED_MUSIC,
+                    Sonic2SoundRequestPipeline.DecisionKind.PROMOTED_COMMAND, DecisionReason.PROMOTED_COMMAND,
+                    Sonic2SoundRequestPipeline.DecisionKind.ACCEPTED_SFX, DecisionReason.ACCEPTED_PRIORITY,
+                    Sonic2SoundRequestPipeline.DecisionKind.REJECTED_SFX, DecisionReason.REJECTED_PRIORITY);
+
     private static DecisionReason reason(Sonic2SoundRequestPipeline.DecisionKind kind) {
-        return switch (kind) {
-            case PROMOTED_MUSIC -> DecisionReason.PROMOTED_MUSIC;
-            case PROMOTED_COMMAND -> DecisionReason.PROMOTED_COMMAND;
-            case ACCEPTED_SFX -> DecisionReason.ACCEPTED_PRIORITY;
-            case REJECTED_SFX -> DecisionReason.REJECTED_PRIORITY;
-            case IDLE, BUSY -> throw new IllegalArgumentException("idle/busy has no queue decision");
-        };
+        DecisionReason reason = REASONS.get(kind);
+        if (reason == null) throw new IllegalArgumentException("idle/busy has no queue decision");
+        return reason;
     }
 
     public record PendingRequest(int nativeRequestId, AudioCommand command) {

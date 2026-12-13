@@ -41,8 +41,10 @@ final class RunwayBackground {
         int remaining = (travel() - startTravel) * (LevelRunway.DISSOLVE_FRAMES - elapsed) / Math.max(elapsed, 1);
         int x = target.centreX() + camera.getX() - player.getCentreX() - remaining;
         int y = target.centreY() + camera.getY() - player.getCentreY();
-        // A queued install consumes the next boundary and publishes its scroll there.
-        var picture = prepared.sample(target.zone(), target.act(), x, y, frame + 1L, width, height);
+        // An in-world advance keeps this level's clock. A prepared world instead
+        // publishes its initial scroll before its first gameplay tick.
+        long arrivalFrame = manager.runway.gameChange() == null ? frame + 1L : 0;
+        var picture = prepared.sample(target.zone(), target.act(), x, y, arrivalFrame, width, height);
         var graphics = manager.graphicsManager;
         var profile = graphics.getDisplayColorProfile();
         var expansion = graphics.getDisplayColorExpansion();

@@ -242,6 +242,7 @@ public class RenderContext {
      * Called at the start of each level load to prevent accumulation.
      */
     public static void clearSidekickContexts() {
+        if (PreparedLevelGraphics.BUILD.isBound()) return;
         if (sidekickContexts.isEmpty()) {
             return;
         }

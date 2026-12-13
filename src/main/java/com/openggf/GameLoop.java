@@ -1131,7 +1131,19 @@ public class GameLoop {
         var mode = currentGameMode;
         try (var pass = com.openggf.control.InputHandlerInternalAccess.openInputPass(inputHandler)) {
             try {
+                var departing = currentGameMode == GameMode.LEVEL && hostedRuns.isActive()
+                        ? com.openggf.level.HostedGameHandoff.pending(levelManager) : null;
+                int frame = departing != null ? levelManager.getFrameCounter() : 0;
                 stepInternal();
+                // The switch has a real input, physics and audio tick. Finish that
+                // tick on the running ground before transferring the team.
+                if (departing != null && currentGameMode == GameMode.LEVEL && !isPaused()
+                        && departing == com.openggf.level.HostedGameHandoff.pending(levelManager)
+                        && levelManager.getFrameCounter() != frame
+                        && hostedRuns.installPreparedGame(this::publishNativeGameplayMode)) {
+                    resetModuleScopedProviders();
+                    levelIterationAdmission.reset();
+                }
             } finally {
                 // These are host observation boundaries, never new rewind snapshot owners.
                 var current = resolveGameplayModeContext();
@@ -3093,6 +3105,9 @@ public class GameLoop {
                 TraceSessionLauncher.runLevelAdvanceLoad(
                         () -> levelManager.loadZoneAndActWithTitleCard(zone, act));
             } else if (restoreSanctuaryOrigin
+                    // A positioned run with no intro must spawn before the host restores
+                    // the entry loadout. No title owner will finish a deferred spawn.
+                    || (hostedRuns.isActive() && !hostedRuns.spec().policy().zoneIntros())
                     || !(getTitleCardProviderLazy()
                             instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication)) {
                 levelManager.loadZoneAndAct(zone, act);

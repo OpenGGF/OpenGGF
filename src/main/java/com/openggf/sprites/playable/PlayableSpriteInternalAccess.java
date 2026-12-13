@@ -1,5 +1,6 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.level.objects.ObjectInstance;
 
 /** Engine-only cross-package access to playable controller internals. */
@@ -44,6 +45,43 @@ public final class PlayableSpriteInternalAccess {
 
     public static void writeNativeSecondaryInvincibility(AbstractPlayableSprite player, boolean value) {
         player.writeNativeSecondaryInvincibility(value);
+    }
+
+    /**
+     * Continue the outgoing art on a private, unregistered animation body.
+     * Callers supply live motion only. They cannot select the write target,
+     * feed recorded rows, read the body or restore a gameplay snapshot.
+     */
+    public static final class DetachedAnimation {
+        private final AbstractPlayableSprite copy;
+
+        public DetachedAnimation(PlayableCharacterRegistry registry, AbstractPlayableSprite source) {
+            copy = registry.find(source.characterKey()).orElseThrow()
+                    .spriteFactory().create(source.getCode(), 0, 0);
+            if (copy == source || copy.getAnimationManager().hasDynamicArtDecisionOwner()) {
+                throw new IllegalStateException("The animation needs an unregistered body");
+            }
+            copy.setAnimationProfile(source.getAnimationProfile());
+            copy.setAnimationFrameCount(source.getAnimationFrameCount());
+            copy.setAnimationSet(source.getAnimationSet());
+        }
+
+        /** Sample again at publication, after the last outgoing movement step. */
+        public void seedFrom(AbstractPlayableSprite source) {
+            copy.restoreGhostPresentation(source.captureGhostPresentation());
+        }
+
+        public void advanceFrom(AbstractPlayableSprite live, int frame) {
+            copy.applyGhostPresentationInput(new GhostPresentationInput(
+                    live.getCentreX(), live.getCentreY(), live.getXSubpixelRaw(), live.getYSubpixelRaw(),
+                    live.getXSpeed(), live.getYSpeed(), live.getGSpeed(), live.getAngle(), live.getAir(),
+                    live.getRolling(), live.getGroundMode(), live.getDirection(), live.isMovementInputActive()));
+            copy.getAnimationManager().update(frame);
+        }
+
+        public int mappingFrame() { return copy.getMappingFrame(); }
+        public boolean horizontalFlip() { return copy.getRenderHFlip(); }
+        public boolean verticalFlip() { return copy.getRenderVFlip(); }
     }
 
     /** Fixed-size private ghost state: no gameplay/controller owners or rewind payloads. */

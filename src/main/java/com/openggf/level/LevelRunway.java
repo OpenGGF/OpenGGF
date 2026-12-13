@@ -1,18 +1,20 @@
 package com.openggf.level;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.mutation.LayoutMutationContext;
+import com.openggf.game.mutation.LayoutMutationIntent;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSession;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 
 import static com.openggf.level.SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.CLEAN_ENTRY;
 import static com.openggf.level.SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL;
@@ -26,6 +28,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private final LevelManager manager;
     private State state = State.IDLE;
     private Arrival retryTarget;
+    private boolean awaitingArena;
     @RewindTransient(reason = "Host-only worker readiness is sampled again after rewind")
     private LevelPreparedLoads.EncounterTarget preparation;
     @RewindTransient(reason = "The host observes only this step's completed build")
@@ -36,8 +39,40 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private Advance pendingAdvance;
     @RewindTransient(reason = "Arrival is supplied by a hosted worker-dependent command")
     private Encounter previewArrival;
+    @RewindTransient(reason = "A prepared cartridge belongs to the outgoing hosted world only")
+    private HostedGameHandoff gameChange;
     @RewindTransient(reason = "Draw-only resources and worker-dependent crossfade clock")
     private RunwayBackground background;
+    @RewindTransient(reason = "Visible only while crossing a worker-prepared approach")
+    RunwayApproach approach;
+    @RewindTransient(reason = "The last displayed repeat belongs to the retained terrain")
+    private int displayedTravel;
+    @RewindTransient(reason = "Last grounded contact fixes the surface while crossing in mid-air")
+    private int standingFloor;
+    @RewindTransient(reason = "Detached repeating strip owned by the renderer")
+    private com.openggf.level.render.PlaneRasterizer.ForegroundStrip groundImage;
+
+    /** Include the rows below the viewport that the next camera may expose. */
+    com.openggf.level.render.ZonePictureSource.Picture groundImage() {
+        if (groundImage == null) {
+            var recipe = state.strip().recipe();
+            groundImage = new com.openggf.level.render.PlaneRasterizer.ForegroundStrip(
+                    manager.level, recipe.left(), recipe.sourceWidth(), manager.cachedScreenHeight);
+        }
+        return groundImage.update(standingFloor, manager.camera.getYCopy(), manager.graphicsManager);
+    }
+
+    int sourcePhase() { return Math.floorMod(displayedTravel - state.strip().recipe().left(), sourcePeriod()); }
+
+    private void rememberFloor() {
+        var player = manager.camera.getFocusedSprite();
+        if (player != null && !player.getAir()) standingFloor = player.getCentreY() + player.getYRadius() + 1;
+    }
+
+    int standingFloor() { return standingFloor; }
+
+    void noteDisplayed(int cameraX) { displayedTravel = cameraX + distance(); }
+    int sourcePeriod() { return state.strip().recipe().sourceWidth(); }
     @RewindTransient(reason = "Request identity is used only during the frame-boundary dispatch")
     private SeamlessLevelTransitionRequest dispatch;
 
@@ -45,8 +80,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     record Encounter(int zone, int act, int centreX, int centreY, int musicId) { }
 
-    record Strip(Recipe recipe, int period) {
-        boolean contains(int x) { return x >= recipe.left() && x < recipe.right(); }
+    record Strip(Recipe recipe, int period) implements java.util.function.IntPredicate {
+        @Override public boolean test(int x) { return x >= recipe.left() && x < recipe.right(); }
     }
 
     private record Advance(Encounter arrival, LevelPreparedLoads.EncounterBuild reserved) { }
@@ -55,9 +90,20 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         private static final State IDLE = new State(null, 0, false, -1);
     }
 
-    record Arrival(int centreX, int centreY) { }
+    record Arrival(int centreX, int centreY, int apparentAct) { }
 
-    record Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct) { }
+    record Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct, boolean awaitingArena) {
+        Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct) {
+            this(phase, retryTarget, retryZone, retryAct, false);
+        }
+    }
+
+    // The defeated boss can retain its ID for the whole escape. Only the
+    // incoming arena may release the hold, after its actual trigger step.
+    boolean onStrip() { return state.strip() != null; }
+    boolean holdsClock() { return onStrip() || awaitingArena; }
+
+    void arenaTriggered() { awaitingArena = false; }
 
     LevelRunway(LevelManager manager) { this.manager = manager; }
 
@@ -85,9 +131,34 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             throw new IllegalArgumentException("Runway must enclose the live camera and a complete repeat of the source terrain");
         }
         stitch(level, recipe, blockWidth);
+        groundImage = null;
+        rememberFloor();
         state = new State(new Strip(recipe, period), 0, true, -1);
         releaseBounds();
+        // The stitched floor now owns the whole viewport. Reprojecting the
+        // departing arena's fading edge would cover the runner and the new
+        // ground as the camera catches up. Sample the new bounds from scratch.
+        manager.spritePresentationRenderer().boundsMask.reset();
         retireArenaObjects();
+    }
+
+    /** A byte layout has at most 256 distinct IDs. Build the whole plan
+     * before publishing anything, since a short slice needs a spare block
+     * for each distinct source block. Never overwrite the donor column. */
+    private record StitchedGround(int left, int columns, int stride, int[] cells, int[][] blocks)
+            implements LayoutMutationIntent {
+        @Override public MutationEffects apply(LayoutMutationContext context) {
+            var surface = context.surface();
+            for (int id = 1; id < blocks.length; id++) {
+                if (blocks[id] != null) surface.restoreBlockState(id, blocks[id]);
+            }
+            for (int row = 0; row < cells.length; row += stride) {
+                for (int col = 0; col < columns; col++) {
+                    surface.setBlockInMapWithoutRedraw(0, left + col, row / stride, cells[row + col % stride]);
+                }
+            }
+            return MutationEffects.foregroundRedraw();
+        }
     }
 
     private void stitch(Level level, Recipe recipe, int blockWidth) {
@@ -95,46 +166,47 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         int left = recipe.left() / blockWidth;
         int columns = recipe.right() / blockWidth - left;
         int source = recipe.sourceX() / blockWidth;
-        int sourceColumns = Math.max(1, recipe.sourceWidth() / blockWidth);
-        int[][] cells = new int[map.getHeight()][sourceColumns];
-        var replacements = new HashMap<Integer, int[]>();
-        var stitchedIds = new HashMap<Integer, Integer>();
-        boolean[] used = new boolean[256];
-        for (byte value : map.getData()) used[Byte.toUnsignedInt(value)] = true;
-        for (int y = 0; y < cells.length; y++) {
-            for (int col = 0; col < sourceColumns; col++) {
-                int id = Byte.toUnsignedInt(map.getValue(0, source + col, y));
-                cells[y][col] = recipe.sourceWidth() == blockWidth || sourceColumns > 1 ? id
-                        : stitchedIds.computeIfAbsent(id, original -> {
-                            int[] block = level.getBlock(original).saveState();
-                            int side = level.getChunksPerBlockSide();
-                            int start = recipe.sourceX() % blockWidth / Chunk.CHUNK_WIDTH;
-                            int width = recipe.sourceWidth() / Chunk.CHUNK_WIDTH;
-                            for (int row = 0; row < side; row++) {
-                                int offset = row * side;
-                                int[] stripe = Arrays.copyOfRange(block, offset + start, offset + start + width);
-                                for (int x = 0; x < side; x++) block[offset + x] = stripe[x % width];
-                            }
-                            for (int free = 1; free < Math.min(level.getBlockCount(), used.length); free++) {
-                                if (used[free]) continue;
-                                used[free] = true;
-                                replacements.put(free, block);
-                                return free;
-                            }
-                            throw new IllegalArgumentException("Runway needs more unused layout blocks for its terrain slice");
-                        });
-            }
+        int stride = Math.max(1, recipe.sourceWidth() / blockWidth);
+        int[] cells = new int[map.getHeight() * stride];
+        for (int i = 0; i < cells.length; i++) {
+            cells[i] = Byte.toUnsignedInt(map.getValue(0, source + i % stride, i / stride));
         }
-        GameServices.zoneLayoutMutationPipeline().queue(context -> {
-            replacements.forEach(context.surface()::restoreBlockState);
-            for (int y = 0; y < cells.length; y++) {
-                for (int col = 0; col < columns; col++) {
-                    context.surface().setBlockInMapWithoutRedraw(0, left + col, y, cells[y][col % sourceColumns]);
-                }
-            }
-            return MutationEffects.foregroundRedraw();
-        });
+        int[][] blocks = recipe.sourceWidth() < blockWidth
+                ? repeatSlice(level, recipe, blockWidth, cells) : new int[0][];
+        GameServices.zoneLayoutMutationPipeline().queue(new StitchedGround(left, columns, stride, cells, blocks));
         manager.flushQueuedLayoutMutations();
+    }
+
+    private static int[][] repeatSlice(Level level, Recipe recipe, int blockWidth, int[] cells) {
+        // Zero is free, -1 is in use, a positive ID is a previously prepared
+        // replacement. Reuse that block wherever the original occurs.
+        int[] layout = new int[1 << Byte.SIZE];
+        for (byte id : level.getMap().getData()) layout[Byte.toUnsignedInt(id)] = -1;
+        int[][] blocks = new int[Math.min(level.getBlockCount(), layout.length)][];
+        int side = level.getChunksPerBlockSide();
+        int start = recipe.sourceX() % blockWidth / Chunk.CHUNK_WIDTH;
+        int width = recipe.sourceWidth() / Chunk.CHUNK_WIDTH;
+        int free = 1;
+        for (int i = 0; i < cells.length; i++) {
+            int id = cells[i];
+            if (layout[id] < 0) {
+                while (free < blocks.length && layout[free] != 0) free++;
+                if (free == blocks.length) {
+                    throw new IllegalArgumentException("Runway needs more unused layout blocks for its terrain slice");
+                }
+                var donor = level.getBlock(id);
+                int[] block = new int[side * side];
+                for (int row = 0; row < side; row++) {
+                    for (int x = 0; x < side; x++) {
+                        block[row * side + x] = donor.getChunkDesc(start + x % width, row).get();
+                    }
+                }
+                blocks[free] = block;
+                layout[id] = free++;
+            }
+            cells[i] = layout[id];
+        }
+        return blocks;
     }
 
     void releaseBounds() {
@@ -145,8 +217,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     void beforePlacement() {
+        if (approach != null) approach.beforePlacement();
+        // Draw-only passes can select a reference frame out of order. Only a
+        // gameplay step can finish the dissolve and retire its source texture.
+        if (state.installedAt() >= 0 && opacity() == 0) state = State.IDLE;
         Strip strip = state.strip();
         if (strip == null) return;
+        rememberFloor();
         releaseBounds();
         retireArenaObjects();
         var camera = manager.camera;
@@ -164,13 +241,24 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     private void retireArenaObjects() {
-        ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, state.strip()::contains);
+        ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, state.strip());
     }
 
-    boolean excludesPlacement(int x) { return state.strip() != null && state.strip().contains(x); }
+    boolean excludesPlacement(int x) {
+        return state.strip() != null && state.strip().test(x)
+                || approach != null && approach.extendsGround(x);
+    }
     boolean releasesLaunchArea() { return state.strip() != null || retryTarget != null; }
 
+    void restoreRetryAct() {
+        if (retryTarget != null) {
+            manager.setApparentAct(retryTarget.apparentAct());
+            awaitingArena = true;
+        }
+    }
+
     void armRetrySpawn() {
+        retirePreparation();
         if (retryTarget != null) {
             LevelSceneActAccess.prepareSpawn(manager,
                     OptionalInt.of(retryTarget.centreX()), OptionalInt.of(retryTarget.centreY()));
@@ -179,6 +267,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     int distance() { return state.distance(); }
     boolean retaining() { return state.retaining(); }
+    boolean dissolved() { return state.installedAt() < 0 && !state.retaining(); }
     float opacity() {
         return state.installedAt() < 0 ? 0
                 : Math.max(0, 1f - (manager.frameCounter - state.installedAt()) / (float) DISSOLVE_FRAMES);
@@ -191,7 +280,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     boolean prepare(int zone, int act, Encounter arrival) {
         validateTarget(zone, act);
         if (arrival != null && state.strip() == null) return false;
-        if (pendingAdvance != null) return false;
+        if (pendingAdvance != null || HostedGameHandoff.pending(manager) != null) return false;
         retirePreparation();
         preparation = manager.preparedLoads.prepareHostedEncounter(manager, zone, act, arrival != null);
         if (preparation == null) return false;
@@ -200,20 +289,38 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         return true;
     }
 
+    boolean prepareGame(com.openggf.game.GameId game, Encounter arrival, int apparentAct, String character,
+                        Consumer<WorldSession> prepareInput) {
+        if (!LevelLoadPreparer.enabled() || state.strip() == null || pendingAdvance != null
+                || HostedGameHandoff.pending(manager) != null) return false;
+        retirePreparation();
+        previewArrival = arrival;
+        gameChange = new HostedGameHandoff(game, arrival, apparentAct, character, prepareInput);
+        state = new State(state.strip(), state.distance(), true, -1);
+        return true;
+    }
+
+    HostedGameHandoff gameChange() { return gameChange; }
+
     void sampleReadiness(boolean allowed) {
-        if (preparation == null) return;
+        if (preparation == null && gameChange == null) return;
         var player = manager.camera.getFocusedSprite();
         if (!allowed || player == null || player.getDead()) {
             retirePreparation();
             return;
         }
-        sampledBuild = pendingAdvance == null
+        sampledBuild = gameChange == null && pendingAdvance == null
                 ? manager.preparedLoads.readyHostedEncounter(manager, preparation) : null;
-        if (previewArrival != null && sampledBuild != null && background == null) {
-            var prepared = sampledBuild.build().runwayBackground();
+        var built = gameChange != null ? gameChange.sample() : sampledBuild == null ? null : sampledBuild.build();
+        if (gameChange == null && previewArrival != null && built != null && background == null) {
+            var prepared = built.runwayBackground();
             if (prepared != null) background = new RunwayBackground(manager, previewArrival, prepared);
         }
-        sampledAdvanceReady = sampledBuild != null && (background == null || background.complete());
+        // Observe the native running cycle even on a slow build. Acceptance
+        // can be deferred by complete strides, never by part of a stride.
+        boolean stride = gameChange == null || gameChange.departureStride(player);
+        sampledAdvanceReady = built != null && stride && (background == null || background.complete());
+        if (sampledAdvanceReady && gameChange != null) gameChange.resumeReservation();
     }
 
     boolean encounterReady() { return sampledAdvanceReady; }
@@ -222,7 +329,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     boolean advance(Encounter target) {
         Objects.requireNonNull(target, "target");
-        if (pendingAdvance != null || !encounterReady()
+        if (gameChange != null || pendingAdvance != null || !encounterReady()
                 || previewArrival != null && !previewArrival.equals(target)
                 || sampledBuild.target().zone() != target.zone() || sampledBuild.target().act() != target.act()) {
             return false;
@@ -262,7 +369,17 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         var mode = SessionManager.getCurrentGameplayMode();
         mode.beginGameplayRun(mode.getRunPolicy(), request.targetZone(), request.targetAct());
         var player = manager.camera.getFocusedSprite();
-        retryTarget = new Arrival(player.getCentreX(), player.getCentreY());
+        finishArrival(player.getCentreX(), player.getCentreY());
+    }
+
+    void finishTrack(int x, int y) {
+        finishArrival(x, y);
+        state = State.IDLE;
+    }
+
+    void finishArrival(int x, int y) {
+        awaitingArena = true;
+        retryTarget = new Arrival(x, y, manager.getApparentAct());
         LevelSceneActAccess.prepareSpawn(manager, OptionalInt.empty(), OptionalInt.empty());
         state = new State(null, 0, false, manager.frameCounter);
     }
@@ -271,12 +388,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @Override public Snapshot capture() {
         var mode = SessionManager.getCurrentGameplayMode();
         return mode != null && mode.getLevelManager() == manager
-                ? new Snapshot(state, retryTarget, mode.getRunZone(), mode.getRunAct())
-                : new Snapshot(state, retryTarget, -1, -1);
+                ? new Snapshot(state, retryTarget, mode.getRunZone(), mode.getRunAct(), awaitingArena)
+                : new Snapshot(state, retryTarget, -1, -1, awaitingArena);
     }
 
     @Override public void restore(Snapshot saved) {
         state = saved.phase();
+        awaitingArena = saved.awaitingArena();
         retryTarget = saved.retryTarget();
         retirePreparation();
         pendingAdvance = null;
@@ -294,6 +412,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     void resetPhase() {
+        awaitingArena = false;
+        approach = null;
+        standingFloor = 0;
+        groundImage = null;
         state = State.IDLE;
         retirePreparation();
         pendingAdvance = null;
@@ -303,6 +425,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private void retirePreparation() {
         if (preparation != null) manager.preparedLoads.retireHostedEncounter();
         preparation = null;
+        if (gameChange != null) {
+            gameChange.retire();
+            manager.spritePresentationRenderer().releaseRunwayTerrain();
+        }
+        gameChange = null;
         sampledBuild = null;
         sampledAdvanceReady = false;
         previewArrival = null;

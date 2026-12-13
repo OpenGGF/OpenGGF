@@ -4,6 +4,9 @@ import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSession;
+
+import java.util.function.Consumer;
 
 /** Internal level-frame access, outside the creator-facing LevelManager surface. */
 public final class LevelFrameRuntimeAccess {
@@ -51,6 +54,24 @@ public final class LevelFrameRuntimeAccess {
         });
     }
 
+    public static boolean onRunwayStrip(LevelManager level) {
+        return level != null && level.runway != null && level.runway.onStrip();
+    }
+
+    public static boolean runwayHoldsClock(LevelManager level) {
+        return level != null && level.runway != null && level.runway.holdsClock();
+    }
+
+    public static void arenaTriggered(LevelManager level) {
+        if (level != null && level.runway != null) level.runway.arenaTriggered();
+    }
+
+    public static void prepareRunway(LevelManager level) {
+        if (level == null || level.getCurrentLevel() == null) return;
+        HostedGameHandoff.prepareRunway();
+        level.spritePresentationRenderer().prepareRunway();
+    }
+
     public static void startRunway(LevelManager level, int sourceX, int sourceWidth,
                                     int left, int right, int wrapCameraX) {
         level.runway.start(new LevelRunway.Recipe(sourceX, sourceWidth, left, right, wrapCameraX));
@@ -63,6 +84,20 @@ public final class LevelFrameRuntimeAccess {
     public static boolean prepareEncounter(LevelManager level, int zone, int act,
                                            int centreX, int centreY, int musicId) {
         return level.runway.prepare(zone, act, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId));
+    }
+
+    public static boolean prepareGame(LevelManager level, com.openggf.game.GameId game, String character,
+                                      int zone, int act, int apparentAct, int centreX, int centreY, int musicId,
+                                      Consumer<WorldSession> prepareInput) {
+        return level.runway.prepareGame(game, new LevelRunway.Encounter(zone, act, centreX, centreY, musicId),
+                apparentAct, character, prepareInput);
+    }
+
+    public static boolean advanceGame(LevelManager level, com.openggf.game.GameId game,
+                                      int zone, int act, int apparentAct, int centreX, int centreY, int musicId) {
+        var change = level.runway.gameChange();
+        return change != null && level.runway.encounterReady() && change.reserve(game,
+                new LevelRunway.Encounter(zone, act, centreX, centreY, musicId), apparentAct);
     }
 
     public static void sampleEncounterReadiness(LevelManager level, boolean allowed) {
@@ -82,12 +117,27 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.isAdvance(request);
     }
 
+    /** Logical position in the last picture submitted by the terrain renderer. */
+    public record RunwayJoin(int x, int floorY) { }
+
+    public static RunwayJoin runwayJoin(LevelManager level) {
+        return onRunwayApproach(level) ? level.runway.approach.drawnJoin() : null;
+    }
+
+    public static boolean onRunwayApproach(LevelManager level) {
+        return level != null && level.runway != null && level.runway.approach != null;
+    }
+
     public static boolean excludesRunwayPlacement(LevelManager level, int x) {
         return level != null && level.runway != null && level.runway.excludesPlacement(x);
     }
 
     public static boolean releasesLaunchArea(LevelManager level) {
         return level != null && level.runway != null && level.runway.releasesLaunchArea();
+    }
+
+    public static void restoreEncounterRetryAct(LevelManager level) {
+        if (level != null && level.runway != null) level.runway.restoreRetryAct();
     }
 
     public static void armEncounterRetrySpawn(LevelManager level) {

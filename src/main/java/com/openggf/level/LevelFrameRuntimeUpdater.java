@@ -97,6 +97,9 @@ final class LevelFrameRuntimeUpdater {
 
     void updateLevelState(com.openggf.sprites.playable.AbstractPlayableSprite playable,
             com.openggf.game.session.WorldSession worldSession) {
+        // A hosted runway is outside competition time, including the
+        // destination approach up to and including its native trigger.
+        if (LevelFrameRuntimeAccess.runwayHoldsClock(levelManager)) return;
         if (levelManager.levelGamestate != null) {
             var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
             if (roster == null) {

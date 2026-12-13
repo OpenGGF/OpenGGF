@@ -1,0 +1,65 @@
+package com.openggf.level;
+
+import com.openggf.game.GameServices;
+import com.openggf.level.render.PlaneRasterizer;
+import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The strip must follow the live art and palette without replacing the pixel store. */
+@RequiresRom(SonicGame.SONIC_2)
+class TestRunwayForegroundStrip {
+    @ParameterizedTest
+    @ValueSource(ints = {16, 128})
+    void stableRepeatedDrawsAndLiveTileChanges(int width) {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();
+        var manager = GameServices.level();
+        var level = manager.getCurrentLevel();
+        var graphics = GameServices.graphics();
+        int left = 0x2900;
+        int floor = 0x440;
+        int top = floor - 160;
+        var strip = new PlaneRasterizer.ForegroundStrip(level, left, width, 224);
+        var first = strip.update(floor, top, graphics);
+        int[] reference = first.argb().clone();
+        assertTrue(Arrays.stream(reference).anyMatch(pixel -> pixel != 0));
+        for (int i = 0; i < 300; i++) assertSame(first, strip.update(floor, top, graphics));
+
+        var desc = manager.getChunkDescAt((byte) 0, left, floor);
+        var tile = level.getChunk(desc.getChunkIndex()).getPatternDesc(0, 0);
+        var pattern = level.getPattern(tile.getPatternIndex());
+        var palette = level.getPalette(tile.getPaletteIndex());
+        var colour = palette.getColor(1);
+        byte oldPixel = pattern.getPixel(0, 0);
+        byte red = colour.r;
+        try {
+            pattern.setPixel(0, 0, (byte) (oldPixel == 1 ? 2 : 1));
+            var animated = strip.update(floor, top, graphics);
+            assertSame(first.argb(), animated.argb());
+            assertFalse(Arrays.equals(reference, animated.argb()));
+            assertSame(animated, strip.update(floor, top, graphics));
+            pattern.setPixel(0, 0, (byte) 1);
+            var beforeCycle = strip.update(floor, top, graphics);
+            int[] before = beforeCycle.argb().clone();
+            colour.r ^= (byte) 0xE0;
+            var cycled = strip.update(floor, top, graphics);
+            assertNotSame(beforeCycle, cycled);
+            assertSame(first.argb(), cycled.argb());
+            assertFalse(Arrays.equals(before, cycled.argb()));
+        } finally {
+            pattern.setPixel(0, 0, oldPixel);
+            colour.r = red;
+        }
+        assertArrayEquals(reference, strip.update(floor, top, graphics).argb());
+        // A vertical aperture change clears pixels above a raised storey.
+        var clipped = strip.update(floor, floor + 8, graphics);
+        assertTrue(Arrays.stream(clipped.argb(), 0, 232 * width).allMatch(pixel -> pixel == 0));
+        assertArrayEquals(reference, strip.update(floor, top, graphics).argb());
+    }
+}

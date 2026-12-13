@@ -130,6 +130,11 @@ public class LevelTilemapManager {
     static final int FOREGROUND_STREAM_MARGIN_PX = 256;
     private int foregroundStreamFocusX;
     private boolean foregroundStreamBeganThisEnsure;
+    // Retain the runway budget for the remainder of this private image.
+    // Native reloads start their own stream with the ordinary slice size.
+    private boolean foregroundFromRunway;
+    private int runwayColumn = -1;
+    private int runwaySlot;
     private int foregroundStreamFocusWidthPx;
     // Test seam: stream without a GPU renderer (headless has no draws to cover).
     static boolean streamWithoutRendererForTests;
@@ -1615,7 +1620,7 @@ public class LevelTilemapManager {
     /**
      * Rewrites the tiles of every layout cell whose layout, block or chunk data changed
      * since the image was drawn, with the same per-chunk writer the full build uses,
-     * then publishes only the affected tilemap rows. Returns false (the caller rebuilds
+     * then publishes a row or column region. Returns false (the caller rebuilds
      * the image) unless the current image is the recorded flat build of this level and
      * geometry and at most {@link #foregroundCellRedrawLimit} cells changed.
      */
@@ -1643,6 +1648,8 @@ public class LevelTilemapManager {
         }
         boolean lookupStale = patternLookupDirty || patternLookupData == null;
         changedForegroundCellRows.clear();
+        int left = widthTiles;
+        int right = 0;
         for (int i = 0; i < changed; i++) {
             int packed = foregroundBaseline.changedCell(i);
             if (!foregroundBaseline.columnDrawn(packed & 0xFFFF)) {
@@ -1663,6 +1670,8 @@ public class LevelTilemapManager {
                 }
             }
             changedForegroundCellRows.set(packed >>> 16);
+            left = Math.min(left, x0 / Pattern.PATTERN_WIDTH);
+            right = Math.max(right, Math.ceilDiv(x1, Pattern.PATTERN_WIDTH));
         }
         foregroundCellRedrawCount++;
         foregroundRedrawnCellCount += changed;
@@ -1671,19 +1680,23 @@ public class LevelTilemapManager {
         if (renderer == null) {
             return true;
         }
-        // One row span per run of changed cell rows.
+        // A short strip of repeated terrain can change every row. Publishing
+        // entire rows in that case uploads the whole level on the first tick.
         int rowsPerCell = blockPixelSize / Pattern.PATTERN_HEIGHT;
-        for (int first = changedForegroundCellRows.nextSetBit(0); first >= 0;
-                first = changedForegroundCellRows.nextSetBit(first)) {
-            int end = first + 1;
-            while (changedForegroundCellRows.get(end)) {
-                end++;
+        long rowArea = (long) changedForegroundCellRows.cardinality() * rowsPerCell * widthTiles;
+        if (right > left && (long) (right - left) * heightTiles < rowArea) {
+            com.openggf.graphics.TilemapGpuRendererInternalAccess.setForegroundTilemapColumns(renderer,
+                    foregroundTilemapData, widthTiles, heightTiles, left, right - left);
+        } else {
+            for (int first = changedForegroundCellRows.nextSetBit(0); first >= 0;) {
+                int end = first + 1;
+                while (changedForegroundCellRows.get(end)) end++;
+                int firstRow = first * rowsPerCell;
+                com.openggf.graphics.TilemapGpuRendererInternalAccess.setForegroundTilemapRows(renderer,
+                        foregroundTilemapData, widthTiles, heightTiles,
+                        firstRow, Math.min(end * rowsPerCell, heightTiles) - firstRow);
+                first = changedForegroundCellRows.nextSetBit(end);
             }
-            int firstRow = first * rowsPerCell;
-            com.openggf.graphics.TilemapGpuRendererInternalAccess.setForegroundTilemapRows(renderer,
-                    foregroundTilemapData, widthTiles, heightTiles,
-                    firstRow, Math.min(end * rowsPerCell, heightTiles) - firstRow);
-            first = end;
         }
         if (lookupStale || changed > 0) {
             renderer.setPatternLookupData(patternLookupData, patternLookupSize);
@@ -1733,6 +1746,14 @@ public class LevelTilemapManager {
         foregroundStreamStartCount++;
         foregroundBaseline.beginStream();
         foregroundStreamBeganThisEnsure = true;
+        foregroundFromRunway = com.openggf.graphics.PreparedLevelGraphics.assembling();
+        runwayColumn = -1;
+        runwaySlot = 0;
+        if (foregroundFromRunway) {
+            // The private boot has no visible camera yet. The runway services one
+            // recorded column at a time, then hands the stream to normal coverage.
+            return true;
+        }
         int focus = foregroundStreamFocusX;
         int width = Math.max(foregroundStreamFocusWidthPx, VDP_BG_PLANE_WIDTH_PX);
         // The record was taken from the live layout just now, so the camera's columns can be
@@ -1772,6 +1793,7 @@ public class LevelTilemapManager {
      * per rendered frame by {@code LevelManager}; gameplay reads never advance it.
      */
     void advanceForegroundStream() {
+        if (com.openggf.graphics.PreparedLevelGraphics.assembling()) return;
         if (foregroundStreamBeganThisEnsure) {
             // The load frame already drew the camera's columns; slices start next frame.
             foregroundStreamBeganThisEnsure = false;
@@ -1785,6 +1807,23 @@ public class LevelTilemapManager {
                 * (blockPixelSize / LevelConstants.CHUNK_WIDTH) * (blockPixelSize / LevelConstants.CHUNK_HEIGHT);
         int columns = Math.max(1, FOREGROUND_STREAM_CHUNK_BUDGET / Math.max(1, chunksPerColumn));
         int focusCell = Math.floorDiv(foregroundStreamFocusX + foregroundStreamFocusWidthPx / 2, blockPixelSize);
+        if (foregroundFromRunway) {
+            // The lead is resident. Avoid a burst of spare columns on the
+            // first few visible ticks, even for a very short map.
+            if (runwayColumn < 0 || foregroundBaseline.columnDrawn(runwayColumn)) {
+                runwayColumn = foregroundBaseline.nearestUndrawnColumn(focusCell);
+                runwaySlot = 0;
+            }
+            if (runwayColumn >= 0) {
+                runwaySlot = stageForegroundColumn(runwayColumn, runwaySlot, null);
+                if (runwaySlot == 0) {
+                    runwayColumn = -1;
+                    foregroundStreamedColumnCount++;
+                }
+                publishForegroundStreamProgress();
+            }
+            return;
+        }
         for (int i = 0; i < columns; i++) {
             int column = foregroundBaseline.nearestUndrawnColumn(focusCell);
             if (column < 0) {
@@ -1870,6 +1909,10 @@ public class LevelTilemapManager {
 
     /** Writes cell column {@code cellX} of the recorded layout into {@code data} (an image of this geometry). */
     private void drawRecordedColumn(byte[] data, int cellX) {
+        drawRecordedColumn(data, cellX, 0, geometry.blockPixelSize() / LevelConstants.CHUNK_WIDTH);
+    }
+
+    private void drawRecordedColumn(byte[] data, int cellX, int firstSlot, int endSlot) {
         ForegroundLayoutBaseline record = foregroundBaseline;
         int widthTiles = foregroundTilemapWidthTiles;
         int heightTiles = foregroundTilemapHeightTiles;
@@ -1883,7 +1926,7 @@ public class LevelTilemapManager {
             int y0 = cellY * blockPixelSize;
             for (int slotY = 0; slotY < side && y0 + slotY * LevelConstants.CHUNK_HEIGHT < heightPx; slotY++) {
                 int chunkY = (y0 + slotY * LevelConstants.CHUNK_HEIGHT) / LevelConstants.CHUNK_HEIGHT;
-                for (int slotX = 0; slotX < side && x0 + slotX * LevelConstants.CHUNK_WIDTH < widthPx; slotX++) {
+                for (int slotX = firstSlot; slotX < endSlot && x0 + slotX * LevelConstants.CHUNK_WIDTH < widthPx; slotX++) {
                     int chunkX = (x0 + slotX * LevelConstants.CHUNK_WIDTH) / LevelConstants.CHUNK_WIDTH;
                     writeRecordedChunk(data, widthTiles, heightTiles, chunkX, chunkY,
                             record.blockDescriptor(block, slotX, slotY));
@@ -1979,6 +2022,36 @@ public class LevelTilemapManager {
 
     /** Diagnostic: foreground images kept across a reload (package tests). */
     int foregroundAdoptedImageCount;
+
+    /** Populate a slice of one native map column. Before publication the target
+     * owns a private texture. Afterwards queue exactly that span on the live plane. */
+    int stageForegroundColumn(int column, int firstSlot, com.openggf.graphics.PreparedLevelGraphics target) {
+        int side = geometry.blockPixelSize() / LevelConstants.CHUNK_WIDTH;
+        int rows = Math.ceilDiv(foregroundTilemapHeightTiles, CHUNK_TILE_SPAN);
+        int count = FOREGROUND_STREAM_CHUNK_BUDGET / Math.max(1, rows);
+        if (count == 0) throw new IllegalStateException("Foreground exceeds the column budget");
+        int end = Math.min(side, firstSlot + count);
+        if (foregroundBaseline.streaming() && !foregroundBaseline.columnDrawn(column)) {
+            drawRecordedColumn(foregroundTilemapData, column, firstSlot, end);
+            if (end == side) foregroundBaseline.markColumnDrawn(column);
+        }
+        int first = (column * side + firstSlot) * CHUNK_TILE_SPAN;
+        int limit = Math.min(foregroundTilemapWidthTiles, (column * side + end) * CHUNK_TILE_SPAN);
+        if (first < limit) {
+            if (target == null) pendingStreamColumns.set(first, limit);
+            else target.stageColumn(first, limit - first);
+        }
+        return end == side ? 0 : end;
+    }
+
+    /** The collision column must use the layout that supplied these descriptors. */
+    int stagedBlock(int column, int row, Level level) {
+        int index = level.getMap().getValue(0, column, row) & 0xff;
+        if (foregroundBaseline.streaming() && foregroundBaseline.cellBlock(column, row) != index) {
+            throw new IllegalStateException("Prepared layout changed during upload");
+        }
+        return index;
+    }
 
     /** True while the foreground image still has undrawn columns (package tests). */
     boolean isForegroundStreaming() {

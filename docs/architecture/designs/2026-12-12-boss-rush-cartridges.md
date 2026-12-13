@@ -1,0 +1,1027 @@
+# Boss Rush across three cartridges
+
+Implementation plan for 12 December 2026, based on develop `dde70d41c0` and
+[the Boss Rush design](2026-12-06-boss-rush-design.md), especially sections 2, 6 and 9.
+
+## What the player sees
+
+Pick any non-empty subset of Sonic 1, Sonic 2 and Sonic 3 & Knuckles that is
+available locally. A single hosted run owns the fight clock, rest card, supplies,
+lives, retries, splits, results and records. Finish a fight, run on its ground
+while the new zone scrolls in from ahead, then run into the new arena. The clock stays
+stopped from the killing hit or native resolution until the next native trigger.
+Only the first launch, death recovery and exit may use the scene fade.
+
+## Continuous approach spike, 12–13 December
+
+The owner approved a continuous track after the first handoff prototype.
+This overrides the earlier proposal to dissolve the two pictures. Preserve
+the outgoing ground and its motion. While only the runway is visible, shift
+the camera and player together onto an extension of the destination's first
+flat tile. Reveal the actual zone to the right of a fixed world boundary.
+Reversing needs to reveal the same ground. Keep the clock stopped until
+movement reaches the native encounter. Crossfade audio only.
+
+Reuse the prepared world, entry, driver and first-use work. Use the IceCap
+handoff's separation of resource ownership, readiness and publication. Each
+game decodes its own data. The native Kosinski queues continue to govern
+their own events. Stream a native map column at a time, up to 16,384
+16-pixel cells, with at most 4 KiB of ROM pattern data per tick. Upload the
+camera window and 256 pixels of lead before committing. There is no deadline
+for the load. A slow machine sees a longer runway. Measure the worst
+individual frame including rendering and audio, with a throttled CPU, an
+empty shader cache and a four-second delay on the real worker. Count each
+missed 60 Hz frame on the runway and through the native approach.
+Measure frame-thread allocations against ordinary gameplay and a native
+level start. Once opening work is bounded, compare the miss rate over
+three sets of six cold crossings with paired native playback, including
+any pauses from garbage collection in both measurements.
+
+Keep the destination still until publication. Compare runs with no
+artificial delay and with four and fifteen seconds of worker delay.
+Stop on any change to a chargeable clock sample, rest-stop inventory,
+result, split, player motion, destination random state, spawn, timer,
+animation or counter at the join. A ready signal can admit terrain.
+Only the in-world trigger can start the next split.
+
+Spike Emerald Hill to Angel Island, Green Hill to Emerald Hill and the
+short approach to Silver Sonic at 320 and 426 pixels. Check cold timing,
+audio samples, EGL pictures, collision across the join, slow preparation,
+jumping, rolling and reversing. Stop and report if a gap, camera snap,
+missing or stale art, early boss, duplicate picture, forced placement or
+unexplained timing difference remains. Stop if the paired miss rate
+exceeds native playback. Keep the original handoff branch untouched.
+
+## Implementation order and stop conditions
+
+1. **Switch games first.** Exercise Emerald Hill into Angel Island and Green Hill
+   into Emerald Hill with the real run host, stock modules, ROM-backed level
+   builds, player, level events, renderer and synthesiser. Queue a detached
+   destination while the source is live. No worker may publish to current
+   services or touch GL. Keep running until the complete matching destination
+   is ready. At one frame boundary publish the new module, gameplay owners,
+   player, palette, patterns, scroll and music, retaining the host, camera
+   alignment, movement, rings and shield. Keep the source ground, sky and
+   moving actor on their side of the fixed join. Mix only the audio.
+   Exercise cancellation, retry and teardown.
+   Record install cost separately from preparation and capture readback. Inspect
+   every frame around the change and sample both audio streams on a no-device sink.
+   **Stop** if either route requires a scene relaunch, a black/loading frame,
+   blocking level or driver construction, a second visible install frame, or
+   cannot produce a clean, playable destination and continuous audio after
+   addressing defects. Report the failed pair, owners, frames, timing and sound
+   evidence before doing catalogue work. A fade is never a fallback.
+2. **Prepare Sonic 1.** Split construction from publication. Compare prepared
+   and ordinary loads for every encounter act, including shared zone data and
+   Final Zone. Check cancellation and wrong-target rejection, ensure workers do
+   not change live graphics or sounds, and drive a runway into a second Sonic 1
+   arena. **Stop** on irreducible publication side effects, mismatched collision,
+   art, camera, music or events, or a required synchronous reload.
+3. **Qualify entry and resolution.** Derive each approach, lock, event phase,
+   linked fight and escape from the game-owned routines. Test cold load, retry
+   and prepared arrival. For Sonic 3 & Knuckles, prove an act-one fight whose
+   assets come from the next act, then test the late-game special cases. Verify
+   the visible act, actual loaded data, boss objects, palette, hit registration,
+   native resolution and post-fight runway. **Stop** if the required reload or
+   a linked encounter cannot be reached with the right state through supported
+   game-owned entry paths. Never manufacture a kill, wait a fitted number of
+   frames, carry over stale event state, or quietly omit a stalled encounter.
+4. **Integrate the catalogue and setup.** Keep game, route and character choices
+   in the bundled mod and game-specific entry rules in the owning games. Preserve
+   the existing rules, restock and shared-stock behaviour, handle final carry
+   and the Doomsday floor, and separate records by the selected route. Verify
+   single games, pairs, all games, retry and restart at boundaries, and the
+   complete ordered run. Check results with a long list of splits.
+
+## Review stack after the spike
+
+Supersede [the original handoff](https://github.com/OpenGGF/OpenGGF/pull/751)
+with a fresh branch from GitHub develop at `65ecfb7f9d`. The original
+branch stays at `c20e3690ae`. The spike
+uses its detached session, loader, driver, cancellation and first-use
+work. Its teleport, retained arrival, background preview and dissolve
+are no longer the path across games. Carry over the ordinary factory fix.
+Keep the outgoing fight code and the approach in the same review so
+reviewers can see the boundary and the timer evidence together.
+
+Each branch targets develop and includes the preceding layers. Review
+the increment over the previous tip. Leave merging to the reviewer.
+
+| Layer | Change | Evidence required before the next layer |
+| --- | --- | --- |
+| 1 | Continuous cross-game track, native join and driver, status and clock suspension, bounded graphics preparation | The three routes, both widths, motion, cancellation, timed and delayed checks below |
+| 2 | Use the same path within a cartridge, prepare Sonic 1 and migrate all Sonic 1 and Sonic 2 approaches including the linked finales | Prepared and ordinary load parity, every adjacent pair, a Sonic 1 destination, retry, native escapes and short tunnels |
+| 3 | Sonic 3 & Knuckles through Launch Base, including act-two data under act-one events | Cold load, prepared entry and retry with the correct visible act, art, palette, lock and resolution |
+| 4 | Mushroom Hill through Doomsday, including special resolutions and the ring floor | Linked encounters, finales, inventory and exits driven by the game owners |
+| 5 | Selection, integrated runs, presentation and records | All seven nonempty subsets, missing-cartridge cases, restart and retry across boundaries, rest, long results, PB separation and the full chain |
+
+Budget 13–21 hours after approval to a first integrated run if the
+remaining entry gates pass. Allow 1–2 hours to re-cut the first layer,
+3–5 for the two classic cartridges, 3–4 for the first half of Sonic 3
+& Knuckles, 4–6 for the later half and 2–4 for selection and integration.
+The largest uncertainty is the native state required by later act reloads
+and linked finales. Stop at the first unsupported entry and report it.
+No incoming Sonic 1 route, complete cartridge order or menu has been
+qualified by these three crossings. The legacy single-game overload
+still has its preview and dissolve pending the second layer.
+
+Use the queue with at most two forks. Run focused behavioural checks and the
+repository's audio, GL, sprite priority, facing and Sonic 3 & Knuckles guards
+for each layer. Run `python3 tools/testing/maven_queue.py --suite all --forks 2`
+on the final head. Attribute failures against the same selection on the base.
+Capture on surfaceless EGL with both display variables absent. Check the
+runway, publication, fixed join, approach and arena for lag, old
+sprites, wrong palettes, scroll jumps and missing art. Attach representative
+frames to the relevant review. Scope is the three cartridges only.
+
+## Continuous track results, 13 December
+
+The three crossings meet the motion, floor, timing and fairness gates
+in the hardware EGL run below. The matrix qualifies these approaches
+only. Separate stress observations on the software renderer follow.
+
+### How the continuous track works
+
+The outgoing fight releases the camera. The player can stop, reverse or
+run laps of the repeated ground while a single worker resolves the next
+stock game and builds an unpublished world. Its own loader decodes the
+layout, dictionaries, art, collision and sound. As in IceCap, the producer
+retains ownership until it can transfer the complete window once.
+`RunwayApproach` uses `SeamlessTransitionResourceHandoff`. All native
+archives in this window have already been decoded. There is no pending
+native decompression claim. The hosted launch primes the compositor
+on its actual target. During play the GL owner submits small transfers,
+fences them and polls without waiting.
+
+Staging writes at most one native map column or 16,384 cells of 16 pixels
+per tick, whichever is smaller. One column spans 128 pixels in Sonic 2
+and Sonic 3 & Knuckles, 256 in Sonic 1. Pattern uploads advance by at most
+4 KiB of source tiles. A column resolves real blocks and both collision
+paths through the same recorded layout the foreground writer uses. The
+layout mutation pipeline commits the column to the private view. Nothing
+is visible until the camera window, a further 256 pixels and their art
+are ready. Subsequent scrolling uses ordinary coverage and placement.
+
+The next input still belongs to the outgoing world. After that update,
+the host moves both the camera and player to a flat extension of the
+destination's first walkable cell. The entry coordinate marks the join
+and the retry position. It is never used as a placement at the fight.
+The strip retains its floor, measured line scroll rates, running
+animation and sprite palettes. A foreground support covers the join
+between two different skies. Both obstacles and scenery ahead come
+from the destination. One status panel stays in place.
+The audio driver changes in one transaction and the two streams mix
+for 22 ticks.
+
+### Checks and rejected approaches
+
+* Emerald Hill to Angel Island uses the fire map with the first act still
+  displayed. AIZ2_SonicResize1 and AIZ2_SonicResize2
+  (sonic3k.asm:39091-39125) control the lock and spawn. Green Hill to
+  Emerald Hill enters before LevEvents_EHZ2_Routine1
+  (s2.asm:20409-20427). The short approach still has to pass
+  LevEvents_DEZ_Routine1 (s2.asm:21698-21710). A join at $0150 let a
+  long jump land above the tunnel. At $0170 the original wall encloses
+  it. The player hits that wall, lands on the extension and runs inside.
+* Each crossing checks 48 positions from 32 pixels before to 15 beyond
+  the join with the real floor sensor. Each has zero distance and a flat
+  attachment angle. Both path lookups agree. The test holds the worker,
+  retires and replaces an unready request and rejects a mismatched one.
+  Native movement must lead to a visible attackable boss, then retry at
+  the destination's entry. It never spawns a boss.
+* The first terrain copy exposed an upper storey in a high jump and
+  stretched the last sky texel. Clip the column at the old visible top
+  and replay four extra background cells. A straight camera reset caused
+  a 21-pixel jump on the first airborne tick. Carry the old framing as
+  look bias and let the movement owner recentre it. Follow the easing
+  top limit inside the short room before it can accumulate a 16-pixel jump.
+* Running into the low tunnel worked even when a full jump was almost
+  invisible. At the apex the centre was only five pixels below the top,
+  behind the status panel. The original support also obscured the body
+  against the wall. Keep the open ground's headroom until the player
+  enters the room. Move the wide arrow below the floor and the narrow
+  post onto the far bank. Keep the trailing foot until it passes the
+  clipping edge. Compare the visible half of the airborne mapping to
+  framebuffer pixels and require clearance below the status panel.
+  Emerald Hill's foreground flowers win over 80 of 128 sampled sprite
+  pixels on one short jump. The test checks every opaque texel against
+  the last source column and the actual mapping. Remember the final
+  running stride before the source camera is retired. Reading its reset
+  position shifted the flower pattern on both output widths.
+* Both outgoing games skip displacement on take-off. Replaying the
+  outgoing sprite on the destination's delayed display clock repeated
+  that picture. Keep it on the live movement clock and use the carried
+  speed and fraction to choose the origin for the first delayed scroll.
+  Check adjacent pictures and compare the ground independently of the
+  sprite, shield and HUD.
+* The first cold path still resolved the input overlay and Angel Island
+  event classes on the next tick, which reached 20.54 ms. Link those
+  owners privately. Exercise all three samplers at hosted startup. The
+  original unpaced probe skipped hundreds of source draws and left work
+  for the runway. Draw the entire source fight, pace between samples and
+  isolate the GPU. A concurrent unreserved run had 16–18 ms in EGL even
+  before publication. Keep timing out of the general test suite.
+* Measuring the whole runway also caught a 17.67 ms opening tick. Separate
+  stitching the old layout from preparing the detached actor and sky. A
+  tall, narrow edit can cover every row, so the foreground renderer selects
+  the cheaper column upload when it moves less data. The measured opening
+  includes the synchronous strip and preparation request.
+
+* A cold renderer could still compile different sampling variants for
+  a power-of-two plane or a missing scroll table. The descriptor textures
+  use a guard texel where necessary, fetch by logical cell and bind a
+  full neutral scroll table. The same sampling path runs on both sides.
+  Do not draw a hidden destination while the outgoing strip covers the
+  viewport. Keep native physics and object placement running underneath.
+* Separate the secondary image catalogue lock from reads of the active
+  cartridge. Prepare audio coordination, history, assets and the driver
+  privately. Bind live observers and capture leases only at publication.
+  Keeping those observers on the worker broke the existing ownership
+  guard. A second attempt changed construction order for normal sound
+  sessions. Preserve that order and adopt only the detached graph.
+* The initial bundled HUD check expected the old split position. Check
+  the new fixed status row and adjacent split row at both wide-screen
+  anchors, including the empty pixel outside each plate. Both failures
+  were absent at `dde70d41c0`. The audio architecture guard was unchanged.
+* In the first post-shield cold set, the 320-pixel fire map stalled on
+  transfer 67 of 86. Staging took 60.09 ms of a 62.27 ms tick with
+  61.29 ms of frame-thread CPU and no overlapping GC. The same set
+  included a 48.59 ms tick eight steps into the wide boss introduction.
+  That one used 47.18 ms of EGL and 1.86 ms of frame-thread CPU. The
+  original probe could name only the combined stage. Separate profiler
+  buckets place transfer 67 at the first background column. The private
+  renderer then allocated a pixel unpack buffer even though the live
+  renderer already had one. The measurements do not identify the exact
+  driver call in the earlier sample.
+* Keep the incoming texture names and mappings private. Append each
+  transfer to a fresh range of the live uploader. Retain the atlas
+  upload buffer and fences through publication, and exchange just the
+  texture storage for each plane. The GPU test cancels a half-filled
+  texture, interleaves live and incoming writes and then switches
+  between planes of different sizes. It reads both the preserved image
+  and the first edit to the new one after the old storage is gone.
+* GPU isolation alone did not isolate CPU scheduling. In one instrumented
+  wide run the 17.64 ms switch used 8.48 ms on its thread. Linux recorded
+  9.14 ms of runnable delay on that thread in the 25.82 ms window around
+  it. This sample bounds the interference, without assigning every lost
+  cycle to it. Reserve the machine for timings and keep both game and
+  worker on the same two logical CPUs. Keep all misses visible in the
+  report, including the request and the native introduction.
+* On `5e675a362a` five of six fresh hardware runs passed. Green Hill
+  to Emerald Hill at 320 missed its first runway step at 17.29 ms.
+  Stitching took 3.63 ms, the preparation call 8.76 ms, gameplay
+  1.05 ms and EGL 3.85 ms. The frame thread used 7.97 ms of CPU, with
+  no overlapping VM pause. The interval alone cannot identify which
+  other work delayed it. Publication took 7.77 ms and the rest of the
+  route had no misses. The host now accepts only the target on opening.
+  The next admission captures output settings. The following one
+  supplies the shield and palette and queues the build. The worker
+  constructs the deterministic module resolution context. Replacing
+  a request between the two admissions retires it without submitting.
+  The focused cold replay of the same approach opened in 8.95 ms. The
+  request took 0.04 ms, output capture 1.64 ms and submission 0.40 ms.
+  All 819 steps passed, with an 11.88 ms peak.
+
+At `aefc5fb324` all 45 motion passes reached the native boss, removed a hit from its
+ordinary starting health and retried at the expected entry. Each route
+used running, rolling, reversal, short and full jumps, plus a jump and
+a roll on the publication input at 320 and 426 output pixels. The other
+three passes exercised a 400-pixel logical grid at its native width.
+The actual flat joins were `$0F60/$030F` in Angel Island,
+`$28A0/$0444` in Emerald Hill and `$0170/$0140` in the short tunnel.
+The pairs give the world X coordinate and surface Y. The delay and
+timing tests below use the held-right path. The motion matrix also
+checks that an intentional final input is still applied.
+
+### Runway opening and Green Hill background review
+
+The first picture in each delay row is tick 0. It is the first completed
+gameplay step after the host requests the runway. The preceding locked
+fight correctly hid the extra widescreen area. At `e5a3d87468`,
+`LevelBoundsMaskTransition` reprojected its outgoing edge into newly
+playable space. The first affected output pixel was x=322 on a 426-pixel
+output. The rightmost pixel was still 22/23 opaque, then 11/23 on tick 11,
+1/23 on tick 21 and clear on tick 22. This happened on the real rest card
+as well as the diagnostic run, on both departure games. The later
+publication pictures were already clear.
+
+The runway now releases the old mask history once, after stitching its
+floor and opening the camera bounds. The next presentation uses the
+newly playable interval immediately. Ordinary locks, including the next
+boss lock, keep their existing mask. There is no additional fade.
+
+`TestRunwayBackgroundContinuity` holds the real worker for 900 gameplay
+steps at each width. It stores the hill band of the **finished** runway
+picture, including any unintended masking. A separate boot defeats the
+same boss without starting a runway. Its native background advances at
+the same level frame, Y and continuous X, reading back after the background
+pass so the ordinary arena foreground cannot obscure the comparison.
+The fixture infers the continuous coordinate by counting camera wraps and
+using the loaded level's block width. It checks the production accumulator
+independently. The native comparison moves only this reference camera
+through the measured positions. It does not step a second runner through
+the original level beyond the boss room.
+
+`Deform_GHZ` (_inc/DeformLayers (REV01).asm:127-144) places 40 lines of
+hills and waterfalls below the mountains. On this route those are
+scanlines 104 through 143. `PalCycle_GHZ` (_inc/PaletteCycle.asm:47-67)
+cycles palette line 3, entries 8 through B every six ticks. All four
+shades occur inside the pale spans. The same spans appear on the native
+background. The table gives the longest uninterrupted run of these
+colours on scanline 128 in each questioned 426-pixel picture.
+
+| Wait tick | Local camera X | Continuous X | Waterfall width in output pixels |
+| ---: | ---: | ---: | ---: |
+| 53 | `$2A05` | `$2A05` | 170 |
+| 106 | `$2ACE` | `$2ACE` | 170 |
+| 159 | `$2A03` | `$2C03` | 105 |
+| 212 | `$2A41` | `$2D41` | 17 |
+
+All 26,856,000 pixels matched across 1,800 frames, with 19 wraps at
+each width. Two controls reproduced the defects the comparison guards
+against. With the old mask it detected all 22 affected wide pictures.
+With the mask fixed but the background distance temporarily disconnected,
+it caught the first wrap at tick 108 at 320 and tick 116 at 426. That
+control produced 792 and 784 different pictures respectively. The real
+distance is connected in the tested build.
+
+A comparison between the cold runs at `c8fd8eb55e` and `9f212ea471`
+found another difference, confined to the **outgoing** sky after
+publication. In three cases the last two source pictures matched but
+the old scenery scrolled at different speeds once it started leaving
+the screen. The scroll-rate sampler took its starting point from the
+worker's completion. A different fraction of a running stride changed
+the interval over which it measured whole-pixel scroll.
+
+The regression releases the worker on the first wrap or one tick later,
+then takes the same departure stride after the third wrap. The original
+code first differed on publication at pixel (1, 157) at 320 and (0, 159)
+at 426. The renderer now samples at fixed 16-pixel terrain boundaries
+and divides by the actual distance travelled, including any overshoot.
+Departure was tick 201 at 320 and 213 at 426. All 61 and 74 full
+pictures respectively matched, from the last source picture through
+the last outgoing column. This comparison includes the whole sky since
+both runs travel the same distance for exactly the same number of steps.
+
+To repeat the comparison, run the following command with the verified
+cartridges available. Images go under `target/diagnostics/boss-rush-wait-*`.
+
+```bash
+env -u DISPLAY -u WAYLAND_DISPLAY python3 tools/testing/maven_queue.py \
+  -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestRunwayBackgroundContinuity -Dopenggf.test.trackFrames=true test
+```
+
+At `00185910f5`, the twenty Green Hill wait pictures from the cold
+forks also matched the independent band exactly. That check covers
+both outgoing routes at both widths at ticks 0, 53, 106, 159 and 212.
+The review captures are in `$HOME/scratch/boss-rush-2026-12-13-verified`.
+`opening-426.png` pairs the first rest-card picture before and after
+the correction. `mask-426.png` pairs ticks 0, 11, 21 and 22. In
+`green-hill-320.png` and `green-hill-426.png` the left column is the
+visible runway, the right the native background. The last row, at tick
+899, comes from the 900-step worker hold. Coordinates are continuous
+camera X in hexadecimal. `delay-*`, `publish-*`, `approach-*` and
+`clock-*` use the three routes in the same order as the timing table.
+
+### Opening work and allocation
+
+On `00ba05f3f6`, five of the six cold hardware runs passed the strict
+single-run check. The other missed one of the 4,450 measured ticks.
+Emerald Hill to Angel Island at 426 took 20.85 ms on tick 0, including
+13.48 ms in the ground command. The frame thread used 8.41 ms of CPU.
+A G1 young evacuation paused the VM for 8.175 ms within the command,
+before worker submission. Publication took 14.39 ms and every approach
+tick passed. Counting only the approach would hide this opening cost.
+
+For attribution, a frame-thread allocation counter on the same
+implementation measured 852,672 bytes on the first Emerald Hill
+runway tick at 426, of which 594,264 belonged to the ground command.
+For Green Hill at 320 the same counts were 917,576 and 654,824 bytes.
+Average allocations during ordinary boss escapes were 51,109 and
+49,274 bytes per tick. The first thirty runway ticks averaged 70,357
+and 71,527 bytes. Ordinary act loads allocated 3,809,992 and 4,400,720
+bytes on the frame thread before the first draw.
+
+A diagnostic Flight Recorder pass used `-XX:-UseTLAB` with allocation
+stacks only around the first command and draw. Exclude that pass from
+all timing comparisons. At Emerald Hill, linking three callbacks in
+`LevelRunway.stitch` cost 411,712 bytes. Constructing the first driver
+closure cost 181,624 bytes. The block descriptor copies were a small
+fraction of that. A separate recording found three 381,712-byte
+readback buffers allocated by the fixture immediately before the
+opening. They now exist before the source fight. The source pictures
+are read from the completed draws and encoded after the approach.
+
+At `00185910f5` the mutation pipeline receives one typed plan.
+A bounded table maps each occupied layout ID to at most one repeated
+block. All required slots must be available before the layout changes.
+The object router reuses its native callback paths and still checks
+creator ownership and initial dispatch on retirement. A typed output
+plan delays driver construction and callback linkage until the worker
+runs. The binding alone configures the staged graph. A guard caught an
+early version writing three fields from the plan. The guard passed on
+`dde70d41c0` and on the corrected version without any test changes.
+
+The following values are bytes on the frame thread. The load is the
+ordinary source act load. Start and retry are their first full draws,
+including gameplay and sound. Escape is the mean per native tick
+after defeating the source. Stitch is inside opening. The last two
+columns are the mean per full tick over the first 30 runway ticks
+including opening, and over all runway ticks. Counters exclude the
+worker, readback, assertions after presentation and PNG encoding.
+
+| Approach | Output | Load | Start | Retry | Escape | Stitch | Opening | First 30 | All runway |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 3762920–3764024 | 11638896–11646328 | 203464–203848 | 51298 | 28648 | 131808–131856 | 46217 | 54998 |
+| Emerald Hill to Angel Island | 426 | 3762728–3812336 | 11638952–11647048 | 207608–207736 | 51214 | 28648 | 131096–131192 | 46214 | 54626 |
+| Green Hill to Emerald Hill | 320 | 4352624–4354048 | 11167856–11229480 | 451040–451600 | 49030 | 32992 | 139760–139920 | 45440 | 50435 |
+| Green Hill to Emerald Hill | 426 | 4351992–4400784 | 11175368–11227824 | 453472–454504 | 49221 | 32992 | 132424–132448 | 43616 | 49458 |
+| Green Hill to Silver Sonic | 320 | 4352000–4354208 | 11161048–11221120 | 449768–450704 | 49047 | 32992 | 139728–139920 | 45448 | 51202 |
+| Green Hill to Silver Sonic | 426 | 4351880–4353240 | 11215672–11223896 | 449440–450480 | 49295 | 32992 | 132096–132488 | 43573 | 50548 |
+
+The average across the first 30 ticks was 45,085 bytes. The
+native escape averaged 49,800. Opening itself used more than a
+steady tick, less than the first native escape tick (260696–264672
+bytes) and less than the first draw on retry. The two ground commands
+took 28,648 and 32,992 bytes. Reuse removed the large per-opening linkage cost.
+
+### Throttled playback
+
+We chose three repetitions of the same six cases before collecting
+the data. Each pair used a fresh Java 25 process with class sharing
+disabled, an empty shader cache, surfaceless EGL on a Radeon RX 9070 XT,
+G1 and an exclusive reservation pinned to two logical CPUs. A four-second
+delay on the real worker kept the runway moving for 240 steps.
+There is no time limit for the worker in the implementation.
+
+Each sample runs from input through simulation, audio synthesis, drawing
+and GL completion. The first tick includes stitching and the request.
+The approach includes publication, the run to the native trigger and
+the introduction through an attackable boss. The paired control in
+each process includes the native escape before the request and the
+ordinary retry at the same destination through its native introduction.
+It includes the first visible retry draw. The synchronous load is
+measured separately and contributes no ticks to either rate. The
+escape-only control excludes both the retry draw and introduction.
+
+A tick taking at least 1/60 s fails the individual timing assertion.
+For the paired gate, sum missed refresh periods and divide by all ticks
+in that path, without removing GC or scheduling outliers. The Boss
+Rush rate must be at most the native rate. Missing samples, repeat
+pictures, failed motion or collision checks, gaps in the audio or
+a failed encounter are separate failures. Times below are in ms.
+Tick counts are totals for the three runs. Peaks are the worst single
+tick across them.
+
+| Approach | Output | Runway ticks | Approach ticks | Distance during delay (px) | Runway peak | Publish | To trigger peak | Intro peak | Boss Rush misses | Native misses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 1107 | 1095 | 1058 | 8.69 | 11.67 | 11.67 | 8.07 | 0/2202 | 0/1920 |
+| Emerald Hill to Angel Island | 426 | 1107 | 1131 | 1058 | 11.68 | 9.44 | 9.80 | 10.27 | 0/2238 | 0/1938 |
+| Green Hill to Emerald Hill | 320 | 891 | 1566 | 1059 | 8.81 | 7.89 | 8.19 | 11.52 | 0/2457 | 0/2718 |
+| Green Hill to Emerald Hill | 426 | 891 | 1605 | 1059 | 16.11 | 7.65 | 8.19 | 10.94 | 0/2496 | 0/2742 |
+| Green Hill to Silver Sonic | 320 | 915 | 1050 | 1059 | 8.06 | 9.14 | 9.53 | 6.15 | 0/1965 | 1/2190 |
+| Green Hill to Silver Sonic | 426 | 927 | 1089 | 1059 | 8.24 | 7.76 | 7.76 | 5.24 | 0/2016 | 0/2211 |
+
+| Repetition | Boss Rush misses | Peak | Native misses | Peak | Escape only |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0/4462 | 10.94 | 0/4573 | 9.95 | 0/1598 |
+| 2 | 0/4462 | 16.11 | 0/4573 | 8.01 | 0/1598 |
+| 3 | 0/4450 | 10.98 | 1/4573 | 17.41 | 0/1598 |
+
+The paired gate passed. Boss Rush missed 0 / 13,374 (0.00000%)
+and native play missed 1 / 13,719 (0.00729%). The escape alone
+missed 0 / 4,794 (0.00000%). The longest interval between
+completed Boss Rush frames was 30.42 ms, with 0 complete refresh
+periods lost to gaps. Staging took 48–88 steps. The largest
+stage took 6.02 ms. The worst publication took 11.67 ms.
+This is a finite offscreen comparison. It cannot observe scanout
+or predict the frame rate of another machine.
+
+The 1,134 pictures from two steps before through 60 after
+publication contained no adjacent repeats. The test compares actual
+ground displacement at the switch separately from the flashing shield.
+
+The audio tap supplied 800 stereo frames per tick at 48 kHz without a
+gap at the switch. The captures retain five consecutive pictures
+centred on publication. They show the same moving ground, actor and
+status panel, followed by the first destination columns from the right.
+The dark side margins visible in the wide locked rooms are the stock
+camera mask. The girder in the bundled host is a foreground decoration.
+The cold probe draws the bundled status panel at a fixed 856 frames.
+The separate timing probe drives the live clock and rest card.
+
+The single native miss occurred on the first retry draw in the third
+320-pixel Silver Sonic run. It took 17.41 ms, including 5.22 ms of
+frame-thread CPU. G1 logged a 1.17 ms young evacuation and a 3.14 ms
+remark overlapping that tick. The native rate includes this sample.
+
+In that run preparation admitted departure at 297 steps instead of
+309. An extra stride changes the outgoing hill and water positions.
+Across the first 61 pictures starting at publication, the join was
+visible in 55. All 2,042,880 pixels from the join to the right edge
+matched the first run. Only the outgoing side differed. The complete
+pictures matched from step 59 on, including the arena. All six sets
+of opening and delayed-runway samples matched in all repetitions.
+
+### Software rendering control
+
+For this supplemental check Mesa llvmpipe shared two logical CPUs
+with the game, VM and delayed worker. Set `LIBGL_ALWAYS_SOFTWARE=true`,
+`GALLIUM_DRIVER=llvmpipe` and `-Dopenggf.test.nativeControl=true`.
+After the approach the fixture plays a normal retry through the same
+encounter without another handoff. These are single runs with empty
+shader caches and a four-second worker hold. All times are in ms.
+
+| Version | Approach | Output | Runway peak | Publish | Approach peak | Late ticks across both | First retry draw | Retry intro peak |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before | Emerald Hill to Angel Island | 426 | 18.76 | 10.17 | 13.76 | 1/746 | 19.90 | 9.52 |
+| After | Emerald Hill to Angel Island | 426 | 16.69 | 8.31 | 12.24 | 1/746 | 18.75 | 8.87 |
+| Before | Green Hill to Silver Sonic | 320 | 10.30 | 9.38 | 13.11 | 0/659 | 17.00 | 7.66 |
+| After | Green Hill to Silver Sonic | 320 | 11.06 | 6.02 | 14.50 | 0/659 | 16.28 | 8.40 |
+
+At `aefc5fb324` a G1 remark pause of 5.19 ms overlapped runway tick
+249 in the 426-pixel case. The frame thread used 2.95 ms of CPU.
+A separate Flight Recorder run with `jdk.ObjectAllocationOutsideTLAB`
+and allocation stacks showed the level worker allocating 11,520,016
+bytes in `AudioManager.PresentationBinding.prepareHandoff` via
+`PcmHistoryRing`. That is 60 seconds of stereo history at 48 kHz.
+
+At `00ba05f3f6` the detached driver uses one packet. Only after
+compatibility checks at publication does it take the live ring. A new
+epoch invalidates old cursors and starts with zero readable samples.
+Retiring the old driver clears its own packet. An abandoned preparation
+does not touch the output timeline. The 256 focused checks passed,
+including reverse playback and the mixed packets after retirement.
+
+In the second recording the worker no longer allocated that history.
+The remaining large allocations came from opening and pinning ROM
+data, ordinary atlas pages and sample indexes, and the foreground
+tilemap. The largest was 4,194,320 bytes. The timing runs in the table
+had recording disabled. After reuse, a 3.72 ms G1 remark still
+overlapped tick 251, which used 2.80 ms of frame-thread CPU. One tick
+in 1,405 missed the budget both before and after. The size of the
+difference between two samples is not a performance guarantee.
+
+Earlier controls also saw 18.91 ms in the native introduction at +267
+without an overlapping collection and two late Emerald Hill escape
+draws before the request. The retry draw can exceed a refresh period
+without a handoff. The software results describe a limit of this
+two-core setup. Use the hardware EGL and equality checks for acceptance.
+
+### Run fairness and the fixed join
+
+Boss Rush ends a split on native resolution. The escape is already free.
+The first hosted step on the flat strip sets `RaceClock.suspended()`.
+The destination's native arena flag releases the hold **after** the
+trigger step. An old boss ID still present on a retiring strip cannot
+open the next split. The first step of the fight counts again. Retry
+rearms the same rule. `RunStep.ordinal()` still counts executed updates.
+It is unsuitable as an attempt clock. Native act and local competition
+timers hold, and Time Attack skips inputs, checkpoints, lap events and
+ghost poses on suspended steps. A real pre-GO countdown still records.
+
+The worker builds an unstepped session. Native events, randomness, spawn
+and animation counters first advance on its own gameplay clock. The
+outgoing strip remains interactive. Regardless of readiness, record the
+first observed repeat of a steady forward stride. Include the
+plain shield's script position and remaining hold. Additional waits
+repeat complete cycles. Brake, turn, jump or roll before departure and
+the player needs a new run-up. At reservation the outgoing controller still owns the last
+input, including a deliberate jump or roll. Carry the player's screen
+offset, height above the floor, fractions, velocity, motion flags and
+direction to preserve that input. Carry the player's chosen rings and
+shield. The mod keeps supplies, lives, splits and total. Leave the
+outgoing RNG, native timers, objects, scores, animation clocks and
+world counters behind. A longer wait has no input to a destination clock.
+
+`TestRunwayTiming` used the bundled host, rest card, real game loop, EGL
+and native damage callbacks. An injected hit reduces each boss to its
+last hit during the object pass to keep the route short. Native code
+owns the defeat signal. Hold right to run and brake at the lock. Take a
+plain shield on the rest card before Angel Island and Silver Sonic.
+Before Emerald Hill, choose Continue without a pickup. Only the number
+of held-right steps on the outgoing strip varies. Apart from the chosen
+pickup, every such step must have the same run time, splits, readings
+in all three time-attack timing modes, act time, rings,
+shield, score and lives. Compare **every** other timing sample and both
+results. At the first crossing of the fixed join and again at the trigger,
+compare subpixels, velocity, pose and animation state, RNG, registered timers, act timer,
+frame and object clocks, V-int phase, ring phase, slot and spawn state,
+camera and a hash of destination pixels. Do not compare moving pixels
+from the outgoing sky. The test separately measures the worker delay.
+
+Checking the body alone missed a real defect. With a shield taken from
+the rest card, 133 and 337 steps gave the same running pose and native
+world, but different retained sprite hashes (`65917842` and
+`f3d58229`). The plain shield has an independent script. Ani_obj38
+(s2.asm:42682-42685) uses mapping 5 repeatedly. Ani_Shield
+(_anim/Shield and Invincibility.asm:5-13) repeats mapping 0 and holds
+each step for two ticks. Departure now samples the script cursor and
+remaining hold along with the running stride. It waits for both to
+recur. It never sets the animation to a fitted frame. The timing
+probe compares the source script position, the retained actor pixels
+and the destination shield phase. Natural motion of the old background
+during a longer wait is intentionally outside that comparison.
+
+A second defect held the 426-pixel Silver Sonic approach on the strip
+for 4,525 steps. At full speed the first sampled pose was still a walk.
+Sonic_Animate.walkrunroll (_incObj/01 Sonic.asm:2255-2259) tests the
+hold first. Its .nomodspeed branch (_incObj/01 Sonic.asm:2293-2298)
+selects a run at `$600`. Mapping 11 never recurred
+after the character reached the running cycle of 30–33. Observing a
+repeat before choosing the departure pose removes that dependency.
+The ordinary timing regression uses the wide output by default.
+
+All 18 runs passed on two CPU cores. Numbers are in frames. The three
+wait columns are the actual number of steps on the old strip at each
+injected delay. Trigger counts from the publication picture as frame 1.
+Each row had identical splits, total, displayed and recorded clocks,
+laps, checkpoints, join state and trigger state across the three delays.
+The race index is the last recorded frame in all three timing modes.
+The two hashes cover the retained actor and the destination image at
+the join.
+
+| Approach | Output | 0 s | 4 s | 15 s | Trigger | Splits | Total | Race index | Actor | Join pixels |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
+| Emerald Hill to Angel Island | 320 | 193 | 373 | 1033 | 58 | 449 + 308 | 757 | 1030 | `65917842` | `a157f645` |
+| Emerald Hill to Angel Island | 426 | 193 | 373 | 1033 | 70 | 449 + 308 | 757 | 1053 | `fe6b261b` | `67cd5007` |
+| Green Hill to Emerald Hill | 320 | 143 | 287 | 947 | 74 | 150 + 449 | 599 | 900 | `f584c16d` | `81423dd5` |
+| Green Hill to Emerald Hill | 426 | 143 | 299 | 947 | 87 | 150 + 449 | 599 | 923 | `a35e6fba` | `0d5e4544` |
+| Green Hill to Silver Sonic | 320 | 145 | 301 | 961 | 91 | 150 + 260 | 410 | 711 | `f584c16d` | `235e0c3c` |
+| Green Hill to Silver Sonic | 426 | 147 | 303 | 951 | 104 | 150 + 260 | 410 | 734 | `c2dac3f8` | `29b1ef66` |
+
+All six rows had forward speed `$600` at the join. At 320 output pixels,
+Angel Island had level and V-int counters 31 and object frame 32.
+Both other destinations had 32 for all three. At 426 they were 38,
+38 and 39 for Angel Island, and 39 throughout for the others. The
+sampled RNG seed was zero in all three worlds. The test compares the
+seed and flavour, including nonzero values if those loaders ever use
+randomness before the join. A separate saved-ghost check inserts 240
+suspended steps carrying a false finish and checkpoint. The recording
+contains just the three live inputs, the real checkpoint and finish.
+A separate test advances both native competition banks, holds both for
+240 steps, releases them together and checks retry and restored state.
+
+For the timed comparison use the same isolated environment below with
+`-Dtest=TestRunwayTiming -Dopenggf.test.fairness=true` and each width.
+Allow about 100 seconds per width and set the scheduling estimate
+accordingly. Add `-Dopenggf.test.trackFrames=true` for the live rest,
+publish, approach, join, trigger, resume and arena pictures. Without the
+fairness flag the test holds the worker at a barrier to force a longer
+wait without sleeping.
+
+### Reproducing the continuous track
+
+Use one fresh fork per route and width. The following Linux example uses
+two available CPU cores, a four-second delay on the shared level worker
+and a new empty shader cache. Choose an allowed pair on the host. The
+test presents the source fight at 60 Hz before starting the measurement.
+It times each complete game, audio and EGL tick from the runway request
+until the destination boss is on screen and attackable. The first tick
+includes ground stitching, the request and its draw. It also checks the
+interval between completions for lost whole refresh periods. Readback and PNG
+encoding stay outside the tick timer. Inspect the reported maximum and
+the missed count for each phase. Preparation duration is unrestricted.
+
+The cold probe deliberately issues the two runway commands just before
+the first admission. This charges the output snapshot to the first step
+as well. The bundled host calls them during admission, after that step's
+readiness sample. It captures output on the following step. Both paths
+charge all staging work to their measured runway ticks.
+
+```sh
+scratch=$(mktemp -d "$HOME/scratch/agent-tmp/runtime/task-XXXXXXXX")
+unset DISPLAY WAYLAND_DISPLAY
+export TMPDIR="$scratch"
+export JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$scratch"
+export MAVEN_OPTS="-Djava.io.tmpdir=$scratch"
+export MESA_SHADER_CACHE_DIR="$scratch/shaders"
+export __GL_SHADER_DISK_CACHE_PATH="$MESA_SHADER_CACHE_DIR"
+mkdir "$MESA_SHADER_CACHE_DIR"
+agent-run --cores 2 --mem 1250M --vram 128M --exclusive --est 42s --java-cores \
+  --label openggf-runway-throttled -- taskset --cpu-list 2,3 \
+  python3 tools/testing/maven_queue.py --no-agent-run -Dmse=off \
+  -Dopenggf.headless.gl=surfaceless-egl "-Dopenggf.test.tmpdir=$scratch/tests" \
+  -Dtest=TestHostedCartridgeHandoff#emeraldHillToAngelIsland \
+  -Dopenggf.test.coldHandoff=true -Dopenggf.test.nativeControl=true \
+  -Dopenggf.test.workerDelayMs=4000 \
+  -Dopenggf.test.trackWidth=320 -Dopenggf.test.trackFrames=true \
+  -Dtest.cds.argLine=-Xshare:off -Dsurefire.forkCount=1 -Dsurefire.reuseForks=false test
+```
+
+Repeat with `greenHillToEmeraldHill` and `greenHillToSilverSonic` and at
+426 pixels. Repeat the set three times with fresh processes and caches.
+This is a real EGL output width. The engine's wide tile grid
+is 400 logical pixels, aligned to 16-pixel columns. At the arena lock the
+existing widescreen mask covers the extra margin. The 320-pixel case is
+native. Each route writes images below `target/diagnostics/boss-rush-*`.
+Files named `runway-*` show the moving track during the delay, `switch*`
+cover the publication and two adjacent ticks on either side, and
+`track-*` show the approach. The `arena.png` frame requires an attackable
+native boss.
+
+For the unpaced motion matrix, omit cold mode and the delay. Pass
+`-Dopenggf.test.trackMotion=` with `RUN`, `ROLL`, `REVERSE`, `JUMP`,
+`LONG_JUMP`, `SWITCH_JUMP` or `SWITCH_ROLL`. A test barrier holds the
+worker for 24 steps. The fixture replaces the request while it is still
+pending and checks that no private build can change the live level.
+
+
+### Validation and handoff
+
+The local `feature/ai-boss-rush-track` checkout extends the handoff
+prototype at `c20e3690ae`. It preserves the reviewed branch and its
+workflows. The implementation owner is the Boss Rush spike author.
+Use the repeated motion, timed playback and fairness comparisons above
+alongside the ordinary tests. The default suite avoids timing assertions.
+There is no new menu or enabled cartridge route in this spike.
+
+At `aefc5fb324` a single-fork run with `-Pguards` passed 857 tests in 74
+classes without skips. This included the real host and mod, local
+competition and Time Attack recording, the shared-data-source and Mod
+API pins, audio and presentation ownership, headless teardown, GL setup,
+sprite priority, facing and the four required Sonic 3 & Knuckles checks.
+The staged citation check passed. The same 23 stale references found by
+a whole-file scan are present at the original handoff revision.
+
+The first ROM-free run at `c8fd8eb55e` passed the main suite and
+exposed three guard failures. Two architecture checks caught the level
+code referring directly to the hosted mod contract and input overlay.
+The host now translates the terrain position and prepares its own input
+state on the worker. The trace guard caught the runway calling the
+private ghost presentation bridge. The playable sprite owner now advances
+a detached animation body and exposes only its frame and flips. A real
+running player retains its full presentation state and identical pixels
+through 30 steps and a reseed of the detached body. The same two guard
+classes passed all 45 tests on `dde70d41c0`. No guard was relaxed.
+
+The first broad run at `e5a3d87468` reported 18,938 tests, one failure,
+one error and 49 skips. The object-slot ownership guard saw its reserved
+search operation used for grouping adjacent dirty map rows. On the
+`dde70d41c0` baseline all 11 allocator tests passed. The tilemap now
+coalesces adjacent rows directly from the dirty flags. The guard is
+unchanged.
+
+At `5e675a362a`, `python3 tools/testing/maven_queue.py --suite all
+--forks 2 --base github/develop` discovered every requested ROM property.
+The main suite ran 18,941 tests with no assertion failures, one inherited
+error and 49 skips. The release skip classifier accepted all 49, covering
+45 optional native references and four opt-ins. The error stops the
+wrapper before the guard and translation phases.
+
+The secondary catalogue test fails at line 34 with
+`Failed to open secondary ROM: s3k.gen` on both `5e675a362a` and
+`dde70d41c0`. A verified absolute path in the test property does not
+set the runtime catalogue key. As a control, point `roms.sonic3k` at
+the same existing cartridge in each otherwise unconfigured checkout.
+Run `TestRomManagerLocationResolution#secondaryRomsSelectEachConfiguredGameAndResolveRelativePaths`
+then the secondary catalogue test in alphabetical order. The first
+test resets configuration to defaults in teardown. In one reused JVM
+the second test fails identically on both revisions. In separate JVMs
+both tests pass on both revisions. The temporary settings were removed.
+No fixture, runtime default or cartridge changed.
+
+The ROM-free run with `--no-roms` passed the main suite with 18,772
+tests and 507 skips. The same run passed 767 guards without skips and
+all 13 translation tooling tests. The outer process exited with signal
+143 after printing the results. A separate `--suite i18n` run completed
+with exit code zero and the existing translation gap warnings.
+
+The allocation follow-up passed 482 focused tests before the final
+ownership correction. At `00185910f5`, all 276 follow-up checks passed
+without skips, including the owner guard, pixel regressions and real
+run host. The timing and delayed-worker tables above use that revision.
+The stack starts with a clean commit against the newer development
+tip. Run the focused checks and both broad selections there before
+submitting it for review.
+
+### Review branch
+
+The first layer starts at `7f2859c383` on `65ecfb7f9d`. The new
+development commits changed the probe index. Both index changes are
+preserved. No workflow change was required. The 1,152-test focused
+selection exposed one failure in the session composition guard.
+All four tests of that guard passed on the new base. The output plan
+retained physical device settings after the allocation fix. Capture
+the output rate, frame rate, region, FM core and capture choice instead.
+Moving the settings alone exposed the second check in the same test.
+The driver plan also constructed a session directly. The presentation
+binding now has a single constructor path for live and prepared drivers.
+It accepts immutable inputs, so a worker can use it without touching the
+live graph. Installation still rejects a changed cadence. The guard is
+unchanged.
+
+On `e9fee1ceaa`, the 1,152 focused tests and 18,774 ROM-free main
+tests (508 skips) had no failures. The broad run caught a separate
+placement guard. All 95 architectural source tests passed on the
+base. The callback router was making the placement call directly.
+The manager once again delegates removal to its placement controller.
+The router still checks the reservation around the call and applies
+the creator boundary only for creator objects. The native path keeps
+the allocation savings. Neither the guard nor its budget changed.
+
+At `b9c7c764dd`, 1,247 focused tests passed. The ROM-free selection
+passed with 18,774 main tests (508 skips), 767 guards and the catalogue
+checks. The audio logs nevertheless recorded two rejected commands
+during the focused run. The worker ran the ordinary speed-shoes reset
+against the live timeline. Hold the worker during submission, record
+the timeline length and release it without advancing the game. On
+that revision three outgoing commands became four. Move the reset
+behind audio publication and before the first music command. A cancelled
+load must leave the outgoing driver's timeline unchanged.
+
+### Review of the first continuous track
+
+On `782aef8e6b`, the receiver remapped the source shield in place.
+The first different pixel in the staged actor was 1315. The native
+sheet drew `#2424b6` and the shared sheet drew `#4949ff`. Compare
+the entire actor at the same pose and verify that removing the shield
+changes the reference. Only the receiver now remaps a copy.
+
+Changing the sample rate threw during installation after the old mode
+had already retired. A same-rate device change also published too
+early. The owner checks the source, producer, sink, cadence, FM core,
+region, capture and tuning before transferring any world resources.
+A stale reservation retires the private graph, rebuilds against the
+same cartridge profile on the worker and waits for the same stride.
+The test holds that worker for 30 more steps and verifies the old
+mode, reader and host. A device that rejects the profile exercises
+the existing backend rollback and ends the run on the original world.
+A first implementation at `c7022c6ee0` caught that rejection in the level
+owner. The broad catch guard rejected it. All four guard tests passed
+on `65ecfb7f9d`. Use the existing hosted callback boundary for audio
+and keep the subsequent world transfer outside that boundary.
+
+The original reader and the return reader were distinct on the old
+branch. Keep the outgoing reader in the cartridge cache, and close
+the borrowed view on publication or retirement. The return trip
+through Angel Island now uses the original Emerald Hill reader.
+An already staged driver and the retained sky, floor and actor also
+belong to the reservation until publication. A retry used to leave
+the retained planes live after the next draw. It now releases them.
+
+The 128-pixel strip previously built a new 229,376-byte pixel array
+on every draw. Cache the strip, compare packed tile contents and
+attributes and redraw changed tiles, palette lines or a changed
+vertical aperture. Exercise 300 identical draws at 16 and 128 pixels,
+change the art and palette in place, clip the picture and restore it.
+The unused prepared background, scroll and blend paths were removed
+along with the redundant game loop branch.
+
+### Verification after review
+
+The code at `67e5664a2d` passed 1,325 focused tests with
+no skips, including the ten new lifetime and strip cases. The ROM-free run
+reported 18,783 main tests with 517 skips and no failures. All 767
+guard tests and the catalogue check passed. The catalogue check also
+reported existing translation gaps in 19 locales. Policy checks passed.
+
+The same two CPUs, Radeon RX 9070 XT, G1 and surfaceless EGL ran each
+crossing in a new JVM with a new shader cache. Preparation waited four
+seconds on the worker. Times are in milliseconds and include rendering.
+
+| Crossing | Width | Runway ticks | Approach ticks | Peak runway | Publication | Peak approach | Missed | Native missed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 369 | 365 | 10.66 | 8.88 | 8.88 | 0 | 0 |
+| Green Hill to Emerald Hill | 320 | 297 | 522 | 7.24 | 9.38 | 9.88 | 0 | 0 |
+| Green Hill to Death Egg | 320 | 309 | 350 | 7.05 | 9.87 | 9.87 | 0 | 0 |
+| Emerald Hill to Angel Island | 426 | 369 | 377 | 7.61 | 7.77 | 10.41 | 0 | 0 |
+| Green Hill to Emerald Hill | 426 | 297 | 535 | 13.54 | 8.63 | 8.63 | 0 | 0 |
+| Green Hill to Death Egg | 426 | 309 | 363 | 8.89 | 11.17 | 11.17 | 0 | 0 |
+
+The review pass missed 0 of 4,462 runway and approach ticks
+(0.00000%) and 0 of 4,573 native ticks (0.00000%).
+The worst complete tick took 13.54 ms and the longest interval
+between completed frames was 26.18 ms. The measured wait covered
+1,052–1,059 pixels. All three bosses became attackable
+at both widths. Each of the six sequences contains 143 consecutive
+frames from two ticks before publication. None of the 852 adjacent
+pairs repeated. The first three publication readbacks agree exactly
+with the recorded track in each sequence. The [guide](../../modding/guides/gameplay-runs.md)
+shows twelve frames from the reviewed build. The wide captures fill
+the aperture during the wait. The native camera mask returns at the
+locked room, as in the original crossing.
+
+The same inputs ran with 0, 4 and 15 seconds of worker delay.
+Each row compares the complete timer history, split times, join and
+trigger snapshots, including the player, shield, RNG and native clocks.
+
+| Crossing | Width | Ticks waiting at 0 / 4 / 15 s | Trigger | Splits | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 193 / 373 / 1033 | +58 | 449 / 308 | 757 |
+| Green Hill to Emerald Hill | 320 | 143 / 287 / 947 | +74 | 150 / 449 | 599 |
+| Green Hill to Death Egg | 320 | 145 / 301 / 961 | +91 | 150 / 260 | 410 |
+| Emerald Hill to Angel Island | 426 | 193 / 373 / 1033 | +70 | 449 / 308 | 757 |
+| Green Hill to Emerald Hill | 426 | 143 / 299 / 947 | +87 | 150 / 449 | 599 |
+| Green Hill to Death Egg | 426 | 147 / 303 / 963 | +104 | 150 / 260 | 410 |
+
+## Earlier handoff prototype
+
+The following record describes the first prototype on the handoff branch.
+Its visual dissolve, install-only benchmark and publication target were
+superseded by the continuous approach and whole-frame checks above.
+
+The implementation owner is the Boss Rush task branch author. The first
+checkpoint is the paired handoff spike. No catalogue is qualified by this plan
+alone. Budget roughly 3–5 hours for the handoff and 10–16 hours for the
+remaining layers and verification, subject to the stop conditions above.
+
+### Paired handoff spike
+
+On develop `dde70d41c0`, `TestHostedCartridgeHandoff` drives solo Sonic at
+320 × 224 through Green Hill 3 → Emerald Hill 2 and Emerald Hill 2 → Angel
+Island's first boss. Each source receives the final hit through its attack
+callback. The test waits for the escape to release the camera. It blocks and
+replaces a worker request, rejects a mismatched reservation, and drives the
+new world to a visible, attackable boss and a retry. A separate case leaves
+after reservation and checks that a failed destination ends only its owner.
+
+Moving the player after a normal level start left undrawn rectangles in
+Green Hill. The test now arms the positioned spawn before loading the level,
+as the launcher does. This gives the first background draw its actual camera
+and restores the full mountain and hill rows. See Draw_GHZ_BG
+(_inc/Level Drawing (REV01).asm:933-955).
+
+The incoming world starts its own scroll clock. Reusing the source frame
+counter changed 771 Emerald Hill pixels and 7,325 Angel Island pixels on
+the first background. The final preview now matches the live background
+byte for byte in RGB. The entire retained terrain also matches at install,
+and its GL texture is released at the end of the 22-frame dissolve.
+Sonic 3 & Knuckles keeps the plain shield mappings but has no plain shield
+art. The private copy of the source sheet uses the nearest colours on the
+target player palette. No palette entries are replaced.
+
+The level worker builds the stock module under the launcher's deterministic
+patch policy, with an unpublished world, team, ROM view, level, object art,
+scroll provider and sound driver. The frame thread installs the matching
+source through its normal audio transaction and owns all GL work. The driver
+mix sends one continuous packet to the same sink. The capture tap received
+800 stereo frames at 48 kHz on every tick and non-zero audio throughout the
+dissolve. `TestAudioPresentationProducer` checks the gain ramp with opposite
+input signals and verifies disposal of the outgoing driver.
+
+### First change of game in a fresh JVM
+
+The original switch cost 32–48 ms on this host. Building only the decoded
+level still left module and driver linking, object and event setup, history
+allocation and terrain uploads for the install frame. A further slow frame
+came from looking up the diagnostic ROM identity at the first level event.
+Prepare now builds those owners, binds the ROM identity and fills private
+pattern and plane data. The GL owner stages the textures over preceding
+runway ticks. Installation consumes the matching world once.
+
+Run each method alone in a fresh fork. Use
+`greenHillToEmeraldHill` for the other direction tested here. The timed
+mode lets the player keep running during preparation. It checks two frames
+on either side as well as the switch, from gameplay through PCM and EGL
+completion. Readback and PNG encoding are outside the timed section. This
+is an opt-in benchmark because unrelated GPU work affects the result.
+
+```sh
+unset DISPLAY WAYLAND_DISPLAY
+agent-run --cores 3 --mem 3G --vram 128M --gpu-exclusive --est 30s --java-cores \
+  --label openggf-boss-rush-cold -- python3 tools/testing/maven_queue.py \
+  --no-agent-run -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestHostedCartridgeHandoff#emeraldHillToAngelIsland \
+  -Dopenggf.test.coldHandoff=true -Dsurefire.forkCount=1 -Dsurefire.reuseForks=false test
+```
+
+| First transition | Install frame including drawing (ms) | Longest adjacent frame (ms) | Missed 60 Hz frames |
+| --- | --- | --- | --- |
+| Emerald Hill → Angel Island | 9.26, 8.26, 8.21 | 13.44 | 0 |
+| Green Hill → Emerald Hill | 11.02, 11.20 | 7.24 | 0 |
+
+The five isolated forks produced 25 distinct adjacent pictures within the
+16.67 ms budget. The step alone took 4.90–7.63 ms. Including EGL,
+all five switches exceeded the 8 ms stretch target. In an earlier
+unreserved run with concurrent GPU work, even the outgoing picture took
+over 21 ms, the switch took 62.70 ms (52.54 ms in EGL) and a subsequent
+draw exceeded 113 ms. Keep the GPU reservation when comparing results.
+These measurements qualify the two routes on this host only.
+
+### Source ownership and disabled sound
+
+On `91ade21e3c`, the ROM-free main suite found one failure among 18,761
+tests (501 skipped). The shared-fetch guard expected the ordinary factory call
+in `LevelManager`. All 14 cases in `TestGameDataSourceSharedFetches` passed on
+develop `dde70d41c0`. The fix keeps the world source and ordinary factory
+together. Only the prepared path retrieves the private game and verifies
+both module and data-source identity. The guard is unchanged.
+
+The bundled scene also exposed an output case the timing probe missed.
+Without a bound device the old and new producers have separate no-device
+sinks. Requiring object identity for those sinks stopped the first switch.
+The mix now accepts them at matching sample and frame rates, keeps the
+single-sink requirement for devices, and exercises the mixed PCM packet
+through the capture tap. The focused ROM and EGL rerun passed 359 checks
+with no skips, including the shared-fetch and signature guards.
+
+The corrected ROM-free run with the develop project properties passed
+18,762 main tests (501 skipped), 767 guards and 13 catalogue tests.
+The independent queue tooling selection passed 15 tests. A second
+reserved cold pair took 14.49 ms for Emerald Hill to Angel Island and
+13.02 ms for Green Hill to Emerald Hill. The longest adjacent frame took
+15.80 ms. All ten pictures stayed within the budget and each differed
+from its neighbour. The first hosted GitHub run failed at Maven bootstrap
+before tests, independently of the local shared-fetch failure.

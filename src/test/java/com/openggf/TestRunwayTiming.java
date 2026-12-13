@@ -1,0 +1,371 @@
+package com.openggf;
+
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.control.PlayerInputState;
+import com.openggf.game.GameId;
+import com.openggf.game.GameServices;
+import com.openggf.game.ShieldType;
+import com.openggf.game.rewind.snapshot.GameRngSnapshot;
+import com.openggf.game.rewind.snapshot.TimerManagerSnapshot;
+import com.openggf.game.session.EngineTiming;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.objects.bosses.Sonic1GHZBossInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance;
+import com.openggf.game.sonic3k.objects.AizMinibossInstance;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.LevelSceneActAccess;
+import com.openggf.level.PreparedLevelWorkerTestSync;
+import com.openggf.level.RunwayBackgroundProbe;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+import com.openggf.level.objects.boss.AbstractBossInstance;
+import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.run.RunHandle;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.scene.SceneGameplay;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.TestSessionOutputPaths;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import openggf.bossrush.BossRushTestDriver;
+import openggf.timeattack.TimeAttackAttempt;
+import org.junit.jupiter.api.Test;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.locks.LockSupport;
+
+import static com.openggf.TestHostedCartridgeHandoff.*;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Compare two full fights, the live rest card and the result across different
+ * waits on the production worker. The ordinary suite uses a worker barrier.
+ * Set openggf.test.fairness for real 0, 4 and 15 second waits at gameplay cadence.
+ * Origin: Boss Rush continuous approach investigation, 13 December 2026.
+ */
+@RequiresRom(SonicGame.SONIC_2)
+class TestRunwayTiming {
+    private static final boolean PACED = Boolean.getBoolean("openggf.test.fairness");
+    // This framing can reach full speed on a final walking pose. A late
+    // worker must still deliver a departure, including with a rest-card shield.
+    private static final int OUTPUT = Integer.getInteger("openggf.test.trackWidth", 426);
+    private static final LogicalInputSnapshot CONFIRM = LogicalInputSnapshot.ofPlayers(
+            PlayerInputState.of(0, 0, 0, 0, true, true), null);
+
+    private static LogicalInputSnapshot direction(int mask) {
+        return LogicalInputSnapshot.ofPlayers(PlayerInputState.of(mask, mask, 0, 0, false, false), null);
+    }
+
+    private static final List<LogicalInputSnapshot> CONTINUE = List.of(LogicalInputSnapshot.neutral(), CONFIRM);
+    private static final List<LogicalInputSnapshot> TAKE_SHIELD = List.of(LogicalInputSnapshot.neutral(),
+            direction(INPUT_DOWN), CONFIRM, direction(INPUT_UP), CONFIRM);
+
+    @Test
+    void emeraldHillToAngelIsland() throws Exception {
+        compare(new Passage(GameId.S2, RomTestUtils.ensureSonic2RomAvailable(), EHZ, EHZ_STRIP, 0x2940, 128,
+                Sonic2EHZBossInstance.class, new RunHandle.Destination("s3k", AIZ, 0),
+                RomTestUtils.ensureSonic3kRomAvailable(), AizMinibossInstance.class));
+    }
+
+    @Test
+    void greenHillToEmeraldHill() throws Exception {
+        compare(fromGreenHill(EHZ_APPROACH, Sonic2EHZBossInstance.class));
+    }
+
+    @Test
+    void greenHillToSilverSonic() throws Exception {
+        compare(fromGreenHill(new RunHandle.Encounter(10, 0, 0x170, 0x12C, 0x87), Sonic2MechaSonicInstance.class));
+    }
+
+    private static Passage fromGreenHill(RunHandle.Encounter entry, Class<? extends AbstractBossInstance> boss)
+            throws Exception {
+        return new Passage(GameId.S1, RomTestUtils.ensureSonic1RomAvailable(), GHZ, GHZ_STRIP, 0x2960, 256,
+                Sonic1GHZBossInstance.class, new RunHandle.Destination("s2", entry),
+                RomTestUtils.ensureSonic2RomAvailable(), boss);
+    }
+
+    private record Passage(GameId source, File rom, RunHandle.Encounter start, RunHandle.Runway strip,
+                           int releaseX, int period, Class<? extends AbstractBossInstance> first,
+                           RunHandle.Destination target, File nextRom, Class<? extends AbstractBossInstance> second) { }
+
+    private record Race(int frame, int start, int elapsed, int lap, TimeAttackAttempt.Phase phase,
+                        List<Integer> checkpoints, List<Integer> laps) {
+        static Race read(TimeAttackAttempt attempt) {
+            return new Race(attempt.frameCount(), attempt.clockStartFrame(), attempt.elapsedDisplayFrames(),
+                    attempt.currentLapFrames(), attempt.phase(), Arrays.stream(attempt.splitFrames()).boxed().toList(),
+                    Arrays.stream(attempt.lapFrames()).boxed().toList());
+        }
+    }
+    private record Clock(int total, List<Integer> splits, List<Race> races, long level, boolean suspended) { }
+    private record Bank(int rings, int lives, int score, ShieldType shield, int ringAwards) {
+        static Bank read(GameplayCaptureSession session) {
+            var state = GameServices.gameState();
+            return new Bank(session.player().getRingCount(), state.getLives(), state.getScore(),
+                    session.player().getShieldType(), GameServices.level().getLevelGamestate().getRingExtraLifeFlags());
+        }
+    }
+    private record World(PlayableSpriteInternalAccess.GhostPresentationState player, Bank bank,
+                         GameRngSnapshot random, TimerManagerSnapshot timers, boolean paused,
+                         int frame, long interrupts, int objects, int objectClock, int phase, int ringPhase,
+                         int slots, String placement, List<String> spawns, List<Integer> camera,
+                         int retainedPose, int shieldTick, int pixels) {
+        static World read(GameplayCaptureSession session, RgbaImage picture) {
+            var level = GameServices.level();
+            var objects = level.getObjectManager();
+            var camera = GameServices.camera();
+            int pixels = 1;
+            // Only the destination half. The left sky still belongs to the live outgoing runway.
+            for (int y = 48; y < picture.height(); y++) {
+                for (int x = picture.width() / 2 + 32; x < picture.width(); x++) {
+                    pixels = 31 * pixels + picture.argb(x, y);
+                }
+            }
+            return new World(PlayableSpriteInternalAccess.captureGhostPresentation(session.player()), Bank.read(session),
+                    GameServices.rng().capture(), GameServices.timers().capture(), level.getLevelGamestate().isTimerPaused(),
+                    level.getFrameCounter(), EngineTiming.vIntRunCounter().value(), objects.getFrameCounter(),
+                    objects.getVblaCounter(), objects.getVIntRunCounterPhaseOffset(), objects.getRingFloorCheckCounterPhase(),
+                    objects.getActiveObjectSlotCount(), Arrays.toString(objects.getPlacementCursorState()),
+                    objects.getActiveObjects().stream().map(o -> o.getClass().getName()
+                            + (o.getSpawn() == null ? "(dynamic)" : "@" + o.getX() + "," + o.getY()))
+                            .sorted().toList(),
+                    List.of((int) camera.getX(), (int) camera.getY(), (int) camera.getMinX(), (int) camera.getMaxX()),
+                    RunwayBackgroundProbe.retainedPoseHash(),
+                    ObjectManagerInternalAccess.plainShieldTick(session.player().getShieldObject()),
+                    pixels);
+        }
+    }
+    private record Record(int waited, int trigger, int departureShield, List<Clock> steps, World join, World atTrigger,
+                          BossRushTestDriver.Result result) { }
+
+    private static void compare(Passage p) throws Exception {
+        boolean available = PresentationOffscreenTestContext.requested() && p.rom() != null && p.nextRom() != null;
+        if (PACED) assertTrue(available, "The wall-time comparison requires EGL and both verified cartridges");
+        assumeTrue(available);
+        var first = exercise(p, 0, 0);
+        for (int delay : PACED ? new int[]{4000, 15000} : new int[]{0}) {
+            var later = exercise(p, delay, PACED ? 0 : first.waited() + 120);
+            assertTrue(later.waited() > first.waited(), "a genuinely longer runway");
+            assertEquals(first.departureShield(), later.departureShield(), "shield at the last outgoing input");
+            assertEquals(first.join(), later.join(), "state on the first crossing of the fixed floor join");
+            assertEquals(first.trigger(), later.trigger(), "native trigger step from publish");
+            assertEquals(first.atTrigger(), later.atTrigger(), "state on the last free step");
+            assertEquals(first.steps().size(), later.steps().size());
+            for (int i = 0; i < first.steps().size(); i++) {
+                assertEquals(first.steps().get(i), later.steps().get(i), "clock trace at step " + i);
+            }
+            assertEquals(first.result(), later.result());
+        }
+    }
+
+    private static Record exercise(Passage p, int delay, int heldTicks) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(OUTPUT == 426 ? 400 : OUTPUT, "sonic", "", "off",
+                null, null, null);
+        var from = p.start();
+        var next = GameId.fromCode(p.target().gameId());
+        var source = new RunHandle.Destination(p.source().code(), from);
+        var opening = p.first() == Sonic1GHZBossInstance.class
+                ? new BossRushTestDriver.Fight("GHZ", "Green Hill", source)
+                : new BossRushTestDriver.Fight("EHZ", "Emerald Hill", source);
+        var destination = p.second() == AizMinibossInstance.class
+                ? new BossRushTestDriver.Fight("AIZ", "Angel Island", p.target())
+                : p.second() == Sonic2EHZBossInstance.class
+                ? new BossRushTestDriver.Fight("EHZ", "Emerald Hill", p.target())
+                : new BossRushTestDriver.Fight("DEZ", "Silver Sonic", p.target());
+        var driver = new BossRushTestDriver(opening, p.strip(), p.releaseX(), p.period(), destination);
+        Path output = null;
+        if (Boolean.getBoolean("openggf.test.trackFrames") && delay == 0 && heldTicks == 0) {
+            output = TestSessionOutputPaths.diagnostics("boss-rush-clock-" + destination.id() + "-" + OUTPUT);
+            Files.createDirectories(output);
+        }
+        try (var session = new GameplayCaptureSession(settings, OUTPUT)) {
+            GameServices.configuration().setSessionOverride(next.romGame().configurationKey(), p.nextRom().getAbsolutePath());
+            session.enableAudio();
+            session.boot(p.rom().toPath(), from.zone(), from.act(), settings);
+            var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
+            SessionManager.getCurrentGameplayMode().beginGameplayRun(policy, from.zone(), from.act());
+            driver.launchPassage(new SceneGameplay() {
+                @Override public List<String> availableGames() { return List.of(p.source().code(), next.code()); }
+                @Override public RunHandle launch(RunSpec spec, RunHost host) { throw new AssertionError(); }
+                @Override public RunHandle launchBehind(RunSpec spec, RunHost host) {
+                    return session.loop().beginHostedRun(spec, host, reason -> assertEquals(RunEndReason.LEFT, reason));
+                }
+            });
+            var level = GameServices.level();
+            LevelSceneActAccess.prepareSpawn(level, OptionalInt.of(from.centreX()), OptionalInt.of(from.centreY()));
+            level.loadZoneAndAct(from.zone(), from.act());
+            session.loop().announceHostedRunLevelReady(false);
+            return play(p, session, driver, delay, heldTicks, output);
+        }
+    }
+
+    private static Record play(Passage p, GameplayCaptureSession session, BossRushTestDriver driver,
+                               int delay, int heldTicks, Path output) throws Exception {
+        var races = Arrays.stream(TimeAttackAttempt.TimingRule.values()).map(TimeAttackAttempt::new).toList();
+        var trace = new ArrayList<Clock>();
+        var restInputs = p.second() == Sonic2EHZBossInstance.class ? CONTINUE : TAKE_SHIELD;
+        var outgoingView = new RunwayBackgroundProbe();
+        int waited = 0, incoming = 0, trigger = -1, rest = 0, departureShield = -1;
+        long lastStart = 0;
+        Bank bank = null;
+        World join = null, atTrigger = null;
+        Clock frozen = null;
+        boolean firstHit = false, secondHit = false;
+        CompletableFuture<Long> elapsed = null;
+        PreparedLevelWorkerTestSync.WorkerHold barrier = null;
+        session.player().setInvulnerableFrames(1500);
+        try {
+            for (int tick = 0; tick < 5000 && driver.result() == null; tick++) {
+                if (driver.startsRunway()) {
+                    session.player().setInvulnerableFrames(0);
+                    frozen = trace.getLast();
+                    bank = Bank.read(session);
+                    if (heldTicks > 0) barrier = PreparedLevelWorkerTestSync.holdWorker();
+                    elapsed = PreparedLevelWorkerTestSync.delayNextBuild(delay);
+                }
+                if (barrier != null && waited >= heldTicks) {
+                    barrier.close();
+                    barrier = null;
+                }
+                boolean outgoing = GameServices.module().getGameId() == p.source();
+                if (PACED && frozen != null && outgoing) {
+                    LockSupport.parkNanos(lastStart + 1_000_000_000L / 60 - System.nanoTime());
+                    lastStart = System.nanoTime();
+                }
+                if (driver.restStopVisible()) {
+                    driver.restInput(restInputs.get(rest++));
+                    if (restInputs == TAKE_SHIELD && rest == 3) {
+                        assertNotNull(bank);
+                        assertNull(bank.shield());
+                        bank = new Bank(bank.rings(), bank.lives(), bank.score(), ShieldType.BASIC, bank.ringAwards());
+                    }
+                } else {
+                    driver.restInput(LogicalInputSnapshot.neutral());
+                }
+                var camera = GameServices.camera();
+                boolean locked = GameServices.gameState().getCurrentBossId() != 0 && (outgoing
+                        || p.second() != AizMinibossInstance.class || camera.getMinX() == camera.getMaxX());
+                // Once the destination locks, brake so the runner does not
+                // coast into the boss or obscure its introduction at the wall.
+                int held = (outgoing && firstHit) || !locked ? INPUT_RIGHT
+                        : !outgoing && session.player().getGSpeed() > 0 ? INPUT_LEFT : 0;
+                var boss = attackable(outgoing ? p.first() : p.second());
+                if (boss != null && (outgoing ? !firstHit : locked && !secondHit)) {
+                    if (output != null) {
+                        ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(OUTPUT, 224),
+                                output.resolve(outgoing ? "source.png" : "arena.png"));
+                    }
+                    TestBossRushEncounters.hitDuringObjectPass(boss, true);
+                    if (outgoing) firstHit = true;
+                    else secondHit = true;
+                }
+                if (outgoing && frozen != null) {
+                    departureShield = ObjectManagerInternalAccess.plainShieldTick(session.player().getShieldObject());
+                }
+                var prior = driver.step;
+                step(session, held);
+                var sample = driver.step;
+                assertNotSame(prior, sample, "a live step even while the worker is held");
+                assertFalse(GameServices.graphics().getUiRenderPipeline().isFadeActive());
+                races.forEach(r -> r.onFrame(sample.heldMask(), sample.actComplete(), sample.checkpointIndex(), sample.race()));
+                var clock = new Clock(driver.result() == null ? session.loop().hostedRuns.hudTimeFrames()
+                        : driver.result().totalFrames(), driver.splitFrames(),
+                        races.stream().map(Race::read).toList(),
+                        GameServices.level().getLevelGamestate().getTimerFrames(), sample.race().suspended());
+                boolean source = GameServices.module().getGameId() == p.source();
+                assertEquals(frozen != null && trigger < 0, sample.race().suspended(), "suspension on step " + tick);
+                if (frozen != null && trigger < 0) {
+                    assertEquals(frozen.total(), clock.total(), "run time before the native trigger");
+                    assertEquals(frozen.splits(), clock.splits(), "cleared splits before the native trigger");
+                    assertEquals(frozen.races(), clock.races(), "all timing modes before the native trigger");
+                }
+                if (frozen != null && source) {
+                    // The only variable-length portion. Assert every sample before omitting it from the comparison.
+                    assertFalse(sample.bossArenaActive(), "retired arena must not reopen a split");
+                    assertEquals(frozen.level(), clock.level(), "native act timer during the wait");
+                    assertEquals(bank, Bank.read(session), "no passive loadout, life or score changes");
+                    assertFalse(outgoingView.maskVisible(), "the arena must release the entire runway");
+                    waited++;
+                } else {
+                    trace.add(clock);
+                }
+                if (!source) {
+                    incoming++;
+                    if (trigger < 0 && sample.bossArenaActive()) {
+                        assertNotNull(join, "reach the approach before the native trigger");
+                        trigger = incoming;
+                    }
+                    if (trigger > 0 && incoming == trigger + 1) {
+                        assertEquals(frozen.total() + 1, clock.total(), "first counted fight step");
+                        for (int i = 0; i < races.size(); i++) {
+                            var priorRace = frozen.races().get(i);
+                            var resumed = clock.races().get(i);
+                            assertEquals(priorRace.frame() + 1, resumed.frame(), "race recording resumed");
+                            assertEquals(priorRace.elapsed() + 1, resumed.elapsed(), "race time resumed");
+                        }
+                    }
+                    if (join == null && session.player().getCentreX() >= (p.target().encounter().centreX() & -16)) {
+                        var image = session.render();
+                        join = World.read(session, image);
+                        assertEquals(bank.shield(), join.bank().shield(), "rest card shield at join");
+                        assertNotEquals(0, join.retainedPose(), "visible outgoing animation at the join");
+                        if (output != null) ScreenshotCapture.savePNG(image, output.resolve("join.png"));
+                        continue;
+                    }
+                }
+                session.renderFrame();
+                if (!source && incoming == trigger) {
+                    atTrigger = World.read(session, ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
+                }
+                if (output != null) {
+                    String scene = driver.restStopVisible() && rest == 0 ? "rest"
+                            : source && waited == 60 ? "runway"
+                            : !source && incoming == 1 ? "publish"
+                            : !source && incoming == 20 ? "approach"
+                            : !source && incoming == trigger && trigger > 0 ? "trigger"
+                            : !source && trigger > 0 && incoming == trigger + 1 ? "resume" : null;
+                    if (scene != null) ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(OUTPUT, 224),
+                            output.resolve(scene + ".png"));
+                }
+            }
+        } finally {
+            if (barrier != null) barrier.close();
+        }
+        assertNotNull(driver.result(), "fights completed, first=" + firstHit + " second=" + secondHit
+                + " rest=" + rest + " wait=" + waited + " trigger=" + trigger + " x=" + session.player().getCentreX());
+        assertTrue(driver.result().cleared());
+        assertTrue(firstHit && secondHit && trigger > 0 && rest == restInputs.size() && join != null);
+        assertEquals(restInputs == TAKE_SHIELD, departureShield > 0, "departure shield was ticking");
+        assertNotNull(atTrigger);
+        assertNotNull(elapsed);
+        long worker = elapsed.get() / 1_000_000;
+        assertTrue(worker >= delay);
+        assertEquals(2, driver.splitFrames().size());
+        assertEquals(driver.result().totalFrames(), driver.splitFrames().stream().mapToInt(Integer::intValue).sum());
+        System.out.printf("Fairness %s->%s %dpx worker=%dms waited=%d ticks trigger=+%d total=%d splits=%s "
+                        + "races=%s elapsed=%s join=%d,%d speed=%d pose=%d/%d art=%08x shield=%d/%d rng=%08x frame=%d vInt=%d object=%d pixels=%08x%n",
+                p.source(), p.second().getSimpleName(), OUTPUT, worker, waited, trigger, driver.result().totalFrames(),
+                driver.splitFrames(), trace.getLast().races().stream().map(Race::frame).toList(),
+                trace.getLast().races().stream().map(Race::elapsed).toList(), join.player().xPixel(), join.player().yPixel(),
+                join.player().gSpeed(), join.player().mappingFrame(), join.player().animationTick(),
+                join.retainedPose(), departureShield, join.shieldTick(), join.random().seed(), join.frame(), join.interrupts(), join.objects(), join.pixels());
+        return new Record(waited, trigger, departureShield, trace, join, atTrigger, driver.result());
+    }
+}

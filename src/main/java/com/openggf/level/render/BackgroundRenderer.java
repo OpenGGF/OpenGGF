@@ -450,7 +450,22 @@ public class BackgroundRenderer {
         }
     }
 
-    void renderPriorityMask() {
+    void renderPriorityMask() { replayBackground(true); }
+
+    /** Reuse the last complete scroll inputs to cover the right of the
+     * outgoing picture. The caller owns the offscreen viewport and target. */
+    void renderRunwayExtension(int width) {
+        if (!initialized || !priorityReplayReady) throw new IllegalStateException("Runway requires a completed background");
+        int previous = pinnedDisplayWidth;
+        try {
+            pinDisplayWidth(width);
+            replayBackground(false);
+        } finally {
+            pinDisplayWidth(previous);
+        }
+    }
+
+    private void replayBackground(boolean mask) {
         if (!initialized || !priorityReplayReady) return;
         var savedColumns = preparedColumns;
         int savedColumnPhase = cinematicColumnPhaseX;
@@ -463,7 +478,7 @@ public class BackgroundRenderer {
         shimmerStyle = priorityShimmerStyle;
         shimmerWaterlineScreenY = priorityShimmerWaterline;
         priorityMetadata = true;
-        priorityMask = true;
+        priorityMask = mask;
         try {
             renderWithScrollWide(priorityHScrollView,
                     priorityLineVScrollLength == 0 ? null : priorityLineVScrollView,

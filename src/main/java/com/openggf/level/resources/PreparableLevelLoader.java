@@ -47,6 +47,15 @@ public interface PreparableLevelLoader {
         return prepareLevelBuildTask(levelIndex, null);
     }
 
+    /**
+     * Builds on a private, never-published module. The caller supplies all
+     * session choices explicitly. No current-world state is available here.
+     */
+    default PreparedLevelBuild buildHostedEntry(int levelIndex, String character) throws Exception {
+        var task = prepareHostedEncounter(levelIndex, true);
+        return task == null ? null : task.call();
+    }
+
     /** Whether a seamless install uses the synchronous path if preparation is still running. */
     default boolean isActTransitionBuildReadyOnly() {
         return false;

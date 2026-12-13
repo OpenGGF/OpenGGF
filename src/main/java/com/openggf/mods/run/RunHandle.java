@@ -38,7 +38,44 @@ public interface RunHandle {
         }
     }
 
-    /** Starts the runway in a loaded act. Call on the engine thread between steps. */
+    /**
+     * A stock cartridge destination. The apparent act can differ from the
+     * loaded one when an act changes its data before the results tally.
+     * A fresh cartridge needs a native music ID and a run with no live rewind
+     * or zone intros. Keeping the current music applies only within one world.
+     */
+    @ModApi
+    record Destination(String gameId, Encounter encounter, int apparentAct) {
+        public Destination(String gameId, Encounter encounter) {
+            this(gameId, encounter, encounter.act());
+        }
+
+        public Destination {
+            java.util.Objects.requireNonNull(encounter);
+            if (gameId == null || gameId.isBlank() || apparentAct < 0 || apparentAct > encounter.act()) {
+                throw new IllegalArgumentException("Invalid encounter destination");
+            }
+        }
+    }
+
+    /** Position of the terrain join on the drawn picture in logical pixels. */
+    @ModApi
+    record RunwayJoin(int x, int floorY) { }
+
+    /** The last presented join, or null outside an approach. For drawOverlay only. */
+    default RunwayJoin runwayJoin() { return null; }
+
+    /** Prepare the destination cartridge, sound and terrain for the current stock character. */
+    default boolean prepareEncounter(Destination destination) { return false; }
+
+    /** Reserve the exact prepared destination for publication on the next frame. */
+    default boolean advanceEncounter(Destination destination) { return false; }
+
+    /**
+     * Starts the runway in a loaded act. Call on the engine thread between steps.
+     * The race clock is suspended from here through the next native arena trigger.
+     * Gameplay and rest-stop controls keep receiving steps.
+     */
     default void startRunway(Runway runway) {
         throw new UnsupportedOperationException("This run does not support a runway");
     }
@@ -59,8 +96,9 @@ public interface RunHandle {
      * Whether the prepared destination was ready at the start of this hosted step.
      * Worker completion cannot change the result between the host's admission and
      * after-step callbacks. A new preparation clears it until the next sample.
-     * Worker timing makes polling runs non-frame-deterministic. Use only in hosted
-     * orchestration outside trace-visible and native gameplay paths.
+     * A cartridge change also requires a steady running stride. The number of
+     * runway steps depends on the worker. Keep these steps outside the attempt
+     * and use this sample only in hosted orchestration, never in native gameplay.
      */
     default boolean encounterReady() { return false; }
 

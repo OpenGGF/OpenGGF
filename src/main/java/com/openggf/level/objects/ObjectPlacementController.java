@@ -1973,7 +1973,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     private void removePendingCursorLoad(int index) {
         pendingCursorLoad.clear(index);
-        pendingCursorLoadOrder.removeIf(candidate -> candidate == index);
+        for (int i = pendingCursorLoadOrder.size() - 1; i >= 0; i--) {
+            if (pendingCursorLoadOrder.get(i) == index) pendingCursorLoadOrder.remove(i);
+        }
     }
 
     List<ObjectSpawn> twoAxisYPassSpawns() {

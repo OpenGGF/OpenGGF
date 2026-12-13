@@ -233,9 +233,9 @@ void main()
     if (physicalTileX < 0.0) physicalTileX += TilemapWidth;
     float physicalTileY = mod(tileYf + TilemapRingBaseY, TilemapHeight);
     if (physicalTileY < 0.0) physicalTileY += TilemapHeight;
-    vec2 tileUv = vec2((physicalTileX + 0.5) / TilemapWidth,
-            (physicalTileY + 0.5) / TilemapHeight);
-    vec4 desc = texture(TilemapTexture, tileUv);
+    // Layout wrap is complete. Fetch the descriptor by its exact cell,
+    // independently of the allocation and sampler wrap mode.
+    vec4 desc = texelFetch(TilemapTexture, ivec2(physicalTileX, physicalTileY), 0);
 
     if (desc.a < 0.5) {
         discard;

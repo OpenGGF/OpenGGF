@@ -287,7 +287,7 @@ final class ObjectPopulation {
                     if (slot >= 0) releaseSlot.accept(slot);
                 }
                 var removalCallback = callbacks.captureRemovalCallback(object);
-                callbacks.runAndUnregister(object, object::onUnload);
+                callbacks.unloadAndUnregister(object);
                 removalCallback.runRetirement(() -> expireObjectState.accept(object));
                 dynamicOwnership.remove(object);
                 identities.remove(object);

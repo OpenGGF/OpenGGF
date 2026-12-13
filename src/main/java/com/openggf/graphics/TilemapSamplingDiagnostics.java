@@ -22,8 +22,8 @@ public final class TilemapSamplingDiagnostics {
 
     public static Map<String, byte[]> readTextures(TilemapGpuRenderer renderer, int atlasTexture, int paletteTexture) {
         return Map.of(
-                "foreground.rgba", readTexture(GL_TEXTURE_2D, renderer.foregroundTextureForDiagnostics(), GL_RGBA, 4),
-                "background.rgba", readTexture(GL_TEXTURE_2D, renderer.backgroundTextureForDiagnostics(), GL_RGBA, 4),
+                "foreground.rgba", readPlane(renderer.foregroundTextureForDiagnostics()),
+                "background.rgba", readPlane(renderer.backgroundTextureForDiagnostics()),
                 "lookup.rgba", readTexture(GL_TEXTURE_1D, renderer.lookupTextureForDiagnostics(), GL_RGBA, 4),
                 "atlas.indexed", readTexture(GL_TEXTURE_2D, atlasTexture, GL_RED, 1),
                 "palette.rgba", readTexture(GL_TEXTURE_2D, paletteTexture, GL_RGBA, 4));
@@ -33,7 +33,17 @@ public final class TilemapSamplingDiagnostics {
         return readTexture(GL_TEXTURE_2D, texture, GL_RED, 1);
     }
 
+    static byte[] readPlane(TilemapTexture plane) {
+        return readTexture(GL_TEXTURE_2D, plane.getTextureId(), GL_RGBA, 4,
+                plane.getWidthTiles(), plane.getHeightTiles());
+    }
+
     private static byte[] readTexture(int target, int texture, int format, int channels) {
+        return readTexture(target, texture, format, channels, 0, 0);
+    }
+
+    private static byte[] readTexture(int target, int texture, int format, int channels,
+                                      int logicalWidth, int logicalHeight) {
         int previous = glGetInteger(target == GL_TEXTURE_1D ? GL_TEXTURE_BINDING_1D : GL_TEXTURE_BINDING_2D);
         int pack = glGetInteger(GL_PACK_ALIGNMENT);
         ByteBuffer buffer = null;
@@ -46,8 +56,18 @@ public final class TilemapSamplingDiagnostics {
             buffer = MemoryUtil.memAlloc(size);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glGetTexImage(target, 0, format, GL_UNSIGNED_BYTE, buffer);
-            byte[] bytes = new byte[size];
-            buffer.get(bytes);
+            // Diagnostic consumers address the logical layout, just like
+            // the shader. Omit any storage-only guard row and column.
+            if (logicalWidth == 0) logicalWidth = width;
+            if (logicalHeight == 0) logicalHeight = height;
+            if (logicalWidth > width || logicalHeight > height) {
+                throw new IllegalStateException("Descriptor plane is smaller than its layout");
+            }
+            int stride = logicalWidth * channels;
+            byte[] bytes = new byte[stride * logicalHeight];
+            for (int y = 0; y < logicalHeight; y++) {
+                buffer.get(y * width * channels, bytes, y * stride, stride);
+            }
             return bytes;
         } finally {
             if (buffer != null) MemoryUtil.memFree(buffer);

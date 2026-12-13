@@ -21,7 +21,7 @@ import com.openggf.game.ModApi;
  * @param debugAssisted   a debug shortcut was used during this step
  * @param checkpointCentreX native saved star-post centre X
  * @param checkpointCentreY native saved star-post centre Y
- * @param bossArenaActive the native boss arena flag is set after this step
+ * @param bossArenaActive the live arena is active after this step, excluding a retired runway source
  * @param bossDefeated a supported boss confirmed defeat during this step
  * @param playerDead    the main character is in the native death state after this act step
  */

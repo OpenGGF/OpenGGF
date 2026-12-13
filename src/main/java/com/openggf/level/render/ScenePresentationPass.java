@@ -5,6 +5,7 @@ import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.ShaderProgram;
+import com.openggf.level.Chunk;
 import com.openggf.mods.mutators.ScenePresentationPolicy;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -27,6 +28,14 @@ public final class ScenePresentationPass {
     private int vao, worldFbo, worldTexture, terrainFbo, terrainTexture, sceneryTexture;
     private int width, height;
     private int retainedTerrainTexture, retainedWidth, retainedHeight;
+    private int floorTexture, floorPhase;
+    private int skyFbo;
+    private int actorTexture;
+    private ByteBuffer actorUpload;
+    private ZonePictureSource.Picture floorSource;
+    private float[] parallax;
+    private int[] previousLines;
+    private int previousX;
 
     /** Immutable draw input. Resolving or drawing it never advances the presentation clock. */
     public record Frame(boolean negative, boolean mirrorX, boolean mirrorY, float scaleX, float scaleY,
@@ -228,8 +237,43 @@ public final class ScenePresentationPass {
         vao = glGenVertexArrays();
     }
 
+    /** Prime the actual output format at hosted level start. The zero-width
+     * strip discards every fragment, preserving the launch picture. */
+    public void prepareRunway(GraphicsManager graphics, int width, int height) {
+        if (shader != null || retainedTerrainTexture != 0 || width <= 0 || height <= 0) return;
+        var saved = new State(graphics);
+        int sky = 0;
+        try {
+            ensureShader();
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+            glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+            sky = texture(width + 4 * Chunk.CHUNK_WIDTH, height);
+            glViewport(0, 0, width, height);
+            floorTexture = texture(16, 2 * height);
+            actorTexture = glGenTextures();
+            parallax = new float[height];
+            var blank = new ZonePictureSource.Picture(80, 80, new int[80 * 80]);
+            drawTexture(sky, Frame.stock(0, 0), width, height,
+                    -1, false, new float[4], 1, 0, 0, 0, height / 2, 16, blank, width / 2, height / 2);
+        } finally {
+            if (sky != 0) glDeleteTextures(sky);
+            if (floorTexture != 0) glDeleteTextures(floorTexture);
+            if (actorTexture != 0) glDeleteTextures(actorTexture);
+            actorUpload = null;
+            floorTexture = actorTexture = 0;
+            parallax = null;
+            saved.restore(graphics);
+            PatternRenderCommand.resetFrameState();
+        }
+    }
+
     /** Copies the displayed terrain, including any background blend, before sprite submission. */
     public void retainTerrain() {
+        // A cancelled cartridge approach can return to ordinary terrain
+        // retention without ever transferring its sky and sprite textures.
+        if (skyFbo != 0) releaseRetainedTerrain();
         int[] viewport = new int[4];
         glGetIntegerv(GL_VIEWPORT, viewport);
         if (viewport[2] <= 0 || viewport[3] <= 0) return;
@@ -258,9 +302,60 @@ public final class ScenePresentationPass {
         }
     }
 
+    /** The retained planes use the source pass's already-linked program. */
+    private void takeBlendProgramFrom(ScenePresentationPass source) {
+        if (source == this || shader != null || source.shader == null) return;
+        shader = source.shader;
+        vao = source.vao;
+        source.shader = null;
+        source.vao = 0;
+    }
+
+    /** Transfer the compositing program and its retained planes with the source view. */
+    public void takeTerrainFrom(ScenePresentationPass source) {
+        if (source == this) return;
+        releaseRetainedTerrain();
+        takeBlendProgramFrom(source);
+        skyFbo = source.skyFbo;
+        source.skyFbo = 0;
+        retainedTerrainTexture = source.retainedTerrainTexture;
+        retainedWidth = source.retainedWidth;
+        retainedHeight = source.retainedHeight;
+        source.retainedTerrainTexture = source.retainedWidth = source.retainedHeight = 0;
+        floorTexture = source.floorTexture;
+        actorTexture = source.actorTexture;
+        actorUpload = source.actorUpload;
+        source.actorUpload = null;
+        source.actorTexture = 0;
+        floorPhase = source.floorPhase;
+        floorSource = source.floorSource;
+        parallax = source.parallax;
+        source.floorTexture = 0;
+        source.floorSource = null;
+        source.parallax = null;
+    }
+
+    public boolean hasRetainedTerrain() {
+        return retainedTerrainTexture != 0;
+    }
+
+    public boolean hasRunwayStrip() {
+        return shader != null && skyFbo != 0 && floorSource != null && actorTexture != 0;
+    }
+
     public void releaseRetainedTerrain() {
+        if (skyFbo != 0) glDeleteFramebuffers(skyFbo);
+        skyFbo = 0;
         if (retainedTerrainTexture != 0) glDeleteTextures(retainedTerrainTexture);
         retainedTerrainTexture = retainedWidth = retainedHeight = 0;
+        if (actorTexture != 0) glDeleteTextures(actorTexture);
+        actorTexture = 0;
+        actorUpload = null;
+        if (floorTexture != 0) glDeleteTextures(floorTexture);
+        floorTexture = 0;
+        floorSource = null;
+        previousLines = null;
+        parallax = null;
     }
 
     public void blendPicture(GraphicsManager graphics, ZonePictureSource.Picture picture, float opacity) {
@@ -275,6 +370,116 @@ public final class ScenePresentationPass {
             glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
             glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
             drawScenery(picture, picture.width(), picture.height(), opacity);
+        } finally {
+            saved.restore(graphics);
+            PatternRenderCommand.resetFrameState();
+        }
+    }
+
+    /**
+     * The join starts beyond the right edge. Preserve the exact displayed
+     * area and draw an extra four cells with the same native scroll inputs.
+     * Sampling a viewport-sized colour copy alone would stretch its last texel.
+     */
+    private void retainSky(GraphicsManager graphics, int width, int height) {
+        var saved = new State(graphics);
+        try {
+            int extent = width + 4 * Chunk.CHUNK_WIDTH;
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            if (skyFbo == 0 || retainedWidth != extent || retainedHeight != height) {
+                releaseRetainedTerrain();
+                retainedWidth = extent;
+                retainedHeight = height;
+                retainedTerrainTexture = texture(extent, height);
+                skyFbo = framebuffer(retainedTerrainTexture);
+            }
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, skyFbo);
+            glDisable(GL_SCISSOR_TEST);
+            glDisable(GL_DEPTH_TEST);
+            glDisable(GL_STENCIL_TEST);
+            glDisable(GL_CULL_FACE);
+            glColorMask(true, true, true, true);
+            glViewport(0, 0, extent, height);
+            graphics.setViewport(0, 0, extent, height);
+            // Replay onto an empty RGBA target with the same state as
+            // the rear priority pass. MAX against zero copies the colour.
+            // No additional shader variant, scissored draw or readback.
+            glEnable(GL_BLEND);
+            glBlendEquation(GL_MAX);
+            glBlendFunc(GL_ONE, GL_ONE);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            var background = graphics.getBackgroundRenderer();
+            if (background == null) throw new IllegalStateException("Runway requires a live rear plane");
+            background.renderRunwayExtension(extent);
+        } finally {
+            saved.restore(graphics);
+            PatternRenderCommand.resetFrameState();
+        }
+    }
+
+    /** Keep the sprite-free sky separate from the full-height ROM column. */
+    public void retainRunway(GraphicsManager graphics, ZonePictureSource.Picture ground,
+                             ZonePictureSource.Picture actor, int phase, int travel, int[] scroll, int width, int height) {
+        retainSky(graphics, width, height);
+        floorPhase = phase;
+        if (floorSource != ground) {
+            var saved = new State(graphics);
+            try {
+                ensureShader();
+                if (floorTexture == 0) floorTexture = glGenTextures();
+                if (actorTexture == 0) actorTexture = glGenTextures();
+                glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+                glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+                uploadPicture(ground, floorTexture);
+                if (floorSource == null) {
+                    parallax = new float[height];
+                    previousLines = null;
+                    if (actor != null) {
+                        // Populate the final runner texture against the real
+                        // output before readiness. The zero edge is invisible.
+                        drawTexture(retainedTerrainTexture, Frame.stock(0, 0), width, height,
+                                -1, false, new float[4], 1, 0, 0, 0, height / 2,
+                                ground.width(), actor, width / 2, height / 2);
+                    }
+                }
+                floorSource = ground;
+            } finally {
+                saved.restore(graphics);
+                PatternRenderCommand.resetFrameState();
+            }
+        }
+        if (scroll == null) return;
+        int span = travel - previousX;
+        if (previousLines == null || previousLines.length != scroll.length) {
+            previousLines = scroll.clone();
+            previousX = travel;
+        } else if (Math.floorDiv(travel, Chunk.CHUNK_WIDTH) != Math.floorDiv(previousX, Chunk.CHUNK_WIDTH)) {
+            // Anchor both samples to ground crossings. Starting the interval
+            // on worker completion made identical departures scroll differently.
+            // A stride can overshoot the boundary. Use the actual distance to
+            // convert each displayed row's low word into a scroll rate.
+            for (int i = 0; i < Math.min(height, scroll.length); i++) {
+                int delta = (short) (previousLines[i] - scroll[i]);
+                parallax[i] = Math.clamp(delta / (float) span, 0, 1);
+            }
+            System.arraycopy(scroll, 0, previousLines, 0, scroll.length);
+            previousX = travel;
+        }
+    }
+
+    /** Draw the part of the moving ground still left of a fixed world-space edge. */
+    public void drawRunway(GraphicsManager graphics, int edge, int dx, int dy, int floor, int period,
+                           int logicalWidth, int logicalHeight, ZonePictureSource.Picture actor,
+                           int playerX, int playerY) {
+        if (retainedTerrainTexture == 0 || edge <= 0) return;
+        var saved = new State(graphics);
+        try {
+            ensureShader();
+            drawTexture(retainedTerrainTexture, Frame.stock(0, 0), logicalWidth, logicalHeight, -1,
+                    false, new float[]{0, 0, 0, 1}, 1, edge, dx, dy, floor, period, actor, playerX, playerY);
         } finally {
             saved.restore(graphics);
             PatternRenderCommand.resetFrameState();
@@ -319,18 +524,34 @@ public final class ScenePresentationPass {
     }
 
     private void drawScenery(ZonePictureSource.Picture picture, int logicalWidth, int logicalHeight, float opacity) {
+        uploadPicture(picture, sceneryTexture);
+        drawTexture(sceneryTexture, Frame.stock(0, 0), logicalWidth, logicalHeight, -1, opacity < 1f,
+                new float[]{0, 0, 0, 1}, opacity);
+    }
+
+    private static void uploadPicture(ZonePictureSource.Picture picture, int texture) {
         ByteBuffer pixels = BufferUtils.createByteBuffer(picture.width() * picture.height() * 4);
+        uploadPicture(picture, texture, pixels, true);
+    }
+
+    private static void uploadPicture(ZonePictureSource.Picture picture, int texture,
+                                      ByteBuffer pixels, boolean allocate) {
+        pixels.clear();
         // CPU pictures are top-to-bottom; OpenGL textures are bottom-to-top.
         for (int y = picture.height() - 1; y >= 0; y--) for (int x = 0; x < picture.width(); x++) {
             int color = picture.argb()[y * picture.width() + x];
             pixels.put((byte) (color >> 16)).put((byte) (color >> 8)).put((byte) color).put((byte) (color >> 24));
         }
-        pixels.flip(); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, sceneryTexture);
+        pixels.flip(); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture);
+        if (!allocate) {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, picture.width(), picture.height(), GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            return;
+        }
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width(), picture.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-        drawTexture(sceneryTexture, Frame.stock(0, 0), logicalWidth, logicalHeight, -1, opacity < 1f,
-                new float[]{0, 0, 0, 1}, opacity);
     }
 
     private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
@@ -340,6 +561,13 @@ public final class ScenePresentationPass {
 
     private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
                              int outline, boolean blend, float[] backdrop, float opacity) {
+        drawTexture(texture, frame, logicalWidth, logicalHeight, outline, blend, backdrop, opacity, 0, 0, 0, 0, 0, null, 0, 0);
+    }
+
+    private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
+                             int outline, boolean blend, float[] backdrop, float opacity,
+                             int edge, int dx, int dy, int floor, int period, ZonePictureSource.Picture actor,
+                             int playerX, int playerY) {
         glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_SCISSOR_TEST); glDisable(GL_CULL_FACE);
         glColorMask(true, true, true, true);
         if (blend) {
@@ -357,6 +585,32 @@ public final class ScenePresentationPass {
         glUniform1i(glGetUniformLocation(program, "Negative"), frame.negative() ? 1 : 0);
         glUniform1i(glGetUniformLocation(program, "Outline"), outline);
         glUniform1f(glGetUniformLocation(program, "Opacity"), opacity);
+        glUniform4i(glGetUniformLocation(program, "Runway"), edge, dx, dy, floor);
+        glUniform1i(glGetUniformLocation(program, "Period"), period);
+        if (period > 0) {
+            if (actor != null) {
+                glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+                glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+                int bytes = actor.width() * actor.height() * 4;
+                boolean allocate = actorUpload == null || actorUpload.capacity() != bytes;
+                if (allocate) actorUpload = BufferUtils.createByteBuffer(bytes);
+                uploadPicture(actor, actorTexture, actorUpload, allocate);
+            }
+            // Keep the sampler layout stable even after the runner has
+            // emerged from behind the join. Empty bounds suppress sampling.
+            glActiveTexture(GL_TEXTURE2);
+            glBindTexture(GL_TEXTURE_2D, actorTexture);
+            glUniform1i(glGetUniformLocation(program, "Runner"), 2);
+            glUniform4i(glGetUniformLocation(program, "RunnerBounds"), playerX, playerY,
+                    actor == null ? 0 : actor.width(), actor == null ? 0 : actor.height());
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, floorTexture);
+            glUniform1i(glGetUniformLocation(program, "FloorImage"), 1);
+            glUniform1i(glGetUniformLocation(program, "FloorPhase"), floorPhase);
+            glUniform1fv(glGetUniformLocation(program, "LineRate"), parallax);
+        }
         glUniform4f(glGetUniformLocation(program, "Backdrop"), backdrop[0], backdrop[1], backdrop[2], backdrop[3]);
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture);
         glUniform1i(glGetUniformLocation(program, "World"), 0);

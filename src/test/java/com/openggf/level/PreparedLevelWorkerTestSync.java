@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -8,6 +9,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Keeps unpaced fixtures from racing a production ready-only install. */
 public final class PreparedLevelWorkerTestSync {
     private PreparedLevelWorkerTestSync() { }
+
+    /** Inject latency ahead of the next build on its real single-thread executor. */
+    public static CompletableFuture<Long> delayNextBuild(int millis) {
+        if (millis <= 0) return CompletableFuture.completedFuture(0L);
+        return LevelLoadPreparer.submit(() -> {
+            long start = System.nanoTime();
+            TimeUnit.MILLISECONDS.sleep(millis);
+            return System.nanoTime() - start;
+        });
+    }
 
     /** Blocks this shared worker until the fixture's assertions release it. */
     public static WorkerHold holdWorker() throws InterruptedException {

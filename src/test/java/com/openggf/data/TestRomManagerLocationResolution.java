@@ -214,6 +214,26 @@ class TestRomManagerLocationResolution {
     }
 
     @Test
+    void secondaryImageVerificationDoesNotShareTheLiveReaderLock() throws Exception {
+        var active = temporaryDirectory.resolve("active.gen");
+        var next = temporaryDirectory.resolve("next.gen");
+        writeReadableRom(active, (byte) 0x22);
+        writeReadableRom(next, (byte) 0x33);
+        configureDefaultS2(active.toString());
+        configuration.setConfigValue(SonicConfiguration.SONIC_3K_ROM, next.toString());
+        var manager = RomManager.getInstance();
+        var source = manager.getRom();
+        try (var worker = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            synchronized (manager) {
+                var opened = worker.submit(() -> manager.getSecondaryRom("s3k"));
+                assertEquals(0x33, Byte.toUnsignedInt(opened.get(5, java.util.concurrent.TimeUnit.SECONDS).readByte(0)));
+                assertEquals(source, manager.getRom());
+                assertEquals(0x22, Byte.toUnsignedInt(source.readByte(0)));
+            }
+        }
+    }
+
+    @Test
     void secondaryRomsSelectEachConfiguredGameAndResolveRelativePaths() throws Exception {
         Path workingDirectory = Files.createDirectory(temporaryDirectory.resolve("secondary-working-directory"));
         writeReadableRom(workingDirectory.resolve("s1.gen"), (byte) 0x11);

@@ -44,6 +44,26 @@ public final class AudioManagerInternalAccess {
         Objects.requireNonNull(manager, "manager").installMatchedSource(rom, profile, rules);
     }
 
+    /** Captures output configuration on the presentation thread. Only the returned build runs off-thread. */
+    public static DriverPreparation prepareHandoff(AudioManager manager, int blendTicks) {
+        return manager.prepareHandoff(blendTicks);
+    }
+
+    @FunctionalInterface
+    public interface DriverPreparation {
+        /** Build on the worker. Bind the returned service on the presentation thread before publication. */
+        java.util.function.Supplier<PreparedDriver> build(com.openggf.audio.smps.SmpsLoader loader,
+                             GameAudioProfile profile, AudioRules rules, int musicId);
+    }
+
+    public interface PreparedDriver extends AutoCloseable {
+        /** A stale plan returns false before changing the output. Rebuild on the running track. */
+        boolean tryInstall(Runnable installSource);
+
+        /** Retire the private graph on the owner thread. A published graph belongs to the live output. */
+        @Override void close();
+    }
+
     /** Submits a ring award through its native owner, retaining ordinary music as the default. */
     public static void playRingExtraLife(AudioManager manager) {
         GameAudioProfile profile = Objects.requireNonNull(manager, "manager").getAudioProfile();

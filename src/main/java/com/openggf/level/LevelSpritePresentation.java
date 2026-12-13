@@ -261,6 +261,16 @@ public final class LevelSpritePresentation {
         }
     }
 
+    /** A hosted install presents a complete first picture without advancing its clock. */
+    public static void publishHostedEntry(LevelManager level, SpriteManager sprites) {
+        prepare(level, sprites);
+        publishPreparedScene(level);
+        if (enabled(level) && !level.isHudSuppressed()) {
+            com.openggf.game.LevelRingDisplay.publish(level.getLevelGamestate());
+            level.spritePresentationRenderer().publishHudCounters(false);
+        }
+    }
+
     public static void register(LevelManager level, RewindRegistry registry) {
         if (level != null) com.openggf.game.LevelRingDisplay.register(level, registry);
         else com.openggf.game.LevelRingDisplay.unregister(registry);

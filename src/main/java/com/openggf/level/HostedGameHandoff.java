@@ -1,0 +1,465 @@
+package com.openggf.level;
+
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.AudioManagerInternalAccess.DriverPreparation;
+import com.openggf.audio.AudioManagerInternalAccess.PreparedDriver;
+import com.openggf.data.Rom;
+import com.openggf.game.Game;
+import com.openggf.game.GameDataSource;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModule;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GameServices;
+import com.openggf.game.ShieldType;
+import com.openggf.game.StockGameDataSources;
+import com.openggf.game.internal.CarriedPlainShieldArt;
+import com.openggf.game.patch.GameplayLaunchRequest;
+import com.openggf.game.patch.ModuleResolutionService;
+import com.openggf.game.save.SaveSessionContext;
+import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSession;
+import com.openggf.graphics.RenderContext;
+import com.openggf.graphics.PreparedLevelGraphics;
+import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.render.ScenePresentationPass;
+import com.openggf.level.resources.PreparableLevelLoader;
+import com.openggf.level.resources.PreparedLevelBuild;
+import com.openggf.physics.Direction;
+import com.openggf.sprites.NativePositionOps;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/** A private cartridge build, reserved by a hosted run and published between world iterations. */
+public final class HostedGameHandoff {
+    private final GameId destination;
+    private final LevelRunway.Encounter arrival;
+    private final int apparentAct;
+    private final String character;
+    private final Consumer<WorldSession> prepareInput;
+    private DriverPreparation driver;
+    private CompletableFuture<Prepared> build;
+    private Prepared sampled;
+    private PreparedDriver sound;
+    private CompletableFuture<Supplier<PreparedDriver>> replacement;
+    private boolean resumeAtStride;
+    private boolean audioPublished;
+    private ObjectSpriteSheet shieldArt;
+    private RunwayActor actor;
+    private boolean reserved;
+    private int departureX;
+    private boolean presentationReady;
+    private record Stride(int mapping, int index, int remaining, int shield) { }
+    private final java.util.Set<Stride> observed = new java.util.HashSet<>();
+    private Stride departure;
+    private int animation;
+    private boolean wearingShield;
+    private volatile boolean retired;
+
+    record Entry(GameModule module, GameDataSource source, Game game, PreparedLevelBuild level) { }
+
+    @FunctionalInterface
+    private interface SoundFactory {
+        Supplier<PreparedDriver> build(DriverPreparation output);
+    }
+
+    private record Prepared(Entry entry, SoundFactory soundFactory, Supplier<PreparedDriver> bindAudio,
+                            Runnable publishSource,
+                            Runnable installMap, SessionManager.PreparedGameplay session,
+                            PreparedLevelGraphics graphics, RunwayApproach approach) { }
+
+    /** Link the outgoing strip's CPU owners while the first fight runs.
+     * The worker receives no level, controller, GL context or audio sink. */
+    static void prepareRunway() {
+        LevelLoadPreparer.submit(() -> {
+            com.openggf.level.resources.HostedEntryLinkage.prepare(
+                    LevelRunway.class, RunwayActor.class, HostedGameHandoff.class,
+                    com.openggf.game.mutation.MutationBatch.class,
+                    com.openggf.level.render.PlaneRasterizer.class,
+                    com.openggf.level.render.DynamicPatternBank.class,
+                    com.openggf.level.render.SpriteMappingRasterizer.class);
+            return null;
+        }).exceptionally(error -> {
+            LevelManager.LOGGER.log(java.util.logging.Level.WARNING, "Could not prepare runway types", error);
+            return null;
+        });
+    }
+
+    HostedGameHandoff(GameId destination, LevelRunway.Encounter arrival, int apparentAct, String character,
+                      Consumer<WorldSession> prepareInput) {
+        this.destination = destination;
+        this.arrival = arrival;
+        this.apparentAct = apparentAct;
+        this.character = character;
+        this.prepareInput = prepareInput;
+    }
+
+    private CompletableFuture<Prepared> submit(DriverPreparation audio) {
+        var services = EngineServices.current();
+        var timing = GameServices.level().getWorldSession().loadTimeSimulationMode();
+        var policy = GameServices.level().runPolicy();
+        var resolver = services.moduleResolutionService();
+        String activeGame = GameServices.module().getGameCode();
+        Rom current = services.roms().loadedRom();
+        var shield = copyPlainShield(GameServices.module().getObjectArtProvider().getSheet(ObjectArtKeys.SHIELD));
+        shieldArt = shield;
+        var colours = new Palette();
+        if (shield != null) {
+            colours.mergeColorsFrom(GameServices.level().getCurrentLevel().getPalette(shield.getPaletteIndex()),
+                    0, Palette.PALETTE_SIZE - 1);
+        }
+        return LevelLoadPreparer.submit(() -> {
+            if (retired) throw new java.util.concurrent.CancellationException();
+            // The deterministic launch reads the installed built-ins only. Construct
+            // and sort its resolution context with the module on the worker.
+            var launch = resolver.prepareLaunch(ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
+            var rom = services.roms().prepareCartridge(activeGame, current, destination.code());
+            var root = GameModuleRegistry.createStockModule(destination);
+            var source = StockGameDataSources.pinned(rom, root);
+            var module = resolver.resolveForLaunch(launch, root,
+                    new GameplayLaunchRequest(destination.code(), character, List.of()));
+            if (!module.getStockRunCharacters().contains(character)) {
+                throw new IllegalArgumentException("Unsupported stock run character");
+            }
+            var team = new SelectedTeam(character, List.of());
+            var save = SaveSessionContext.noSave(destination.code(), team, arrival.zone(), arrival.act());
+            var session = new SessionManager.PreparedGameplay(root, module, source, save, timing);
+            return session.assemble(policy, mode -> {
+                prepareInput.accept(mode.getWorldSession());
+                return prepare(mode, session, rom, audio, shield, colours);
+            });
+        });
+    }
+
+    private static ObjectSpriteSheet copyPlainShield(ObjectSpriteSheet source) {
+        if (source == null) return null;
+        var patterns = new Pattern[source.getPatterns().length];
+        for (int i = 0; i < patterns.length; i++) {
+            patterns[i] = new Pattern();
+            patterns[i].copyFrom(source.getPatterns()[i]);
+        }
+        var frames = new java.util.ArrayList<com.openggf.level.render.SpriteMappingFrame>(source.getFrameCount());
+        for (int i = 0; i < source.getFrameCount(); i++) frames.add(source.getFrame(i));
+        return new ObjectSpriteSheet(patterns, frames, source.getPaletteIndex(), source.getFrameDelay());
+    }
+
+    private Prepared prepare(GameplayModeContext mode, SessionManager.PreparedGameplay session, Rom rom,
+                             DriverPreparation audio,
+                             ObjectSpriteSheet shield, Palette colours) throws Exception {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Carry.class, RunwayApproach.View.class, LevelRunway.Arrival.class,
+                LevelFrameRuntimeAccess.RunwayJoin.class,
+                com.openggf.game.internal.DynamicWaterMotionPolicy.class,
+                com.openggf.game.internal.HostedSuperForm.class,
+                com.openggf.game.internal.CameraMinimumYPolicy.class,
+                com.openggf.physics.CollisionSystemInternalAccess.class,
+                com.openggf.game.palette.PaletteWrite.class,
+                com.openggf.game.palette.PaletteSurface.class,
+                com.openggf.graphics.TilemapGpuRendererInternalAccess.BackgroundProjection.class,
+                com.openggf.level.objects.ObjectPlayerQuery.class,
+                com.openggf.level.objects.TouchListedBeforeRangeTail.class,
+                com.openggf.util.LazyMappingHolder.class,
+                // The first native mailbox dispatch also links the command
+                // transaction and its outcomes. No request is issued here.
+                com.openggf.audio.presentation.AudioPresentationCommandResolver.class,
+                com.openggf.audio.presentation.AudioPresentationSourceFactory.class,
+                com.openggf.audio.rewind.AudioCommandTimeline.class,
+                com.openggf.audio.session.SmpsFadeOutEffects.class,
+                com.openggf.game.render.SpecialRenderEffectContext.class,
+                com.openggf.sprites.playable.PlayableSpriteInternalAccess.class,
+                com.openggf.sprites.playable.PlayableSpriteInternalAccess.DetachedAnimation.class,
+                com.openggf.sprites.playable.NativePlayableRoutine.class,
+                com.openggf.game.profiles.touchresponse.TouchResponseProfileMapper.class,
+                com.openggf.game.mutators.MonitorContent.class);
+        var module = mode.getWorldSession().getGameModule();
+        var source = mode.getWorldSession().getDataSource();
+        var game = module.createGame(source);
+        if (!(game instanceof PreparableLevelLoader loader)) {
+            throw new IllegalStateException("Destination has no prepared loader");
+        }
+        int index = module.getZoneRegistry().getLevelDataForZone(arrival.zone()).get(arrival.act()).levelIndex();
+        if (retired) throw new java.util.concurrent.CancellationException();
+        var level = loader.buildHostedEntry(index, character);
+        if (level == null || level.levelIndex() != index) {
+            throw new IllegalStateException("Encounter requires a matching build");
+        }
+        if (shield != null && module.getObjectArtProvider() instanceof CarriedPlainShieldArt receiver) {
+            // The outgoing actor still addresses source palette slots. Only the
+            // receiving copy may be remapped to the new player line.
+            receiver.acceptPlainShield(copyPlainShield(shield), colours, level.level().getPalette(shield.getPaletteIndex()));
+        }
+        var profile = module.getAudioProfile();
+        var rules = module.getPolicies().audio();
+        var soundMap = game.getSoundMap();
+        Runnable publishSource = () -> AudioManagerInternalAccess.installMatchedSource(
+                GameServices.audio(), rom, profile, rules);
+        Runnable installMap = () -> {
+            var manager = GameServices.audio();
+            manager.setSoundMap(soundMap);
+            manager.resetRingSound();
+        };
+        var entry = new Entry(module, source, game, level);
+        var manager = mode.getLevelManager();
+        var graphics = PreparedLevelGraphics.prepare(manager.graphicsManager, () -> {
+            manager.preparedLoads.assembleHostedEntry(manager, entry, arrival);
+            manager.writeApparentAct(apparentAct);
+            if (module.getPhysicsProvider() instanceof com.openggf.game.internal.NativePlayerSpeedPolicy speeds) {
+                // Link the stock player's type dispatch against the real private
+                // roster. Querying eligibility advances no movement or clocks.
+                speeds.supports(manager.camera.getFocusedSprite(), mode.getWorldSession());
+            }
+            manager.consumePendingInitialProcessSpritesPass();
+            manager.ensureForegroundTilemapData();
+            manager.ensureBackgroundTilemapData();
+            manager.tilemapManager.ensurePatternLookupData();
+        });
+        var approach = new RunwayApproach(manager, arrival);
+        // A retry can run outside the scoped world. Keep the exact profile and
+        // rules that will be published, including any cartridge-specific resources.
+        SoundFactory factory = output -> output.build(profile.createSmpsLoader(rom), profile, rules, arrival.musicId());
+        return new Prepared(entry, factory, factory.build(audio), publishSource, installMap, session, graphics, approach);
+    }
+
+    void retire() {
+        if (retired) return;
+        retired = true;
+        if (sound != null) sound.close();
+        if (build == null) return;
+        if (sampled != null) sampled.graphics().discard();
+        // A running decode may finish. Its private world still needs retiring,
+        // so cancelling the future and dropping its eventual result is unsafe.
+        build.thenAccept(prepared -> prepared.session().close());
+    }
+
+    PreparedLevelBuild sample() {
+        if (replacement != null) {
+            if (!replacement.isDone()) return null;
+            sound = replacement.join().get();
+            replacement = null;
+        }
+        if (presentationReady) return sampled.entry().level();
+        if (build != null && !build.isDone()) return null;
+        long start = System.nanoTime();
+        String section = stage();
+        GameServices.profiler().recordSectionTime(section, System.nanoTime() - start);
+        return presentationReady ? sampled.entry().level() : null;
+    }
+
+    private String stage() {
+        // The host accepts a request while opening the floor. Each subsequent
+        // admission performs one owner-thread operation, even if the worker
+        // is already free. A replaced request can retire before submission.
+        if (build == null) {
+            if (driver == null) {
+                driver = AudioManagerInternalAccess.prepareHandoff(EngineServices.current().audio(),
+                        LevelRunway.DISSOLVE_FRAMES);
+                return "level.runway.stage.output";
+            }
+            build = submit(driver);
+            driver = null;
+            return "level.runway.stage.submit";
+        }
+        if (sampled == null) {
+            sampled = build.getNow(null);
+            if (sampled == null) return "level.runway.stage.waiting";
+            sound = sampled.bindAudio().get();
+            return "level.runway.stage.audio";
+        }
+        var liveGraphics = GameServices.graphics();
+        if (actor == null && liveGraphics.isGlInitialized() && !liveGraphics.isHeadlessMode()) {
+            // Snapshot the outgoing art only on its owner thread. Keep this
+            // off the frame which stitched the original arena's terrain.
+            actor = new RunwayActor(GameServices.level(), shieldArt);
+            return "level.runway.stage.actor";
+        }
+        var graphics = sampled.graphics();
+        var approach = sampled.approach();
+        if (!graphics.columnsReady()) {
+            var transfer = approach.stageArt(graphics);
+            if (transfer != PreparedLevelGraphics.Transfer.COMPLETE) return transfer.section;
+            if (!approach.complete()) {
+                sampled.session().preparePresentation(mode -> approach.stage(graphics));
+                return "level.runway.stage.foreground_column";
+            }
+            // A hidden or throttled renderer may have submitted no source picture yet.
+            // Fence only after the real output format and retained planes have been used.
+            if (actor != null && !GameServices.level().spritePresentationRenderer().hasRunwayStrip()) {
+                return "level.runway.stage.waiting";
+            }
+            sampled.session().preparePresentation(mode -> graphics.prepareSpriteTable(() -> {
+                // Resolve native producers separately from the last transfer.
+                // Rebuild with the carried pose and camera at publication.
+                mode.getLevelManager().spritePresentationRenderer().prepareSpritePresentation(mode.getSpriteManager());
+            }));
+            return "level.runway.stage.sprites";
+        }
+        presentationReady = graphics.ready();
+        return "level.runway.stage.fence";
+    }
+
+    // The first runway tick already rebuilds the outgoing floor. Start
+    // capturing its scroll once the destination starts staging. Every
+    // sample needed at publication will be from the latest displayed tick.
+    boolean retainingStrip() { return actor != null; }
+
+    com.openggf.level.render.ZonePictureSource.Picture outgoingActor() {
+        return actor == null ? null : actor.visible().pixels();
+    }
+
+    /**
+     * Observe a complete cycle before picking a departure pose. When speed
+     * first reaches its cap the player can still be displaying a walking
+     * frame until its timer expires. That frame may never recur. The shield
+     * has an independent script, so include its cursor and remaining hold.
+     * The final input after reservation still belongs to the running player.
+     */
+    boolean departureStride(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        int shield = ObjectManagerInternalAccess.plainShieldTick(player.getShieldObject());
+        boolean running = !player.getAir() && !player.getRolling() && player.getGSpeed() > 0
+                && player.getGSpeed() == player.getMax() && player.getXSpeed() == player.getGSpeed()
+                && player.getYSpeed() == 0 && player.getAngle() == 0;
+        if (!running || shield == 0 || animation != player.getAnimationId() || wearingShield != (shield > 0)) {
+            observed.clear();
+            departure = null;
+            animation = player.getAnimationId();
+            wearingShield = shield > 0;
+            if (!running || shield == 0) return false;
+        }
+        var pose = new Stride(player.getMappingFrame(), player.getAnimationFrameIndex(),
+                player.getAnimationTick(), shield);
+        if (departure != null) return departure.equals(pose);
+        if (observed.add(pose)) return false;
+        departure = pose;
+        observed.clear();
+        return true;
+    }
+
+    boolean reserve(GameId game, LevelRunway.Encounter target, int apparent) {
+        if (sampled == null || reserved || destination != game || !target.equals(arrival) || apparentAct != apparent) {
+            return false;
+        }
+        reserved = true;
+        markDeparture();
+        return true;
+    }
+
+    private void markDeparture() {
+        var level = GameServices.level();
+        departureX = level.camera.getX() + level.runway.distance();
+    }
+
+    /** The host already accepted this transfer. Wait for the same stride after output changes. */
+    void resumeReservation() {
+        if (resumeAtStride) {
+            markDeparture();
+            resumeAtStride = false;
+        }
+    }
+
+    private void replaceSound() {
+        sound.close();
+        sound = null;
+        resumeAtStride = true;
+        var plan = AudioManagerInternalAccess.prepareHandoff(GameServices.audio(), LevelRunway.DISSOLVE_FRAMES);
+        var factory = sampled.soundFactory();
+        replacement = LevelLoadPreparer.submit(() -> factory.build(plan));
+    }
+
+    public static HostedGameHandoff pending(LevelManager level) {
+        if (level == null || level.runway == null) return null;
+        var change = level.runway.gameChange();
+        return change != null && !change.retired && change.reserved && !change.resumeAtStride ? change : null;
+    }
+
+    /** Validate the output under the host's fault boundary, before moving any world resources. */
+    public void publishAudio() {
+        if (pending(GameServices.level()) != this) throw new IllegalStateException("Unreserved cartridge change");
+        audioPublished = sound.tryInstall(sampled.publishSource());
+        if (!audioPublished) replaceSound();
+    }
+
+    /** No sprites, native services, event routines or palette owners survive the change. */
+    public boolean install(Consumer<GameplayModeContext> publish) {
+        if (!audioPublished) return false;
+        var previous = GameServices.level();
+        if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
+        sampled.graphics().claim();
+        var carry = Carry.from(previous, departureX);
+        if (actor != null) actor.seed(previous.camera.getFocusedSprite());
+        var terrain = new ScenePresentationPass();
+        previous.spritePresentationRenderer().moveRunwayTerrainTo(terrain);
+        try {
+            var services = EngineServices.current();
+            var mode = sampled.session().install(previous.getWorldSession());
+            services.roms().setRom(sampled.entry().source().rom().orElseThrow());
+            RenderContext.reset();
+            services.graphics().clearPaletteTextures();
+            publish.accept(mode);
+            var level = mode.getLevelManager();
+            sampled.installMap().run();
+            level.audioManager.setSpeedShoes(false);
+            level.audioManager.playMusic(arrival.musicId());
+            LevelPreparedLoads.publishHostedEntry(level, sampled.graphics());
+            var approach = sampled.approach();
+            approach.transferAfterTargetInit();
+            carry.apply(level, approach);
+            if (actor != null) {
+                actor.rebase(level.camera.getFocusedSprite());
+                approach.actor = actor;
+            }
+            level.recomputeParallaxOnlyForCurrentFrame();
+            level.spritePresentationRenderer().takeRunwayTerrainFrom(terrain);
+            level.runway.finishTrack(arrival.centreX(), arrival.centreY());
+            return true;
+        } finally {
+            terrain.cleanup();
+        }
+    }
+
+    private record Carry(int screenX, int screenY, int subX, int subY, short groundSpeed, short speedX, short speedY,
+                         boolean airborne, boolean jumping, boolean rolling, Direction direction, int rings, ShieldType shield,
+                         int heightAboveFloor, int motion, int period) {
+        static Carry from(LevelManager level, int departureX) {
+            var camera = level.camera;
+            var player = camera.getFocusedSprite();
+            return new Carry(player.getCentreX() - camera.getX(), player.getCentreY() - camera.getY(),
+                    player.getXSubpixelRaw(), player.getYSubpixelRaw(), player.getGSpeed(),
+                    player.getXSpeed(), player.getYSpeed(), player.getAir(), player.isJumping(), player.getRolling(), player.getDirection(),
+                    player.getRingCount(), player.getShieldType(),
+                    level.runway.standingFloor() - player.getCentreY(), camera.getX() + level.runway.distance() - departureX,
+                    level.runway.sourcePeriod());
+        }
+
+        void apply(LevelManager level, RunwayApproach approach) {
+            var camera = level.camera;
+            var player = camera.getFocusedSprite();
+            player.setRolling(rolling);
+            player.setAir(airborne);
+            player.setJumping(jumping);
+            player.setDirection(direction);
+            int y = approach.floorY - heightAboveFloor;
+            int nextStride = (subX + (speedX << 8)) >> 16;
+            approach.start(y - screenY, screenY + heightAboveFloor, motion, nextStride, period);
+            NativePositionOps.writeXPosResetSubpixel(player, camera.getX() + screenX);
+            NativePositionOps.writeYPosResetSubpixel(player, y);
+            player.setSubpixelRaw(subX, subY);
+            player.setGSpeed(groundSpeed);
+            player.setXSpeed(speedX);
+            player.setYSpeed(speedY);
+            player.setRingCount(rings);
+            player.forceAnimationRestart();
+            player.getAnimationManager().update(level.frameCounter);
+            if (shield != null) {
+                player.giveShield(player.getGameRules().playerCapability().elementalShieldsEnabled()
+                        ? shield : ShieldType.BASIC);
+            }
+        }
+    }
+}

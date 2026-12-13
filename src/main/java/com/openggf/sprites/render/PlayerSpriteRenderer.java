@@ -304,6 +304,8 @@ public class PlayerSpriteRenderer {
     // Engine-internal shared-art access, reached through SharedPlayableArt and PlayerResidentBanks.
     SharedPlayableArt.Resident sharedResident() { return shared; }
     GraphicsManager graphics() { return graphicsManager; }
+    SpriteArtSet presentationArt() { return artSet; }
+
     int mappingFrameCount() { return artSet.mappingFrames().size(); }
     int[] sharedSlots() { return sharedSlots.clone(); }
     void restoreSharedSlots(int[] slots, int frame) {

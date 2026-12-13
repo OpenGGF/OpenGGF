@@ -37,7 +37,7 @@ public final class TimeAttackAttempt {
 
     public void onFrame(int heldMask, boolean endOfLevelActive, int checkpointIndex,
                         com.openggf.game.arena.RaceClock race) {
-        if (phase == Phase.FINISHED || phase == Phase.VOID) {
+        if (race.suspended() || phase == Phase.FINISHED || phase == Phase.VOID) {
             return;
         }
         frameCount++;

@@ -12,6 +12,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.ghost.GhostRenderRegistry;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.WorldSession;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.mods.run.DeterminismFingerprint;
@@ -32,6 +33,7 @@ import com.openggf.version.AppVersion;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -44,6 +46,7 @@ import java.util.logging.Logger;
 final class HostedRunController {
     private static final Logger LOGGER = Logger.getLogger(HostedRunController.class.getName());
     private static final int MAX_GHOSTS = 8;
+    private static final Consumer<WorldSession> HOSTED_INPUT = HostedRunController::prepareHostedInput;
 
     /** The scene a run plays behind ({@code SceneGameplay.launchBehind}): ticked and drawn over the run. */
     interface SceneOverlay {
@@ -222,6 +225,34 @@ final class HostedRunController {
         return TraceSessionLauncher.active() == null && !TraceSessionLauncher.isRunFrameDriverActive();
     }
 
+    /** Install between iterations, before opening either world's next native frame. */
+    boolean installPreparedGame(java.util.function.Consumer<GameplayModeContext> publish) {
+        if (host == null || leaveReason != null || retryRequested || !encounterControlAllowed()) return false;
+        var change = com.openggf.level.HostedGameHandoff.pending(GameServices.levelOrNull());
+        if (change == null) return false;
+        // A device rejection goes through the same host boundary as a failed
+        // decode. Once audio commits, the world transfer owns its own errors.
+        guarded(change::publishAudio);
+        if (leaveReason != null || !change.install(publish)) return false;
+        detachRenderer();
+        ghostRenderer.clearSlots();
+        var level = GameServices.level();
+        var player = GameServices.camera().getFocusedSprite();
+        spec = new RunSpec(GameServices.module().getGameCode(), level.getCurrentZone(), level.getCurrentAct(),
+                spec.character(), spec.policy(), com.openggf.mods.run.RunArea.entryAt(player.getCentreX(), player.getCentreY()));
+        var mode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
+        raceSwaps = com.openggf.game.arena.RaceSwapRuntime.applier(mode.getWorldSession().getGameModule());
+        if (raceSwaps != null) raceSwaps.reset();
+        inputHeld = false;
+        controlsHoldApplied = false;
+        attachRenderer(GameServices.ghostRenderRegistryOrNull());
+        refreshLocalLook();
+        applyLevelCover();
+        applyControlHold();
+        com.openggf.level.LevelSpritePresentation.publishHostedEntry(level, GameServices.sprites());
+        return true;
+    }
+
     /** Gives the run's characters a released controller while the host holds them. */
     private void applyControlHold() {
         var sprites = GameServices.spritesOrNull();
@@ -240,6 +271,11 @@ final class HostedRunController {
     void onLevelReady(boolean debugAssisted, boolean deathRestart) {
         if (host == null) {
             return;
+        }
+        LevelFrameRuntimeAccess.restoreEncounterRetryAct(GameServices.levelOrNull());
+        if (spec.kind() == com.openggf.mods.run.TrackKind.ACT && !spec.policy().liveRewind()
+                && !spec.policy().zoneIntros()) {
+            LevelFrameRuntimeAccess.prepareRunway(GameServices.levelOrNull());
         }
         var raceMode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         raceSwaps = raceMode == null ? null : com.openggf.game.arena.RaceSwapRuntime.applier(raceMode.getWorldSession().getGameModule());
@@ -351,7 +387,9 @@ final class HostedRunController {
             return true;
         }
         if (handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT) {
-            LevelFrameRuntimeAccess.sampleEncounterReadiness(GameServices.levelOrNull(), encounterControlAllowed());
+            guarded(() -> LevelFrameRuntimeAccess.sampleEncounterReadiness(
+                    GameServices.levelOrNull(), encounterControlAllowed()));
+            if (host == null || leaveReason != null) return true;
         }
         try {
             if (overlay != null) {
@@ -497,13 +535,18 @@ final class HostedRunController {
                 raceSwaps==null ? com.openggf.game.arena.RaceEventResult.NONE : raceSwaps.consumeApplied(),
                 checkpointState == null ? 0 : checkpointState.getSavedX(),
                 checkpointState == null ? 0 : checkpointState.getSavedY(),
-                gameState.isBossFightActive(), gameState.isBossDefeatConfirmedThisStep(), player.getDead());
+                gameState.isBossFightActive() && !LevelFrameRuntimeAccess.onRunwayStrip(level),
+                gameState.isBossDefeatConfirmedThisStep(), player.getDead());
+        // The same trigger sample opens the next split in the host. The
+        // first chargeable gameplay frame follows it, even after a retry.
+        if (step.bossArenaActive()) LevelFrameRuntimeAccess.arenaTriggered(level);
         debugAssistThisStep = false;
         guarded(() -> host.afterStep(step));
     }
 
     private com.openggf.game.arena.RaceClock actRaceClock(com.openggf.level.LevelManager level,
             com.openggf.game.GameStateManager state) {
+        if (LevelFrameRuntimeAccess.runwayHoldsClock(level)) return com.openggf.game.arena.RaceClock.SUSPENDED;
         if (spec.policy().deathRestart()!=com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT)
             return com.openggf.game.arena.RaceClock.ACT;
         var failure = state.getLives() == 0 ? com.openggf.game.arena.RaceClock.Failure.GAME_OVER
@@ -776,6 +819,16 @@ final class HostedRunController {
         leaveReason = RunEndReason.ABORTED;
     }
 
+    /** Runs on the preparation worker, against the unpublished world. The
+     * first input resolves its overlay and policy even with no visible menu. */
+    private static void prepareHostedInput(WorldSession world) {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                RunHandle.RunwayJoin.class,
+                com.openggf.mods.mutators.MutatorConfigurationScreen.class,
+                com.openggf.mods.mutators.MutatorWorldAccess.class);
+        com.openggf.mods.mutators.MutatorWorldAccess.state(world);
+    }
+
     private final class Handle implements RunHandle {
         @Override
         public Viewport viewport() {
@@ -802,6 +855,13 @@ final class HostedRunController {
         }
 
         @Override
+        public RunwayJoin runwayJoin() {
+            if (!active || !levelReady) return null;
+            var join = LevelFrameRuntimeAccess.runwayJoin(GameServices.levelOrNull());
+            return join == null ? null : new RunwayJoin(join.x(), join.floorY());
+        }
+
+        @Override
         public void startRunway(Runway runway) {
             Objects.requireNonNull(runway, "runway");
             LevelFrameRuntimeAccess.startRunway(encounterLevel(), runway.sourceX(), runway.sourceWidth(),
@@ -819,6 +879,37 @@ final class HostedRunController {
             Objects.requireNonNull(encounter, "encounter");
             return encounterControlAllowed() && LevelFrameRuntimeAccess.prepareEncounter(encounterLevel(),
                     encounter.zone(), encounter.act(), encounter.centreX(), encounter.centreY(), encounter.musicId());
+        }
+
+        @Override
+        public boolean prepareEncounter(Destination destination) {
+            var target = destination.encounter();
+            var game = com.openggf.game.GameId.fromCode(destination.gameId());
+            if (game == GameServices.module().getGameId() && target.act() == destination.apparentAct()) {
+                return prepareEncounter(target);
+            }
+            if (!active || !levelReady || !encounterControlAllowed() || spec.policy().liveRewind()
+                    || spec.policy().zoneIntros() || target.musicId() < 0
+                    || !com.openggf.catalog.StockGameCatalog.isCartridgeCode(game.code())) return false;
+            return LevelFrameRuntimeAccess.prepareGame(encounterLevel(), game, spec.character(), target.zone(),
+                    target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId(),
+                    HOSTED_INPUT);
+        }
+
+        @Override
+        public boolean advanceEncounter(Destination destination) {
+            var target = destination.encounter();
+            var game = com.openggf.game.GameId.fromCode(destination.gameId());
+            if (game == GameServices.module().getGameId() && target.act() == destination.apparentAct()) {
+                return advanceEncounter(target);
+            }
+            if (!encounterReady() || !LevelFrameRuntimeAccess.advanceGame(encounterLevel(), game, target.zone(),
+                    target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId())) {
+                return false;
+            }
+            actCompleteSeen = false;
+            stopSpectating();
+            return true;
         }
 
         @Override
