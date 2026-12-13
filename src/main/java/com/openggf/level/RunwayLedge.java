@@ -26,7 +26,7 @@ final class RunwayLedge {
         var classifier = ObjectManagerInternalAccess.placementClassifier(level.objectManager);
         profile = classifier.supplyPlatform(level.getCurrentZone(), level.getCurrentAct());
         top = floor - (profile == null ? 72 : profile.rise());
-        terrain = profile == null ? bank(level, level.runway.foregroundStrip()) : null;
+        terrain = profile == null ? bank(level, level.runway.foregroundStrip(), floor) : null;
         var contacts = runner == null ? level.objectManager : runner.contacts();
         left = place(level.objectManager, contacts, origin, LEFT);
         right = place(level.objectManager, contacts, origin, RIGHT);
@@ -105,12 +105,14 @@ final class RunwayLedge {
 
     // Acts whose ledges are layout art use the top course of the exit bank.
     // Retain whole cells, including their palette, quadrant order and flips.
-    private static PatternDesc[] bank(LevelManager level, LevelRunway.Strip strip) {
+    private static PatternDesc[] bank(LevelManager level, LevelRunway.Strip strip, int floor) {
         var recipe = strip.recipe();
+        // A five-argument strip inherits its surface from the grounded rider.
+        int row = recipe.floorY() == 0 ? floor : recipe.floorY();
         int n = Math.min(4, recipe.sourceWidth() / Chunk.CHUNK_WIDTH);
         var result = new PatternDesc[n * 4];
         for (int cell = 0; cell < n; cell++) {
-            var desc = strip.chunkAt(recipe.left() + cell * Chunk.CHUNK_WIDTH, recipe.floorY());
+            var desc = strip.chunkAt(recipe.left() + cell * Chunk.CHUNK_WIDTH, row);
             var chunk = level.level.getChunk(desc.getChunkIndex());
             int xFlip = desc.getHFlip() ? 1 : 0;
             int yFlip = desc.getVFlip() ? 1 : 0;

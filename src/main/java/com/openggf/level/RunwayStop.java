@@ -37,6 +37,8 @@ public final class RunwayStop {
     private List<Box> boxes = List.of();
     private RunwayLedge ledge;
     private int cameraTop;
+    private short previousMinY, previousMinYTarget;
+    private boolean loweredMinY;
     private int takenX = -1;
     private MonitorContent hit;
 
@@ -81,7 +83,14 @@ public final class RunwayStop {
         int limit = Math.min(floor - 144, ledge == null ? floor : ledge.top(0) - 72);
         if (camera.getY() <= limit) return;
         cameraTop = Math.max(limit, Math.min(cameraTop, camera.getY()) - 4);
-        if (camera.getMinY() > limit) camera.setMinY((short) limit);
+        if (camera.getMinY() > limit) {
+            if (!loweredMinY) {
+                previousMinY = camera.getMinY();
+                previousMinYTarget = camera.getMinYTarget();
+                loweredMinY = true;
+            }
+            camera.setMinY((short) limit);
+        }
         camera.setY((short) cameraTop);
     }
 
@@ -267,25 +276,35 @@ public final class RunwayStop {
             graphics.beginPatternBatch();
             int left = worldLeft();
             int yOffset = linked() ? level.camera.getYWithShake() - terrainTop() : 0;
-            if (includePlayer && linked()) runner.draw(level, left, level.camera.getYWithShake());
-            // The retiring arena can still put foreground scenery in front
-            // of ordinary sprites. Nothing in that plane owns the new platforms.
-            if (includeBoxes && ledge != null) {
-                graphics.setCurrentSpriteHighPriority(true);
-                ledge.draw(level, left, yOffset);
-            }
-            if (monitor == null) return;
-            for (var box : boxes) {
-                if (box.x() != takenX) {
-                    monitor.drawFrameIndex(box.animation().getMappingFrame(), left + box.x(), yOffset + box.y());
+            // Painter order follows Obj18_Init (s2.asm:23176-23195),
+            // Obj26_Init (s2.asm:25541-25549) and Obj01_Init (s2.asm:36179-36184), sprite
+            // priorities 4, 3 and 2. Keep the tile mask local to each group.
+            if (includeBoxes && ledge != null) ledge.draw(level, left, yOffset);
+            if (monitor != null) {
+                graphics.setCurrentSpriteHighPriority(false);
+                for (var box : boxes) {
+                    if (box.x() != takenX) {
+                        monitor.drawFrameIndex(box.animation().getMappingFrame(), left + box.x(), yOffset + box.y());
+                    }
                 }
             }
+            if (includePlayer && linked()) runner.draw(level, left, level.camera.getYWithShake());
         } finally {
             try { graphics.flushPatternBatch(); }
             finally {
                 graphics.setCurrentSpriteTileOcclusionPaletteMask(occlusion);
                 if (!shader) graphics.setUseSpritePriorityShader(false);
             }
+        }
+    }
+
+    void restoreCameraBounds() {
+        if (linked()) return;
+        var camera = level.camera;
+        camera.setViewportMaxX(previousViewportLimit);
+        if (loweredMinY) {
+            camera.setMinYCurrent(previousMinY);
+            camera.setMinYTarget(previousMinYTarget);
         }
     }
 
@@ -296,6 +315,5 @@ public final class RunwayStop {
             for (var box : boxes) retire(box.solid());
         }
         if (linked()) runner.close();
-        else level.camera.setViewportMaxX(previousViewportLimit);
     }
 }

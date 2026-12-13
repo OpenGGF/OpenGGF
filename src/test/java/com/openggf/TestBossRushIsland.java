@@ -75,24 +75,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         boolean island = !first.equals("GHZ");
         installed = List.of(island ? "s3k" : "s1");
         boot(false, installed);
-        var route = switch (first) {
-            case "GHZ" -> BossRushTestDriver.cartridges("sonic", first, "MZ");
-            case "ICZ1K" -> BossRushTestDriver.cartridges("knuckles", first, "ICZ2");
-            case "MHZ1" -> BossRushTestDriver.cartridges("knuckles", first, "MHZ2");
-            case "LRZ3" -> BossRushTestDriver.cartridges("sonic", first, "HPZ");
-            default -> BossRushTestDriver.cartridges("sonic", first, "AIZ2");
-        };
-        open(route);
-        segment = "supply-" + first;
-        if (island) {
-            approachIsland(first);
-            resolve(first, 1);
-        } else {
-            approach(first);
-            resolve(first);
-        }
-        buttons(INPUT_RIGHT);
-        advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
+        enterSupplyRoom(first, island);
         int rings = driver.handle.playerRings();
         int clock = loop.hostedRuns.hudTimeFrames();
         // Complete both the decode and the staged world preparation before
@@ -172,12 +155,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     void nativePlatformsInHeldRoom(int width, String first, String second, String runner, int side) throws Exception {
         screenWidth = width;
         boot(false, installed);
-        open(BossRushTestDriver.cartridges(runner, first, second));
-        segment = "linked-" + first;
-        approachIsland(first);
-        resolve(first, 1);
-        buttons(0);
-        advanceUntil(driver::restStopVisible, 600, "open held room");
+        enterHeldRoom(first, second, runner);
         int clock = loop.hostedRuns.hudTimeFrames();
         int heldFrame = GameServices.level().getFrameCounter();
         int heldX = player().getCentreX();
@@ -190,6 +168,101 @@ class TestBossRushIsland extends BossRushClassicRoute {
         assertEquals(clock, loop.hostedRuns.hudTimeFrames());
         leaveStop();
         assertEquals(clock, loop.hostedRuns.hudTimeFrames());
+    }
+
+    private void enterSupplyRoom(String first, boolean island) throws Exception {
+        var route = switch (first) {
+            case "GHZ" -> BossRushTestDriver.cartridges("sonic", first, "MZ");
+            case "ICZ1K" -> BossRushTestDriver.cartridges("knuckles", first, "ICZ2");
+            case "MHZ1" -> BossRushTestDriver.cartridges("knuckles", first, "MHZ2");
+            case "LRZ3" -> BossRushTestDriver.cartridges("sonic", first, "HPZ");
+            default -> BossRushTestDriver.cartridges("sonic", first, "AIZ2");
+        };
+        open(route);
+        segment = "supply-" + first;
+        if (island) {
+            approachIsland(first);
+            resolve(first, 1);
+        } else {
+            approach(first);
+            resolve(first);
+        }
+        buttons(INPUT_RIGHT);
+        advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
+    }
+
+    private void enterHeldRoom(String first, String second, String runner) throws Exception {
+        open(BossRushTestDriver.cartridges(runner, first, second));
+        segment = "linked-" + first;
+        approachIsland(first);
+        resolve(first, 1);
+        buttons(0);
+        advanceUntil(driver::restStopVisible, 600, "open held room");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320,GHZ,false", "426,GHZ,false", "320,LBZ2K,false", "426,LBZ2K,false",
+            "320,GHZ,true", "426,GHZ,true"})
+    void runnerInFrontOfSupplyDeck(int width, String first, boolean stand) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested());
+        screenWidth = width;
+        boolean linked = first.equals("LBZ2K");
+        installed = List.of(linked ? "s3k" : "s1");
+        withGame(true, () -> {
+            if (linked) {
+                enterHeldRoom(first, "BIGARM", "knuckles");
+            } else {
+                enterSupplyRoom(first, false);
+                tick();
+                PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            }
+
+            var room = LevelFrameRuntimeAccess.runwayStop(GameServices.level());
+            int box = driver.monitorX(MonitorContent.RINGS);
+            if (stand) {
+                var climb = new BossRushStopInput(-1);
+                for (int step = 0; step < 420; step++) {
+                    steerStop(climb.seek(driver.stopView(), box));
+                    tick();
+                    var view = driver.stopView();
+                    if (room.onPlatform() && view.grounded() && Math.abs(view.runnerX() - box) <= 26) {
+                        assertNull(view.hit(), "stand against the intact box");
+                        verifyRunnerInFront(first, room.monitorY(box) + 16);
+                        saveDeckPicture(first + "-standing");
+                        return;
+                    }
+                }
+                fail("missed the left platform");
+            }
+            // Both native decks are top-solid. Run up as in the lane check,
+            // then rise through the left deck instead of jumping round its side.
+            buttons(INPUT_RIGHT);
+            advanceUntil(() -> driver.stopView().runnerX() >= 36, 400, "takeoff under the left ledge");
+            assertTrue(driver.stopView().grounded());
+            buttons(INPUT_RIGHT | INPUT_JUMP);
+            int overlap = 0;
+            for (int i = 0; i < 20; i++) {
+                tick();
+                int top = room.monitorY(box) + 16;
+                int offset = room.runnerScreenY() - top;
+                if (offset <= 24 && offset >= -8) {
+                    int ink = verifyRunnerInFront(first, top);
+                    if (ink > 0 && overlap == 0) saveDeckPicture(first + "-rising");
+                    overlap += ink;
+                }
+                if (offset < -8 || driver.stopView().hit() != null) break;
+            }
+            assertTrue(overlap > 0, first + " must show distinct overlapping runner and supply pixels");
+        });
+    }
+
+    private void saveDeckPicture(String name) throws Exception {
+        if (!Boolean.getBoolean("openggf.test.trackFrames")) return;
+        var folder = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
+        Files.createDirectories(folder);
+        loop.renderHostedRunOverlay();
+        ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT),
+                folder.resolve(name + ".png"));
     }
 
     @ParameterizedTest
@@ -352,14 +425,20 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void withGame(RouteCheck check) throws Exception {
         screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
         boolean render = PresentationOffscreenTestContext.requested();
+        withGame(render, () -> {
+            if (render) {
+                output = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
+                Files.createDirectories(output);
+            }
+            check.play();
+        });
+    }
+
+    private void withGame(boolean render, RouteCheck check) throws Exception {
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
             try {
                 boot(render, installed);
-                if (render) {
-                    output = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
-                    Files.createDirectories(output);
-                }
                 check.play();
             } finally {
                 if (render) {

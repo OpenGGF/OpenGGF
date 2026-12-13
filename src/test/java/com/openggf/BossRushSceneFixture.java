@@ -381,6 +381,35 @@ abstract class BossRushSceneFixture {
                 () -> "within a stride of the held player at " + heldX + " " + view);
     }
 
+    /** Four renders of one simulation step. Keep rings and all other passes
+     * identical so the control without either sprite still uses the gameplay pass. */
+    int verifyRunnerInFront(String id, int top) {
+        var view = driver.stopView();
+        int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
+        int centre = view.left() + RunHandle.StopView.LEFT_PLATFORM;
+        var base = drawGameplay(new LevelManager.LevelRenderOptions(false, false, true, true, true, true, true));
+        var runner = drawGameplay(new LevelManager.LevelRenderOptions(true, false, true, true, true, true, true));
+        var supplies = drawGameplay(new LevelManager.LevelRenderOptions(false, true, true, true, true, true, true));
+        var full = drawGameplay();
+        int overlap = 0, runnerInk = 0;
+        for (int y = Math.max(0, top - 48); y < Math.min(HEIGHT, top + 16); y++) {
+            for (int x = Math.max(0, (centre - 56) * screenWidth / width);
+                 x < Math.min(screenWidth, (centre + 56) * screenWidth / width); x++) {
+                int background = base.argb(x, y) & 0xffffff;
+                int body = runner.argb(x, y) & 0xffffff;
+                int object = supplies.argb(x, y) & 0xffffff;
+                if (body == background || body == object) continue;
+                runnerInk++;
+                if (object != background) overlap++;
+                int visible = full.argb(x, y) & 0xffffff;
+                if (visible != body) fail("%s runner covered at %d,%d: runner %06x supply %06x full %06x %s"
+                        .formatted(id, x, y, body, object, visible, view));
+            }
+        }
+        if (view.grounded()) assertTrue(runnerInk > 100, "the standing runner is visible");
+        return overlap;
+    }
+
     /** Compare the native boxes against the same picture without object sprites. */
     void verifyStopPicture(String id, boolean linked) {
         var view = driver.stopView();
@@ -410,6 +439,20 @@ abstract class BossRushSceneFixture {
             // A moving priority plane can change many pixels even when the
             // entire offer is hidden. Require a bright casing and a real
             // support immediately underneath, in the very same picture.
+            // The white border alone can survive a priority tree trunk
+            // crossing the centre of the monitor (Green Hill).
+            int hidden = 0;
+            for (int px = (x - 8) * full.width() / width; px < (x + 8) * full.width() / width; px++) {
+                boolean visible = false;
+                for (int py = y - 10; py < y + 10; py++) {
+                    if (full.argb(px, py) != terrain.argb(px, py)) {
+                        visible = true;
+                        break;
+                    }
+                }
+                hidden = visible ? 0 : hidden + 1;
+                assertTrue(hidden < 4, id + " " + box + " scenery covers the monitor at " + px);
+            }
             int casing = 0, support = 0, columns = 0;
             for (int px = (x - 12) * full.width() / width; px < (x + 12) * full.width() / width; px++) {
                 boolean grounded = false;

@@ -68,6 +68,34 @@ class TestRunwayGrade {
         assertEquals(floor, track.standingFloor());
     }
 
+    @Test
+    void anImplicitExitRowUsesTheStandingSurfaceForBothLedges() {
+        HeadlessTestFixture.builder().withZoneAndAct(2, 0).withSkippedZoneIntro()
+                .startPosition((short) 0x2CD0, (short) 0xEBC).startPositionIsCentre().build();
+        var level = GameServices.level();
+        var track = level.runway;
+        level.camera.getFocusedSprite().setAir(false);
+        var implicit = new LevelRunway.Recipe(0x2E80, 128, 0x2B00, 0x3000, 0x2E00);
+        track.start(implicit);
+        var floor = track.standingFloor();
+        int row = floor - Math.floorMod(floor, Chunk.CHUNK_HEIGHT);
+        assertEquals(0xED0, row);
+        var held = ledgeTiles(level, floor);
+        track.resetPhase();
+        track.start(new LevelRunway.Recipe(0x2E80, 128, 0x2B00, 0x3000, 0x2E00, row));
+        var explicit = ledgeTiles(level, floor);
+        assertEquals(32, explicit.size());
+        assertTrue(explicit.stream().anyMatch(tile -> tile.patternId() != 0));
+        assertEquals(explicit, held);
+    }
+
+    private static List<com.openggf.graphics.SpritePresentation.Tile> ledgeTiles(LevelManager level, int floor) {
+        var ledge = new RunwayLedge(level, null, 0x2B00, floor);
+        var frame = com.openggf.level.render.SpritePresentationRenderer.prepare(level.graphicsManager,
+                0x2B00, floor - 160, () -> ledge.draw(level, 0x2B00, 0));
+        return List.copyOf(frame.tiles());
+    }
+
     private List<Step> coast(boolean sample) {
         var fixture = HeadlessTestFixture.builder().withZoneAndAct(2, 0).withSkippedZoneIntro()
                 .startPosition((short) 0x2CD0, (short) 0xEBC).startPositionIsCentre().build();

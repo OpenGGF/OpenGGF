@@ -77,6 +77,20 @@ class TestBossRushSharedStock {
     }
 
     @Test
+    void spentRingContactCannotConsumeAnAvailableShield() {
+        var handle = new TestHandle();
+        var stop = new BossRushRestStop(SHARED_STOCK, new BossRushRestStop.Stock(1, 1), false,
+                BossRushSettings.Carry.ALL);
+        stop.stockRoom(handle);
+        handle.contact(MonitorContent.RINGS);
+        stop.update(handle, false);
+        assertEquals(List.of(MonitorContent.BASIC_SHIELD), List.copyOf(handle.monitors.values()));
+        assertTrue(stop.update(handle, false), "a repeated contact keeps the stop open");
+        assertEquals(new BossRushRestStop.Stock(0, 1), stop.stock());
+        assertNull(handle.playerShield());
+    }
+
+    @Test
     void elementalContactsSpendOneShieldAndRemoveAllOtherShields() {
         for (var element : List.of(ShieldType.FIRE, ShieldType.LIGHTNING, ShieldType.BUBBLE)) {
             var handle = new TestHandle();

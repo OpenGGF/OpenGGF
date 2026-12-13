@@ -690,6 +690,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         return player.getAnimationId() != Sonic3kAnimationIds.ROLL.id();
     }
 
+    // Touch_Monitor (sonic3k.asm:20836-20910) checks vertical direction
+    // only for inverted boxes. Upright boxes accept Roll (the animation,
+    // which can lag the status bit), a glide or a slide from either side.
+    static boolean breaksUprightMonitor(AbstractPlayableSprite player) {
+        return player.getAnimationId() == Sonic3kAnimationIds.ROLL.id() || isKnucklesGlidingOrSliding(player);
+    }
+
     /**
      * ROM parity for the monitor's Knuckles glide/slide exemptions, shared by
      * the solid gate ({@code SolidObject_Monitor_SonicKnux},
@@ -700,13 +707,6 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
      * ability so Sonic's insta-shield {@code double_jump_flag==1}
      * (InstaShieldObjectInstance) never qualifies.
      */
-    // Touch_Monitor (sonic3k.asm:20836-20910) checks vertical direction
-    // only for inverted boxes. Upright boxes accept Roll (the animation,
-    // which can lag the status bit), a glide or a slide from either side.
-    static boolean breaksUprightMonitor(AbstractPlayableSprite player) {
-        return player.getAnimationId() == Sonic3kAnimationIds.ROLL.id() || isKnucklesGlidingOrSliding(player);
-    }
-
     private static boolean isKnucklesGlidingOrSliding(AbstractPlayableSprite player) {
         if (player.getSecondaryAbility() != SecondaryAbility.GLIDE) {
             return false;

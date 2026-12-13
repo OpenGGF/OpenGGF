@@ -1934,7 +1934,10 @@ public final class LevelRenderer {
         // Section name reflects that the registered command sets up GL_MAX blend
         // mode and renders into the TilePriorityFBO ("FBO compose").
         profiler.beginSection("render.fbo_compose");
-        renderHighPriorityTilesToFBO(replaceFrontScenery);
+        // Both courses of the repeated bank remain visible. Its old
+        // foreground (a palm trunk, or an entire waterfall) is scenery
+        // behind the stop, so omit only its sprite occlusion mask.
+        renderHighPriorityTilesToFBO(replaceFrontScenery || (!cinematicDraw && lm.runway.stop != null));
         profiler.endSection("render.fbo_compose");
 
         // The HTZ earthquake BG high-priority cave-ceiling overlay used to render
@@ -2265,7 +2268,7 @@ public final class LevelRenderer {
      * sprites/objects visible while the level tiles remain hidden.
      */
     public void renderSpriteObjectPass(SpriteManager spriteManager, boolean includeWaterSurface) {
-        if (drawLinkedStop(true, true, includeWaterSurface)) return;
+        if (beginStopSpritePass(true, true, includeWaterSurface)) return;
         if (!preparingSpritePresentation && LevelSpritePresentation.enabled(lm) && !cinematicDraw) {
             drawHomingAttackEffects(spriteTables.published());
             drawPublishedSprites(layer -> !layer.isHud());
@@ -2279,7 +2282,6 @@ public final class LevelRenderer {
             drawHomingAttackOverlay();
         }
         if (preparingSpritePresentation) return;
-        if (!cinematicDraw && lm.runway.stop != null) lm.runway.stop.draw(false, true);
         GraphicsManager graphicsManager = lm.graphicsManager;
         ZoneFeatureProvider zoneFeatureProvider = lm.zoneFeatureProvider;
 
@@ -2450,17 +2452,19 @@ public final class LevelRenderer {
         return GameServices.ghostRenderRegistryOrNull();
     }
 
-    private boolean drawLinkedStop(boolean player, boolean objects, boolean water) {
-        if (preparingSpritePresentation || !drawingLinkedStop()) return false;
-        // The native sprite table still belongs to the held script.
+    private boolean beginStopSpritePass(boolean player, boolean objects, boolean water) {
+        if (preparingSpritePresentation || cinematicDraw || lm.runway.stop == null) return false;
+        // The stop is behind the player in both the live and held rooms. Its
+        // private runner replaces the held script's sprite table only.
         lm.runway.stop.draw(player, objects);
+        if (!drawingLinkedStop()) return false;
         if (water) lm.graphicsManager.registerCommand(disableShimmerCommand);
         lm.graphicsManager.registerCommand(disableWaterShaderCommand);
         return true;
     }
 
     private void renderSpriteObjectPassFiltered(SpriteManager spriteManager, LevelManager.LevelRenderOptions options) {
-        if (drawLinkedStop(options.includePlayerSprites(), options.includeObjectSprites(), options.includeWaterSurface())) return;
+        if (beginStopSpritePass(options.includePlayerSprites(), options.includeObjectSprites(), options.includeWaterSurface())) return;
         PerformanceProfiler profiler = lm.profiler;
         ObjectManager objectManager = lm.objectManager;
         RingManager ringManager = lm.ringManager;
@@ -2487,9 +2491,6 @@ public final class LevelRenderer {
         graphicsManager.flushPatternBatch();
         graphicsManager.setUseSpritePriorityShader(false);
         profiler.endSection("render.sprites");
-        if (!preparingSpritePresentation && !cinematicDraw && lm.runway.stop != null) {
-            lm.runway.stop.draw(false, options.includeObjectSprites());
-        }
 
         if (options.includeWaterSurface()) {
             graphicsManager.registerCommand(disableShimmerCommand);

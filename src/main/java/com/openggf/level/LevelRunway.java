@@ -189,6 +189,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         if (onStrip() && bankX == -1 && bankRow == -1) {
             stop = new RunwayStop(manager, state.strip());
+            // A fixed floor can retain Scroll_lock (loc_7F2DC (sonic3k.asm:169851-169857)).
+            // Follow the runner through the stop and on to the next approach.
+            manager.camera.setScrollLocked(false);
             releaseBounds();
         } else if (!onStrip() && awaitingArena && bankX >= 0 && bankRow >= 0) {
             stop = new RunwayStop(manager, bankX, bankRow);
@@ -201,6 +204,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     void closeStop() {
         if (stop == null) return;
+        stop.restoreCameraBounds();
         disposeStop();
         releaseBounds();
     }
@@ -271,9 +275,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // Read the donor's actual top surface so the retained floor is valid
         // even while the player is still flying or falling toward that floor.
         standingFloor = platform.isPresent() ? recipe.floorY() : initialSurface(strip, topBit);
-        // A moving arena can freeze normal follow even on a fixed floor.
-        // The runway now owns horizontal travel. Keep any native look delay.
-        camera.setScrollLocked(false);
+        if (platform.isPresent()) camera.setScrollLocked(false);
         // A moving arena can finish beyond the physical map. Rebase its
         // camera and riders before testing any position against the strip.
         wrapCameraAndPlayers(strip);

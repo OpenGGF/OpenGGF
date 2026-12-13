@@ -81,8 +81,10 @@ under the matching area heading; see the
   view on wide screens.
   Run or roll under both platforms to skip a supply stop. Jump onto
   either one from either side to break a monitor. The platforms use
-  the zone's own objects or ledges from its exit. A roadside sign
-  shows the next fight, your last split and any shared stock left.
+  the zone's own objects or ledges from its exit. The runner stays
+  in front of the monitors, even when jumping through a platform.
+  A roadside sign shows the next fight, your last split and any
+  shared stock left.
   The clock stays paused.
   **Restock** offers three rings and a shield at each stop. **Shared
   stock** gives you ten rings and three shields for the whole run.

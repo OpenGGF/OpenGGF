@@ -2014,11 +2014,43 @@ each row. Wait ticks include the stop. Splits exclude it.
 | Silver Sonic | 320 | 351 / 603 / 1251 | 91 | 150 + 260 | 410 |
 | Silver Sonic | 426 | 399 / 615 / 1263 | 104 | 150 + 260 | 410 |
 
-All 116 guide panels are unscaled RGB matches. The pictures show
+All 120 guide panels are unscaled RGB matches. The pictures show
 different attempts at each width, including the normal static
 frames of the monitor scripts. The complete routes use real movement
 and gameplay events with scripted hits on attackable boss objects.
 
+
+### Camera and sprite order after review
+
+On `615a172913` an Oil Ocean stop left both the current top bound
+and its target at $1D0. The arena sets $1D8 at
+LevEvents_OOZ2_Routine3 (s2.asm:21376-21381). Save both bounds on the first frame that needs
+extra headroom and restore them on close. A load or rewind owns its
+incoming camera. Only a moving platform or an open stop needs to
+release a scroll lock. The plain Emerald Hill exit now keeps a host
+lock, while a stop can still take over a fixed floor after
+loc_7F2DC (sonic3k.asm:169851-169857). When an exit has no explicit
+bank row, use the resolved surface for the two ledges. A Marble Garden
+check compares each rendered tile against the explicit bank at $ED0.
+
+The previous order covered the runner at both widths in Green Hill
+and the held Launch Base room. The painter now draws the platform,
+monitor and runner in the order of Obj18_Init (s2.asm:23176-23195),
+Obj26_Init (s2.asm:25541-25549) and Obj01_Init (s2.asm:36179-36184).
+Retain both layers of scenery but omit the outgoing foreground from
+the sprite mask during the stop. Moving the room along the bank would
+clear a single palm in Green Hill, but the Angel Island waterfall
+covers the entire available stretch. Keep the original floor and
+camera positions. Compare the full picture with the runner, objects
+and scenery in isolation on the same tick, including a standing
+contact. Check the centre of each monitor as well as its border.
+
+A spent ring box is absent from the offer. Repeated contact after
+the last ring leaves the remaining shield untouched. This also passed
+on `615a172913`, so the stock logic stays unchanged. The review pass
+ran 472 checks at 320 and 355 at 426, all with the cartridges and
+surfaceless EGL, with no failures or skips. The two new pairs of
+pictures show the runner standing and rising through a platform.
 
 ## Earlier handoff prototype
 

@@ -148,6 +148,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
         boolean continued = false;
         int start = -1;
         int ringsAtOpening = -1;
+        boolean raisedOilOceanView = false;
         boolean drawn = false;
         RgbaImage previous = null;
         for (int i = 0; i < 1650; i++) {
@@ -196,6 +197,20 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                         "the runner stands on the donor's one-way surface");
             }
             if (!linked && since == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            if (id.equals("OOZ") && !continued) {
+                // LevEvents_OOZ2_Routine3 (s2.asm:21376-21381) locks the top
+                // below the headroom required by the capsule bank's monitors.
+                var camera = GameServices.camera();
+                if (since == 0) assertEquals(0x1D8, camera.getMinY());
+                if (driver.restStopVisible()) {
+                    raisedOilOceanView |= camera.getMinY() < 0x1D8;
+                } else {
+                    assertTrue(raisedOilOceanView, "the stop borrowed headroom");
+                    assertSame(source, GameServices.level());
+                    assertEquals(0x1D8, camera.getMinY());
+                    assertEquals(0x1D8, camera.getMinYTarget());
+                }
+            }
             if (!driver.restStopVisible()) continued = true;
             if (source != GameServices.level()) {
                 assertFalse(linked, "linked fights stay in their own native act");
