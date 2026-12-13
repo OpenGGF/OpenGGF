@@ -1602,6 +1602,19 @@ At 320 the broader selection also includes `TestBossRushEncounters`,
 `TestRunwayBackgroundContinuity` and the guards. All 2,833 passed.
 The 426 selection above passed all 92 checks. Neither run skipped a test.
 
+The two-fork run at `cf41ecbe10` found the legacy dissolve check
+drawing a translucent runner at pixel 30,452. The same two tests on
+`c1a330557f` left the same colour mismatch on frame zero. The first
+method left a 0.4 ghost effect on the shared renderer. Restore the
+priority, mask and previous ghost settings in its cleanup. The original
+pixel assertions then passed both alone with their predecessor and in
+the same 529-test sequence from that fork.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Dsurefire.forkCount=1 \
+  -Dtest=TestPlayableMutatorPresentation#liveSuppressionRunsProducerAndRestoresGraphicsStateAcrossFramesAndFaults,TestEncounterDissolveSpritePixels test
+```
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.
