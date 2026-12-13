@@ -41,7 +41,7 @@ public class RomManager implements AutoCloseable {
 
     private Rom rom;
     private boolean initialized = false;
-    private boolean borrowedPrimary;
+    private final RomManager imageOwner;
     // Opening a secondary may scan a directory and verify an entire image.
     // The active game's already-open reader must stay accessible throughout.
     private final Object imageLock = new Object();
@@ -54,14 +54,18 @@ public class RomManager implements AutoCloseable {
     private List<Object> catalogueKey;
 
     private RomManager() {
+        imageOwner = this;
     }
 
-    /** Private view of a borrowed cartridge during a detached stock load. Its owner keeps the reader. */
-    public static RomManager forPreparedLoad(Rom cartridge) {
-        var view = new RomManager();
-        view.setRom(java.util.Objects.requireNonNull(cartridge));
-        view.borrowedPrimary = true;
-        return view;
+    private RomManager(RomManager owner, Rom cartridge) {
+        imageOwner = owner;
+        setRom(java.util.Objects.requireNonNull(cartridge));
+    }
+
+    /** The detached level sees its own primary. Donors outlive this view:
+     * a renderer or font can keep their readers after the world is published. */
+    public RomManager forPreparedLoad(Rom cartridge) {
+        return new RomManager(imageOwner, cartridge);
     }
 
     private SonicConfigurationService configService() {
@@ -100,7 +104,6 @@ public class RomManager implements AutoCloseable {
         // by whoever created it (e.g., RomCache in tests). Closing it here
         // would invalidate cached ROM instances shared across tests.
         this.rom = rom;
-        this.borrowedPrimary = false;
         this.initialized = rom != null && rom.isOpen();
     }
 
@@ -141,6 +144,7 @@ public class RomManager implements AutoCloseable {
      * @throws IOException If the ROM cannot be opened
      */
     public Rom getSecondaryRom(String gameId) throws IOException {
+        if (imageOwner != this) return imageOwner.getSecondaryRom(gameId);
         synchronized (imageLock) {
             Rom existing = secondaryRoms.get(gameId);
             if (existing != null && existing.isOpen()) {
@@ -177,12 +181,12 @@ public class RomManager implements AutoCloseable {
     }
 
     /** How the catalogue would serve the logical ROM, or empty when no image contains it. */
-    public synchronized Optional<RomImageCatalogue.Resolution> resolveLogicalRom(RomIdentity identity) {
+    public Optional<RomImageCatalogue.Resolution> resolveLogicalRom(RomIdentity identity) {
         return catalogue().resolve(identity);
     }
 
     /** True when some user-supplied image (or composite of images) contains the logical ROM. */
-    public synchronized boolean isLogicalRomAvailable(RomIdentity identity) {
+    public boolean isLogicalRomAvailable(RomIdentity identity) {
         return resolveLogicalRom(identity).isPresent();
     }
 
@@ -191,7 +195,7 @@ public class RomManager implements AutoCloseable {
      *
      * @throws IOException when no image contains it, or an image cannot be read
      */
-    public synchronized RomByteReader openLogicalRom(RomIdentity identity) throws IOException {
+    public RomByteReader openLogicalRom(RomIdentity identity) throws IOException {
         return catalogue().open(identity);
     }
 
@@ -238,11 +242,11 @@ public class RomManager implements AutoCloseable {
      * @throws IOException If the ROM cannot be opened
      */
     private void openRom() throws IOException {
-        if (rom != null && !borrowedPrimary) {
+        if (imageOwner != this) throw new IOException("Prepared cartridge is no longer available");
+        if (rom != null) {
             rom.close();
         }
         rom = null;
-        borrowedPrimary = false;
         initialized = false;
 
         String gameId = configService().getString(SonicConfiguration.DEFAULT_ROM);
@@ -316,12 +320,11 @@ public class RomManager implements AutoCloseable {
     @Override
     public synchronized void close() {
         Rom current = rom;
-        if (current != null && !borrowedPrimary) {
+        if (current != null && imageOwner == this) {
             LOGGER.fine("Closing ROM via RomManager");
             current.close();
         }
         rom = null;
-        borrowedPrimary = false;
         initialized = false;
         synchronized (imageLock) {
             for (Rom secondary : secondaryRoms.values()) {

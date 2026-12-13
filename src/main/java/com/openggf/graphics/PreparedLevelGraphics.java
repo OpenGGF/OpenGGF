@@ -21,19 +21,35 @@ public final class PreparedLevelGraphics {
     private boolean uploaded, columnsReady, ready, claimed, installed;
     private long transferFence;
 
-    private PreparedLevelGraphics(GraphicsManager owner) {
+    private PatternAtlas.Entry[] sessionSlots;
+
+    private PreparedLevelGraphics(GraphicsManager owner, PatternAtlas.Entry[] slots) {
         this.owner = owner;
+        sessionSlots = slots;
         atlas = owner.createPatternAtlas(false);
         // Build with the same stream/coverage rules, without submitting
         // any commands to the renderer that still draws the source level.
         tilemap = owner.getTilemapGpuRenderer() == null ? null : new TilemapGpuRenderer();
-        atlas.beginLevelBuild();
+        atlas.beginLevelBuild(sessionSlots);
     }
 
-    public static PreparedLevelGraphics prepare(GraphicsManager owner, Runnable assemble) {
-        var prepared = new PreparedLevelGraphics(owner);
-        ScopedValue.where(BUILD, prepared).run(assemble);
-        return prepared;
+    /** Capture slot coordinates on the frame thread. The loader receives
+     * immutable entries and allocates its own backing pages and slot counts. */
+    public static final class Reservation {
+        private final GraphicsManager owner;
+        private final PatternAtlas.Entry[] slots;
+
+        public Reservation(GraphicsManager owner) {
+            this.owner = owner;
+            var live = owner.getPatternAtlas();
+            slots = live == null ? new PatternAtlas.Entry[0] : live.sessionSlots();
+        }
+
+        public PreparedLevelGraphics prepare(Runnable assemble) {
+            var prepared = new PreparedLevelGraphics(owner, slots);
+            ScopedValue.where(BUILD, prepared).run(assemble);
+            return prepared;
+        }
     }
 
     void deferPalette(Runnable upload) { writes.add(upload); }
@@ -48,6 +64,12 @@ public final class PreparedLevelGraphics {
     /** Only the frame thread owns GL. Spread allocation and uploads over the runway. */
     public Transfer stage(int columnWidth, int tileBudget) {
         if (!uploaded) {
+            if (sessionSlots != null) {
+                if (atlas.stageSessionPatterns(sessionSlots, owner.getPatternAtlas(), PATTERNS_PER_TICK)) {
+                    sessionSlots = null;
+                }
+                return Transfer.PATTERNS;
+            }
             if (owner.isGlInitialized() && !owner.isHeadlessMode() && !atlas.isInitialized()) {
                 atlas.allocateLevelPage();
                 return Transfer.PAGE;

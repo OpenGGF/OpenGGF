@@ -116,7 +116,7 @@ public final class SessionManager {
 
         public PreparedGameplay(GameModule root, GameModule module, GameDataSource source, SaveSessionContext save,
                                 com.openggf.game.timing.LoadTimeSimulationMode timing) {
-            roms = com.openggf.data.RomManager.forPreparedLoad(source.rom().orElseThrow());
+            roms = EngineServices.current().roms().forPreparedLoad(source.rom().orElseThrow());
             ready = new GameplayModeContext(new WorldSession(root, module, source, save, timing));
         }
 

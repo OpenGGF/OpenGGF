@@ -887,13 +887,18 @@ final class HostedRunController {
                     encounter.zone(), encounter.act(), encounter.centreX(), encounter.centreY(), encounter.musicId());
         }
 
+        private static com.openggf.game.GameId cartridge(Destination destination) {
+            String code = destination.gameId().toLowerCase(java.util.Locale.ROOT);
+            return com.openggf.catalog.StockGameCatalog.isCartridgeCode(code)
+                    ? com.openggf.game.GameId.fromCode(code) : null;
+        }
+
         @Override
         public boolean prepareEncounter(Destination destination) {
             var target = destination.encounter();
-            var game = com.openggf.game.GameId.fromCode(destination.gameId());
-            if (!active || !levelReady || !encounterControlAllowed() || spec.policy().liveRewind()
-                    || spec.policy().zoneIntros() || target.musicId() < 0
-                    || !com.openggf.catalog.StockGameCatalog.isCartridgeCode(game.code())) return false;
+            var game = cartridge(destination);
+            if (game == null || !active || !levelReady || !encounterControlAllowed() || spec.policy().liveRewind()
+                    || spec.policy().zoneIntros() || target.musicId() < 0) return false;
             return LevelFrameRuntimeAccess.prepareGame(encounterLevel(), game, spec.character(), target.zone(),
                     target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId(),
                     HOSTED_INPUT);
@@ -902,8 +907,8 @@ final class HostedRunController {
         @Override
         public boolean advanceEncounter(Destination destination) {
             var target = destination.encounter();
-            var game = com.openggf.game.GameId.fromCode(destination.gameId());
-            if (!encounterReady() || !LevelFrameRuntimeAccess.advanceGame(encounterLevel(), game, target.zone(),
+            var game = cartridge(destination);
+            if (game == null || !encounterReady() || !LevelFrameRuntimeAccess.advanceGame(encounterLevel(), game, target.zone(),
                     target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId())) {
                 return false;
             }

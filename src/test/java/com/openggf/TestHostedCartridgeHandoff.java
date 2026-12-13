@@ -143,6 +143,8 @@ class TestHostedCartridgeHandoff {
             var destination = new RunHandle.Destination("s3k", AIZ, 0);
             assertFalse(handle.prepareEncounter(destination), "a runway must own the reservation");
             handle.startRunway(EHZ_STRIP);
+            var unknown = new RunHandle.Destination("unregistered", AIZ);
+            assertFalse(handle.prepareEncounter(unknown));
             var missingMusic = new RunHandle.Encounter(AIZ.zone(), AIZ.act(), AIZ.centreX(), AIZ.centreY(), -1);
             assertFalse(handle.prepareEncounter(new RunHandle.Destination("s3k", missingMusic)));
             var bad = new RunHandle.Encounter(AIZ.zone(), AIZ.act(), AIZ.centreX(), 0x20, AIZ.musicId());
@@ -168,6 +170,8 @@ class TestHostedCartridgeHandoff {
                 step(session, INPUT_RIGHT);
                 session.renderFrame();
             }
+            assertTrue(handle.encounterReady());
+            assertFalse(handle.advanceEncounter(unknown), "a bad code must not consume the ready encounter");
             assertTrue(handle.advanceEncounter(destination));
             handle.leave();
             step(session, 0);
@@ -453,6 +457,8 @@ class TestHostedCartridgeHandoff {
         var destination = target.encounter();
         var probe = new RunwayBackgroundProbe();
         var originalAtlas = GameServices.graphics().getPatternAtlas();
+        var banks = !COLD && GameServices.module().getGameId() == GameId.S1
+                ? probe.reservePlayerAndSessionArt() : null;
         var originalAudio = audio.getAudioProfile();
         var originalRom = GameServices.rom().getRom();
         var delay = PreparedLevelWorkerTestSync.delayNextBuild(DELAY_MS);
@@ -709,6 +715,7 @@ class TestHostedCartridgeHandoff {
                 } else if (frame == install) {
                     assertNotSame(original, SessionManager.getCurrentGameplayMode());
                     assertNotSame(originalAtlas, GameServices.graphics().getPatternAtlas());
+                    if (banks != null) banks.verifyInstalledArt();
                     assertNotSame(originalAudio, audio.getAudioProfile());
                     assertNotSame(originalRom, GameServices.rom().getRom());
                     assertEquals(next, GameServices.module().getGameId());

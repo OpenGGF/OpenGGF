@@ -95,6 +95,10 @@ final class RunwayActor {
         var picture = pictures[age & 1];
         int[] pixels = picture.argb();
         java.util.Arrays.fill(pixels, 0);
+        // The nearer queue draws last. Obj01_Init (s2.asm:36179-36185)
+        // puts the player in bucket 2 and Obj38_Main (s2.asm:42394-42401)
+        // puts the plain shield in bucket 1.
+        draw(pixels, body, animation.horizontalFlip(), animation.verticalFlip());
         if (shieldSequence != null) {
             int index = shieldSequence.applyAsInt(age);
             if (shieldFrames[index] == null) {
@@ -103,7 +107,6 @@ final class RunwayActor {
             }
             draw(pixels, shieldFrames[index], false, false);
         }
-        draw(pixels, body, animation.horizontalFlip(), animation.verticalFlip());
         return new Pose(picture, live.getCentreX(), live.getCentreY());
     }
 

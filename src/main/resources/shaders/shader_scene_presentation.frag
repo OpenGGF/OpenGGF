@@ -6,7 +6,7 @@ uniform ivec4 Runway;
 uniform int Period, FloorPhase;
 uniform sampler2D FloorImage, Runner;
 uniform ivec4 RunnerBounds;
-uniform float LineRate[224];
+uniform float LineRate[240];
 uniform vec4 Viewport;
 uniform vec2 LogicalSize, Anchor, Scale, Shake;
 uniform ivec2 Mirror;
@@ -19,7 +19,8 @@ void main() {
     vec2 pixel = vec2(uv.x, 1.0 - uv.y) * LogicalSize;
     if (Period > 0) {
         if (pixel.x >= float(Runway.x)) discard;
-        float bgX = pixel.x + round(float(Runway.y) * LineRate[int(pixel.y)]);
+        int row = clamp(int(pixel.y), 0, LineRate.length() - 1);
+        float bgX = pixel.x + round(float(Runway.y) * LineRate[row]);
         vec4 sky = texture(World, vec2(bgX / float(textureSize(World, 0).x), uv.y));
         vec2 ground = vec2(mod(pixel.x + float(FloorPhase + Runway.y), float(Period)),
                            pixel.y + float(Runway.z - Runway.w) + LogicalSize.y);

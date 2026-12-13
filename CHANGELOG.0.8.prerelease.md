@@ -68,7 +68,9 @@ under the matching area heading; see the
   the Death Egg Robot. Run the corridor between the last two fights. A retry
   there starts at Silver Sonic. The eleven-fight route has its own personal
   bests and you can page through the splits with Up and Down. The seven
-  Sonic 1 encounters now use the same approach in the run host.
+  Sonic 1 encounters now use the same approach in the run host. The runner
+  keeps the shield in front as the next arena comes into view. Changing
+  cartridges keeps shared character and shield graphics available.
   Choose Sonic or Tails,
   starting rings, lives and whether a death retries the current arrival or starts
   the route again. Rings, shield and lives carry between encounters. Each runway
