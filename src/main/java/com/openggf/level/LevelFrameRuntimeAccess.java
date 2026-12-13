@@ -142,6 +142,15 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.excludesPlacement(x);
     }
 
+    public static void armEncounterEntry(LevelManager level) {
+        if (level.runway != null) level.runway.positionedEntry = true;
+    }
+
+    /** A positioned fight has already passed the zone entrance, including its title loop. */
+    public static boolean enteringEncounter(LevelManager level) {
+        return level != null && level.runway != null && level.runway.enteringEncounter();
+    }
+
     public static boolean releasesLaunchArea(LevelManager level) {
         return level != null && level.runway != null && level.runway.releasesLaunchArea();
     }

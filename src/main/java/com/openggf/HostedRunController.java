@@ -168,6 +168,9 @@ final class HostedRunController {
         if (area != null && level != null) {
             com.openggf.level.LevelSceneActAccess.prepareSpawn(level,
                     java.util.OptionalInt.of(area.spawnX()), java.util.OptionalInt.of(area.spawnY()));
+            if (area.apparentAct() >= 0 && !spec.policy().zoneIntros()) {
+                LevelFrameRuntimeAccess.armEncounterEntry(level);
+            }
         }
     }
 

@@ -74,7 +74,8 @@ under the matching area heading; see the
   The run host now supports Sonic 3 & Knuckles fights from Angel Island
   through Launch Base and the three Flying Battery encounters. These
   routes include Knuckles' fights, elemental shield choices and shared
-  retries for encounters linked by an in-game sequence.
+  retries for encounters linked by an in-game sequence. Covered slides no
+  longer drive the runner, and Time Attack keeps the usual act entrances.
   In the Sonic 2 menu choose Sonic or Tails,
   starting rings, lives and whether a death retries the current arrival or starts
   the route again. Rings, shield and lives carry between encounters. Each runway

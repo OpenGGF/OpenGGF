@@ -155,6 +155,9 @@ class TestBossRushIsland extends BossRushSceneFixture {
                             Math.min(level.getLayerHeightBlocks(0) * level.getBlockPixelSize(), y + 128));
                 }
                 trace(id + " resolved " + i);
+                if (id.equals("CNZ1") || id.startsWith("HCZ2") || id.equals("HANG") || id.equals("BIGARM")) {
+                    assertFalse(driver.step.bossArenaActive(), id + " releases its hosted arena on defeat");
+                }
                 assertEquals(expected, driver.splitFrames().size());
                 return;
             }

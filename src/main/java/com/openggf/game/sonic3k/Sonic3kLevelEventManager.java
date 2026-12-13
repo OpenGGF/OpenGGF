@@ -10,7 +10,7 @@ import com.openggf.game.internal.CameraMinimumYPolicy;
 import com.openggf.game.internal.HostedEncounterEntry;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
-import com.openggf.game.session.GameplayRunRouting;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -1156,7 +1156,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     private void applyZonePlayerStateInternal(boolean nativeInitialDispatch) {
         // A hosted mid-act entry never owns the start-of-act carrier, launch or
         // cutscene. In particular the LBZ launch would wait on an absent title card.
-        if (!GameplayRunRouting.currentPolicy().zoneIntros()) return;
+        if (LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) return;
         // ROM Level_FromSavedGame leaves Last_star_post_hit-owned player state
         // intact on checkpoint/special-stage/bonus returns. This is runtime
         // saved-state, distinct from the user-facing skip-intros bootstrap
@@ -1371,7 +1371,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public void applyZonePlayerStateAfterTitleCard() {
-        if (!GameplayRunRouting.currentPolicy().zoneIntros()) return;
+        if (LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) return;
         if (!hasSavedPlayerReturnState() && currentZone == Sonic3kZoneIds.ZONE_SOZ
                 && currentAct == 0 && !bootstrap.isSkipIntro()) spawnSozFallingIntro(true);
         // The title-card caller also owns LBZ1's launch below the shared seam.

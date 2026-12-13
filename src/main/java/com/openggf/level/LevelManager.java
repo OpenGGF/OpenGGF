@@ -2470,7 +2470,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     /**
      * Returns the raw block index (0-255) at the given pixel position in the
-     * foreground layer, or -1 when out of bounds.
+     * foreground layer, or -1 outside the map or on a stitched strip with no ROM block ID.
      */
     @EngineOnly
     public int getBlockIdAt(int x, int y) {

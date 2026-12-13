@@ -964,7 +964,8 @@ final class PaletteTextureOwner {
         // any intensity, fade and donor transformations applied above.
         for (int i = 0; i < submergedTerrain.length; i++) {
             int offset = i * 4;
-            submergedTerrain[i] = i >= totalLines * COLORS_PER_PALETTE ? 0
+            submergedTerrain[i] = i >= totalLines * COLORS_PER_PALETTE
+                    || underwaterPaletteRowCases[i / COLORS_PER_PALETTE] == UNDERWATER_ROW_ABSENT ? 0
                     : 0xff000000 | (paletteBuffer.get(offset) & 255) << 16
                     | (paletteBuffer.get(offset + 1) & 255) << 8 | paletteBuffer.get(offset + 2) & 255;
         }

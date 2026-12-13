@@ -27,6 +27,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private State state = State.IDLE;
     private Arrival retryTarget;
     private boolean awaitingArena;
+    @RewindTransient(reason = "The hosted launcher arms a positioned start before loading the level")
+    boolean positionedEntry;
+
+    boolean enteringEncounter() {
+        return positionedEntry || retryTarget != null || manager.preparedLoads.assemblingHostedEntry();
+    }
+
     @RewindTransient(reason = "Host-only worker readiness is sampled again after rewind")
     private LevelPreparedLoads.EncounterTarget preparation;
     @RewindTransient(reason = "The host observes only this step's completed build")
@@ -129,6 +136,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
     }
 
+    boolean replacesForeground(int x) {
+        return stripAt((byte) 0, x) != null || approach != null && approach.extendsGround(x);
+    }
+
     Strip stripAt(byte layer, int x) {
         Strip strip = foregroundStrip();
         return layer == 0 && strip != null && strip.test(x) ? strip : null;
@@ -221,6 +232,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         rememberFloor();
         releaseBounds();
+        // A moving arena can finish past the first repeat. Publish the strip
+        // and its rebased camera together, even before the next placement pass.
+        wrapCameraAndPlayers(strip);
         // The stitched floor now owns the whole viewport. Reprojecting the
         // departing arena's fading edge would cover the runner and the new
         // ground as the camera catches up. Sample the new bounds from scratch.
@@ -289,6 +303,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         rememberFloor();
         releaseBounds();
         retireArenaObjects();
+        wrapCameraAndPlayers(strip);
+    }
+
+    private void wrapCameraAndPlayers(Strip strip) {
         var camera = manager.camera;
         int beyond = camera.getX() - strip.recipe().wrapCameraX();
         if (beyond < 0) return;
@@ -471,6 +489,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     @Override public void resetForMissingSnapshot() {
         retryTarget = null;
+        positionedEntry = false;
         resetPhase();
         manager.spritePresentationRenderer().releaseRunwayTerrain();
     }

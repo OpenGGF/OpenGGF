@@ -1207,6 +1207,32 @@ python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless
   -Dtest=TestBossRushIsland,TestHostedElementalShield,TestBossRushCartridges,TestHostedCartridgeHandoff,TestHostedRunwayLifetime test
 ```
 
+### Positioned entry and runway review
+
+The original policy check on `190632b885` also skipped ordinary act
+starts in Time Attack. `TestHostedActEntry` launches the real scene
+host with the Time Attack policy. The snowboard lock in IceCap and the
+forced fall in Marble Garden passed on `9d9a55de60` and failed on
+`190632b885`. An explicit encounter marker now distinguishes a
+positioned start, a prepared approach or its retry from those ordinary
+starts. The two entry paths share the same intro setting.
+
+The same comparison found Oil Ocean's slide still driving the player
+after a runway covered the slide block. A repeated strip has no ROM
+block number. The layout lookup reports no ID for it and the flat
+extension behind a join. The oil, water and ice handlers all use that
+lookup. Floor probes and block reads use the collision row mask before
+sampling the strip. `TestRunwayForegroundStrip` checks both sides of
+the row window and a moving camera that has already passed the first
+repeat when the strip opens. That camera and its runner rebase together
+at opening.
+
+A confirmed defeat now ends an explicit hosted lock without disturbing
+the native boss ID. The route check includes Hydrocity 2, Carnival
+Night 1, Big Arm and the swinging machine. The submerged floor keeps
+zero for an absent palette row so a normal colour can show through.
+`TestScopedUnderwaterPaletteFade` also checks real opaque black.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

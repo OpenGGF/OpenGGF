@@ -36,7 +36,7 @@ final class LevelLayoutLookup {
 
     Block getBlockAtPosition(byte layer, int x, int y) {
         var strip = owner.runway.stripAt(layer, x);
-        if (strip != null) return strip.blockAt(x, y);
+        if (strip != null) return strip.blockAt(x, layoutLookupY(y, owner.cachedFgHeightPx));
         if (owner.level == null || owner.level.getMap() == null) {
             LevelManager.LOGGER.warning("Level or Map is not initialized.");
             return null;
@@ -110,6 +110,9 @@ final class LevelLayoutLookup {
         if (levelWidth <= 0 || levelHeight <= 0 || owner.blockPixelSize <= 0) {
             return -1;
         }
+        // A stitched block has no cartridge layout ID. Feeding the buried
+        // cell to a terrain effect can activate an oil or ice slide on flat ground.
+        if (owner.runway.replacesForeground(x)) return -1;
         int wrappedX = ((x % levelWidth) + levelWidth) % levelWidth;
         int wrappedY = y;
         if (owner.verticalWrapEnabled) {
@@ -125,9 +128,12 @@ final class LevelLayoutLookup {
 
     ChunkDesc getChunkDescAt(byte layer, int x, int y) {
         var strip = owner.runway.stripAt(layer, x);
-        if (strip != null) return strip.chunkAt(x, y);
         var track = owner.runway.approach;
-        if (layer == 0 && track != null && track.extendsGround(x)) return track.ground(x, y);
+        if (strip != null || layer == 0 && track != null && track.extendsGround(x)) {
+            int rowY = layoutLookupY(y, owner.cachedFgHeightPx);
+            if (rowY < 0) return null;
+            return strip != null ? strip.chunkAt(x, rowY) : track.ground(x, rowY);
+        }
         if (owner.level instanceof com.openggf.game.internal.EncodedCollisionLayout encoded
                 && encoded.hasEncodedCollisionLayout()) {
             return encoded.collisionChunkDescAt(layer, x, y);
@@ -184,13 +190,9 @@ final class LevelLayoutLookup {
     }
 
     ChunkDesc getChunkDescAt(byte layer, int x, int y, boolean loopLowPlane) {
-        var strip = owner.runway.stripAt(layer, x);
-        if (strip != null) return strip.chunkAt(x, y);
-        var track = owner.runway.approach;
-        if (layer == 0 && track != null && track.extendsGround(x)) return track.ground(x, y);
         com.openggf.game.internal.PlayerLoopChunks stageRule =
                 owner.level instanceof com.openggf.game.internal.PlayerLoopChunks rule ? rule : null;
-        if (layer != 0 || !loopLowPlane && stageRule == null) {
+        if (layer != 0 || !loopLowPlane && stageRule == null || owner.runway.replacesForeground(x)) {
             return getChunkDescAt(layer, x, y);
         }
 
@@ -226,6 +228,7 @@ final class LevelLayoutLookup {
             return null;
         }
 
+        var track = owner.runway.approach;
         Block block = track == null ? owner.level.getBlock(resolvedIndex)
                 : track.collisionBlock(mapX, mapY, resolvedIndex);
         if (block == null) {
