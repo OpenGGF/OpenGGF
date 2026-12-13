@@ -73,7 +73,12 @@ public final class HudProfileAccess {
 
     public static void drawVBlankCounters(HudRenderManager hud, com.openggf.game.LevelState state,
             com.openggf.game.PlayableEntity player, boolean advanceTimer) {
-        Objects.requireNonNull(hud, "hud").drawForCounterPublication(state, player, advanceTimer);
+        drawVBlankCounters(hud, state, player, advanceTimer, false);
+    }
+
+    public static void drawVBlankCounters(HudRenderManager hud, com.openggf.game.LevelState state,
+            com.openggf.game.PlayableEntity player, boolean advanceTimer, boolean heldByStop) {
+        Objects.requireNonNull(hud, "hud").drawForCounterPublication(state, player, advanceTimer, heldByStop);
     }
 
     /**

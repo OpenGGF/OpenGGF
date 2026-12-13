@@ -14,11 +14,7 @@ import static com.openggf.mods.ui.MenuTheme.GOLD;
 /** A scene-owned snapshot of the finishing cartridge's results graphics. */
 record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
     static BossRushTally load(SceneArt art, BossRushRun run) {
-        // The last completed fight on a clear, the unfinished fight on a loss.
-        var route = run.route();
-        var result = run.result();
-        var encounter = route.get(Math.min(result.splits().size(), route.size() - 1));
-        return load(art, encounter.gameId(), run.settings().character(), result.cleared());
+        return load(art, run.currentEncounter().gameId(), run.settings().character(), run.result().cleared());
     }
 
     static BossRushTally load(SceneArt art, String game, BossRushSettings.Character runner, boolean cleared) {

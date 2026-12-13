@@ -20,9 +20,19 @@ import java.util.function.Consumer;
 
 /** Session-owned exact profiled-load lookup with warn-once immediate fallback. */
 public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
-    private static final ObjectMapper MAPPER = new ObjectMapper(
-            new JsonFactory().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
-    private static final Map<String, ParsedManifest> RESOURCES = new ConcurrentHashMap<>();
+    private static final class Resources {
+        final ObjectMapper mapper = new ObjectMapper(
+                new JsonFactory().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
+        final Map<String, ParsedManifest> parsed = new ConcurrentHashMap<>();
+    }
+
+    private static final Resources SHARED = new Resources();
+    private static final ScopedValue<Resources> PRIVATE = ScopedValue.newInstance();
+
+    /** An unpublished setup pass must not prime the session cache or Jackson's parser caches. */
+    public static <T> T withPrivateResources(java.util.concurrent.Callable<T> setup) throws Exception {
+        return ScopedValue.where(PRIVATE, new Resources()).call(setup::call);
+    }
 
     private final String serviceModel;
     private final Map<Key, LoadTimeDecision> decisions;
@@ -43,7 +53,7 @@ public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
         Objects.requireNonNull(resource, "resource");
         Objects.requireNonNull(warningSink, "warningSink");
         try {
-            ParsedManifest manifest = RESOURCES.computeIfAbsent(resource.toExternalForm(), ignored -> {
+            ParsedManifest manifest = PRIVATE.orElse(SHARED).parsed.computeIfAbsent(resource.toExternalForm(), ignored -> {
                 try (InputStream input = resource.openStream()) {
                     return parse(input);
                 } catch (IOException exception) {
@@ -65,8 +75,9 @@ public final class ProfiledLoadTimeManifest implements LoadTimeProfile {
 
     private static ParsedManifest parse(InputStream input) throws IOException {
         JsonNode root;
-        try (JsonParser parser = MAPPER.getFactory().createParser(input)) {
-            root = MAPPER.readTree(parser);
+        var mapper = PRIVATE.orElse(SHARED).mapper;
+        try (JsonParser parser = mapper.getFactory().createParser(input)) {
+            root = mapper.readTree(parser);
         }
         requireOnly(root, Set.of(
                 "formatVersion", "profile", "serviceModel",

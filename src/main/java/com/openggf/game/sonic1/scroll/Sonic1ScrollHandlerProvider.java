@@ -17,6 +17,13 @@ import java.util.logging.Logger;
  * Each handler manages its own BG camera state using frame deltas.
  */
 public class Sonic1ScrollHandlerProvider implements ScrollHandlerProvider, com.openggf.game.internal.CheckpointScrollProvider {
+    /** Link the handlers load() constructs without touching its ROM or resetting any live scroll. */
+    public static void linkHostedEntryTypes() {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                SwScrlGhz.class, SwScrlEnd.class, SwScrlLz.class, SwScrlMz.class, SwScrlSlz.class,
+                SwScrlSyz.class, SwScrlSbz.class, UniformQuarterSpeedScroll.class);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(Sonic1ScrollHandlerProvider.class.getName());
 
     private SwScrlGhz ghzHandler;

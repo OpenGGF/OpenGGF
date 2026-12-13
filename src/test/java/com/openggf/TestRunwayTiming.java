@@ -139,19 +139,30 @@ class TestRunwayTiming {
                     pixels);
         }
     }
+    private record Opening(PlayableSpriteInternalAccess.GhostPresentationState player, Bank bank,
+                           GameRngSnapshot random, TimerManagerSnapshot timers, int frame, long interrupts,
+                           String rgba) { }
+
     private record Record(int waited, int trigger, int departureShield, List<Clock> steps, World join, World atTrigger,
-                          BossRushTestDriver.Result result) { }
+                          BossRushTestDriver.Result result, List<Opening> opening) { }
 
     private static void compare(Passage p) throws Exception {
         boolean available = PresentationOffscreenTestContext.requested() && p.rom() != null && p.nextRom() != null;
         if (PACED) assertTrue(available, "The wall-time comparison requires EGL and both verified cartridges");
         assumeTrue(available);
-        var first = exercise(p, 0, 0);
-        int previousWait = first.waited();
-        for (int delay : PACED ? new int[]{4000, 15000} : new int[]{0}) {
-            var later = exercise(p, delay, PACED ? 0 : first.waited() + 120);
+        // Run the unplanned control first. A warm-up which primed a live cache
+        // must not be allowed to affect the reference pictures.
+        var first = exercise(p, 0, 0, false);
+        assertFalse(first.opening().isEmpty());
+        int previousWait = PACED ? -1 : first.waited();
+        for (int delay : PACED ? new int[]{0, 4000, 15000} : new int[]{0}) {
+            var later = exercise(p, delay, PACED ? 0 : first.waited() + 120, true);
             assertTrue(later.waited() > previousWait, "a genuinely longer runway");
             previousWait = later.waited();
+            assertEquals(first.opening().size(), later.opening().size());
+            for (int tick = 0; tick < first.opening().size(); tick++) {
+                assertEquals(first.opening().get(tick), later.opening().get(tick), "first fight step " + tick);
+            }
             assertEquals(first.departureShield(), later.departureShield(), "shield at the last outgoing input");
             assertEquals(first.join(), later.join(), "state on the first crossing of the fixed floor join");
             assertEquals(first.trigger(), later.trigger(), "native trigger step from publish");
@@ -164,7 +175,7 @@ class TestRunwayTiming {
         }
     }
 
-    private static Record exercise(Passage p, int delay, int heldTicks) throws Exception {
+    private static Record exercise(Passage p, int delay, int heldTicks, boolean prepared) throws Exception {
         var settings = new GameplayCaptureSession.Settings(OUTPUT == 426 ? 400 : OUTPUT, "sonic", "", "off",
                 null, null, null);
         var from = p.start();
@@ -179,12 +190,14 @@ class TestRunwayTiming {
                 ? new BossRushTestDriver.Fight("EHZ", "Emerald Hill", p.target())
                 : new BossRushTestDriver.Fight("DEZ", "Silver Sonic", p.target());
         var driver = new BossRushTestDriver(opening, p.strip(), p.releaseX(), p.period(), destination);
+        if (!prepared) driver.omitRouteHint();
         Path output = null;
-        if (Boolean.getBoolean("openggf.test.trackFrames") && delay == 0 && heldTicks == 0) {
+        if (Boolean.getBoolean("openggf.test.trackFrames") && delay == 0 && (!PACED || prepared)) {
             output = TestSessionOutputPaths.diagnostics("boss-rush-clock-" + destination.id() + "-" + OUTPUT);
             Files.createDirectories(output);
         }
         try (var session = new GameplayCaptureSession(settings, OUTPUT)) {
+            GameServices.configuration().setSessionOverride(p.source().romGame().configurationKey(), p.rom().getAbsolutePath());
             GameServices.configuration().setSessionOverride(next.romGame().configurationKey(), p.nextRom().getAbsolutePath());
             session.enableAudio();
             session.boot(p.rom().toPath(), from.zone(), from.act(), settings);
@@ -208,6 +221,9 @@ class TestRunwayTiming {
                                int delay, int heldTicks, Path output) throws Exception {
         var races = Arrays.stream(TimeAttackAttempt.TimingRule.values()).map(TimeAttackAttempt::new).toList();
         var trace = new ArrayList<Clock>();
+        var opening = new ArrayList<Opening>();
+        var digest = java.security.MessageDigest.getInstance("SHA-256");
+        var rgba = java.nio.ByteBuffer.allocate(OUTPUT * 224 * Integer.BYTES);
         boolean seekShield = p.second() != Sonic2EHZBossInstance.class;
         var movement = new BossRushStopInput();
         boolean tookShield = false;
@@ -330,6 +346,14 @@ class TestRunwayTiming {
                     }
                 }
                 session.renderFrame();
+                if (frozen == null) {
+                    var pixels = ScreenshotCapture.captureFramebuffer(OUTPUT, 224).pixels();
+                    rgba.asIntBuffer().put(pixels);
+                    opening.add(new Opening(PlayableSpriteInternalAccess.captureGhostPresentation(session.player()),
+                            Bank.read(session), GameServices.rng().capture(), GameServices.timers().capture(),
+                            GameServices.level().getFrameCounter(), EngineTiming.vIntRunCounter().value(),
+                            java.util.HexFormat.of().formatHex(digest.digest(rgba.array()))));
+                }
                 // Native monitor sprites also cover the bank while the stop is open.
                 // Compare uncovered terrain on exit and during each extended wait.
                 if (source && frozen != null && !driver.restStopVisible()
@@ -373,6 +397,7 @@ class TestRunwayTiming {
                 trace.getLast().races().stream().map(Race::elapsed).toList(), join.player().xPixel(), join.player().yPixel(),
                 join.player().gSpeed(), join.player().mappingFrame(), join.player().animationTick(),
                 join.retainedPose(), departureShield, join.shieldTick(), join.random().seed(), join.frame(), join.interrupts(), join.objects(), join.pixels());
-        return new Record(waited, trigger, departureShield, trace, join, atTrigger, driver.result());
+        System.out.printf("Opening %s %dpx %d full RGBA frames%n", p.source(), OUTPUT, opening.size());
+        return new Record(waited, trigger, departureShield, trace, join, atTrigger, driver.result(), opening);
     }
 }

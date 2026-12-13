@@ -91,11 +91,15 @@ under the matching area heading; see the
   Break another monitor for more rings while stock lasts. Sonic 3 &
   Knuckles stops let you pick Fire, Lightning or Bubble.
   Each cartridge shows its own score, run time, rings and lives.
-  The HUD changes with the passing barrier. Read your last split at
-  the signpost and compare times with your records on the results screen.
+  The HUD changes with the passing barrier and keeps its native size
+  if you resize the view. Read your last split at the signpost and
+  compare times with your records on the results screen. If you lose
+  your last life after a fight, GAME OVER uses the cartridge you were
+  still playing.
   Use Up and Down to page through results. Local records are separate
   for each route and ruleset. The eleven-fight Sonic 2 route keeps its
   records when you leave final carry on **All**.
+  Boss Rush prepares the games on your route before the first fight.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
   terrain, art and sound load. Run past the flowers and palms at

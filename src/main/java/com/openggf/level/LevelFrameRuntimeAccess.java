@@ -76,7 +76,6 @@ public final class LevelFrameRuntimeAccess {
 
     public static void prepareRunway(LevelManager level) {
         if (level == null || level.getCurrentLevel() == null) return;
-        HostedGameHandoff.prepareRunway();
         level.spritePresentationRenderer().prepareRunway();
     }
 

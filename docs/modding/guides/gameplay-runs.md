@@ -236,6 +236,19 @@ Competition arenas report their own respawns through `RunLevelStart.cause()`.
 
 ### Runways and seamless encounter advance
 
+For a planned route, return the first `RunHandle.Destination` for each
+cartridge from `RunHost.routeEntries()`, including the starting game.
+For an act with zone intros and live rewind disabled, the engine asks
+once during the initial load before `onLevelReady`. It exercises the
+selected stock decoders on disposable readers and a private sound
+driver. This pays first-use costs on the launch screen. The hint gives
+the host no media access or installed state. A missing cartridge is
+skipped at setup. If a declared entrance on a verified cartridge is
+invalid or fails to decode, the run ends before the ready callback.
+Still call
+`prepareEncounter` with the actual destination while running.
+The default empty list keeps the ordinary on-demand behaviour.
+
 Call `prepareEncounter(zone, act)` during the loaded act to submit a stock
 destination on a ready-only loader. The return value reports submission.
 `encounterReady()` reports the most recently submitted destination's readiness,
@@ -470,7 +483,9 @@ so neither the room nor the chase controller should reload in between.
 Sonic then runs off the deck into flight. Apply inventory restrictions
 before entering the last fight or linked pair. Keep the same entry
 loadout for retries. Apply the flight's minimum ring count after
-the final stop.
+the final stop. The outgoing HUD keeps the chase’s last published
+count until the barrier reaches RINGS. The incoming HUD shows the
+flight loadout.
 
 ![Death Egg exits, the giant, the chase and flight into The Doomsday](images/late-finales.png)
 

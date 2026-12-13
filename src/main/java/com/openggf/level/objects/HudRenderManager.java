@@ -327,9 +327,10 @@ public class HudRenderManager {
     }
 
     private long vblankTimerFrames = -1;
+    private boolean heldByStop;
 
     /** Presentation-only projection of UpdateHUD; does not advance the gameplay timer. */
-    void drawForCounterPublication(LevelState state, PlayableEntity player, boolean advanceTimer) {
+    void drawForCounterPublication(LevelState state, PlayableEntity player, boolean advanceTimer, boolean heldByStop) {
         if (state == null) return;
         var timer = new com.openggf.game.LevelTimer();
         // ROM UpdateHUD increments Timer during VBlank before rewriting numeric
@@ -337,8 +338,13 @@ public class HudRenderManager {
         // loop; present that same increment without a second gameplay update.
         timer.setTotalFrames(state.getTimerFrames() + (advanceTimer && !state.isTimerPaused() ? 1 : 0));
         vblankTimerFrames = timer.getTotalFrames();
+        // Only a linked stop can grant rings with the act and its ring publication frozen.
+        this.heldByStop = heldByStop;
         try { draw(state, player); }
-        finally { vblankTimerFrames = -1; }
+        finally {
+            this.heldByStop = false;
+            vblankTimerFrames = -1;
+        }
     }
 
     public void draw(LevelState levelGamestate) {
@@ -621,7 +627,7 @@ public class HudRenderManager {
                     else drawTime(row.valueRightX(), row.valueY(), timeText(levelState), hudOrigin);
                 }
                 case RINGS -> drawNumberRightAligned(row.valueRightX(), row.valueY(),
-                        hostLives >= 0 ? levelState.getRings() : com.openggf.game.LevelRingDisplay.value(levelState),
+                        heldByStop ? levelState.getRings() : com.openggf.game.LevelRingDisplay.value(levelState),
                         row.maxDigits(), hudOrigin);
                 case LIVES -> drawLives(displayedLives(), row.valueRightX(), row.valueY(),
                         row.maxDigits(), hudOrigin);

@@ -23,6 +23,14 @@ import java.util.logging.Logger;
  * knowledge.
  */
 public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
+    /** Link the handlers load() constructs without touching its ROM or resetting any live scroll. */
+    public static void linkHostedEntryTypes() {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                SwScrlArz.class, SwScrlCnz.class, SwScrlCpz.class, SwScrlDez.class, SwScrlEhz.class,
+                SwScrlHtz.class, SwScrlMcz.class, SwScrlMtz.class, SwScrlOoz.class, SwScrlScz.class,
+                SwScrlWfz.class);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(Sonic2ScrollHandlerProvider.class.getName());
 
     private final boolean writesFinalTwoEhzLines;

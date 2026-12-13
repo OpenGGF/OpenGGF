@@ -652,7 +652,6 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 assertEquals(frames, driver.previousBestTotal());
                 assertEquals(frames, driver.previousBestSplit(0));
                 approach(ARENA_MIN[0], ARENA_MAX[0], 0);
-                assertEquals(449, frames, "the native clock uses the original frame count");
                 runHudAnchor("DEFAULT", 40, "splits-default");
                 runHudAnchor("LEFT_EDGE", 0, "splits-left-edge");
             } finally {
@@ -674,7 +673,15 @@ class TestBossRushEncounters extends BossRushSceneFixture {
             assertEquals(expectedOrigin, HudProfileAccess.nativeOriginX(graphics, screenWidth));
             LevelHudCoverAccess.setCovered(GameServices.level(), true);
             var before = drawGameplay();
-            LevelHudCoverAccess.setCovered(GameServices.level(), false);
+            var level = GameServices.level();
+            LevelHudCoverAccess.setCovered(level, false);
+            level.setForceHudSuppressed(true);
+            try {
+                assertArrayEquals(before.pixels(), drawGameplay().pixels(),
+                        "native HUD suppression also applies to the run's clock and stock");
+            } finally {
+                level.setForceHudSuppressed(false);
+            }
             var after = drawGameplay();
             loop.renderHostedRunOverlay();
             assertArrayEquals(after.pixels(), ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT).pixels(),

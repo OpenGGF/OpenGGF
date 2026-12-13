@@ -85,7 +85,33 @@ import static java.security.MessageDigest.getInstance;
 /**
  * GameModule implementation for Sonic the Hedgehog 1 (Mega Drive/Genesis).
  */
-public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAware, GameModule, com.openggf.game.internal.SpriteTableBuildProfile {
+public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAware, GameModule, com.openggf.game.internal.SpriteTableBuildProfile,
+        com.openggf.level.resources.HostedEntryLinkage.Contributor {
+    @Override
+    public void linkHostedEntryTypes() {
+        Sonic1ScrollHandlerProvider.linkHostedEntryTypes();
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Sonic1.class, Sonic1Level.class, Sonic1ZoneFeatureProvider.class,
+                Sonic1ObjectArtProvider.class, Sonic1ObjectArt.class, Sonic1PlayerArt.class,
+                Sonic1PatternAnimator.class, Sonic1PaletteCycler.class,
+                com.openggf.game.sonic1.audio.Sonic1AudioProfile.class,
+                com.openggf.game.sonic1.audio.smps.Sonic1SmpsLoader.class);
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.game.sonic1.objects.bosses.Sonic1GHZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1MZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1SYZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1LZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1SLZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1FZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1ScrapEggmanInstance.class);
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.game.sonic1.objects.Sonic1MonitorObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1PlatformObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1MovingBlockObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1LabyrinthBlockObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1ElevatorObjectInstance.class);
+    }
+
     @Override public java.util.List<String> getStockRunCharacters() { return java.util.List.of("sonic"); }
 
     @Override

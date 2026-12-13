@@ -2153,6 +2153,413 @@ routes, pass the diagnostics directory and gallery PNGs to
 `tools/modding/verify_boss_rush_panels.py`. It checks individual panels.
 The order, titles and choice of frames still need a visual review.
 
+### HUD review on 13 December
+
+Four tests failed on `833f852`. Forcing the ending's hidden HUD still
+drew the hosted rows. A silent write of 50 rings drew the 5 before
+the game published it. A death after the Final Zone split selected
+Emerald Hill art while the first cartridge was still live. Resizing
+from 320 by 224 to 426 by 240 lost the source cell at (69, 8).
+
+Keep an invisible side of a handoff transparent, including when
+the act itself hides the HUD. The sanctuary clears the level-start
+flag at loc_6460 (sonic3k.asm:7870-7878). With that flag clear,
+Render_Sprites (sonic3k.asm:36358-36371) skips the HUD and rings.
+During ordinary play use the displayed ring count. Only the linked
+supply room reads a grant while the act is held. On the moving deck,
+the chase still displays three rings when the flight loadout rises
+to fifty. The next HUD shows the grant as the barrier crosses RINGS.
+The earlier galleries had shown fifty on both sides of the barrier.
+Check both captured digits when the player carries eighty rings into
+flight. The island tests passed all 74 cases at each width, and the
+refreshed galleries matched all 178 panels.
+
+The first ROM-free rerun exposed an unnecessary dependency on a
+runway in all three sprite preparation ownership tests. Ordinary
+counter publication always uses the native latch. Only the hosted
+draw needs to ask whether a linked stop is holding the act.
+
+The encounter index advances on leaving the runway, so use it for
+the result cartridge even when the previous kill earned a split.
+If the view changes during the wipe, copy the retained cells once at
+the new horizontal anchor and the same distance from the top. A new
+outgoing capture replaces the old cells.
+
+Three other reported failures did not reproduce.
+
+* A bounded view ending one byte into ArtNem_2PTime (s3.asm:119323-119325)
+  rejects the competition read. The named Nemesis loader returns an
+  empty sheet. The ordinary digits, labels and lives still load.
+* Reader lookup returns a cached immutable view. A failed scene
+  closes its owned wrapper. Repeating a rejected open leaves the
+  same view readable.
+* The install call applies the level cover before publishing the
+  entry sprites. The painter runs on the first picture, with the
+  join 32 logical pixels offscreen. The first visible corner of
+  the base enters at +3 and the bright upright at +6 in all six
+  running captures. Check the first picture and the visible pixels
+  separately. At 320 the initial column is 352 and the upright first
+  appears at 316. At 426 the 400-column view gives 432 and 396,
+  placing the first bright pixel at output column 422.
+
+### First use and frame pacing, 13 December
+
+The first wide Emerald Hill → Angel Island capture had a 34.17 ms
+gap between finished pictures. Its slowest tick took 14.79 ms with
+2.76 ms of CPU. The old probe did not time the park or record
+safepoints, so we cannot attribute the original gap exactly.
+Surfaceless EGL has no window swap or scanout. The measured boundary
+is return from `glFinish`. A long interval can leave the previous
+picture on a display for another refresh even when every rendered
+picture is distinct.
+
+Before changing launch, we measured three sets of six transitions.
+The passage lost two periods in 14,703 intervals. The paired native
+escapes and retries lost none in 13,683 intervals, with a maximum
+of 26.34 ms. A second Angel Island gap at 320 lasted 36.168 ms.
+The previous readback took 0.127 ms and other work 0.234 ms.
+Pacing took 19.762 ms for 14.087 ms requested. Simulation took
+13.667 ms, drawing 0.739 ms and GL completion 1.639 ms. An
+8.318 ms metadata safepoint and 3.386 ms G1 remark overlapped the
+interval. In the same set both Angel Island runways had metadata
+collections. No native control did. In the wide case the worker
+was linking the destination's art and module queues. The JVM's
+initial 21 MiB metadata threshold had grown to about 53 MiB.
+Moving those loads onto a worker alone leaves a global pause.
+
+The other lost period, 33.468 ms on the 320 Green Hill → Silver
+Sonic approach at +83, had no matching safepoint. It spent
+17.646 ms in the update, 16.39 ms of that in physics, with only
+2.690 ms of frame-thread CPU. Both late pictures changed and
+advanced one recorded step. We could not retroactively collect
+scheduler data for +83.
+
+For the follow-up, enable JFR events `jdk.JavaMonitorEnter`,
+`jdk.JavaMonitorWait`, `jdk.ThreadPark` and `jdk.FileRead` at a
+1 ms threshold with stacks. Pass `-Dopenggf.test.tickWindows=true`
+to get tick number, monotonic start, step, completion duration and
+frame CPU in nanoseconds under each window. Sample the capture PID's
+per-thread `schedstat` and task state on a separate core. Align
+JFR's wall time to the monotonic clock with paired readings. The
+CPU and run-queue deltas include the samples bracketing the tick,
+within 1.1 ms on each side in the examples below.
+
+Across the three diagnostic runs (4,634 ticks), there was no
+frame-thread monitor wait, contended entry or unintended park of
+1 ms or more. The longer file reads were class loads. The cartridge
+catalogue returns immutable reader views. Even the disk path in
+`Rom.readBytes` reads at an explicit offset. At Silver Sonic +83
+the new sample took 3.974 ms, with 2.832 ms on the frame thread,
+1.57 ms on C1 and no worker, C2 or GC time. At Angel Island +56
+the frame took 8.436 ms with 2.936 ms CPU and 4.75 ms runnable
+wait. C2 used 5.42 ms and C1 used 1.24 ms with the worker and GC
+idle. An instrumented Angel Island publication also crossed two
+ordinary G1 pauses (2.608 and 3.965 ms) with 7.28 ms runnable wait.
+These observations do not establish contention on the ROM reader or
+justify changing worker priority.
+
+The first candidate added class initialisation to route setup.
+Registering object factories alone moved a collection to the
+opening of the runway. Linking the level, sound, object and input
+types appeared to solve it across three sets of six. A subsequent
+fresh 320-pixel Emerald Hill → Angel Island JVM crossed its
+60,608 KiB metadata threshold 16.118 seconds after release. G1
+stopped for 5.527 ms, then 3.196 ms at remark. A passing trace
+with a different high-water mark had hidden the remaining growth.
+
+To see which code ran for the first time, add the following
+options to the test fork's `-Dtest.cds.argLine` after `-Xshare:off`.
+Keep these diagnostic captures separate from the timing samples.
+
+```sh
+-Xlog:class+load=info:file=$scratch/$name-jvm-%p.classes:timenanos,uptime,tid,tags:filecount=0
+-Xlog:metaspace=debug,gc+metaspace=trace:file=$scratch/$name-jvm-%p.mem:timenanos,uptime,tid,tags:filecount=0
+-Xlog:methodhandles+indy=debug:file=$scratch/$name-jvm-%p.indy:timenanos,uptime,tid,tags:filecount=0
+```
+
+Use `--loads 15 16.2` on the report below. The window is relative
+to release of the launch screen. On 64-bit HotSpot the report
+totals committed and uncommitted words, checking against each
+GC's committed byte count. The initial diagnostic found 75 named
+classes, 19 hidden lambdas, 10 method-handle adapters, two
+generated concatenation classes and no reflection accessors.
+Ten of the 31 invokedynamic resolutions were concatenation sites.
+The worker made all eight 64 KiB commits, taking the total from
+60,544 to 61,056 KiB. In this repeat G1 had raised its threshold
+from 54,336 to 90,816 KiB during setup. Most of those call sites
+had never run. Initialising their enclosing classes did not link
+them.
+
+`RunHost.routeEntries()` gives the controller the first entrance
+on each selected cartridge during the initial launch. The controller
+accepts one entrance per stock cartridge through the host's fault
+boundary. Before the first ready callback it links the factories
+and owners, verifies the media in a private catalogue and executes
+the stock level, object-art, timing-profile and music paths. The
+unbound world never installs a team, plays an object tick or writes
+to graphics. The profile parser and resource cache are private.
+The decoder skips population of the shared archive inspection
+cache. A device-free sound graph produces one frame and closes.
+No reader, prepared asset, live driver or world is transferred
+from setup into the run. The real asynchronous level build still
+runs on the treadmill. No launcher override, explicit GC,
+priority change or change to the timers is involved.
+
+For each cold command in [Reproducing the continuous track](#reproducing-the-continuous-track),
+give it a separate name, redirect the wrapper's console to
+`"$scratch/$name.log"` and add this logging option before running it.
+
+```sh
+export JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$scratch -Xlog:gc,safepoint,gc+metaspace=debug:file=$scratch/$name-jvm-%p.events:timenanos,tags"
+```
+
+Run `python3 tools/testing/report_runway_timing.py "$scratch/$name.log"`.
+The report matches the fork's PID, checks the release-to-retry
+interval for metadata pauses and reports safepoints crossing the
+slowest picture or any missed period. For the before/after comparison
+use identical reservations, worker delay, shader-cache state and JVM
+settings. Use separate runs for profiling, since recording itself
+changes the loaded classes and GC schedule.
+
+The class-initialisation candidate ran three sets on a Radeon RX
+9070 XT with two CPU cores,
+fresh shader caches, the default G1 metadata thresholds and the
+four-second preparation delay. All 18 pairs passed. Initial setup
+took 50–223 ms before release. All 36 metadata collections and
+47 metadata allocation safepoints finished before the first input.
+There were none in the first fights, runways, approaches, controls
+or gaps between them.
+
+| Measured after setup | Runway and approach | Native escape and retry |
+| --- | ---: | ---: |
+| Ticks over 16.67 ms | 0 / 14,721 | 2 / 13,719 |
+| Intervals losing a full period | 0 / 14,703 | 1 / 13,683 |
+| Longest tick | 15.14 ms | 25.59 ms |
+| Longest completion interval | 28.781 ms | 38.621 ms |
+| Wide Emerald Hill → Angel Island pair, longest interval | 24.140 ms | 21.984 ms |
+
+The longest publish took 13.50 ms. The worker delay added 239–240
+moving ticks, or 930–1,056 pixels. Each passage image changed and
+every step advanced once. The native 38.621 ms gap was on the
+320-pixel Green Hill → Emerald Hill control during the retry's
+intro. It advanced one step and changed the image. Readback and
+other work took 0.158 ms, pacing 15.361 ms for 15.304 ms requested,
+update 0.427 ms, draw submission 22.075 ms and completion 0.599 ms.
+No safepoint crossed it. The other slow native tick opened a retry,
+before the first measured interval.
+
+Three separate recordings of that candidate covered another 4,634
+ticks. The eight frame-thread reads over 1 ms came from class files.
+There was no monitor contention or non-pacing park over the threshold,
+and no metadata collection after setup. Silver Sonic +83 took
+3.506 ms with 1.940 ms frame CPU, 1.37 ms runnable wait and 1.59 ms
+C1 time. The preparation worker, C2 and GC were idle in that sample.
+These samples bound the observed cost. They cannot recover the cause
+of a tick that predated recording.
+
+### Running the first entrance during setup
+
+The next candidate used the disposable worlds described above. Its
+first two sets caught two late ticks in 9,814, compared with none in
+9,146 control ticks. The 17.95 ms Angel Island publish included
+6.13 ms in ordinary G1 evacuation. Frame CPU was 7.46 ms. It
+allocated 1,131,496 bytes compared with 1,161,064 on the same
+route without setup. The same JVM spent 8.119 ms in an evacuation
+during the native escape. This publish lost no complete period.
+
+The other late tick was Green Hill → Emerald Hill at 320 pixels,
+33 steps after publication. One of 9,802 passage intervals lost a
+period, against none of 9,122 native intervals. The picture changed
+and the input advanced once. The 43.506 ms interval included
+0.150 ms of readback, 0.460 ms of other work, 13.627 ms of pacing
+for 13.572 ms requested, 0.928 ms of simulation, 0.595 ms of draw
+submission and **27.745 ms waiting for GL**. No safepoint crossed
+it. The frame thread used 1.804 ms of CPU.
+
+We traced the application's LWJGL calls in two more fresh JVMs,
+matching program creation, shader compilation and linking,
+`glUseProgram`, framebuffer binds, texture storage, attachments
+and draws to the tick windows. The first trace recorded 51,853
+program binds. All 14 programs linked during setup. The wipe
+already drew into a temporary target in
+`ScenePresentationPass.prepareRunway`. The tile, parallax and
+sprite programs first drew during the fight. Both HUD framebuffers
+were in use on runway step 260, the incoming HUD texture at +0
+and the barrier program at +3. Neither trace found a first bind,
+new storage format, new draw target or shader link at +33. Both
+captured the same PNG bytes as the late tick. GL completion took
+1.765 and 1.307 ms. These two instrumented runs each missed a
+different tick, at opening and +162 respectively. They are outside
+the timing samples. The original GPU wait remains unexplained.
+There is no evidence for a second shader warm-up.
+
+The isolation check did find one side effect before the final
+measurements. Initialising the third game's module registered its
+data-select presentation even when no menu had requested it.
+Registration now belongs to the data-select owner, which the
+provider loads on demand. The focused regression compares the
+registration, live managers, atlas, player, timing, RNG and audio
+snapshots across preparation, including PCM buffers. It also
+requests the presentation after setup to exercise the real path.
+
+### Independent camera commands
+
+Three sets of six with that registration fix had no late runway
+or approach ticks in 14,721 and no metadata pauses after release.
+A second comparison went beyond the consecutive-frame check. With
+identical publication ticks, two out of three 320-pixel Emerald Hill
+→ Angel Island runs matched throughout. The other had 33 different
+pictures from +2 to +34. Its terrain was four pixels lower. All five
+other route and width pairs matched across the three JVMs.
+
+The cold test commanded Look Up on the first staged draw, then
+changed direction on the first retained draw. This made the test
+input depend on worker progress. We traced the camera, stored stride,
+player and displayed join. On `6afdff7996` a 4.0 s versus 3.8 s wait
+moved Look Up from runway tick 254 to 244. The first recurring stride
+at 249 therefore saved a camera bias of 160 versus 168. Both runs
+published at 630. With the route hint omitted in the new build the
+same waits put the command at 255 and 245, saving 160 and 166.
+
+With the command at 246 we reproduced the original four-pixel
+difference. Every picture from +0 to +140 matched the odd run.
+A command after the saved stride matched all 141 pictures from the
+other runs. Both comparisons held with and without setup.
+
+| Sample | Saved bias 160 | Saved bias 164 |
+| --- | ---: | ---: |
+| Camera Y at publication | 603 | 603 |
+| Camera Y at +1 | 605 | 601 |
+| Displayed floor at +2 | 178 | 182 |
+| Camera Y at +33 | 667 | 665 |
+| Camera Y at +34 | 667 | 667 |
+| Displayed floor at +34 | 116 | 118 |
+| Displayed floor at +35 | 116 | 116 |
+
+The runner's world position, motion, mapping, camera bounds and
+landing matched through all 47 sampled steps. Centre Y was 763
+and landing Y was 783 through +34. The one-step presentation delay
+explains the first difference at +2 and last at +34. The camera
+followed different commands correctly. No runtime correction was
+needed. The test now reverses the look every four runway steps and
+only observes staging. It still requires vertical motion during
+seeding and retained draws, and ground relief under the runner.
+
+To repeat this comparison, copy `track-000.png` through
+`track-140.png` from each capture to `"$scratch/$name-pictures/"`
+before the next run. Pass the same input for every repeat. Run
+`python3 tools/testing/report_runway_timing.py --pictures` with
+the corresponding log paths. The report groups by renderer, width,
+source, boss and publication step. It rejects unpaired trials and
+lists the exact mismatching steps. It caught +2 through +34 on
+the original set.
+
+The assertion also needed two observations. While the camera is
+scrolling, the last outgoing input can move it two pixels. Comparing
+against the preceding picture failed with 162 versus 164. The test
+now captures the outgoing top in `afterStep` before disposal. It
+checks the native bound for that step and requires exact equality
+between the final outgoing and first incoming player offsets.
+
+### Isolation and elapsed time
+
+`TestRunwayTiming` starts with a control without a route hint, then
+launches the same input with setup enabled and real 0, 4 and 15 s
+delays. It compares each first-fight RGBA digest and player state
+through the runout. The wide view takes 23 more steps to reach the
+runway. Each cell below is a separate comparison with its own
+control at **each** delay.
+
+| Passage | 320 matched | 426 matched | Timed frames | Splits |
+| --- | ---: | ---: | ---: | ---: |
+| Emerald Hill → Angel Island | 723/723 | 746/746 | 757 | 449 + 308 |
+| Green Hill → Emerald Hill | 452/452 | 475/475 | 599 | 150 + 449 |
+| Green Hill → Silver Sonic | 452/452 | 475/475 | 410 | 150 + 260 |
+
+All 9,969 picture and state comparisons matched. All 18 passages
+matched their complete clock histories, including the competition
+rules, the actor, inventory, shield, RNG, object placement, counters,
+timers and destination image region at the join and the native
+trigger, and the two-fight results. With a shield pickup at 320 the
+Angel Island trial spent 424, 634 and 1,294 steps waiting. The trigger
+still arrived 58 steps after publication.
+
+The full menu test uses
+`-Dtest=TestBossRushIsland#allCartridgesFromSetup`,
+`-Dopenggf.test.trackWidth=426`,
+`-Dopenggf.test.measureRouteSetup=true` and
+`-Dopenggf.test.omitRouteHint=true` or `false`. Use a fresh JVM
+and empty shader cache for each arm, with the two-core reservation
+above. The measurement starts when the host is asked for the
+route and ends at the first ready callback. The three 49-fight
+menu comparisons took 31, 28 and 50 ms with setup omitted and
+314, 381 and 257 ms with setup enabled. Paired increases were
+283, 353 and 207 ms, a median of 283 ms. These times exclude the
+ordinary level launch before that callback sequence.
+
+### Final cold measurements
+
+The final class trace at +15.000 to +16.200 s contained 45 loads.
+There were 17 named classes, 25 hidden lambdas, three method-handle
+adapters and no generated concatenation classes or reflection
+accessors. Two of the 27 invokedynamic resolutions were for
+concatenation. Committed metadata rose from 61,184 to 61,440 KiB.
+There were 194 loads in the worker's first 200 ms, down from 333
+with class initialisation alone. The exact overlap with the fixed
+time window depends on when the worker starts. The threshold in the
+final trace had risen to 90,688 KiB 91 ms before play. An earlier
+trace of the disposable setup started with the same 60,608 KiB
+threshold that had caused the failure and raised it to 91,328 KiB
+57 ms before play.
+
+We also ran all six routes and widths without a route hint. The
+Angel Island trials at 320 and 426 both collected metadata in play,
+at +16.219 and +16.578 s. The two late passage ticks in those
+4,907 steps occurred elsewhere. No native tick was late in 4,573.
+This control predates the data-select registration and test camera
+corrections.
+
+The first trials with fixed camera commands had no late passage
+ticks or lost periods in three runs of all six pairs. The longest
+tick took 14.81 ms including a 4.285 ms ordinary G1 pause.
+
+A guard then caught an error path in setup. A verified cartridge
+with an invalid declared entrance could reach the ready callback.
+The test reproduced that with the stock loader. The host now aborts
+through its existing error handler before play, with the original
+cause available. An undeclared cartridge needs no setup.
+
+We repeated the six pairs three times after that change, with two
+reserved cores, fresh JVMs, default G1 settings, class sharing off,
+empty shader caches and a four-second worker delay. We kept the
+safepoint logs and switched off class tracing and GL instrumentation.
+All 36 metadata collections and 44 metadata allocation safepoints
+occurred before play. The six Angel Island JVMs entered play with
+thresholds of 90,496–91,136 KiB and finished with 63,232–64,320 KiB
+committed. Two-cartridge setup took 89–298 ms, median 129 ms.
+
+| Final measurements | Runway and approach | Native escape and retry |
+| --- | ---: | ---: |
+| Ticks over 16.67 ms | 0 / 14,721 | 0 / 13,719 |
+| Intervals losing a full period | 0 / 14,703 | 0 / 13,683 |
+| Longest tick | 12.71 ms | 7.68 ms |
+| Longest completion interval | 26.568 ms | 22.177 ms |
+| Wide Emerald Hill → Angel Island, longest interval | 25.254 ms | 22.177 ms |
+| Longest GL finish | 9.07 ms | 3.72 ms |
+
+The longest tick opened the 320-pixel Green Hill runway. The
+longest publish took 10.53 ms and sprite staging peaked at 3.41 ms.
+The 9.07 ms GL finish on wide Angel Island runway step 240
+overlapped an 8.763 ms ordinary G1 allocation safepoint. The
+earlier +33 stall did not recur. The worker wait added 239–240
+moving ticks and 936–1,056 pixels. The camera moved 4–8 pixels
+during seeding and 4–8 pixels during retained draws, crossing
+4–6 pixels of ground relief. Every approach reached an attackable
+boss. There were no repeated passage pictures or skipped steps,
+and no adjacent duplicates across 2,574 saved frames. All six
+combinations matched 141/141 PNGs across all three JVMs,
+846/846 positions in total.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

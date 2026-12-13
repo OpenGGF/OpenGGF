@@ -129,6 +129,11 @@ public final class OwnedSceneFactory {
         Objects.requireNonNull(host, "host");
         return new com.openggf.mods.run.RunHost() {
             @Override
+            public java.util.List<com.openggf.mods.run.RunHandle.Destination> routeEntries() {
+                return boundary.call(ownerModId, () -> java.util.List.copyOf(host.routeEntries()));
+            }
+
+            @Override
             public void onLevelReady(com.openggf.mods.run.RunLevelStart start) {
                 boundary.run(ownerModId, () -> host.onLevelReady(start));
             }

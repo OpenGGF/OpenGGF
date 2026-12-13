@@ -232,34 +232,44 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var control = belowHud();
         var full = drawGameplay();
         assertCompetitionClock(full, clock);
+        assertHudGlyph(control, full, true, 56, 3);
+        return assertHudGlyph(control, full, false, 80, rings % 10);
+    }
+
+    private void checkFlightRings(int rings) {
+        var control = belowHud();
+        var full = drawGameplay();
+        assertHudGlyph(control, full, false, 80, rings % 10);
+        if (rings >= 10) assertHudGlyph(control, full, false, 72, rings / 10 % 10);
+    }
+
+    private java.util.BitSet assertHudGlyph(RgbaImage control, RgbaImage full, boolean lives, int column, int digit) {
         var level = GameServices.level();
         var art = level.getObjectRenderManager().getArtProvider();
         var palette = level.getCurrentLevel().getPalette(1);
         int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
         int origin = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
         var units = new java.util.BitSet();
-        // Stock RINGS units and three starting lives. Measure each glyph
-        // against the same tick without the HUD, so scrolling cannot fake a grant.
-        for (boolean lives : new boolean[]{false, true}) {
-            var tiles = lives ? art.getHudLivesNumbers() : art.getHudDigitPatterns();
-            int first = lives ? 3 : 2 * (rings % 10);
-            int opaque = 0, matched = 0, visible = 0;
-            for (int y = 0; y < (lives ? 8 : 16); y++) for (int x = 0; x < 8; x++) {
-                int px = (2 * (origin + (lives ? 56 : 80) + x) + 1) * full.width() / (2 * width);
-                int py = (lives ? 208 : 40) + y;
-                int rgb = full.argb(px, py);
-                boolean changed = ((rgb ^ control.argb(px, py)) & 0xFFFFFF) != 0;
-                if (!lives && changed) units.set(y * 8 + x);
-                int ink = tiles[first + y / 8].getPixel(x, y % 8);
-                if (ink == 0) continue;
-                opaque++;
-                if (((rgb ^ PlaneRasterizer.argb(palette.getColor(ink))) & 0xFFFFFF) != 0) continue;
-                matched++;
-                if (changed) visible++;
-            }
-            assertTrue(matched * 10 >= opaque * 9 && visible >= 8,
-                    (lives ? "lives" : "rings " + rings) + " native ink " + matched + "/" + opaque + ", visible " + visible);
+        // Compare each glyph with the same tick without the HUD, so
+        // scrolling cannot fake a grant.
+        var tiles = lives ? art.getHudLivesNumbers() : art.getHudDigitPatterns();
+        int first = lives ? digit : 2 * digit;
+        int opaque = 0, matched = 0, visible = 0;
+        for (int y = 0; y < (lives ? 8 : 16); y++) for (int x = 0; x < 8; x++) {
+            int px = (2 * (origin + column + x) + 1) * full.width() / (2 * width);
+            int py = (lives ? 208 : 40) + y;
+            int rgb = full.argb(px, py);
+            boolean changed = ((rgb ^ control.argb(px, py)) & 0xFFFFFF) != 0;
+            if (!lives && changed) units.set(y * 8 + x);
+            int ink = tiles[first + y / 8].getPixel(x, y % 8);
+            if (ink == 0) continue;
+            opaque++;
+            if (((rgb ^ PlaneRasterizer.argb(palette.getColor(ink))) & 0xFFFFFF) != 0) continue;
+            matched++;
+            if (changed) visible++;
         }
+        assertTrue(matched * 10 >= opaque * 9 && visible >= 8,
+                (lives ? "lives " : "rings ") + digit + " native ink " + matched + "/" + opaque + ", visible " + visible);
         return units;
     }
 
@@ -783,9 +793,21 @@ class TestBossRushIsland extends BossRushClassicRoute {
             case "SSZM" -> 72;
             default -> 32;
         };
+        int flightGrant = flight && output != null && driver.handle.runwayJoin() != null
+                ? driver.handle.playerRings() : -1;
         boolean braking = id.equals("CNZ1") || id.equals("CNZ2") || id.startsWith("LBZ1") || lowerDeck && id.equals("SKDEZ2");
         for (int i = 0; i < 6000; i++) {
+            if (flightGrant >= 0) {
+                drawGameplay();
+                var join = driver.handle.runwayJoin();
+                if (join == null || join.x() <= 56) {
+                    checkFlightRings(flightGrant);
+                    save("flight-grant");
+                    flightGrant = -1;
+                }
+            }
             if (driver.step.bossDefeated()) {
+                assertEquals(-1, flightGrant, "the flight HUD crossed the barrier");
                 trace(id + " resolved " + i);
                 if (id.equals("CNZ1") || id.startsWith("HCZ2") || id.equals("HANG") || id.equals("BIGARM")) {
                     assertFalse(driver.step.bossArenaActive(), id + " releases its hosted arena on defeat");
@@ -1067,6 +1089,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     private void crossJoin(LevelManager source, int stopped, boolean launchesFlight) throws Exception {
+        int outgoingRings = com.openggf.game.LevelRingDisplay.value(source.getLevelGamestate());
         RgbaImage previous = null;
         for (int i = 0; i < 1400; i++) {
             stepProtected();
@@ -1092,6 +1115,13 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     var first = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), segment + " repeated a frame");
                     assertTrue(driver.handle.runwayJoin().x() >= GameServices.camera().getWidth());
+                    if (launchesFlight) {
+                        // The outgoing digits still belong to the last published
+                        // source picture. The new inventory is already live.
+                        assertEquals(driver.handle.playerRings(), com.openggf.game.LevelRingDisplay.value(
+                                GameServices.level().getLevelGamestate()), "published flight grant");
+                        checkFlightRings(outgoingRings);
+                    }
                 }
                 flight = launchesFlight;
                 if (flight && controlledSpeed != null) {

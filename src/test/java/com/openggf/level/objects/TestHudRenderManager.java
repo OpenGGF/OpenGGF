@@ -70,10 +70,12 @@ public class TestHudRenderManager {
         assertEquals(32, fixture.hud().presentationReadouts().get(1).valueWidth());
     }
 
-    @Test
-    void ringDigitsReadThePublishedCounterRatherThanTheSilentGameplayWrite() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void ringDigitsReadThePublishedCounterRatherThanTheSilentGameplayWrite(boolean hosted) {
         HudFixture fixture = hudFixture(0, "0:00", 0, 3, false, false);
-        HudProfileAccess.install(fixture.hud(), singleNumericRow(HudMetric.RINGS, 3));
+        if (hosted) HudProfileAccess.setHostLives(fixture.hud(), 3);
+        else HudProfileAccess.install(fixture.hud(), singleNumericRow(HudMetric.RINGS, 3));
         var state = new com.openggf.game.LevelGamestate();
         com.openggf.game.LevelRingDisplay.publish(state);
         com.openggf.game.LevelRingDisplay.writeWithoutRefresh(state, 50);

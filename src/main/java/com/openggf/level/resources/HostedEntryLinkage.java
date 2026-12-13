@@ -4,6 +4,11 @@ package com.openggf.level.resources;
 public final class HostedEntryLinkage {
     private HostedEntryLinkage() { }
 
+    /** A stock module's level, presentation and driver types, independent of its ROM. */
+    public interface Contributor {
+        void linkHostedEntryTypes();
+    }
+
     /**
      * These owners and their value types are safe to initialise on the worker.
      * No game loop, GL context or audio observer is attached there. In particular

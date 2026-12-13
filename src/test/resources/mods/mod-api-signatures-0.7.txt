@@ -13155,6 +13155,7 @@ METHOD com.openggf.mods.run.RunHost public  boolean admitStep(com.openggf.mods.r
 METHOD com.openggf.mods.run.RunHost public  boolean holdsPlayerInput()
 METHOD com.openggf.mods.run.RunHost public  boolean retryOnActCompletion()
 METHOD com.openggf.mods.run.RunHost public  java.util.List<com.openggf.mods.run.GhostPose> ghosts()
+METHOD com.openggf.mods.run.RunHost public  java.util.List<com.openggf.mods.run.RunHandle$Destination> routeEntries()
 METHOD com.openggf.mods.run.RunHost public  void afterStep(com.openggf.mods.run.RunStep)
 METHOD com.openggf.mods.run.RunHost public  void drawOverlay(com.openggf.mods.ui.LevelOverlayCanvas)
 METHOD com.openggf.mods.run.RunHost public  void drawRunwayJoin(com.openggf.mods.ui.LevelOverlayCanvas,com.openggf.mods.run.RunHandle$RunwayJoin)

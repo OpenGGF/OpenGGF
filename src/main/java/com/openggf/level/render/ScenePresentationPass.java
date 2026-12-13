@@ -6,6 +6,7 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.ShaderProgram;
 import com.openggf.level.Chunk;
+import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.mods.mutators.ScenePresentationPolicy;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -324,17 +325,31 @@ public final class ScenePresentationPass {
     private HudTargets hudTargets;
 
     private static final class HudTargets {
+        final int width, height;
         int previous, current, fbo;
 
-        static HudTargets create(int width, int height) {
-            var targets = new HudTargets();
+        HudTargets(int width, int height, HudTargets outgoing, GraphicsManager graphics) {
+            this.width = width;
+            this.height = height;
             try {
-                targets.previous = texture(width, height);
-                targets.current = texture(width, height);
-                targets.fbo = framebuffer(targets.previous);
-                return targets;
+                previous = texture(width, height);
+                current = texture(width, height);
+                fbo = framebuffer(previous);
+                if (outgoing != null) {
+                    // A resize after publication has no source atlas to draw again.
+                    // Preserve the top-aligned cells at 1:1 and clear any new margins.
+                    glClear(GL_COLOR_BUFFER_BIT);
+                    glBindFramebuffer(GL_READ_FRAMEBUFFER, outgoing.fbo);
+                    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                            outgoing.previous, 0);
+                    int dx = HudProfileAccess.nativeOriginX(graphics, width)
+                            - HudProfileAccess.nativeOriginX(graphics, outgoing.width);
+                    glBlitFramebuffer(0, 0, outgoing.width, outgoing.height,
+                            dx, height - outgoing.height, dx + outgoing.width, height,
+                            GL_COLOR_BUFFER_BIT, GL_NEAREST);
+                }
             } catch (RuntimeException | Error failure) {
-                targets.release();
+                release();
                 throw failure;
             }
         }
@@ -372,18 +387,20 @@ public final class ScenePresentationPass {
             if (!hasRetainedTerrain() || edge != null && hudTargets == null) return;
             saved = new State(graphics);
             ensureShader();
-            if (hudTargets == null) {
+            glDisable(GL_SCISSOR_TEST);
+            glColorMask(true, true, true, true);
+            glClearColor(0, 0, 0, 0);
+            if (hudTargets == null || hudTargets.width != logicalWidth || hudTargets.height != logicalHeight) {
                 glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-                hudTargets = HudTargets.create(logicalWidth, logicalHeight);
+                var old = hudTargets;
+                hudTargets = new HudTargets(logicalWidth, logicalHeight, edge == null ? null : old, graphics);
+                if (old != null) old.release();
             }
             glBindFramebuffer(GL_FRAMEBUFFER, hudTargets.fbo);
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
                     edge == null ? hudTargets.previous : hudTargets.current, 0);
             glViewport(0, 0, logicalWidth, logicalHeight);
             graphics.setViewport(0, 0, logicalWidth, logicalHeight);
-            glDisable(GL_SCISSOR_TEST);
-            glColorMask(true, true, true, true);
-            glClearColor(0, 0, 0, 0);
             glClear(GL_COLOR_BUFFER_BIT);
             PatternRenderCommand.resetFrameState();
         }

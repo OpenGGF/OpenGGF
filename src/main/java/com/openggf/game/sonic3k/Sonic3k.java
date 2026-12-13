@@ -431,20 +431,23 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         };
     }
 
-    @Override
-    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character) throws IOException {
-        int[] target = zoneAndActOf(levelIndex);
-        var inputs = new LevelBuildInputs(Sonic3kBootstrapResolver.resolve(target[0], target[1]).mode(),
-                character, false, null, new byte[0], false);
-        var level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
-        warmKosInspections(target[0], target[1], inputs.bootstrap());
-        level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
-                level, target[0], target[1], RomByteReader.fromRom(rom)));
-        level.attachPreparedStandaloneArt(Sonic3kObjectArtProvider.buildStandaloneArtSheets(
-                rom, target[0], target[1]));
+    static void linkHostedEntryTypes() {
+        linkHostedEntryTypes(true);
+    }
+
+    private static void linkHostedEntryTypes(boolean includeIslandIntro) {
         // Link the loop's existing first-frame owners, without advancing a
         // single timer or creating placements in the live world.
         com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Sonic3kLevel.class, Sonic3kZoneFeatureProvider.class, Sonic3kPlcLoader.class,
+                Sonic3kObjectArtProvider.class, Sonic3kPlcArtRegistry.class, Sonic3kPlayerArt.class,
+                Sonic3kLevelAnimationManager.class, Sonic3kPatternAnimator.class, Sonic3kPaletteCycler.class,
+                com.openggf.game.sonic3k.audio.Sonic3kAudioProfile.class,
+                com.openggf.game.sonic3k.audio.smps.Sonic3kSmpsLoader.class,
+                com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.class,
+                com.openggf.game.sonic3k.resources.S3kKosModuleQueue.class,
+                com.openggf.game.sonic3k.resources.S3kKosDecompressionQueue.class,
+                com.openggf.game.sonic3k.render.S3kPhysicalDisplayWorld.class,
                 com.openggf.game.sonic3k.timing.S3kVIntDmaLedger.class,
                 com.openggf.game.sonic3k.timing.S3kVIntDma.class,
                 com.openggf.game.sonic3k.timing.S3kVIntInstructionCycles.class,
@@ -453,7 +456,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager.class,
                 com.openggf.game.sonic3k.runtime.LbzZoneRuntimeState.class,
                 S3kPaletteWriteSupport.class);
-        if (target[0] == Sonic3kZoneIds.ZONE_AIZ) {
+        if (includeIslandIntro) {
             // The event and rendering queries inspect these types even
             // before the camera reaches the first encounter.
             com.openggf.level.resources.HostedEntryLinkage.prepare(
@@ -467,6 +470,20 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                     com.openggf.game.sonic3k.objects.AizEndBossInstance.class,
                     com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceState.class);
         }
+    }
+
+    @Override
+    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character, EntryUse use) throws IOException {
+        int[] target = zoneAndActOf(levelIndex);
+        var inputs = new LevelBuildInputs(Sonic3kBootstrapResolver.resolve(target[0], target[1]).mode(),
+                character, false, null, new byte[0], false);
+        var level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
+        if (use == EntryUse.PLAY) warmKosInspections(target[0], target[1], inputs.bootstrap());
+        level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                level, target[0], target[1], RomByteReader.fromRom(rom)));
+        level.attachPreparedStandaloneArt(Sonic3kObjectArtProvider.buildStandaloneArtSheets(
+                rom, target[0], target[1]));
+        linkHostedEntryTypes(target[0] == Sonic3kZoneIds.ZONE_AIZ);
         return new PreparedSonic3kLevelBuild(levelIndex, level, null, inputs, null);
     }
 

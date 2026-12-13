@@ -170,6 +170,11 @@ public final class BossRushTestDriver implements ModScene {
                 BossRushEncounter.Tier.ZONE);
     }
 
+    private boolean declareRoute = true;
+
+    /** Exercise the API's unplanned-route path as a first-fight control. */
+    public void omitRouteHint() { declareRoute = false; }
+
     public void launchPassage(SceneGameplay gameplay) {
         previousBests = new BossRushRecords.Bests(BossRushRecords.NO_BEST, java.util.Map.of());
         observe(gameplay);
@@ -234,8 +239,25 @@ public final class BossRushTestDriver implements ModScene {
                     ended = null;
                 }
                 handle = gameplay.launch(spec, new RunHost() {
+                    private long setup;
+                    private boolean planned;
+
+                    @Override public List<RunHandle.Destination> routeEntries() {
+                        planned = declareRoute;
+                        if (Boolean.getBoolean("openggf.test.measureRouteSetup")) {
+                            planned &= !Boolean.getBoolean("openggf.test.omitRouteHint");
+                            setup = System.nanoTime();
+                        }
+                        return planned ? host.routeEntries() : List.of();
+                    }
+
                     @Override
                     public void onLevelReady(RunLevelStart start) {
+                        if (setup != 0) {
+                            long elapsed = System.nanoTime() - setup;
+                            System.out.printf("Menu setup %d fights planned=%s %d ns%n", route.size(), planned, elapsed);
+                            setup = 0;
+                        }
                         loads++;
                         ready = start;
                         step = null;

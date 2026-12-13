@@ -295,7 +295,28 @@ final class HostedRunController {
         LevelFrameRuntimeAccess.restoreEncounterRetryAct(loaded);
         if (spec.kind() == com.openggf.mods.run.TrackKind.ACT && !spec.policy().liveRewind()
                 && !spec.policy().zoneIntros()) {
-            LevelFrameRuntimeAccess.prepareRunway(GameServices.levelOrNull());
+            if (!handle.levelReady) {
+                // Prepare the declared route during the initial load, before
+                // handing the first playable frame to either the host or the act.
+                guarded(() -> {
+                    var route = new java.util.EnumMap<com.openggf.game.GameId, com.openggf.level.HostedGameHandoff.Entrance>(
+                            com.openggf.game.GameId.class);
+                    for (var entry : host.routeEntries()) {
+                        var game = Handle.cartridge(entry);
+                        var target = entry.encounter();
+                        if (game != null) route.putIfAbsent(game, new com.openggf.level.HostedGameHandoff.Entrance(
+                                target.zone(), target.act(), target.musicId()));
+                    }
+                    if (host == null || leaveReason != null) return;
+                    if (!route.isEmpty()) linkHostedInput();
+                    int prepared = com.openggf.level.HostedGameHandoff.prepareRoute(route, spec.character());
+                    if (prepared != route.size()) {
+                        LOGGER.warning("Hosted route preflight completed " + prepared + " of " + route.size() + " entrances");
+                    }
+                });
+                if (host == null || leaveReason != null) return;
+            }
+            LevelFrameRuntimeAccess.prepareRunway(loaded);
         }
         var raceMode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         raceSwaps = raceMode == null ? null : com.openggf.game.arena.RaceSwapRuntime.applier(raceMode.getWorldSession().getGameModule());
@@ -868,13 +889,17 @@ final class HostedRunController {
         leaveReason = RunEndReason.ABORTED;
     }
 
-    /** Runs on the preparation worker, against the unpublished world. The
-     * first input resolves its overlay and policy even with no visible menu. */
-    private static void prepareHostedInput(WorldSession world) {
+    // The first input resolves its overlay and policy even with no visible menu.
+    private static void linkHostedInput() {
         com.openggf.level.resources.HostedEntryLinkage.prepare(
-                RunHandle.RunwayJoin.class,
+                RunHandle.RunwayJoin.class, GameLoopPlcLifecycle.class,
                 com.openggf.mods.mutators.MutatorConfigurationScreen.class,
                 com.openggf.mods.mutators.MutatorWorldAccess.class);
+    }
+
+    /** Only the worker can resolve actual state against the unpublished world. */
+    private static void prepareHostedInput(WorldSession world) {
+        linkHostedInput();
         com.openggf.mods.mutators.MutatorWorldAccess.state(world);
     }
 

@@ -12,10 +12,12 @@ import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunStep;
+import com.openggf.mods.scene.SceneArt;
 import com.openggf.mods.scene.SceneGameplay;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestBossRushSharedStock {
@@ -52,6 +55,15 @@ class TestBossRushSharedStock {
         fixture.take(MonitorContent.RINGS);
         assertEquals(13, fixture.handle.playerRings());
         assertEquals(new BossRushRestStop.Stock(0, 2), later.stock());
+    }
+
+    @Test
+    void launchDeclaresOnlyTheCartridgesInTheActualRoute() {
+        var route = List.of(BossRushEncounter.sonic1().getFirst(), BossRushEncounter.sonic1().getLast(),
+                BossRushEncounter.sonic2().getFirst());
+        var run = new BossRushRun(BossRushSettings.defaults(), route,
+                new BossRushRecords.Bests(BossRushRecords.NO_BEST, Map.of()));
+        assertEquals(List.of(route.getFirst().target(), route.getLast().target()), run.routeEntries());
     }
 
     @Test
@@ -198,6 +210,26 @@ class TestBossRushSharedStock {
         assertTrue(fixture.run.splits().isEmpty());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void gameOverArtChangesCartridgeOnlyWhenTheRunwayAdvances(boolean advanced) {
+        var settings = new BossRushSettings(3, 1, BossRushSettings.LifeLoss.RETRY_BOSS, BossRushSettings.Character.SONIC)
+                .withGames(BossRushGames.FIRST_TWO);
+        var boundary = List.of(BossRushEncounter.sonic1().getLast(), BossRushEncounter.sonic2().getFirst());
+        var fixture = new RunFixture(settings, boundary);
+        fixture.openStop();
+        fixture.exitStop();
+        if (advanced) fixture.run.afterStep(step(false, false, false));
+        fixture.run.afterStep(step(false, false, true));
+        fixture.run.onRunEnded(RunEndReason.LEFT);
+
+        assertFalse(fixture.run.result().cleared());
+        assertEquals(1, fixture.run.result().splits().size());
+        var art = mock(SceneArt.class);
+        BossRushTally.load(art, fixture.run);
+        verify(art).rom(advanced ? "s2" : "s1");
+    }
+
     private static final class RunFixture {
         final List<BossRushEncounter> route;
         final SceneGameplay launcher = mock(SceneGameplay.class);
@@ -212,8 +244,12 @@ class TestBossRushSharedStock {
 
         RunFixture(BossRushSettings.RestStopSupplies supplies, BossRushSettings.LifeLoss lifeLoss,
                    List<BossRushEncounter> route) {
+            this(new BossRushSettings(3, 3, lifeLoss, BossRushSettings.Character.SONIC, supplies), route);
+        }
+
+        RunFixture(BossRushSettings settings, List<BossRushEncounter> route) {
             this.route = route;
-            settings = new BossRushSettings(3, 3, lifeLoss, BossRushSettings.Character.SONIC, supplies);
+            this.settings = settings;
             run = new BossRushRun(settings, route, new BossRushRecords.Bests(BossRushRecords.NO_BEST, Map.of()));
             when(launcher.launch(any(), same(run))).thenReturn(handle);
             when(input.input()).thenReturn(LogicalInputSnapshot.neutral());
@@ -240,10 +276,14 @@ class TestBossRushSharedStock {
             run.admitStep(input);
         }
 
-        void advance() {
+        void exitStop() {
             handle.view = new RunHandle.StopView(-320, 150, 480, true, null);
             run.admitStep(input);
             assertNull(handle.runwayStop());
+        }
+
+        void advance() {
+            exitStop();
             run.afterStep(step(false, false, false));
             assertNull(run.restStop());
         }

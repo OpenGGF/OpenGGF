@@ -42,6 +42,27 @@ class TestS3kCompetitionClock {
         check(104 * 3600 + 56 * 60 + 47, "104:56.78", 56, 68, 80, 92, 100, 112, 124, 132, 144);
     }
 
+    @Test
+    void unreadableCompetitionSheetLeavesTheOrdinaryHudAvailable() throws IOException {
+        HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_AIZ, 0).withSkippedZoneIntro().build();
+        var roms = GameServices.rom();
+        var original = roms.getRom();
+        // The header is addressable but the optional ArtNem_2PTime read crosses the end.
+        var shortView = com.openggf.data.RomByteReader.fromRom(original).window(0, 0x397570 + 1);
+        try (var partial = com.openggf.data.Rom.fromReader(shortView, "short competition sheet")) {
+            roms.setRom(partial);
+            LevelFrameRuntimeAccess.armEncounterEntry(GameServices.level());
+            var provider = new com.openggf.game.sonic3k.Sonic3kObjectArtProvider();
+            provider.loadArtForZone(Sonic3kZoneIds.ZONE_AIZ);
+            assertNull(provider.getHudSatLayout().raceTime());
+            assertTrue(provider.getHudDigitPatterns().length >= 20);
+            assertTrue(provider.getHudTextPatterns().length > 0);
+            assertTrue(provider.getHudLivesNumbers().length >= 10);
+        } finally {
+            roms.setRom(original);
+        }
+    }
+
     private record Tile(int x, int y, int pattern) { }
 
     private void check(int frames, String text, int... positions) {
