@@ -41,8 +41,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 /** The host must cross each real arena edge and publish the next one with a single launch. */
-class TestBossRushIsland extends BossRushSceneFixture {
-    private Path output;
+class TestBossRushIsland extends BossRushClassicRoute {
+    private List<String> installed = List.of("s3k");
+    private boolean fromSetup;
     private String segment;
     private boolean captured;
     private int expectedLoads = 1;
@@ -55,7 +56,6 @@ class TestBossRushIsland extends BossRushSceneFixture {
     private boolean postJump;
     private boolean lowerDeck;
     private boolean pursuing;
-    private String prefix = "";
 
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
@@ -104,74 +104,126 @@ class TestBossRushIsland extends BossRushSceneFixture {
         exercise("sonic", BossRushTestDriver.finale("sonic", carry, "AIZ1", "DDZ"), false);
     }
 
-    private void exercise(String character, BossRushTestDriver run, boolean retry) throws Exception {
-        this.retry = retry;
-        if (retry) prefix = "retry-";
+    @Test
+    void setupWithoutCartridgesCannotStartARun() throws Exception {
+        boot(false, List.of());
+        openSetup(BossRushTestDriver.menu(List.of()));
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+        pressPad(GLFW_GAMEPAD_BUTTON_X);
+        assertNull(driver.handle);
+        assertNull(driver.ended);
+        assertEquals(0, driver.loads);
+    }
+
+    @Test
+    void setupChangesGamesAndStartsTheChosenCharacter() throws Exception {
+        var games = List.of("s1", "s2", "s3k");
+        boot(false, games);
+        openSetup(BossRushTestDriver.menu(games));
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Sonic 3 & Knuckles alone
+        for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Knuckles
+        for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        startMenuRun();
+        assertEquals("s3k", driver.ready.spec().gameId());
+        assertEquals("knuckles", driver.ready.spec().character());
+        segment = "setup-knuckles";
+        approachIsland("AIZ1K");
+        resolve("AIZ1K", 1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void skipSecondCartridgeAndDieInAngelIsland(boolean restart) throws Exception {
+        installed = List.of("s3k", "s1");
+        prefix = restart ? "restart-" : "direct-";
+        withGame(() -> dieAfterCrossing(restart));
+    }
+
+    private void dieAfterCrossing(boolean restart) throws Exception {
+        openSetup(BossRushTestDriver.menu(installed));
+        if (restart) {
+            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Life loss
+            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        }
+        captureMenu("setup");
+        startMenuRun();
+        assertEquals("s1", driver.ready.spec().gameId());
+        var original = driver.handle;
+        for (String id : List.of("GHZ", "MZ", "SYZ", "LZ", "SLZ", "SBZ", "FZ")) {
+            approach(id);
+            resolve(id);
+            depart(id);
+        }
+        assertSame(original, driver.handle);
+        assertEquals(1, driver.loads);
+        segment = prefix + "AIZ1";
+        approachIsland("AIZ1");
+        killPlayer();
+        int failed = loop.hostedRuns.hudTimeFrames();
+        advanceUntil(() -> driver.loads == 2, 750, "death after the direct crossing");
+        assertEquals(restart ? 0 : 7, driver.splitFrames().size());
+        assertEquals(failed, loop.hostedRuns.hudTimeFrames());
+        assertEquals(restart ? "s1" : "s3k", driver.ready.spec().gameId());
+        expectedLoads = 2;
+        if (restart) {
+            approach("GHZ");
+            resolve("GHZ");
+        } else {
+            approachIsland("AIZ1");
+            resolve("AIZ1", 8);
+        }
+    }
+
+    private void openSetup(BossRushTestDriver menu) throws Exception {
+        driver = menu;
+        launch(driver, () -> driver.entered);
+        advanceUntil(() -> !loop.resolveFadeManager().isActive(), 150, "visible setup");
+        tick();
+    }
+
+    private void startMenuRun() throws Exception {
+        pressPad(GLFW_GAMEPAD_BUTTON_X);
+        advanceUntil(() -> driver.loads == 1, 180, "Start run");
+    }
+
+    @Test
+    void allCartridgesFromSetup() throws Exception {
+        installed = List.of("s1", "s2", "s3k");
+        fromSetup = true;
+        prefix = "all-";
+        var menu = BossRushTestDriver.menu(installed);
+        assertEquals(49, menu.encounterIds().size());
+        exercise("sonic", menu, false);
+    }
+
+    @Test
+    void lastTwoCartridgesFromSetup() throws Exception {
+        installed = List.of("s3k", "s2");
+        fromSetup = true;
+        prefix = "pair-";
+        var menu = BossRushTestDriver.menu(installed, "tails");
+        assertEquals(41, menu.encounterIds().size());
+        exercise("tails", menu, false);
+    }
+
+    @FunctionalInterface
+    private interface RouteCheck { void play() throws Exception; }
+
+    private void withGame(RouteCheck check) throws Exception {
         screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
         boolean render = PresentationOffscreenTestContext.requested();
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
             try {
-                boot(render, List.of("s3k"));
+                boot(render, installed);
                 if (render) {
                     output = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
                     Files.createDirectories(output);
                 }
-                var route = run.encounterIds();
-                open(run);
-                if (initialRings >= 0) driver.handle.setPlayerLoadout(initialRings, null);
-                for (int index = 0; index < route.size(); index++) {
-                    String id = route.get(index);
-                    segment = prefix + character + "-" + id;
-                    flight = id.equals("DDZ");
-                    approach(id);
-                    if (noFinalCarry) {
-                        if (index == 0) {
-                            driver.handle.setPlayerLoadout(23, ShieldType.BUBBLE);
-                        } else {
-                            assertEquals(0, driver.handle.playerRings(), id + " no carry into either fight");
-                            assertNull(driver.handle.playerShield());
-                        }
-                    }
-                    if (flight) {
-                        assertTrue(player().isSuperSonic(), "control returns in powered flight");
-                        if (flightRings >= 0) assertEquals(flightRings, driver.handle.playerRings());
-                        if (retry) assertEquals(50, driver.handle.playerRings(), "restore the flight floor");
-                    }
-                    save("entered");
-                    if (retry && expectedLoads == 1 && (run.linkedEncounter(index) || route.size() == 2 && index == 1)) {
-                        assertEquals(ShieldType.BUBBLE, driver.handle.playerShield(), "the supplied shield arrived");
-                        buttons(0);
-                        if (flight) {
-                            // A powered leader ignores ordinary damage. Let the ring
-                            // drain and loc_8179E (sonic3k.asm:173495-173507) end the attempt.
-                            advanceUntil(() -> driver.step.playerDead(), 4500, "out of rings");
-                        } else {
-                            killPlayer();
-                        }
-                        int failed = loop.hostedRuns.hudTimeFrames();
-                        advanceUntil(() -> driver.loads == 2, 750, id + " retry");
-                        expectedLoads++;
-                        assertEquals(ShieldType.BUBBLE, driver.handle.playerShield(), "reload the arrival loadout");
-                        assertEquals(failed, loop.hostedRuns.hudTimeFrames());
-                        assertEquals(1, driver.splitFrames().size(), "linked retries restart the pair");
-                        index = 0;
-                        continue;
-                    }
-                    resolve(id, index + 1);
-                    if (index + 1 < route.size()) {
-                        leave(run.linkedEncounter(index + 1), route.get(index + 1).equals("DDZ"));
-                    }
-                }
-                advanceUntil(() -> driver.ended == RunEndReason.LEFT, 160, "return to results");
-                assertTrue(driver.result().cleared());
-                assertEquals(retry ? 2 : 1, driver.loads);
-                assertEquals(retry ? 1 : 0, driver.result().retries());
-                assertEquals(route.size(), driver.splitFrames().size());
-                assertTrue(driver.splitFrames().stream().allMatch(t -> t > 0));
-                int splits = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
-                if (retry) assertTrue(splits < driver.result().totalFrames(), "keep failed attempt time");
-                else assertEquals(splits, driver.result().totalFrames());
+                check.play();
             } finally {
                 if (render) {
                     close();
@@ -181,7 +233,116 @@ class TestBossRushIsland extends BossRushSceneFixture {
         }
     }
 
-    private void approach(String id) throws Exception {
+    private void exercise(String character, BossRushTestDriver run, boolean retry) throws Exception {
+        this.retry = retry;
+        if (retry) prefix = "retry-";
+        withGame(() -> play(character, run));
+    }
+
+    private void play(String character, BossRushTestDriver run) throws Exception {
+        var route = run.encounterIds();
+        if (fromSetup) {
+            openSetup(run);
+            if (character.equals("tails")) {
+                for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+                pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+                for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            }
+            captureMenu("setup");
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            captureMenu("games");
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            startMenuRun();
+            assertEquals(character, driver.ready.spec().character());
+        } else {
+            open(run);
+        }
+        var original = driver.handle;
+        if (initialRings >= 0) driver.handle.setPlayerLoadout(initialRings, null);
+        for (int index = 0; index < route.size(); index++) {
+            String id = route.get(index);
+            segment = prefix + character + "-" + id;
+            flight = id.equals("DDZ");
+            if (!run.encounterGame(index).equals("s3k")) {
+                approach(id);
+                resolve(id);
+                assertEquals(index + 1, driver.splitFrames().size());
+                if (index + 1 < route.size()) depart(id);
+                continue;
+            }
+            approachIsland(id);
+            if (noFinalCarry) {
+                if (index == 0) {
+                    driver.handle.setPlayerLoadout(23, ShieldType.BUBBLE);
+                } else {
+                    assertEquals(0, driver.handle.playerRings(), id + " no carry into either fight");
+                    assertNull(driver.handle.playerShield());
+                }
+            }
+            if (flight) {
+                assertTrue(player().isSuperSonic(), "control returns in powered flight");
+                if (flightRings >= 0) assertEquals(flightRings, driver.handle.playerRings());
+                if (retry) assertEquals(50, driver.handle.playerRings(), "restore the flight floor");
+            }
+            save("entered");
+            if (retry && expectedLoads == 1 && (run.linkedEncounter(index) || route.size() == 2 && index == 1)) {
+                assertEquals(ShieldType.BUBBLE, driver.handle.playerShield(), "the supplied shield arrived");
+                buttons(0);
+                if (flight) {
+                    // A powered leader ignores ordinary damage. Let the ring
+                    // drain and loc_8179E (sonic3k.asm:173495-173507) end the attempt.
+                    advanceUntil(() -> driver.step.playerDead(), 4500, "out of rings");
+                } else {
+                    killPlayer();
+                }
+                int failed = loop.hostedRuns.hudTimeFrames();
+                advanceUntil(() -> driver.loads == 2, 750, id + " retry");
+                expectedLoads++;
+                assertEquals(ShieldType.BUBBLE, driver.handle.playerShield(), "reload the arrival loadout");
+                assertEquals(failed, loop.hostedRuns.hudTimeFrames());
+                assertEquals(1, driver.splitFrames().size(), "linked retries restart the pair");
+                index = 0;
+                continue;
+            }
+            resolve(id, index + 1);
+            if (index + 1 < route.size()) {
+                leave(run.linkedEncounter(index + 1), route.get(index + 1).equals("DDZ"));
+            }
+        }
+        advanceUntil(() -> driver.ended == RunEndReason.LEFT, 160, "return to results");
+        assertTrue(driver.result().cleared());
+        assertEquals(retry ? 2 : 1, driver.loads);
+        assertEquals(retry ? 1 : 0, driver.result().retries());
+        assertEquals(route.size(), driver.splitFrames().size());
+        assertTrue(driver.splitFrames().stream().allMatch(t -> t > 0));
+        int splits = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+        if (retry) assertTrue(splits < driver.result().totalFrames(), "keep failed attempt time");
+        else assertEquals(splits, driver.result().totalFrames());
+        if (fromSetup) {
+            assertSame(original, driver.handle);
+            assertEquals(splits, driver.storedTotal());
+            buttons(0);
+            tick();
+            captureMenu("first-page");
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            captureMenu("last-page");
+        }
+    }
+
+    private void captureMenu(String page) throws Exception {
+        if (output == null) return;
+        org.lwjgl.opengl.GL11.glClear(org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT);
+        // Use the gameplay projection. The 16:9 preset draws a 400-wide
+        // logical canvas into the full physical output, including at 426.
+        var graphics = GraphicsManager.getInstance();
+        ModSceneLauncher.draw(loop, graphics, graphics.getProjectionMatrixBuffer());
+        var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        assertEquals(com.openggf.mods.ui.MenuTheme.HEAD, frame.argb(screenWidth - 1, 12),
+                "setup and results fill the viewport");
+        ScreenshotCapture.savePNG(frame, output.resolve(prefix + page + ".png"));
+    }
+
+    private void approachIsland(String id) throws Exception {
         input.handleKeyEvent(right, GLFW_PRESS);
         int start = loop.hostedRuns.hudTimeFrames();
         LavaReefApproach lava = id.equals("LRZ3") ? new LavaReefApproach() : null;

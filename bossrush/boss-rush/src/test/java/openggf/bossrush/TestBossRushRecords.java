@@ -54,6 +54,74 @@ class TestBossRushRecords {
     }
 
     @Test
+    void setupOffersEveryPlayableSubsetInCartridgeOrder() {
+        var installed = List.of("s3k", "s2", "s1", "other", "s1");
+        var choices = BossRushGames.available(installed);
+        assertTrue(BossRushGames.available(List.of("other")).isEmpty());
+        assertEquals(7, choices.size());
+        assertEquals(List.of(49, 18, 38, 42, 7, 11, 31),
+                choices.stream().map(defaults::withGames).map(setup -> setup.route().size()).toList());
+        for (var scope : choices) {
+            var route = defaults.withGames(scope).route();
+            var present = route.stream().map(BossRushEncounter::gameId).distinct().toList();
+            assertEquals(List.of("s1", "s2", "s3k").stream().filter(present::contains).toList(), present);
+            assertEquals(scope, BossRushGames.available(present).getFirst());
+            assertEquals((1 << present.size()) - 1, BossRushGames.available(present).size());
+            assertEquals(route.size(), route.stream().map(BossRushEncounter::id).distinct().count());
+            for (int i = 1; i < route.size(); i++) {
+                var first = route.get(i - 1);
+                var next = route.get(i);
+                if (next.linked()) {
+                    assertEquals(first.gameId(), next.gameId());
+                    assertEquals(first.zone(), next.zone());
+                } else {
+                    assertNotNull(first.departure(), first.id() + " needs an exit to " + next.id());
+                }
+            }
+        }
+    }
+
+    @Test
+    void changingGamesKeepsACompatibleRunnerAndRebuildsTheirRoute() {
+        var knuckles = new BossRushSettings(3, 3, defaults.lifeLoss(), BossRushSettings.Character.KNUCKLES,
+                defaults.restStopSupplies(), defaults.finalCarry(), BossRushGames.SONIC_3K);
+        assertEquals("SUPER", knuckles.route().getLast().id());
+        assertEquals(BossRushSettings.Character.SONIC, knuckles.withGames(BossRushGames.LAST_TWO).character());
+        var tails = new BossRushSettings(3, 3, defaults.lifeLoss(), BossRushSettings.Character.TAILS);
+        assertEquals("CHASE", tails.withGames(BossRushGames.LAST_TWO).route().getLast().id());
+        assertEquals(BossRushSettings.Character.SONIC, tails.withGames(BossRushGames.ALL).character());
+    }
+
+    @Test
+    void theSameEncounterHasIndependentBestsForEachSetOfCartridges() {
+        var choices = BossRushGames.available(List.of("s1", "s2", "s3k"));
+        int stamp = 100;
+        for (var scope : choices) {
+            for (var runner : scope.characters()) {
+                var setup = new BossRushSettings(50, 99, BossRushSettings.LifeLoss.RESTART_RUN, runner,
+                        BossRushSettings.RestStopSupplies.RESTOCK, BossRushSettings.Carry.SHIELD, scope);
+                assertEquals(BossRushRecords.NO_BEST, records().load(setup, setup.route()).total());
+                var times = new java.util.HashMap<BossRushEncounter, Integer>();
+                var splits = new java.util.ArrayList<BossRushRun.Split>();
+                int total = 0;
+                for (var encounter : setup.route()) {
+                    times.put(encounter, ++stamp);
+                    total += stamp;
+                    splits.add(new BossRushRun.Split(encounter, stamp, total, null, null));
+                }
+                var complete = new BossRushRun.Result(true, splits, total, 0, 0, 0, null, times);
+                assertTrue(records().save(setup, complete));
+                var loaded = records().load(setup, setup.route());
+                assertEquals(total, loaded.total());
+                assertEquals(times, loaded.splits());
+                var pages = java.util.stream.IntStream.range(0, BossRushPresentation.resultPages(complete))
+                        .mapToObj(i -> BossRushPresentation.resultSplits(complete, i)).flatMap(List::stream).toList();
+                assertEquals(splits, pages);
+            }
+        }
+    }
+
+    @Test
     void sharedStockHasItsOwnPersonalBests() {
         var shared = new BossRushSettings(defaults.rings(), defaults.lives(), defaults.lifeLoss(), defaults.character(),
                 BossRushSettings.RestStopSupplies.SHARED_STOCK);

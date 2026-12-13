@@ -64,50 +64,40 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Extras > Boss Rush** takes Sonic 2 through Wing Fortress, Silver Sonic and
-  the Death Egg Robot. Run the corridor between the last two fights. A retry
-  there starts at Silver Sonic. The eleven-fight route has its own personal
-  bests and you can page through the splits with Up and Down. The seven
-  Sonic 1 encounters now use the same approach in the run host. The runner
-  keeps the shield in front as the next arena comes into view. Changing
-  cartridges keeps shared character and shield graphics available.
-  The run host now supports Sonic 3 & Knuckles fights from Angel Island
-  through Launch Base and the three Flying Battery encounters. These
-  routes include Knuckles' fights, elemental shield choices and shared
-  retries for encounters linked by an in-game sequence. Covered slides no
-  longer drive the runner, and Time Attack keeps the usual act entrances.
-  The remaining Sonic 3 & Knuckles encounters now run through Super
-  Mecha Sonic for Knuckles, the Death Egg chase for Tails and The
-  Doomsday for Sonic. Underwater waits preserve air. The flight starts
-  with at least 50 rings and keeps the whole robot in view on wide screens.
-  In the Sonic 2 menu choose Sonic or Tails,
-  starting rings, lives and whether a death retries the current arrival or starts
-  the route again. Rings, shield and lives carry between encounters.
-  **Carry into Final Boss** lets you keep both rings and shield, either
-  one or neither. A linked finale uses the choice from its first
-  encounter, including on retries. Each choice has its own personal
-  bests. Each runway
-  has an untimed rest stop. Restock offers a plain shield and three rings at each
-  stop. Shared stock draws from ten rings and three plain shields across the run.
-  The card opens on the just-cleared split and waits for a fresh button press.
-  The fight HUD shows current times, personal-best targets and deltas for
-  completed splits. Clear and game-over results show the splits, deaths, retries
-  and remaining supplies, with local records for each ruleset.
-  Hosted runs prepare the next zone during the runway, including when
-  the cartridge changes. Scenery and terrain scroll in from the right as you approach the arena.
-  The full width of the runway opens as soon as the fight releases the
-  camera. It replaces the arena objects and rings with a clear stretch
-  of ground. Only the music crossfades. A longer load gives you more
-  running ground. Your runner keeps the outgoing colours and animation on the
-  old side of the join. The old scenery keeps scrolling at the same
-  rate for a given departure, however early the load finishes.
-  Run time and splits stay frozen through the approach, including on slow
-  loads. If you change the sound device, output rate, region or FM core
-  on the runway, the track keeps moving while the new driver gets ready.
-  Preparing the next zone leaves the current music tempo alone. A carried
-  shield keeps its original colours until the runner crosses the join.
-  Switching games reuses the audio rewind buffer and also works with
-  sound output disabled.
+- **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
+  Knuckles or any combination you have installed. The menu starts on
+  the longest available run and shows its fight count. Take Sonic
+  through all 49 encounters, from Green Hill to The Doomsday. Tails
+  can play Sonic 2 and Sonic 3 & Knuckles, ending at the Death Egg
+  chase. Knuckles has his own 23-fight route to Super Mecha Sonic.
+  Choose starting rings, lives and whether a death retries the current
+  arrival or starts the route again. Linked fights share one retry point
+  and have separate splits. A retry in the Death Egg Robot fight, for
+  instance, takes you back to Silver Sonic and the corridor.
+  Rings, lives and shield carry between encounters. **Carry into Final
+  Boss** lets you keep both rings and shield, either one or neither.
+  For a linked finale the rule applies to the pair, including retries.
+  The Doomsday starts with at least 50 rings. The full robot stays in
+  view on wide screens.
+  Each untimed rest stop shows the latest split and the next fight.
+  **Restock** offers three rings and a shield at each stop. **Shared
+  stock** gives you ten rings and three shields for the whole run.
+  Choose an elemental shield at Sonic 3 & Knuckles stops.
+  The HUD shows fight and run times with personal-best comparisons.
+  Use Up and Down to page through results. Local records are separate
+  for each route and ruleset. The eleven-fight Sonic 2 route keeps its
+  records when you leave final carry on **All**.
+  The next arena scrolls in from the right as you run, even across
+  cartridges. Only the music crossfades. The runway keeps moving while
+  terrain, art and sound load. The runner and shield keep their colours
+  through the join. Old objects, rings and slides retire with the arena.
+  At Hill Top the runway waits until you reach the far bank above the lava.
+  Longer waits preserve air and keep the same scrolling speed. Run time
+  and splits stay frozen until the next fight starts.
+  Changes to the audio device, output rate, region or FM core take
+  effect on the move. Preparation leaves the current music tempo alone.
+  Switching games reuses the audio rewind buffer and works with sound
+  disabled. Time Attack keeps the usual act entrances.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in

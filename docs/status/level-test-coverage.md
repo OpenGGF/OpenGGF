@@ -8,7 +8,10 @@ matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#angel-island-
 covers both reloaded maps, Knuckles' route and the linked Launch Base
 and Flying Battery fights. The [later approaches](../architecture/designs/2026-12-12-boss-rush-cartridges.md#later-approaches)
 add the three endings, both Death Egg exits and extended waits.
-These checks cover positioned entries,
+The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
+run all 49 Sonic fights and 41 Tails fights from setup through the
+last split, including the three forward changes of cartridge across
+the different game selections. These checks cover positioned entries,
 scripted last contacts, special resolutions and transfers at 320 and
 426 pixels. Full fights, the Labyrinth climb, other teams and native
 comparisons stay with each act's existing matrix.

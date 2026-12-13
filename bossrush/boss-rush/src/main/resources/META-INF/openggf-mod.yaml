@@ -4,7 +4,7 @@ name: Boss Rush
 version: 1.0.0
 authors:
   - OpenGGF contributors
-description: Fight the Sonic 2 zone bosses back to back. Opens through Extras > Boss Rush.
+description: Take on bosses from Sonic 1, Sonic 2 and Sonic 3 & Knuckles in one run. Opens through Extras > Boss Rush.
 engineApiRange: ">=0.7.0 <0.8.0"
 type: patch
 baseGame: any

@@ -401,6 +401,30 @@ the foreground leaves the player visible through each wrap.
 
 ![Hydrocity, four later waits and the approach to Hidden Palace](images/late-waits.png)
 
+### Combining cartridges
+
+The bundled [Boss Rush](../../../bossrush/boss-rush/README.md) reads
+`SceneGameplay.availableGames()` when you open the scene. The Games
+row cycles through the available sets in a fixed order and the
+Character row offers runners who can finish the entire set. Changing
+either row rebuilds the route. If the selected runner becomes
+unavailable, the scene selects Sonic.
+
+Build one list of encounters for the whole run. Use the first
+encounter for the initial `RunSpec` and submit each later playable
+entrance to the same `RunHandle`. A linked fight continues in the current
+level. The next split starts at its native trigger. A change of
+cartridge preserves the clock, supplies and life count. Include the
+games and runner in the record key to keep the same boss's best split
+separate across different routes.
+
+The full Sonic route has 49 fights. Skipping Sonic 2 goes directly
+from Final Zone to Angel Island. Tails can run the last two cartridges
+together for 41 fights. The results let you page through the entire
+list of splits.
+
+![Selecting games, crossing between all three pairs and reading the results](images/combined-routes.png)
+
 ### Timing and drawing a runway
 
 The first step on the strip and every step through the new arena trigger
