@@ -16,7 +16,8 @@ import static com.openggf.mods.ui.MenuTheme.*;
 final class BossRushPresentation {
     private static final int PLATE_PAD = 5;
     private static final int HUD_ROW_Y = 25;
-    private static final int RESULT_PITCH = 13;
+    private static final int RESULT_PITCH = NameFont.LINE_HEIGHT;
+    private static final int SPLITS_PER_PAGE = 8;
 
     private BossRushPresentation() { }
 
@@ -166,9 +167,20 @@ final class BossRushPresentation {
         SceneMenuChrome.outline(canvas, x, y, width, height, CAP_FACE);
     }
 
+    static int resultPages(BossRushRun.Result result) {
+        return Math.max(1, Math.ceilDiv(result.splits().size(), SPLITS_PER_PAGE));
+    }
+
+    static List<BossRushRun.Split> resultSplits(BossRushRun.Result result, int page) {
+        int from = page * SPLITS_PER_PAGE;
+        return result.splits().subList(from, Math.min(from + SPLITS_PER_PAGE, result.splits().size()));
+    }
+
     static void drawResults(SceneCanvas canvas, BossRushRun.Result result, BossRushRecords.Bests previous,
-                            boolean saved, int selected, List<SceneMenuChrome.Hint> hints) {
-        SceneMenuChrome.page(canvas, result.cleared() ? "BOSS RUSH CLEAR" : "BOSS RUSH  /  GAME OVER");
+                            boolean saved, int selected, int page, String confirm, String back) {
+        int pages = resultPages(result);
+        String title = result.cleared() ? "BOSS RUSH CLEAR" : "BOSS RUSH  /  GAME OVER";
+        SceneMenuChrome.page(canvas, title + (pages > 1 ? "    " + (page + 1) + "/" + pages : ""));
         int left = canvas.width() / 2 - 136;
         int right = left + 272;
         int timeX = left + 92;
@@ -177,8 +189,9 @@ final class BossRushPresentation {
         NameFont.draw(canvas, "Split", timeX, BODY_TOP, MUTED);
         NameFont.draw(canvas, "Vs. personal best", deltaX, BODY_TOP, MUTED);
         int y = BODY_TOP + RESULT_PITCH;
-        for (var split : result.splits()) {
-            resultLine(canvas, left, timeX, deltaX, y, split.encounter().name(), split.frames(),
+        for (var split : resultSplits(result, page)) {
+            String label = NameFont.fit(split.encounter().name(), timeX - left - 4);
+            resultLine(canvas, left, timeX, deltaX, y, label, split.frames(),
                     previous.split(split.encounter()), TEXT);
             y += RESULT_PITCH;
         }
@@ -195,7 +208,11 @@ final class BossRushPresentation {
         }
         resultButton(canvas, "Retry run", left, 187, selected == 0);
         resultButton(canvas, "Back", right - 70, 187, selected == 1);
-        SceneMenuChrome.footer(canvas, hints);
+        var choose = SceneMenuChrome.hint(confirm, "Choose");
+        var leave = SceneMenuChrome.hint(back, "Back");
+        SceneMenuChrome.footer(canvas, pages > 1
+                ? List.of(SceneMenuChrome.hint("UP/DOWN", "Splits"), choose, leave)
+                : List.of(choose, leave));
     }
 
     private static void resultLine(PixelCanvas canvas, int left, int timeX, int deltaX, int y,

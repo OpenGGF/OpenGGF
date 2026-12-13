@@ -436,6 +436,9 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
                 return;
             }
             // ROM: move.b #$32,objoff_3C(a0) — set cooldown timer
+            // BLZ_ShipWait (_incObj/77 Boss - LZ Main.asm:304-321) also resolves the
+            // chase when the player reaches the top without an early defeat.
+            services().gameState().setBossDefeatConfirmedThisStep(true);
             timer = COOLDOWN_TIMER;
         }
 

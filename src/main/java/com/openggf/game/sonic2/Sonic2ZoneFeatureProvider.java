@@ -18,6 +18,7 @@ import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.game.sonic2.render.HtzEarthquakeBgOverlayEffect;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.graphics.ShaderProgram;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
@@ -33,6 +34,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -93,6 +95,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     private CNZSlotMachineManager cnzSlotMachineManager;
     private CNZSlotMachineRenderer cnzSlotMachineRenderer;
     private ShaderProgram cnzSlotsShaderProgram;
+    private Rom pendingSlotArt;
     private ObjectInstance cpzPylon;
     private WaterSurfaceManager waterSurfaceManager;
     private int currentZone = -1;
@@ -217,25 +220,31 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         if (cnzSlotMachineRenderer == null) {
             cnzSlotMachineRenderer = new CNZSlotMachineRenderer(slotArtPresentation);
         }
+        // Detached level assembly runs without a GL context. PointPokey owns
+        // display requests and the arena has no cage, so a prepared level only
+        // needs these private resources if a display actually comes into view.
+        pendingSlotArt = rom;
+        if (!PreparedLevelGraphics.assembling()) initializeSlotDisplay();
+        LOGGER.info("Initialized CNZ slot machine system");
+    }
+
+    private void initializeSlotDisplay() {
+        if (pendingSlotArt == null) return;
         GraphicsManager graphicsManager = GameServices.graphics();
-        if (!graphicsManager.isHeadlessMode()) {
+        if (!graphicsManager.isHeadlessMode() && graphicsManager.isGlInitialized()) {
             // Lazily initialize the shader
-            if (cnzSlotsShaderProgram == null && graphicsManager.isGlInitialized()) {
+            if (cnzSlotsShaderProgram == null) {
                 try {
                     cnzSlotsShaderProgram = new ShaderProgram(
                             ShaderProgram.FULLSCREEN_VERTEX_SHADER, CNZ_SLOTS_SHADER_PATH);
                     cnzSlotMachineRenderer.setShader(cnzSlotsShaderProgram);
-                } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "Failed to load CNZ slot shader", e);
+                } catch (IOException failure) {
+                    throw new UncheckedIOException("Failed to load CNZ slot shader", failure);
                 }
             }
-            cnzSlotMachineRenderer.init(rom);
+            cnzSlotMachineRenderer.init(pendingSlotArt);
+            pendingSlotArt = null;
         }
-
-        // The slot machine shader renders on top of the tilemap, so we don't need
-        // to modify the underlying tiles at VRAM 0x0550-0x057F. Whatever garbage
-        // or data is there will be covered by the shader when slots are active.
-        LOGGER.info("Initialized CNZ slot machine system");
     }
 
     /**
@@ -387,7 +396,8 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
             return;
         }
         try {
-            if (cnzSlotMachineRenderer != null && cnzSlotMachineRenderer.isInitialized()) {
+            initializeSlotDisplay();
+            if (cnzSlotMachineRenderer == null || !cnzSlotMachineRenderer.isInitialized()) return;
             GraphicsManager graphicsManager = GameServices.graphics();
             if (!graphicsManager.isHeadlessMode() && cnzSlotMachineManager != null) {
                 Integer paletteTextureId = graphicsManager.getCombinedPaletteTextureId();
@@ -411,7 +421,6 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
                         }
                     }
                 }
-            }
             }
         } finally {
             clearPendingSlotRenders();
@@ -555,6 +564,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     public void reset() {
         cnzBumperManager = null;
         cnzSlotMachineManager = null;
+        pendingSlotArt = null;
         clearPendingSlotRenders();
         if (cnzSlotMachineRenderer != null) {
             cnzSlotMachineRenderer.cleanup();

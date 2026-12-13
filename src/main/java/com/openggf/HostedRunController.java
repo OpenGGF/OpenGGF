@@ -256,9 +256,12 @@ final class HostedRunController {
     /** Gives the run's characters a released controller while the host holds them. */
     private void applyControlHold() {
         var sprites = GameServices.spritesOrNull();
-        if (sprites != null && (controlsHeld || controlsHoldApplied)) {
-            sprites.setInputSuppressed(controlsHeld);
-            controlsHoldApplied = controlsHeld;
+        // A single menu action can overlap an ongoing player input hold.
+        // Only release suppression once both owners have let go.
+        boolean held = controlsHeld || inputHeld;
+        if (sprites != null && (held || controlsHoldApplied)) {
+            sprites.setInputSuppressed(held);
+            controlsHoldApplied = held;
         }
     }
 
@@ -434,11 +437,8 @@ final class HostedRunController {
         if (hold == inputHeld) {
             return;
         }
-        var sprites = GameServices.spritesOrNull();
-        if (sprites != null) {
-            sprites.setInputSuppressed(hold);
-        }
         inputHeld = hold;
+        applyControlHold();
     }
 
     boolean admitArenaStep(InputHandler input) { return admitStep(input); }
@@ -535,7 +535,7 @@ final class HostedRunController {
                 raceSwaps==null ? com.openggf.game.arena.RaceEventResult.NONE : raceSwaps.consumeApplied(),
                 checkpointState == null ? 0 : checkpointState.getSavedX(),
                 checkpointState == null ? 0 : checkpointState.getSavedY(),
-                gameState.isBossFightActive() && !LevelFrameRuntimeAccess.onRunwayStrip(level),
+                gameState.hostedBossArenaActive() && !LevelFrameRuntimeAccess.onRunwayStrip(level),
                 gameState.isBossDefeatConfirmedThisStep(), player.getDead());
         // The same trigger sample opens the next split in the host. The
         // first chargeable gameplay frame follows it, even after a retry.
@@ -862,10 +862,16 @@ final class HostedRunController {
         }
 
         @Override
+        public void startLinkedApproach() {
+            if (!encounterControlAllowed()) throw new IllegalStateException("Linked approach needs a hosted act");
+            LevelFrameRuntimeAccess.startLinkedApproach(encounterLevel());
+        }
+
+        @Override
         public void startRunway(Runway runway) {
             Objects.requireNonNull(runway, "runway");
             LevelFrameRuntimeAccess.startRunway(encounterLevel(), runway.sourceX(), runway.sourceWidth(),
-                    runway.left(), runway.right(), runway.wrapCameraX());
+                    runway.left(), runway.right(), runway.wrapCameraX(), runway.floorY());
         }
 
         @Override
@@ -885,9 +891,6 @@ final class HostedRunController {
         public boolean prepareEncounter(Destination destination) {
             var target = destination.encounter();
             var game = com.openggf.game.GameId.fromCode(destination.gameId());
-            if (game == GameServices.module().getGameId() && target.act() == destination.apparentAct()) {
-                return prepareEncounter(target);
-            }
             if (!active || !levelReady || !encounterControlAllowed() || spec.policy().liveRewind()
                     || spec.policy().zoneIntros() || target.musicId() < 0
                     || !com.openggf.catalog.StockGameCatalog.isCartridgeCode(game.code())) return false;
@@ -900,9 +903,6 @@ final class HostedRunController {
         public boolean advanceEncounter(Destination destination) {
             var target = destination.encounter();
             var game = com.openggf.game.GameId.fromCode(destination.gameId());
-            if (game == GameServices.module().getGameId() && target.act() == destination.apparentAct()) {
-                return advanceEncounter(target);
-            }
             if (!encounterReady() || !LevelFrameRuntimeAccess.advanceGame(encounterLevel(), game, target.zone(),
                     target.act(), destination.apparentAct(), target.centreX(), target.centreY(), target.musicId())) {
                 return false;

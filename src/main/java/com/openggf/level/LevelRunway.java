@@ -76,7 +76,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @RewindTransient(reason = "Request identity is used only during the frame-boundary dispatch")
     private SeamlessLevelTransitionRequest dispatch;
 
-    record Recipe(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) { }
+    record Recipe(int sourceX, int sourceWidth, int left, int right, int wrapCameraX, int floorY) {
+        Recipe(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) {
+            this(sourceX, sourceWidth, left, right, wrapCameraX, 0);
+        }
+    }
 
     record Encounter(int zone, int act, int centreX, int centreY, int musicId) { }
 
@@ -103,6 +107,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     boolean onStrip() { return state.strip() != null; }
     boolean holdsClock() { return onStrip() || awaitingArena; }
 
+    void startLinkedApproach() {
+        if (onStrip() || pendingAdvance != null || awaitingArena) {
+            throw new IllegalStateException("Another approach is already active");
+        }
+        awaitingArena = true;
+    }
+
     void arenaTriggered() { awaitingArena = false; }
 
     LevelRunway(LevelManager manager) { this.manager = manager; }
@@ -119,6 +130,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         var camera = manager.camera;
         if (recipe.left() % blockWidth != 0 || recipe.right() % blockWidth != 0
                 || recipe.right() / blockWidth > map.getWidth()
+                || recipe.floorY() < 0 || recipe.floorY() >= map.getHeight() * blockWidth
+                || recipe.floorY() % Chunk.CHUNK_WIDTH != 0
                 || recipe.sourceX() % Chunk.CHUNK_WIDTH != 0
                 || (long) recipe.sourceX() + recipe.sourceWidth() > (long) map.getWidth() * blockWidth
                 || (recipe.sourceWidth() < blockWidth
@@ -171,7 +184,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         for (int i = 0; i < cells.length; i++) {
             cells[i] = Byte.toUnsignedInt(map.getValue(0, source + i % stride, i / stride));
         }
-        int[][] blocks = recipe.sourceWidth() < blockWidth
+        int[][] blocks = recipe.floorY() > 0 || recipe.sourceWidth() < blockWidth
                 ? repeatSlice(level, recipe, blockWidth, cells) : new int[0][];
         GameServices.zoneLayoutMutationPipeline().queue(new StitchedGround(left, columns, stride, cells, blocks));
         manager.flushQueuedLayoutMutations();
@@ -185,26 +198,37 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         int[][] blocks = new int[Math.min(level.getBlockCount(), layout.length)][];
         int side = level.getChunksPerBlockSide();
         int start = recipe.sourceX() % blockWidth / Chunk.CHUNK_WIDTH;
-        int width = recipe.sourceWidth() / Chunk.CHUNK_WIDTH;
+        int width = Math.min(side, recipe.sourceWidth() / Chunk.CHUNK_WIDTH);
+        int stride = Math.max(1, recipe.sourceWidth() / blockWidth);
         int free = 1;
         for (int i = 0; i < cells.length; i++) {
+            int clearRows = Math.clamp(recipe.floorY() / Chunk.CHUNK_WIDTH - i / stride * side, 0, side);
+            if (clearRows == side) {
+                cells[i] = 0;
+                continue;
+            }
+            if (clearRows == 0 && width == side) continue;
             int id = cells[i];
-            if (layout[id] < 0) {
+            // Only the block containing the top of the floor can have a cropped
+            // variant. Never reuse that crop for a later uncut row with the same ID.
+            if (clearRows != 0 || layout[id] < 0) {
                 while (free < blocks.length && layout[free] != 0) free++;
                 if (free == blocks.length) {
                     throw new IllegalArgumentException("Runway needs more unused layout blocks for its terrain slice");
                 }
                 var donor = level.getBlock(id);
                 int[] block = new int[side * side];
-                for (int row = 0; row < side; row++) {
+                for (int row = clearRows; row < side; row++) {
                     for (int x = 0; x < side; x++) {
                         block[row * side + x] = donor.getChunkDesc(start + x % width, row).get();
                     }
                 }
                 blocks[free] = block;
-                layout[id] = free++;
+                if (clearRows == 0) layout[id] = free;
+                cells[i] = free++;
+            } else {
+                cells[i] = layout[id];
             }
-            cells[i] = layout[id];
         }
         return blocks;
     }

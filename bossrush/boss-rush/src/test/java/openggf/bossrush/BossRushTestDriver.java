@@ -14,7 +14,6 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneGameplay;
 import com.openggf.mods.ui.LevelOverlayCanvas;
-import com.openggf.mods.ui.SceneMenuChrome;
 
 import java.util.HashMap;
 import java.util.List;
@@ -43,6 +42,19 @@ public final class BossRushTestDriver implements ModScene {
                                      RunHandle.RunwayJoin join) {
         BossRushPresentation.drawSupport(canvas, join);
         BossRushPresentation.drawStatus(canvas, frames, rings, lives);
+    }
+
+    public BossRushTestDriver(String... ids) {
+        this(false, ids);
+    }
+
+    public BossRushTestDriver(boolean tails, String... ids) {
+        settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS,
+                tails ? BossRushSettings.Character.TAILS : BossRushSettings.Character.SONIC);
+        var catalogue = java.util.stream.Stream.concat(BossRushEncounter.sonic1().stream(),
+                BossRushEncounter.sonic2().stream()).toList();
+        route = java.util.Arrays.stream(ids).map(id -> catalogue.stream()
+                .filter(entry -> entry.id().equals(id)).findFirst().orElseThrow()).toList();
     }
 
     public BossRushTestDriver(int rings, int lives, boolean restart, boolean tails, int... zones) {
@@ -128,6 +140,7 @@ public final class BossRushTestDriver implements ModScene {
                         host.onLevelReady(start);
                     }
 
+                    @Override public boolean holdsPlayerInput() { return host.holdsPlayerInput(); }
                     @Override public boolean admitStep(RunInput input) { return host.admitStep(input); }
 
                     @Override
@@ -172,8 +185,7 @@ public final class BossRushTestDriver implements ModScene {
     @Override
     public void draw(SceneContext ctx, SceneCanvas canvas) {
         if (ended != null && run.result() != null) {
-            BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0,
-                    List.of(SceneMenuChrome.hint("A", "Choose"), SceneMenuChrome.hint("B", "Back")));
+            BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0, 0, "A", "B");
         }
     }
 

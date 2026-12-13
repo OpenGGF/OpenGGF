@@ -922,7 +922,10 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         if (damageCooldown > 0) return;
 
         // Deal damage
+        // BossFinal_Eggman_Crush (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:235-260).
+        // The last solid contact precedes cylinder retraction and the escape routine.
         state.hitCount--;
+        if (state.hitCount == 0) services().gameState().setBossDefeatConfirmedThisStep(true);
         damageCooldown = 0x64; // ROM: move.b #$64,objoff_35
 
         // ROM: sfx_HitBoss

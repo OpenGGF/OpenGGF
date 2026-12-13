@@ -176,7 +176,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private boolean ringsAllowed() {
-        return com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(mutatorWorld, acquisitionDomain);
+        // The repeated strip has replaced the arena. Layout rings have a
+        // separate draw and touch window from ordinary object placement.
+        return !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager)
+                && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(mutatorWorld, acquisitionDomain);
     }
 
     public void reset(int cameraX) {

@@ -25,6 +25,7 @@ final class BossRushScene implements ModScene {
     private BossRushRecords.Bests previousBests;
     private BossRushRun.Result result;
     private int resultSelection;
+    private int resultPage;
     private boolean saved;
     private int selected = START_ROW;
     private boolean available;
@@ -57,8 +58,11 @@ final class BossRushScene implements ModScene {
                 || ctx.keyPressed(SceneKeys.ENTER) && !bound(ctx, ButtonPrompts.Button.B, SceneKeys.ENTER)
                 || ctx.keyPressed(SceneKeys.KP_ENTER) && !bound(ctx, ButtonPrompts.Button.B, SceneKeys.KP_ENTER);
         if (result != null) {
-            if (ctx.input().menuUp() || ctx.input().menuDown()
-                    || ctx.input().menuLeft() || ctx.input().menuRight()) {
+            int pages = BossRushPresentation.resultPages(result);
+            boolean vertical = ctx.input().menuUp() || ctx.input().menuDown();
+            if (pages > 1 && vertical) {
+                resultPage = Math.floorMod(resultPage + (ctx.input().menuUp() ? -1 : 1), pages);
+            } else if (vertical || ctx.input().menuLeft() || ctx.input().menuRight()) {
                 resultSelection = 1 - resultSelection;
             }
             if (back || confirm && resultSelection == 1) {
@@ -130,6 +134,7 @@ final class BossRushScene implements ModScene {
             result = run.result();
             saved = records.save(settings, result);
             resultSelection = 0;
+            resultPage = 0;
         }
         run = null;
         loadFailed = reason == RunEndReason.LOAD_FAILED;
@@ -144,7 +149,7 @@ final class BossRushScene implements ModScene {
         String confirm = ctx.buttonLabel(ButtonPrompts.Button.A, controller).orElse(controller ? "A" : "ENTER");
         if (result != null) {
             BossRushPresentation.drawResults(canvas, result, previousBests, saved, resultSelection,
-                    List.of(SceneMenuChrome.hint(confirm, "Choose"), SceneMenuChrome.hint(back, "Back")));
+                    resultPage, confirm, back);
             return;
         }
         SceneMenuChrome.page(canvas, "BOSS RUSH");

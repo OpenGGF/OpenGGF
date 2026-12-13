@@ -1,0 +1,353 @@
+package com.openggf;
+
+import com.openggf.audio.AudioManager;
+import com.openggf.audio.NullAudioBackend;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputHandler;
+import com.openggf.data.RomManager;
+import com.openggf.debug.DebugOverlayManager;
+import com.openggf.debug.PerformanceProfiler;
+import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.game.CrossGameFeatureProvider;
+import com.openggf.game.GameServices;
+import com.openggf.game.RomDetectionService;
+import com.openggf.game.save.SavePaths;
+import com.openggf.game.session.EngineContext;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic2.objects.bosses.Sonic2ARZBossInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.SpriteSatInternalAccess;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.LevelManager;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.boss.AbstractBossInstance;
+import com.openggf.mods.ModRuntimeFindingStore;
+import com.openggf.mods.ModStateSaveResult;
+import com.openggf.mods.code.ModContextTestAccess;
+import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.code.OwnedTitleEntry;
+import com.openggf.mods.scene.host.SceneSurface;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.RomTestUtils;
+import openggf.bossrush.BossRushTestDriver;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_X;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
+import static org.lwjgl.opengl.GL11.*;
+
+/** Runs the bundled Boss Rush through the actual scene, controller and cartridge event owners. */
+abstract class BossRushSceneFixture {
+    static final String[] IDS = {"EHZ", "CPZ", "ARZ", "CNZ", "HTZ", "MCZ", "OOZ", "MTZ"};
+    static final int[] ARENA_MIN = {0x28F0, 0x2A20, 0x2A40, 0x2860, 0x2EE0, 0x20F0, 0x2880, 0x2AB0};
+    static final int[] ARENA_MAX = {0x2940, 0x2A20, 0x2A40, 0x28E0, 0x2F5E, 0x20F0, 0x28C0, 0x2AB0};
+    static final int WIDTH = 320;
+    static final int HEIGHT = 224;
+    static final List<GamepadStateSource.DeviceState> NEUTRAL_PAD = connectedPad(-1);
+
+    @TempDir Path temp;
+    GameLoop loop;
+    Engine engine;
+    InputHandler input;
+    int right;
+    int jump;
+    BossRushTestDriver driver;
+    List<GamepadStateSource.DeviceState> pads = NEUTRAL_PAD;
+    int screenWidth = WIDTH;
+    private String previousSaveRoot;
+
+    @BeforeEach
+    void isolateSaveRoot() {
+        previousSaveRoot = System.getProperty(SavePaths.ROOT_PROPERTY);
+        System.setProperty(SavePaths.ROOT_PROPERTY, temp.resolve("saves").toString());
+    }
+
+    @AfterEach
+    void restoreSaveRoot() {
+        if (previousSaveRoot == null) System.clearProperty(SavePaths.ROOT_PROPERTY);
+        else System.setProperty(SavePaths.ROOT_PROPERTY, previousSaveRoot);
+    }
+
+    @AfterEach
+    void close() {
+        if (loop != null) {
+            loop.modSceneHost.cleanup();
+            loop.closePresence();
+            loop = null;
+        }
+        SessionManager.clear();
+        Engine.clearGlobalInstance();
+        AudioManager.getInstance().destroy();
+        EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
+    }
+
+    RgbaImage drawGameplay() {
+        return drawGameplay(LevelManager.LevelRenderOptions.gameplay());
+    }
+
+    RgbaImage drawGameplay(LevelManager.LevelRenderOptions options) {
+        renderGameplay(options);
+        return ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+    }
+
+    void renderGameplay(LevelManager.LevelRenderOptions options) {
+        var graphics = GameServices.graphics();
+        GameServices.level().setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        GameServices.level().drawWithRenderOptions(GameServices.sprites(), options);
+        GraphicsSceneInternalAccess.flushHostScene(graphics);
+        assertEquals(GL_NO_ERROR, glGetError(), "headless gameplay draw");
+    }
+
+    void pressPad(int button) throws Exception {
+        pad(button);
+        tick();
+        if (button == GLFW_GAMEPAD_BUTTON_X) {
+            assertTrue(driver.input.menuAccept(), "the pad's mapped A supplies logical accept to the live scene");
+        }
+        pads = NEUTRAL_PAD;
+        tick();
+    }
+
+    void pad(int button) {
+        pads = connectedPad(button);
+    }
+
+    static List<GamepadStateSource.DeviceState> connectedPad(int button) {
+        boolean[] buttons = new boolean[15];
+        if (button >= 0) buttons[button] = true;
+        return List.of(GamepadStateSource.DeviceState.connected(0, "Xbox Wireless Controller", buttons, 0, 0));
+    }
+
+    void boot() throws Exception {
+        boot(false);
+    }
+
+    void boot(boolean render) throws Exception {
+        boot(render, List.of("s2"));
+    }
+
+    private List<String> games;
+
+    void boot(boolean render, List<String> games) throws Exception {
+        this.games = List.copyOf(games);
+        // The cold title launch opens its ROM through this standalone configuration.
+        var roms = RomManager.getInstance();
+        SessionManager.clear();
+        var config = SonicConfigurationService.createStandalone(temp);
+        for (var code : games) {
+            var rom = switch (code) {
+                case "s1" -> RomTestUtils.ensureSonic1RomAvailable();
+                case "s2" -> RomTestUtils.ensureSonic2RomAvailable();
+                case "s3k" -> RomTestUtils.ensureSonic3kRomAvailable();
+                default -> throw new IllegalArgumentException(code);
+            };
+            org.junit.jupiter.api.Assumptions.assumeTrue(rom != null, "Missing cartridge " + code);
+            var id = com.openggf.game.GameId.fromCode(code);
+            config.setConfigValue(id.romGame().configurationKey(), rom.getAbsolutePath());
+        }
+        config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, screenWidth == WIDTH ? "NATIVE_4_3" : "WIDE_16_9");
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        // The scripted native hops must not also accept a rest-stop choice.
+        config.setConfigValue(SonicConfiguration.P1_B, "B");
+        config.resolveDisplayAspect();
+        var graphics = GraphicsManager.getInstance();
+        if (!render) graphics.initHeadless();
+        var audio = AudioManager.getInstance();
+        audio.setBackend(new NullAudioBackend());
+        var context = new EngineContext(config, graphics, audio, roms,
+                PerformanceProfiler.getInstance(), DebugOverlayManager.getInstance(),
+                PlaybackDebugManager.getInstance(), RomDetectionService.getInstance(), CrossGameFeatureProvider.getInstance());
+        EngineServices.configure(context);
+        if (render) {
+            graphics.setHeadlessMode(false);
+            graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
+            graphics.setProjectionMatrixBuffer(SceneSurface.projection(screenWidth, HEIGHT));
+            graphics.setViewport(0, 0, screenWidth, HEIGHT);
+            glViewport(0, 0, screenWidth, HEIGHT);
+        }
+        engine = new Engine(context);
+        loop = engine.getGameLoop();
+        input = new InputHandler(InputBindingFactory.supplier(config), () -> pads);
+        loop.setInputHandler(input);
+        right = config.getInt(SonicConfiguration.RIGHT);
+        jump = config.getInt(SonicConfiguration.P1_B);
+    }
+
+    void open(BossRushTestDriver scene) throws Exception {
+        if (driver != null) loop.modSceneHost.cleanup();
+        driver = scene;
+        var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                ignored -> new ModStateSaveResult.Saved(), ignored -> { });
+        var owned = ModContextTestAccess.ownedScene("boss-rush-test", () -> scene, boundary);
+        engine.openTitleEntryScene(new OwnedTitleEntry("boss-rush-test", "Boss Rush", owned), games);
+        advanceUntil(() -> scene.loads == 1, 150, "cold hosted launch");
+    }
+
+    static void hitDuringObjectPass(AbstractBossInstance boss, boolean finalHit) {
+        // Admit a native hit callback during the object pass. The boss itself confirms
+        // defeat (including delayed confirmation in its own routine where applicable).
+        duringObjectPass(() -> {
+            if (finalHit) boss.collapseToFinalHit();
+            boss.onPlayerAttack(player(), null);
+        });
+    }
+
+    static void duringObjectPass(Runnable action) {
+        GameServices.level().getObjectManager().addDynamicObject(new AbstractObjectInstance(
+                new ObjectSpawn(player().getCentreX(), player().getCentreY(), 0, 0, 0, false, 0), "Boss hit") {
+            @Override public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) { }
+
+            @Override public void update(int frameCounter, com.openggf.game.PlayableEntity actor) {
+                action.run();
+                setDestroyed(true);
+            }
+        });
+    }
+
+    static AbstractBossInstance vulnerableBoss() {
+        return GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(AbstractBossInstance.class::isInstance).map(AbstractBossInstance.class::cast)
+                .filter(BossRushSceneFixture::hasAttackableBody)
+                .findFirst().orElse(null);
+    }
+
+    static boolean hasAttackableBody(AbstractBossInstance boss) {
+        int flags = boss.getCollisionFlags();
+        if (flags == 0 || boss.getState().hitCount <= 0 || boss.getState().defeated) return false;
+        if (boss instanceof com.openggf.game.sonic2.objects.bosses.Sonic2WFZBossInstance
+                || boss instanceof com.openggf.game.sonic2.objects.bosses.Sonic2DeathEggRobotInstance
+                || boss instanceof com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance) {
+            return (flags & 0x80) == 0;
+        }
+        if (boss instanceof Sonic2CNZBossInstance) {
+            // Obj51's raw collision byte describes the body. The electric field is a separate region.
+            return true;
+        }
+        if (boss instanceof Sonic2ARZBossInstance) {
+            // Obj89 confirms a final hit in its own hover routine after descending between the pillars.
+            return boss.getState().routine == 2;
+        }
+        return (flags & 0xC0) == 0xC0;
+    }
+
+    void approach(int min, int max, int elapsed) throws Exception {
+        tick();
+        assertFalse(driver.step != null && driver.step.bossArenaActive(), "one idle step before the trigger");
+        assertEquals(elapsed, loop.hostedRuns.hudTimeFrames());
+        input.handleKeyEvent(right, GLFW_PRESS);
+        int jumpFrom = switch (GameServices.level().getCurrentZone()) {
+            case 4 -> 0x2EF0; // Hill Top lava trench
+            case 6 -> 0x28EE; // Oil Ocean ledge
+            default -> -1;
+        };
+        if (jumpFrom >= 0) {
+            advanceUntil(() -> player().getCentreX() >= jumpFrom, 140, "reach the approach ledge");
+            input.handleKeyEvent(jump, GLFW_PRESS);
+        }
+        advanceUntil(() -> driver.arenaStep >= 0, 260, "native arena flag rises");
+        assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), "the trigger is the clock's zero point");
+        advanceUntil(() -> GameServices.camera().getMinX() == min && GameServices.camera().getMaxX() == max,
+                260, "native camera locks");
+        if (GameServices.level().getCurrentZone() == 4) {
+            // Brake onto the middle island after clearing the first lava gap.
+            input.handleKeyEvent(right, GLFW_RELEASE);
+            int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+            input.handleKeyEvent(left, GLFW_PRESS);
+            advanceUntil(() -> player().getXSpeed() <= 0, 75, "brake onto Hill Top's middle island");
+            input.handleKeyEvent(left, GLFW_RELEASE);
+        } else if (jumpFrom >= 0) {
+            for (int i = 0; i < 26; i++) tick();
+        }
+        if (jumpFrom >= 0) {
+            input.handleKeyEvent(jump, GLFW_RELEASE);
+        }
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        if (GameServices.level().getCurrentZone() == 1 && player().getXSpeed() > 0) {
+            int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+            input.handleKeyEvent(left, GLFW_PRESS);
+            advanceUntil(() -> player().getXSpeed() <= 0, 48, "brake on the entry platform");
+            // In widescreen the camera locks farther into the room. Walk back
+            // onto the permanent middle bank before waiting for the ship.
+            // CPZ_2.bin has right-hand Obj0B panels from $2B10, each with
+            // $10 half-width. Obj0B_Init (s2.asm:45879-45898).
+            if (player().getCentreX() >= 0x2B00) {
+                advanceUntil(() -> player().getCentreX() < 0x2AF0, 60, "leave the rotating panel");
+                input.handleKeyEvent(left, GLFW_RELEASE);
+                input.handleKeyEvent(right, GLFW_PRESS);
+                advanceUntil(() -> player().getXSpeed() >= 0, 24, "stay on the middle bank");
+                input.handleKeyEvent(right, GLFW_RELEASE);
+            }
+            input.handleKeyEvent(left, GLFW_RELEASE);
+        }
+        for (int i = 0; i < 4; i++) tick();
+        assertEquals(min, GameServices.camera().getMinX());
+        assertEquals(max, GameServices.camera().getMaxX());
+        assertFalse(player().getDead());
+    }
+
+    int defeat(int elapsed) throws Exception {
+        advanceUntil(() -> vulnerableBoss() != null, 700, "boss spawns and opens a hit window");
+        var boss = vulnerableBoss();
+        assertEquals("Sonic2" + IDS[GameServices.level().getCurrentZone()] + "BossInstance",
+                boss.getClass().getSimpleName(), "native boss class for this encounter");
+        if (boss instanceof Sonic2CNZBossInstance && boss.getState().invulnerabilityTimer != 0) {
+            // Obj51's shipped first-hit path starts its inherited timer before normal defeat handling.
+            int startingHealth = boss.getState().hitCount;
+            hitDuringObjectPass(boss, false);
+            advanceUntil(() -> boss.getState().hitCount == startingHealth - 1
+                            && boss.getState().invulnerabilityTimer == 0 && hasAttackableBody(boss),
+                    150, "Casino Night's native first hit and recovery");
+        }
+        assertFalse(driver.step.bossDefeated());
+        hitDuringObjectPass(boss, true);
+        advanceUntil(() -> driver.step.bossDefeated(), 12, "the production final-hit path confirms defeat");
+        assertFalse(driver.step.actComplete(), "the split is earlier than the prison");
+        int split = Math.toIntExact(driver.step.ordinal() - driver.arenaStep);
+        assertTrue(split > 0);
+        assertEquals(split, driver.splitFrames().getLast());
+        assertEquals(elapsed + split, loop.hostedRuns.hudTimeFrames());
+        return split;
+    }
+
+    void killPlayer() throws Exception {
+        driver.handle.setPlayerLoadout(0, null);
+        assertTrue(player().applyHurtOrDeathIgnoringIFrames(player().getCentreX(), false, false));
+        advanceUntil(() -> driver.step.playerDead(), 10, "native zero-ring damage becomes death");
+    }
+
+    static AbstractPlayableSprite player() {
+        return (AbstractPlayableSprite) GameServices.camera().getFocusedSprite();
+    }
+
+    void advanceUntil(BooleanSupplier done, int limit, String phase) throws Exception {
+        for (int i = 0; i < limit && !done.getAsBoolean(); i++) tick();
+        assertTrue(done.getAsBoolean(), () -> phase + " after " + limit + " frames"
+                + (driver.step == null ? "" : ", last step " + driver.step)
+                + (GameServices.cameraOrNull() == null ? "" : ", camera %04X/%04X".formatted(
+                        (int) GameServices.camera().getX(), (int) GameServices.camera().getY())));
+    }
+
+    void tick() throws Exception {
+        if (!loop.ownsGameplayFadeLifecycle()) loop.resolveFadeManager().update();
+        loop.step();
+    }
+}

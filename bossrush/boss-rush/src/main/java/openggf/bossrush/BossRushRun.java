@@ -24,6 +24,8 @@ final class BossRushRun implements RunHost {
     private final Map<BossRushEncounter, Integer> clearedBestSplits = new HashMap<>();
     private final BossRushRecords.Bests previousBests;
     private Entry entry;
+    // Successive bosses in one native act keep the first retry point and loadout.
+    private Entry linkedOrigin;
     private int remainingLives;
     private int encounterIndex;
     private int deaths;
@@ -82,15 +84,28 @@ final class BossRushRun implements RunHost {
     @Override
     public boolean admitStep(RunInput input) {
         if (startsRunway()) {
-            // Retire the outgoing arena before the next native collision list is built.
-            handle.startRunway(route.get(encounterIndex).departure().runway());
-            if (!handle.prepareEncounter(route.get(encounterIndex + 1).target())) {
-                throw new IllegalStateException("Could not prepare the next boss arena");
+            var next = route.get(encounterIndex + 1);
+            if (next.linked()) {
+                // The corridor, live event routine and incoming objects are already in this act.
+                handle.startLinkedApproach();
+            } else {
+                var departure = route.get(encounterIndex).departure();
+                handle.startRunway(departure.forView(handle.viewport()));
+                if (!handle.prepareEncounter(next.target())) {
+                    throw new IllegalStateException("Could not prepare " + next.name());
+                }
             }
             restStop = new BossRushRestStop(settings.restStopSupplies(), splits.size(), entry.stock());
             phase = Phase.RUNWAY;
         }
         return true;
+    }
+
+    @Override
+    public boolean holdsPlayerInput() {
+        // Linked fights have a finite corridor. Release the controller while the player
+        // chooses supplies, then let them run into the native arena with the same actor.
+        return phase == Phase.RUNWAY && route.get(encounterIndex + 1).linked() && !restStop.continued();
     }
 
     void updateRestStop(LogicalInputSnapshot input) {
@@ -149,6 +164,7 @@ final class BossRushRun implements RunHost {
                 finish(true);
             } else {
                 phase = Phase.ESCAPE;
+                if (encounter.departure().onResolution()) armRunwayWhenReleased(encounter.departure(), step);
             }
         } else if (step.playerDead()) {
             onDeath();
@@ -168,6 +184,11 @@ final class BossRushRun implements RunHost {
     }
 
     private void advanceWhenReady(BossRushEncounter.Departure departure, RunStep step) {
+        var next = route.get(encounterIndex + 1);
+        if (next.linked()) {
+            if (restStop.continued()) enterApproach(true);
+            return;
+        }
         int x = step.player().centreX();
         if (x - previousRunwayX < -departure.repeatWidth() / 2) {
             wrappedDistance += departure.repeatWidth();
@@ -179,14 +200,16 @@ final class BossRushRun implements RunHost {
             return;
         }
 
-        var next = route.get(encounterIndex + 1);
-        if (handle.advanceEncounter(next.target())) {
-            entry = new Entry(handle.playerRings(), handle.playerShield(), restStop.stock());
-            encounterIndex++;
-            restStop = null;
-            attemptFrames = 0;
-            phase = Phase.APPROACH;
-        }
+        if (handle.advanceEncounter(next.target())) enterApproach(false);
+    }
+
+    private void enterApproach(boolean linked) {
+        linkedOrigin = linked ? entry : null;
+        entry = new Entry(handle.playerRings(), handle.playerShield(), restStop.stock());
+        encounterIndex++;
+        restStop = null;
+        attemptFrames = 0;
+        phase = Phase.APPROACH;
     }
 
     private void onDeath() {
@@ -202,6 +225,12 @@ final class BossRushRun implements RunHost {
         retries++;
         if (phase == Phase.ESCAPE || phase == Phase.RUNWAY) {
             splits.removeLast();
+        }
+        if (linkedOrigin != null) {
+            encounterIndex--;
+            splits.removeLast();
+            entry = new Entry(linkedOrigin.rings(), linkedOrigin.shield(), entry.stock());
+            linkedOrigin = null;
         }
         if (settings.lifeLoss() == BossRushSettings.LifeLoss.RESTART_RUN) {
             phase = Phase.RESTART;

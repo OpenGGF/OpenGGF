@@ -64,8 +64,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Extras > Boss Rush** links all eight Sonic 2 zone bosses with playable runways,
-  background crossfades and seamless foreground dissolves. Choose Sonic or Tails,
+- **Extras > Boss Rush** takes Sonic 2 through Wing Fortress, Silver Sonic and
+  the Death Egg Robot. Run the corridor between the last two fights. A retry
+  there starts at Silver Sonic. The eleven-fight route has its own personal
+  bests and you can page through the splits with Up and Down. The seven
+  Sonic 1 encounters now use the same approach in the run host.
+  Choose Sonic or Tails,
   starting rings, lives and whether a death retries the current arrival or starts
   the route again. Rings, shield and lives carry between encounters. Each runway
   has an untimed rest stop. Restock offers a plain shield and three rings at each
@@ -74,12 +78,11 @@ under the matching area heading; see the
   The fight HUD shows current times, personal-best targets and deltas for
   completed splits. Clear and game-over results show the splits, deaths, retries
   and remaining supplies, with local records for each ruleset.
-  Hosted runs spread preparation for the next cartridge across runway
-  steps. Scenery and terrain scroll in from the right as you approach the arena.
+  Hosted runs prepare the next zone during the runway, including when
+  the cartridge changes. Scenery and terrain scroll in from the right as you approach the arena.
   The full width of the runway opens as soon as the fight releases the
-  camera. The engine reuses repeated sections of ground and clears the
-  arena through the usual object placement rules to reduce work on the
-  first frame. Only the music crossfades. A longer load gives you more
+  camera. It replaces the arena objects and rings with a clear stretch
+  of ground. Only the music crossfades. A longer load gives you more
   running ground. Your runner keeps the outgoing colours and animation on the
   old side of the join. The old scenery keeps scrolling at the same
   rate for a given departure, however early the load finishes.

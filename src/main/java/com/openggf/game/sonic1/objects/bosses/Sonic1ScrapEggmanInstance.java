@@ -307,6 +307,9 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
 
                 // Landed: signal false floor to disintegrate
                 if (!floorSignalled) {
+                    // SEgg_Leap (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:113-153).
+                    // The command to release the floor is the cutscene's resolution.
+                    services().gameState().setBossDefeatConfirmedThisStep(true);
                     signalFalseFloor();
                     floorSignalled = true;
                     // Advance to post-laugh phase

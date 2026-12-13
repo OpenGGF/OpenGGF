@@ -272,7 +272,7 @@ class TestRunwayTiming {
                         ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(OUTPUT, 224),
                                 output.resolve(outgoing ? "source.png" : "arena.png"));
                     }
-                    TestBossRushEncounters.hitDuringObjectPass(boss, true);
+                    BossRushSceneFixture.hitDuringObjectPass(boss, true);
                     if (outgoing) firstHit = true;
                     else secondHit = true;
                 }

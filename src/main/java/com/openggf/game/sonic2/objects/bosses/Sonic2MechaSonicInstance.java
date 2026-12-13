@@ -984,6 +984,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
     @Override
     protected void onDefeatStarted() {
         state.routine = ROUTINE_DEFEAT;
+        // loc_39BA4 (s2.asm:78063-78075) leaves Current_Boss_ID set for the corridor. Only the split ends.
+        services().gameState().setHostedBossArena(false);
         defeatTimer = DEFEAT_TIMER;
         state.xVel = 0;
         state.yVel = 0;
