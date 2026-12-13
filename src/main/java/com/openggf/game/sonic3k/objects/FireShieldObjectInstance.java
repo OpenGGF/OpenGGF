@@ -115,6 +115,11 @@ public class FireShieldObjectInstance extends ShieldObjectInstance implements Ca
         animationLifecycle.restoreRewindStateValue((ShieldAnimationArtLifecycle.RewindState) cursor);
     }
 
+    @Override public Playback detachedPlayback() {
+        var art = getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.FIRE_SHIELD);
+        return animationLifecycle.detachedPlayback(art, REAR_FRAME_THRESHOLD, true);
+    }
+
     @Override public Pose shieldPose() {
         var player = (AbstractPlayableSprite) getPlayer();
         if (!isShieldVisible() || ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return null;

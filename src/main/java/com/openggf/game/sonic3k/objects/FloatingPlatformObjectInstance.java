@@ -20,6 +20,7 @@ import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -61,7 +62,7 @@ import java.util.logging.Logger;
  * sub_24FDE (line 50229), Platform_Rising (line 50462), loc_252B8 (line 50556).
  */
 public class FloatingPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RomObjectCodePointerProvider,
+        implements SolidObjectProvider, StationaryPlatform, RomObjectCodePointerProvider,
         RewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     private static final Logger LOG = Logger.getLogger(FloatingPlatformObjectInstance.class.getName());
@@ -202,6 +203,14 @@ public class FloatingPlatformObjectInstance extends AbstractObjectInstance
         // Resolve zone-specific art config
         this.config = resolveConfig();
 
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
+        baseX = centreX;
+        outOfRangeReferenceX = centreX;
         updateDynamicSpawn(x, y);
     }
 

@@ -13,6 +13,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
@@ -64,7 +65,7 @@ import java.util.List;
  * Reference: docs/s1disasm/_incObj/61 LZ Blocks.asm
  */
 public class Sonic1LabyrinthBlockObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
 // LBlk movement changes block height/buoyancy; the block has no horizontal facing.
 
@@ -173,6 +174,13 @@ public class Sonic1LabyrinthBlockObjectInstance extends AbstractObjectInstance
         // cmpi.b #7,d0 / beq.s LBlk_Action (subtype 7 -> no untouched flag)
         this.untouched = (moveType != 0 && moveType != 7);
 
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        origX = centreX;
+        x = centreX;
         updateDynamicSpawn(x, y);
     }
 

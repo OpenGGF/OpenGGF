@@ -271,6 +271,8 @@ public final class ModApiVersion {
     // Hosted runs can repeat native terrain and advance after sampling a completed encounter build.
     // An arrival-aware preparation can crossfade the background while the runway is still running.
     // RunHandle.Destination identifies the cartridge, apparent act and optional flat lead-in.
+    // RunHandle.StopView reports the local runner and monitor hit during a walkable
+    // stop. The host chooses the stock, grants and exit on either kind of approach.
     // RunHandle.runwayJoin() supplies the presented terrain boundary to the overlay.
     // RaceClock.suspended() excludes the transfer from clocks and recordings.
     // Positioned entries can select the preceding apparent act on a later map, including on retry.

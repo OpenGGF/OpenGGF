@@ -187,6 +187,15 @@ public class DefaultObjectServices implements ObjectServices {
         this.gameplayMode = gameplayMode;
     }
 
+    /** Share the held act's providers, with a separate camera and collision history. */
+    DefaultObjectServices(DefaultObjectServices source, Camera camera, CollisionSystem collision) {
+        this(source.levelManager, camera, source.gameState, source.spriteManager, source.fadeManager,
+                source.waterSystem, source.parallaxManager, collision, source.worldSession, source.rng,
+                source.zoneRuntimeRegistry, source.kosinskiModuleQueue, source.paletteOwnershipRegistry,
+                source.zoneLayoutMutationPipeline, new com.openggf.game.solid.DefaultSolidExecutionRegistry(),
+                source.backgroundPlaneCollisionProvider, source.engineServices, source.bonusStageProvider);
+    }
+
     private LevelManager lm() {
         return levelManager;
     }

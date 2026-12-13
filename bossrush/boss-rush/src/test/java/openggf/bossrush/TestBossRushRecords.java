@@ -83,6 +83,7 @@ class TestBossRushRecords {
 
     @Test
     void changingGamesKeepsACompatibleRunnerAndRebuildsTheirRoute() {
+        assertThrows(IllegalArgumentException.class, () -> BossRushTestDriver.menu(List.of("s1", "s2"), "tails"));
         var knuckles = new BossRushSettings(3, 3, defaults.lifeLoss(), BossRushSettings.Character.KNUCKLES,
                 defaults.restStopSupplies(), defaults.finalCarry(), BossRushGames.SONIC_3K);
         assertEquals("SUPER", knuckles.route().getLast().id());

@@ -23,28 +23,29 @@ life. The defaults are Sonic, 3 rings, 3 lives, **Retry boss** and
 **Restock**. With **None**, the first death ends the run. With lives
 enabled, the run ends when the last life is lost.
 
-Keep running right after a boss releases its arena. On each runway, the rest card shows the next encounter,
-the latest split and supplies. Use left and right to browse earlier splits.
-Up and down move between **Continue**, **Shield** and the ring grant.
-**Continue** starts selected, so you can hold right and
-press your mapped accept button to keep going. Run at full speed along
-the bank. The next zone scrolls in from the right as soon as the old
-arena is clear and the next act is ready. If the load takes longer,
-the runway keeps going. Only the music crossfades.
+Keep running right when the boss releases the arena. Run or roll
+under both platforms to skip the stop. For supplies, jump up from
+either side and land on a monitor or roll into it. The sign points
+to the next fight and shows your last split and any shared stock left.
+Keep going past the sign. If the next act is still loading, the runway
+keeps going. Only the music crossfades.
 
-Choose **Rest stop supplies** in setup. **Restock** offers a shield
-and three rings at each stop. In Sonic 3 & Knuckles use Left and Right
-on Shield to pick Fire, Lightning or Bubble. The other stops offer a
-plain shield. You can take each grant once before continuing.
-**Shared stock** starts with ten rings and three shields for the whole
-run. The card shows what's left. Each ring take claims up to three rings, and
-you can take them again at the same stop while rings remain. A shield you're
-already carrying stays equipped, and unavailable choices stay visible in grey.
+The clock stays paused throughout the stop. You can browse the full
+list of splits on the results screen.
+
+Choose **Rest stop supplies** in setup. **Restock** offers three
+rings and a shield at each stop. In Sonic 3 & Knuckles, break
+the Fire, Lightning or Bubble monitor to pick one. The other stops
+offer a plain shield. A shield you already have stays equipped.
+
+**Shared stock** gives you ten rings and three shields for the
+whole run. Each ring monitor grants up to three rings. Move clear
+and finish your roll or jump to let the box refill while stock lasts. Only supplies you can use appear in the stop.
 
 Rings, shield and remaining lives carry into the next encounter. **Retry boss**
 restores the encounter's arrival, entry supplies and the stock at that arrival.
-Silver Sonic and the Death Egg Robot share the live corridor, with a
-rest card and separate times. A retry starts at Silver Sonic, restores
+Silver Sonic and the Death Egg Robot share the same corridor.
+You get a stop between them and a separate time for each fight. A retry starts at Silver Sonic, restores
 the supplies you brought into the pair and leaves spent stock spent.
 The same retry rule applies to the linked fights at Launch Base,
 Flying Battery, Sky Sanctuary and the end of Death Egg.
@@ -93,9 +94,9 @@ Opening the runway starts preparation of the next act. Sonic 2 keeps its boss ID
 set until a load, so the mod watches for the viewport or player to pass the
 old arena limit. The expanded native camera bounds make that movement
 possible during the boss's escape. The runway retires the outgoing arena and
-capsule objects, including loose rings on the exit. It loops until you
-choose Continue, clear the old arena and reach a running stride on the
-ground with the destination ready. The next boss's own event locks the
+capsule objects, including loose rings on the exit. Run out of the stop and clear
+the old arena. The track repeats until you reach a running stride on
+the ground with the destination ready. The next boss's own event locks the
 camera and starts the split.
 
 The [Boss Rush design](../../docs/architecture/designs/2026-12-06-boss-rush-design.md)

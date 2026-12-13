@@ -44,10 +44,7 @@ final class BossRushScene implements ModScene {
 
     @Override
     public void update(SceneContext ctx) {
-        if (run != null) {
-            run.updateRestStop(ctx.input());
-            return;
-        }
+        if (run != null) return;
         for (PhysicalInputEvent event : ctx.physicalInput().events()) {
             if (event.pressed()) {
                 if (event.kind() == PhysicalInputEvent.Kind.BUTTON) controller = true;
@@ -187,7 +184,7 @@ final class BossRushScene implements ModScene {
         var hints = selected != START_ROW && !adjustable(selected)
                 ? List.of(move, leave) : List.of(move, action, leave);
         SceneMenuChrome.footer(canvas, SceneMenuChrome.hintsWidth(hints) <= canvas.width() - 2 * MARGIN
-                ? hints : List.of(action, leave));
+                ? hints : hints.subList(1, hints.size()));
     }
 
     private boolean adjustable(int index) {

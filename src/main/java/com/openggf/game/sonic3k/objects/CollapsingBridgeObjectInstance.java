@@ -31,6 +31,7 @@ import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -75,7 +76,7 @@ import java.util.logging.Logger;
  * Check_CollapsePlayerRelease (sonic3k.asm:45394).
  */
 public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RomObjectCodePointerProvider,
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, RomObjectCodePointerProvider,
         SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     private static final Logger LOG = Logger.getLogger(CollapsingBridgeObjectInstance.class.getName());
@@ -354,6 +355,12 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
 
     public CollapsingBridgeObjectInstance(ObjectSpawn spawn) {
         this(spawn, false);
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
+        updateDynamicSpawn(x, y);
     }
 
     /** Internal preset: only ordinary standing supports change; trigger/stomp owners stay native. */

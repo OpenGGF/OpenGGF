@@ -351,16 +351,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
             return;
         }
 
-        // ROM: Touch_Monitor checks anim(a0) == AniIDSonAni_Roll here, not the
-        // broader rolling status bit. The animation can lag the status byte by
-        // a frame during object releases, which affects monitor break timing.
-        boolean canBreak = player.getAnimationId() == Sonic3kAnimationIds.ROLL.id();
-        // ROM Touch_Monitor.checkdestroy (docs/skdisasm/sonic3k.asm:20894-20902):
-        // Knuckles gliding (double_jump_flag==1) or sliding (==3) also breaks the
-        // monitor -- the identical set as the solid gate (isKnucklesGlidingOrSliding).
-        canBreak |= isKnucklesGlidingOrSliding(player);
-
-        if (!canBreak) {
+        if (!breaksUprightMonitor(player)) {
             return;
         }
 
@@ -638,6 +629,10 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     // From disassembly: SolidObject_Monitor_SetValues params d1=$19, d2=$10, d3=$11
     @Override
     public SolidObjectParams getSolidParams() {
+        return uprightBounds();
+    }
+
+    static SolidObjectParams uprightBounds() {
         return SolidObjectParams.of(SOLID_WIDTH, SOLID_D2, SOLID_D3);
     }
 
@@ -693,6 +688,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         // ROM: SolidObject_Monitor_SonicKnux tests anim(a1) == AniIDSonAni_Roll,
         // not the broader rolling status bit (docs/skdisasm/sonic3k.asm:40599-40612).
         return player.getAnimationId() != Sonic3kAnimationIds.ROLL.id();
+    }
+
+    // Touch_Monitor (sonic3k.asm:20836-20910) checks vertical direction
+    // only for inverted boxes. Upright boxes accept Roll (the animation,
+    // which can lag the status bit), a glide or a slide from either side.
+    static boolean breaksUprightMonitor(AbstractPlayableSprite player) {
+        return player.getAnimationId() == Sonic3kAnimationIds.ROLL.id() || isKnucklesGlidingOrSliding(player);
     }
 
     /**

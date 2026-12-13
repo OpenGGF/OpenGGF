@@ -149,6 +149,18 @@ final class ShieldAnimationArtLifecycle
                 mappingFrame, behind, hFlip, vFlip);
     }
 
+    CarriedShieldAnimation.Playback detachedPlayback(com.openggf.sprites.art.SpriteArtSet art,
+            int rearFrame, boolean directional) {
+        var copy = new ShieldAnimationArtLifecycle(animationId);
+        copy.restoreRewindStateValue(captureRewindStateValue());
+        copy.animationSet = art.animationSet();
+        return facingLeft -> {
+            copy.stepAnimation();
+            return new CarriedShieldAnimation.Pose(art, copy.mappingFrame,
+                    copy.mappingFrame >= rearFrame, directional && facingLeft, false);
+        };
+    }
+
     int animationId() {
         return animationId;
     }

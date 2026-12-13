@@ -438,6 +438,7 @@ public final class Sonic3kObjectArtKeys {
     // LBZ badniks
     public static final String SNALE_BLASTER = "lbz_snale_blaster";
     public static final String LBZ_MOVING_PLATFORM = "lbz_moving_platform";
+    public static final String LBZ_EXIT_PLATFORM = "lbz_exit_platform";
     public static final String LBZ_TUBE_ELEVATOR = "lbz_tube_elevator";
     public static final String LBZ_EXPLODING_TRIGGER = "lbz_exploding_trigger";
     public static final String LBZ_TRIGGER_BRIDGE = "lbz_trigger_bridge";
@@ -472,6 +473,7 @@ public final class Sonic3kObjectArtKeys {
     public static final String MHZ_MUSHROOM_CAP_LIGHT = "mhz_mushroom_cap_light";
     public static final String MHZ_MUSHROOM_CAP_DARK = "mhz_mushroom_cap_dark";
     public static final String MHZ_MUSHROOM_PLATFORM = "mhz_mushroom_platform";
+    public static final String MHZ_EXIT_PLATFORM = "mhz_exit_platform";
     public static final String MHZ_MUSHROOM_PARACHUTE = "mhz_mushroom_parachute";
     public static final String MHZ_MUSHROOM_CATAPULT_CAPS = "mhz_mushroom_catapult_caps";
     public static final String MHZ_MUSHROOM_CATAPULT_CENTER = "mhz_mushroom_catapult_center";

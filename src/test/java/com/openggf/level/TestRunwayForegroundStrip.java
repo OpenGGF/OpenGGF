@@ -76,6 +76,57 @@ class TestRunwayForegroundStrip {
         }
     }
 
+    @Test
+    void aCycleElsewhereOnTheSameLineDoesNotRepaintTheSeededBank() {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();
+        var tile = new Pattern();
+        tile.setPixel(0, 0, (byte) 1);
+        class CountedArt extends Pattern {
+            int reads;
+            // Delegate the independent change check to the stock pattern.
+            // A subclass would otherwise compute each word through getPixel.
+            @Override long packedWord(int word) { return tile.packedWord(word); }
+            @Override public byte getPixel(int x, int y) {
+                reads++;
+                return tile.getPixel(x, y);
+            }
+        }
+        var art = new CountedArt();
+        var level = new DelegatingLevel(GameServices.level().getCurrentLevel()) {
+            @Override public Pattern getPattern(int index) { return art; }
+        };
+        int left = 0x2900, floor = 0x440, top = floor - 160;
+        var strip = new PlaneRasterizer.ForegroundStrip(level, left, 128, 224);
+        var graphics = GameServices.graphics();
+        for (int draw = 0; draw < 14; draw++) {
+            assertNull(strip.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null));
+        }
+        assertTrue(art.reads > 0);
+        int line = level.getChunk(GameServices.level().getChunkDescAt((byte) 0, left, floor).getChunkIndex())
+                .getPatternDesc(0, 0).getPaletteIndex();
+        var ink = level.getPalette(line).getColor(8);
+        byte red = ink.r;
+        try {
+            // PalCycle_GHZ (_inc/PaletteCycle.asm:47-66) cycles indices 8..11.
+            // A whole line invalidation here would re-read static terrain pixels.
+            art.reads = 0;
+            ink.r ^= (byte) 0xE0;
+            assertNotNull(strip.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null));
+            assertEquals(0, art.reads, "a cycle during staging must not undo the row budget");
+            tile.setPixel(0, 0, (byte) 8);
+            var newArt = strip.update(floor, top, graphics);
+            assertTrue(art.reads > 0);
+            int[] before = newArt.argb().clone();
+            art.reads = 0;
+            ink.r = red;
+            var cycled = strip.update(floor, top, graphics);
+            assertTrue(art.reads > 0, "the replacement now uses the cycled ink");
+            assertFalse(Arrays.equals(before, cycled.argb()));
+        } finally {
+            ink.r = red;
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {16, 128})
     void stableRepeatedDrawsAndLiveTileChanges(int width) {

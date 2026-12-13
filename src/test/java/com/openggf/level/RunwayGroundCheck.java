@@ -44,6 +44,38 @@ public final class RunwayGroundCheck {
         assertTrue(checked > 512, "test needs visible vegetation above the bank");
     }
 
+    /** A held camera can be far from the isolated room, including beyond
+     * the live layout. Sample the whole deck below the private runner.
+     * Resolving the proof from the strip catches a stale or displaced plane. */
+    public static void verifyStopDeck(String label, RgbaImage frame) {
+        var level = GameServices.level();
+        var stop = level.runway.stop;
+        var strip = stop.terrain();
+        int top = stop.terrainTop();
+        int row = strip.recipe().floorY();
+        int height = frame.height();
+        int period = strip.recipe().sourceWidth();
+        var picture = new com.openggf.level.render.PlaneRasterizer.ForegroundStrip(
+                level.getCurrentLevel(), 0, period, height, strip::blockAt)
+                .update(row, top, level.graphicsManager, level.runway.waterline(), 0, null);
+        int solid = 0, missed = 0, firstX = -1, firstY = -1;
+        for (int y = stop.floorY(); y < Math.min(height, stop.floorY() + 16); y++) {
+            for (int x = 0; x < frame.width(); x++) {
+                int column = stop.terrainX() + (2 * x + 1) * level.cachedScreenWidth / (2 * frame.width());
+                int pixel = picture.argb()[(height + y + top - row) * period + column % period];
+                if (pixel >>> 24 == 0) continue;
+                solid++;
+                if (((frame.argb(x, y) ^ pixel) & 0xFFFFFF) != 0 && missed++ == 0) {
+                    firstX = x;
+                    firstY = y;
+                }
+            }
+        }
+        assertTrue(solid > frame.width(), label + " needs visible deck art");
+        assertEquals(0, missed, "%s lost %d/%d deck pixels from %d,%d, expected bank $%x/$%x at %d"
+                .formatted(label, missed, solid, firstX, firstY, strip.recipe().sourceX(), row, stop.floorY()));
+    }
+
     public static void departure(String label) {
         var manager = GameServices.level();
         var owner = manager.activeGameModule().getLevelEventProvider();

@@ -79,10 +79,17 @@ under the matching area heading; see the
   For a linked finale the rule applies to the pair, including retries.
   The Doomsday starts with at least 50 rings. The full robot stays in
   view on wide screens.
-  Each untimed rest stop shows the latest split and the next fight.
+  Run or roll under both platforms to skip a supply stop. Jump onto
+  either one from either side to break a monitor. The platforms use
+  the zone's own objects or ledges from its exit. The runner stays
+  in front of the monitors, even when jumping through a platform.
+  A roadside sign shows the next fight, your last split and any
+  shared stock left.
+  The clock stays paused.
   **Restock** offers three rings and a shield at each stop. **Shared
   stock** gives you ten rings and three shields for the whole run.
-  Choose an elemental shield at Sonic 3 & Knuckles stops.
+  Break another monitor for more rings while stock lasts. Sonic 3 &
+  Knuckles stops let you pick Fire, Lightning or Bubble.
   The HUD shows fight and run times with personal-best comparisons.
   Use Up and Down to page through results. Local records are separate
   for each route and ruleset. The eleven-fight Sonic 2 route keeps its

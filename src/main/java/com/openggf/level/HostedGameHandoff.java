@@ -91,6 +91,9 @@ public final class HostedGameHandoff {
         LevelLoadPreparer.submit(() -> {
             com.openggf.level.resources.HostedEntryLinkage.prepare(
                     LevelRunway.class, RunwayActor.class, HostedGameHandoff.class,
+                    RunwayStop.class, RunwayStopRunner.class, RunwayLedge.class, RunwaySupport.class,
+                    com.openggf.sprites.playable.PlayablePuppet.class,
+                    com.openggf.sprites.playable.PlayableRuntimeContext.class,
                     com.openggf.game.mutation.MutationBatch.class,
                     com.openggf.level.render.PlaneRasterizer.class,
                     com.openggf.level.render.DynamicPatternBank.class,

@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -65,7 +66,7 @@ import java.util.List;
  * Reference: docs/s1disasm/_incObj/52 Moving Blocks.asm
  */
 public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
 // MBlock travel/oscillation state moves platform geometry, without a horizontal-facing body.
 
@@ -106,9 +107,6 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     // Type 0A: move.w #300,objoff_34(a0) — 5-second delay at endpoint (300 frames)
     private static final int TYPE0A_DELAY = 300;
 
-    // Zone IDs for art selection
-    private int zoneIndex;
-
     // Dynamic position
     private int x;
     private int y;
@@ -137,11 +135,6 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     private int shuttleTimer;
     // Type 0A state: whether moving back to origin (objoff_36)
     private boolean shuttleReturning;
-
-    // Which art key to use for this zone
-    private String artKey;
-
-    private boolean initialized;
 
     public Sonic1MovingBlockObjectInstance(ObjectSpawn spawn) {
         super(spawn, "MovingBlock");
@@ -172,15 +165,6 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
         updateDynamicSpawn(x, y);
     }
 
-    private void ensureInitialized() {
-        if (initialized) return;
-        initialized = true;
-
-        this.zoneIndex = services().romZoneId();
-        // Select art key based on zone
-        this.artKey = selectArtKey(spawn.subtype() & 0xFF);
-    }
-
     /**
      * Selects the correct art key based on zone and subtype.
      * <p>
@@ -189,7 +173,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
      * SBZ $28: Nem_Stomper -> SBZ_MOVING_BLOCK_SHORT
      * SBZ other: Nem_SlideFloor -> SBZ_MOVING_BLOCK_LONG
      */
-    private String selectArtKey(int fullSubtype) {
+    private static String selectArtKey(int zoneIndex, int fullSubtype) {
         if (zoneIndex == Sonic1Constants.ZONE_LZ) {
             return ObjectArtKeys.LZ_MOVING_BLOCK;
         }
@@ -204,6 +188,13 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public void placeStationaryX(int centreX) {
+        origX = centreX;
+        x = centreX;
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
     public int getX() {
         return x;
     }
@@ -214,7 +205,6 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     }
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        ensureInitialized();
         // ROM order:
         // - routine 2: MBlock_Move, then PlatformObject
         // - routine 4: ExitPlatform, save X, MBlock_Move, then MvSonicOnPtfm2
@@ -235,7 +225,8 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(artKey);
+        // A held short block can be drawn before its first movement step.
+        PatternSpriteRenderer renderer = getRenderer(selectArtKey(services().romZoneId(), spawn.subtype() & 0xFF));
         if (renderer == null) return;
 
         renderer.drawFrameIndex(mappingFrame, x, y, false, false);

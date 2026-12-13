@@ -27,6 +27,10 @@ public final class SozBgHighPriorityForegroundOverlayEffect implements SpecialRe
     @Override public void render(SpecialRenderEffectContext context) {
         var state = S3kRuntimeStates.currentSoz(GameServices.zoneRuntimeRegistry()).orElse(null);
         if (state != null && state.backgroundPlaneWindowActive()) {
+            // Keep the pillars in the scenery when the floor belongs to the
+            // hosted exit. Their separate mask otherwise hides a runner and
+            // the entire monitor while both occupy the new foreground.
+            if (priorityMask && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(context.levelManager())) return;
             // SOZ2's native row mask also applies to the high-priority replay.
             // The main BG pass already wraps its decoded 2048px tilemap.
             HczBgHighPriorityTileRenderer.render(context, state.backgroundLayoutYMask() != 0xFFFF, priorityMask);

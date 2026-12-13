@@ -16,6 +16,7 @@ import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -58,7 +59,7 @@ import java.util.List;
  * <b>Disassembly reference:</b> docs/s1disasm/_incObj/59 SLZ Elevators.asm
  */
 public class Sonic1ElevatorObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
 // Elev movement and spawned platforms change travel paths; their platform bodies have no facing.
 
@@ -202,6 +203,13 @@ public class Sonic1ElevatorObjectInstance extends AbstractObjectInstance
         this.moveSpeed = 0;
         this.decelerating = false;
 
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        origX = centreX;
+        x = centreX;
         updateDynamicSpawn(x, y);
     }
 

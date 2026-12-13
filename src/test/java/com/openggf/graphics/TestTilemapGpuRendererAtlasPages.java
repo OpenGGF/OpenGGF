@@ -13,6 +13,9 @@ import java.util.Arrays;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.opengl.GL11.*;
 import static org.mockito.Mockito.mock;
@@ -116,6 +119,62 @@ class TestTilemapGpuRendererAtlasPages {
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 incoming.cleanup();
+                live.cleanup();
+            }
+        }
+    }
+
+    @Test
+    void preparedSpritesAppendToWarmUploadsAndReturnThemEvenOnFailure() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(8, 8, CORE_41)) {
+            var graphics = new GraphicsManager() {
+                @Override PatternAtlas createPatternAtlas(boolean withGl) {
+                    return new PatternAtlas(8, 8);
+                }
+            };
+            graphics.setGlInitialized(true);
+            var live = graphics.createPatternAtlas(true);
+            graphics.installLevelAtlas(live);
+            try {
+                graphics.cachePatternTexture(solidPattern(1), 0);
+                var stream = PatternAtlas.class.getDeclaredField("unpackStream");
+                var staging = PatternAtlas.class.getDeclaredField("fullPageUploadBuffer");
+                stream.setAccessible(true);
+                staging.setAccessible(true);
+                var warm = (PixelUnpackStream) stream.get(live);
+                var scratch = staging.get(live);
+                for (boolean fail : new boolean[]{false, true}) {
+                    var next = new PreparedLevelGraphics.Reservation(graphics)
+                            .prepare(() -> graphics.cachePatternTexture(solidPattern(2), 0));
+                    try {
+                        int ticks = 0;
+                        while (next.stage(8, 1) != PreparedLevelGraphics.Transfer.COMPLETE) {
+                            assertTrue(++ticks <= 8, "single-tile atlas failed to finish staging");
+                        }
+                        long before = warm.reserve(0); // Observe the aligned cursor without advancing it.
+                        assertTrue(before > 0);
+                        var interrupted = new IllegalStateException("Interrupted sprite table");
+                        Runnable prepare = () -> next.prepareSpriteTable(() -> {
+                            graphics.beginPatternAtlasBatch();
+                            try { graphics.updatePatternTexture(solidPattern(3), 0); }
+                            finally { graphics.endPatternAtlasBatch(); }
+                            if (fail) throw interrupted;
+                        });
+                        if (fail) assertSame(interrupted, assertThrows(IllegalStateException.class, prepare::run));
+                        else prepare.run();
+                        assertSame(live, graphics.getPatternAtlas());
+                        assertEquals(before + PixelUnpackStream.OFFSET_ALIGNMENT, warm.reserve(0));
+                        assertNull(staging.get(next.atlas), "no second staging buffer");
+                        assertEquals(3, TilemapSamplingDiagnostics.readIndexedAtlas(next.atlas.getTextureId())[0]);
+                    } finally {
+                        next.discard();
+                    }
+                    assertSame(warm, stream.get(live));
+                    assertSame(scratch, staging.get(live));
+                    assertEquals(1, TilemapSamplingDiagnostics.readIndexedAtlas(live.getTextureId())[0]);
+                    assertEquals(GL_NO_ERROR, glGetError());
+                }
+            } finally {
                 live.cleanup();
             }
         }

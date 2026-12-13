@@ -2517,6 +2517,57 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
     }
 
     @Override
+    public boolean breaksUprightMonitor(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        return Sonic3kMonitorObjectInstance.breaksUprightMonitor(player);
+    }
+
+    @Override
+    public SupplyPlatform supplyPlatform(int zone, int act) {
+        return switch (zone) {
+            // byte_254FA (sonic3k.asm:50794-50799) size 2 uses the stationary subtype.
+            // Platform_Stationary (sonic3k.asm:50235-50248). The mapping begins six pixels above the pad.
+            case Sonic3kZoneIds.ZONE_AIZ -> new SupplyPlatform(Sonic3kObjectIds.FLOATING_PLATFORM, 0x20, 26, false);
+            // HCZBlock_SizeData (sonic3k.asm:43271-43276) size 1 is the 64-pixel block.
+            case Sonic3kZoneIds.ZONE_HCZ -> new SupplyPlatform(Sonic3kObjectIds.HCZ_BLOCK, 1, 16, false);
+            // Hold Obj_CNZRisingPlatform (sonic3k.asm:67171-67189) before the rider arms it.
+            case Sonic3kZoneIds.ZONE_CNZ -> new SupplyPlatform(Sonic3kObjectIds.CNZ_RISING_PLATFORM, 0, 16, true);
+            // Obj_FBZPlatformBlocks (sonic3k.asm:80079-80094) size 1, zero travel.
+            case Sonic3kZoneIds.ZONE_FBZ -> new SupplyPlatform(Sonic3kObjectIds.FBZ_PLATFORM_BLOCKS, 0x10, 16, false);
+            // byte_89FB2 (sonic3k.asm:187501-187503) selects the stopped routine for subtype 4.
+            // Hold even this pose to keep sub_8A3C4 (sonic3k.asm:187958-187971) off the camera.
+            case Sonic3kZoneIds.ZONE_ICZ -> new SupplyPlatform(Sonic3kObjectIds.ICZ_PATH_FOLLOW_PLATFORM, 4, 20, true, 80);
+            // byte_24E34 (sonic3k.asm:50104-50107), LBZMovingPlatformIndex (sonic3k.asm:50203-50204).
+            case Sonic3kZoneIds.ZONE_LBZ -> new SupplyPlatform(Sonic3kObjectIds.LBZ_MOVING_PLATFORM, 0, 8, false);
+            // loc_3F3CC (sonic3k.asm:83852-83868) subtype zero keeps the sloped mushroom anchored.
+            case Sonic3kZoneIds.ZONE_MHZ -> new SupplyPlatform(Sonic3kObjectIds.MHZ_MUSHROOM_PLATFORM, 0, 24, false, 88);
+            // Hold the parent before Obj_SOZSwingingPlatform (sonic3k.asm:86370-86394) makes its chain.
+            case Sonic3kZoneIds.ZONE_SOZ -> new SupplyPlatform(Sonic3kObjectIds.CNZ_RISING_PLATFORM, 0, 16, true);
+            // LRZ3Platform_Index (sonic3k.asm:162070-162079) subtype 4 is the wide placed platform.
+            // LRZ and HPZ share the intact bridge at loc_20862 (sonic3k.asm:45085-45105).
+            case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> act == 0
+                    ? new SupplyPlatform(0xAD, 4, 24, true, 88)
+                    : new SupplyPlatform(Sonic3kObjectIds.COLLAPSING_BRIDGE, 0, 16, true);
+            case Sonic3kZoneIds.ZONE_LRZ -> new SupplyPlatform(Sonic3kObjectIds.COLLAPSING_BRIDGE, 0, 16, true);
+            // Obj_SSZFloatingPlatform (sonic3k.asm:90014-90049) dips under a rider.
+            case Sonic3kZoneIds.ZONE_SSZ -> new SupplyPlatform(Sonic3kObjectIds.SSZ_FLOATING_PLATFORM, 0, 16, false);
+            // Obj_DEZFloatingPlatform (sonic3k.asm:51234-51267) needs the second act's extra tiles.
+            case Sonic3kZoneIds.ZONE_DEZ -> act == 1 ? new SupplyPlatform(Sonic3kObjectIds.BUMPER, 0, 16, false) : null;
+            default -> null;
+        };
+    }
+
+    // Obj_MonitorInit (sonic3k.asm:40501-40525) uses the intact monitor's subtype.
+    @Override
+    public MonitorBody monitorBody() {
+        return new MonitorBody(Sonic3kMonitorObjectInstance.uprightBounds(), false);
+    }
+
+    @Override
+    public int monitorAnimation(com.openggf.game.mutators.MonitorContent content) {
+        return findMonitorAnimation(Sonic3kObjectIds.MONITOR, content);
+    }
+
+    @Override
     public com.openggf.game.mutators.MonitorContent monitorContent(ObjectSpawn spawn) {
         if (spawn.objectId() != Sonic3kObjectIds.MONITOR && spawn.objectId() != Sonic3kObjectIds.HIDDEN_MONITOR) return null;
         return switch (spawn.subtype() & 0xF) {

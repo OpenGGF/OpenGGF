@@ -44,7 +44,8 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     String fingerprint() {
-        // The shorter eight-fight route has a different total and different approaches.
+        // Keep totals and splits separate for each cartridge set and runner.
+        // The original s2 key still owns the eleven-fight records.
         String rules = String.join("-", "track1", games.code, character.code, Integer.toString(rings), Integer.toString(lives),
                 lifeLoss == LifeLoss.RETRY_BOSS ? "retry" : "restart",
                 restStopSupplies == RestStopSupplies.RESTOCK ? "restock" : "shared");

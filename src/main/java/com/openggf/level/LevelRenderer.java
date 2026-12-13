@@ -410,7 +410,7 @@ public final class LevelRenderer {
                 // priority and transparency, including reversed plane assignment.
                 // On a hosted strip the old arena is scenery. Its high-priority
                 // tiles (e.g. a recessed door) must not occlude the runner.
-                if (!lm.runway.onStrip()) BackgroundRendererInternalAccess.renderPriorityMask(background);
+                if (!lm.runway.onStrip() && !drawingLinkedStop()) BackgroundRendererInternalAccess.renderPriorityMask(background);
             } else if (currentAdvancedRenderFrameState.reversePlaneAssignment()) {
                 // Indexed/outline scene terrain bypasses the rear compositor.
                 renderReversedRearHighTiles(true);
@@ -1392,6 +1392,7 @@ public final class LevelRenderer {
     }
 
     private short presentationForegroundY() {
+        if (drawingLinkedStop()) return (short) lm.runway.stop.terrainTop();
         // Authoring owns a free camera without a live deformation update. Align the terrain
         // with placement origins instead of inheriting the parked gameplay Plane A VScroll.
         if (lm.authoringView) return lm.camera.getY();
@@ -1544,6 +1545,16 @@ public final class LevelRenderer {
         verifiedViewportMirror[2] = width; verifiedViewportMirror[3] = height;
     }
 
+    private boolean drawingLinkedStop() {
+        return !cinematicDraw && lm.runway.showingLinkedStop();
+    }
+
+    // The linked bank scrolls in its own coordinate space. Leave the held script's
+    // scroll and retained planes intact for the first resumed gameplay pass.
+    private float foregroundOriginX() {
+        return drawingLinkedStop() ? lm.runway.stop.terrainX() : presentationCameraXWithShake();
+    }
+
     private void applyForegroundScrollFeatures(TilemapGpuRenderer tilemapRenderer) {
         // Native cameras hide finite layout edges behind their 320px bounds; the
         // Genesis nametable itself wraps. Widescreen can expose those hidden edges
@@ -1556,7 +1567,7 @@ public final class LevelRenderer {
                 && !ownsWidescreenMargins()
                 && (cinematicFullScroll != null ? !cinematicFullScroll.backgroundBuildParameters().foregroundWraps()
                 : lm.zoneFeatureProvider == null || !lm.zoneFeatureProvider.foregroundWrapsHorizontally()));
-        boolean completeForeground = retainedPlane(TilemapGpuRenderer.Layer.FOREGROUND) != null;
+        boolean completeForeground = drawingLinkedStop() || retainedPlane(TilemapGpuRenderer.Layer.FOREGROUND) != null;
         tilemapRenderer.setForegroundWindow(completeForeground ? null : cinematicFullScroll != null
                 ? cinematicFullScroll.backgroundBuildParameters().foregroundWindow()
                 : lm.zoneFeatureProvider == null ? null : lm.zoneFeatureProvider.foregroundWindow());
@@ -1565,8 +1576,8 @@ public final class LevelRenderer {
                 ? cinematicFullScroll.backgroundBuildParameters().foregroundSplit()
                 : lm.zoneFeatureProvider instanceof com.openggf.game.internal.ForegroundVerticalScrollSplit owner
                 ? owner.foregroundVerticalScrollSplit() : null);
-        if (currentAdvancedRenderFrameState.enableForegroundHeatHaze()
-                || currentAdvancedRenderFrameState.enablePerLineForegroundScroll()) {
+        if (!drawingLinkedStop() && (currentAdvancedRenderFrameState.enableForegroundHeatHaze()
+                || currentAdvancedRenderFrameState.enablePerLineForegroundScroll())) {
             tilemapRenderer.enablePerLineForegroundScroll(pendingFgHScrollView);
         }
     }
@@ -1602,6 +1613,7 @@ public final class LevelRenderer {
     }
 
     private void enableForegroundPerColumnVScroll(TilemapGpuRenderer tilemapRenderer) {
+        if (drawingLinkedStop()) return;
         ShortIndexedView override = currentAdvancedRenderFrameState.foregroundPerColumnVScrollView();
         if (override != null) {
             tilemapRenderer.enablePerColumnVScroll(override);
@@ -1647,6 +1659,9 @@ public final class LevelRenderer {
     }
 
     void dispatchSpecialRenderEffects(SpecialRenderEffectStage stage, int frameCounter) {
+        // Keep event-owned priority replays and object effects on the
+        // held picture. They must not overwrite the room's floor.
+        if (drawingLinkedStop() && stage != SpecialRenderEffectStage.AFTER_BACKGROUND) return;
         SpecialRenderEffectRegistry registry = GameServices.specialRenderEffectRegistryOrNull();
         if (registry == null || registry.isEmpty() || lm.camera == null || lm.graphicsManager == null) {
             return;
@@ -1677,7 +1692,10 @@ public final class LevelRenderer {
         resolvePendingPaletteOwnershipWrites();
         currentScrollPresentation = scrollForDraw();
         if (paletteWaitPicture() == null) adoptMotion();
-        if (currentScrollPresentation == null) resolveAdvancedRenderFrameState(lm.frameCounter);
+        // The held camera may publish the arena on the opposite plane. The
+        // private room always draws its own foreground over the scenery.
+        if (drawingLinkedStop()) currentAdvancedRenderFrameState = AdvancedRenderFrameState.disabled();
+        else if (currentScrollPresentation == null) resolveAdvancedRenderFrameState(lm.frameCounter);
         else currentAdvancedRenderFrameState = currentScrollPresentation.renderMode();
         insetNativePresentation();
 
@@ -1916,7 +1934,10 @@ public final class LevelRenderer {
         // Section name reflects that the registered command sets up GL_MAX blend
         // mode and renders into the TilePriorityFBO ("FBO compose").
         profiler.beginSection("render.fbo_compose");
-        renderHighPriorityTilesToFBO(replaceFrontScenery);
+        // Both courses of the repeated bank remain visible. Its old
+        // foreground (a palm trunk, or an entire waterfall) is scenery
+        // behind the stop, so omit only its sprite occlusion mask.
+        renderHighPriorityTilesToFBO(replaceFrontScenery || (!cinematicDraw && lm.runway.stop != null));
         profiler.endSection("render.fbo_compose");
 
         // The HTZ earthquake BG high-priority cave-ceiling overlay used to render
@@ -1960,7 +1981,7 @@ public final class LevelRenderer {
         // Derive visible wings from the native bounds paired with this displayed frame.
         // Camera freezes alone do not define an arena; ordinary finite level edges also apply.
         // The opt-in director scope changes only its cinematic pass, never ordinary gameplay.
-        if (options.hasGameplayPass() && !(cinematicDraw && cinematicBoundsMaskSuppressed)) {
+        if (options.hasGameplayPass() && !drawingLinkedStop() && !(cinematicDraw && cinematicBoundsMaskSuppressed)) {
             var mask = currentScrollPresentation == null
                     ? (boundsMask.sample() == null ? LevelScrollPresentation.captureArenaMask(lm) : boundsMask.sample())
                     : currentScrollPresentation.registers().arenaMask();
@@ -2247,6 +2268,7 @@ public final class LevelRenderer {
      * sprites/objects visible while the level tiles remain hidden.
      */
     public void renderSpriteObjectPass(SpriteManager spriteManager, boolean includeWaterSurface) {
+        if (beginStopSpritePass(true, true, includeWaterSurface)) return;
         if (!preparingSpritePresentation && LevelSpritePresentation.enabled(lm) && !cinematicDraw) {
             drawHomingAttackEffects(spriteTables.published());
             drawPublishedSprites(layer -> !layer.isHud());
@@ -2430,7 +2452,19 @@ public final class LevelRenderer {
         return GameServices.ghostRenderRegistryOrNull();
     }
 
+    private boolean beginStopSpritePass(boolean player, boolean objects, boolean water) {
+        if (preparingSpritePresentation || cinematicDraw || lm.runway.stop == null) return false;
+        // The stop is behind the player in both the live and held rooms. Its
+        // private runner replaces the held script's sprite table only.
+        lm.runway.stop.draw(player, objects);
+        if (!drawingLinkedStop()) return false;
+        if (water) lm.graphicsManager.registerCommand(disableShimmerCommand);
+        lm.graphicsManager.registerCommand(disableWaterShaderCommand);
+        return true;
+    }
+
     private void renderSpriteObjectPassFiltered(SpriteManager spriteManager, LevelManager.LevelRenderOptions options) {
+        if (beginStopSpritePass(options.includePlayerSprites(), options.includeObjectSprites(), options.includeWaterSurface())) return;
         PerformanceProfiler profiler = lm.profiler;
         ObjectManager objectManager = lm.objectManager;
         RingManager ringManager = lm.ringManager;
@@ -2609,9 +2643,8 @@ public final class LevelRenderer {
         // Y: vscrollFactorFG already includes scroll-handler shake (HTZ earthquake,
         //    HCZ2 wall push, MCZ boss, etc.).  Do NOT add getShakeOffsetY() again
         //    — that caused double-amplitude shake on FG tiles.
-        float worldOffsetX = presentationCameraXWithShake();
-        float worldOffsetY = foregroundVScroll(currentAdvancedRenderFrameState,
-                presentationForegroundY());
+        float worldOffsetX = foregroundOriginX();
+        float worldOffsetY = foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
         // Waterline tracks the same Y offset as tile rendering
         float waterlineScreenY = (float) (waterLevel - worldOffsetY);
 
@@ -2678,11 +2711,10 @@ public final class LevelRenderer {
 
         int screenW = lm.cachedScreenWidth;
         int screenH = lm.cachedScreenHeight;
-        float fgWorldOffsetX = presentationCameraXWithShake();
+        float fgWorldOffsetX = foregroundOriginX();
         // The mask must use the same Plane A origin as the visible foreground pass;
         // S3K scroll handlers can decouple foreground VScroll from camera Y.
-        float fgWorldOffsetY = foregroundVScroll(currentAdvancedRenderFrameState,
-                presentationForegroundY());
+        float fgWorldOffsetY = foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
 
         pendingFboScreenW = screenW;
         pendingFboScreenH = screenH;

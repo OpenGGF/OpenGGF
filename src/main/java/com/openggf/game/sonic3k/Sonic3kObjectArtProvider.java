@@ -1514,10 +1514,35 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     private void registerPreparedLevelArt(PreparedLevelArt prepared) {
         for (PreparedLevelArtSheet entry : prepared.sheets()) {
             registerSheet(entry.key(), entry.sheet());
+            if (Sonic3kObjectArtKeys.LBZ_MOVING_PLATFORM.equals(entry.key()) && prepared.actIndex() == 1
+                    && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) {
+                registerSheet(Sonic3kObjectArtKeys.LBZ_EXIT_PLATFORM, retainPlatform(entry.sheet()));
+            } else if (Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM.equals(entry.key()) && prepared.actIndex() == 0
+                    && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) {
+                registerSheet(Sonic3kObjectArtKeys.MHZ_EXIT_PLATFORM, retainPlatform(entry.sheet()));
+            }
             if (entry.sheet() != null && !entry.tileRanges().isEmpty()) {
                 levelArtTileRanges.put(entry.key(), entry.tileRanges());
             }
         }
+    }
+
+    // PLC_24 (sonic3k.asm:199887-199890) supplies the platform. Both halves
+    // of Map_LBZMovingPlatform_Frame0 (Levels/LBZ/Misc Object Data/Map - Moving Platform.asm:5-7)
+    // use its first eight tiles. Keep these separate from the later transfer
+    // at loc_742A8 (sonic3k.asm:154338-154359) into the same bank.
+    // PLC_26_27_28_29 (sonic3k.asm:199896-199900) also gives the mushroom
+    // its 32 tiles at $3CD. loc_7529E (sonic3k.asm:155730-155740) replaces
+    // that range with miniboss art before the player reaches the stop.
+    private static ObjectSpriteSheet retainPlatform(ObjectSpriteSheet sheet) {
+        var saved = new Pattern[sheet.getPatterns().length];
+        for (int i = 0; i < saved.length; i++) {
+            saved[i] = new Pattern();
+            saved[i].copyFrom(sheet.getPatterns()[i]);
+        }
+        var frames = new ArrayList<SpriteMappingFrame>(sheet.getFrameCount());
+        for (int i = 0; i < sheet.getFrameCount(); i++) frames.add(sheet.getFrame(i));
+        return new ObjectSpriteSheet(saved, frames, sheet.getPaletteIndex(), sheet.getFrameDelay());
     }
 
     private void removeLevelArtSheet(String key) {

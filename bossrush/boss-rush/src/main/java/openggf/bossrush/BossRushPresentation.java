@@ -1,6 +1,6 @@
 package openggf.bossrush;
 
-import com.openggf.game.ShieldType;
+import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.ui.CompactFont;
 import com.openggf.mods.ui.LevelOverlayCanvas;
@@ -76,21 +76,23 @@ final class BossRushPresentation {
 
     /** Keep a single run readout while the cartridge changes underneath it. */
     static void drawStatus(LevelOverlayCanvas canvas, int frames, int rings, int lives) {
+        int y = 8;
         int x = canvas.hudOriginX() + 12;
         String clock = time(frames);
         String supplies = "RINGS " + rings + "  LIVES " + lives;
         int offset = PLATE_PAD + CompactFont.width(clock, 1) + 10;
-        plate(canvas, x, 8, offset + CompactFont.width(supplies, 1) + PLATE_PAD, 15);
-        CompactFont.draw(canvas, clock, x + PLATE_PAD, 12, 1, GOLD);
-        CompactFont.draw(canvas, supplies, x + offset, 12, 1, TEXT);
+        plate(canvas, x, y, offset + CompactFont.width(supplies, 1) + PLATE_PAD, 15);
+        CompactFont.draw(canvas, clock, x + PLATE_PAD, y + 4, 1, GOLD);
+        CompactFont.draw(canvas, supplies, x + offset, y + 4, 1, TEXT);
     }
 
     static void drawSplits(LevelOverlayCanvas canvas, HudRows rows) {
+        int y = HUD_ROW_Y;
         int x = canvas.hudOriginX() + 12;
         int width = Math.max(CompactFont.width(rows.split(), 1), CompactFont.width(rows.total(), 1)) + 2 * PLATE_PAD;
-        plate(canvas, x, HUD_ROW_Y, width, 24);
-        CompactFont.draw(canvas, rows.split(), x + PLATE_PAD, HUD_ROW_Y + 4, 1, TEXT);
-        CompactFont.draw(canvas, rows.total(), x + PLATE_PAD, HUD_ROW_Y + 14, 1, TEXT);
+        plate(canvas, x, y, width, 24);
+        CompactFont.draw(canvas, rows.split(), x + PLATE_PAD, y + 4, 1, TEXT);
+        CompactFont.draw(canvas, rows.total(), x + PLATE_PAD, y + 14, 1, TEXT);
     }
 
     private static String targetLine(String label, int frames, int best) {
@@ -103,87 +105,57 @@ final class BossRushPresentation {
         return "  " + label + " " + signedTime(frames);
     }
 
-    static void drawRestStop(PixelCanvas canvas, BossRushRestStop stop, BossRushEncounter next,
-                             List<BossRushRun.Split> splits, int rings, ShieldType shield, int playerScreenY) {
-        var split = splits.get(stop.splitIndex());
-        String splitText = split.encounter().name() + " " + time(split.frames());
-        if (split.splitDelta() != null) {
-            splitText += " " + signedTime(split.splitDelta());
-        }
-        if (splits.size() > 1 && !stop.choosingElement(shield)) {
-            splitText = "<" + splitText + ">";
-        }
-        String destination = "Next: " + next.name();
-        String supplies;
+    private static final int BARK = 0xFF361C18;
+    private static final int TIMBER = 0xFF884425;
+    private static final int SAPWOOD = 0xFFE7A451;
+
+    static void drawRestStop(LevelOverlayCanvas canvas, BossRushRestStop stop, BossRushEncounter next,
+                             BossRushRun.Split last, RunHandle.StopView room) {
+        // StopView already includes the widescreen inset and camera shake.
+        int tip = room.left() + 307;
+        if (tip < 0) return;
+        String destination = next.name().toUpperCase(Locale.ROOT);
+        String detail = "LAST " + time(last.frames());
         if (stop.usesSharedStock()) {
-            var stock = stop.stock();
-            supplies = "Stock: " + ringCount(stock.rings()) + ", " + stock.shields()
-                    + (stock.shields() == 1 ? " shield" : " shields");
-        } else {
-            supplies = "Rings " + rings + " Shield: " + (shield == null ? "none" :
-                    shield == ShieldType.BASIC ? "plain" : shieldName(shield));
+            detail += "  STOCK " + stop.stock().rings() + "R " + stop.stock().shields() + "S";
         }
-        String delta = split.totalDelta() == null ? "" : " Run " + signedTime(split.totalDelta());
-        String info = destination + "  " + supplies + delta;
-        boolean shieldAvailable = stop.shieldAvailable(shield);
-        boolean ringsAvailable = stop.ringsAvailable();
-        String shieldText = shieldName(stop.offeredShield());
-        if (stop.choosingElement(shield)) shieldText = "<" + shieldText + ">";
-        int grant = stop.ringGrant();
-        String ringText = grant == 0 ? "Rings" : ringCount(grant);
-        int actionsWidth = buttonWidth("Continue") + buttonWidth(shieldText) + buttonWidth(ringText) + 4;
-        int width = Math.max(NameFont.width(info), NameFont.width(splitText) + 6 + actionsWidth) + 2 * PLATE_PAD;
-        // A long arena name, PB deltas and the elemental picker can take four lines at 320.
-        boolean stacked = width > canvas.width() - 2 * MARGIN;
-        if (stacked) {
-            width = Math.max(Math.max(NameFont.width(destination + delta), NameFont.width(supplies)),
-                    Math.max(NameFont.width(splitText), actionsWidth)) + 2 * PLATE_PAD;
+        int nameWidth = CompactFont.width(destination, 1);
+        int detailWidth = CompactFont.width(detail, 1);
+        int width = Math.max(nameWidth, detailWidth) + 16;
+        int x = tip - 12 - width;
+        if (x >= canvas.width()) return;
+
+        // Place the arrow just above the monitor row. The short post
+        // travels with the ground and sits beyond the last box.
+        int floor = room.floorY();
+        int y = Math.max(1, floor - 152);
+        int post = room.left() + BossRushRestStop.EXIT_X + 5;
+        int top = y + 25;
+        int height = floor - top;
+        int distance = Math.abs(room.runnerX() - BossRushRestStop.EXIT_X);
+        int alpha = Math.clamp((distance - 20) * 16, 0, 255);
+        canvas.fill(post - 3, top, 7, height, alpha << 24 | (BARK & 0xFFFFFF));
+        canvas.fill(post - 2, top, 4, height, alpha << 24 | (TIMBER & 0xFFFFFF));
+        canvas.fill(post - 2, top, 1, height, alpha << 24 | (SAPWOOD & 0xFFFFFF));
+
+        // Bevel the cut edges and step the point a pixel per row.
+        canvas.fill(x, y, width, 25, BARK);
+        canvas.fill(x + 1, y + 1, width - 1, 23, TIMBER);
+        canvas.fill(x + 1, y + 1, width - 1, 2, SAPWOOD);
+        canvas.fill(x + 1, y + 12, width - 1, 1, 0xFF63301D);
+        canvas.fill(x + 1, y + 22, width - 1, 2, 0xFF572819);
+        for (int i = 0; i <= 12; i++) {
+            int edge = x + width + i;
+            canvas.fill(edge, y + i, 1, 25 - 2 * i, BARK);
+            if (i < 12) canvas.fill(edge, y + i + 1, 1, 23 - 2 * i, TIMBER);
+            if (i < 12) canvas.fill(edge, y + i + 1, 1, 1, SAPWOOD);
         }
-        int x = canvas.width() - MARGIN - width;
-        // Keep the inner edge of either lane clear of the runner's shield as the card grows.
-        int height = stacked ? 61 : 31;
-        int y = playerScreenY <= canvas.height() / 2 + 8 ? canvas.height() - 72 : 95 - height;
-        plate(canvas, x, y, width, height);
-        if (stacked) {
-            NameFont.draw(canvas, destination + delta, x + PLATE_PAD, y + 1, TEXT);
-            NameFont.draw(canvas, supplies, x + PLATE_PAD, y + 16, TEXT);
-            y += 30;
-        } else {
-            NameFont.draw(canvas, info, x + PLATE_PAD, y + 1, TEXT);
+        for (int dy = 6; dy <= 16; dy += 10) {
+            canvas.fill(x + 3, y + dy, 3, 3, BARK);
+            canvas.fill(x + 3, y + dy, 2, 2, SAPWOOD);
         }
-        NameFont.draw(canvas, splitText, x + PLATE_PAD, y + (stacked ? 1 : 16), TEXT);
-        x += width - PLATE_PAD - actionsWidth;
-        x += restButton(canvas, stop, BossRushRestStop.Choice.CONTINUE, "Continue", true, x, y + 15) + 2;
-        x += restButton(canvas, stop, BossRushRestStop.Choice.SHIELD, shieldText, shieldAvailable, x, y + 15) + 2;
-        restButton(canvas, stop, BossRushRestStop.Choice.RINGS, ringText, ringsAvailable, x, y + 15);
-    }
-
-    private static String shieldName(ShieldType shield) {
-        return switch (shield) {
-            case BASIC -> "Shield";
-            case FIRE -> "Fire";
-            case LIGHTNING -> "Lightning";
-            case BUBBLE -> "Bubble";
-        };
-    }
-
-    private static String ringCount(int rings) {
-        return rings + (rings == 1 ? " ring" : " rings");
-    }
-
-    private static int buttonWidth(String label) {
-        return NameFont.width(label) + 4;
-    }
-
-    private static int restButton(PixelCanvas canvas, BossRushRestStop stop, BossRushRestStop.Choice choice,
-                                  String label, boolean enabled, int x, int y) {
-        int width = buttonWidth(label);
-        boolean selected = stop.selected() == choice;
-        if (selected) {
-            SceneMenuChrome.focus(canvas, x, y, width, 14);
-        }
-        NameFont.draw(canvas, label, x + 2, y, enabled ? TEXT : DIM);
-        return width;
+        CompactFont.draw(canvas, destination, x + (width - nameWidth) / 2, y + 4, 1, 0xFFFFF4CD);
+        CompactFont.draw(canvas, detail, x + (width - detailWidth) / 2, y + 14, 1, 0xFFFFDC8A);
     }
 
     private static void plate(PixelCanvas canvas, int x, int y, int width, int height) {

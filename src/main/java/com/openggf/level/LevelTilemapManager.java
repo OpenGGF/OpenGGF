@@ -519,6 +519,9 @@ public class LevelTilemapManager {
 
     void setForegroundStrip(LevelRunway.Strip strip) {
         if (foregroundStrip == strip) return;
+        // A linked stop can replace an event-owned plane while its revision
+        // stays frozen. Require a fresh upload on return even at equal dimensions.
+        if (strip != null && retainedPlanes[0] != null) clearRetainedPlaneKey(0);
         markStrip(foregroundStrip);
         foregroundStrip = strip;
         markStrip(strip);

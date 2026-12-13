@@ -1,7 +1,6 @@
 package com.openggf;
 
-import com.openggf.control.LogicalInputSnapshot;
-import com.openggf.control.PlayerInputState;
+import com.openggf.game.mutators.MonitorContent;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.ShieldType;
@@ -48,35 +47,23 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.LockSupport;
 
 import static com.openggf.TestHostedCartridgeHandoff.*;
-import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
-import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Compare two full fights, the live rest card and the result across different
+ * Compare two full fights, a playable stop and the result across different
  * waits on the production worker. The ordinary suite uses a worker barrier.
- * Set openggf.test.fairness for real 0, 4 and 15 second waits at gameplay cadence.
+ * Set openggf.test.fairness for real 0, 4 and 15 second waits from the stop exit at gameplay cadence.
  * Origin: Boss Rush continuous approach investigation, 13 December 2026.
  */
 @RequiresRom(SonicGame.SONIC_2)
 class TestRunwayTiming {
     private static final boolean PACED = Boolean.getBoolean("openggf.test.fairness");
     // This framing can reach full speed on a final walking pose. A late
-    // worker must still deliver a departure, including with a rest-card shield.
+    // worker must still deliver a departure, including with a stop shield.
     private static final int OUTPUT = Integer.getInteger("openggf.test.trackWidth", 426);
-    private static final LogicalInputSnapshot CONFIRM = LogicalInputSnapshot.ofPlayers(
-            PlayerInputState.of(0, 0, 0, 0, true, true), null);
-
-    private static LogicalInputSnapshot direction(int mask) {
-        return LogicalInputSnapshot.ofPlayers(PlayerInputState.of(mask, mask, 0, 0, false, false), null);
-    }
-
-    private static final List<LogicalInputSnapshot> CONTINUE = List.of(LogicalInputSnapshot.neutral(), CONFIRM);
-    private static final List<LogicalInputSnapshot> TAKE_SHIELD = List.of(LogicalInputSnapshot.neutral(),
-            direction(INPUT_DOWN), CONFIRM, direction(INPUT_UP), CONFIRM);
 
     @Test
     void emeraldHillToAngelIsland() throws Exception {
@@ -160,9 +147,11 @@ class TestRunwayTiming {
         if (PACED) assertTrue(available, "The wall-time comparison requires EGL and both verified cartridges");
         assumeTrue(available);
         var first = exercise(p, 0, 0);
+        int previousWait = first.waited();
         for (int delay : PACED ? new int[]{4000, 15000} : new int[]{0}) {
             var later = exercise(p, delay, PACED ? 0 : first.waited() + 120);
-            assertTrue(later.waited() > first.waited(), "a genuinely longer runway");
+            assertTrue(later.waited() > previousWait, "a genuinely longer runway");
+            previousWait = later.waited();
             assertEquals(first.departureShield(), later.departureShield(), "shield at the last outgoing input");
             assertEquals(first.join(), later.join(), "state on the first crossing of the fixed floor join");
             assertEquals(first.trigger(), later.trigger(), "native trigger step from publish");
@@ -203,8 +192,7 @@ class TestRunwayTiming {
             SessionManager.getCurrentGameplayMode().beginGameplayRun(policy, from.zone(), from.act());
             driver.launchPassage(new SceneGameplay() {
                 @Override public List<String> availableGames() { return List.of(p.source().code(), next.code()); }
-                @Override public RunHandle launch(RunSpec spec, RunHost host) { throw new AssertionError(); }
-                @Override public RunHandle launchBehind(RunSpec spec, RunHost host) {
+                @Override public RunHandle launch(RunSpec spec, RunHost host) {
                     return session.loop().beginHostedRun(spec, host, reason -> assertEquals(RunEndReason.LEFT, reason));
                 }
             });
@@ -220,7 +208,9 @@ class TestRunwayTiming {
                                int delay, int heldTicks, Path output) throws Exception {
         var races = Arrays.stream(TimeAttackAttempt.TimingRule.values()).map(TimeAttackAttempt::new).toList();
         var trace = new ArrayList<Clock>();
-        var restInputs = p.second() == Sonic2EHZBossInstance.class ? CONTINUE : TAKE_SHIELD;
+        boolean seekShield = p.second() != Sonic2EHZBossInstance.class;
+        var movement = new BossRushStopInput();
+        boolean tookShield = false;
         var outgoingView = new RunwayBackgroundProbe();
         int waited = 0, incoming = 0, trigger = -1, rest = 0, departureShield = -1;
         long lastStart = 0;
@@ -237,10 +227,14 @@ class TestRunwayTiming {
                     session.player().setInvulnerableFrames(0);
                     frozen = trace.getLast();
                     bank = Bank.read(session);
-                    if (heldTicks > 0) barrier = PreparedLevelWorkerTestSync.holdWorker();
+                    // A deliberate climb and shield pickup can take more than four
+                    // seconds. Queue the same build as usual, but measure added worker
+                    // latency from one world event for all three paced runs, including
+                    // zero. Otherwise the entire delay can overlap the pickup.
+                    if (PACED || heldTicks > 0) barrier = PreparedLevelWorkerTestSync.holdWorker();
                     elapsed = PreparedLevelWorkerTestSync.delayNextBuild(delay);
                 }
-                if (barrier != null && waited >= heldTicks) {
+                if (barrier != null && (PACED ? rest > 0 && !driver.restStopVisible() : waited >= heldTicks)) {
                     barrier.close();
                     barrier = null;
                 }
@@ -249,16 +243,6 @@ class TestRunwayTiming {
                     LockSupport.parkNanos(lastStart + 1_000_000_000L / 60 - System.nanoTime());
                     lastStart = System.nanoTime();
                 }
-                if (driver.restStopVisible()) {
-                    driver.restInput(restInputs.get(rest++));
-                    if (restInputs == TAKE_SHIELD && rest == 3) {
-                        assertNotNull(bank);
-                        assertNull(bank.shield());
-                        bank = new Bank(bank.rings(), bank.lives(), bank.score(), ShieldType.BASIC, bank.ringAwards());
-                    }
-                } else {
-                    driver.restInput(LogicalInputSnapshot.neutral());
-                }
                 var camera = GameServices.camera();
                 boolean locked = GameServices.gameState().getCurrentBossId() != 0 && (outgoing
                         || p.second() != AizMinibossInstance.class || camera.getMinX() == camera.getMaxX());
@@ -266,6 +250,13 @@ class TestRunwayTiming {
                 // coast into the boss or obscure its introduction at the wall.
                 int held = (outgoing && firstHit) || !locked ? INPUT_RIGHT
                         : !outgoing && session.player().getGSpeed() > 0 ? INPUT_LEFT : 0;
+                if (driver.restStopVisible()) {
+                    assertFalse(driver.handle.encounterReady(), "the runner is inside the stop");
+                    rest++;
+                    if (seekShield && !tookShield) {
+                        held = movement.seek(driver.stopView(), driver.monitorX(MonitorContent.BASIC_SHIELD));
+                    }
+                }
                 var boss = attackable(outgoing ? p.first() : p.second());
                 if (boss != null && (outgoing ? !firstHit : locked && !secondHit)) {
                     if (output != null) {
@@ -281,6 +272,14 @@ class TestRunwayTiming {
                 }
                 var prior = driver.step;
                 step(session, held);
+                if (driver.restStopVisible() && driver.stopView().hit() != null) {
+                    assertTrue(seekShield && !tookShield);
+                    assertEquals(MonitorContent.BASIC_SHIELD, driver.stopView().hit());
+                    tookShield = true;
+                    assertNotNull(bank);
+                    assertNull(bank.shield());
+                    bank = new Bank(bank.rings(), bank.lives(), bank.score(), ShieldType.BASIC, bank.ringAwards());
+                }
                 var sample = driver.step;
                 assertNotSame(prior, sample, "a live step even while the worker is held");
                 assertFalse(GameServices.graphics().getUiRenderPipeline().isFadeActive());
@@ -324,14 +323,17 @@ class TestRunwayTiming {
                     if (join == null && session.player().getCentreX() >= (p.target().encounter().centreX() & -16)) {
                         var image = session.render();
                         join = World.read(session, image);
-                        assertEquals(bank.shield(), join.bank().shield(), "rest card shield at join");
+                        assertEquals(bank.shield(), join.bank().shield(), "stop shield at join");
                         assertNotEquals(0, join.retainedPose(), "visible outgoing animation at the join");
                         if (output != null) ScreenshotCapture.savePNG(image, output.resolve("join.png"));
                         continue;
                     }
                 }
                 session.renderFrame();
-                if (source && (waited == 60 || waited > 0 && waited % 180 == 0)) {
+                // Native monitor sprites also cover the bank while the stop is open.
+                // Compare uncovered terrain on exit and during each extended wait.
+                if (source && frozen != null && !driver.restStopVisible()
+                        && (waited == rest + 1 || waited % 180 == 0)) {
                     com.openggf.level.RunwayGroundCheck.verifyNativeCover(
                             ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
                 }
@@ -339,7 +341,8 @@ class TestRunwayTiming {
                     atTrigger = World.read(session, ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
                 }
                 if (output != null) {
-                    String scene = driver.restStopVisible() && rest == 0 ? "rest"
+                    String scene = driver.restStopVisible() && driver.stopView().runnerX() >= 50
+                            && driver.stopView().runnerX() < 56 ? "rest"
                             : source && waited == 60 ? "runway"
                             : !source && incoming == 1 ? "publish"
                             : !source && incoming == 20 ? "approach"
@@ -355,8 +358,8 @@ class TestRunwayTiming {
         assertNotNull(driver.result(), "fights completed, first=" + firstHit + " second=" + secondHit
                 + " rest=" + rest + " wait=" + waited + " trigger=" + trigger + " x=" + session.player().getCentreX());
         assertTrue(driver.result().cleared());
-        assertTrue(firstHit && secondHit && trigger > 0 && rest == restInputs.size() && join != null);
-        assertEquals(restInputs == TAKE_SHIELD, departureShield > 0, "departure shield was ticking");
+        assertTrue(firstHit && secondHit && trigger > 0 && rest > 0 && tookShield == seekShield && join != null);
+        assertEquals(seekShield, departureShield > 0, "departure shield was ticking");
         assertNotNull(atTrigger);
         assertNotNull(elapsed);
         long worker = elapsed.get() / 1_000_000;

@@ -620,7 +620,10 @@ class TestS2BossRushRunwayAdvance {
             assertFalse(handle.advanceEncounter(encounter), "an unfinished build cannot queue an advance");
 
             int floorDelta = flatTileAdjustment(player);
+            camera.setScrollLocked(true);
             handle.startRunway(new RunHandle.Runway(STRIP_LEFT, 16, STRIP_LEFT, STRIP_RIGHT, WRAP_CAMERA_X));
+            assertTrue(camera.getFrozen(), "a plain floor runway preserves the host's scroll lock");
+            camera.setScrollLocked(false);
             NativePositionOps.addYPosPreserveSubpixel(player, floorDelta);
             player.setInvulnerableFrames(0);
             handle.setPlayerLoadout(CARRIED_RINGS, ShieldType.BASIC);

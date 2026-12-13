@@ -50,6 +50,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private RunwayBackground background;
     @RewindTransient(reason = "Visible only while crossing a worker-prepared approach")
     RunwayApproach approach;
+    @RewindTransient(reason = "The hosted controller owns the choice window and its detached runner")
+    RunwayStop stop;
     @RewindTransient(reason = "The last displayed repeat belongs to the retained terrain")
     private int displayedTravel;
     private int standingFloor;
@@ -156,7 +158,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     Strip stripAt(byte layer, int x) {
         Strip strip = foregroundStrip();
         return layer == 0 && strip != null && strip.test(x)
-                && (approach == null || x >= approach.joinX) ? strip : null;
+                && (approach == null || x >= approach.joinX || showingLinkedStop()) ? strip : null;
     }
 
     private record Advance(Encounter arrival, LevelPreparedLoads.EncounterBuild reserved) { }
@@ -174,9 +176,48 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
     }
 
+    boolean showingLinkedStop() { return stop != null && stop.linked(); }
+
+    Strip foregroundStrip() {
+        if (showingLinkedStop()) return stop.terrain();
+        return approach != null ? approach.leadIn : state.strip();
+    }
+
+    RunwayStop openStop(int bankX, int bankRow) {
+        if (stop != null || pendingAdvance != null || HostedGameHandoff.pending(manager) != null) {
+            throw new IllegalStateException("Runway stop or advance already in progress");
+        }
+        if (onStrip() && bankX == -1 && bankRow == -1) {
+            stop = new RunwayStop(manager, state.strip());
+            // A fixed floor can retain Scroll_lock (loc_7F2DC (sonic3k.asm:169851-169857)).
+            // Follow the runner through the stop and on to the next approach.
+            manager.camera.setScrollLocked(false);
+            releaseBounds();
+        } else if (!onStrip() && awaitingArena && bankX >= 0 && bankRow >= 0) {
+            stop = new RunwayStop(manager, bankX, bankRow);
+        } else {
+            throw new IllegalStateException("Stop requires a live runway or a held linked approach");
+        }
+        sampledAdvanceReady = false;
+        return stop;
+    }
+
+    void closeStop() {
+        if (stop == null) return;
+        stop.restoreCameraBounds();
+        disposeStop();
+        releaseBounds();
+    }
+
+    // A load or rewind already owns the new camera boundaries.
+    private void disposeStop() {
+        var closing = stop;
+        stop = null;
+        if (closing != null) closing.dispose();
+    }
+
     // The defeated boss can retain its ID for the whole escape. Only the
     // incoming arena may release the hold, after its actual trigger step.
-    Strip foregroundStrip() { return approach != null ? approach.leadIn : state.strip(); }
     boolean onStrip() { return state.strip() != null; }
     boolean holdsClock() { return onStrip() || awaitingArena; }
 
@@ -193,7 +234,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     void start(Recipe recipe) {
         Objects.requireNonNull(recipe, "runway");
-        if (state.strip() != null || pendingAdvance != null) {
+        if (state.strip() != null || pendingAdvance != null || stop != null) {
             throw new IllegalStateException("A runway or encounter advance is already active");
         }
         Level level = manager.level;
@@ -309,7 +350,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         return 0;
     }
 
-    private static Strip stitch(Level level, Recipe recipe, int period, int layer) {
+    static Strip stitch(Level level, Recipe recipe, int period, int layer) {
         int side = level.getChunksPerBlockSide();
         int size = side * Chunk.CHUNK_WIDTH;
         int stride = period / size;
@@ -360,6 +401,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         Recipe recipe = state.strip().recipe();
         manager.camera.setMinX((short) recipe.left());
         manager.camera.setMaxX((short) (recipe.right() - manager.camera.getWidth()));
+        if (stop != null) stop.applyBounds();
     }
 
     void beforePlacement() {
@@ -388,6 +430,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         camera.setXAfterRenderCopy((short) (camera.getX() - delta));
         camera.setXCopy((short) (camera.getXCopy() - delta));
         state = new State(strip, state.distance() + delta, state.retaining(), -1);
+        if (stop != null) stop.applyBounds();
     }
 
     private void retireArenaObjects() {
@@ -409,6 +452,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     void armRetrySpawn() {
+        closeStop();
         retirePreparation();
         if (retryTarget != null) {
             LevelSceneActAccess.prepareSpawn(manager,
@@ -470,7 +514,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // Observe the native running cycle even on a slow build. Acceptance
         // can be deferred by complete strides, never by part of a stride.
         boolean stride = gameChange == null || gameChange.departureStride(player);
-        sampledAdvanceReady = built != null && stride && (background == null || background.complete());
+        // Keep preparing and observing movement while the room is open.
+        // Only a step that started outside the room may reserve a transfer.
+        sampledAdvanceReady = stop == null && built != null && stride && (background == null || background.complete());
         if (sampledAdvanceReady && gameChange != null) gameChange.resumeReservation();
     }
 
@@ -544,6 +590,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     @Override public void restore(Snapshot saved) {
+        disposeStop();
         state = saved.phase();
         // The immutable profile belongs to the opening path. A moving
         // platform has no tile profile, even if its picture has solid cells.
@@ -569,6 +616,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     void resetPhase() {
+        disposeStop();
         awaitingArena = false;
         approach = null;
         standingFloor = 0;

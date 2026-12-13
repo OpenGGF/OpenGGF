@@ -17,6 +17,7 @@ import com.openggf.level.objects.PlatformBobHelper;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -49,7 +50,7 @@ import java.util.List;
  * Reference: docs/s1disasm/_incObj/18 Platforms.asm
  */
 public class Sonic1PlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
 // Ptfm oscillation/fall states move platform geometry without horizontal facing.
 
@@ -170,6 +171,13 @@ public class Sonic1PlatformObjectInstance extends AbstractObjectInstance
         // Frame selection: full effective subtype == 0x0A uses frame 1 (large column), others use frame 0.
         // Disasm: cmpi.b #$A,d0 compares full byte after SLZ override.
         this.mappingFrame = effectiveSubtype == 0x0A ? 1 : 0;
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        baseX = centreX;
+        x = centreX;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

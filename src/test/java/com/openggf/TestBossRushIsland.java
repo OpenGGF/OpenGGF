@@ -25,6 +25,7 @@ import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.boss.InstagibBossTarget;
 import com.openggf.mods.run.RunEndReason;
+import com.openggf.game.mutators.MonitorContent;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
@@ -57,6 +58,212 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private boolean postJump;
     private boolean lowerDeck;
     private boolean pursuing;
+
+    @ParameterizedTest
+    @CsvSource({"320,GHZ,run", "426,GHZ,run", "320,AIZ1,run", "426,AIZ1,run",
+            "320,GHZ,roll", "426,GHZ,roll", "320,AIZ1,roll", "426,AIZ1,roll",
+            "320,GHZ,left-left", "320,GHZ,left-right", "320,GHZ,right-left", "320,GHZ,right-right",
+            "426,GHZ,left-left", "426,GHZ,left-right", "426,GHZ,right-left", "426,GHZ,right-right",
+            "320,AIZ1,left-left", "320,AIZ1,left-right", "320,AIZ1,right-left", "320,AIZ1,right-right",
+            "426,AIZ1,left-left", "426,AIZ1,left-right", "426,AIZ1,right-left", "426,AIZ1,right-right",
+            // Full solids, taller decks and the shorter jump need a clear side too.
+            "320,ICZ1K,right-right", "426,ICZ1K,left-right",
+            "320,MHZ1,right-left", "426,MHZ1,left-right",
+            "320,LRZ3,left-right", "426,LRZ3,right-right"})
+    void floorLaneAndRaisedSupplies(int width, String first, String path) throws Exception {
+        screenWidth = width;
+        boolean island = !first.equals("GHZ");
+        installed = List.of(island ? "s3k" : "s1");
+        boot(false, installed);
+        enterSupplyRoom(first, island);
+        int rings = driver.handle.playerRings();
+        int clock = loop.hostedRuns.hudTimeFrames();
+        // Complete both the decode and the staged world preparation before
+        // the test can release its source ROM and tear the session down.
+        tick();
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        assertEquals(island ? 4 : 2, driver.monitors().size());
+        if (path.contains("-")) {
+            boolean left = path.startsWith("left");
+            int side = path.endsWith("left") ? -1 : 1;
+            var item = left ? (island && side > 0 ? MonitorContent.FIRE_SHIELD : MonitorContent.RINGS)
+                    : !island ? MonitorContent.BASIC_SHIELD
+                    : side < 0 ? MonitorContent.LIGHTNING_SHIELD : MonitorContent.BUBBLE_SHIELD;
+            var steering = takeMonitor(item, side);
+            if (!island) assertTrue(steering.maximumDip > 0,
+                    "the standing player pushes down the native platform and its casing");
+            assertEquals(switch (item) {
+                case RINGS -> null;
+                case BASIC_SHIELD -> ShieldType.BASIC;
+                case FIRE_SHIELD -> ShieldType.FIRE;
+                case LIGHTNING_SHIELD -> ShieldType.LIGHTNING;
+                case BUBBLE_SHIELD -> ShieldType.BUBBLE;
+                default -> throw new AssertionError();
+            }, driver.handle.playerShield());
+            assertEquals(rings + (item == MonitorContent.RINGS ? 3 : 0), driver.handle.playerRings(),
+                    "the jump spends exactly one offer");
+            assertEquals(clock, loop.hostedRuns.hudTimeFrames());
+            if (island && item == MonitorContent.RINGS) {
+                // The other casing is still solid. Step off the same side,
+                // then pass underneath without collecting an extra item.
+                assertEquals(96, driver.monitorX(MonitorContent.FIRE_SHIELD));
+                steerStop(INPUT_LEFT);
+                advanceUntil(() -> driver.stopView().runnerX() < 44 && driver.stopView().grounded(), 180,
+                        "back down to the floor");
+            }
+            leaveStop();
+            assertEquals(item == MonitorContent.RINGS, driver.handle.playerShield() == null);
+            assertEquals(rings + (item == MonitorContent.RINGS ? 3 : 0), driver.handle.playerRings());
+        } else {
+            boolean roll = path.equals("roll");
+            if (roll) {
+                // A roll gets friction, not acceleration. Take a full run-up
+                // even when the previous fight ended right beside the stop.
+                buttons(INPUT_LEFT);
+                advanceUntil(() -> driver.stopView().runnerX() <= -272, 280, "room to accelerate");
+                buttons(INPUT_RIGHT);
+            }
+            advanceUntil(() -> driver.stopView().runnerX() >= -24, 400, "approach the clear lane");
+            if (roll) {
+                buttons(INPUT_DOWN);
+                advanceUntil(() -> player().getRolling(), 4, "enter a ground roll");
+            }
+            int rightmost = -1;
+            for (int i = 0; i < 140 && driver.restStopVisible(); i++) {
+                var view = driver.stopView();
+                if (view.runnerX() > 0) {
+                    assertEquals(roll, player().getRolling(), () -> "cross the room " + view);
+                    assertFalse(player().getAir() || player().isOnObject() || player().getPushing());
+                    assertTrue(player().getXSpeed() > 0, "no contact with either platform");
+                    rightmost = view.runnerX();
+                }
+                assertNull(view.hit());
+                assertEquals(clock, loop.hostedRuns.hudTimeFrames());
+                tick();
+            }
+            assertTrue(rightmost >= 280 && !driver.restStopVisible(), "pass the last box and exit");
+            assertEquals(rings, driver.handle.playerRings());
+            assertNull(driver.handle.playerShield());
+        }
+        assertFalse(player().isOnObject(), "the platform cannot carry the runner out");
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320,FBZ2,HANG,sonic,-1", "426,FBZ2,HANG,sonic,1",
+            "320,LBZ2K,BIGARM,knuckles,1", "426,LBZ2K,BIGARM,knuckles,-1"})
+    void nativePlatformsInHeldRoom(int width, String first, String second, String runner, int side) throws Exception {
+        screenWidth = width;
+        boot(false, installed);
+        enterHeldRoom(first, second, runner);
+        int clock = loop.hostedRuns.hudTimeFrames();
+        int heldFrame = GameServices.level().getFrameCounter();
+        int heldX = player().getCentreX();
+        int rings = driver.handle.playerRings();
+        takeMonitor(side < 0 ? MonitorContent.LIGHTNING_SHIELD : MonitorContent.BUBBLE_SHIELD, side);
+        assertEquals(side < 0 ? ShieldType.LIGHTNING : ShieldType.BUBBLE, driver.handle.playerShield());
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(heldX, player().getCentreX(), "only the runner can ride the platform");
+        assertEquals(heldFrame, GameServices.level().getFrameCounter());
+        assertEquals(clock, loop.hostedRuns.hudTimeFrames());
+        leaveStop();
+        assertEquals(clock, loop.hostedRuns.hudTimeFrames());
+    }
+
+    private void enterSupplyRoom(String first, boolean island) throws Exception {
+        var route = switch (first) {
+            case "GHZ" -> BossRushTestDriver.cartridges("sonic", first, "MZ");
+            case "ICZ1K" -> BossRushTestDriver.cartridges("knuckles", first, "ICZ2");
+            case "MHZ1" -> BossRushTestDriver.cartridges("knuckles", first, "MHZ2");
+            case "LRZ3" -> BossRushTestDriver.cartridges("sonic", first, "HPZ");
+            default -> BossRushTestDriver.cartridges("sonic", first, "AIZ2");
+        };
+        open(route);
+        segment = "supply-" + first;
+        if (island) {
+            approachIsland(first);
+            resolve(first, 1);
+        } else {
+            approach(first);
+            resolve(first);
+        }
+        buttons(INPUT_RIGHT);
+        advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
+    }
+
+    private void enterHeldRoom(String first, String second, String runner) throws Exception {
+        open(BossRushTestDriver.cartridges(runner, first, second));
+        segment = "linked-" + first;
+        approachIsland(first);
+        resolve(first, 1);
+        buttons(0);
+        advanceUntil(driver::restStopVisible, 600, "open held room");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320,GHZ,false", "426,GHZ,false", "320,LBZ2K,false", "426,LBZ2K,false",
+            "320,GHZ,true", "426,GHZ,true"})
+    void runnerInFrontOfSupplyDeck(int width, String first, boolean stand) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested());
+        screenWidth = width;
+        boolean linked = first.equals("LBZ2K");
+        installed = List.of(linked ? "s3k" : "s1");
+        withGame(true, () -> {
+            if (linked) {
+                enterHeldRoom(first, "BIGARM", "knuckles");
+            } else {
+                enterSupplyRoom(first, false);
+                tick();
+                PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            }
+
+            var room = LevelFrameRuntimeAccess.runwayStop(GameServices.level());
+            int box = driver.monitorX(MonitorContent.RINGS);
+            if (stand) {
+                var climb = new BossRushStopInput(-1);
+                for (int step = 0; step < 420; step++) {
+                    steerStop(climb.seek(driver.stopView(), box));
+                    tick();
+                    var view = driver.stopView();
+                    if (room.onPlatform() && view.grounded() && Math.abs(view.runnerX() - box) <= 26) {
+                        assertNull(view.hit(), "stand against the intact box");
+                        verifyRunnerInFront(first, room.monitorY(box) + 16);
+                        saveDeckPicture(first + "-standing");
+                        return;
+                    }
+                }
+                fail("missed the left platform");
+            }
+            // Both native decks are top-solid. Run up as in the lane check,
+            // then rise through the left deck instead of jumping round its side.
+            buttons(INPUT_RIGHT);
+            advanceUntil(() -> driver.stopView().runnerX() >= 36, 400, "takeoff under the left ledge");
+            assertTrue(driver.stopView().grounded());
+            buttons(INPUT_RIGHT | INPUT_JUMP);
+            int overlap = 0;
+            for (int i = 0; i < 20; i++) {
+                tick();
+                int top = room.monitorY(box) + 16;
+                int offset = room.runnerScreenY() - top;
+                if (offset <= 24 && offset >= -8) {
+                    int ink = verifyRunnerInFront(first, top);
+                    if (ink > 0 && overlap == 0) saveDeckPicture(first + "-rising");
+                    overlap += ink;
+                }
+                if (offset < -8 || driver.stopView().hit() != null) break;
+            }
+            assertTrue(overlap > 0, first + " must show distinct overlapping runner and supply pixels");
+        });
+    }
+
+    private void saveDeckPicture(String name) throws Exception {
+        if (!Boolean.getBoolean("openggf.test.trackFrames")) return;
+        var folder = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
+        Files.createDirectories(folder);
+        loop.renderHostedRunOverlay();
+        ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT),
+                folder.resolve(name + ".png"));
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
@@ -129,6 +336,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
         startMenuRun();
         assertEquals("s3k", driver.ready.spec().gameId());
         assertEquals("knuckles", driver.ready.spec().character());
+        assertEquals("s3k", driver.encounterGame(0));
+        assertEquals("AIZ1K", driver.encounterIds().getFirst());
         segment = "setup-knuckles";
         approachIsland("AIZ1K");
         resolve("AIZ1K", 1);
@@ -216,14 +425,20 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void withGame(RouteCheck check) throws Exception {
         screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
         boolean render = PresentationOffscreenTestContext.requested();
+        withGame(render, () -> {
+            if (render) {
+                output = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
+                Files.createDirectories(output);
+            }
+            check.play();
+        });
+    }
+
+    private void withGame(boolean render, RouteCheck check) throws Exception {
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
             try {
                 boot(render, installed);
-                if (render) {
-                    output = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
-                    Files.createDirectories(output);
-                }
                 check.play();
             } finally {
                 if (render) {
@@ -241,7 +456,6 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     private void play(String character, BossRushTestDriver run) throws Exception {
-        var route = run.encounterIds();
         if (fromSetup) {
             openSetup(run);
             if (character.equals("tails")) {
@@ -258,6 +472,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         } else {
             open(run);
         }
+        var route = run.encounterIds();
         var original = driver.handle;
         if (initialRings >= 0) driver.handle.setPlayerLoadout(initialRings, null);
         for (int index = 0; index < route.size(); index++) {
@@ -533,7 +748,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             default -> false;
         };
         try (var hold = delay ? PreparedLevelWorkerTestSync.holdWorker() : null) {
-            visitRestCard(source, stopped, linked, delay);
+            visitStop(source, stopped, linked, delay);
             if (segment.endsWith("CHASE")) {
                 var camera = GameServices.camera();
                 assertTrue(oldCamera > camera.getMaxX(), "the moving arena has outrun the finite exit");
@@ -551,7 +766,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         crossJoin(source, stopped, launchesFlight);
     }
 
-    private void visitRestCard(LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
+    private void visitStop(LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
         for (int t = 0; t <= 160 && !driver.restStopVisible(); t++) stepProtected();
         assertTrue(driver.restStopVisible(), () -> status("no rest"));
         if (!linked && !segment.endsWith("CHASE")) assertFalse(player().isOnObject(), () -> status("retired mount"));
@@ -567,6 +782,10 @@ class TestBossRushIsland extends BossRushClassicRoute {
             assertFalse(GameServices.gameState().isReverseGravityActive());
             assertEquals(lowerDeck, player().getCentreY() >= 0x270, "exercise both sides of the gravity room");
         }
+        if (linked) {
+            assertLinkedEntrance();
+            buttons(0);
+        }
         int frame = source.getFrameCounter();
         int centre = player().getCentreX();
         for (int i = 0; i < (linked ? 360 : 30); i++) {
@@ -577,7 +796,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
             }
             if (i == 25) {
-                trace("card");
+                trace("stop");
                 save(linked ? "linked" : delay ? "waiting" : "runway");
             }
             stepProtected();
@@ -585,22 +804,46 @@ class TestBossRushIsland extends BossRushClassicRoute {
             assertSame(source, GameServices.level());
         }
         if (linked) {
-            assertEquals(frame, source.getFrameCounter(), "the unskippable sequence waits for Continue");
+            assertEquals(frame, source.getFrameCounter(), "the linked script waits while the local runner is in the stop");
             assertEquals(centre, player().getCentreX());
         } else if (retry && driver.splitFrames().size() == 1) {
-            buttons(0);
-            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-            assertEquals("SHIELD", driver.restStopFocus());
-            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+            takeMonitor(com.openggf.game.mutators.MonitorContent.BUBBLE_SHIELD);
             save("bubble");
-            pressPad(GLFW_GAMEPAD_BUTTON_X);
             assertEquals(ShieldType.BUBBLE, driver.handle.playerShield());
-            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
-            assertEquals("CONTINUE", driver.restStopFocus());
-            buttons(INPUT_RIGHT);
         }
-        pressPad(GLFW_GAMEPAD_BUTTON_X);
-        assertFalse(driver.restStopVisible());
+        buttons(INPUT_RIGHT);
+        boolean drawn = false;
+        boolean scrolling = false;
+        for (int t = 0; t < 500 && driver.restStopVisible(); t++) {
+            var before = driver.stopView();
+            int position = before.runnerX();
+            if (linked && !scrolling && output != null && before.left() < screenWidth / 2) {
+                save("walk-in");
+                RunwayGroundCheck.verifyStopDeck(segment, drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()));
+                scrolling = true;
+            }
+            if (!drawn && output != null && driver.stopView().runnerX() >= 160) {
+                save("stop");
+                verifyStopPicture(segment, linked);
+                drawn = true;
+            }
+            stepProtected();
+            if (linked) {
+                assertEquals(frame, source.getFrameCounter(), "the act stays held through the return");
+                assertEquals(centre, player().getCentreX());
+                if (!driver.restStopVisible()) {
+                    assertTrue(before.left() <= -304, () -> "supply room has passed " + before);
+                    assertNearHeldRunner(before);
+                }
+            }
+            if (driver.restStopVisible() && !linked && player().getXSpeed() > 0) {
+                assertTrue(driver.stopView().runnerX() >= position,
+                        () -> status("a second arena wrap moved the stop away from a running player"));
+            }
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
+        }
+        if (output != null) assertTrue(drawn, () -> status("did not enter stop " + driver.stopView()));
+        assertFalse(driver.restStopVisible(), () -> status("stop exit " + driver.stopView()));
     }
 
     private void extendRunway(LevelManager source, int stopped) throws Exception {

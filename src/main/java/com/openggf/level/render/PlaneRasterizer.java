@@ -84,6 +84,8 @@ public final class PlaneRasterizer {
         // An exact copy of each tile's attributes and four packed words.
         // Animated art can replace a pattern or change it in place.
         private final long[] previous;
+        private final short[] usedColours;
+        private final int[] changedColours = new int[4];
         private final int[] shifts;
         private final int[][] underwater = new int[8][16];
         private int lastFloor, lastTop, lastWaterline;
@@ -107,7 +109,9 @@ public final class PlaneRasterizer {
             source = (layer, index, x) -> level.getPattern(index);
             shifts = new int[height * 2];
             pixels = new int[width * height * 2];
-            previous = new long[5 * row.tiles.length * (1 + Math.ceilDiv(2 * height, Pattern.PATTERN_HEIGHT))];
+            int tiles = row.tiles.length * (1 + Math.ceilDiv(2 * height, Pattern.PATTERN_HEIGHT));
+            previous = new long[5 * tiles];
+            usedColours = new short[tiles];
         }
 
         public ZonePictureSource.Picture update(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics) {
@@ -145,7 +149,7 @@ public final class PlaneRasterizer {
                 }
                 if (stagedUntil < bottom(lastFloor)) {
                     int end = Math.min(bottom(lastFloor), stagedUntil + 4 * Pattern.PATTERN_HEIGHT);
-                    paint(stagedUntil, end, lastTop, 0, null, true, 0, lastTop, lastWaterline);
+                    paint(stagedUntil, end, lastTop, 0, null, true, lastTop, lastWaterline);
                     stagedUntil = end;
                     return null;
                 }
@@ -155,8 +159,9 @@ public final class PlaneRasterizer {
 
         public ZonePictureSource.Picture update(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics,
                                                 int waterline, int cameraX, int[] horizontal) {
-            int dirtyLines = updateColours(graphics, colours, false);
-            if (waterline < floor + height) dirtyLines |= updateColours(graphics, underwater, true);
+            java.util.Arrays.fill(changedColours, 0);
+            updateColours(graphics, colours, false);
+            if (waterline < floor + height) updateColours(graphics, underwater, true);
             int top = Math.max(visibleTop, origin(floor));
             int end = bottom(floor);
             int oldTop = lastTop;
@@ -178,7 +183,7 @@ public final class PlaneRasterizer {
             lastFloor = floor;
             lastTop = top;
             lastWaterline = waterline;
-            changed |= paint(top & -8, end, visibleTop, cameraX, horizontal, newBank, dirtyLines, oldTop, oldWaterline);
+            changed |= paint(top & -8, end, visibleTop, cameraX, horizontal, newBank, oldTop, oldWaterline);
             // The pass consumes each update before the next draw. Identity
             // signals an upload, while this strip owns one reusable buffer.
             if (picture == null || changed) picture = new ZonePictureSource.Picture(width, 2 * height, pixels);
@@ -186,7 +191,7 @@ public final class PlaneRasterizer {
         }
 
         private boolean paint(int firstY, int end, int visibleTop, int cameraX, int[] horizontal,
-                              boolean newBank, int dirtyLines, int oldTop, int oldWaterline) {
+                              boolean newBank, int oldTop, int oldWaterline) {
             int top = lastTop, floor = lastFloor, waterline = lastWaterline;
             int slot = ((firstY - (origin(floor) & -8)) / 8) * row.tiles.length * 5;
             boolean changed = false;
@@ -207,14 +212,20 @@ public final class PlaneRasterizer {
                 row.resolve(level, source, FOREGROUND, y, false, strip);
                 for (int tile = 0; tile < row.tiles.length; tile++) {
                     int attr = row.attributes[tile];
-                    boolean dirty = shifted || previous[slot] != attr || (dirtyLines & (1 << ((attr >> 2) & 3))) != 0;
+                    int cell = slot / 5;
+                    boolean dirty = shifted || previous[slot] != attr;
                     previous[slot++] = attr;
+                    boolean replaced = false;
                     for (int word = 0; word < 4; word++) {
                         long packed = PatternPackedInternalAccess.word(row.tiles[tile], word);
-                        dirty |= previous[slot] != packed;
+                        replaced |= previous[slot] != packed;
                         previous[slot++] = packed;
                     }
-                    if (!dirty) continue;
+                    // A palette cycle can share a line with the entire bank.
+                    // Only the tiles that use a changed entry need recolouring.
+                    if (replaced) usedColours[cell] = colourMask(slot - 4);
+                    int line = (attr >> 2) & 3;
+                    if (!dirty && !replaced && (usedColours[cell] & changedColours[line]) == 0) continue;
                     int x = (row.firstTileX + tile) << 3;
                     for (int py = Math.max(top, y); py < Math.min(end, y + 8); py++) {
                         int index = py - floor + height;
@@ -232,10 +243,17 @@ public final class PlaneRasterizer {
             return changed;
         }
 
-        private int updateColours(com.openggf.graphics.GraphicsManager graphics, int[][] target, boolean submerged) {
+        private short colourMask(int first) {
+            int mask = 0;
+            for (int word = first; word < first + 4; word++) {
+                for (long bits = previous[word]; bits != 0; bits >>>= 4) mask |= 1 << (bits & 15);
+            }
+            return (short) (mask & ~1); // Transparent pixels never sample the palette.
+        }
+
+        private void updateColours(com.openggf.graphics.GraphicsManager graphics, int[][] target, boolean submerged) {
             var profile = graphics.getDisplayColorProfile();
             var expansion = graphics.getDisplayColorExpansion();
-            int dirty = 0;
             for (int line = 0; line < 4; line++) {
                 Palette palette = level.getPalette(line);
                 for (int i = 1; i < 16; i++) {
@@ -245,12 +263,11 @@ public final class PlaneRasterizer {
                         argb = 0xff000000 | com.openggf.graphics.color.DisplayColorConverter.toPackedRgb(
                                 colour.r & 255, colour.g & 255, colour.b & 255, profile, expansion);
                     }
-                    if (target[line][i] != argb) dirty |= 1 << line;
+                    if (target[line][i] != argb) changedColours[line] |= 1 << i;
                     target[line][i] = argb;
                     target[line + 4][i] = argb & 0x80ffffff;
                 }
             }
-            return dirty;
         }
     }
 
