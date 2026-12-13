@@ -83,8 +83,9 @@ under the matching area heading; see the
   old side of the join. The old scenery keeps scrolling at the same
   rate for a given departure, however early the load finishes.
   Run time and splits stay frozen through the approach, including on slow
-  loads. Switching games reuses the audio rewind buffer and also works
-  with sound output disabled.
+  loads. The next sound driver uses the same output rate and FM core.
+  Switching games reuses the audio rewind buffer and also works with
+  sound output disabled.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in

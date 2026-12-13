@@ -796,6 +796,22 @@ The stack starts with a clean commit against the newer development
 tip. Run the focused checks and both broad selections there before
 submitting it for review.
 
+### Review branch
+
+The first layer starts at `7f2859c383` on `65ecfb7f9d`. The new
+development commits changed the probe index. Both index changes are
+preserved. No workflow change was required. The 1,152-test focused
+selection exposed one failure in the session composition guard.
+All four tests of that guard passed on the new base. The output plan
+retained physical device settings after the allocation fix. Capture
+the output rate, frame rate, region, FM core and capture choice instead.
+Moving the settings alone exposed the second check in the same test.
+The driver plan also constructed a session directly. The presentation
+binding now has a single constructor path for live and prepared drivers.
+It accepts immutable inputs, so a worker can use it without touching the
+live graph. Installation still rejects a changed cadence. The guard is
+unchanged.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.
