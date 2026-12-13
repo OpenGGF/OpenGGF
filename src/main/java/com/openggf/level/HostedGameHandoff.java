@@ -32,6 +32,7 @@ import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -61,6 +62,18 @@ public final class HostedGameHandoff {
                           CarriedShieldAnimation.Cursor cursor) { }
     private final java.util.Set<Stride> observed = new java.util.HashSet<>();
     private Stride departure;
+    // Waiting for extra laps on rolling ground changes the fractions,
+    // speed and camera height. Keep the first full stride at the exit.
+    private record Release(int fractionX, int fractionY, short speed, int bias) {
+        void align(AbstractPlayableSprite player, int steps) {
+            player.setSubpixelRaw((fractionX + steps * (speed << 8)) & 0xffff, fractionY);
+            player.setAngle((byte) 0);
+            player.setGSpeed(speed);
+            player.setXSpeed(speed);
+            player.setYSpeed((short) 0);
+        }
+    }
+    private Release release;
     private int animation;
     private ShieldType observedShield;
     private volatile boolean retired;
@@ -328,28 +341,43 @@ public final class HostedGameHandoff {
      * has an independent script, so include its cursor and remaining hold.
      * The final input after reservation still belongs to the running player.
      */
-    boolean departureStride(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+    boolean departureStride(AbstractPlayableSprite player) {
         var power = player.getShieldObject();
         var cursor = power instanceof CarriedShieldAnimation animated ? animated.shieldCursor() : null;
         // The script for a shield with its own animation advances independently
         // of the plain shield. Only its own cursor determines a repeated stride.
         int shield = cursor == null ? ObjectManagerInternalAccess.plainShieldTick(power) : -1;
-        boolean running = !player.getAir() && !player.getRolling() && player.getGSpeed() > 0
-                && player.getGSpeed() == player.getMax() && player.getXSpeed() == player.getGSpeed()
-                && player.getYSpeed() == 0 && player.getAngle() == 0;
-        if (!running || shield == 0 || animation != player.getAnimationId() || observedShield != player.getShieldType()) {
+        var track = GameServices.level().runway;
+        boolean undulating = track.bank != null && !track.bank.isFlat();
+        // A natural dip temporarily changes both velocity components.
+        // Dropping the cursor at each lip would prevent a complete stride.
+        boolean advancing = !player.getAir() && !player.getRolling() && player.getGSpeed() > 0
+                && (undulating ? player.isRightPressed() && !player.isLeftPressed()
+                : player.getGSpeed() == player.getMax() && player.getXSpeed() == player.getGSpeed()
+                    && player.getYSpeed() == 0 && player.getAngle() == 0);
+        if (!advancing || shield == 0 || animation != player.getAnimationId() || observedShield != player.getShieldType()) {
             observed.clear();
             departure = null;
+            release = null;
             animation = player.getAnimationId();
             observedShield = player.getShieldType();
-            if (!running || shield == 0) return false;
         }
+        if (!advancing || player.getGSpeed() < player.getMax() || shield == 0
+                || undulating && !track.bank.canDepart(
+                        player.getCentreX() - track.foregroundStrip().recipe().left(), player)) return false;
         var pose = new Stride(player.getMappingFrame(), player.getAnimationFrameIndex(),
                 player.getAnimationTick(), shield, cursor);
-        if (departure != null) return departure.equals(pose);
-        if (observed.add(pose)) return false;
-        departure = pose;
-        observed.clear();
+        if (departure != null && !departure.equals(pose)) return false;
+        if (departure == null) {
+            if (observed.add(pose)) return false;
+            departure = pose;
+            observed.clear();
+            if (undulating) {
+                release = new Release(player.getXSubpixelRaw(), player.getYSubpixelRaw(), player.getMax(),
+                        player.getCentreY() - GameServices.camera().getY());
+            }
+        }
+        if (release != null) release.align(player, 0);
         return true;
     }
 
@@ -365,6 +393,13 @@ public final class HostedGameHandoff {
     private void markDeparture() {
         var level = GameServices.level();
         departureX = level.camera.getX() + level.runway.distance();
+        // The readiness sample precedes a gameplay step. Only straighten
+        // an uninterrupted run. Jump, roll and braking remain native.
+        var player = level.camera.getFocusedSprite();
+        if (release != null && !player.getAir() && !player.getRolling()
+                && player.isRightPressed() && !player.isLeftPressed() && player.getGSpeed() > 0) {
+            release.align(player, 1);
+        }
     }
 
     /** The host already accepted this transfer. Wait for the same stride after output changes. */
@@ -407,6 +442,7 @@ public final class HostedGameHandoff {
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
         sampled.graphics().claim();
         var carry = Carry.from(previous, departureX);
+        if (actor != null) sampled.approach().retainBank(previous.runway);
         if (actor != null) actor.capture(previous);
         var terrain = new ScenePresentationPass();
         previous.spritePresentationRenderer().moveRunwayTerrainTo(terrain);
@@ -424,7 +460,7 @@ public final class HostedGameHandoff {
             LevelPreparedLoads.publishHostedEntry(level, sampled.graphics());
             var approach = sampled.approach();
             approach.transferAfterTargetInit();
-            carry.apply(level, approach);
+            carry.apply(level, approach, release);
             if (actor != null) {
                 actor.rebase(level.camera.getFocusedSprite());
                 approach.actor = actor;
@@ -453,7 +489,7 @@ public final class HostedGameHandoff {
                     level.runway.sourcePeriod());
         }
 
-        void apply(LevelManager level, RunwayApproach approach) {
+        void apply(LevelManager level, RunwayApproach approach, Release release) {
             var camera = level.camera;
             var player = camera.getFocusedSprite();
             player.setRolling(rolling);
@@ -462,7 +498,8 @@ public final class HostedGameHandoff {
             player.setDirection(direction);
             int y = approach.floorY - heightAboveFloor;
             int nextStride = (subX + (speedX << 8)) >> 16;
-            approach.start(y - screenY, screenY + heightAboveFloor, motion, nextStride, period);
+            int bias = release == null ? screenY + heightAboveFloor - player.getStandYRadius() - 1 : release.bias();
+            approach.start(y - screenY, screenY + heightAboveFloor, motion, nextStride, period, bias);
             NativePositionOps.writeXPosResetSubpixel(player, camera.getX() + screenX);
             NativePositionOps.writeYPosResetSubpixel(player, y);
             player.setSubpixelRaw(subX, subY);

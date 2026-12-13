@@ -87,6 +87,7 @@ public final class PlaneRasterizer {
         private final int[] shifts;
         private final int[][] underwater = new int[8][16];
         private int lastFloor, lastTop, lastWaterline;
+        private int stagedUntil = -1;
         private ZonePictureSource.Picture picture;
 
         @FunctionalInterface
@@ -116,21 +117,61 @@ public final class PlaneRasterizer {
         public ZonePictureSource.Picture current() { return picture; }
         public int visibleFloor() { return lastFloor - lastTop; }
 
+        private int bottom(int floor) {
+            return Math.min(floor + height, level.getLayerHeightBlocks(0) * level.getBlockPixelSize());
+        }
+
+        /** Seed four native pattern rows per draw while the real plane is
+         * still on screen. A partial picture must never satisfy readiness.
+         * The final update reconciles every tile, palette line, camera and
+         * deformation against that draw, including changes during staging. */
+        public ZonePictureSource.Picture stage(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics,
+                                               int waterline, int cameraX, int[] horizontal) {
+            if (picture == null) {
+                if (stagedUntil < 0) {
+                    lastFloor = floor;
+                    lastTop = Math.max(Math.max(0, visibleTop), floor - height);
+                    lastWaterline = waterline;
+                    updateColours(graphics, colours, false);
+                    if (waterline < floor + height) updateColours(graphics, underwater, true);
+                    stagedUntil = lastTop & -8;
+                }
+                if (stagedUntil < bottom(lastFloor)) {
+                    int end = Math.min(bottom(lastFloor), stagedUntil + 4 * Pattern.PATTERN_HEIGHT);
+                    paint(stagedUntil, end, lastTop, 0, null, true, 0);
+                    stagedUntil = end;
+                    return null;
+                }
+            }
+            return update(floor, visibleTop, graphics, waterline, cameraX, horizontal);
+        }
+
         public ZonePictureSource.Picture update(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics,
                                                 int waterline, int cameraX, int[] horizontal) {
             int dirtyLines = updateColours(graphics, colours, false);
             if (waterline < floor + height) dirtyLines |= updateColours(graphics, underwater, true);
             // Another storey above the running floor must stay outside the picture.
             int top = Math.max(Math.max(0, visibleTop), floor - height);
-            int end = Math.min(floor + height, level.getLayerHeightBlocks(0) * level.getBlockPixelSize());
-            boolean moved = picture == null || floor != lastFloor || top != lastTop || waterline != lastWaterline;
+            int end = bottom(floor);
+            boolean moved = floor != lastFloor || top != lastTop || waterline != lastWaterline
+                    || picture == null && stagedUntil < end;
             lastWaterline = waterline;
-            boolean changed = moved;
             if (moved) java.util.Arrays.fill(pixels, 0);
             lastFloor = floor;
             lastTop = top;
-            int slot = 0;
-            for (int y = top & -8; y < end; y += 8) {
+            boolean changed = paint(top & -8, end, visibleTop, cameraX, horizontal, moved, dirtyLines);
+            // The pass consumes each update before the next draw. Identity
+            // signals an upload, while this strip owns one reusable buffer.
+            if (picture == null || moved || changed) picture = new ZonePictureSource.Picture(width, 2 * height, pixels);
+            return picture;
+        }
+
+        private boolean paint(int firstY, int end, int visibleTop, int cameraX, int[] horizontal,
+                              boolean moved, int dirtyLines) {
+            int top = lastTop, floor = lastFloor, waterline = lastWaterline;
+            int slot = ((firstY - (top & -8)) / 8) * row.tiles.length * 5;
+            boolean changed = false;
+            for (int y = firstY; y < end; y += 8) {
                 // Preserve the displayed horizontal deformation (e.g. heat
                 // haze) as an offset within each row of the repeating period.
                 boolean shifted = false;
@@ -167,10 +208,7 @@ public final class PlaneRasterizer {
                     }
                 }
             }
-            // The pass consumes each update before the next draw. Identity
-            // signals an upload, while this strip owns one reusable buffer.
-            if (changed) picture = new ZonePictureSource.Picture(width, 2 * height, pixels);
-            return picture;
+            return changed;
         }
 
         private int updateColours(com.openggf.graphics.GraphicsManager graphics, int[][] target, boolean submerged) {

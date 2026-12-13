@@ -22,31 +22,34 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     // Sonic_Boundary clamps the player's centre to Camera_Max_X_pos + $128 during the fight.
     private static final int LOCKED_RIGHT_WALL = 0x128;
 
+    // A runway uses the complete bank under the signpost or capsule
+    // wherever the stage has one. The row locates its surface, including
+    // shallow verges. Leave the ground cover and both collision paths intact.
     // The native triggers are DLE_* in _inc/DynamicLevelEvents.asm. These are
     // approach positions on the outgoing side of each camera threshold.
     static List<BossRushEncounter> sonic1() {
         return List.of(
                 // DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-190).
                 first("GHZ", "Green Hill", 0, 2, new Arrival(0x29F0, 0x3AC, 0x2950, 0x81),
-                        strip(0x2960, 0x2A00, 0x2900, 0x3000, 0x2B00), Tier.ZONE),
+                        strip(0x2960, 0x2B00, 0x2900, 0x3000, 0x2B00).floor(0x3C0), Tier.ZONE),
                 // DLE_MZ3_Boss (_inc/DynamicLevelEvents.asm:445-471).
                 first("MZ", "Marble", 1, 2, new Arrival(0x16A0, 0x287, 0x1600, 0x83),
-                        new Departure(0x1800, 0x18E0, new RunHandle.Runway(0x18F0, 16, 0x1700, 0x1C00, 0x1A00), 256, false), Tier.ZONE),
+                        new Departure(0x1800, 0x18E0, new RunHandle.Runway(0x1A00, 256, 0x1700, 0x1C00, 0x1A00, 0x2C0), 256, false), Tier.ZONE),
                 // DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-635) installs the floor before the ship.
                 first("SYZ", "Spring Yard", 2, 2, new Arrival(0x2BC0, 0x54D, 0x2B20, 0x85),
-                        strip(0x2C00, 0x2D60, 0x2B00, 0x3100, 0x2E00).floor(0x560), Tier.ZONE),
+                        strip(0x2C00, 0x2E00, 0x2B00, 0x3100, 0x2E00).floor(0x560), Tier.ZONE),
                 // DLE_LZ3 (_inc/DynamicLevelEvents.asm:225-264). The chase starts below the shaft.
                 first("LZ", "Labyrinth", 3, 2, new Arrival(0x1D18, 0x5EC, 0x1C78, 0x82),
-                        resolved(0x1E20, 0x2010, 0x1D00, 0x2300, 0x2000, 256), Tier.SPECIAL),
+                        resolved(0x1E20, 0x2000, 0x1D00, 0x2300, 0x2000, 256).floor(0x100), Tier.SPECIAL),
                 // DLE_SLZ3_Main (_inc/DynamicLevelEvents.asm:513-542).
                 first("SLZ", "Star Light", 4, 2, new Arrival(0x1FF0, 0x2CC, 0x1F50, 0x84),
-                        strip(0x2000, 0x2060, 0x1F00, 0x2300, 0x2180).floor(0x2E0), Tier.ZONE),
+                        strip(0x2000, 0x2000, 0x1F00, 0x2300, 0x2180).floor(0x2E0), Tier.ZONE),
                 // Got_SBZ2_Boundary (_incObj/3A Got Through Card.asm:269-276) has opened the corridor.
                 first("SBZ", "Scrap Brain", 5, 1, new Arrival(0x1FA0, 0x5AC, 0x1F00, 0x8D),
-                        resolved(0x2050, 0x2160, 0x1F00, 0x2700, 0x2200, 256).floor(0x5C0), Tier.SPECIAL),
+                        resolved(0x2050, 0x2100, 0x1F00, 0x2700, 0x2200, 256).floor(0x5C0), Tier.SPECIAL),
                 // DLE_FZ_Main (_inc/DynamicLevelEvents.asm:763-796).
                 first("FZ", "Final Zone", 6, 0, new Arrival(0x2320, 0x5AC, 0x2280, 0x8D),
-                        resolved(0x2460, 0x2450, 0x2300, 0x2A00, 0x2600, 256).floor(0x5C0), Tier.FINAL));
+                        resolved(0x2460, 0x2100, 0x2300, 0x2A00, 0x2600, 256).floor(0x5C0), Tier.FINAL));
     }
 
     private static BossRushEncounter first(String id, String name, int zone, int act, Arrival arrival,
@@ -60,58 +63,62 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     static List<BossRushEncounter> sonic2() {
         return List.of(
                 zone("EHZ", "Emerald Hill", 0, 1, new Arrival(0x28A0, 0x042D, 0x2800, 0x81),
-                        exit(0x28F0, 0x2940, 0x2900)),
+                        exit(0x28F0, 0x2940, 0x2B00, 0x440)),
                 zone("CPZ", "Chemical Plant", 1, 1, new Arrival(0x2AA8, 0x04EC, 0x2A08, 0x8C),
-                        exit(0x2A20, 0x2A20, 0x2AD0)),
+                        exit(0x2A20, 0x2A20, 0x2C80, 0x500)),
                 zone("ARZ", "Aquatic Ruin", 2, 1, new Arrival(0x2898, 0x0463, 0x27F8, 0x86),
-                        exit(0x2A40, 0x2A40, 0x2AC0)),
+                        exit(0x2A40, 0x2A40, 0x2B80, 0x4D0)),
+                // The capsule at $2BB8 stands a full block above the arena.
+                // Keep the bottom of the bowl at $2900/$0700 on exit
+                // (LevEvents_CNZ2_Routine4 (s2.asm:21593-21602)).
                 zone("CNZ", "Casino Night", 3, 1, new Arrival(0x2918, 0x06EC, 0x2878, 0x83),
-                        exit(0x2860, 0x28E0, 0x2970)),
-                // HTZ_2's foreground has grass at $3090/$0504 and lava at $0540.
+                        exit(0x2860, 0x28E0, 0x2900, 0x700)),
+                // The first grass bank after the lava is $3080/$0504.
+                // The capsule is up a slope past the scroll change in
+                // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309).
                 // A hurt runner can reach the same X below the bank. Let them
                 // jump out before replacing the terrain under the camera.
                 zone("HTZ", "Hill Top", 4, 1, new Arrival(0x2EC0, 0x0510, 0x2E20, 0x94),
-                        exit(0x2EE0, 0x2F5E, 0x3090, 0x504)),
+                        exit(0x2EE0, 0x2F5E, 0x3080, 0x500, new ExitBank(0x3090, 0x504))),
                 zone("MCZ", "Mystic Cave", 5, 1, new Arrival(0x2178, 0x066C, 0x20D8, 0x84),
-                        exit(0x20F0, 0x20F0, 0x21C0)),
+                        exit(0x20F0, 0x20F0, 0x2280, 0x680)),
                 zone("OOZ", "Oil Ocean", 6, 1, new Arrival(0x28C0, 0x024C, 0x2820, 0x8F),
-                        exit(0x2880, 0x28C0, 0x2980)),
+                        exit(0x2880, 0x28C0, 0x2A80, 0x260)),
                 zone("MTZ", "Metropolis", 7, 2, new Arrival(0x2B08, 0x04AC, 0x2A68, 0x82),
-                        exit(0x2AB0, 0x2AB0, 0x2B00)),
+                        exit(0x2AB0, 0x2AB0, 0x2C80, 0x4C0)),
                 // LevEvents_WFZ_Routine5 (s2.asm:20681-20692) queues the case art.
                 zone("WFZ", "Wing Fortress", 9, 0, new Arrival(0x2B10, 0x4EC, 0x2A70, 0x90),
-                        resolved(0x2AE0, 0x2B20, 0x2980, 0x3100, 0x2C80, 128).floor(0x500)),
+                        resolved(0x2AE0, 0x2B00, 0x2980, 0x3100, 0x2C80, 128).floor(0x500)),
                 // LevEvents_DEZ_Routine1 and LevEvents_DEZ_Routine3 (s2.asm:21698-21731).
                 zone("DEZ1", "Silver Sonic", 10, 0, new Arrival(0x0170, 0x12C, 0xD0, 0x87),
-                        exit(0x224, 0x224, 0x0240).floor(0x180)),
+                        exit(0x224, 0x224, 0x0180, 0x180)),
                 new BossRushEncounter("DEZ2", "Death Egg Robot", "s2", 10, 0, 0,
                         null, // The live corridor is the only entrance.
-                        resolved(0x740, 0x780, 0x600, 0xD00, 0x900, 128).floor(0x180), Tier.FINAL));
+                        resolved(0x740, 0x700, 0x600, 0xD00, 0x900, 128).floor(0x180), Tier.FINAL));
     }
 
     private static BossRushEncounter zone(String id, String name, int zone, int act, Arrival arrival, Departure departure) {
         return new BossRushEncounter(id, name, "s2", zone, act, act, arrival, departure, Tier.ZONE);
     }
 
-    private static Departure exit(int arenaMin, int arenaMax, int sourceX) {
-        return exit(arenaMin, arenaMax, sourceX, 0);
+    private static Departure exit(int arenaMin, int arenaMax, int sourceX, int row) {
+        return exit(arenaMin, arenaMax, sourceX, row, new ExitBank(0));
     }
 
-    private static Departure exit(int arenaMin, int arenaMax, int sourceX, int bankY) {
-        var bank = bankY == 0 ? new ExitBank(0) : new ExitBank(sourceX, bankY);
+    private static Departure exit(int arenaMin, int arenaMax, int sourceX, int row, ExitBank bank) {
         int left = Math.floorDiv(arenaMin, REPEAT_WIDTH) * REPEAT_WIDTH;
         int wrapCameraX = arenaMax + 2 * REPEAT_WIDTH;
         int right = Math.ceilDiv(wrapCameraX + MAX_VIEWPORT_WIDTH, REPEAT_WIDTH) * REPEAT_WIDTH;
-        return new Departure(arenaMax, bank, new RunHandle.Runway(sourceX, 16, left, right, wrapCameraX),
+        return new Departure(arenaMax, bank, new RunHandle.Runway(sourceX, REPEAT_WIDTH, left, right, wrapCameraX, row),
                 REPEAT_WIDTH, false, null);
     }
 
     private static Departure strip(int end, int sourceX, int left, int right, int wrap) {
-        return new Departure(end, 0, new RunHandle.Runway(sourceX, 16, left, right, wrap), 256, false);
+        return new Departure(end, 0, new RunHandle.Runway(sourceX, 256, left, right, wrap), 256, false);
     }
 
     static Departure resolved(int end, int sourceX, int left, int right, int wrap, int repeat) {
-        return new Departure(end, 0, new RunHandle.Runway(sourceX, 16, left, right, wrap), repeat, true);
+        return new Departure(end, 0, new RunHandle.Runway(sourceX, repeat, left, right, wrap), repeat, true);
     }
 
     boolean linked() {

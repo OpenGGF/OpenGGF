@@ -66,8 +66,8 @@ class TestHostedCartridgeHandoff {
     static final RunHandle.Encounter AIZ = new RunHandle.Encounter(0, 1, 0xF60, 0x2FB, 2);
     // DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-190).
     static final RunHandle.Encounter GHZ = new RunHandle.Encounter(0, 2, 0x29F0, 0x3AC, 0x81);
-    static final RunHandle.Runway EHZ_STRIP = new RunHandle.Runway(0x2900, 16, 0x2880, 0x2E00, 0x2A40);
-    static final RunHandle.Runway GHZ_STRIP = new RunHandle.Runway(0x2A00, 16, 0x2900, 0x2F00, 0x2B00);
+    static final RunHandle.Runway EHZ_STRIP = new RunHandle.Runway(0x2B00, 128, 0x2880, 0x2E00, 0x2A40, 0x440);
+    static final RunHandle.Runway GHZ_STRIP = new RunHandle.Runway(0x2B00, 256, 0x2900, 0x2F00, 0x2B00, 0x3C0);
 
     @Test
     void emeraldHillToAngelIsland() throws Exception {

@@ -15,7 +15,8 @@ public interface RunHandle {
      * A foreground strip in level pixels. Source X and width select native tile columns.
      * Left and right bound the repeated terrain. At wrapCameraX the engine wraps back
      * by one whole repeat, keeping the team and the camera together.
-     * An optional floorY clears obstructions above this aligned terrain row.
+     * An optional floorY selects the aligned row containing the running
+     * surface. Attached ground cover remains up to a gap or solid storey.
      * Zero keeps the whole native column.
      */
     @ModApi
@@ -48,9 +49,9 @@ public interface RunHandle {
     /**
      * A stock cartridge destination. The apparent act can differ from the
      * loaded one when an act changes its data before the results tally.
-     * A positive leadIn repeats the first flat cell of the new level for
-     * that many pixels before the entry marker. This lets a small locked
-     * room scroll fully into view. Use a multiple of 16.
+     * A positive leadIn extends the native entrance bank for that many
+     * pixels before the marker. If a custom room has only a single flat
+     * landing, that cell repeats. Use a multiple of 16.
      * A fresh cartridge needs a native music ID and a run with no live rewind
      * or zone intros. Keeping the current music applies only within one world.
      */

@@ -147,8 +147,21 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         private final int[] colours = new int[64];
         private java.util.function.IntUnaryOperator sequence;
         private int age;
+        private final int[] contacts = new int[level.runway.sourcePeriod()];
 
         public ShieldOverlap() {
+            // Probe the whole live bank before retirement. Compare the
+            // projected actor with actual floor contacts, including dips.
+            var sensor = new com.openggf.physics.GroundSensor(runner, com.openggf.physics.Direction.DOWN,
+                    (byte) 0, (byte) 0, true);
+            int start = level.runway.foregroundStrip().recipe().left();
+            int y = level.runway.standingFloor() - 1;
+            for (int i = 0; i < contacts.length; i++) {
+                var hit = sensor.scan((short) (start + i - runner.getCentreX()), (short) (y - runner.getCentreY()));
+                assertNotNull(hit);
+                assertNotEquals(0, hit.tileId());
+                contacts[i] = hit.distance();
+            }
             rememberLaunchColumn((runner.getXSubpixelRaw() + (runner.getGSpeed() << 8)) >> 16);
             var graphics = level.graphicsManager;
             for (int i = 0; i < colours.length; i++) {
@@ -175,6 +188,12 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
             var shield = SpriteMappingRasterizer.rasterize(sheet.getFrame(index),
                     sheet.getPatterns(), colours, sheet.getPaletteIndex(), 0);
             var bare = body.visible().pixels();
+            int phase = launchPhase + track.joinX - track.drawnJoin().x() - track.left;
+            int playerX = pose.x() - com.openggf.camera.CameraPresentationAccess.leftWithShake(live.camera);
+            int centre = playerX + phase;
+            int radius = live.camera.getFocusedSprite().getXRadius();
+            int rise = Math.min(contacts[Math.floorMod(centre - radius, contacts.length)],
+                    contacts[Math.floorMod(centre + radius, contacts.length)]);
             int overlap = 0;
             for (int i = 0; i < shield.argb().length; i++) {
                 int expected = shield.argb()[i];
@@ -183,9 +202,8 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
                 int underneath = bare.argb()[offset];
                 if (expected == 0 || underneath == 0 || underneath == expected || dx >= distance) continue;
                 assertEquals(expected, pose.pixels().argb()[offset], "shield must cover the player");
-                int x = pose.x() - com.openggf.camera.CameraPresentationAccess.leftWithShake(live.camera) + dx;
-                int y = pose.y() - track.floorY + track.drawnJoin().floorY() + dy;
-                int phase = launchPhase + track.joinX - track.drawnJoin().x() - track.left;
+                int x = playerX + dx;
+                int y = pose.y() - track.floorY + track.drawnJoin().floorY() + dy + rise;
                 int u = Math.floorMod(x + phase, launchGround.width());
                 int v = y - track.drawnJoin().floorY() + launchGround.height() / 2;
                 if ((launchGround.argb()[v * launchGround.width() + u] >>> 24) == 128) continue;

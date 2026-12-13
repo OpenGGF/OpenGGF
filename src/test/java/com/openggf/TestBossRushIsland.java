@@ -19,6 +19,7 @@ import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.RunwayBackgroundProbe;
+import com.openggf.level.RunwayGroundCheck;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -555,6 +556,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         assertTrue(driver.restStopVisible(), () -> status("no rest"));
         if (!linked && !segment.endsWith("CHASE")) assertFalse(player().isOnObject(), () -> status("retired mount"));
         trace("rest");
+        if (!linked) RunwayGroundCheck.departure(segment);
         if (noFinalCarry) {
             assertEquals(0, driver.handle.playerRings(), "filter before the first fight in the final pair");
             assertNull(driver.handle.playerShield());
@@ -569,6 +571,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
         int centre = player().getCentreX();
         for (int i = 0; i < (linked ? 360 : 30); i++) {
             if (!delay && !linked && i == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            // The retained copy advances on draws. Give it real gameplay
+            // frames before comparing it with the rendered runway below.
+            if (!linked && !delay && output != null && i >= 4 && i < 25) {
+                renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+            }
             if (i == 25) {
                 trace("card");
                 save(linked ? "linked" : delay ? "waiting" : "runway");
@@ -661,6 +668,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             if (source != GameServices.level()) {
                 assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()));
                 trace("publish " + i);
+                RunwayGroundCheck.approach(segment);
                 assertFalse(driver.step.bossArenaActive());
                 assertTrue(LevelFrameRuntimeAccess.runwayHoldsClock(GameServices.level()));
                 if (output != null) {

@@ -27,8 +27,8 @@ Keep running right after a boss releases its arena. On each runway, the rest car
 the latest split and supplies. Use left and right to browse earlier splits.
 Up and down move between **Continue**, **Shield** and the ring grant.
 **Continue** starts selected, so you can hold right and
-press your mapped accept button to keep going. Run at full speed on the
-flat ground. The next zone scrolls in from the right as soon as the old
+press your mapped accept button to keep going. Run at full speed along
+the bank. The next zone scrolls in from the right as soon as the old
 arena is clear and the next act is ready. If the load takes longer,
 the runway keeps going. Only the music crossfades.
 
@@ -83,6 +83,11 @@ and the run policy that skips zone intros. Hill Top and Oil Ocean enter from a
 ledge with room to jump right into the arena. At Hill Top, jump
 from the middle island onto the grass after the boss leaves.
 Running through the lava below the bank does not open the runway.
+
+The runway repeats the level's own terrain. Where the signpost or
+capsule sits on a continuous bank, the repeat includes its grass,
+trees, railings and small changes of height. An arena on a moving
+platform keeps the deck above its scrolling background.
 
 Opening the runway starts preparation of the next act. Sonic 2 keeps its boss ID
 set until a load, so the mod watches for the viewport or player to pass the

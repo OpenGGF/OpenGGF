@@ -81,6 +81,7 @@ class TestRunwayBackgroundContinuity {
             var handle = route.release(session);
             equipRunner(handle);
             var probe = new RunwayBackgroundProbe();
+            probe.register(width);
             var camera = GameServices.camera();
             int previous = camera.getX();
             int period = GameServices.level().getCurrentLevel().getChunksPerBlockSide() * Chunk.CHUNK_WIDTH;
@@ -110,8 +111,12 @@ class TestRunwayBackgroundContinuity {
                                 width, tick, camera.getX(), camera.getY(), x, top, top + HEIGHT - 1);
                         save(image, route.output(), "wait", tick);
                     }
+                    // Palms and flowers now overlap these scanlines. Compare
+                    // the whole rear pass before foreground occlusion and
+                    // independently check the native cover in the final draw.
+                    if (tick % 30 == 0) com.openggf.level.RunwayGroundCheck.verifyNativeCover(image);
                     wait.add(new Sample(x, camera.getY(), GameServices.level().getFrameCounter(), top,
-                            Arrays.copyOfRange(image.pixels(), top * width, (top + HEIGHT) * width)));
+                            Arrays.copyOfRange(probe.last().pixels(), top * width, (top + HEIGHT) * width)));
                 }
             }
             PreparedLevelWorkerTestSync.awaitSubmittedWork();

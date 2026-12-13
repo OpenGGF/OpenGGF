@@ -1846,11 +1846,13 @@ public final class LevelRenderer {
                     || currentAdvancedRenderFrameState.enablePerLineForegroundScroll();
             int top = (int) foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
             var floor = lm.runway.retainGround(cameraX, top, perLine ? scroll : null);
-            int phase = lm.runway.sourcePhase();
-            int travel = cameraX + lm.runway.distance();
-            var actor = lm.runway.gameChange().outgoingActor();
-            lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainRunway(
-                    lm.graphicsManager, floor, actor, phase, travel, scroll, lm.cachedScreenWidth, lm.cachedScreenHeight));
+            if (floor != null) {
+                int phase = lm.runway.sourcePhase();
+                int travel = cameraX + lm.runway.distance();
+                var actor = lm.runway.gameChange().outgoingActor();
+                lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainRunway(
+                        lm.graphicsManager, floor, actor, phase, travel, scroll, lm.cachedScreenWidth, lm.cachedScreenHeight));
+            }
         }
         if (runway != null) runway.enqueue(lm.frameCounter, lm.cachedScreenWidth, lm.cachedScreenHeight);
         dispatchSpecialRenderEffects(SpecialRenderEffectStage.AFTER_BACKGROUND, lm.frameCounter);

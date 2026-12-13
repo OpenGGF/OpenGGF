@@ -163,6 +163,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
             assertEquals(clock, loop.hostedRuns.hudTimeFrames(), id + " clock paused");
             if (driver.restStopVisible() && start < 0) {
                 assertEquals(id, driver.restStopSplitId());
+                if (!linked) com.openggf.level.RunwayGroundCheck.departure(id);
                 input.handleKeyEvent(jump, GLFW_RELEASE);
                 start = i;
                 ringsAtOpening = driver.handle.playerRings();

@@ -74,11 +74,23 @@ class TestRunwayForegroundStrip {
         var colour = palette.getColor(1);
         byte oldPixel = pattern.getPixel(0, 0);
         byte red = colour.r;
+        // Twelve draws of four pattern rows cover 160 pixels above this
+        // foot contact and 224 below it. Do not publish any partial bank.
+        var staged = new PlaneRasterizer.ForegroundStrip(level, left, width, 224);
+        for (int draw = 0; draw < 12; draw++) {
+            assertNull(staged.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null));
+            assertNull(staged.current());
+        }
         try {
             pattern.setPixel(0, 0, (byte) (oldPixel == 1 ? 2 : 1));
             var animated = strip.update(floor, top, graphics);
             assertSame(first.argb(), animated.argb());
             assertFalse(Arrays.equals(reference, animated.argb()));
+            // The art changed after its row was copied into the hidden strip.
+            var exposed = staged.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null);
+            assertNotNull(exposed);
+            assertArrayEquals(animated.argb(), exposed.argb());
+            assertSame(exposed, staged.stage(floor, top, graphics, Integer.MAX_VALUE, 0, null));
             assertSame(animated, strip.update(floor, top, graphics));
             pattern.setPixel(0, 0, (byte) 1);
             var beforeCycle = strip.update(floor, top, graphics);

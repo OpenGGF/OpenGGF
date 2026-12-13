@@ -13,13 +13,13 @@ import com.openggf.level.LevelHudCoverAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.RunwayBackgroundProbe;
+import com.openggf.level.RunwayGroundCheck;
 import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
 import com.openggf.level.objects.ShieldObjectInstance;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.scene.host.SceneSurface;
 import com.openggf.physics.Direction;
-import com.openggf.physics.GroundSensor;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -43,7 +43,6 @@ import static org.lwjgl.opengl.GL11.*;
 
 @RequiresRom(SonicGame.SONIC_2)
 class TestBossRushEncounters extends BossRushSceneFixture {
-    private static final int[] RUNWAY_FLOOR_Y = {0x0440, 0x0500, 0x04D0, 0x0700, 0x0504, 0x0680, 0x0260};
     // LevelSizeLoad (s2.asm:14703-14709) sets the bias to half the screen minus 16.
     // ScrollVerti (s2.asm:18167-18186) gives airborne movement $20 either side;
     // use that window as the framing envelope for both airborne and grounded wraps.
@@ -106,20 +105,17 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     void probeDeparture(String id, int zone) throws Exception {
         boot();
         open(new BossRushTestDriver(3, 3, false, false, zone));
-        int floorY = RUNWAY_FLOOR_Y[zone];
         var runway = BossRushTestDriver.runway(zone);
-        var actor = player();
-        var floor = new GroundSensor(actor, Direction.DOWN, (byte) 0, (byte) 0, true);
-        short y = (short) (floorY - 1 - actor.getCentreY());
-        int x = runway.sourceX() - actor.getCentreX();
-        int distance = floor.scan((short) x, y).distance();
-        assertTrue(Math.abs(distance) <= 2, id + " surface near the departure floor");
-        for (int pixel = 0; pixel < runway.sourceWidth(); pixel++) {
-            var sample = floor.scan((short) (x + pixel), y);
-            assertNotEquals(0, sample.tileId(), id + " native collision at slice pixel " + pixel);
-            assertEquals(distance, sample.distance(), id + " level support at slice pixel " + pixel);
-            assertTrue(sample.angle() == 0 || (sample.angle() & 1) != 0,
-                    id + " flat support angle at slice pixel " + pixel);
+        int size = GameServices.level().getCurrentLevel().getBlockPixelSize();
+        assertEquals(size, runway.sourceWidth());
+        assertEquals(0, runway.sourceX() % size);
+        // Check the original donor before the strip exists. Both feet
+        // must be able to follow its native profile across the repeat.
+        int previous = RunwayGroundCheck.surfaceAt(runway.sourceX() + size - 1, runway.floorY());
+        for (int x = 0; x < size; x++) {
+            int surface = RunwayGroundCheck.surfaceAt(runway.sourceX() + x, runway.floorY());
+            assertTrue(Math.abs(surface - previous) <= 2, id + " discontinuity at " + x);
+            previous = surface;
         }
     }
 
@@ -301,6 +297,9 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         input.handleKeyEvent(right, GLFW_PRESS);
         for (int frame = 0; frame < 1100; frame++) {
             int previousCameraX = camera.getX();
+            int previousCameraY = camera.getY();
+            int previousY = player().getCentreY();
+            int speedY = player().getYSpeed();
             boolean jumpToHillTopBank = source == 4 && !onRunway
                     && !player().getAir() && player().getCentreX() >= 0x2FEC;
             boolean jumpNearWrap = onRunway && wrapJumpLead > 0
@@ -343,6 +342,11 @@ class TestBossRushEncounters extends BossRushSceneFixture {
             pads = NEUTRAL_PAD;
             boolean runwayNow = LevelFrameRuntimeAccess.excludesRunwayPlacement(level, runway.left());
             if (!onRunway && runwayNow) {
+                // The capsule can sit a storey above the unlocked floor.
+                // Opening the track must preserve the player's trajectory.
+                assertEquals(previousY + (speedY >> 8), player().getCentreY(), 1, route + " opening height");
+                // ScrollVerti.doScroll_fast (s2.asm:18219-18226).
+                assertTrue(Math.abs(camera.getY() - previousCameraY) <= 16, route + " vertical camera step");
                 assertTrue(camera.getX() > ARENA_MAX[source]
                                 || player().getCentreX() > ARENA_MAX[source] + 0x128,
                         route + " starts only after the native boundary opens");
@@ -387,7 +391,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 if (source == 4) {
                     assertFalse(player().getAir(), route + " first wrap is grounded");
                     assertTrue(player().getGSpeed() > 0, route + " player runs across the grass");
-                    assertFeetClear(route);
+                    assertGrassAtFeet(route);
                 }
                 if (handoff.lastGameplay != null) {
                     ScreenshotCapture.savePNG(handoff.lastGameplay, captureDirectory.resolve(route + "-first-wrap.png"));
@@ -504,16 +508,12 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 "%s first wrap screen Y %d (follow Y %d) outside native window %d..%d"
                         .formatted(route, screenY, followY, top, bottom));
 
-        int floorY = RUNWAY_FLOOR_Y[source];
+        int floorY = RunwayGroundCheck.surfaceAt(actor.getCentreX(), BossRushTestDriver.runway(source).floorY());
         int floorScreenY = floorY - viewport.top();
         int screenX = actor.getCentreX() - viewport.left();
         assertTrue(screenX >= 0 && screenX < viewport.width() && floorScreenY > screenY
                         && floorScreenY + Pattern.PATTERN_HEIGHT <= viewport.height(),
                 route + " floor beneath the player is visible for a full pattern row at Y " + floorScreenY);
-        var floor = new GroundSensor(actor, Direction.DOWN, (byte) 0, (byte) 0, true);
-        var sample = floor.scan((short) 0, (short) (floorY - 1 - actor.getCentreY()));
-        assertTrue(sample.tileId() != 0 && Math.abs(sample.distance()) <= 2,
-                route + " visible surface supports the player");
         assertTrue(hasVisibleFloorPixels(actor.getCentreX(), floorY),
                 route + " floor has foreground pixels below the player");
         System.out.printf("%s first wrap screen Y=%d, floor Y=%d%n", route, screenY, floorScreenY);
@@ -528,13 +528,23 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         return false;
     }
 
-    private static void assertFeetClear(String route) {
+    private static void assertGrassAtFeet(String route) {
         var actor = player();
         int feet = actor.getCentreY() + actor.getYRadius();
-        for (int y = feet - 4; y < feet; y++) {
-            for (int x = actor.getCentreX() - 5; x <= actor.getCentreX() + 5; x++) {
+        // The grass bank starts at $3080. Only the tufts in its top
+        // four pixels can overlap the shoes. The adjacent lava has a
+        // high-priority overlay which must never follow the runner.
+        assertEquals(0x504, feet + 1, route);
+        var terrain = GameServices.level().getCurrentLevel();
+        int size = terrain.getBlockPixelSize();
+        int grass = terrain.getMap().getValue(0, 0x3080 / size, 0x500 / size) & 0xff;
+        var bank = terrain.getBlock(grass);
+        for (int x = actor.getCentreX() - 5; x <= actor.getCentreX() + 5; x++) {
+            var cell = GameServices.level().getChunkDescAt((byte) 0, x, feet);
+            assertSame(bank.getChunkDesc(x % size / 16, 0), cell, route + " native grass priority");
+            for (int y = feet - Pattern.PATTERN_HEIGHT; y < 0x500; y++) {
                 assertFalse(foregroundPixel(x, y, true),
-                        "%s foreground covers a foot pixel at %04X/%04X".formatted(route, x, y));
+                        "%s foreground above the grass at %04X/%04X".formatted(route, x, y));
             }
         }
     }

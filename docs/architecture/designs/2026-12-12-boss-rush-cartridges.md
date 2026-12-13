@@ -1458,6 +1458,150 @@ contacts limit what a recorded total proves. Compare runs at the
 same viewport with identical input when assessing loading delays.
 
 
+## Native runway banks
+
+The first candidate on `c1a330557f` picked a column where all floor
+samples had the same height. That selected the row under Marble
+Garden's grass and Lava Reef's rocks. Green Hill had a repeating strip
+of bare lawn. In Emerald Hill the collision flags on the palms also
+fooled a test for overhead barriers. The game checks the *shape index*
+after checking those flags. Shape zero has no collision
+(`loc_1E7F0` (s2.asm:43431-43435)).
+
+Use the bank at the signpost or capsule where possible. Read the
+original layout, blocks and 16-pixel descriptors, including priority,
+flips and both collision paths. Keep connected cover to the first
+empty row or solid storey. Use the floor on the moving deck alone in
+the chase. Copying its whole plane repeated pieces of the planet
+across the sky. An empty row also separates the foreground hedge at
+Mushroom Hill from an unrelated canopy higher up the map.
+
+| Exit | Bank X | Surface row | What to check |
+| --- | --- | --- | --- |
+| Green Hill | `$2B00` | `$03C0` | Palms, flowers and the dip, with the native 256-pixel period |
+| Emerald Hill | `$2B00` | `$0440` | The repeated `$EE` block under the signpost and capsule, including the palms |
+| Casino Night | `$2900` | `$0700` | The bottom of the bowl on the arena floor |
+| Hill Top | `$3080` | `$0500` | Flowers on the first grass ledge past the lava |
+| Marble Garden 1 | `$2E80` | `$0ED0` | The shallow grass profile above the stone |
+| IceCap 2 | `$4500` | `$06C0` | Four pixels of relief across the ice |
+| Lava Reef 1 | `$2B80` | `$07C0` | The intact boulder surface |
+
+The existing approach owns the hidden landing extension. A short
+room now continues the entrance block or the adjacent full bank on
+the visible side of the join. Match the walkable surface at both ends
+and require continuous contact inside. The mod's camera thresholds,
+native event coordinates and foreground upload allowance stay the same.
+
+Clearing stride history at each grade stranded the runner at Emerald
+Hill and Marble Garden. A later lap could also change both position
+fractions and the first camera bias. Observe the running and shield
+cycles across a gentle grade. Where the bank offers a straight, keep
+both feet on it through admission and the last input. For an
+uninterrupted run use the first recurring stride's fractions and
+camera bias at the runner's ordinary speed limit. The last outgoing
+input can still jump or roll. Retain only the decoded floor shapes and
+flip flags with the outgoing image. Use the two feet at X plus and
+minus the radius, as in `Sonic_CheckFloor` (s2.asm:44036-44078),
+to position the old pose until the support covers it.
+
+`RunwayGroundCheck` walks the real player's floor sensor across the
+repeat and short approaches in `TestBossRushIsland` and the classic
+harness. It compares the exposed descriptors with the original bank.
+`TestRunwayTiming` also compares the visible top of the runway against
+the untouched layout independently of the retained strip. This catches
+missing palms even when two delayed runs produce identical join frames.
+
+Check height at the **opening** as well as the repeat. Casino Night's
+capsule stands at X `$2BB8` on a platform a whole block above the boss
+floor. Repeating its bank lifted the runner from Y `$06EC` to `$066C`
+in one tick. Use the middle of the bowl at `$2900/$0700`. Its surface
+meets the released runner where they stand. LevEvents_CNZ2_Routine4
+(s2.asm:21593-21602) raises the target camera limit farther to the right.
+
+Hill Top's pine bank at `$3200/$04E0` lies up a second rise.
+LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) starts easing the
+vertical bounds once the camera reaches `$30E0`. Waiting for the
+crest and then matching the slope, stride and shield cursor took
+671 runway steps in the eight-fight check. Relaxing the animation
+hold still took 311. The whole `$98` block on the first grass ledge
+meets the jump at the right height, before that camera change.
+It took 173 steps from release to the next approach, matching
+`c1a330557f`. Keep the flowers and their four priority rows.
+`TestBossRushEncounters` checks their descriptors against the
+untouched grass block and still excludes a lava overlay above it.
+
+`TestRunwayBackgroundContinuity` compares the complete rear pass
+before foreground cover. These are the same 40 native scanlines over
+900 ticks and 19 wraps at each width. The final picture includes the
+repeated palms on those lines. Check them separately against the
+original bank every 30 ticks. Neither an identical hole in two captures
+nor a palm drawn over a gap can conceal a missing background column.
+
+The complete foreground also made the first retained draw expensive.
+In the first six cold JVMs four runway ticks exceeded the budget.
+They were all on the first retained draw. The worst was 22.27 ms,
+including 19.75 ms in the render path. Two display periods were lost.
+The open, the publish and the approaches were within budget. The
+native escape and retry control missed no ticks out of 4,573.
+
+Build four rows of patterns per draw into the private strip, keeping
+the visible plane live. The last pass checks all the original pattern
+words, palettes, deformation and camera position again before the
+strip is eligible for upload. `TestRunwayForegroundStrip` changes the
+tile after its row has been staged and before the first upload. Copy
+packed ARGB rows into one reusable native buffer and keep the texture
+storage through subsequent colour and position changes. This covers
+the full 256-pixel bank without converting each channel individually.
+
+Verification used the same six two-core, empty shader cache runs
+described above. Each one injected a four-second delay on the worker.
+
+| Crossing | Width | Runway ticks | Peak runway | Publish | Approach ticks | Peak approach |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 380 | 8.67 ms | 7.95 ms | 365 | 8.65 ms |
+| Green Hill to Emerald Hill | 320 | 331 | 8.53 ms | 7.25 ms | 521 | 7.25 ms |
+| Green Hill to Silver Sonic | 320 | 331 | 8.44 ms | 5.82 ms | 350 | 5.82 ms |
+| Emerald Hill to Angel Island | 426 | 442 | 8.03 ms | 7.20 ms | 377 | 7.20 ms |
+| Green Hill to Emerald Hill | 426 | 331 | 6.19 ms | 8.20 ms | 535 | 9.14 ms |
+| Green Hill to Silver Sonic | 426 | 331 | 8.54 ms | 7.98 ms | 363 | 7.98 ms |
+
+There were no missed ticks in 4,657 on the runway and approach,
+and none in 4,573 on the same native escapes, retries and intros.
+The longest interval between presents was 24.24 ms. No whole period
+was lost. All 852 adjacent pairs in the six 143-frame captures differ.
+The frame thread allocated 164,600 to 172,504 bytes on opening and
+1,419,600 to 1,499,544 bytes over 30 steps. Native escape used
+261,272 to 265,048 bytes and 2,026,072 to 2,196,768 respectively.
+Stitching took 58,280 to 59,928 bytes, compared with 3,764,016 to
+4,353,600 for an ordinary act load.
+
+Load-dependent movement has no effect on the timed parts. Each
+entry below represents three runs at 320 and three at 426. Within
+each viewport the saved states and rendered join agree at all three
+worker delays. The trigger column counts from the publish frame.
+
+| Crossing | Runway ticks at 0 / 4 / 15 s | Trigger at 320 / 426 | Timed frames | Splits |
+| --- | --- | --- | ---: | --- |
+| Emerald Hill to Angel Island | 239 / 369 / 1009 | 58 / 70 | 757 | 449 + 308 |
+| Green Hill to Emerald Hill | 165 / 333 / 981 | 73 / 87 | 599 | 150 + 449 |
+| Green Hill to Silver Sonic | 166 / 334 / 982 | 91 / 104 | 410 | 150 + 260 |
+
+The seven motion cases above also passed for each crossing and
+width, 42 in all. Run the same cold, motion and fairness procedures
+with the new banks. For the gallery and the floor and cover checks,
+use this selection at each width on the tree based on `c1a330557f`
+(the same tree as the merge at `acac926a9b`).
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Pguards -Dsurefire.forkCount=1 \
+  -Dopenggf.test.trackFrames=true -Dopenggf.test.trackWidth=426 \
+  -Dtest=TestBossRushIsland,TestBossRushCartridges,TestHostedCartridgeHandoff,TestHostedRunwayLifetime,TestHostedElementalShield,TestRunwayForegroundStrip,TestBossRushRecords,TestBossRushModPackage,TestRunwayTiming test
+```
+
+At 320 the broader selection also includes `TestBossRushEncounters`,
+`TestRunwayBackgroundContinuity` and the guards. All 2,833 passed.
+The 426 selection above passed all 92 checks. Neither run skipped a test.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

@@ -89,7 +89,9 @@ under the matching area heading; see the
   records when you leave final carry on **All**.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
-  terrain, art and sound load. The runner and shield keep their colours
+  terrain, art and sound load. Run past the flowers and palms at
+  the end of Green Hill, over the grass in Emerald Hill and across
+  IceCap’s gentle dips. The runner and shield keep their colours
   through the join. Old objects, rings and slides retire with the arena.
   At Hill Top the runway waits until you reach the far bank above the lava.
   Longer waits preserve air and keep the same scrolling speed. Run time

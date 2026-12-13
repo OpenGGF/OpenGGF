@@ -10,10 +10,13 @@ import com.openggf.mods.mutators.ScenePresentationPolicy;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.List;
 import org.lwjgl.BufferUtils;
 
 import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL12.GL_BGRA;
+import static org.lwjgl.opengl.GL12.GL_UNSIGNED_INT_8_8_8_8_REV;
 import static org.lwjgl.opengl.GL13.*;
 import static org.lwjgl.opengl.GL14.*;
 import static org.lwjgl.opengl.GL15.*;
@@ -31,7 +34,7 @@ public final class ScenePresentationPass {
     private int floorTexture, floorPhase;
     private int skyFbo;
     private int actorTexture;
-    private ByteBuffer actorUpload;
+    private IntBuffer actorUpload, floorUpload;
     private ZonePictureSource.Picture floorSource;
     // Match LineRate in shader_scene_presentation.frag. The normal logical
     // height is 224. A taller offscreen surface repeats the last supported row.
@@ -329,6 +332,7 @@ public final class ScenePresentationPass {
         actorTexture = source.actorTexture;
         actorUpload = source.actorUpload;
         source.actorUpload = null;
+        source.floorUpload = null;
         source.actorTexture = 0;
         floorPhase = source.floorPhase;
         floorSource = source.floorSource;
@@ -354,6 +358,7 @@ public final class ScenePresentationPass {
         if (actorTexture != 0) glDeleteTextures(actorTexture);
         actorTexture = 0;
         actorUpload = null;
+        floorUpload = null;
         if (floorTexture != 0) glDeleteTextures(floorTexture);
         floorTexture = 0;
         floorSource = null;
@@ -436,7 +441,10 @@ public final class ScenePresentationPass {
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
                 glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
                 glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-                uploadPicture(ground, floorTexture);
+                boolean resize = floorSource == null || floorSource.width() != ground.width()
+                        || floorSource.height() != ground.height();
+                if (floorUpload == null || resize) floorUpload = BufferUtils.createIntBuffer(ground.width() * ground.height());
+                uploadPicture(ground, floorTexture, floorUpload, resize);
                 if (floorSource == null) {
                     parallax = new float[Math.min(height, LINE_RATE_CAPACITY)];
                     previousLines = null;
@@ -533,28 +541,28 @@ public final class ScenePresentationPass {
     }
 
     private static void uploadPicture(ZonePictureSource.Picture picture, int texture) {
-        ByteBuffer pixels = BufferUtils.createByteBuffer(picture.width() * picture.height() * 4);
+        IntBuffer pixels = BufferUtils.createIntBuffer(picture.width() * picture.height());
         uploadPicture(picture, texture, pixels, true);
     }
 
     private static void uploadPicture(ZonePictureSource.Picture picture, int texture,
-                                      ByteBuffer pixels, boolean allocate) {
+                                      IntBuffer pixels, boolean allocate) {
         pixels.clear();
-        // CPU pictures are top-to-bottom; OpenGL textures are bottom-to-top.
-        for (int y = picture.height() - 1; y >= 0; y--) for (int x = 0; x < picture.width(); x++) {
-            int color = picture.argb()[y * picture.width() + x];
-            pixels.put((byte) (color >> 16)).put((byte) (color >> 8)).put((byte) color).put((byte) (color >> 24));
+        // Packed BGRA reversed reads each native int as 0xAARRGGBB. Copy
+        // complete rows upside down without four byte writes per pixel.
+        for (int y = picture.height() - 1; y >= 0; y--) {
+            pixels.put(picture.argb(), y * picture.width(), picture.width());
         }
         pixels.flip(); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture);
         if (!allocate) {
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, picture.width(), picture.height(), GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, picture.width(), picture.height(), GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
             return;
         }
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width(), picture.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width(), picture.height(), 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
     }
 
     private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
@@ -596,9 +604,9 @@ public final class ScenePresentationPass {
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
                 glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
                 glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-                int bytes = actor.width() * actor.height() * 4;
-                boolean allocate = actorUpload == null || actorUpload.capacity() != bytes;
-                if (allocate) actorUpload = BufferUtils.createByteBuffer(bytes);
+                int size = actor.width() * actor.height();
+                boolean allocate = actorUpload == null || actorUpload.capacity() != size;
+                if (allocate) actorUpload = BufferUtils.createIntBuffer(size);
                 uploadPicture(actor, actorTexture, actorUpload, allocate);
             }
             // Keep the sampler layout stable even after the runner has
