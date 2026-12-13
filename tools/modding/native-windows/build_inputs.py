@@ -93,11 +93,21 @@ def build(engine, sdk, output):
                         "jarSha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
         print("PASS packaged " + slug, flush=True)
 
+    def prepare_resources(project, classes):
+        # Examples whose art is generated at build time (MICA and TALON) prepare it
+        # with their own build.py, the same step as Maven's bundled packaging.
+        script = project / "build.py"
+        if not script.is_file() or "--prepare-resources" not in script.read_text(encoding="utf-8"): return
+        prepared = work / (project.name + "-resources")
+        run([sys.executable, script, "--prepare-resources", prepared, "--classpath", classpath])
+        shutil.copytree(prepared, classes, dirs_exist_ok=True)
+
     for project in sorted((ROOT / "examples").iterdir()):
         if not (project / "src/main/resources/META-INF/openggf-mod.yaml").is_file(): continue
         classes = work / (project.name + "-classes")
         classes.mkdir()
         compile_project(project, classes)
+        prepare_resources(project, classes)
         package(project.name, classes)
 
     for slug, source in [
