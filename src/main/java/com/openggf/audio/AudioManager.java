@@ -3242,8 +3242,12 @@ public class AudioManager implements MusicRestoreSink {
         private final class DriverPlan implements AudioManagerInternalAccess.DriverPreparation {
             private final Thread owner = Thread.currentThread();
             private final BaseAudioSource previous = sourcePublication.base();
-            private final AudioPresentationTuning tuning = shadowTuning;
+            private final AudioPresentationProducer outgoing = shadowProducer;
+            private final AudioPresentationTuning previousTuning = shadowTuning;
             private final DriverOutput output = driverOutput(outputSampleRate(), shadowFrameRate);
+            private final AudioPresentationTuning tuning = new AudioPresentationTuning(
+                    output.pal() ? SmpsSequencer.Region.PAL : SmpsSequencer.Region.NTSC,
+                    previousTuning.dacInterpolate(), previousTuning.fm6DacOff());
             private final long generation = SourcePublication.nextGeneration(previous.generation());
             private final int ticks;
 
@@ -3278,16 +3282,41 @@ public class AudioManager implements MusicRestoreSink {
                                 SmpsAssetKey.Route.BASE_MUSIC, musicId, null);
                         staged.shadowFactory.registerSmpsMusicAsset(key, generation, track, dac, config);
                     }
-                    return installSource -> {
-                        synchronized (AudioManager.this) {
-                            if (Thread.currentThread() != owner || sourcePublication.base() != previous
-                                    || PreparedSound.current(PresentationBinding.this) != null) {
-                                throw new IllegalStateException("Stale prepared sound driver");
+                    return new AudioManagerInternalAccess.PreparedDriver() {
+                        private boolean released;
+
+                        @Override public boolean tryInstall(Runnable installSource) {
+                            synchronized (AudioManager.this) {
+                                if (Thread.currentThread() != owner || released) {
+                                    throw new IllegalStateException("Inactive sound driver reservation");
+                                }
+                                // Changing the backend can replace even a same-rate producer.
+                                // Check the actual live sink and all physical output settings
+                                // while still holding the old world and its capture leases.
+                                if (sourcePublication.base() != previous || shadowProducer != outgoing
+                                        || PreparedSound.current(PresentationBinding.this) != null
+                                        || !previousTuning.equals(shadowTuning)
+                                        || !output.equals(driverOutput(outputSampleRate(), shadowFrameRate))
+                                        || !staged.shadowProducer.canCrossfadeFrom(outgoing, ticks, presentationSink)) {
+                                    return false;
+                                }
+                                try {
+                                    sound.publish(installSource);
+                                } finally {
+                                    // Only an adopted producer belongs to the live output.
+                                    // Identical sources and rejected devices keep the old one.
+                                    if (shadowProducer == staged.shadowProducer) released = true;
+                                    else close();
+                                }
+                                return true;
                             }
-                            if (outputSampleRate() != output.rate() || output.frameRate() != shadowFrameRate) {
-                                throw new IllegalStateException("Output cadence changed during preparation");
+                        }
+
+                        @Override public void close() {
+                            if (!released) {
+                                staged.shadowProducer.close();
+                                released = true;
                             }
-                            sound.publish(installSource);
                         }
                     };
                 };

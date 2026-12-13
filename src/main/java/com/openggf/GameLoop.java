@@ -1119,8 +1119,7 @@ public class GameLoop {
         if (editorMode.consumeSuspendedFrame(inputHandler, () -> audioUpdatedThisStep = false)) {
             return true;
         }
-        if (sessionReset.prepareOrConsume(inputHandler)) return true;
-        return false;
+        return sessionReset.prepareOrConsume(inputHandler);
     }
 
     private void stepOwnedInputPass() {

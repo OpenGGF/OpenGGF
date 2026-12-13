@@ -229,10 +229,9 @@ final class HostedRunController {
     boolean installPreparedGame(java.util.function.Consumer<GameplayModeContext> publish) {
         if (host == null || leaveReason != null || retryRequested || !encounterControlAllowed()) return false;
         var change = com.openggf.level.HostedGameHandoff.pending(GameServices.levelOrNull());
-        if (change == null) return false;
+        if (change == null || !change.install(publish, this::abort)) return false;
         detachRenderer();
         ghostRenderer.clearSlots();
-        change.install(publish);
         var level = GameServices.level();
         var player = GameServices.camera().getFocusedSprite();
         spec = new RunSpec(GameServices.module().getGameCode(), level.getCurrentZone(), level.getCurrentAct(),

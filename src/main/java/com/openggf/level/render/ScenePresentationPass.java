@@ -271,6 +271,9 @@ public final class ScenePresentationPass {
 
     /** Copies the displayed terrain, including any background blend, before sprite submission. */
     public void retainTerrain() {
+        // A cancelled cartridge approach can return to ordinary terrain
+        // retention without ever transferring its sky and sprite textures.
+        if (skyFbo != 0) releaseRetainedTerrain();
         int[] viewport = new int[4];
         glGetIntegerv(GL_VIEWPORT, viewport);
         if (viewport[2] <= 0 || viewport[3] <= 0) return;
@@ -299,8 +302,8 @@ public final class ScenePresentationPass {
         }
     }
 
-    /** The preview already drew with the exact program the dissolve will need. */
-    public void takeBlendProgramFrom(ScenePresentationPass source) {
+    /** The retained planes use the source pass's already-linked program. */
+    private void takeBlendProgramFrom(ScenePresentationPass source) {
         if (source == this || shader != null || source.shader == null) return;
         shader = source.shader;
         vao = source.vao;

@@ -39,6 +39,29 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         register();
     }
 
+    private int[] expected;
+    private int[] plain;
+
+    /** The staging admission runs before the next physics and animation pass. */
+    public void captureSourceShield() {
+        var nativeArt = level.gameModule.getObjectArtProvider().getSheet(
+                com.openggf.level.objects.ObjectArtKeys.SHIELD);
+        expected = new RunwayActor(level, nativeArt).visible().pixels().argb();
+        plain = new RunwayActor(level, null).visible().pixels().argb();
+    }
+
+    public boolean checkSourceShield() {
+        var actual = level.runway.gameChange().outgoingActor();
+        if (actual == null) return false;
+        assertFalse(Arrays.equals(plain, expected), "control must include visible shield pixels");
+        assertArrayEquals(expected, actual.argb(), "incoming palette remap changed the departing shield");
+        return true;
+    }
+
+    public boolean retainingRunner() {
+        return level.spritePresentationRenderer().hasRunwayStrip();
+    }
+
     public boolean maskVisible() {
         var mask = level.spritePresentationRenderer().boundsMask.sample();
         if (mask == null) mask = LevelScrollPresentation.captureArenaMask(level);

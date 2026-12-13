@@ -50,17 +50,16 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @RewindTransient(reason = "Last grounded contact fixes the surface while crossing in mid-air")
     private int standingFloor;
     @RewindTransient(reason = "Detached repeating strip owned by the renderer")
-    private com.openggf.level.render.ZonePictureSource.Picture groundImage;
+    private com.openggf.level.render.PlaneRasterizer.ForegroundStrip groundImage;
 
-    /** A small, complete copy of the real stitched column, including rows
-     * below the viewport which become visible as the next camera settles. */
+    /** Include the rows below the viewport that the next camera may expose. */
     com.openggf.level.render.ZonePictureSource.Picture groundImage() {
-        // Re-read the small live pattern strip. Animated tiles and cycling
-        // lines can change while the private build is in flight.
-        var recipe = state.strip().recipe();
-        return groundImage = com.openggf.level.render.PlaneRasterizer.foregroundStrip(
-                manager.level, recipe.left(), recipe.sourceWidth(), standingFloor,
-                manager.camera.getYCopy(), manager.cachedScreenHeight, manager.graphicsManager, groundImage);
+        if (groundImage == null) {
+            var recipe = state.strip().recipe();
+            groundImage = new com.openggf.level.render.PlaneRasterizer.ForegroundStrip(
+                    manager.level, recipe.left(), recipe.sourceWidth(), manager.cachedScreenHeight);
+        }
+        return groundImage.update(standingFloor, manager.camera.getYCopy(), manager.graphicsManager);
     }
 
     int sourcePhase() { return Math.floorMod(displayedTravel - state.strip().recipe().left(), sourcePeriod()); }
@@ -321,6 +320,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // can be deferred by complete strides, never by part of a stride.
         boolean stride = gameChange == null || gameChange.departureStride(player);
         sampledAdvanceReady = built != null && stride && (background == null || background.complete());
+        if (sampledAdvanceReady && gameChange != null) gameChange.resumeReservation();
     }
 
     boolean encounterReady() { return sampledAdvanceReady; }
@@ -425,7 +425,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private void retirePreparation() {
         if (preparation != null) manager.preparedLoads.retireHostedEncounter();
         preparation = null;
-        if (gameChange != null) gameChange.retire();
+        if (gameChange != null) {
+            gameChange.retire();
+            manager.spritePresentationRenderer().releaseRunwayTerrain();
+        }
         gameChange = null;
         sampledBuild = null;
         sampledAdvanceReady = false;

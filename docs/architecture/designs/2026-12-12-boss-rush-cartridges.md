@@ -831,6 +831,40 @@ that revision three outgoing commands became four. Move the reset
 behind audio publication and before the first music command. A cancelled
 load must leave the outgoing driver's timeline unchanged.
 
+### Review of the first continuous track
+
+On `782aef8e6b`, the receiver remapped the source shield in place.
+The first different pixel in the staged actor was 1315. The native
+sheet drew `#2424b6` and the shared sheet drew `#4949ff`. Compare
+the entire actor at the same pose and verify that removing the shield
+changes the reference. Only the receiver now remaps a copy.
+
+Changing the sample rate threw during installation after the old mode
+had already retired. A same-rate device change also published too
+early. The owner checks the source, producer, sink, cadence, FM core,
+region, capture and tuning before transferring any world resources.
+A stale reservation retires the private graph, rebuilds against the
+same cartridge profile on the worker and waits for the same stride.
+The test holds that worker for 30 more steps and verifies the old
+mode, reader and host. A device that rejects the profile exercises
+the existing backend rollback and ends the run on the original world.
+
+The original reader and the return reader were distinct on the old
+branch. Keep the outgoing reader in the cartridge cache, and close
+the borrowed view on publication or retirement. The return trip
+through Angel Island now uses the original Emerald Hill reader.
+An already staged driver and the retained sky, floor and actor also
+belong to the reservation until publication. A retry used to leave
+the retained planes live after the next draw. It now releases them.
+
+The 128-pixel strip previously built a new 229,376-byte pixel array
+on every draw. Cache the strip, compare packed tile contents and
+attributes and redraw changed tiles, palette lines or a changed
+vertical aperture. Exercise 300 identical draws at 16 and 128 pixels,
+change the art and palette in place, clip the picture and restore it.
+The unused prepared background, scroll and blend paths were removed
+along with the redundant game loop branch.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

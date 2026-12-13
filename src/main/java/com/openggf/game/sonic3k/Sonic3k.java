@@ -579,15 +579,8 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
     /** {@code reloadInputs} is set only for a reload build, which must match them at install. */
     private record PreparedSonic3kLevelBuild(int levelIndex, Sonic3kLevel level,
             com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.Seed frontendPatterns,
-            LevelBuildInputs reloadInputs, LevelBuildInputs transitionInputs,
-            com.openggf.level.render.PreparedRunwayBackground runwayBackground)
+            LevelBuildInputs reloadInputs, LevelBuildInputs transitionInputs)
             implements PreparedLevelBuild {
-        PreparedSonic3kLevelBuild(int index, Sonic3kLevel level,
-                com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.Seed seed,
-                LevelBuildInputs reload, LevelBuildInputs transition) {
-            this(index, level, seed, reload, transition, null);
-        }
-
         @Override
         public boolean hasPostMutationLayout() {
             return transitionInputs == null;

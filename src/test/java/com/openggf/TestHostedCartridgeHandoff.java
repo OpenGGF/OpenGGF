@@ -192,7 +192,7 @@ class TestHostedCartridgeHandoff {
     }
 
     /** Exercise the actual host admissions before placing a barrier behind the decode. */
-    private static void dispatch(GameplayCaptureSession session, RunHandle handle, int input, boolean draw) {
+    static void dispatch(GameplayCaptureSession session, RunHandle handle, int input, boolean draw) {
         var profiler = GameServices.profiler();
         var timing = new StagingSamples();
         profiler.setSampleSink(timing);
@@ -269,6 +269,12 @@ class TestHostedCartridgeHandoff {
 
     static RunHandle openSource(GameplayCaptureSession session, GameplayCaptureSession.Settings settings, File rom,
                                 RunSpec spec, GameId next, File nextRom, List<Start> starts) throws Exception {
+        return openSource(session, settings, rom, spec, next, nextRom, starts, reason -> fail(reason.toString()));
+    }
+
+    static RunHandle openSource(GameplayCaptureSession session, GameplayCaptureSession.Settings settings, File rom,
+                                RunSpec spec, GameId next, File nextRom, List<Start> starts,
+                                java.util.function.Consumer<RunEndReason> returned) throws Exception {
         GameServices.configuration().setSessionOverride(next.romGame().configurationKey(), nextRom.getAbsolutePath());
         session.enableAudio();
         session.boot(rom.toPath(), spec.zone(), spec.act(), settings);
@@ -283,7 +289,7 @@ class TestHostedCartridgeHandoff {
                 starts.add(new Start(start.spec(), player.getCentreX(), player.getCentreY(),
                         GameServices.level().getApparentAct()));
             }
-        }, reason -> fail(reason.toString()));
+        }, returned);
         // The scene launcher arms the spawn before level initialisation. Moving
         // the player afterwards would skip the background's initial column draw.
         var level = GameServices.level();

@@ -84,8 +84,10 @@ under the matching area heading; see the
   old side of the join. The old scenery keeps scrolling at the same
   rate for a given departure, however early the load finishes.
   Run time and splits stay frozen through the approach, including on slow
-  loads. The next sound driver uses the same output rate and FM core.
-  Preparing the next zone leaves the current music tempo alone.
+  loads. If you change the sound device, output rate, region or FM core
+  on the runway, the track keeps moving while the new driver gets ready.
+  Preparing the next zone leaves the current music tempo alone. A carried
+  shield keeps its original colours until the runner crosses the join.
   Switching games reuses the audio rewind buffer and also works with
   sound output disabled.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now

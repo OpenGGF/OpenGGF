@@ -297,6 +297,14 @@ world takes over with the join beyond the right edge of the picture. The
 player reaches the native arena by moving forward. Only the music mixes
 over 22 ticks. The incoming character keeps its motion, rings and shield.
 A character without elemental shield support receives the plain shield.
+The outgoing shield keeps its own colours. The new world prepares a
+separate copy for its palette.
+
+A device or output settings change can invalidate a reserved sound driver.
+Keep stepping and drawing the outgoing world. The engine rebuilds only the
+driver and waits for the same stride again. Do not resubmit the encounter
+or start its clock on acceptance. A device that rejects the destination
+profile ends the hosted run with `ABORTED` before the old world retires.
 
 For a different cartridge, `encounterReady()` includes the player's
 running stride. Run on the level strip at full speed. A completed load

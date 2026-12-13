@@ -65,10 +65,6 @@ final class RunwayBackground {
         graphics.registerCommand((cx, cy, cw, ch) -> pass.blendPicture(graphics, picture, opacity));
     }
 
-    void giveBlendProgramTo(ScenePresentationPass arrival) {
-        arrival.takeBlendProgramFrom(pass);
-    }
-
     void close() {
         if (manager.graphicsManager.isGlInitialized()) pass.cleanup();
     }

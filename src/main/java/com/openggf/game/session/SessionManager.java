@@ -158,6 +158,7 @@ public final class SessionManager {
                     throw new IllegalStateException("Stale gameplay reservation");
                 }
                 var next = ready;
+                roms.close(); // Drop the scoped view. The engine retains its cartridge reader.
                 ready = null;
                 destroyCurrentMode();
                 retireCurrentWorld();
@@ -171,8 +172,11 @@ public final class SessionManager {
         @Override public void close() {
             // Never destroy an unbound mode. Manager teardown unwires live frame owners.
             synchronized (SessionManager.class) {
-                if (ready != null) WorldSessionPolicyAccess.retire(ready.getWorldSession());
-                ready = null;
+                if (ready != null) {
+                    roms.close();
+                    WorldSessionPolicyAccess.retire(ready.getWorldSession());
+                    ready = null;
+                }
             }
         }
     }

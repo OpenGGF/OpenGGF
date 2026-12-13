@@ -56,10 +56,12 @@ public final class AudioManagerInternalAccess {
                              GameAudioProfile profile, AudioRules rules, int musicId);
     }
 
-    @FunctionalInterface
-    public interface PreparedDriver {
-        /** Publish through the same source transaction as an ordinary level load. */
-        void install(Runnable installSource);
+    public interface PreparedDriver extends AutoCloseable {
+        /** A stale plan returns false before changing the output. Rebuild on the running track. */
+        boolean tryInstall(Runnable installSource);
+
+        /** Retire the private graph on the owner thread. A published graph belongs to the live output. */
+        @Override void close();
     }
 
     /** Submits a ring award through its native owner, retaining ordinary music as the default. */

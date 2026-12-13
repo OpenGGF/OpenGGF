@@ -1,6 +1,8 @@
 package com.openggf.level;
 
 import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.AudioManagerInternalAccess.DriverPreparation;
+import com.openggf.audio.AudioManagerInternalAccess.PreparedDriver;
 import com.openggf.data.Rom;
 import com.openggf.game.Game;
 import com.openggf.game.GameDataSource;
@@ -33,6 +35,7 @@ import com.openggf.sprites.NativePositionOps;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** A private cartridge build, reserved by a hosted run and published between world iterations. */
 public final class HostedGameHandoff {
@@ -41,10 +44,12 @@ public final class HostedGameHandoff {
     private final int apparentAct;
     private final String character;
     private final Consumer<WorldSession> prepareInput;
-    private AudioManagerInternalAccess.DriverPreparation driver;
+    private DriverPreparation driver;
     private CompletableFuture<Prepared> build;
     private Prepared sampled;
-    private Runnable publishAudio;
+    private PreparedDriver sound;
+    private CompletableFuture<Supplier<PreparedDriver>> replacement;
+    private boolean resumeAtStride;
     private ObjectSpriteSheet shieldArt;
     private RunwayActor actor;
     private boolean reserved;
@@ -59,7 +64,14 @@ public final class HostedGameHandoff {
 
     record Entry(GameModule module, GameDataSource source, Game game, PreparedLevelBuild level) { }
 
-    private record Prepared(Entry entry, java.util.function.Supplier<Runnable> prepareAudio, SessionManager.PreparedGameplay session,
+    @FunctionalInterface
+    private interface SoundFactory {
+        Supplier<PreparedDriver> build(DriverPreparation output);
+    }
+
+    private record Prepared(Entry entry, SoundFactory soundFactory, Supplier<PreparedDriver> bindAudio,
+                            Runnable publishSource,
+                            Runnable installMap, SessionManager.PreparedGameplay session,
                             PreparedLevelGraphics graphics, RunwayApproach approach) { }
 
     /** Link the outgoing strip's CPU owners while the first fight runs.
@@ -88,11 +100,13 @@ public final class HostedGameHandoff {
         this.prepareInput = prepareInput;
     }
 
-    private CompletableFuture<Prepared> submit(AudioManagerInternalAccess.DriverPreparation audio) {
+    private CompletableFuture<Prepared> submit(DriverPreparation audio) {
         var services = EngineServices.current();
         var timing = GameServices.level().getWorldSession().loadTimeSimulationMode();
         var policy = GameServices.level().runPolicy();
         var resolver = services.moduleResolutionService();
+        String activeGame = GameServices.module().getGameCode();
+        Rom current = services.roms().loadedRom();
         var shield = copyPlainShield(GameServices.module().getObjectArtProvider().getSheet(ObjectArtKeys.SHIELD));
         shieldArt = shield;
         var colours = new Palette();
@@ -105,7 +119,7 @@ public final class HostedGameHandoff {
             // The deterministic launch reads the installed built-ins only. Construct
             // and sort its resolution context with the module on the worker.
             var launch = resolver.prepareLaunch(ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
-            var rom = services.roms().getSecondaryRom(destination.code());
+            var rom = services.roms().prepareCartridge(activeGame, current, destination.code());
             var root = GameModuleRegistry.createStockModule(destination);
             var source = StockGameDataSources.pinned(rom, root);
             var module = resolver.resolveForLaunch(launch, root,
@@ -136,7 +150,7 @@ public final class HostedGameHandoff {
     }
 
     private Prepared prepare(GameplayModeContext mode, SessionManager.PreparedGameplay session, Rom rom,
-                             AudioManagerInternalAccess.DriverPreparation audio,
+                             DriverPreparation audio,
                              ObjectSpriteSheet shield, Palette colours) throws Exception {
         com.openggf.level.resources.HostedEntryLinkage.prepare(
                 Carry.class, RunwayApproach.View.class, LevelRunway.Arrival.class,
@@ -176,20 +190,19 @@ public final class HostedGameHandoff {
             throw new IllegalStateException("Encounter requires a matching build");
         }
         if (shield != null && module.getObjectArtProvider() instanceof CarriedPlainShieldArt receiver) {
-            receiver.acceptPlainShield(shield, colours, level.level().getPalette(shield.getPaletteIndex()));
+            // The outgoing actor still addresses source palette slots. Only the
+            // receiving copy may be remapped to the new player line.
+            receiver.acceptPlainShield(copyPlainShield(shield), colours, level.level().getPalette(shield.getPaletteIndex()));
         }
         var profile = module.getAudioProfile();
         var rules = module.getPolicies().audio();
         var soundMap = game.getSoundMap();
-        var driver = audio.build(profile.createSmpsLoader(rom), profile, rules, arrival.musicId());
-        java.util.function.Supplier<Runnable> prepareAudio = () -> {
-            var presentation = driver.get();
-            return () -> {
-                var manager = GameServices.audio();
-                presentation.install(() -> AudioManagerInternalAccess.installMatchedSource(manager, rom, profile, rules));
-                manager.setSoundMap(soundMap);
-                manager.resetRingSound();
-            };
+        Runnable publishSource = () -> AudioManagerInternalAccess.installMatchedSource(
+                GameServices.audio(), rom, profile, rules);
+        Runnable installMap = () -> {
+            var manager = GameServices.audio();
+            manager.setSoundMap(soundMap);
+            manager.resetRingSound();
         };
         var entry = new Entry(module, source, game, level);
         var manager = mode.getLevelManager();
@@ -206,11 +219,17 @@ public final class HostedGameHandoff {
             manager.ensureBackgroundTilemapData();
             manager.tilemapManager.ensurePatternLookupData();
         });
-        return new Prepared(entry, prepareAudio, session, graphics, new RunwayApproach(manager, arrival));
+        var approach = new RunwayApproach(manager, arrival);
+        // A retry can run outside the scoped world. Keep the exact profile and
+        // rules that will be published, including any cartridge-specific resources.
+        SoundFactory factory = output -> output.build(profile.createSmpsLoader(rom), profile, rules, arrival.musicId());
+        return new Prepared(entry, factory, factory.build(audio), publishSource, installMap, session, graphics, approach);
     }
 
     void retire() {
+        if (retired) return;
         retired = true;
+        if (sound != null) sound.close();
         if (build == null) return;
         if (sampled != null) sampled.graphics().discard();
         // A running decode may finish. Its private world still needs retiring,
@@ -219,6 +238,11 @@ public final class HostedGameHandoff {
     }
 
     PreparedLevelBuild sample() {
+        if (replacement != null) {
+            if (!replacement.isDone()) return null;
+            sound = replacement.join().get();
+            replacement = null;
+        }
         if (presentationReady) return sampled.entry().level();
         if (build != null && !build.isDone()) return null;
         long start = System.nanoTime();
@@ -244,7 +268,7 @@ public final class HostedGameHandoff {
         if (sampled == null) {
             sampled = build.getNow(null);
             if (sampled == null) return "level.runway.stage.waiting";
-            publishAudio = sampled.prepareAudio().get();
+            sound = sampled.bindAudio().get();
             return "level.runway.stage.audio";
         }
         var liveGraphics = GameServices.graphics();
@@ -320,22 +344,58 @@ public final class HostedGameHandoff {
         if (sampled == null || reserved || destination != game || !target.equals(arrival) || apparentAct != apparent) {
             return false;
         }
+        reserved = true;
+        markDeparture();
+        return true;
+    }
+
+    private void markDeparture() {
         var level = GameServices.level();
         departureX = level.camera.getX() + level.runway.distance();
-        reserved = true;
-        return true;
+    }
+
+    /** The host already accepted this transfer. Wait for the same stride after output changes. */
+    void resumeReservation() {
+        if (resumeAtStride) {
+            markDeparture();
+            resumeAtStride = false;
+        }
+    }
+
+    private void replaceSound() {
+        sound.close();
+        sound = null;
+        resumeAtStride = true;
+        var plan = AudioManagerInternalAccess.prepareHandoff(GameServices.audio(), LevelRunway.DISSOLVE_FRAMES);
+        var factory = sampled.soundFactory();
+        replacement = LevelLoadPreparer.submit(() -> factory.build(plan));
     }
 
     public static HostedGameHandoff pending(LevelManager level) {
         if (level == null || level.runway == null) return null;
         var change = level.runway.gameChange();
-        return change != null && change.reserved ? change : null;
+        return change != null && !change.retired && change.reserved && !change.resumeAtStride ? change : null;
     }
 
     /** No sprites, native services, event routines or palette owners survive the change. */
-    public void install(Consumer<GameplayModeContext> publish) {
+    public boolean install(Consumer<GameplayModeContext> publish, Consumer<RuntimeException> abort) {
         var previous = GameServices.level();
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
+        // The output transaction must succeed before transferring a texture,
+        // detaching a renderer, or destroying the old mode. Nothing in a
+        // rejected transaction advances the waiting world.
+        try {
+            if (!sound.tryInstall(sampled.publishSource())) {
+                replaceSound();
+                return false;
+            }
+        } catch (RuntimeException failure) {
+            // The audio source owner rolls a rejected device configuration
+            // back. Report the failure through the ordinary hosted-run exit.
+            retire();
+            abort.accept(failure);
+            return false;
+        }
         sampled.graphics().claim();
         var carry = Carry.from(previous, departureX);
         if (actor != null) actor.seed(previous.camera.getFocusedSprite());
@@ -349,7 +409,7 @@ public final class HostedGameHandoff {
             services.graphics().clearPaletteTextures();
             publish.accept(mode);
             var level = mode.getLevelManager();
-            publishAudio.run();
+            sampled.installMap().run();
             level.audioManager.setSpeedShoes(false);
             level.audioManager.playMusic(arrival.musicId());
             LevelPreparedLoads.publishHostedEntry(level, sampled.graphics());
@@ -363,6 +423,7 @@ public final class HostedGameHandoff {
             level.recomputeParallaxOnlyForCurrentFrame();
             level.spritePresentationRenderer().takeRunwayTerrainFrom(terrain);
             level.runway.finishTrack(arrival.centreX(), arrival.centreY());
+            return true;
         } finally {
             terrain.cleanup();
         }

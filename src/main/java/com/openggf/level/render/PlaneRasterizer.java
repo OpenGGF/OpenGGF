@@ -9,6 +9,7 @@ import com.openggf.level.Map;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
+import com.openggf.level.PatternPackedInternalAccess;
 
 /**
  * Draws layout layers into {@code 0xAARRGGBB} pixels on the CPU, for presentation copies of
@@ -72,35 +73,87 @@ public final class PlaneRasterizer {
      * compositor needs the high/low plane distinction even for animated tiles.
      * In this private picture alpha 0 is transparent, 128 high priority, 255 low.
      */
-    public static ZonePictureSource.Picture foregroundStrip(Level level, int left, int width, int floor,
-            int visibleTop, int height, com.openggf.graphics.GraphicsManager graphics, ZonePictureSource.Picture previous) {
-        var profile = graphics.getDisplayColorProfile();
-        var expansion = graphics.getDisplayColorExpansion();
-        int[][] colours = new int[8][16];
-        for (int line = 0; line < 4; line++) {
-            Palette palette = level.getPalette(line);
-            for (int i = 1; i < 16; i++) {
-                var colour = palette.getColor(i);
-                int rgb = com.openggf.graphics.color.DisplayColorConverter.toPackedRgb(
-                        colour.r & 255, colour.g & 255, colour.b & 255, profile, expansion);
-                colours[line][i] = 0xff000000 | rgb;
-                colours[line + 4][i] = 0x80000000 | rgb;
+    public static final class ForegroundStrip {
+        private final Level level;
+        private final int left, width, height;
+        private final TileRow row;
+        private final TileSource source;
+        private final int[] pixels;
+        private final int[][] colours = new int[8][16];
+        // An exact copy of each tile's attributes and four packed words.
+        // Animated art can replace a pattern or change it in place.
+        private final long[] previous;
+        private int lastFloor, lastTop;
+        private ZonePictureSource.Picture picture;
+
+        public ForegroundStrip(Level level, int left, int width, int height) {
+            this.level = level;
+            this.left = left;
+            this.width = width;
+            this.height = height;
+            row = new TileRow(left, width);
+            source = (layer, index, x) -> level.getPattern(index);
+            pixels = new int[width * height * 2];
+            previous = new long[5 * row.tiles.length * (1 + Math.ceilDiv(2 * height, Pattern.PATTERN_HEIGHT))];
+        }
+
+        public ZonePictureSource.Picture update(int floor, int visibleTop, com.openggf.graphics.GraphicsManager graphics) {
+            int dirtyLines = updateColours(graphics);
+            // Another storey above the running floor must stay outside the picture.
+            int top = Math.max(Math.max(0, visibleTop), floor - height);
+            int end = Math.min(floor + height, level.getLayerHeightBlocks(0) * level.getBlockPixelSize());
+            boolean moved = picture == null || floor != lastFloor || top != lastTop;
+            boolean changed = moved;
+            if (moved) java.util.Arrays.fill(pixels, 0);
+            lastFloor = floor;
+            lastTop = top;
+            int slot = 0;
+            for (int y = top & -8; y < end; y += 8) {
+                row.resolve(level, source, FOREGROUND, y, false);
+                for (int tile = 0; tile < row.tiles.length; tile++) {
+                    int attr = row.attributes[tile];
+                    boolean dirty = moved || previous[slot] != attr || (dirtyLines & (1 << ((attr >> 2) & 3))) != 0;
+                    previous[slot++] = attr;
+                    for (int word = 0; word < 4; word++) {
+                        long packed = PatternPackedInternalAccess.word(row.tiles[tile], word);
+                        dirty |= previous[slot] != packed;
+                        previous[slot++] = packed;
+                    }
+                    if (!dirty) continue;
+                    int x = (row.firstTileX + tile) << 3;
+                    for (int py = Math.max(top, y); py < Math.min(end, y + 8); py++) {
+                        int offset = (py - floor + height) * width - left;
+                        for (int px = Math.max(left, x); px < Math.min(left + width, x + 8); px++) {
+                            int colour = row.colour(px, py, colours);
+                            changed |= pixels[offset + px] != colour;
+                            pixels[offset + px] = colour;
+                        }
+                    }
+                }
             }
+            // The pass consumes each update before the next draw. Identity
+            // signals an upload, while this strip owns one reusable buffer.
+            if (changed) picture = new ZonePictureSource.Picture(width, 2 * height, pixels);
+            return picture;
         }
-        int[] pixels = new int[width * height * 2];
-        TileRow row = new TileRow(left, width);
-        TileSource tiles = (layer, index, x) -> level.getPattern(index);
-        // An upward look may expose more sky. Above the old visible
-        // window an arena may have another storey, outside the running strip.
-        int start = Math.max(Math.max(0, visibleTop), floor - height);
-        int end = Math.min(floor + height, level.getLayerHeightBlocks(0) * level.getBlockPixelSize());
-        for (int y = start; y < end; y++) {
-            if (y == start || (y & 7) == 0) row.resolve(level, tiles, FOREGROUND, y & -8, false);
-            int offset = (y - floor + height) * width;
-            for (int u = 0; u < width; u++) pixels[offset + u] = row.colour(left + u, y, colours);
+
+        private int updateColours(com.openggf.graphics.GraphicsManager graphics) {
+            var profile = graphics.getDisplayColorProfile();
+            var expansion = graphics.getDisplayColorExpansion();
+            int dirty = 0;
+            for (int line = 0; line < 4; line++) {
+                Palette palette = level.getPalette(line);
+                for (int i = 1; i < 16; i++) {
+                    var colour = palette.getColor(i);
+                    int rgb = com.openggf.graphics.color.DisplayColorConverter.toPackedRgb(
+                            colour.r & 255, colour.g & 255, colour.b & 255, profile, expansion);
+                    if (colours[line][i] != (0xff000000 | rgb)) dirty |= 1 << line;
+                    colours[line][i] = 0xff000000 | rgb;
+                    colours[line + 4][i] = 0x80000000 | rgb;
+                }
+            }
+            return dirty;
         }
-        return previous != null && java.util.Arrays.equals(pixels, previous.argb()) ? previous
-                : new ZonePictureSource.Picture(width, 2 * height, pixels);
     }
 
     /**

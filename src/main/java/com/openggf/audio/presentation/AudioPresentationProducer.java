@@ -1082,20 +1082,26 @@ public final class AudioPresentationProducer {
         }
     }
 
+    /** Check the proposed sink before moving any live capture or source ownership. */
+    public boolean canCrossfadeFrom(AudioPresentationProducer previous, int ticks, AudioPresentationSink replacement) {
+        if (closed || previous == null || previous.closed || previous == this || outgoing != null
+                || ticks <= 0 || ticks > Integer.MAX_VALUE / sampleRate
+                || smpsSession == null || previous.smpsSession == null
+                || previous.frameRate != frameRate || previous.sampleRate != sampleRate) return false;
+        assertOwnerBoundary();
+        previous.assertOwnerBoundary();
+        var target = replacement == null ? sink : replacement;
+        // Independent no-device presentations have no queued device buffers to transfer.
+        return previous.sink == target || previous.sink instanceof NoDeviceAudioSink && target instanceof NoDeviceAudioSink;
+    }
+
     /**
      * Keep a shared device sink or independent no-device sinks running while the
      * retiring driver plays out, without admitting further requests to it.
      * The mixed samples go through the ordinary history and capture taps.
      */
     public void crossfadeFrom(AudioPresentationProducer previous, int ticks) {
-        assertOwnerBoundary();
-        previous.assertOwnerBoundary();
-        // Without a bound output device each presentation receives its own
-        // no-device sink. They have no device queue to transfer or restart.
-        boolean noDevice = previous.sink instanceof NoDeviceAudioSink && sink instanceof NoDeviceAudioSink;
-        if (previous == this || outgoing != null || ticks <= 0 || smpsSession == null || previous.smpsSession == null
-                || (!noDevice && previous.sink != sink)
-                || previous.frameRate != frameRate || previous.sampleRate != sampleRate) {
+        if (!canCrossfadeFrom(previous, ticks, null)) {
             throw new IllegalArgumentException("Incompatible audio handoff");
         }
         blendSamples = Math.max(1, Math.multiplyExact(ticks, sampleRate) / frameRate);

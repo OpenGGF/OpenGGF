@@ -41,10 +41,15 @@ public class RomManager implements AutoCloseable {
 
     private Rom rom;
     private boolean initialized = false;
+    private boolean borrowedPrimary;
     // Opening a secondary may scan a directory and verify an entire image.
     // The active game's already-open reader must stay accessible throughout.
     private final Object imageLock = new Object();
     private final Map<String, Rom> secondaryRoms = new HashMap<>();
+    // A previous donor might still be in use by the outgoing world when its
+    // cartridge becomes the primary. Keep it under the same shutdown owner.
+    private final java.util.Set<Rom> displacedReaders = java.util.Collections.newSetFromMap(
+            new java.util.IdentityHashMap<>());
     private RomImageCatalogue catalogue;
     private List<Object> catalogueKey;
 
@@ -55,6 +60,7 @@ public class RomManager implements AutoCloseable {
     public static RomManager forPreparedLoad(Rom cartridge) {
         var view = new RomManager();
         view.setRom(java.util.Objects.requireNonNull(cartridge));
+        view.borrowedPrimary = true;
         return view;
     }
 
@@ -94,6 +100,7 @@ public class RomManager implements AutoCloseable {
         // by whoever created it (e.g., RomCache in tests). Closing it here
         // would invalidate cached ROM instances shared across tests.
         this.rom = rom;
+        this.borrowedPrimary = false;
         this.initialized = rom != null && rom.isOpen();
     }
 
@@ -107,6 +114,22 @@ public class RomManager implements AutoCloseable {
     /** Returns the already-open primary ROM without opening or changing the selection. */
     public synchronized Rom loadedRom() {
         return isRomAvailable() ? rom : null;
+    }
+
+    /**
+     * Keep the first game's reader available for a later return. Image lookup
+     * and cache registration run on the loader, never on the publication frame.
+     * The current selection stays live until the host accepts the new world.
+     */
+    public Rom prepareCartridge(String activeGame, Rom current, String requestedGame) throws IOException {
+        synchronized (imageLock) {
+            if (current != null && current.isOpen()) {
+                var cached = secondaryRoms.put(activeGame, current);
+                if (cached != null && cached != current && cached.isOpen()) displacedReaders.add(cached);
+                displacedReaders.remove(current);
+            }
+            return getSecondaryRom(requestedGame);
+        }
     }
 
     /**
@@ -215,11 +238,11 @@ public class RomManager implements AutoCloseable {
      * @throws IOException If the ROM cannot be opened
      */
     private void openRom() throws IOException {
-        // Close existing ROM if any
-        if (rom != null) {
+        if (rom != null && !borrowedPrimary) {
             rom.close();
         }
         rom = null;
+        borrowedPrimary = false;
         initialized = false;
 
         String gameId = configService().getString(SonicConfiguration.DEFAULT_ROM);
@@ -292,17 +315,23 @@ public class RomManager implements AutoCloseable {
      */
     @Override
     public synchronized void close() {
-        if (rom != null) {
+        Rom current = rom;
+        if (current != null && !borrowedPrimary) {
             LOGGER.fine("Closing ROM via RomManager");
-            rom.close();
-            rom = null;
+            current.close();
         }
+        rom = null;
+        borrowedPrimary = false;
         initialized = false;
         synchronized (imageLock) {
             for (Rom secondary : secondaryRoms.values()) {
-                if (secondary != null) secondary.close();
+                if (secondary != null && secondary != current) secondary.close();
             }
             secondaryRoms.clear();
+            for (Rom displaced : displacedReaders) {
+                if (displaced != current) displaced.close();
+            }
+            displacedReaders.clear();
             reloadCatalogue();
         }
     }
