@@ -3219,7 +3219,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             playable.setTopSolidBit(ctx.getCheckpointTopSolidBit());
             playable.setLrbSolidBit(ctx.getCheckpointLrbSolidBit());
         }
-        audioManager.setSpeedShoes(false);
+        // A private entry cannot reset the outgoing driver's tempo. The new
+        // driver receives this command when the entry is published.
+        if (!preparedLoads.assemblingHostedEntry()) audioManager.setSpeedShoes(false);
         LevelContinuationCarry.restoreShield(transitions, playable);
     }
 

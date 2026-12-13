@@ -85,6 +85,7 @@ under the matching area heading; see the
   rate for a given departure, however early the load finishes.
   Run time and splits stay frozen through the approach, including on slow
   loads. The next sound driver uses the same output rate and FM core.
+  Preparing the next zone leaves the current music tempo alone.
   Switching games reuses the audio rewind buffer and also works with
   sound output disabled.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now

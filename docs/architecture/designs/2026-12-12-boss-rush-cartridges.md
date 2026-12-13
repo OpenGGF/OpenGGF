@@ -821,6 +821,16 @@ The router still checks the reservation around the call and applies
 the creator boundary only for creator objects. The native path keeps
 the allocation savings. Neither the guard nor its budget changed.
 
+At `b9c7c764dd`, 1,247 focused tests passed. The ROM-free selection
+passed with 18,774 main tests (508 skips), 767 guards and the catalogue
+checks. The audio logs nevertheless recorded two rejected commands
+during the focused run. The worker ran the ordinary speed-shoes reset
+against the live timeline. Hold the worker during submission, record
+the timeline length and release it without advancing the game. On
+that revision three outgoing commands became four. Move the reset
+behind audio publication and before the first music command. A cancelled
+load must leave the outgoing driver's timeline unchanged.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

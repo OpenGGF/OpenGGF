@@ -350,6 +350,7 @@ public final class HostedGameHandoff {
             publish.accept(mode);
             var level = mode.getLevelManager();
             publishAudio.run();
+            level.audioManager.setSpeedShoes(false);
             level.audioManager.playMusic(arrival.musicId());
             LevelPreparedLoads.publishHostedEntry(level, sampled.graphics());
             var approach = sampled.approach();

@@ -150,8 +150,15 @@ class TestHostedCartridgeHandoff {
             step(session, INPUT_RIGHT); // capture output settings, before submission
             assertFalse(handle.encounterReady());
             assertTrue(handle.prepareEncounter(destination), "replace the invalid request before submission");
-            dispatch(session, handle, INPUT_RIGHT, false);
+            var timeline = GameServices.audio().commandTimeline();
+            int outgoingCommands;
+            try (var hold = PreparedLevelWorkerTestSync.holdWorker()) {
+                dispatch(session, handle, INPUT_RIGHT, false);
+                outgoingCommands = timeline.entryCount();
+            }
             PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            assertEquals(outgoingCommands, timeline.entryCount(),
+                    "a detached level must not issue commands to the playing driver");
             // A hidden surface must not publish an empty strip even once the worker
             // and all the level uploads are finished.
             for (int i = 0; i < 120; i++) step(session, INPUT_RIGHT);
