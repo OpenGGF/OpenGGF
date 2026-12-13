@@ -869,6 +869,53 @@ change the art and palette in place, clip the picture and restore it.
 The unused prepared background, scroll and blend paths were removed
 along with the redundant game loop branch.
 
+### Verification after review
+
+The code at `67e5664a2d` passed 1,325 focused tests with
+no skips, including the ten new lifetime and strip cases. The ROM-free run
+reported 18,783 main tests with 517 skips and no failures. All 767
+guard tests and the catalogue check passed. The catalogue check also
+reported existing translation gaps in 19 locales. Policy checks passed.
+
+The same two CPUs, Radeon RX 9070 XT, G1 and surfaceless EGL ran each
+crossing in a new JVM with a new shader cache. Preparation waited four
+seconds on the worker. Times are in milliseconds and include rendering.
+
+| Crossing | Width | Runway ticks | Approach ticks | Peak runway | Publication | Peak approach | Missed | Native missed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 369 | 365 | 10.66 | 8.88 | 8.88 | 0 | 0 |
+| Green Hill to Emerald Hill | 320 | 297 | 522 | 7.24 | 9.38 | 9.88 | 0 | 0 |
+| Green Hill to Death Egg | 320 | 309 | 350 | 7.05 | 9.87 | 9.87 | 0 | 0 |
+| Emerald Hill to Angel Island | 426 | 369 | 377 | 7.61 | 7.77 | 10.41 | 0 | 0 |
+| Green Hill to Emerald Hill | 426 | 297 | 535 | 13.54 | 8.63 | 8.63 | 0 | 0 |
+| Green Hill to Death Egg | 426 | 309 | 363 | 8.89 | 11.17 | 11.17 | 0 | 0 |
+
+The review pass missed 0 of 4,462 runway and approach ticks
+(0.00000%) and 0 of 4,573 native ticks (0.00000%).
+The worst complete tick took 13.54 ms and the longest interval
+between completed frames was 26.18 ms. The measured wait covered
+1,052–1,059 pixels. All three bosses became attackable
+at both widths. Each of the six sequences contains 143 consecutive
+frames from two ticks before publication. None of the 852 adjacent
+pairs repeated. The first three publication readbacks agree exactly
+with the recorded track in each sequence. The [guide](../../modding/guides/gameplay-runs.md)
+shows twelve frames from the reviewed build. The wide captures fill
+the aperture during the wait. The native camera mask returns at the
+locked room, as in the original crossing.
+
+The same inputs ran with 0, 4 and 15 seconds of worker delay.
+Each row compares the complete timer history, split times, join and
+trigger snapshots, including the player, shield, RNG and native clocks.
+
+| Crossing | Width | Ticks waiting at 0 / 4 / 15 s | Trigger | Splits | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Emerald Hill to Angel Island | 320 | 193 / 373 / 1033 | +58 | 449 / 308 | 757 |
+| Green Hill to Emerald Hill | 320 | 143 / 287 / 947 | +74 | 150 / 449 | 599 |
+| Green Hill to Death Egg | 320 | 145 / 301 / 961 | +91 | 150 / 260 | 410 |
+| Emerald Hill to Angel Island | 426 | 193 / 373 / 1033 | +70 | 449 / 308 | 757 |
+| Green Hill to Emerald Hill | 426 | 143 / 299 / 947 | +87 | 150 / 449 | 599 |
+| Green Hill to Death Egg | 426 | 147 / 303 / 963 | +104 | 150 / 260 | 410 |
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.
