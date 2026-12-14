@@ -7,6 +7,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.mutation.ZoneLayoutMutationPipeline;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -40,7 +41,7 @@ abstract class Sonic1ZoneEvents {
      * The existing level limit supplies the right edge, even when the ship
      * appears a little before it (Marble). */
     protected int bossApproachX(int trigger) {
-        int x = NativeViewportFraming.nativeX(camera()) & 0xFFFF;
+        int x = LevelFrameRuntimeAccess.bossTriggerX(levelManager()) & 0xFFFF;
         if (x + camera().getFastScrollCap() >= trigger) {
             NativeViewportFraming.approachArena(camera(), trigger, camera().getMaxX());
         } else {

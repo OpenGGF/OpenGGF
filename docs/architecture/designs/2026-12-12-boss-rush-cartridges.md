@@ -2732,8 +2732,22 @@ clamp pushed both cameras right by the new half-margin, 52 or 53 pixels.
 Use the native centre window to test an approaching gate. Write a
 native left wall only while the camera still projects that wall.
 
+An active runway owns the whole view. On `48df22a1e3`, using the
+native inset there let DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-190)
+start at $292B in a 426-pixel picture, 53 pixels before $2960.
+Both classic games now read the strip origin on the strip and the
+native window on the approach. `TestHostedBossGates` exercises that
+boundary through a hosted act.
+
+LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) eases the camera up
+two pixels from $30E0. The climb reaches the next map block at $3100.
+Checking for any exit on `48df22a1e3` kept the camera low even when
+the replacement began at $3180. Check the actual ground at the
+trigger and the next block edge. The test moves the extended bank
+to each side of that edge and checks both vertical bounds.
+
 Route setup assembles each cartridge's first room, runs the first
-sprite pass into a private atlas and exercises the silent sound map.
+sprite pass into a private atlas and exercises a private sound driver.
 Decoding alone left first-use classes unlinked until the first escape.
 A metadata collection in that window pauses gameplay even when the
 worker triggered it. This rehearsal discards its world and starts no
@@ -2747,7 +2761,10 @@ fight. The camera correction alone still left one at +4.27 seconds.
 The setup now submits the room's music and a ring to an isolated
 no-device driver, presenting each packet before the driver is retired.
 `TestAudioManagerPresentationModes` checks the ring alternation
-and the unchanged live output.
+and the unchanged live output. The route setup check also holds a
+live music gate and a diagnostic observer lease throughout the
+rehearsal. Neither changes. It compares the shadow producer,
+source factory and driver as well as the logical snapshot.
 
 ### Emerald Hill control
 
@@ -2797,7 +2814,10 @@ only local targets, without running static initializers or constructors.
 This covers the registered objects without a second list of classes.
 It reads no creator code and does not scan the class path. Native
 images already have the classes linked. Classic routes do no extra
-work.
+work. The first setup reads the registry once per class loader.
+The package filter deliberately excludes the competition factories
+and the engine's shared placeholder. None belong to the campaign
+object sets tested here.
 
 In the separate class trace this moved 293 object classes into
 setup for the island cartridge. Six had loaded during the short
@@ -2830,7 +2850,10 @@ Use rows 7–9 of Art_Hud (sonic.asm:4339-4340), Art_Hud
 (s2.asm:88564-88566) and ArtUnc_HUDDigits (sonic3k.asm:18241-18243)
 in a single tile after the ordinary HUD patterns. `TestRunwayTiming`
 compares the complete three-by-three point with the lower colon
-dot before and during retention.
+dot before and during retention. Until that separate tile is installed,
+keep the cell empty. On `48df22a1e3` a HUD without the installation
+drew the lower half of the colon instead. `TestHudRenderManager`
+checks that the hundredths keep their positions in that case.
 
 The first Angel Island arena also sat against the left edge in ordinary
 wide play. The whole 106-pixel margin appeared on the right at 426×240.

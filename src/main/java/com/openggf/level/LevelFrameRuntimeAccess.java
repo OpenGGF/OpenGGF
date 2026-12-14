@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
@@ -59,10 +60,18 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.onStrip();
     }
 
-    /** The outbound bank can replace native terrain before the runway starts scrolling. */
-    public static boolean onRunwayExit(LevelManager level) {
-        return level != null && level.runway != null
-                && (level.runway.extendingExit() || level.runway.onStrip());
+    /** A running strip owns the full viewport. Ordinary approaches use the native centre window. */
+    public static short bossTriggerX(LevelManager level) {
+        return onRunwayStrip(level) ? level.camera.getX() : NativeViewportFraming.nativeX(level.camera);
+    }
+
+    /** A scroll change can precede the next terrain block. Check the trigger column
+     * and that block's first column against the same strips as the floor sensors. */
+    public static boolean runwayCoversBlockEdge(LevelManager level, int x) {
+        if (level == null || level.runway == null || level.level == null) return false;
+        int size = level.level.getBlockPixelSize();
+        int edge = Math.ceilDiv(x, size) * size;
+        return level.runway.replacesForeground(x) || level.runway.replacesForeground(edge);
     }
 
     /** Hold the outgoing underwater clock before any countdown, bubble,

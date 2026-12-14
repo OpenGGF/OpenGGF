@@ -55,11 +55,7 @@ public abstract class Sonic2ZoneEvents {
 
     /** LevEvents tests the native centre window before a gate has fitted the arena. */
     protected short bossCameraX() {
-        // Once the hosted bank replaces the act, its own camera owns the
-        // viewport. In particular, do not anticipate the post-boss climb.
-        var camera = camera();
-        return camera.getWidth() > 320 && !LevelFrameRuntimeAccess.onRunwayStrip(levelManager())
-                ? NativeViewportFraming.nativeX(camera) : camera.getX();
+        return LevelFrameRuntimeAccess.bossTriggerX(levelManager());
     }
 
     /** Install the projection when the approach first prevents backtracking. */

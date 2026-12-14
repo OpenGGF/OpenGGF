@@ -188,12 +188,13 @@ class TestHostedCartridgeHandoff {
             var donor = CrossGameDataSelectPresentations.DONOR_S3K;
             boolean registered = CrossGameDataSelectPresentations.hasDonor(donor);
 
-            int prepared = com.openggf.level.HostedGameHandoff.prepareRoute(java.util.Map.of(
+            var entries = java.util.Map.of(
                     GameId.S2, new com.openggf.level.HostedGameHandoff.Entrance(EHZ.zone(), EHZ.act(),
                             EHZ.centreX(), EHZ.centreY(), EHZ.musicId(), 1, 0),
                     GameId.S3K, new com.openggf.level.HostedGameHandoff.Entrance(AIZ.zone(), AIZ.act(),
-                            AIZ.centreX(), AIZ.centreY(), AIZ.musicId(), 0, 0)),
-                    "sonic");
+                            AIZ.centreX(), AIZ.centreY(), AIZ.musicId(), 0, 0));
+            int prepared = AudioSnapshotAssertions.assertIsolatedPreparation(audio,
+                    () -> com.openggf.level.HostedGameHandoff.prepareRoute(entries, "sonic"));
 
             assertEquals(2, prepared);
             assertEquals(registered, CrossGameDataSelectPresentations.hasDonor(donor),

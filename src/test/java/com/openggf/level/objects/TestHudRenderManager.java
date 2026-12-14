@@ -286,6 +286,19 @@ public class TestHudRenderManager {
     }
 
     @Test
+    void hundredthsWithoutInstalledPointLeaveItsCellEmpty() {
+        HudFixture fixture = hudFixture(0, "0:00", 0, 3, false, false);
+        HudProfileAccess.install(fixture.hud(), new HudProfile(List.of(new HudRow(true, HudLabel.TIME,
+                HudMetric.TIME, 16, 24, 56, 24, 4, HudWarningPolicy.NONE))));
+        HudProfileAccess.setHostTime(fixture.hud(), 197, true);
+        fixture.hud().draw(fixture.levelState(), null);
+
+        assertTrue(fixture.draws().contains(new Draw(221, 64, 32)), "ordinary colon");
+        assertTrue(fixture.draws().contains(new Draw(204, 96, 24)), "first hundredth");
+        assertFalse(fixture.draws().stream().anyMatch(draw -> draw.x() == 88), "no partial lower tile");
+    }
+
+    @Test
     void wholeSecondsKeepTheGamesFixedCells() {
         HudFixture fixture = hudFixture(0, "1:05", 0, 3, false, false);
         HudProfileAccess.install(fixture.hud(), new HudProfile(List.of(new HudRow(true, HudLabel.TIME,

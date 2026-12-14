@@ -25,10 +25,18 @@ import java.lang.classfile.constantpool.MethodRefEntry;
 final class Sonic3kHostedEntry {
     private Sonic3kHostedEntry() { }
 
+    // Only route setup enters this class. Parse the immutable registry once per class loader.
+    static {
+        loadFactoryTargets();
+    }
+
     /**
      * Both zone sets share one registry. Its lambdas link at registration,
      * but the classes they instantiate normally wait until the first spawn.
      * Read only that stock class, never the class path or a creator factory.
+     * Only the registry's own object package and its subpackages contain
+     * the campaign spawns we want here. Competition objects and the shared
+     * PlaceholderObjectInstance are deliberately outside this prelink.
      * Loading without initialisation cannot publish object art or spawn children.
      */
     private static void loadFactoryTargets() {
@@ -52,7 +60,6 @@ final class Sonic3kHostedEntry {
     }
 
     static void prepare() {
-        loadFactoryTargets();
         Sonic3k.linkHostedEntryTypes();
         Sonic3kScrollHandlerProvider.linkHostedEntryTypes();
         HostedEntryLinkage.prepare(

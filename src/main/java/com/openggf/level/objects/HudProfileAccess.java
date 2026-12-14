@@ -169,6 +169,7 @@ public final class HudProfileAccess {
     public static void installTimeSeparators(HudRenderManager hud, GraphicsManager graphics,
                                              com.openggf.level.Pattern[] digits, int pointIndex) {
         hud.separatorInkLeft = hud.separatorInkRight = -1;
+        hud.timePointPatternIndex = -1;
         if (digits.length <= 21 || digits[20] == null || digits[21] == null) return;
         // Art_Hud (sonic.asm:4339-4340) and Art_Hud (s2.asm:88564-88566)
         // match ArtUnc_HUDDigits (sonic3k.asm:18241-18243). The lower dot

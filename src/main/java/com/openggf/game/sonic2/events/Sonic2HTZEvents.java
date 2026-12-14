@@ -134,6 +134,7 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
     private static final int HTZ2_BOSS_ARENA_MAX_Y = 0x480;
     /** Boss arena floor Y lock (ROM: $478) */
     private static final int HTZ2_BOSS_FLOOR_Y = 0x478;
+    private static final int HTZ2_CAPSULE_CLIMB_X = 0x30E0;
 
     private Sonic2HTZBossInstance htzBoss;
 
@@ -491,7 +492,8 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
                 // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) raises the
                 // camera for the climb to the capsule. A hosted runway that
                 // repeats the grass bank in place of that climb stays low.
-                if (cameraX >= 0x30E0 && !LevelFrameRuntimeAccess.onRunwayExit(levelManager())) {
+                if (cameraX >= HTZ2_CAPSULE_CLIMB_X
+                        && !LevelFrameRuntimeAccess.runwayCoversBlockEdge(levelManager(), HTZ2_CAPSULE_CLIMB_X)) {
                     if (camera().getMinY() >= 0x428) {
                         camera().setMinY((short) (camera().getMinY() - 2));
                     }

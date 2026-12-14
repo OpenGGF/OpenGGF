@@ -34,7 +34,7 @@ public class HudRenderManager {
      */
     int separatorInkLeft = -1;
     int separatorInkRight = -1;
-    int timePointPatternIndex;
+    int timePointPatternIndex = -1;
     com.openggf.game.session.WorldSession presentationWorld;
 
     private static final java.util.logging.Logger LOGGER =
@@ -244,7 +244,8 @@ public class HudRenderManager {
 
     public void setDigitPatternIndex(int digitPatternIndex) {
         this.digitPatternIndex = digitPatternIndex;
-        timePointPatternIndex = digitPatternIndex + 21;
+        separatorInkLeft = separatorInkRight = -1;
+        timePointPatternIndex = -1;
         LOGGER.fine("HudRenderManager Digit Index: " + digitPatternIndex);
     }
 
@@ -863,7 +864,9 @@ public class HudRenderManager {
             }
             if (c == '.') {
                 // Align the lower dot with the digits' ink and shadow on rows 10 and 11.
-                renderSafe(timePointPatternIndex, hudPatternDesc, hudOrigin + x + camX + cell, y + camY + 9);
+                if (timePointPatternIndex >= 0) {
+                    renderSafe(timePointPatternIndex, hudPatternDesc, hudOrigin + x + camX + cell, y + camY + 9);
+                }
                 continue;
             }
             int patternIdx = (c == ':')

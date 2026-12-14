@@ -116,8 +116,11 @@ under the matching area heading; see the
   for each route and ruleset. The eleven-fight Sonic 2 route keeps its
   records when you leave final carry on **All**.
   Boss Rush prepares the games on your route before the first fight.
-  This includes both sets of Sonic 3 & Knuckles level objects so
-  loading them is less likely to interrupt a fight.
+  It looks up both sets of Sonic 3 & Knuckles level objects once
+  per launch so loading them is less likely to interrupt a fight.
+  On a custom runway, Green Hill waits for the left edge of the
+  view to reach the boss trigger. Hill Top keeps its camera climb
+  when the runway starts beyond the slope.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
   terrain, art and sound load. Run past the flowers and palms at
