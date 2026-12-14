@@ -78,7 +78,9 @@ under the matching area heading; see the
   Boss** lets you keep both rings and shield, either one or neither.
   For a linked finale the rule applies to the pair, including retries.
   The Doomsday starts with at least 50 rings. The full robot stays in
-  view on wide screens.
+  view on wide screens. At 426×240, Tails can reach Sonic during
+  the Marble Garden rescue and the runway sign clears both Sky
+  Sanctuary boss rooms.
   Run or roll under both platforms to skip a supply stop. Jump onto
   either one from either side to break a monitor. The platforms use
   the zone's own objects or ledges from its exit. The runner stays

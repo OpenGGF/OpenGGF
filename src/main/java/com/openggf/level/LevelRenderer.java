@@ -1821,7 +1821,8 @@ public final class LevelRenderer {
                 lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainTerrain());
             }
         } else if (lm.runway.approach != null) {
-            var view = lm.runway.approach.view(presentationCameraXWithShake(), presentationCameraY());
+            var view = lm.runway.approach.view(presentationCameraXWithShake(), presentationCameraY(),
+                    displayedArenaMask().left());
             lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.drawRunway(
                     lm.graphicsManager, view.edge(), view.dx(), view.dy(), view.floor(), view.period(),
                     view.width(), view.height(), options.includePlayerSprites() && view.actor() != null
@@ -2017,11 +2018,14 @@ public final class LevelRenderer {
         // Camera freezes alone do not define an arena; ordinary finite level edges also apply.
         // The opt-in director scope changes only its cinematic pass, never ordinary gameplay.
         if (options.hasGameplayPass() && !drawingLinkedStop() && !(cinematicDraw && cinematicBoundsMaskSuppressed)) {
-            var mask = currentScrollPresentation == null
-                    ? (boundsMask.sample() == null ? LevelScrollPresentation.captureArenaMask(lm) : boundsMask.sample())
-                    : currentScrollPresentation.registers().arenaMask();
-            com.openggf.graphics.ArenaMaskRenderer.enqueue(lm.graphicsManager, mask);
+            com.openggf.graphics.ArenaMaskRenderer.enqueue(lm.graphicsManager, displayedArenaMask());
         }
+    }
+
+    private com.openggf.graphics.ArenaMaskState displayedArenaMask() {
+        if (currentScrollPresentation != null) return currentScrollPresentation.registers().arenaMask();
+        var mask = boundsMask.sample();
+        return mask == null ? LevelScrollPresentation.captureArenaMask(lm) : mask;
     }
 
     /** Package-private owner seam for executable HUD viewport wiring tests. */

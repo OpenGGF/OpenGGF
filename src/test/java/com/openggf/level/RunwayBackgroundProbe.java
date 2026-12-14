@@ -250,7 +250,7 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     @Override public void render(SpecialRenderEffectContext context) {
         if (!reading) return;
         context.graphicsManager().registerCommand((x, y, w, h) ->
-                last = ScreenshotCapture.captureFramebuffer(outputWidth, 224));
+                last = ScreenshotCapture.captureFramebuffer(outputWidth, level.cachedScreenHeight));
     }
 
     /** Just the outgoing pose still visible at the seam. Its sky is

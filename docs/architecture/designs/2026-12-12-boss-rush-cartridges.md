@@ -1370,6 +1370,42 @@ that ends past the map. In both viewport checks the camera reached
 B0B before the runway opened and returned inside the finite strip
 with the runner still visible. The order stays unchanged.
 
+### 240-line approaches
+
+14 December 2026. The usual 426-wide preset draws 400×224 before
+scaling. Testing 426×240 directly on `f77ffc8510` exposed two failures
+that the preset did not reach.
+
+- Obj_MGZ2_BossTransition (sonic3k.asm:30240-30258) puts the rescue
+  origin 256 pixels below the camera. The rescue at loc_16384
+  (sonic3k.asm:30287-30302) waits for Sonic's on-screen flag to clear.
+  Render_Sprites (sonic3k.asm:36396-36404) tests 224 lines plus the
+  sprite margin. Using the 240-line output here kept the flag set at
+  256. Keep the native height for the flag, including vertical wrap.
+- A Sky Sanctuary camera lock could leave the join 11 pixels off
+  the left edge. The foot of the sign still painted 13 pixels over
+  the left margin. Check the same mask that the terrain pass drew.
+  Hide the sign once its whole column is behind the margin, while
+  retaining the approach for a runner who turns back.
+
+`TestCamera.tallViewportKeepsTheNativeRescueBoundary` covers both
+vertical wrap settings. `TestBossRushIsland.tallMarbleGardenRescueAndSkySanctuaryEntry`
+runs both Sky Sanctuary entries and compares the whole left margin
+before and after drawing the HUD. For the complete routes, run
+`TestBossRushIsland#uninterrupted+allCartridgesFromSetup+lastTwoCartridgesFromSetup`
+with `-Dopenggf.test.trackWidth=426 -Dopenggf.test.trackHeight=240`.
+Read the background at the configured height so the gameplay and
+background captures start on the same line.
+
+The first tall run then found black pixels at X 421–425 on line
+103 in the Lava Reef wait. They belong to the mountain artwork.
+At tick 200 the displayed scroll from sub_59D82
+(sonic3k.asm:119649-119659) puts the first column at 267 and the
+source row at 198. All 426 pixels match the layout. The test now
+checks every column against the ROM tiles at 200, 600 and 1,200 ticks.
+Use the scroll selected for display. In the 400×224 preset the
+simulation was already a column ahead at those samples.
+
 ## Selecting games and finishing a combined run
 
 The fifth change connects the catalogues from `c3b73b7f26` to

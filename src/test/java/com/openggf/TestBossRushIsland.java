@@ -302,7 +302,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var view = driver.stopView();
         int left = view.left() + 288 - expected.originX();
         int top = view.floorY() - aboveFloor - expected.originY();
-        assertTrue(left >= 0 && left + expected.width() <= width && top >= 0 && top + expected.height() <= HEIGHT,
+        assertTrue(left >= 0 && left + expected.width() <= width && top >= 0 && top + expected.height() <= screenHeight,
                 key + " clipped in " + view);
         int opaque = 0, matches = 0;
         for (int y = 0; y < expected.height(); y++) {
@@ -431,7 +431,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var folder = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
         Files.createDirectories(folder);
         loop.renderHostedRunOverlay();
-        ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT),
+        ScreenshotCapture.savePNG(captureViewport(),
                 folder.resolve(name + ".png"));
     }
 
@@ -439,6 +439,17 @@ class TestBossRushIsland extends BossRushClassicRoute {
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {
         exercise(character, BossRushTestDriver.island(character), false);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"sonic,MGZ2+SOZ1+LRZ3+SSZG", "knuckles,LRZ1+SSZK+SUPER"})
+    void tallMarbleGardenRescueAndSkySanctuaryEntry(String runner, String ids) throws Exception {
+        withViewport(426, 240, () -> {
+            // The ordinary Sonic route also holds the two backgrounds
+            // through 1,200 steps so we exercise the full-height readback.
+            if (output != null) output = Files.createDirectories(output.resolve("tall"));
+            play(runner, BossRushTestDriver.cartridges(runner, ids.split("[+]")));
+        });
     }
 
     @ParameterizedTest
@@ -489,7 +500,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
     @ValueSource(strings = {"s1", "s2", "s3k"})
     void lastLifeFromSetup(String game) throws Exception {
         installed = List.of(game);
-        screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
+        screenWidth = Integer.getInteger("openggf.test.trackWidth", screenWidth);
+        screenHeight = Integer.getInteger("openggf.test.trackHeight", screenHeight);
         boolean render = PresentationOffscreenTestContext.requested();
         withGame(render, () -> {
             openSetup(BossRushTestDriver.menu(installed));
@@ -625,7 +637,13 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private interface RouteCheck { void play() throws Exception; }
 
     private void withGame(RouteCheck check) throws Exception {
-        screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
+        withViewport(Integer.getInteger("openggf.test.trackWidth", WIDTH),
+                Integer.getInteger("openggf.test.trackHeight", HEIGHT), check);
+    }
+
+    private void withViewport(int width, int height, RouteCheck check) throws Exception {
+        screenWidth = width;
+        screenHeight = height;
         boolean render = PresentationOffscreenTestContext.requested();
         withGame(render, () -> {
             if (render) {
@@ -637,7 +655,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     private void withGame(boolean render, RouteCheck check) throws Exception {
-        try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
+        try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, screenHeight,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
             try {
                 boot(render, installed);
@@ -673,6 +691,10 @@ class TestBossRushIsland extends BossRushClassicRoute {
             assertEquals(character, driver.ready.spec().character());
         } else {
             open(run);
+        }
+        if (screenHeight != HEIGHT) {
+            assertEquals(screenHeight, GameServices.camera().getHeight());
+            assertEquals(screenWidth, GameServices.camera().getWidth());
         }
         var route = run.encounterIds();
         var original = driver.handle;
@@ -894,8 +916,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
                         && object.getX() >= GameServices.camera().getX() + 24
                         && object.getX() < GameServices.camera().getX() + GameServices.camera().getWidth() - (id.equals("LRZ1") ? 18 : 40)
                         && object.getY() >= GameServices.camera().getY() + topMargin
-                        && object.getY() < GameServices.camera().getY() + HEIGHT - 48
-                        && player().getCentreY() < GameServices.camera().getY() + HEIGHT) {
+                        && object.getY() < GameServices.camera().getY() + screenHeight - 48
+                        && player().getCentreY() < GameServices.camera().getY() + screenHeight) {
                     if (!captured) {
                         save(id + "-contact");
                         var join = driver.handle.runwayJoin();
@@ -1067,26 +1089,30 @@ class TestBossRushIsland extends BossRushClassicRoute {
             if (submerged) assertEquals(air, player().getDrowningController().getRemainingAir(), segment);
             if (output != null && (step == 200 || step == 600 || step == 1200)) {
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
-                var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
-                assertRunwayPixels(view.last(), frame);
+                var frame = captureViewport();
                 ScreenshotCapture.savePNG(frame, output.resolve(segment + "-step" + step + ".png"));
+                assertRunwayPixels(view.last(), frame);
             }
         }
         view.finishReadback();
     }
 
     private void assertRunwayPixels(RgbaImage sky, RgbaImage frame) {
-        // Each row crosses the complete, opaque native forest, desert, lava or sanctuary band.
+        assertEquals(frame.width(), sky.width(), "read the whole background");
+        assertEquals(frame.height(), sky.height(), "align the top and bottom of both passes");
+        // The mountain edge in Lava Reef includes black pixels on wider views.
+        // Compare the full row to its tiles, including the edge, even when it wraps.
+        if (segment.equals("sonic-LRZ3")) assertLavaReefMountains(sky, 103);
+        // Each row crosses the complete, opaque native forest, desert or sanctuary band.
         int row = switch (segment) {
             case "sonic-MHZ2" -> 31;
             case "sonic-SOZ1" -> 68;
-            case "sonic-LRZ3" -> 103;
             case "sonic-SSZE" -> 76;
             default -> -1;
         };
         if (row >= 0) {
             for (int x = 0; x < screenWidth; x++) {
-                assertNotEquals(0, sky.argb(x, row) & 0xffffff, segment);
+                assertNotEquals(0, sky.argb(x, row) & 0xffffff, segment + " at " + x + ", " + row);
             }
         }
         // A valid floor alone misses priority tiles that cover the runner.
@@ -1103,6 +1129,30 @@ class TestBossRushIsland extends BossRushClassicRoute {
         assertTrue(body > 80, () -> status("runner occluded by the arena"));
     }
 
+    private void assertLavaReefMountains(RgbaImage sky, int row) {
+        // sub_59D82 (sonic3k.asm:119649-119659) supplies the distant mountain
+        // scroll. Read the displayed phase and resolve the layout independently.
+        var level = GameServices.level().getCurrentLevel();
+        // The live scroll can already describe the next tick.
+        var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
+        // shader_parallax_bg maps each output pixel centre into the native
+        // scanline buffer. A 240-line capture still has 224 scroll entries.
+        int[] horizontal = scroll.horizontal();
+        int line = (2 * row + 1) * horizontal.length / (2 * sky.height());
+        int phase = -(short) horizontal[line];
+        int y = line + Math.round(scroll.y());
+        int period = scroll.period();
+        int[] mountains = PlaneRasterizer.rasterize(level, (layer, tile, x) -> level.getPattern(tile),
+                PlaneRasterizer.BACKGROUND, 0, y, period, 1, PlaneRasterizer.argb(level.getBackdropColor()));
+        int width = GameServices.camera().getWidth();
+        for (int x = 0; x < sky.width(); x++) {
+            int source = (2 * x + 1) * width / (2 * sky.width());
+            int column = Math.floorMod(phase + source, period);
+            assertEquals(mountains[column], sky.argb(x, row), "Lava Reef background at " + x + ", " + row
+                    + " from " + column + ", " + y);
+        }
+    }
+
     private void crossJoin(LevelManager source, int stopped, boolean launchesFlight) throws Exception {
         int outgoingRings = LevelRingDisplay.value(source.getLevelGamestate());
         RgbaImage previous = null;
@@ -1113,7 +1163,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
                 assertFalse(loop.resolveFadeManager().isActive());
                 loop.renderHostedRunOverlay();
-                previous = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+                previous = captureViewport();
             }
             assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
             if (source != GameServices.level()) {
@@ -1132,7 +1182,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     assertNotNull(previous);
                     ScreenshotCapture.savePNG(previous, output.resolve(segment + "-before.png"));
                     save("publish");
-                    var first = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+                    var first = captureViewport();
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), segment + " repeated a frame");
                     assertTrue(driver.handle.runwayJoin().x() >= GameServices.camera().getWidth());
                     if (launchesFlight) {
@@ -1198,9 +1248,9 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 0x100, size, size, 0);
         int left = flight.foregroundWindowBase() - flight.displayedForegroundX();
         int top = 0x100 - flight.displayedForegroundY();
-        var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        var frame = captureViewport();
         int matching = 0;
-        for (int y = 0; y < size && top + y < HEIGHT; y++) {
+        for (int y = 0; y < size && top + y < screenHeight; y++) {
             if (top + y < 0) continue;
             for (int x = 0; x < screenWidth; x++) {
                 int dx = (2 * x + 1) * GameServices.camera().getWidth() / (2 * screenWidth) - left;
@@ -1222,15 +1272,15 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void save(String suffix) throws Exception {
         if (output == null) return;
         if (suffix.equals("runway")) RunwayBackgroundProbe.verifyRunwayFloor(belowHud(), segment);
+        var sanctuary = suffix.equals("SSZK-contact") || suffix.equals("SSZG-contact") ? belowHud() : null;
         if (suffix.equals("SSZK-contact")) {
             // sub_58D3E (sonic3k.asm:118057-118099) still reads sky from
             // the approach columns even after the floor has panned away.
             var sky = GameServices.level().getCurrentLevel().getPalette(3).getColor(6);
             int expected = com.openggf.level.render.PlaneRasterizer.argb(sky);
-            var frame = belowHud();
             for (int y = 28; y < 40; y++) {
                 for (int x = screenWidth / 2 - 48; x < screenWidth / 2 - 32; x++) {
-                    assertEquals(expected, frame.argb(x, y), "sky behind the crane");
+                    assertEquals(expected, sanctuary.argb(x, y), "sky behind the crane");
                 }
             }
         }
@@ -1239,7 +1289,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         if (suffix.equals("launch")) {
             // All shades of the ocean in this band have full blue. A camera
             // lock treated as a wall darkens the entire leading edge at 426.
-            var picture = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+            var picture = captureViewport();
             for (int y = 184; y < 200; y++) {
                 for (int x = screenWidth - 40; x < screenWidth; x++) {
                     assertEquals(255, picture.argb(x, y) & 0xff, "flight lane beyond moving camera bounds");
@@ -1247,8 +1297,20 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
         }
         loop.renderHostedRunOverlay();
-        ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT),
-                output.resolve(segment + "-" + suffix + ".png"));
+        var picture = captureViewport();
+        if (sanctuary != null && screenWidth > WIDTH) {
+            // The pole and its arrow paint in the HUD pass. At a locked
+            // arena neither may write over the already drawn left margin.
+            var camera = GameServices.camera();
+            int inset = (camera.getMinX() - camera.getXWithShake()) * screenWidth / camera.getWidth();
+            assertTrue(inset > 0, segment);
+            for (int y = 0; y < picture.height(); y++) {
+                for (int x = 0; x < inset; x++) {
+                    assertEquals(sanctuary.argb(x, y), picture.argb(x, y), "clear left arena margin");
+                }
+            }
+        }
+        ScreenshotCapture.savePNG(picture, output.resolve(segment + "-" + suffix + ".png"));
     }
 
     private void trace(String phase) {

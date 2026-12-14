@@ -318,7 +318,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
 
     LevelFrameRuntimeAccess.RunwayJoin drawnJoin() { return drawnJoin; }
 
-    View view(int x, int y) {
+    View view(int x, int y, int playableLeft) {
         x = displayedLeft(x);
         // The outgoing animation stays on the live gameplay clock until
         // the support hides it. Only the destination scenery uses its native
@@ -328,7 +328,13 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         // Clip at the same column as the plane. Dropping the old pose
         // when its centre crosses the edge cuts off the trailing foot.
         boolean show = pose != null && pose.x() - pose.pixels().width() / 2 < joinX;
-        drawnJoin = new LevelFrameRuntimeAccess.RunwayJoin(joinX - x, floorY - y);
+        // The support draws with the HUD, after the arena mask. A centred
+        // room can lock while the last part of its foot is still in the
+        // left margin. Keep the terrain for reversals, but never paint the
+        // support over that margin once the entire decoration is behind it.
+        int edge = joinX - x;
+        drawnJoin = playableLeft > 0 && edge + MARGIN <= playableLeft ? null
+                : new LevelFrameRuntimeAccess.RunwayJoin(edge, floorY - y);
         int dx = sourceMotion + x - left;
         int playerX = show ? pose.x() - CameraPresentationAccess.leftWithShake(level.camera) : 0;
         int playerY = show ? pose.y() - y : 0;
@@ -339,7 +345,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         if (show && bank != null && !player.getAir() && !player.isOnObject() && pose.x() < joinX) {
             playerY += bank.surface(bankPhase + dx + playerX, player.getXRadius()) - bankFloor;
         }
-        return new View(joinX - x, dx, y - cameraTop, sourceTop, sourcePeriod,
+        return new View(edge, dx, y - cameraTop, sourceTop, sourcePeriod,
                 level.cachedScreenWidth, level.cachedScreenHeight, show ? pose : null, playerX, playerY);
     }
 }

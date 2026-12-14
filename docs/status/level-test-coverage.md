@@ -18,6 +18,9 @@ the different game selections. These checks cover positioned entries,
 scripted last contacts, special resolutions and transfers at 320 and
 426 pixels. Full fights, the Labyrinth climb, other teams and native
 comparisons stay with each act's existing matrix.
+The [240-line checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#240-line-approaches)
+run the Marble Garden rescue and compare the Sky Sanctuary arena
+margins before and after the HUD in Sonic's and Knuckles' routes.
 
 S3K character events have focused ROM-backed checks for the
 [MGZ2 lift entrances, movement and redraw](../architecture/validation/levels/s3k-mgz-act2.md#obligations),

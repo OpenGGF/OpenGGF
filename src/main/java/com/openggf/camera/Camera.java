@@ -1035,6 +1035,11 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		CameraRules rules = cameraRulesFor(sprite);
 		boolean useS3kMargin = rules != null && rules.useScreenYWrapValueForVisibility();
 		int yMargin = useS3kMargin ? widthPixels : 32;
+		// Render_Sprites (sonic3k.asm:36396-36404) adds 224 to twice
+		// height_pixels. Extra output lines must not extend this gameplay
+		// flag. Obj_MGZ2_BossTransition (sonic3k.asm:30240-30302) holds
+		// Sonic at +$100 until loc_16384 sees the flag clear for rescue.
+		int flagHeight = useS3kMargin ? Math.min(height, 224) : height;
 		if (verticalWrapEnabled) {
 			// ROM-accurate wrap window: bias by the low margin BEFORE masking, then
 			// one unsigned-range compare. S2/S1 BuildSprites masks with the literal
@@ -1042,9 +1047,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 			// (sonic3k.asm:36400, modelled by verticalWrapMask).
 			int mask = useS3kMargin ? verticalWrapMask : 0x7FF;
 			int wrapped = (relY + yMargin) & mask;
-			return wrapped < height + 2 * yMargin;
+			return wrapped < flagHeight + 2 * yMargin;
 		}
-		return relY >= -yMargin && relY < height + yMargin;
+		return relY >= -yMargin && relY < flagHeight + yMargin;
 	}
 
 	public void setFocusedSprite(AbstractPlayableSprite sprite) {

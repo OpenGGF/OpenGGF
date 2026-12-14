@@ -465,6 +465,26 @@ public class TestCamera {
     }
 
     @Test
+    void tallViewportKeepsTheNativeRescueBoundary(@org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) {
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(directory);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS, 240);
+        var view = new Camera(config);
+        assertEquals(240, view.getHeight());
+        when(mockSprite.getGameRules()).thenReturn(GameRules.SONIC_3K);
+        when(mockSprite.getRenderFlagWidthPixels()).thenReturn(0x18);
+        when(mockSprite.getRenderCentreX()).thenReturn((short) 160);
+        for (boolean wrap : new boolean[]{false, true}) {
+            view.setVerticalWrapEnabled(wrap, 0x800);
+            when(mockSprite.getRenderCentreY()).thenReturn((short) 247);
+            assertTrue(view.isVisibleForRenderFlag(mockSprite));
+            when(mockSprite.getRenderCentreY()).thenReturn((short) 248);
+            assertFalse(view.isVisibleForRenderFlag(mockSprite));
+            when(mockSprite.getRenderCentreY()).thenReturn((short) 0x100);
+            assertFalse(view.isVisibleForRenderFlag(mockSprite), "the rescue must start at Camera_Y+$100");
+        }
+    }
+
+    @Test
     public void testPlayableRenderFlagVisibilityUsesGameRules() {
         camera.setX((short) 0);
         camera.setY((short) 100);
