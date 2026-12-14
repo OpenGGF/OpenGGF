@@ -231,8 +231,7 @@ final class AndroidWindow implements HostWindow {
         @Override public void touch(int id, TouchAction action, double x, double y) { events.touch(id, action, x, y); }
     };
 
-    // Implements HostWindow.waitWhileSuspended()
-    public void waitWhileSuspended() {
+    @Override public void waitWhileSuspended() {
         // A context loss reported during the last poll must reach the engine even without a UI event.
         if (presentationFailure == null) session.waitForWork(observed);
     }

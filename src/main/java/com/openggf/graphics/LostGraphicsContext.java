@@ -16,12 +16,22 @@ public final class LostGraphicsContext {
         // Only the engine thread owns GL, and the lost context cannot be used again.
         GlDriver retired = (GlDriver) Proxy.newProxyInstance(
                 GlDriver.class.getClassLoader(), new Class<?>[]{GlDriver.class},
-                (driver, method, args) -> switch (method.getReturnType().getName()) {
-                    case "boolean" -> false;
-                    case "int" -> 0;
-                    case "long" -> 0L;
-                    case "float" -> 0f;
-                    default -> null;
+                (driver, method, args) -> {
+                    if (method.getDeclaringClass() == Object.class) {
+                        return switch (method.getName()) {
+                            case "toString" -> "LostGraphicsContext";
+                            case "hashCode" -> System.identityHashCode(driver);
+                            case "equals" -> args != null && args.length == 1 && driver == args[0];
+                            default -> null;
+                        };
+                    }
+                    return switch (method.getReturnType().getName()) {
+                        case "boolean" -> false;
+                        case "int" -> 0;
+                        case "long" -> 0L;
+                        case "float" -> 0f;
+                        default -> null;
+                    };
                 });
         GL.install(retired);
         try {

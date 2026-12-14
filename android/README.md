@@ -34,6 +34,11 @@ Both variants compile the engine with Maven in a fresh directory under
 `target/android/`. This keeps obsolete classes from earlier desktop builds
 out of the APK. The Gradle wrapper writes the debuggable build to
 `android/app/build/outputs/apk/debug/app-debug.apk`.
+For signed release packaging (`com.openggf.android`, R8 shrinking enabled),
+supply keystore credentials via `OPENGFF_KEYSTORE_PATH`,
+`OPENGFF_KEYSTORE_PASSWORD`, `OPENGFF_KEY_ALIAS` and `OPENGFF_KEY_PASSWORD`
+(or the matching `openggf*` Gradle properties) and run `./gradlew :app:assembleRelease`
+from `android/` after packaging the engine.
 The packager rewrites newer Java calls against the APIs available on Android
 10. Run `python3 tools/android/check_portability.py` after packaging to check
 the resulting DEX against the app's minimum API. Add `--min-api 34` to check

@@ -59,6 +59,8 @@ matching area heading; see the
   compiles the engine afresh to exclude stale desktop classes.
 - Run the live engine through a platform host for windowing, input, storage,
   ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
-  desktop implementations. The Android debug app runs the cartridge hub and
-  games with OpenGL ES, Android file picking, touch and keyboard controls, and
-  AudioTrack output.
+  desktop implementations. The Android app runs the cartridge hub and games
+  with OpenGL ES, deduplicated Android file picking (including `.chd` disc
+  images), touch/gamepad/keyboard controls, AudioTrack recovery and noisy-route
+  handling, zero-CPU background suspend parking, and a shrunk `release` build
+  variant.
