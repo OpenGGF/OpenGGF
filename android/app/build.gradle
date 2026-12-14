@@ -3,6 +3,10 @@ plugins {
 }
 
 def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
+def setting = { String property, String environment ->
+    providers.gradleProperty(property).orElse(providers.environmentVariable(environment))
+}
+def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNull
 
 android {
     namespace 'com.openggf.android'
@@ -10,11 +14,11 @@ android {
     buildToolsVersion '37.0.0'
 
     defaultConfig {
-        applicationId 'com.openggf.android.dev'
+        applicationId 'com.openggf.android'
         minSdk 29
         targetSdk 37
-        versionCode 1
-        versionName '0.1.0-dev'
+        versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
+        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.9.0-prerelease').get()
     }
 
     lint {
@@ -26,15 +30,37 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile rootProject.file(keystorePath)
+                storePassword setting('openggfKeystorePassword', 'OPENGFF_KEYSTORE_PASSWORD').orNull
+                keyAlias setting('openggfKeyAlias', 'OPENGFF_KEY_ALIAS').orNull
+                keyPassword setting('openggfKeyPassword', 'OPENGFF_KEY_PASSWORD').orNull
+            }
+        }
+    }
+
     buildTypes {
         debug {
+            applicationIdSuffix '.dev'
             minifyEnabled true
             proguardFiles 'engine-debug.pro'
         }
         localRelease {
             initWith debug
+            applicationIdSuffix '.dev'
             debuggable false
             signingConfig signingConfigs.debug
+        }
+        release {
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

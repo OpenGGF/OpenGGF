@@ -13,18 +13,20 @@ import com.openggf.platform.PlatformHost;
 import com.openggf.platform.StorageLocations;
 
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 final class AndroidHost implements PlatformHost {
     private final AndroidSession session;
     private final Application application;
     private final StorageLocations storage;
-    private Consumer<List<Path>> pickerResult;
+    private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
-    private TouchPreferences touchPreferences;
+    private volatile TouchPreferences touchPreferences;
 
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
@@ -80,17 +82,19 @@ final class AndroidHost implements PlatformHost {
     }
 
     @Override public boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) {
-        if (pickerResult != null) return false;
-        pickerResult = result;
-        session.withActivity(activity -> activity.pickRoms(folder));
+        if (!pickerResult.compareAndSet(null, result)) return false;
+        session.withActivity(activity -> activity.pickRoms(folder), () -> pickerFinished(Collections.emptyList()));
         return true;
     }
 
+    boolean hasPendingPicker() { return pickerResult.get() != null; }
+
     void pickerFinished(List<Path> files) {
-        session.events.add(events -> {
-            Consumer<List<Path>> callback = pickerResult;
-            pickerResult = null;
-            if (callback != null) callback.accept(files);
-        });
+        Consumer<List<Path>> callback = pickerResult.get();
+        if (callback != null) {
+            session.postEvent(events -> {
+                if (pickerResult.compareAndSet(callback, null)) callback.accept(files);
+            });
+        }
     }
 }

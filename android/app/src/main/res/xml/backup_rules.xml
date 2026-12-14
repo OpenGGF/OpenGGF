@@ -1,3 +1,6 @@
 <full-backup-content>
     <exclude domain="file" path="roms/" />
+    <exclude domain="file" path="saves/image-cache/" />
+    <exclude domain="file" path="crash-reports/" />
+    <exclude domain="file" path="recordings/" />
 </full-backup-content>

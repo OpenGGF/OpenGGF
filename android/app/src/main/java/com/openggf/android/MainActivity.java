@@ -3,14 +3,16 @@ package com.openggf.android;
 import android.app.Activity;
 import android.content.Intent;
 import android.hardware.display.DisplayManager;
-import android.os.Bundle;
 import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
 import android.view.Display;
-import android.view.View;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.SurfaceHolder;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -19,6 +21,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.openggf.platform.HostWindow;
+
+import java.nio.file.Path;
+import java.util.Collections;
+import java.util.List;
 
 public final class MainActivity extends Activity implements SurfaceHolder.Callback, DisplayManager.DisplayListener {
     private static final int PICK_FILES = 1;
@@ -38,7 +44,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        session = AndroidSession.get(getApplication());
+        session = AndroidSession.attach(getApplication(), this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         var attributes = getWindow().getAttributes();
@@ -60,7 +66,6 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::requestBack);
         }
-        session.attach(this);
     }
 
     @android.annotation.SuppressLint("GestureBackNavigation") // API 33+ registers the platform callback.
@@ -69,8 +74,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     private void requestBack() {
-        if (crashed) closeFaultedSession();
-        else session.events.add(HostWindow.Events::backRequested);
+        if (crashed) finish();
+        else session.postEvent(HostWindow.Events::backRequested);
     }
 
     @SuppressWarnings("deprecation") // Android 10 supplies gesture and cutout insets separately.
@@ -107,12 +112,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     @Override protected void onResume() {
         super.onResume();
+        if (crashed) return;
         immersive();
-        session.events.add(events -> events.lifecycle(HostWindow.Lifecycle.RESUME));
+        session.gamepads.refresh();
+        publish();
+        session.postEvent(events -> events.lifecycle(HostWindow.Lifecycle.RESUME));
     }
 
     @Override protected void onPause() {
-        session.events.add(events -> {
+        session.postEvent(events -> {
             session.gamepads.clear();
             events.lifecycle(HostWindow.Lifecycle.PAUSE);
         });
@@ -127,9 +135,9 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (session == null) return;
+        if (session == null || crashed) return;
         if (focused && !game.editing()) immersive();
-        session.events.add(events -> {
+        session.postEvent(events -> {
             if (!focused) session.gamepads.clear();
             events.focused(focused);
         });
@@ -171,7 +179,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             var metrics = getResources().getDisplayMetrics();
             double dpi = Math.sqrt((double) metrics.xdpi * metrics.ydpi);
             if (!Double.isFinite(dpi) || dpi <= 0) dpi = metrics.densityDpi;
-            session.publish(new AndroidSession.Drawable(surface, new HostWindow.Size(width, height),
+            session.publish(this, new AndroidSession.Drawable(surface, new HostWindow.Size(width, height),
                     insets, display == null ? 0 : display.getRefreshRate(), dpi / 25.4));
         }
     }
@@ -210,11 +218,13 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
-        if (event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)
-                && event.getAction() == MotionEvent.ACTION_MOVE && event.getDevice() != null) {
+        if (!crashed && event.isFromSource(InputDevice.SOURCE_JOYSTICK)
+                && event.getActionMasked() == MotionEvent.ACTION_MOVE) {
             Runnable sample = session.gamepads.sample(event);
-            session.events.add(events -> sample.run());
-            return true;
+            if (sample != null) {
+                session.postEvent(events -> sample.run());
+                return true;
+            }
         }
         return super.dispatchGenericMotionEvent(event);
     }
@@ -231,9 +241,10 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                     startActivityForResult(filePicker(Intent.ACTION_GET_CONTENT), PICK_FILES);
                 }
             }
-        } catch (android.content.ActivityNotFoundException unavailable) {
+        } catch (RuntimeException unavailable) {
+            session.host.pickerFinished(Collections.emptyList());
+            Log.w("OpenGGF", "Could not open the system file picker", unavailable);
             Toast.makeText(this, "The system file picker is unavailable.", Toast.LENGTH_LONG).show();
-            session.host.pickerFinished(java.util.Collections.emptyList());
         }
     }
 
@@ -246,17 +257,29 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request != PICK_FILES && request != PICK_FOLDER) return;
+        if (crashed || !session.host.hasPendingPicker()) return;
         if (result != RESULT_OK || data == null) {
-            session.host.pickerFinished(java.util.Collections.emptyList());
+            session.host.pickerFinished(Collections.emptyList());
             return;
         }
         var application = getApplication();
         AndroidSession owner = session;
         new Thread(() -> {
-            var copies = RomImport.copy(application, data, request == PICK_FOLDER);
-            owner.host.pickerFinished(copies.files());
-            if (copies.failed() != 0) owner.withActivity(activity -> Toast.makeText(activity,
-                    "Could not copy " + copies.failed() + " selected file(s).", Toast.LENGTH_LONG).show());
+            List<Path> files = Collections.emptyList();
+            try {
+                var copies = RomImport.copy(application, data, request == PICK_FOLDER);
+                files = copies.files();
+                if (copies.failed() != 0) {
+                    String message = "Could not import " + copies.failed() + " selected file(s). " + copies.reason();
+                    owner.withActivity(activity -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show());
+                }
+            } catch (RuntimeException failure) {
+                Log.e("OpenGGF", "ROM import failed", failure);
+                owner.withActivity(activity -> Toast.makeText(activity,
+                        "Could not import the selected files.", Toast.LENGTH_LONG).show());
+            } finally {
+                owner.host.pickerFinished(files);
+            }
         }, "OpenGGF ROM import").start();
     }
 
@@ -266,27 +289,54 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     void showCrash(String message) {
         crashed = true;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        showSystemBars();
         var label = new TextView(this);
         label.setText("OpenGGF stopped\n\n" + message);
         label.setTextSize(18);
         label.setPadding(48, 48, 48, 48);
         label.setTextIsSelectable(true);
         var scroll = new ScrollView(this);
+        scroll.setOnApplyWindowInsetsListener((view, value) -> {
+            var padding = crashInsets(value);
+            view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
+            return value;
+        });
+
         var panel = new android.widget.LinearLayout(this);
         panel.setOrientation(android.widget.LinearLayout.VERTICAL);
         panel.addView(label);
         var close = new android.widget.Button(this);
         close.setText("Close OpenGGF");
-        close.setOnClickListener(view -> closeFaultedSession());
+        close.setOnClickListener(view -> finish());
         panel.addView(close);
         scroll.addView(panel);
         setContentView(scroll);
+        scroll.requestApplyInsets();
     }
 
-    private void closeFaultedSession() {
-        finishAndRemoveTask();
-        // GL handles and process-wide engine state cannot be reused after a fatal fault.
-        android.os.Process.killProcess(android.os.Process.myPid());
+    @SuppressWarnings("deprecation") // Android 10 uses the legacy immersive flags.
+    private void showSystemBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            var controller = getWindow().getInsetsController();
+            if (controller != null) controller.show(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @SuppressWarnings("deprecation") // Stable insets are the system bar bounds on Android 10.
+    private static android.graphics.Insets crashInsets(WindowInsets value) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return value.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.systemGestures());
+        }
+        var safe = safeArea(value);
+        return android.graphics.Insets.max(
+                android.graphics.Insets.of(safe.left(), safe.top(), safe.right(), safe.bottom()),
+                android.graphics.Insets.of(value.getStableInsetLeft(), value.getStableInsetTop(),
+                        value.getStableInsetRight(), value.getStableInsetBottom()));
     }
 
 }

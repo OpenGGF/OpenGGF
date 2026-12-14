@@ -2,6 +2,7 @@ package com.openggf.android;
 
 import android.content.Context;
 import android.graphics.Matrix;
+import android.os.Build;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -34,10 +35,10 @@ final class GameView extends SurfaceView {
         if (action != KeyEvent.ACTION_DOWN && action != KeyEvent.ACTION_UP) return false;
         boolean down = action == KeyEvent.ACTION_DOWN;
         int key = event.getKeyCode();
-        if ((AndroidGamepads.isController(event.getDevice()) && AndroidGamepads.button(key) >= 0)
-                || key == KeyEvent.KEYCODE_BUTTON_L2 || key == KeyEvent.KEYCODE_BUTTON_R2) {
-            int id = event.getDeviceId();
-            session.events.add(events -> session.gamepads.key(id, key, down));
+        if ((AndroidGamepads.button(key) >= 0 || key == KeyEvent.KEYCODE_BUTTON_L2 || key == KeyEvent.KEYCODE_BUTTON_R2)
+                && AndroidGamepads.isController(event.getDevice())) {
+            Runnable sample = session.gamepads.key(event.getDeviceId(), key, down);
+            session.postEvent(events -> sample.run());
             return true;
         }
         int translated = AndroidKeys.translate(key);
@@ -47,7 +48,7 @@ final class GameView extends SurfaceView {
         int unicode = event.getUnicodeChar();
         boolean text = editing && down && !event.isCtrlPressed() && !event.isMetaPressed()
                 && Character.isValidCodePoint(unicode) && unicode >= 32 && unicode != 127;
-        session.events.add(events -> {
+        session.postEvent(events -> {
             events.key(translated, keyAction, modifiers);
             if (text) events.character(unicode);
         });
@@ -58,8 +59,12 @@ final class GameView extends SurfaceView {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN ->
                     queueTouch(event, event.getActionIndex(), HostWindow.TouchAction.DOWN);
-            case MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP ->
-                    queueTouch(event, event.getActionIndex(), HostWindow.TouchAction.UP);
+            case MotionEvent.ACTION_UP -> queueTouch(event, event.getActionIndex(), HostWindow.TouchAction.UP);
+            case MotionEvent.ACTION_POINTER_UP -> {
+                boolean canceled = Build.VERSION.SDK_INT >= 33 && (event.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
+                queueTouch(event, event.getActionIndex(),
+                        canceled ? HostWindow.TouchAction.CANCEL : HostWindow.TouchAction.UP);
+            }
             case MotionEvent.ACTION_MOVE -> {
                 for (int i = 0; i < event.getPointerCount(); i++)
                     queueTouch(event, i, HostWindow.TouchAction.MOVE);
@@ -76,7 +81,7 @@ final class GameView extends SurfaceView {
     private void queueTouch(MotionEvent event, int index, HostWindow.TouchAction action) {
         int id = event.getPointerId(index);
         float x = event.getX(index), y = event.getY(index);
-        session.events.add(events -> events.touch(id, action, x, y));
+        session.postEvent(events -> events.touch(id, action, x, y));
     }
 
     boolean editing() { return editing; }
@@ -94,7 +99,7 @@ final class GameView extends SurfaceView {
     void resetComposition() {
         connection = null;
         ime.restartInput(this);
-        session.events.add(events -> events.composition(Composition.EMPTY));
+        session.postEvent(events -> events.composition(Composition.EMPTY));
     }
 
     @Override public boolean onCheckIsTextEditor() { return editing; }
@@ -128,8 +133,8 @@ final class GameView extends SurfaceView {
         @Override public boolean commitText(CharSequence text, int newCursorPosition) {
             if (!current()) return false;
             composing = "";
-            int[] codepoints = text.toString().codePoints().toArray();
-            session.events.add(events -> {
+            int[] codepoints = text == null ? new int[0] : text.toString().codePoints().toArray();
+            session.postEvent(events -> {
                 events.composition(Composition.EMPTY);
                 for (int cp : codepoints) events.character(cp);
             });
@@ -138,10 +143,10 @@ final class GameView extends SurfaceView {
 
         @Override public boolean setComposingText(CharSequence text, int newCursorPosition) {
             if (!current()) return false;
-            composing = text.toString();
+            composing = text == null ? "" : text.toString();
             int[] codepoints = composing.codePoints().limit(Composition.MAX_CODEPOINTS + 1L).toArray();
             int caret = newCursorPosition > 0 ? codepoints.length + newCursorPosition - 1 : newCursorPosition;
-            session.events.add(events -> {
+            session.postEvent(events -> {
                 try {
                     events.composition(Composition.fromCodepoints(codepoints, new int[] {codepoints.length}, -1, caret));
                 } catch (IllegalArgumentException malformed) {
@@ -177,7 +182,7 @@ final class GameView extends SurfaceView {
         }
 
         private void enqueueEditingKey(int key, int count) {
-            session.events.add(events -> {
+            session.postEvent(events -> {
                 for (int i = 0; i < Math.min(count, Composition.MAX_CODEPOINTS); i++) {
                     events.key(key, 1, 0);
                     events.key(key, 0, 0);
