@@ -3000,6 +3000,24 @@ reported contact at +710. Using the native window found him at
 +356 and the hit reduced his health at the original X. Check the
 landing position in both the ordinary and the paced handoff test.
 
+In three sets of six cold pairs on `2af76949d0`, two wide Green Hill
+departures into Silver Sonic took 22.22 and 21.02 ms on the first
+runway tick. Frame CPU was 5.99 and 7.68 ms. The longest section changed
+from terrain to HUD. Neither overlapped a safepoint. The JFR replay had
+no frame-thread monitor, file, socket or park event of 1 ms or more
+on the runway. Three further replays without JFR took 7.46–7.88 ms.
+The original two ticks had no scheduler samples, so the source of their
+off-CPU time remains unknown.
+
+The first redraw did walk the same chunks once per repeat. In
+`TestRunwayForegroundStrip` a 2,048-pixel Emerald Hill strip required
+16,384 lookups for both 128- and 256-pixel banks. In a flat foreground,
+copy tile rows from one period to the left only if that whole cell
+was refreshed in this pass. Partial banks, sparse edits and undrawn
+columns still use the original lookup when the source is unavailable.
+The test limits lookups to one period plus one per cell, compares the
+full image against a fresh build and checks it again after rewind.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

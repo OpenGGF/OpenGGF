@@ -127,8 +127,10 @@ under the matching area heading; see the
   when the runway starts beyond the slope.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
-  terrain, art and sound load. Run past the flowers and palms at
-  the end of Green Hill, over the grass in Emerald Hill and across
+  terrain, art and sound load. The renderer draws one stretch of
+  ground and reuses its tiles for each repeat as the runway opens.
+  Run past the flowers and palms at the end of Green Hill, over
+  the grass in Emerald Hill and across
   IceCap’s gentle dips. The runner follows the slopes even on a
   longer wait. The runner and shield keep their colours
   through the join. Old objects, rings and slides retire with the arena.
