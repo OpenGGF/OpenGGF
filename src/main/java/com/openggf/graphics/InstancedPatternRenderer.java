@@ -9,6 +9,7 @@ import java.nio.FloatBuffer;
 import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -18,6 +19,7 @@ import static com.openggf.platform.gl.GL.*;
  */
 public class InstancedPatternRenderer {
     private static final Logger LOGGER = Logger.getLogger(InstancedPatternRenderer.class.getName());
+    private static final Pattern GL_VERSION_NUMBER = Pattern.compile("(\\d+)\\.(\\d+)");
 
     private static final int MAX_PATTERNS_PER_BATCH = 4096;
     private static final int FLOATS_PER_INSTANCE = 10; // x,y,w,h,u0,v0,u1,v1,palette,highPriority
@@ -515,26 +517,24 @@ public class InstancedPatternRenderer {
         glVertexAttribDivisor(location, 1);
     }
 
-    private boolean isInstancingSupported() {
-        // LWJGL with GL3.1+ context always supports instancing
-        // Check OpenGL version - instancing requires GL 3.1+ or extensions
-        String version = glGetString(GL_VERSION);
-        if (version != null) {
-            try {
-                // Parse major.minor from version string (e.g., "4.1 INTEL-..." or "3.3.0")
-                String[] parts = version.split("[^0-9]+");
-                if (parts.length >= 2) {
-                    int major = Integer.parseInt(parts[0]);
-                    int minor = Integer.parseInt(parts[1]);
-                    // GL 3.3+ supports glVertexAttribDivisor (GL 3.1 only has glDrawArraysInstanced)
-                    return major > 3 || (major == 3 && minor >= 3);
-                }
-            } catch (NumberFormatException e) {
-                // Fall through to extension check
-            }
+    static boolean isInstancingSupported() {
+        // Instanced draws and vertex attribute divisors are core in GLES 3.0.
+        if (isEmbedded()) return true;
+        return atLeastGl33(glGetString(GL_VERSION));
+    }
+
+    static boolean atLeastGl33(String version) {
+        if (version == null) return true;
+        var number = GL_VERSION_NUMBER.matcher(version);
+        if (!number.find()) return true;
+        try {
+            int major = Integer.parseInt(number.group(1));
+            int minor = Integer.parseInt(number.group(2));
+            // Desktop GL 3.1 supports instanced draws, and 3.3 adds attribute divisors.
+            return major > 3 || (major == 3 && minor >= 3);
+        } catch (NumberFormatException ignored) {
+            return true;
         }
-        // Fallback: assume support if we got this far with LWJGL
-        return true;
     }
 
     private AttribLocations queryAttribLocations(ShaderProgram program) {

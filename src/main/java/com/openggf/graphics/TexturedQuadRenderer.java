@@ -21,6 +21,7 @@ public class TexturedQuadRenderer {
     private static final String FRAG_PATH = "shaders/shader_rgba_texture.frag";
     private static final String COLORED_VERT_PATH = "shaders/shader_rgba_texture_vcol.vert";
     private static final String COLORED_FRAG_PATH = "shaders/shader_rgba_texture_vcol.frag";
+    private static final float[] UNSET_PROJECTION = new float[16];
 
     private ShaderProgram shader;
     private int vao;
@@ -77,12 +78,14 @@ public class TexturedQuadRenderer {
      */
     public void setProjectionMatrix(float[] matrixBuffer) {
         cachedProjectionMatrix = matrixBuffer;
+        // Passing null restores the uniform's initial value after a temporary projection.
+        float[] projection = matrixBuffer == null ? UNSET_PROJECTION : matrixBuffer;
         shader.use();
-        glUniformMatrix4fv(projectionLocation, false, matrixBuffer);
+        glUniformMatrix4fv(projectionLocation, false, projection);
         shader.stop();
         if (coloredShader != null) {
             coloredShader.use();
-            glUniformMatrix4fv(coloredProjectionLocation, false, matrixBuffer);
+            glUniformMatrix4fv(coloredProjectionLocation, false, projection);
             coloredShader.stop();
         }
     }
@@ -142,6 +145,7 @@ public class TexturedQuadRenderer {
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
         glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindTexture(GL_TEXTURE_2D, 0);
         shader.stop();
     }
@@ -177,6 +181,7 @@ public class TexturedQuadRenderer {
         glDrawArrays(GL_TRIANGLES, 0, quadCount * 6);
 
         glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindTexture(GL_TEXTURE_2D, 0);
         shader.stop();
     }
@@ -213,6 +218,7 @@ public class TexturedQuadRenderer {
         glDrawArrays(GL_TRIANGLES, 0, quadCount * 6);
 
         glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindTexture(GL_TEXTURE_2D, 0);
         coloredShader.stop();
     }
@@ -348,28 +354,14 @@ public class TexturedQuadRenderer {
         MemoryUtil.memFree(coloredVertexBuffer);
         coloredVertexBuffer = MemoryUtil.memAllocFloat(requiredFloats);
         coloredAllocatedCapacity = requiredFloats;
-        glBindBuffer(GL_ARRAY_BUFFER, coloredVbo);
-        glBufferData(GL_ARRAY_BUFFER, (long) requiredFloats * Float.BYTES, GL_DYNAMIC_DRAW);
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 
     private void ensureVertexCapacity(int requiredFloats) {
-        if (quadVertexBuffer == null) {
-            quadVertexBuffer = MemoryUtil.memAllocFloat(requiredFloats);
-            allocatedFloatCapacity = requiredFloats;
-            glBindBuffer(GL_ARRAY_BUFFER, vbo);
-            glBufferData(GL_ARRAY_BUFFER, (long) requiredFloats * Float.BYTES, GL_DYNAMIC_DRAW);
-            glBindBuffer(GL_ARRAY_BUFFER, 0);
-            return;
-        }
-        if (requiredFloats <= allocatedFloatCapacity) {
+        if (quadVertexBuffer != null && requiredFloats <= allocatedFloatCapacity) {
             return;
         }
         MemoryUtil.memFree(quadVertexBuffer);
         quadVertexBuffer = MemoryUtil.memAllocFloat(requiredFloats);
         allocatedFloatCapacity = requiredFloats;
-        glBindBuffer(GL_ARRAY_BUFFER, vbo);
-        glBufferData(GL_ARRAY_BUFFER, (long) requiredFloats * Float.BYTES, GL_DYNAMIC_DRAW);
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
 }

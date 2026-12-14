@@ -53,6 +53,14 @@ public interface HostWindow extends AutoCloseable {
     default void show() { }
     /** Dispatch queued events, even during suspension. A regained surface must be current before dispatch. */
     void pollEvents();
+    /** Park the engine thread while suspended until a lifecycle or exit event arrives. */
+    default void waitWhileSuspended() {
+        try {
+            Thread.sleep(16);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
     void swapBuffers();
     default void swapInterval(int interval) { }
     boolean shouldClose();

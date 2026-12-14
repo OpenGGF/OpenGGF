@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import java.util.logging.Logger;
 
 /**
@@ -24,6 +23,13 @@ public final class RewindVhsEffectPass {
     static final String SHADER_RESOURCE = "/shaders/shader_vhs_rewind.glsl";
 
     private final DisplayShaderPipeline pipeline = new DisplayShaderPipeline();
+    private final DisplayShaderPipeline.FloatUniform intensityUniform = new DisplayShaderPipeline.FloatUniform("RewindIntensity");
+    private final DisplayShaderPipeline.FloatUniform speedUniform = new DisplayShaderPipeline.FloatUniform("RewindSpeed");
+    private final DisplayShaderPipeline.FloatUniform scrollUniform = new DisplayShaderPipeline.FloatUniform("RewindScroll");
+    private final DisplayShaderPipeline.FloatUniform tearBandsUniform = new DisplayShaderPipeline.FloatUniform("RewindTearBands");
+    private final DisplayShaderPipeline.FloatUniform[] uniforms = {
+            intensityUniform, speedUniform, scrollUniform, tearBandsUniform
+    };
     private boolean activated;
     private boolean failed;
     private int frameCounter;
@@ -65,7 +71,7 @@ public final class RewindVhsEffectPass {
         }
         try {
             pipeline.resize(sourceW, sourceH, viewportW, viewportH);
-            if (!pipeline.activateEngineEffect(builtInPreset())) {
+            if (!pipeline.activateEngineEffect(builtInPreset(), uniforms)) {
                 markFailed("activation failed: " + pipeline.lastActivationFailure());
                 return;
             }
@@ -95,9 +101,11 @@ public final class RewindVhsEffectPass {
         // from FrameCount * speed, or a speed change would teleport the bands.
         scrollPhase = advanceScrollPhase(
                 scrollPhase, Math.max(speed, 0.0f) * scrollDirection);
-        pipeline.apply(vpX, vpY, vpW, vpH, frameCounter,
-                Map.of("RewindIntensity", intensity, "RewindSpeed", speed,
-                        "RewindScroll", scrollPhase, "RewindTearBands", tearBands ? 1.0f : 0.0f));
+        intensityUniform.value = intensity;
+        speedUniform.value = speed;
+        scrollUniform.value = scrollPhase;
+        tearBandsUniform.value = tearBands ? 1.0f : 0.0f;
+        pipeline.applyWithUniforms(vpX, vpY, vpW, vpH, frameCounter, uniforms);
         // Wrap well below the int range: the shader's sin-hash needs FrameCount
         // to stay small for float precision, long before a 32-bit wrap would occur.
         frameCounter = (frameCounter + 1) & 0xFFFF;

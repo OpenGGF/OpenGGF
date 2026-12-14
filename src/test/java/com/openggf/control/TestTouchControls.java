@@ -1,6 +1,7 @@
 package com.openggf.control;
 
 import com.openggf.game.TouchControlsRenderer;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
@@ -332,7 +333,11 @@ class TestTouchControls {
                 glViewport(0, 0, 480, 240);
                 glClearColor(0, 0, 0, 1);
                 glClear(GL_COLOR_BUFFER_BIT);
-                TouchControlsRenderer.draw(layout, controls.appearance(layout), renderer, TouchControlContext.GAMEPLAY, TouchStageControls.Directions.ALL, 1f);
+                float[] callerProjection = OrthoMatrix.ortho2D(0, 320, 0, 224);
+                renderer.setProjectionMatrix(callerProjection);
+                new TouchControlsRenderer().draw(layout, controls.appearance(layout), renderer,
+                        TouchControlContext.GAMEPLAY, TouchStageControls.Directions.ALL, 1f);
+                assertSame(callerProjection, renderer.swapProjectionMatrix(callerProjection));
                 assertTrue(channelAt(pad.x(), pad.y(), 2) > 0);
                 assertEquals(0, channelAt(pad.x() - pad.radius(), pad.y() - pad.radius(), 2));
                 assertEquals(0, channelAt(240, pad.y(), 2));

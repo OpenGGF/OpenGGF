@@ -24,7 +24,23 @@ class TestEnginePlatformHost {
 
     @Test
     void liveEntryPresentsAndSuspendsOnCallerThreadThenReleasesHost() {
-        var host = new FakeHost(data);
+        var host = runHost(false);
+        assertEquals(2, host.window.presented);
+        assertEquals(2, host.window.parks);
+        assertEquals(1, host.device.pauses);
+        assertEquals(1, host.device.resumes);
+    }
+
+    @Test
+    void exitDuringSuspendedWaitClosesWithoutPresentingAgain() {
+        var host = runHost(true);
+        assertEquals(1, host.window.presented);
+        assertEquals(1, host.window.parks);
+        assertEquals(0, host.device.resumes);
+    }
+
+    private FakeHost runHost(boolean exitWhileParked) {
+        var host = new FakeHost(data, exitWhileParked);
         Engine.run(host, () -> {
             assertSame(host, PlatformRuntime.host());
             var base = EngineContext.fromLegacySingletonsForBootstrap();
@@ -36,23 +52,25 @@ class TestEnginePlatformHost {
         });
 
         assertTrue(Files.exists(data.resolve("config.yaml")));
-        assertEquals(2, host.window.presented);
-        assertEquals(1, host.device.pauses);
-        assertEquals(1, host.device.resumes);
         assertTrue(host.device.closed);
         assertTrue(host.window.closed);
         assertTrue(host.window.refresh >= 50 && host.window.refresh <= 60);
         assertNull(PlatformRuntime.host());
         assertNull(PlatformRuntime.window());
+        return host;
     }
 
     private static final class FakeHost implements PlatformHost {
         final Thread owner = Thread.currentThread();
         final StorageLocations storage;
         final FakeDevice device = new FakeDevice();
+        final boolean exitWhileParked;
         FakeWindow window;
 
-        FakeHost(Path data) { this.storage = StorageLocations.rootedAt(data); }
+        FakeHost(Path data, boolean exitWhileParked) {
+            this.storage = StorageLocations.rootedAt(data);
+            this.exitWhileParked = exitWhileParked;
+        }
 
         public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
             assertSame(owner, Thread.currentThread());
@@ -68,6 +86,8 @@ class TestEnginePlatformHost {
             final PresentationOffscreenTestContext context;
             int presented;
             int lifecycleStep;
+            int parks;
+            int pollsBeforePark;
             double refresh;
             boolean exit;
             boolean closed;
@@ -86,6 +106,11 @@ class TestEnginePlatformHost {
             public void pollEvents() {
                 assertSame(owner, Thread.currentThread());
                 if (presented == 0) return;
+                if (lifecycleStep > parks && lifecycleStep < 3) {
+                    assertTrue(++pollsBeforePark <= 1, "the engine must park between suspended event polls");
+                    return;
+                }
+                pollsBeforePark = 0;
                 switch (lifecycleStep++) {
                     case 0 -> {
                         events.lifecycle(Lifecycle.PAUSE);
@@ -104,6 +129,14 @@ class TestEnginePlatformHost {
                         if (presented >= 2) events.exitRequested();
                     }
                 }
+            }
+
+            @Override
+            public void waitWhileSuspended() {
+                assertSame(owner, Thread.currentThread());
+                assertEquals(1, presented);
+                parks++;
+                if (exitWhileParked) events.exitRequested();
             }
 
             public void swapBuffers() {

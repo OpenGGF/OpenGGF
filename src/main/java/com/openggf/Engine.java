@@ -198,6 +198,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	// Authored native 6x8 glyphs keep transport and trace details readable at 320x224.
 	private final PixelFontTextRenderer traceHudTextRenderer = PixelFontTextRenderer.compactMenu();
 	private final PixelFontTextRenderer menuOverlayTextRenderer = PixelFontTextRenderer.menu();
+	private final TouchControlsRenderer touchControlsRenderer = new TouchControlsRenderer();
 	private static final int ESCAPE_TOAST_REST_Y = 6;
 	// Engine-session plates (pause, window video capture) share the transport plates' face and backing.
 	static final com.openggf.game.presentation.TransportHud.Message USER_PAUSE_PLATE =
@@ -310,7 +311,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 	}
 
-	private boolean overlayStateReady = false;
 
 	// Input handler for keyboard input
 	private InputHandler inputHandler;
@@ -1024,7 +1024,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		switch (context.secondary) {
 			case PAUSE -> openTouchPause();
 			case BACK -> gameLoop.touchMenus.backFromTouchScreen();
-			case SKIP -> gameLoop.touchMenus.skipTouchSequence(touchControls::tapStart);
+			case SKIP -> {
+				touchControls.noteTouch();
+				gameLoop.touchMenus.skipTouchSequence(touchControls::tapStart);
+			}
 			default -> { }
 		}
 	}
@@ -1084,7 +1087,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					var size = window.framebufferSize();
 					windowWidth = size.width();
 					windowHeight = size.height();
-					reshape(windowWidth, windowHeight);
+					if (windowWidth > 0 && windowHeight > 0 && graphicsManager.isGlInitialized()) {
+						reshape(windowWidth, windowHeight);
+					}
 				}
 			}
 			case CONTEXT_LOST -> {
@@ -1092,7 +1097,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				LOGGER.warning("Graphics context lost. The engine must restart to rebuild its graphics resources.");
 			}
 		}
-		if (event == HostWindow.Lifecycle.PAUSE || !wasSuspended && hostSuspended()) {
+		boolean suspending = event == HostWindow.Lifecycle.PAUSE || !wasSuspended && hostSuspended();
+		if (suspending) {
 			cancelTouch();
 			if (liveFrames != null) liveFrames.suspendOutput();
 			if (inputHandler != null) inputHandler.clearKeyState();
@@ -1100,10 +1106,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			gameLoop.modSceneHost.windowFocusChanged(false);
 			gameLoop.pause();
 			audioManager.pause();
-			com.openggf.game.save.SessionSaveRequests.flushPendingSaves();
-			if (GameLoopPauseInput.userPauseAllowed(getCurrentGameMode()) && !gameLoop.isUserPaused()) {
-				gameLoop.toggleUserPause();
+			if (GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) {
+				if (event == HostWindow.Lifecycle.PAUSE && touchControls != null && touchPause == null
+						&& !gameLoop.resolveFadeManager().isActive()) {
+					openTouchPause();
+				} else if (!gameLoop.isUserPaused()) {
+					gameLoop.toggleUserPause();
+				}
 			}
+		}
+		if (suspending || event == HostWindow.Lifecycle.CONTEXT_LOST) {
+			com.openggf.game.save.SessionSaveRequests.flushPendingSaves();
 		}
 		if (wasSuspended && !hostSuspended()) {
 			if (inputHandler != null) inputHandler.clearKeyState();
@@ -1401,6 +1414,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			} catch (RetroArchGlslShaderPackDownloader.ShaderPackDownloadException e) {
 				displayShaderPackStatus = "Libretro GLSL failed: " + e.reason();
 				LOGGER.log(java.util.logging.Level.WARNING, "Libretro GLSL shader pack download failed", e);
+			} catch (LinkageError e) {
+				displayShaderPackStatus = "Libretro GLSL: downloader unavailable";
+				LOGGER.log(java.util.logging.Level.WARNING, "Libretro GLSL shader pack downloader unavailable", e);
 			} finally {
 				displayShaderPackDownloadInProgress = false;
 			}
@@ -2115,6 +2131,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * the next frame.
 	 */
 	void returnToMasterTitleScreen() {
+		touchPause = null;
+		touchPauseSettings = null;
 		resetForGameplayFromMasterTitle();
 		// resetForGameplayFromMasterTitle destroyed the gameplay mode, but GameLoop
 		// still caches the old mode + its FadeManager. Drop the reference
@@ -3286,7 +3304,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			gameLoop.modSceneHost.flushClipboardWrites();
 			if (window.shouldClose()) break;
 			if (hostSuspended()) {
-				waitForFrameDeadline(System.nanoTime() + 16_000_000);
+				window.waitWhileSuspended();
 				continue;
 			}
 			inputHandler.pollPhysicalGamepads();
@@ -3417,6 +3435,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void discardAbortedLiveFrame() {
+		touchPause = null;
+		touchPauseSettings = null;
 		livePacedMotion.reset();
 		graphicsManager.discardQueuedCommands();
 		liveFrame = null;
@@ -3484,10 +3504,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			pollWindowEvents();
 			gameLoop.modSceneHost.flushClipboardWrites();
-			if (!hostSuspended()) {
-				inputHandler.pollPhysicalGamepads();
-				com.openggf.audio.AudioManagerInternalAccess.serviceDevice(audioManager);
-			}
+			if (hostSuspended()) return;
+			inputHandler.pollPhysicalGamepads();
+			com.openggf.audio.AudioManagerInternalAccess.serviceDevice(audioManager);
 		}
 	}
 
@@ -3565,7 +3584,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				() -> renderWindowPicture(frame, performanceOverlayEnabled, picture.capture()));
 
 		profiler.endFrame();
-		overlayStateReady = false;
 	}
 
 	private void prepareWindowPicture() {
@@ -4584,7 +4602,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		prepareOverlayState();
 		glViewport(0, 0, windowWidth, windowHeight);
 		try {
-			TouchControlsRenderer.draw(layout, touchControls.appearance(layout), menuOverlayTextRenderer,
+			touchControlsRenderer.draw(layout, touchControls.appearance(layout), menuOverlayTextRenderer,
 					context, gameLoop.touchMenus.touchDirections(), touchControls.opacity(touchPreferences().opacity() / 100f));
 		} finally {
 			glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
@@ -5110,12 +5128,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void prepareOverlayState() {
-		if (overlayStateReady) {
-			return;
-		}
 		glActiveTexture(GL_TEXTURE0);
 		glUseProgram(0);
 		glDisable(GL_DEPTH_TEST);
+		glDisable(GL_SCISSOR_TEST);
+		glDisable(GL_STENCIL_TEST);
+		glColorMask(true, true, true, true);
 		glBindTexture(GL_TEXTURE_2D, 0);
 		glActiveTexture(GL_TEXTURE1);
 		glBindTexture(GL_TEXTURE_2D, 0);
@@ -5127,12 +5145,28 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
 
 		glEnable(GL_BLEND);
+		glBlendEquation(GL_FUNC_ADD);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-		overlayStateReady = true;
 	}
 
 	private void cleanup() {
+		if (contextLost) {
+			com.openggf.graphics.LostGraphicsContext.releaseResources(this::cleanupEngineResources);
+		} else {
+			cleanupEngineResources();
+		}
+		cleanupStep("platform window", () -> {
+			try {
+				if (window != null) window.close();
+			} finally {
+				window = null;
+				PlatformRuntime.attachWindow(null);
+			}
+		});
+		cleanupStep("global engine instance", Engine::clearGlobalInstance);
+	}
+
+	private void cleanupEngineResources() {
 		contentImportShutdown = true;
 		if (schedulingRegistry != null) {
 			schedulingRegistry.deregisterPostRestoreCallback("live-scheduling");
@@ -5179,15 +5213,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		cleanupStep("compiled mod runtime", () -> closeModRuntime(modRuntime));
 		cleanupStep("mod subsystem", ModSubsystem::clearProcess);
 		cleanupStep("audio manager", audioManager::destroy);
-		cleanupStep("platform window", () -> {
-			try {
-				if (window != null) window.close();
-			} finally {
-				window = null;
-				PlatformRuntime.attachWindow(null);
-			}
-		});
-		cleanupStep("global engine instance", Engine::clearGlobalInstance);
 	}
 
 	private void cleanupStep(String description, Runnable cleanup) {

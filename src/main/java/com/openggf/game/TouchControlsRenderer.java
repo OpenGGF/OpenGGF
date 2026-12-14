@@ -12,12 +12,22 @@ import com.openggf.graphics.PixelFontTextRenderer;
 
 /** Draws the live touch controls with the same geometry used for hit testing. */
 public final class TouchControlsRenderer {
-    private TouchControlsRenderer() { }
+    private final float[] projection = new float[16];
 
-    public static void draw(Layout layout, Appearance appearance, PixelFontTextRenderer renderer,
-                            TouchControlContext context, Directions directions, float opacity) {
-        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, layout.width(), 224 - layout.height(), 224));
+    public void draw(Layout layout, Appearance appearance, PixelFontTextRenderer renderer,
+                     TouchControlContext context, Directions directions, float opacity) {
         PixelFont font = renderer.font();
+        float[] previous = renderer.swapProjectionMatrix(
+                OrthoMatrix.ortho2D(projection, 0, layout.width(), 224 - layout.height(), 224));
+        try {
+            drawControls(layout, appearance, font, context, directions, opacity);
+        } finally {
+            renderer.swapProjectionMatrix(previous);
+        }
+    }
+
+    private static void drawControls(Layout layout, Appearance appearance, PixelFont font,
+                                     TouchControlContext context, Directions directions, float opacity) {
         font.beginMegaBatch();
         try {
             Disc pad = appearance.pad();

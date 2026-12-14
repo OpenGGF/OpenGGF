@@ -26,7 +26,7 @@ final class LazyOpenTypeFace extends ShapingFace {
             attempted = true;
             try {
                 delegate = NativeFaceFactory.create(name, resource, pixels, scripts);
-            } catch (NoClassDefFoundError unavailable) {
+            } catch (LinkageError unavailable) {
                 Logger.getLogger(LazyOpenTypeFace.class.getName())
                         .log(Level.WARNING, "OpenType font support is unavailable", unavailable);
             }
