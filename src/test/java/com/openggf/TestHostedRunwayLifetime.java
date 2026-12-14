@@ -206,6 +206,11 @@ class TestHostedRunwayLifetime {
             assertArrayEquals(launch.pixels(),
                     com.openggf.graphics.ScreenshotCapture.captureFramebuffer(width, 224).pixels());
             assertFalse(pass.hasRetainedTerrain());
+            pass.retainRunway(graphics, null, null, 0, -16, scroll, width, height);
+            assertTrue(pass.hasRetainedTerrain());
+            assertFalse(pass.hasRunwayStrip(), "a sky without a floor cannot publish");
+            assertArrayEquals(launch.pixels(),
+                    com.openggf.graphics.ScreenshotCapture.captureFramebuffer(width, 224).pixels());
             pass.retainRunway(graphics, ground, null, 0, 0, scroll, width, height);
             scroll[height - 1] = -16;
             pass.retainRunway(graphics, ground, null, 0, 16, scroll, width, height);

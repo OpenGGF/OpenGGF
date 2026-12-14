@@ -19,7 +19,14 @@ import java.util.List;
 
 /** Obj_LRZEndBoss: damage comes exclusively from the floating mines' status-bit publication. */
 public final class LrzEndBossObjectInstance extends AbstractObjectInstance
-        implements com.openggf.level.objects.observe.HitPointSource, ZeroArgRewindRecreatable, TouchResponseProvider, RomObjectCodePointerProvider {
+        implements com.openggf.level.objects.observe.HitPointSource, ZeroArgRewindRecreatable, TouchResponseProvider, RomObjectCodePointerProvider,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_79FC6 (sonic3k.asm:162397-162401) starts the sinking sequence.
+    @Override
+    public boolean playingDefeat() {
+        return entry == 4;
+    }
+
     private final SubpixelMotion.State motion = new SubpixelMotion.State(0,0,0,0,0,0);
     private int entry, routine, timer, callback, shots, shotInterval, hits, flash;
     private boolean hitPending, defeated, childrenReleased, flipped;

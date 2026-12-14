@@ -2516,11 +2516,6 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         };
     }
 
-    @Override
-    public boolean breaksUprightMonitor(com.openggf.sprites.playable.AbstractPlayableSprite player) {
-        return Sonic3kMonitorObjectInstance.breaksUprightMonitor(player);
-    }
-
     // Hold the mirrored Eggman frame from AniRaw_EndSigns1 (sonic3k.asm:176568-176569).
     // Child1_EndSignStub (sonic3k.asm:176555-176558) sits $18 below the face.
     // ObjDat_SignpostStub (sonic3k.asm:176545-176549) extends 8 pixels to the ground.
@@ -2568,13 +2563,8 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
 
     // Obj_MonitorInit (sonic3k.asm:40501-40525) uses the intact monitor's subtype.
     @Override
-    public MonitorBody monitorBody() {
-        return new MonitorBody(Sonic3kMonitorObjectInstance.uprightBounds(), false);
-    }
-
-    @Override
-    public int monitorAnimation(com.openggf.game.mutators.MonitorContent content) {
-        return findMonitorAnimation(Sonic3kObjectIds.MONITOR, content);
+    public ObjectSpawn supplyMonitor(int x, int y, com.openggf.game.mutators.MonitorContent content) {
+        return findSupplyMonitor(Sonic3kObjectIds.MONITOR, x, y, content);
     }
 
     @Override

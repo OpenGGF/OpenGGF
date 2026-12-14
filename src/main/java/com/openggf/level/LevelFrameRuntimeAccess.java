@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
@@ -59,6 +60,20 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.onStrip();
     }
 
+    /** A running strip owns the full viewport. Ordinary approaches use the native centre window. */
+    public static short bossTriggerX(LevelManager level) {
+        return onRunwayStrip(level) ? level.camera.getX() : NativeViewportFraming.nativeX(level.camera);
+    }
+
+    /** A scroll change can precede the next terrain block. Check the trigger column
+     * and that block's first column against the same strips as the floor sensors. */
+    public static boolean runwayCoversBlockEdge(LevelManager level, int x) {
+        if (level == null || level.runway == null || level.level == null) return false;
+        int size = level.level.getBlockPixelSize();
+        int edge = Math.ceilDiv(x, size) * size;
+        return level.runway.replacesForeground(x) || level.runway.replacesForeground(edge);
+    }
+
     /** Hold the outgoing underwater clock before any countdown, bubble,
      * sound or random draw. A death that has already begun still resolves. */
     public static boolean airClockPaused(AbstractPlayableSprite player) {
@@ -87,6 +102,11 @@ public final class LevelFrameRuntimeAccess {
     public static void startRunway(LevelManager level, int sourceX, int sourceWidth,
                                    int left, int right, int wrapCameraX, int floorY) {
         level.runway.start(new LevelRunway.Recipe(sourceX, sourceWidth, left, right, wrapCameraX, floorY));
+    }
+
+    public static void extendRunway(LevelManager level, int sourceX, int sourceWidth,
+                                    int firstX, int right, int floorY) {
+        level.runway.extend(new LevelRunway.Recipe(sourceX, sourceWidth, firstX, right, right, floorY));
     }
 
     public static void startLinkedApproach(LevelManager level) {

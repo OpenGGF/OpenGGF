@@ -305,7 +305,8 @@ final class HostedRunController {
                         var game = Handle.cartridge(entry);
                         var target = entry.encounter();
                         if (game != null) route.putIfAbsent(game, new com.openggf.level.HostedGameHandoff.Entrance(
-                                target.zone(), target.act(), target.musicId()));
+                                target.zone(), target.act(), target.centreX(), target.centreY(), target.musicId(),
+                                entry.apparentAct(), entry.leadIn()));
                     }
                     if (host == null || leaveReason != null) return;
                     if (!route.isEmpty()) linkHostedInput();
@@ -931,6 +932,20 @@ final class HostedRunController {
         }
 
         @Override
+        public boolean bossDefeatPlaying() {
+            if (!active || !levelReady || spec.kind() != com.openggf.mods.run.TrackKind.ACT) return false;
+            var level = GameServices.levelOrNull();
+            var objects = level == null ? null : level.getObjectManager();
+            if (objects == null) return false;
+            for (var object : objects.getActiveObjects()) {
+                if (!object.isDestroyed()
+                        && object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation owner
+                        && owner.playingDefeat()) return true;
+            }
+            return false;
+        }
+
+        @Override
         public RunwayJoin runwayJoin() {
             if (!active || !levelReady) return null;
             var join = LevelFrameRuntimeAccess.runwayJoin(GameServices.levelOrNull());
@@ -970,6 +985,12 @@ final class HostedRunController {
         }
 
         @Override
+        public boolean runwayRewardPending() {
+            var stop = LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull());
+            return active && levelReady && stop != null && stop.rewardPending();
+        }
+
+        @Override
         public void closeRunwayStop() {
             LevelFrameRuntimeAccess.closeRunwayStop(encounterLevel());
         }
@@ -978,6 +999,15 @@ final class HostedRunController {
         public void startLinkedApproach() {
             if (!encounterControlAllowed()) throw new IllegalStateException("Linked approach needs a hosted act");
             LevelFrameRuntimeAccess.startLinkedApproach(encounterLevel());
+        }
+
+        @Override
+        public void extendRunway(Runway runway, int firstColumnX) {
+            if (!encounterControlAllowed() || spec.policy().liveRewind()) {
+                throw new IllegalStateException("Runway extensions require a hosted act without live rewind");
+            }
+            LevelFrameRuntimeAccess.extendRunway(encounterLevel(), runway.sourceX(), runway.sourceWidth(),
+                    firstColumnX, runway.right(), runway.floorY());
         }
 
         @Override

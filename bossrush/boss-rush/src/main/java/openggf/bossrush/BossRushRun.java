@@ -157,7 +157,11 @@ final class BossRushRun implements RunHost {
                 handle.setHudTime(++totalFrames);
             }
             case ESCAPE -> {
-                if (step.playerDead()) {
+                if (encounterIndex + 1 == route.size()) {
+                    // The hit already won the run. Let native objects finish
+                    // dispatching without charging time or losing the win.
+                    if (!handle.bossDefeatPlaying() || step.playerDead()) finish(true);
+                } else if (step.playerDead()) {
                     onDeath();
                 } else {
                     armRunwayWhenReleased(encounter.departure(), step);
@@ -187,13 +191,15 @@ final class BossRushRun implements RunHost {
             Long totalDelta = previousBests.prefixDelta(splits, encounter, totalFrames);
             splits.add(new Split(encounter, attemptFrames, totalFrames, splitDelta, totalDelta));
             clearedBestSplits.merge(encounter, attemptFrames, Math::min);
+            phase = Phase.ESCAPE;
             if (encounterIndex + 1 == route.size()) {
-                finish(true);
+                if (step.playerDead() || !handle.bossDefeatPlaying()) finish(true);
             } else {
-                phase = Phase.ESCAPE;
-                if (encounter.departure() == null || encounter.departure().onResolution()) {
-                    armRunwayWhenReleased(encounter.departure(), step);
+                var exit = encounter.departure();
+                if (exit != null && exit.bank().extensionX() >= 0) {
+                    handle.extendRunway(exit.forView(handle.viewport()), exit.bank().extensionX());
                 }
+                if (exit == null || exit.onResolution()) armRunwayWhenReleased(exit, step);
             }
         } else if (step.playerDead()) {
             onDeath();
@@ -201,6 +207,7 @@ final class BossRushRun implements RunHost {
     }
 
     private void armRunwayWhenReleased(BossRushEncounter.Departure departure, RunStep step) {
+        if (handle.bossDefeatPlaying()) return;
         if (departure == null) {
             phase = Phase.START_RUNWAY;
             return;

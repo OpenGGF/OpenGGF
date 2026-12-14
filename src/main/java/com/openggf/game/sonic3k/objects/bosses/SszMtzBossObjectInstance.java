@@ -1069,4 +1069,9 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
             renderer.drawFrameIndex(SHIP_MAPPING_FRAME, getX(), getY(), renderFlipped, false, 0);
         }
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && !escaped;
+    }
 }

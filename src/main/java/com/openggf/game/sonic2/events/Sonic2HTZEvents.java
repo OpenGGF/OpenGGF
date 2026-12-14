@@ -5,6 +5,7 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.objects.bosses.Sonic2HTZBossInstance;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 
@@ -133,6 +134,7 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
     private static final int HTZ2_BOSS_ARENA_MAX_Y = 0x480;
     /** Boss arena floor Y lock (ROM: $478) */
     private static final int HTZ2_BOSS_FLOOR_Y = 0x478;
+    private static final int HTZ2_CAPSULE_CLIMB_X = 0x30E0;
 
     private Sonic2HTZBossInstance htzBoss;
 
@@ -476,7 +478,7 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
             }
             case 18 -> {
                 // Routine 9: Boss end / camera extend (LevEvents_HTZ2_Routine9)
-                // ROM: s2.asm:21261-21277
+                // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309).
                 syncSidekickBoundsToCamera();
                 if (!gameState().isBossDefeatedFlag()) {
                     // ROM: tst.b (Boss_defeated_flag).w / beq.s ++ (s2.asm:21293-21295).
@@ -487,8 +489,11 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
                 short cameraX = camera().getX();
                 camera().setMinX(cameraX);
 
-                // ROM: once camera reaches $30E0, ease Y bounds up toward $428/$430.
-                if (cameraX >= 0x30E0) {
+                // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) raises the
+                // camera for the climb to the capsule. A hosted runway that
+                // repeats the grass bank in place of that climb stays low.
+                if (cameraX >= HTZ2_CAPSULE_CLIMB_X
+                        && !LevelFrameRuntimeAccess.runwayCoversBlockEdge(levelManager(), HTZ2_CAPSULE_CLIMB_X)) {
                     if (camera().getMinY() >= 0x428) {
                         camera().setMinY((short) (camera().getMinY() - 2));
                     }

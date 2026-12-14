@@ -14,7 +14,14 @@ import com.openggf.sprites.playable.ObjectControlState;
 
 /** Obj_DEZ3_Boss: background-plane owner, not a player-damage target. */
 public final class DezFinalBossController extends DezFinalBossSprite
-        implements RewindRecreatable, DezFinalHand.Owner {
+        implements RewindRecreatable, DezFinalHand.Owner,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_8011E (sonic3k.asm:171379-171394) hands off to the chase as the Giant sinks.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x80102 && !pendingDelete;
+    }
+
     // Player-only native control tail; directing must not advance this controller's
     // routine, timers, world flags, camera or level transition.
     private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();

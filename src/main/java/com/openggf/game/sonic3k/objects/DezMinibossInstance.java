@@ -17,7 +17,14 @@ import java.util.List;
 
 /** Obj_DEZMiniboss $A6: independent eye publishes both eight-hit phases. */
 public final class DezMinibossInstance extends DezMinibossSprite implements SpawnRewindRecreatable, ObjectVisualFacing.Source,
-        com.openggf.level.objects.observe.HitPointSource {
+        com.openggf.level.objects.observe.HitPointSource,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_7EECC (sonic3k.asm:169500-169506) moves to the defeat wait, then the sign controller.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x85668;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The eye and its radial ring/phase geometry have no native logical horizontal facing.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;

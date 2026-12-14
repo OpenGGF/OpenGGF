@@ -452,12 +452,8 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
             return;
         }
 
-        // Only positioned encounters need the extra competition sheet. Keep it in
-        // the level's regular art build, off the first visible HUD draw.
-        var raceTime = com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())
-                ? Sonic3kHudStaticArtFactory.raceTime(rom) : null;
         hudSatLayout = new HudSatLayout(S3kSpriteDataLoader.loadMappingFrames(
-                RomByteReader.fromRom(rom), HUD_SAT_MAPPING_ADDR, 6), raceTime);
+                RomByteReader.fromRom(rom), HUD_SAT_MAPPING_ADDR, 6));
 
         // HUD digits (0-9, colon, E) - uncompressed
         hudDigitPatterns = loadUncompressedPatterns(rom,

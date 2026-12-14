@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.events;
 
+import com.openggf.camera.NativeViewportFraming;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.camera.Camera;
@@ -49,6 +51,33 @@ public abstract class Sonic2ZoneEvents {
      */
     protected Camera camera() {
         return GameServices.camera();
+    }
+
+    /** LevEvents tests the native centre window before a gate has fitted the arena. */
+    protected short bossCameraX() {
+        return LevelFrameRuntimeAccess.bossTriggerX(levelManager());
+    }
+
+    /** Install the projection when the approach first prevents backtracking. */
+    protected boolean beginBossApproach(int trigger, int left, int right) {
+        if (bossCameraX() < trigger) return false;
+        NativeViewportFraming.approachArena(camera(), left, right);
+        return true;
+    }
+
+    /** Both the camera and the sidekick copy the same moving boundary. */
+    protected short bossWallX() {
+        return NativeViewportFraming.ratchetX(camera());
+    }
+
+    /** A trigger need not be the left edge. Metropolis, for example,
+     * closes both walls $30 ahead of the camera and scrolls into place. */
+    protected boolean enterBossArena(int trigger, int left, int right) {
+        NativeViewportFraming.approachArena(camera(), left, right);
+        if (bossCameraX() < trigger) return false;
+        camera().setMinX((short) left);
+        camera().setMaxX((short) right);
+        return true;
     }
 
     protected LevelManager levelManager() {

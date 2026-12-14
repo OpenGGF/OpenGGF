@@ -511,4 +511,9 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     public int getPriorityBucket() {
         return defeatLocEntered ? 4 : 6;
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && !capsuleSpawned;
+    }
 }

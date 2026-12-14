@@ -71,7 +71,15 @@ import java.util.logging.Logger;
  * the results tally, auto-walk, look-up, and the MHZ transition.
  */
 public final class LbzFinalBoss1Instance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget {
+        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_72B18 (sonic3k.asm:152147-152161) sinks the ship. Knuckles gets Big Arm at loc_73054
+    // (sonic3k.asm:152608-152627).
+    @Override
+    public boolean playingDefeat() {
+        return finalePhase == FinalePhase.SINK || finalePhase == FinalePhase.KNUCKLES_HANDOFF;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native side selector mirrors the left-facing encounter basis toward the player on the other side.
         return renderXFlip ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;

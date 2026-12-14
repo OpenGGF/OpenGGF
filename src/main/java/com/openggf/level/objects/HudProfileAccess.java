@@ -25,10 +25,6 @@ public final class HudProfileAccess {
         Objects.requireNonNull(hud, "hud").setSatLayout(layout);
     }
 
-    public static void setRaceTimePatternIndex(HudRenderManager hud, int base) {
-        hud.raceTimePatternIndex = base;
-    }
-
     public static void setHostLives(HudRenderManager hud, int lives) {
         if (hud != null) hud.hostLives = lives;
     }
@@ -169,24 +165,28 @@ public final class HudProfileAccess {
         hud.timeHundredths = config.getBoolean(com.openggf.configuration.SonicConfiguration.DISPLAY_HUD_TIME_HUNDREDTHS);
     }
 
-    /**
-     * Measures the colon's ink columns from the game's own HUD digit art (tile 21, the colon's
-     * lower half, holding the lower dot), so TIME with hundredths can pack its separators.
-     */
-    public static void measureTimeSeparators(HudRenderManager hud, com.openggf.level.Pattern[] digits) {
-        if (hud == null || digits == null || digits.length <= 21 || digits[21] == null) return;
-        int left = -1;
-        int right = -1;
-        for (int y = 0; y < 8; y++) {
-            for (int x = 0; x < 8; x++) {
-                if (digits[21].getPixel(x, y) != 0) {
-                    left = left < 0 ? x : Math.min(left, x);
-                    right = Math.max(right, x);
-                }
+    /** Measure the colon and cache its lower dot without overlapping the ink and shadow. */
+    public static void installTimeSeparators(HudRenderManager hud, GraphicsManager graphics,
+                                             com.openggf.level.Pattern[] digits, int pointIndex) {
+        hud.separatorInkLeft = hud.separatorInkRight = -1;
+        hud.timePointPatternIndex = -1;
+        if (digits.length <= 21 || digits[20] == null || digits[21] == null) return;
+        // Art_Hud (sonic.asm:4339-4340) and Art_Hud (s2.asm:88564-88566)
+        // match ArtUnc_HUDDigits (sonic3k.asm:18241-18243). The lower dot
+        // spans the tile boundary, with ink on rows 7–8 and shadow on row 9.
+        var point = new com.openggf.level.Pattern();
+        for (int x = 0; x < 8; x++) {
+            point.setPixel(x, 0, digits[20].getPixel(x, 7));
+            point.setPixel(x, 1, digits[21].getPixel(x, 0));
+            point.setPixel(x, 2, digits[21].getPixel(x, 1));
+            if ((point.getPixel(x, 0) | point.getPixel(x, 1) | point.getPixel(x, 2)) != 0) {
+                if (hud.separatorInkLeft < 0) hud.separatorInkLeft = x;
+                hud.separatorInkRight = x;
             }
         }
-        hud.separatorInkLeft = left;
-        hud.separatorInkRight = right;
+        if (hud.separatorInkLeft < 0) return;
+        graphics.cachePatternTexture(point, pointIndex);
+        hud.timePointPatternIndex = pointIndex;
     }
 
     /** See {@link com.openggf.level.LevelHudCoverAccess#setRunTime}. */

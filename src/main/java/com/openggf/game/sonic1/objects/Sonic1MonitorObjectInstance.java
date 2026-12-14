@@ -29,7 +29,6 @@ import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -146,6 +145,9 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
         }
         if (falling) {
             updateFalling();
+        } else {
+            currentY = mountedY(currentY);
+            yFixed = currentY << 8;
         }
 
         if (!broken) {
@@ -163,7 +165,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
         yVel += FALLING_GRAVITY;
         currentY = yFixed >> 8;
 
-        TerrainCheckResult result = ObjectTerrainUtils.checkFloorDist(spawn.x(), currentY, HALF_RADIUS);
+        TerrainCheckResult result = floorBelowMonitor(currentY, HALF_RADIUS);
         if (result.hasCollision()) {
             currentY = currentY + result.distance();
             yFixed = currentY << 8;
@@ -186,7 +188,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
         }
 
         // Hit from below: player moving upward
-        // ROM: Touch_Monitor - checks player y_pos - $10 >= monitor y_pos
+        // React_Monitor (_incObj/Sonic ReactToItem.asm:211-241) tests player Y - $10 against the box.
         if (player.getYSpeed() < 0) {
             int playerCenterY = player.getCentreY();
             int monitorY = currentY;
@@ -204,7 +206,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
             return;
         }
 
-        // ROM: Touch_Monitor checks anim(a0) == id_Roll, not Status_Roll.
+        // React_Monitor tests anim(a0) == id_Roll.
         // The two can diverge for a frame around object landings/releases.
         if (player.getAnimationId() != Sonic1AnimationIds.ROLL.id()) {
             return;
@@ -246,7 +248,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
         ObjectManager objectManager = services().objectManager();
         if (objectManager != null) {
             spawnFreeChild(() -> new Sonic1MonitorPowerUpObjectInstance(
-                    spawn.x(), currentY, type.id, player));
+                    getX(), currentY, type.id, player));
         }
 
         // Spawn explosion (id_ExplosionItem = $27) - only if explosion art is loaded
@@ -254,7 +256,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
         if (renderManager != null && objectManager != null
                 && renderManager.getExplosionRenderer() != null) {
             spawnFreeChild(() -> new ExplosionObjectInstance(
-                    Sonic1ObjectIds.EXPLOSION_ITEM, spawn.x(), currentY, renderManager));
+                    Sonic1ObjectIds.EXPLOSION_ITEM, getX(), currentY, renderManager));
         }
         services().playSfx(Sonic1Sfx.BREAK_ITEM.id);
     }
@@ -331,14 +333,14 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
 
         // Draw monitor body (broken shell or animated frame)
         int frameIndex = broken ? BROKEN_FRAME : mappingFrame;
-        renderer.drawFrameIndex(frameIndex, spawn.x(), currentY, false, false);
+        renderer.drawFrameIndex(frameIndex, getX(), currentY, false, false);
     }
 
     /**
      * Debug fallback: render as a colored box when art is unavailable.
      */
     private void appendFallbackBox(List<GLCommand> commands) {
-        int cx = spawn.x();
+        int cx = getX();
         int cy = currentY;
         int left = cx - HALF_RADIUS;
         int right = cx + HALF_RADIUS;
@@ -479,11 +481,9 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
 
     @Override
     public ObjectSpawn getSpawn() {
-        // Return spawn with dynamic Y for solid collision checks during falling
-        if (currentY != spawn.y()) {
-            return buildSpawnAt(spawn.x(), currentY);
-        }
-        return spawn;
+        // A level repeat changes the world X independently of the falling shell.
+        var home = super.getSpawn();
+        return home.y() == currentY ? home : buildSpawnAt(home.x(), currentY);
     }
 
     /**

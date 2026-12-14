@@ -1544,4 +1544,9 @@ public final class IczMinibossInstance extends AbstractBossInstance
             return true;
         }
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && !defeatRenderComplete;
+    }
 }

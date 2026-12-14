@@ -112,6 +112,12 @@ public final class PreparedLevelGraphics {
         return BUILD.isBound();
     }
 
+    /** Resolve the startup table against private pattern storage, without a GL upload or fence. */
+    public void rehearseSpriteTable(Runnable prepare) {
+        if (uploaded || columnsReady || claimed) throw new IllegalStateException("Not an initial sprite table");
+        ScopedValue.where(BUILD, this).run(() -> owner.prepareLevelSprites(atlas, prepare));
+    }
+
     /** A CPU sprite table needs only the destination pattern bank. */
     public void prepareSpriteTable(Runnable prepare) {
         if (!uploaded || columnsReady) throw new IllegalStateException("Invalid table preparation");

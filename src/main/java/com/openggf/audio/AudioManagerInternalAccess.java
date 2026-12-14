@@ -8,6 +8,11 @@ import java.util.Objects;
 public final class AudioManagerInternalAccess {
     private AudioManagerInternalAccess() { }
 
+    /** A private request queue and default no-device output, with real native dispatch. */
+    public static AudioManager createDeviceFreePresentation() {
+        return AudioManager.createDeviceFreePresentation();
+    }
+
     /** Window-thread service between semantic ticks, without a synthesis/history/command clock. */
     public static void serviceDevice(AudioManager manager) {
         Objects.requireNonNull(manager, "manager").servicePresentationDevice();

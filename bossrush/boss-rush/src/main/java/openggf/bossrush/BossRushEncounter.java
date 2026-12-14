@@ -31,7 +31,7 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         return List.of(
                 // DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-190).
                 first("GHZ", "Green Hill", 0, 2, new Arrival(0x29F0, 0x3AC, 0x2950, 0x81),
-                        strip(0x2960, 0x2B00, 0x2900, 0x3000, 0x2B00).floor(0x3C0), Tier.ZONE),
+                        strip(0x2960, 0x2B00, 0x2900, 0x3000, 0x2B00).floor(0x3C0).extendFrom(0x2B00), Tier.ZONE),
                 // DLE_MZ3_Boss (_inc/DynamicLevelEvents.asm:445-471).
                 first("MZ", "Marble", 1, 2, new Arrival(0x16A0, 0x287, 0x1600, 0x83),
                         new Departure(0x1800, 0x18E0, new RunHandle.Runway(0x1A00, 256, 0x1700, 0x1C00, 0x1A00, 0x2C0), 256, false), Tier.ZONE),
@@ -63,11 +63,11 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     static List<BossRushEncounter> sonic2() {
         return List.of(
                 zone("EHZ", "Emerald Hill", 0, 1, new Arrival(0x28A0, 0x042D, 0x2800, 0x81),
-                        exit(0x28F0, 0x2940, 0x2B00, 0x440)),
+                        exit(0x28F0, 0x2940, 0x2B00, 0x440).extendFrom(0x2B00)),
                 zone("CPZ", "Chemical Plant", 1, 1, new Arrival(0x2AA8, 0x04EC, 0x2A08, 0x8C),
-                        exit(0x2A20, 0x2A20, 0x2C80, 0x500)),
+                        exit(0x2A20, 0x2A20, 0x2C80, 0x500).extendFrom(0x2B00)),
                 zone("ARZ", "Aquatic Ruin", 2, 1, new Arrival(0x2898, 0x0463, 0x27F8, 0x86),
-                        exit(0x2A40, 0x2A40, 0x2B80, 0x4D0)),
+                        exit(0x2A40, 0x2A40, 0x2B80, 0x4D0).extendFrom(0x2B80)),
                 // The capsule at $2BB8 stands a full block above the arena.
                 // Keep the bottom of the bowl at $2900/$0700 on exit
                 // (LevEvents_CNZ2_Routine4 (s2.asm:21593-21602)).
@@ -79,7 +79,7 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                 // A hurt runner can reach the same X below the bank. Let them
                 // jump out before replacing the terrain under the camera.
                 zone("HTZ", "Hill Top", 4, 1, new Arrival(0x2EC0, 0x0510, 0x2E20, 0x94),
-                        exit(0x2EE0, 0x2F5E, 0x3080, 0x500, new ExitBank(0x3090, 0x504))),
+                        exit(0x2EE0, 0x2F5E, 0x3080, 0x500, new ExitBank(0x3090, 0x504)).extendFrom(0x3100)),
                 zone("MCZ", "Mystic Cave", 5, 1, new Arrival(0x2178, 0x066C, 0x20D8, 0x84),
                         exit(0x20F0, 0x20F0, 0x2280, 0x680)),
                 zone("OOZ", "Oil Ocean", 6, 1, new Arrival(0x28C0, 0x024C, 0x2820, 0x8F),
@@ -186,7 +186,9 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
         }
     }
 
-    record ExitBank(int x, int surfaceY) {
+    record ExitBank(int x, int surfaceY, int extensionX) {
+        ExitBank(int x, int surfaceY) { this(x, surfaceY, -1); }
+
         ExitBank(int x) {
             this(x, Integer.MAX_VALUE);
         }
@@ -209,6 +211,11 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
 
         Departure(int lockedCameraMaxX, int minPlayerX, int repeatWidth, RunHandle.Runway runway) {
             this(lockedCameraMaxX, minPlayerX, runway, repeatWidth, false);
+        }
+
+        Departure extendFrom(int x) {
+            return new Departure(lockedCameraMaxX, new ExitBank(bank.x(), bank.surfaceY(), x),
+                    runway, repeatWidth, onResolution, upperDeck);
         }
 
         Departure floor(int y) {

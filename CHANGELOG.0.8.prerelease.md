@@ -90,12 +90,23 @@ under the matching area heading; see the
   in front of the monitors, even when jumping through a platform.
   A roadside sign shows the next fight, your last split and any
   shared stock left.
-  The clock stays paused.
-  **Restock** offers three rings and a shield at each stop. **Shared
-  stock** gives you ten rings and three shields for the whole run.
-  Break another monitor for more rings while stock lasts. Sonic 3 &
-  Knuckles stops let you pick Fire, Lightning or Bubble.
+  **Restock** offers ten rings and a shield at each stop. **Shared
+  stock** gives you one ten-ring monitor and three shields for the run.
+  Sonic 3 & Knuckles stops let you pick Fire, Lightning or Bubble.
+  Each game handles its own monitor breaks, rebound, sound and rising
+  icon. You get the item when the icon reaches the top.
+  The finishing hit stops the clock. The boss can finish exploding
+  or fly offscreen before the runway opens or the results fade in.
+  Hold Right to follow the escape without a camera jump.
+  On wide screens, Green Hill, Emerald Hill and the first Angel Island
+  boss arena stay centred in regular play and Boss Rush. Emerald Hill
+  shows the full room when it fits, including the drill car's run-up.
+  You can resize the view and turn back after either classic fight
+  without the camera pushing you forward.
   Each cartridge shows its own score, run time, rings and lives.
+  The Sonic 3 & Knuckles clock uses the regular gameplay digits.
+  All three clocks keep the full lower dot of their colon as the
+  decimal point, even while the barrier moves across the HUD.
   The HUD changes with the passing barrier and keeps its native size
   if you resize the view. Read your last split at the signpost and
   compare times with your records on the results screen. If you lose
@@ -105,6 +116,11 @@ under the matching area heading; see the
   for each route and ruleset. The eleven-fight Sonic 2 route keeps its
   records when you leave final carry on **All**.
   Boss Rush prepares the games on your route before the first fight.
+  It looks up both sets of Sonic 3 & Knuckles level objects once
+  per launch so loading them is less likely to interrupt a fight.
+  On a custom runway, Green Hill waits for the left edge of the
+  view to reach the boss trigger. Hill Top keeps its camera climb
+  when the runway starts beyond the slope.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
   terrain, art and sound load. Run past the flowers and palms at

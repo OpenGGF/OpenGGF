@@ -15,7 +15,15 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /** Obj_DEZEndBoss $7F06C: the released enemies, never player attacks, own damage publication. */
-public final class DezEndBossInstance extends DezEndBossSprite implements SpawnRewindRecreatable,DezEndBossEnemy.Owner, ObjectVisualFacing.Container {
+public final class DezEndBossInstance extends DezEndBossSprite implements SpawnRewindRecreatable,DezEndBossEnemy.Owner, ObjectVisualFacing.Container,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_7F2B4 (sonic3k.asm:169837-169852) releases the camera before the act change.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x85694 || codePointer == 0x7F220
+                || codePointer == 0x7F266 || codePointer == 0x7F29A;
+    }
+
 
     private final S3kSharedBossCameraGate cameraGate=new S3kSharedBossCameraGate();
     private final DezEndBossArtState art=new DezEndBossArtState();

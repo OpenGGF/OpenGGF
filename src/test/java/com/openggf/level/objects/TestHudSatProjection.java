@@ -100,30 +100,36 @@ class TestHudSatProjection {
         }
     }
 
+    private void installTimeSeparators() {
+        var digits = patterns(22);
+        digits[20].setPixel(2, 7, (byte) 1);
+        digits[21].setPixel(2, 0, (byte) 1);
+        digits[21].setPixel(4, 0, (byte) 1);
+        HudProfileAccess.installTimeSeparators(hud, graphics, digits, DIGIT_BASE + 22);
+    }
+
     @Test
     void optionalTimeTailUsesTheSameNativeAndWideAnchorAsItsReadout() {
+        installTimeSeparators();
         HudProfileAccess.setHostTime(hud, 119, true);
         for (int width : new int[]{320, 400}) {
             for (boolean left : new boolean[]{false, true}) {
                 hud.setScreenLeftAnchorEnabled(left);
                 var frame = prepare(width, () -> { });
                 int origin = left ? 0 : (width - 320) / 2;
-                assertTrue(frame.tiles().stream().anyMatch(tile -> tile.patternId() == DIGIT_BASE + 21
-                        && tile.x() == origin + 88 && tile.y() == 33), "optional decimal dot");
+                assertTrue(frame.tiles().stream().anyMatch(tile -> tile.patternId() == DIGIT_BASE + 22
+                        && tile.x() == origin + 86 && tile.y() == 33), "optional decimal dot");
                 assertTrue(frame.tiles().stream().anyMatch(tile -> tile.patternId() == DIGIT_BASE + 18
-                        && tile.x() == origin + 96 && tile.y() == 24), "first hundredth");
+                        && tile.x() == origin + 92 && tile.y() == 24), "first hundredth");
                 assertTrue(frame.tiles().stream().anyMatch(tile -> tile.patternId() == DIGIT_BASE + 16
-                        && tile.x() == origin + 104 && tile.y() == 24), "second hundredth");
+                        && tile.x() == origin + 100 && tile.y() == 24), "second hundredth");
             }
         }
     }
 
     @Test
     void hostedTimeExpandsPastTheActLimitInBothNativeAndPackedCells() {
-        var digits = patterns(22);
-        digits[21].setPixel(2, 0, (byte) 1);
-        digits[21].setPixel(4, 0, (byte) 1);
-        HudProfileAccess.measureTimeSeparators(hud, digits);
+        installTimeSeparators();
 
         HudProfileAccess.setHostTime(hud, 10 * 3600, false);
         assertTimeCells(prepare(320, () -> { }), "10:00", 56, 64, 72, 80, 88);
@@ -134,7 +140,7 @@ class TestHudSatProjection {
         HudProfileAccess.setHostTime(hud, 123 * 3600 + 45 * 60 + 59, true);
         var packed = prepare(320, () -> { });
         assertTimeCells(packed, "123:4598", 56, 64, 72, 80, 86, 94, 108, 116);
-        assertTrue(packed.tiles().stream().anyMatch(tile -> tile.patternId() == DIGIT_BASE + 21
+        assertTrue(packed.tiles().stream().anyMatch(tile -> tile.patternId() == DIGIT_BASE + 22
                 && tile.x() == 102 && tile.y() == 33));
         assertEquals(68, hud.presentationReadouts().get(1).valueWidth());
 

@@ -67,7 +67,7 @@ class TestRunwayTiming {
 
     @Test
     void emeraldHillToAngelIsland() throws Exception {
-        compare(new Passage(GameId.S2, RomTestUtils.ensureSonic2RomAvailable(), EHZ, EHZ_STRIP, 0x2940, 128,
+        compare(new Passage(GameId.S2, RomTestUtils.ensureSonic2RomAvailable(), EHZ,
                 Sonic2EHZBossInstance.class, new RunHandle.Destination("s3k", AIZ, 0),
                 RomTestUtils.ensureSonic3kRomAvailable(), AizMinibossInstance.class));
     }
@@ -84,13 +84,13 @@ class TestRunwayTiming {
 
     private static Passage fromGreenHill(RunHandle.Encounter entry, Class<? extends AbstractBossInstance> boss)
             throws Exception {
-        return new Passage(GameId.S1, RomTestUtils.ensureSonic1RomAvailable(), GHZ, GHZ_STRIP, 0x2960, 256,
+        return new Passage(GameId.S1, RomTestUtils.ensureSonic1RomAvailable(), GHZ,
                 Sonic1GHZBossInstance.class, new RunHandle.Destination("s2", entry),
                 RomTestUtils.ensureSonic2RomAvailable(), boss);
     }
 
-    private record Passage(GameId source, File rom, RunHandle.Encounter start, RunHandle.Runway strip,
-                           int releaseX, int period, Class<? extends AbstractBossInstance> first,
+    private record Passage(GameId source, File rom, RunHandle.Encounter start,
+                           Class<? extends AbstractBossInstance> first,
                            RunHandle.Destination target, File nextRom, Class<? extends AbstractBossInstance> second) { }
 
     private record Race(int frame, int start, int elapsed, int lap, TimeAttackAttempt.Phase phase,
@@ -139,6 +139,21 @@ class TestRunwayTiming {
                     pixels);
         }
     }
+    private static void assertTimePoint(RgbaImage frame) {
+        // The hosted decimal is the lower colon dot shifted to the baseline.
+        // Neither the ordinary draw nor the retained HUD may lose its second row.
+        int width = GameServices.camera().getWidth();
+        int origin = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
+        for (int dx = 0; dx < 3; dx++) {
+            int colon = (2 * (origin + 66 + dx) + 1) * frame.width() / (2 * width);
+            int point = (2 * (origin + 88 + dx) + 1) * frame.width() / (2 * width);
+            for (int dy = 0; dy < 3; dy++) {
+                assertEquals(frame.argb(colon, 31 + dy), frame.argb(point, 33 + dy),
+                        "TIME point at " + point + ", " + (33 + dy));
+            }
+        }
+    }
+
     private record Opening(PlayableSpriteInternalAccess.GhostPresentationState player, Bank bank,
                            GameRngSnapshot random, TimerManagerSnapshot timers, int frame, long interrupts,
                            String rgba) { }
@@ -189,7 +204,7 @@ class TestRunwayTiming {
                 : p.second() == Sonic2EHZBossInstance.class
                 ? new BossRushTestDriver.Fight("EHZ", "Emerald Hill", p.target())
                 : new BossRushTestDriver.Fight("DEZ", "Silver Sonic", p.target());
-        var driver = new BossRushTestDriver(opening, p.strip(), p.releaseX(), p.period(), destination);
+        var driver = new BossRushTestDriver(opening, destination);
         if (!prepared) driver.omitRouteHint();
         Path output = null;
         if (Boolean.getBoolean("openggf.test.trackFrames") && delay == 0 && (!PACED || prepared)) {
@@ -227,12 +242,14 @@ class TestRunwayTiming {
         boolean seekShield = p.second() != Sonic2EHZBossInstance.class;
         var movement = new BossRushStopInput();
         boolean tookShield = false;
+        int shieldBreak = -1;
         var outgoingView = new RunwayBackgroundProbe();
         int waited = 0, incoming = 0, trigger = -1, rest = 0, departureShield = -1;
         long lastStart = 0;
         Bank bank = null;
         World join = null, atTrigger = null;
         Clock frozen = null;
+        Clock atHit = null;
         boolean firstHit = false, secondHit = false;
         CompletableFuture<Long> elapsed = null;
         PreparedLevelWorkerTestSync.WorkerHold barrier = null;
@@ -294,6 +311,13 @@ class TestRunwayTiming {
                     tookShield = true;
                     assertNotNull(bank);
                     assertNull(bank.shield());
+                    assertTrue(driver.handle.runwayRewardPending());
+                    shieldBreak = tick;
+                }
+                if (shieldBreak >= 0 && tick - shieldBreak == 32) {
+                    // Pow_Move and Obj2E_Raise pay at zero velocity after
+                    // 32 rise steps, including the initial child's slot.
+                    assertFalse(driver.handle.runwayRewardPending());
                     bank = new Bank(bank.rings(), bank.lives(), bank.score(), ShieldType.BASIC, bank.ringAwards());
                 }
                 var sample = driver.step;
@@ -305,6 +329,14 @@ class TestRunwayTiming {
                         races.stream().map(Race::read).toList(),
                         GameServices.level().getLevelGamestate().getTimerFrames(), sample.race().suspended());
                 boolean source = GameServices.module().getGameId() == p.source();
+                if (sample.bossDefeated()) {
+                    atHit = clock;
+                    assertEquals(source ? 1 : 2, clock.splits().size(), "record the split on the defeat step");
+                }
+                if (atHit != null) {
+                    assertEquals(atHit.total(), clock.total(), "the defeat sequence is untimed");
+                    assertEquals(atHit.splits(), clock.splits(), "split must stay on the hit");
+                }
                 assertEquals(frozen != null && trigger < 0, sample.race().suspended(), "suspension on step " + tick);
                 if (frozen != null && trigger < 0) {
                     assertEquals(frozen.total(), clock.total(), "run time before the native trigger");
@@ -326,6 +358,7 @@ class TestRunwayTiming {
                     if (trigger < 0 && sample.bossArenaActive()) {
                         assertNotNull(join, "reach the approach before the native trigger");
                         trigger = incoming;
+                        atHit = null;
                     }
                     if (trigger > 0 && incoming == trigger + 1) {
                         assertEquals(frozen.total() + 1, clock.total(), "first counted fight step");
@@ -346,6 +379,9 @@ class TestRunwayTiming {
                     }
                 }
                 session.renderFrame();
+                if (source && frozen != null && waited == 1) {
+                    assertTimePoint(ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
+                }
                 if (frozen == null) {
                     var pixels = ScreenshotCapture.captureFramebuffer(OUTPUT, 224).pixels();
                     rgba.asIntBuffer().put(pixels);
@@ -358,8 +394,9 @@ class TestRunwayTiming {
                 // Compare uncovered terrain on exit and during each extended wait.
                 if (source && frozen != null && !driver.restStopVisible()
                         && (waited == rest + 1 || waited % 180 == 0)) {
-                    com.openggf.level.RunwayGroundCheck.verifyNativeCover(
-                            ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
+                    var picture = ScreenshotCapture.captureFramebuffer(OUTPUT, 224);
+                    com.openggf.level.RunwayGroundCheck.verifyNativeCover(picture);
+                    assertTimePoint(picture);
                 }
                 if (!source && incoming == trigger) {
                     atTrigger = World.read(session, ScreenshotCapture.captureFramebuffer(OUTPUT, 224));

@@ -156,10 +156,13 @@ public final class BossRushTestDriver implements ModScene {
         route = List.of(encounter(source, null));
     }
 
-    public BossRushTestDriver(Fight source, RunHandle.Runway strip, int releaseX, int period, Fight destination) {
+    /** Use the shipping departure even when testing a closer starting position. */
+    public BossRushTestDriver(Fight source, Fight destination) {
         settings = new BossRushSettings(17, 3, BossRushSettings.LifeLoss.RETRY_BOSS, BossRushSettings.Character.SONIC);
-        route = List.of(encounter(source, new BossRushEncounter.Departure(releaseX, 0, period, strip)),
-                encounter(destination, null));
+        var first = java.util.stream.Stream.concat(BossRushEncounter.sonic1().stream(), BossRushEncounter.sonic2().stream())
+                .filter(e -> e.gameId().equals(source.target().gameId()) && e.id().equals(source.id()))
+                .findFirst().orElseThrow();
+        route = List.of(encounter(source, first.departure()), encounter(destination, null));
     }
 
     private static BossRushEncounter encounter(Fight fight, BossRushEncounter.Departure departure) {

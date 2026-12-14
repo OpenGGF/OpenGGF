@@ -2052,7 +2052,11 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private static final class IczEndBossRobotnikEscapeShip extends AbstractObjectInstance
-            implements SpawnCoordinateRewindRecreatable {
+            implements SpawnCoordinateRewindRecreatable, com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+        // loc_71D9E (sonic3k.asm:150796-150805) passes the cockpit to a
+        // separate object. Retirement of the defeated body is not the exit.
+        @Override public boolean playingDefeat() { return true; }
+
         private static final int ESCAPE_FRAME = 0x0A;
         private static final int HEAD_FRAME_ANGRY = 3;
         private static final int HEAD_Y_OFFSET = -0x1C;
@@ -2439,5 +2443,10 @@ public final class IczEndBossInstance extends AbstractBossInstance
         private boolean isCaptureActive() {
             return visible && !finished && rawAnimationOffset >= 4 && rawAnimationOffset <= 8;
         }
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        return defeatStarted && !defeatHandoffComplete;
     }
 }

@@ -324,9 +324,42 @@ public final class ObjectManagerInternalAccess {
     }
 
     public static ObjectManager platformContacts(ObjectManager source, com.openggf.camera.Camera camera,
-                                                   com.openggf.physics.CollisionSystem collision) {
-        var services = (DefaultObjectServices) source.services();
-        return new PlatformServices(services, camera, collision).objectManager();
+            com.openggf.physics.CollisionSystem collision, TouchResponseTable table,
+            com.openggf.sprites.playable.AbstractPlayableSprite recipient, java.util.function.IntUnaryOperator mount) {
+        return new PlatformServices((DefaultObjectServices) source.services(), source.registry,
+                camera, collision, table, recipient, mount).objectManager();
+    }
+
+    public static AbstractMonitorObjectInstance placeMonitor(ObjectManager room, int x, int y,
+            com.openggf.game.mutators.MonitorContent content) {
+        ObjectSpawn spawn = placementClassifier(room).supplyMonitor(x, y, content);
+        if (spawn == null) throw new IllegalArgumentException("No native monitor for " + content);
+        var instance = room.createDynamicObjectWithReservedSlot(() ->
+                room.objectCallbacks().construct(spawn, () -> room.registry.create(spawn)));
+        if (!(instance instanceof AbstractMonitorObjectInstance monitor)
+                || !(instance instanceof TouchResponseProvider) || !(instance instanceof SolidObjectProvider)) {
+            throw new IllegalStateException("Missing registered monitor at " + spawn);
+        }
+        return monitor;
+    }
+
+    public static boolean waitingForMonitor(ObjectManager room) {
+        for (var object : room.getActiveObjects()) {
+            if (object instanceof AbstractMonitorObjectInstance item
+                    && item.iconActive && !item.effectApplied && !item.isDestroyed()) return true;
+        }
+        return false;
+    }
+
+    /** A scenery wrap moves all of a room's shells, contents and puffs together. */
+    public static void shiftRoom(ObjectManager room, int dx) {
+        for (var object : room.getActiveObjects()) {
+            if (object instanceof RomWorldPositionedObject nativeObject) {
+                nativeObject.offsetNativePositionWordsPreserveSubpixel(dx, 0);
+            } else {
+                object.applyLevelRepeatOffset(dx, 0);
+            }
+        }
     }
 
     /** Only the registry selects the native object. It belongs to the room,
@@ -384,17 +417,6 @@ public final class ObjectManagerInternalAccess {
     public static MutatorPlacementClassifier placementClassifier(ObjectManager manager) {
         if (manager != null && manager.registry instanceof MutatorPlacementClassifier classifier) return classifier;
         throw new IllegalStateException("No native placement classifier for the supply stop");
-    }
-
-    public static boolean breaksUprightMonitor(ObjectManager manager,
-            com.openggf.sprites.playable.AbstractPlayableSprite player) {
-        return manager != null && manager.registry instanceof MutatorPlacementClassifier classifier
-                && !player.isCpuControlled() && classifier.breaksUprightMonitor(player);
-    }
-
-    public static int monitorAnimation(ObjectManager manager, com.openggf.game.mutators.MonitorContent content) {
-        return manager != null && manager.registry instanceof MutatorPlacementClassifier classifier
-                ? classifier.monitorAnimation(content) : -1;
     }
 
     public static void clearNativeScreen(ObjectManager manager) {

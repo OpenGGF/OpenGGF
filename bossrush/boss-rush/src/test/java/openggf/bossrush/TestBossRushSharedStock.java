@@ -33,27 +33,22 @@ import static org.mockito.Mockito.when;
 
 class TestBossRushSharedStock {
     @Test
-    void stockCarriesBetweenStopsAndRepeatedTakesIncludeTheLastRing() {
+    void oneNativeRingBoxExhaustsTheSharedTenRings() {
         var fixture = new RunFixture(SHARED_STOCK, BossRushSettings.LifeLoss.RETRY_BOSS);
         fixture.openStop();
         assertEquals(new BossRushRestStop.Stock(10, 3), fixture.run.restStop().stock());
         fixture.take(MonitorContent.BASIC_SHIELD);
         fixture.take(MonitorContent.RINGS);
-        assertEquals(6, fixture.handle.playerRings());
+        assertEquals(3, fixture.handle.playerRings(), "the host cannot grant monitor contents");
         fixture.advance();
 
         fixture.openStop();
         var later = fixture.run.restStop();
-        assertEquals(new BossRushRestStop.Stock(7, 2), later.stock());
-        assertEquals(List.of(MonitorContent.RINGS), List.copyOf(fixture.handle.monitors.values()));
-        assertFalse(later.shieldAvailable(fixture.handle.playerShield()));
-        fixture.take(MonitorContent.RINGS);
-        fixture.take(MonitorContent.RINGS);
-        assertEquals(1, later.ringGrant());
-        fixture.take(MonitorContent.RINGS);
+        assertEquals(new BossRushRestStop.Stock(0, 2), later.stock());
+        assertFalse(fixture.handle.monitors.containsValue(MonitorContent.RINGS));
         assertFalse(later.ringsAvailable());
         fixture.take(MonitorContent.RINGS);
-        assertEquals(13, fixture.handle.playerRings());
+        assertEquals(3, fixture.handle.playerRings());
         assertEquals(new BossRushRestStop.Stock(0, 2), later.stock());
     }
 
@@ -83,7 +78,7 @@ class TestBossRushSharedStock {
         stop.update(handle, false);
         handle.contact(MonitorContent.BASIC_SHIELD);
         stop.update(handle, false);
-        assertEquals(ShieldType.BASIC, handle.playerShield());
+        assertNull(handle.playerShield());
         assertEquals(0, stop.stock().shields());
         assertTrue(handle.monitors.isEmpty());
     }
@@ -91,7 +86,7 @@ class TestBossRushSharedStock {
     @Test
     void spentRingContactCannotConsumeAnAvailableShield() {
         var handle = new TestHandle();
-        var stop = new BossRushRestStop(SHARED_STOCK, new BossRushRestStop.Stock(1, 1), false,
+        var stop = new BossRushRestStop(SHARED_STOCK, new BossRushRestStop.Stock(10, 1), false,
                 BossRushSettings.Carry.ALL);
         stop.stockRoom(handle);
         handle.contact(MonitorContent.RINGS);
@@ -114,7 +109,7 @@ class TestBossRushSharedStock {
             assertTrue(handle.monitors.containsValue(monitor));
             handle.contact(monitor);
             stop.update(handle, false);
-            assertEquals(element, handle.playerShield());
+            assertNull(handle.playerShield(), "the native contents have not paid out");
             assertEquals(2, stop.stock().shields());
             assertEquals(List.of(MonitorContent.RINGS), List.copyOf(handle.monitors.values()));
         }
@@ -127,7 +122,7 @@ class TestBossRushSharedStock {
                 BossRushSettings.Carry.ALL);
         stop.stockRoom(handle);
         assertTrue(handle.monitors.isEmpty());
-        handle.view = new RunHandle.StopView(0, 150, 290, true, null);
+        handle.view = new RunHandle.StopView(-320, 150, 480, true, null);
         stop.update(handle, false);
         assertTrue(stop.continued());
         assertNull(handle.runwayStop());
@@ -147,7 +142,7 @@ class TestBossRushSharedStock {
         fixture.run.admitStep(fixture.input);
         fixture.take(MonitorContent.BASIC_SHIELD);
         fixture.take(MonitorContent.RINGS);
-        assertEquals(new BossRushRestStop.Stock(4, 1), fixture.run.restStop().stock());
+        assertEquals(new BossRushRestStop.Stock(0, 1), fixture.run.restStop().stock());
         fixture.run.afterStep(step(false, false, true));
         assertNull(fixture.run.restStop());
         if (lifeLoss == BossRushSettings.LifeLoss.RESTART_RUN) {
@@ -160,7 +155,7 @@ class TestBossRushSharedStock {
         fixture.levelReady(lifeLoss == BossRushSettings.LifeLoss.RESTART_RUN ? 0 : 1);
         fixture.openStop();
         var expected = lifeLoss == BossRushSettings.LifeLoss.RESTART_RUN
-                ? new BossRushRestStop.Stock(10, 3) : new BossRushRestStop.Stock(7, 2);
+                ? new BossRushRestStop.Stock(10, 3) : new BossRushRestStop.Stock(0, 2);
         assertEquals(expected, fixture.run.restStop().stock());
     }
 
@@ -175,11 +170,10 @@ class TestBossRushSharedStock {
         assertNull(fixture.handle.playerShield(), "each stop offers only one shield");
         fixture.take(MonitorContent.RINGS);
         fixture.take(MonitorContent.RINGS);
-        assertEquals(6, fixture.handle.playerRings());
+        assertEquals(3, fixture.handle.playerRings(), "the host cannot grant monitor contents");
         assertFalse(fixture.run.restStop().ringsAvailable());
         fixture.advance();
         fixture.openStop();
-        assertEquals(3, fixture.run.restStop().ringGrant());
         assertTrue(fixture.run.restStop().ringsAvailable());
         assertTrue(fixture.run.restStop().shieldAvailable(null));
     }
@@ -314,6 +308,7 @@ class TestBossRushSharedStock {
         @Override public int playerRings() { return rings; }
         @Override public ShieldType playerShield() { return shield; }
         @Override public Viewport viewport() { return new Viewport(0x3300, 0x380, 320, 224); }
+        @Override public void extendRunway(Runway runway, int firstColumnX) { }
         @Override public void startRunway(Runway runway) { }
         @Override public boolean encounterReady() { return true; }
         @Override public boolean prepareEncounter(Destination target) { return true; }

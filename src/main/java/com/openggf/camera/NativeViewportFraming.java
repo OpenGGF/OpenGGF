@@ -28,4 +28,103 @@ public final class NativeViewportFraming {
     public static int nativeLeft(int visibleLeft, int viewportWidth) {
         return visibleLeft + inset(viewportWidth);
     }
+
+    /**
+     * Native camera word for the arena owners' triggers and attacks.
+     * Outside a fitted room the 320px picture sits in the middle of the view.
+     * Inside, the picture may travel even while the whole room stays on screen.
+     */
+    public static short nativeX(Camera camera) {
+        Arena arena = arena(camera);
+        return (short) (nativeLeft(camera.getX(), camera.getWidth()) + (arena == null ? 0 : arena.offset()));
+    }
+
+    /**
+     * Copy the current origin into a moving left wall. Only an active arena
+     * converts the native wall back to visible coordinates at clamp time.
+     * An escape or viewport change can release it while the level event
+     * continues to ratchet the wall.
+     */
+    public static short ratchetX(Camera camera) {
+        return arena(camera) == null ? camera.getX() : nativeX(camera);
+    }
+
+    /**
+     * Opt in at a boss gate, before its actual walls finish closing. The gate
+     * keeps writing the original bounds. Until then only project the normal
+     * directional camera clamps, so approaching a room never pulls X forward.
+     */
+    public static void approachArena(Camera camera, int minX, int maxX) {
+        if (camera.getWidth() <= 320 || camera.boundaryDestination == null) return;
+        Arena previous = arena(camera);
+        if (previous != null && previous.minX() == minX && previous.maxX() == maxX) return;
+        camera.boundaryDestination.setArena(new Arena(minX, maxX, previous == null ? 0 : previous.offset(), false));
+    }
+
+    /** A boss has installed both native walls in one step. */
+    public static void frameArena(Camera camera) {
+        approachArena(camera, camera.getMinX(), camera.getMaxX());
+    }
+
+    public static void leaveArena(Camera camera) {
+        if (camera.boundaryDestination != null && camera.boundaryDestination.arena() != null) {
+            camera.boundaryDestination.setArena(null);
+        }
+    }
+
+    static Arena arena(Camera camera) {
+        return camera.getWidth() > 320 && camera.boundaryDestination != null
+                ? camera.boundaryDestination.arena() : null;
+    }
+
+    /**
+     * Offset is the distance between the scrolling native picture and the
+     * centre of the displayed picture. Keep it with the rewindable camera
+     * transition, including frames where the bounds change under a still player.
+     */
+    record Arena(int minX, int maxX, int offset, boolean entered) {
+        short project(Camera camera, int nextX, boolean advance, boolean force) {
+            int width = camera.getWidth();
+            int left = camera.getMinX();
+            int right = camera.getMaxX();
+            boolean inside = left >= minX && right <= maxX && left <= right;
+            int nativeTravel = Math.abs(nextX - (camera.getX() + offset));
+            int target = nextX;
+            if ((inside || entered) && left <= right) {
+                // On defeat the walls can separate a few pixels per frame.
+                // Fit the *current* interval until normal follow fits again.
+                nextX = Math.clamp(nextX, visibleLeft(left, width), visibleLeft(right, width));
+                int lastVisible = right + 320 - width;
+                target = lastVisible <= left
+                        ? visibleLeft(centeredNativeLeft(left, right), width)
+                        : Math.clamp(nextX, left, lastVisible);
+            } else if (!force && minX == maxX) {
+                // Land on an approaching fixed gate instead of passing it
+                // at speed and snapping back on the next object dispatch.
+                int edge = visibleLeft(minX, width);
+                int previous = camera.getX() + offset;
+                if (previous < edge && nextX > edge || previous > edge && nextX < edge) {
+                    target = nextX = edge;
+                }
+            }
+            // Fitting a room must not accelerate a normal run to the fast
+            // scroll cap. Follow the native scroll or, for a still player,
+            // ease at the same rate as a moving boundary.
+            int step = Math.min(camera.getFastScrollCap(), Math.max(Camera.BOUNDARY_EASE_STEP, nativeTravel));
+            int visible = force ? target : Math.clamp(target, camera.getX() - step, camera.getX() + step);
+            if (advance) {
+                int shift = nextX - visible;
+                // The two edges can move together after defeat. A moment
+                // with zero offset in a narrow corridor is still a native
+                // window. Dropping the inset there would move the ratchet
+                // a second time, past the right wall.
+                if (entered && !inside && right - left + 320 > width && shift == 0 && visible == target) {
+                    leaveArena(camera);
+                } else if (shift != offset || (inside && !entered)) {
+                    camera.boundaryDestination.setArena(new Arena(minX, maxX, shift, entered || inside));
+                }
+            }
+            return (short) visible;
+        }
+    }
 }

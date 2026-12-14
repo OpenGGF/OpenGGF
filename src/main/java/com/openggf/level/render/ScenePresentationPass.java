@@ -270,8 +270,18 @@ public final class ScenePresentationPass {
             scratchFbo = framebuffer(scratch);
             drawTexture(sky, Frame.stock(0, 0), width, height,
                     -1, false, new float[4], 1, width, 0, 0, height / 2, 16, blank, width / 2, height / 2);
+            // Execute the actual capture and wipe into the isolated target.
+            // The shader alone does not exercise HudScope's framebuffer
+            // attachment, state save and command path on first use.
+            retainedTerrainTexture = sky;
+            var scope = runwayHud(graphics, width, height, null);
+            scope.beginCommand().execute(0, 0, width, height);
+            scope.endCommand().execute(0, 0, width, height);
             drawHud(floorTexture, sky, width, height, width / 2);
         } finally {
+            retainedTerrainTexture = 0;
+            if (hudTargets != null) hudTargets.release();
+            hudTargets = null;
             if (scratchFbo != 0) glDeleteFramebuffers(scratchFbo);
             if (scratch != 0) glDeleteTextures(scratch);
             if (sky != 0) glDeleteTextures(sky);
@@ -559,6 +569,9 @@ public final class ScenePresentationPass {
     public void retainRunway(GraphicsManager graphics, ZonePictureSource.Picture ground,
                              ZonePictureSource.Picture actor, int phase, int travel, int[] scroll, int width, int height) {
         retainSky(graphics, width, height);
+        // A seeded sky is useful for the HUD pass, but cannot satisfy
+        // hasRunwayStrip() or advance the parallax sample before the bank.
+        if (ground == null) return;
         floorPhase = phase;
         if (floorSource != ground) {
             var saved = new State(graphics);

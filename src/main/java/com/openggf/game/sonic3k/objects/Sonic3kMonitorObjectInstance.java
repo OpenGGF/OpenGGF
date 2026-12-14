@@ -190,7 +190,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
 
     @Override
     public boolean isPersistent() {
-        return revealed;
+        return revealed || super.isPersistent();
     }
 
     /**
@@ -285,6 +285,8 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if ((revealed || fallingFromTouch) && !broken) {
             updateRevealed();
+        } else {
+            motion.y = mountedY(motion.y);
         }
         if (!broken) {
             animationState.update();

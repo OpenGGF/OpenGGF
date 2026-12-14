@@ -22,7 +22,14 @@ import java.util.logging.Logger;
 /** Locked-on object {@code $AB}, {@code Obj_FBZ2Subboss} (sonic3k.asm:148033-148695). */
 public final class Fbz2SubbossInstance extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable,
-        SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source {
+        SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_6FF34 (sonic3k.asm:148293-148303) releases the laser corridor.
+    @Override
+    public boolean playingDefeat() {
+        return defeated && phaseOrdinal != Phase.RELEASE_CULL.ordinal();
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal machine and its radial laser parts do not own a horizontal-facing direction.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;

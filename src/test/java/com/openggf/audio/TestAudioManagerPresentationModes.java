@@ -47,6 +47,25 @@ import static org.mockito.Mockito.*;
 
 class TestAudioManagerPresentationModes {
 
+    @Test
+    void deviceFreeRehearsalDispatchesRequestsWithoutPublishingToTheLiveOutput() {
+        var live = AudioManager.getInstance();
+        var before = live.captureLogicalSnapshot();
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        try {
+            assertTrue(audio.getBackend() instanceof NullAudioBackend);
+            boolean left = audio.captureLogicalSnapshot().ringLeft();
+            audio.beginGameplayAudioFrame(1);
+            audio.playSfx(GameSound.RING);
+            audio.presentFrame(PresentationMode.FORWARD);
+            assertEquals(!left, audio.captureLogicalSnapshot().ringLeft());
+            assertSame(live, AudioManager.getInstance());
+            AudioSnapshotAssertions.assertDeepSnapshotEquals(before, live.captureLogicalSnapshot());
+        } finally {
+            audio.destroy();
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"backend", "launch", "profile", "rom", "destroy"})
     void rebuildRetainsHeldTargetProvenanceAndInjectionButInvalidatesAcknowledgment(

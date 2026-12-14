@@ -1900,4 +1900,9 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             renderer.drawFrameIndex(anim.mappingFrame, getX(), getY(), renderFlipped, false, -1);
         }
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return defeated && (finalDefeatStage != 0 ? finalDefeatStage < 4 : (flags & (1 << FLAG_DEFEAT_LANDED)) == 0);
+    }
 }

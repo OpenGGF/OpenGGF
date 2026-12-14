@@ -56,7 +56,14 @@ import java.util.logging.Logger;
  * palette-line, and priority selections.</p>
  */
 public final class LbzFinalBoss2Instance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget {
+        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_746F4 (sonic3k.asm:154733-154750) lifts the wreck clear before the capsule.
+    @Override
+    public boolean playingDefeat() {
+        return defeatStage == DefeatStage.DELAY || defeatStage == DefeatStage.DEBRIS_RISE;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native side selector mirrors the left-facing encounter basis toward the player on the other side.
         return renderXFlip ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -1648,6 +1655,13 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
             return Sonic3kObjectArtKeys.LBZ_FINAL_BOSS_2;
         }
 
+        @Override
+        protected void onRemovedFromObjectManager() {
+            // A departing camera can retire a piece before its delete callback.
+            // Do not leave a manager-less child in the root's rewind graph.
+            if (boss != null) boss.forgetChild(this);
+        }
+
         protected final boolean deleteOnPendingEntry() {
             if (pendingDelete == PendingDelete.NONE) {
                 return false;
@@ -2037,6 +2051,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
                 }
                 collisionFlags = 0;
                 enterFlickerMoveIfDefeated(subtype * 2);
+                if (flickerMove) controller = null;
                 return;
             }
             if (controller.artTileHigh) {
@@ -2073,6 +2088,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
             // CreateChild1_Normal assigns native subtypes 0 and 2 to the two
             // entries; Java's semantic subtype remains 0/1 for animation.
             enterFlickerMoveIfDefeated(subtype * 2);
+            if (flickerMove) controller = null;
         }
     }
 
@@ -2126,6 +2142,9 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
             updateDynamicSpawn(getX(), getY());
             // The joint is ChildObjDat_75144 entry 2, native subtype 4.
             enterFlickerMoveIfDefeated(4);
+            // Obj_FlickerMove integrates the piece independently. Its old
+            // angle source can leave the screen first.
+            if (flickerMove) controller = null;
         }
     }
 

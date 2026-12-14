@@ -59,7 +59,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	private short maxYTarget;
 
 	// ROM uses 2 pixels per frame for boundary easing
-	private static final short BOUNDARY_EASE_STEP = 2;
+	static final short BOUNDARY_EASE_STEP = 2;
 
 	// Flag indicating boundary is actively changing (ROM: Camera_Max_Y_Pos_Changing)
 	// When true, normal vertical scroll rules may be modified
@@ -200,7 +200,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 
     /** Applies a module-selected viewport before loading its destination course. */
     public void refreshViewportDimensions(SonicConfigurationService config) {
+        int previousWidth = width;
         applyViewportWidths(config);
+        if (previousWidth != width) NativeViewportFraming.leaveArena(this);
         height = config.getShort(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
         deadzoneMode = DeadzoneMode.parse(config.getString(SonicConfiguration.WIDESCREEN_DEADZONE_MODE));
     }
@@ -242,7 +244,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 			x = clampAxisWithWrap(x, (short) (minX - nativeArenaInset()),
 					(short) (maxX - nativeArenaInset()));
 			var horizontalLock = widescreenHorizontalArenaLock();
+			var arena = NativeViewportFraming.arena(this);
 			if (horizontalLock.isPresent()) x = (short) horizontalLock.getAsInt();
+			else if (arena != null) x = arena.project(this, x, true, true);
 			x = (short) Math.min(x, viewportMaxX);
 			y = clampAxisWithWrap(y, minY, maxY);
 			fastVerticalScrollRequested = false;
@@ -577,7 +581,10 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// must still follow the player (e.g. DEZ2's gravity-reversing arena).
 		var horizontalLock = widescreenHorizontalArenaLock();
 		if (horizontalLock.isPresent()) return (short) horizontalLock.getAsInt();
-		short nextX = x;
+		var arena = NativeViewportFraming.arena(this);
+		// Move the native picture first. Fitting a whole room into a wide view
+		// must not feed its display offset back into the next scroll step.
+		short nextX = (short) (x + (arena == null ? 0 : arena.offset()));
 		short focusedSpriteRealX;
 		if (horizScrollDelayFrames > 0) {
 			// ROM: MoveCameraX stores the delay count in the high byte of
@@ -661,16 +668,17 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 		// else: ROM sweet spot - no scroll, no boundary clamp.
 
-		return nextX;
+		return arena == null ? nextX : arena.project(this, nextX, consumeDelayState, false);
 	}
 
 	/**
 	 * A zone may project its native camera window into the viewport without
 	 * rewriting minX/maxX: those ROM words also define player movement walls.
 	 * Ordinary cameras and 320px views retain the original clamp unchanged.
-	 * The owning zone captures its opt-in, avoiding a second rewind owner here.
+	 * Arena gates retain their projection with the camera transition.
 	 */
 	private int nativeArenaInset() {
+		if (NativeViewportFraming.arena(this) != null) return NativeViewportFraming.inset(width);
 		var framing = com.openggf.game.internal.NativeArenaCameraFraming.current();
 		return framing != null && framing.centerNativeArenaCamera() ? NativeViewportFraming.inset(width) : 0;
 	}
@@ -1292,7 +1300,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Use setMinXTarget() for smooth easing.
 	 */
 	public void setMinX(short minX) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.minX = minX;
 		this.minXTarget = minX;
 	}
@@ -1307,7 +1315,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Current minX will ease toward this value at 2px/frame.
 	 */
 	public void setMinXTarget(short minXTarget) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.minXTarget = minXTarget;
 	}
 
@@ -1442,7 +1450,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Use setMaxXTarget() for smooth easing.
 	 */
 	public void setMaxX(short maxX) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.maxX = maxX;
 		this.maxXTarget = maxX;
 		this.maxXBeforeBoundaryEasing = maxX;
@@ -1464,7 +1472,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Current maxX will ease toward this value at 2px/frame.
 	 */
 	public void setMaxXTarget(short maxXTarget) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.maxXTarget = maxXTarget;
 	}
 

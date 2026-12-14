@@ -20,7 +20,14 @@ import java.util.List;
 
 /** SKL $98, Obj_SOZEndBoss ($7764A). Shell, pilot and arena remain separate native owners. */
 public final class SozEndBossInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable, TouchResponseProvider, TouchResponseAttackable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget {
+        implements SpawnRewindRecreatable, TouchResponseProvider, TouchResponseAttackable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_78230 (sonic3k.asm:159941-159949) starts the breakup. Keep the escape ship until hidden.
+    @Override
+    public boolean playingDefeat() {
+        return escapePhase > 0 && escapePhase < 5;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The frontal walking machine has no horizontal direction. The dismantled pilot escape owns flipped, set for rightward flight.
         return escapePhase == 0 ? ObjectVisualFacing.Basis.NON_DIRECTIONAL : (flipped ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT);

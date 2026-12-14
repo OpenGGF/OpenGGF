@@ -6,7 +6,7 @@ Implementation plan for 12 December 2026, based on develop `dde70d41c0` and
 ## What the player sees
 
 Pick any non-empty subset of Sonic 1, Sonic 2 and Sonic 3 & Knuckles that is
-available locally. A single hosted run owns the fight clock, rest card, supplies,
+available locally. A single hosted run owns the fight clock, playable stops, supplies,
 lives, retries, splits, results and records. Finish a fight, run on its ground
 while the new zone scrolls in from ahead, then run into the new arena. The clock stays
 stopped from the killing hit or native resolution until the next native trigger.
@@ -2215,6 +2215,9 @@ revision still gets complete text results without guessing at offsets.
 
 ### HUD verification on 13 December
 
+These measurements describe the first HUD build. For the current clock
+art, reward timing and counts see [Native monitor and defeat timing](#native-monitor-and-defeat-timing).
+
 The first framing left a monitor behind RINGS in
 Spring Yard and Labyrinth. Reserving the extra space from the moment
 the runway opened put Sonic at screen Y 142 in Hill Top. Starting
@@ -2668,6 +2671,209 @@ boss. There were no repeated passage pictures or skipped steps,
 and no adjacent duplicates across 2,574 saved frames. All six
 combinations matched 141/141 PNGs across all three JVMs,
 846/846 positions in total.
+
+## Native monitor and defeat timing
+
+14 December 2026, based on `f77ffc8510`. This supersedes the original instant
+three-ring grant and the single-tick results exit. A stop reserves stock when
+a monitor breaks. The registered cartridge object owns contact, the shell,
+the burst and its sound. Its contents slot pays the live runner at the apex,
+after 32 upward steps. The room has its own slots and touch list so a linked
+act can remain held. Running out cannot discard a pending award. Shared
+stock has one ten-ring box and three shields for the run.
+
+- Sonic 1 uses React_Monitor (_incObj/Sonic ReactToItem.asm:211-241) and
+  Pow_Move (_incObj/26, 2E Monitors and Power-Ups.asm:248-259).
+- Sonic 2 uses Touch_Monitor (s2.asm:85439-85476) and Obj2E_Raise
+  (s2.asm:25745-25813). Both classic games pop a box hit from below.
+- Sonic 3 & Knuckles breaks an upright box from below too. See
+  Touch_Monitor (sonic3k.asm:20836-20910) and loc_1D850
+  (sonic3k.asm:40730-40791). The hosted clock now uses the regular
+  ArtUnc_HUDDigits (sonic3k.asm:18241-18243) and slices the normal
+  colon for both separators. Competition mode keeps its own art.
+
+The split and total freeze on the resolving hit. A separate observation
+follows the live defeat owner, including a replacement ship or sign
+controller. Arena unlock and the boss ID alone both release too early.
+The old runway retired the ship inside the view and could advance the
+camera 16 pixels on its first step. Keep the native camera and actors
+through BGHZ_Escape (_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:291-318)
+and loc_2F46E (s2.asm:63719-63725). Extend the exit bank ahead of the
+runner where the outgoing arena ends, then ease the stop into view.
+Hill Top needs the upper grass bank before the drop and no camera lift
+for the incline it replaces. A lower bank left the runner airborne.
+
+Green Hill and Emerald Hill now project the native camera into the
+wide picture too. DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-198)
+locks a 320-pixel window. LevEvents_EHZ2_Routine2 (s2.asm:20428-20445)
+leaves $50 pixels of travel between $28F0 and $2940. The accessible
+room spans 400 pixels, so a 426-pixel display leaves 13 on each side.
+The moving native origin remains available to the event and sidekick
+owners. The camera rewind state includes the difference between
+that origin and the displayed centre.
+
+A first pass used the fast scroll cap for the whole correction. Holding
+Right from the hit exposed a 16-pixel step as the left wall caught up.
+Dropping the projection at zero offset then let the one-way boundary
+overtake the right wall by 53 pixels. Keep the inset until the room is
+open wide enough. Match native travel while running and ease the rest
+at the boundary rate. LevEvents_EHZ2_Routine4 (s2.asm:20470-20477)
+copies the native origin while loc_2F460 (s2.asm:63712-63716) opens
+the wall by two pixels. Checking only the centre of the escaping
+ship removed the visible tail. Obj56_Init (s2.asm:63372-63379)
+sets its half-width to $20. Read the previous sprite pass as
+loc_2F46E (s2.asm:63719-63725) does and wait for that edge to clear.
+
+`TestClassicBossCameraRelease` checks the same moving walls without
+a host. On `3fc2263ff5`, holding Left through escape and reversing
+after a short run were smooth at 424 and 426. Switching between those
+widths during the reversal dropped the projection. The next leftward
+clamp pushed both cameras right by the new half-margin, 52 or 53 pixels.
+Use the native centre window to test an approaching gate. Write a
+native left wall only while the camera still projects that wall.
+
+An active runway owns the whole view. On `48df22a1e3`, using the
+native inset there let DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-190)
+start at $292B in a 426-pixel picture, 53 pixels before $2960.
+Both classic games now read the strip origin on the strip and the
+native window on the approach. `TestHostedBossGates` exercises that
+boundary through a hosted act.
+
+LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) eases the camera up
+two pixels from $30E0. The climb reaches the next map block at $3100.
+Checking for any exit on `48df22a1e3` kept the camera low even when
+the replacement began at $3180. Check the actual ground at the
+trigger and the next block edge. The test moves the extended bank
+to each side of that edge and checks both vertical bounds.
+
+Route setup assembles each cartridge's first room, runs the first
+sprite pass into a private atlas and exercises a private sound driver.
+Decoding alone left first-use classes unlinked until the first escape.
+A metadata collection in that window pauses gameplay even when the
+worker triggered it. This rehearsal discards its world and starts no
+gameplay ticks. TestHostedCartridgeHandoff checks isolation and the
+delay matrix compares the actual opening pictures with setup disabled.
+
+The first rehearsal used `AudioManager.createSilent()`. That path
+suppresses requests before the native mailbox. On `3fc2263ff5` a
+metadata collection landed 5.19 seconds into the opening Emerald Hill
+fight. The camera correction alone still left one at +4.27 seconds.
+The setup now submits the room's music and a ring to an isolated
+no-device driver, presenting each packet before the driver is retired.
+`TestAudioManagerPresentationModes` checks the ring alternation
+and the unchanged live output. The route setup check also holds a
+live music gate and a diagnostic observer lease throughout the
+rehearsal. Neither changes. It compares the shadow producer,
+source factory and driver as well as the logical snapshot.
+
+### Emerald Hill control
+
+The ordinary retry starts with two cartridges already linked. To isolate a
+cold first fight, run `TestHostedCartridgeHandoff#emeraldHillStockOpening`
+in its own JVM using the same arguments as the cold switch. It boots just
+Sonic 2. It arms the same Emerald Hill 2 entry through the normal spawn
+owner, loads the act without a host and uses the same inputs, sound drain,
+draws, final hit and escape. Use `report_runway_timing.py --stock-opening`
+with its console and event logs. Add `--loads 0 5` on a class trace.
+
+On `d5ff752773` the 320-pixel route reached a metadata collection
+4.264 seconds into the first fight, a 9.769 ms pause. It lost no periods
+during escape or the run to Angel Island. The collection still matters
+because a worker cannot run a global safepoint in isolation.
+
+Each of four fresh stock processes, one with class tracing, took 475
+ticks to reach the last hit and 247 to release the camera. None collected
+metadata between act load and release of the camera. The trace committed
+46,400 KiB at the first input and 50,880 KiB five seconds later.
+The equivalent hosted trace rose from 58,176 to 60,928 KiB, then
+collected at +5.35 s. Of its 370 loads during those five seconds,
+187 were named classes, 155 lambdas, 27 method-handle adapters and
+one generated concatenation class. Stock loaded 176 of the same 187,
+including all fourteen Sonic 2 classes. The eleven differences were
+host input, controller, race, step, pose and canvas types. A second
+hosted control with the opening tick recorder collected at +3.875 s.
+These instrumented launches isolate class loading. Only the exclusive
+pairs below measure frame pacing.
+
+Omitting module prelinking cut commitment at the first input to
+54,272 KiB but left 61,312 KiB by the end of the test JVM, above
+the 60,480 KiB threshold seen in the second hosted control. That
+approach also left other bosses unprepared.
+
+Stepping a throwaway runner on a monitor during setup moved 36
+named classes but only 256 KiB. We left contact to the playable stop.
+Resolving the constructor targets of all the selected cartridges
+raised commitment on the classic routes to 60,608–60,672 KiB by
+the end of the probe, too close to the observed thresholds.
+
+Both island zone sets populate one stock registry. Registering the
+factory lambdas leaves their constructor targets unloaded until the
+first spawn. Sonic3kHostedEntry now reads the constructor references
+in that one engine class through the JDK class file API. It loads
+only local targets, without running static initializers or constructors.
+This covers the registered objects without a second list of classes.
+It reads no creator code and does not scan the class path. Native
+images already have the classes linked. Classic routes do no extra
+work. The first setup reads the registry once per class loader.
+The package filter deliberately excludes the competition factories
+and the engine's shared placeholder. None belong to the campaign
+object sets tested here.
+
+In the separate class trace this moved 293 object classes into
+setup for the island cartridge. Six had loaded during the short
+route or its retry, including the path switcher, spikes and the
+collapsing platform. The other 287 were outside the short sample.
+The VM committed 62,272 KiB by the first input against a threshold
+of 100,800 KiB. It reached 68,608 KiB by +35 s. With full class
+and linkage diagnostics enabled, two ticks ran late on this shared
+host. The first approach tick wrote 783 linkage log records. This
+trace diagnoses class loading and does not measure frame pacing.
+
+On three exclusive two-core repeats, setup took 498, 430 and 467 ms.
+No metadata collection or allocation safepoint ran after release. One
+JVM collected at 60,800 KiB, 106 ms before play. The other two had
+already increased their thresholds. There were no late runway or
+approach ticks. One control interval between escape draws lasted
+36.42 ms, including 33.39 ms outside the measured render and tick.
+The ordinal advanced by one, the pictures differed and no safepoint
+overlapped it. The gap remains unattributed. The headless first
+draw also exceeds a frame in both stock and hosted cold launches.
+It is outside the escape and passage measurements.
+
+### Clock and framing checks
+
+Replaying both captures on `541ce9f8e1` exposed two changing pixels
+at X 88–89, Y 34 in the classic view and X 141–142, Y 34 at 426.
+Drawing the lower colon tile twice made its shadow and fill overlap.
+The retained HUD and the direct draw disagreed on which one won.
+Use rows 7–9 of Art_Hud (sonic.asm:4339-4340), Art_Hud
+(s2.asm:88564-88566) and ArtUnc_HUDDigits (sonic3k.asm:18241-18243)
+in a single tile after the ordinary HUD patterns. `TestRunwayTiming`
+compares the complete three-by-three point with the lower colon
+dot before and during retention. Until that separate tile is installed,
+keep the cell empty. On `48df22a1e3` a HUD without the installation
+drew the lower half of the colon instead. `TestHudRenderManager`
+checks that the hundredths keep their positions in that case.
+
+The first Angel Island arena also sat against the left edge in ordinary
+wide play. The whole 106-pixel margin appeared on the right at 426×240.
+AIZMiniboss_WaitForCamera (sonic3k.asm:137321-137336) compares the native
+window's origin with $10E0 or $10C0. Cap the last wide scroll at the
+projected edge and centre that window while the two native bounds match
+AIZMiniboss_LockCameraAndFade (sonic3k.asm:136844-136850). This keeps
+both player walls intact and gives 53 pixels on each side. The ordinary
+post-fire test is `TestS3kAizMinibossFraming`.
+
+On Angel Island the root disappears before its last effects. Follow
+AIZMiniboss_StartDefeat (sonic3k.asm:137862-137873) through
+Wait_FadeToLevelMusic (sonic3k.asm:179747-179762). The sign handoff releases results.
+In Final Zone the collapsing machine and last puffs own the exit. The interactive
+chase that follows can wait indefinitely for player movement.
+
+Reproduce with `TestBossRushCartridges` (hold Right from the hit at
+both widths), `TestBossRushIsland` (contact, payoff, HUD and final
+sequence), `TestBossRushEncounters` (retry and chain) and
+`TestRunwayTiming` (the delay matrix above).
 
 ## Earlier handoff prototype
 

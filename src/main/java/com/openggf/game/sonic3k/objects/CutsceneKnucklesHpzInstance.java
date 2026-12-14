@@ -48,7 +48,15 @@ import static com.openggf.game.sonic3k.objects.HpzKnucklesCutsceneSupport.*;
  * {@code collision_property} points. The fight ends in {@code loc_64310}.
  */
 public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
-        implements RewindRecreatable, ObjectVisualFacing.Source {
+        implements RewindRecreatable, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_64310 (sonic3k.asm:131851-131858) through the ceiling explosions at loc_643A4
+    // (sonic3k.asm:131898-131924).
+    @Override
+    public boolean playingDefeat() {
+        return routine >= 0x18 && routine <= 0x1C;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // Native Knuckles render bit 0 is logical left; animation-specific look-backs keep their art.
         return flipX ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;

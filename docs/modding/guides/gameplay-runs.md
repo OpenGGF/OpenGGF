@@ -212,6 +212,11 @@ Sonic 3&K act boss confirms defeat when its last hit flash ends. In Sonic 2 the
 game also has a separate flag for escape. The defeat pulse is already over when the escape
 begins and `actComplete()` follows its usual prison or end-of-act timing.
 
+Record the split on the defeat pulse. If the encounter has an escape or
+destruction sequence, keep admitting gameplay steps while
+`handle.bossDefeatPlaying()` is true. Check it again after each step.
+The clock can stay paused through that sequence and the next approach.
+
 The defeat pulse covers the eleven Sonic 2 encounters and the seven
 Sonic 1 encounters. Labyrinth's chase also resolves by reaching the
 summit. Scrap Brain resolves when Eggman commands the floor to collapse.
@@ -380,7 +385,7 @@ The test holds the time at 856 frames to make the digit change visible.
 For a stop along an active runway, call `handle.openRunwayStop()`
 after `startRunway`. The room starts beyond the right edge and scrolls
 in with the terrain. Keep admitting the usual gameplay steps. A stop
-uses the current game's monitor art and the player's usual controls.
+uses the current game's monitor objects and the player's usual controls.
 It needs a hosted act without live rewind.
 
 Place up to two monitors on each of two platforms. The platform
@@ -398,27 +403,33 @@ handle.setRunwayMonitors(Map.of(
         RunHandle.StopView.RIGHT_PLATFORM, MonitorContent.BASIC_SHIELD));
 ```
 
-Read `handle.runwayStop()` in `admitStep`. The floor stays clear while
-running or rolling. A solid box reports its content in
-`hit()` for one step when broken with a jump or a roll. The host owns
-the amount and stock. Grant with `setPlayerLoadout` and remove spent
-monitors. A restocked box returns once the grounded runner clears
-the casing and ends the attack. Check
-`runnerX()` for an exit, call `closeRunwayStop()` and resume the
-usual approach. Boss Rush releases a live stop at X 288. Anchor
-the roadside sign to
-`left()` and `floorY()` in the level overlay. These are picture
-coordinates and include the camera's widescreen margin.
+Read `handle.runwayStop()` in `admitStep`. A broken box reports its
+content in `hit()` for one step. Reserve stock then and remove spent
+offers with `setRunwayMonitors`. The broken shell and rising icon stay
+in the room. The native contents object grants ten rings or the shield
+to the live player when the icon reaches its apex. **Never call
+`setPlayerLoadout` to reward a hit.** That would grant the item twice.
 
-For a linked fight, begin the linked approach, then call
-`handle.openLinkedStop(bankX, bankRow)` with an aligned block and
-a walkable 16-pixel floor row in the current act. Return false from
-`admitStep` while the room is open. This holds the act on the last
-hit while an independent runner takes the player's inputs. Give each
-input to one runner only. When the room has scrolled off the left
-edge (`left() <= -320`) and the runner is grounded, close the stop.
-Admit the next input to the live corridor. Leave the race clock
-suspended until the new arena locks.
+Anchor a roadside sign to `left()` and `floorY()` in the level overlay.
+These are picture coordinates and include the widescreen margin.
+Keep stepping the stop until the room has scrolled off the left edge
+and the last icon has paid out. Boss Rush uses this exit condition for
+both kinds of stop.
+
+```java
+if (room.runnerX() >= 288 && room.left() <= -320
+        && !handle.runwayRewardPending() && (!linked || room.grounded())) {
+    handle.closeRunwayStop();
+}
+```
+
+A live runway lets the runner jump out. For a linked fight, begin the
+linked approach, then call `handle.openLinkedStop(bankX, bankRow)` with
+an aligned block and a walkable 16-pixel floor row in the current act.
+Return false from `admitStep` while the room is open. This holds the act
+while an independent runner takes the player's inputs. Wait for that
+runner to land as well, then close the room and admit the next input to
+the live corridor. Leave the race clock suspended until the new arena locks.
 
 ![Rest stops and the linked approach at both viewport widths](images/playable-stops.png)
 
