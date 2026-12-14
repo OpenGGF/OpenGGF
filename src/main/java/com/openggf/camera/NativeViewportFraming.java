@@ -30,13 +30,23 @@ public final class NativeViewportFraming {
     }
 
     /**
-     * Native camera word for the arena owners' triggers, ratchets and attacks.
+     * Native camera word for the arena owners' triggers and attacks.
      * Outside a fitted room the 320px picture sits in the middle of the view.
      * Inside, the picture may travel even while the whole room stays on screen.
      */
     public static short nativeX(Camera camera) {
         Arena arena = arena(camera);
         return (short) (nativeLeft(camera.getX(), camera.getWidth()) + (arena == null ? 0 : arena.offset()));
+    }
+
+    /**
+     * Copy the current origin into a moving left wall. Only an active arena
+     * converts the native wall back to visible coordinates at clamp time.
+     * An escape or viewport change can release it while the level event
+     * continues to ratchet the wall.
+     */
+    public static short ratchetX(Camera camera) {
+        return arena(camera) == null ? camera.getX() : nativeX(camera);
     }
 
     /**

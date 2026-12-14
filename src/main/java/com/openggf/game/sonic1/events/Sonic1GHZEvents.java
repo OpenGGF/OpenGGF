@@ -174,6 +174,6 @@ class Sonic1GHZEvents extends Sonic1ZoneEvents {
      */
     private void updateAct3End() {
         // v_limitleft2 = v_screenposx
-        camera().setMinX(bossCameraX());
+        camera().setMinX(bossWallX());
     }
 }

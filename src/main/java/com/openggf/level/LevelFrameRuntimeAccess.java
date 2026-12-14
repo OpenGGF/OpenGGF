@@ -59,6 +59,12 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.onStrip();
     }
 
+    /** The outbound bank can replace native terrain before the runway starts scrolling. */
+    public static boolean onRunwayExit(LevelManager level) {
+        return level != null && level.runway != null
+                && (level.runway.extendingExit() || level.runway.onStrip());
+    }
+
     /** Hold the outgoing underwater clock before any countdown, bubble,
      * sound or random draw. A death that has already begun still resolves. */
     public static boolean airClockPaused(AbstractPlayableSprite player) {

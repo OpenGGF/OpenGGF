@@ -2724,6 +2724,14 @@ ship removed the visible tail. Obj56_Init (s2.asm:63372-63379)
 sets its half-width to $20. Read the previous sprite pass as
 loc_2F46E (s2.asm:63719-63725) does and wait for that edge to clear.
 
+`TestClassicBossCameraRelease` checks the same moving walls without
+a host. On `3fc2263ff5`, holding Left through escape and reversing
+after a short run were smooth at 424 and 426. Switching between those
+widths during the reversal dropped the projection. The next leftward
+clamp pushed both cameras right by the new half-margin, 52 or 53 pixels.
+Use the native centre window to test an approaching gate. Write a
+native left wall only while the camera still projects that wall.
+
 Route setup assembles each cartridge's first room, runs the first
 sprite pass into a private atlas and exercises the silent sound map.
 Decoding alone left first-use classes unlinked until the first escape.
@@ -2731,6 +2739,15 @@ A metadata collection in that window pauses gameplay even when the
 worker triggered it. This rehearsal discards its world and starts no
 gameplay ticks. TestHostedCartridgeHandoff checks isolation and the
 delay matrix compares the actual opening pictures with setup disabled.
+
+The first rehearsal used `AudioManager.createSilent()`. That path
+suppresses requests before the native mailbox. On `3fc2263ff5` a
+metadata collection landed 5.19 seconds into the opening Emerald Hill
+fight. The camera correction alone still left one at +4.27 seconds.
+The setup now submits the room's music and a ring to an isolated
+no-device driver, presenting each packet before the driver is retired.
+`TestAudioManagerPresentationModes` checks the ring alternation
+and the unchanged live output.
 
 The first Angel Island arena also sat against the left edge in ordinary
 wide play. The whole 106-pixel margin appeared on the right at 426×240.

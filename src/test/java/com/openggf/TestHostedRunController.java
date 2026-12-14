@@ -53,6 +53,18 @@ class TestHostedRunController {
     }
 
     @Test
+    void anArenaHasNoActDefeatToObserve() {
+        var spec = new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.competition(),
+                null, com.openggf.mods.run.TrackKind.ARENA);
+        var handle = controller.begin(spec, new RunHost() { });
+        controller.onArenaReady(new com.openggf.game.arena.TrackGeometry(1024, 0, 0, 3));
+        assertFalse(handle.bossDefeatPlaying());
+        controller.onLevelReady(false);
+        assertFalse(handle.bossDefeatPlaying());
+        controller.end(RunEndReason.LEFT);
+    }
+
+    @Test
     void pausedInputIsReportedOnceOnResumeAndDoesNotLeakIntoTheNextRun() {
         List<Boolean> resumed = new ArrayList<>();
         RunHost host = new RunHost() {

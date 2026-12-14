@@ -933,8 +933,9 @@ final class HostedRunController {
 
         @Override
         public boolean bossDefeatPlaying() {
-            if (!active || !levelReady) return false;
-            var objects = encounterLevel().getObjectManager();
+            if (!active || !levelReady || spec.kind() != com.openggf.mods.run.TrackKind.ACT) return false;
+            var level = GameServices.levelOrNull();
+            var objects = level == null ? null : level.getObjectManager();
             if (objects == null) return false;
             for (var object : objects.getActiveObjects()) {
                 if (!object.isDestroyed()

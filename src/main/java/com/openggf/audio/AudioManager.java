@@ -244,7 +244,11 @@ public class AudioManager implements MusicRestoreSink {
         backend = new NullAudioBackend();
     }
 
-    /** Creates an isolated, device-free audio sink for native simulation. */
+    static AudioManager createDeviceFreePresentation() {
+        return new AudioManager();
+    }
+
+    /** Creates an isolated simulation that suppresses sound requests. */
     @EngineOnly
     public static AudioManager createSilent() {
         AudioManager manager = new AudioManager();

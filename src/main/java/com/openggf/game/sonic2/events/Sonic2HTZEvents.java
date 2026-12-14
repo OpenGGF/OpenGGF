@@ -491,7 +491,7 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
                 // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) raises the
                 // camera for the climb to the capsule. A hosted runway that
                 // repeats the grass bank in place of that climb stays low.
-                if (cameraX >= 0x30E0 && !LevelFrameRuntimeAccess.excludesRunwayPlacement(levelManager(), 0x3100)) {
+                if (cameraX >= 0x30E0 && !LevelFrameRuntimeAccess.onRunwayExit(levelManager())) {
                     if (camera().getMinY() >= 0x428) {
                         camera().setMinY((short) (camera().getMinY() - 2));
                     }

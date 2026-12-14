@@ -196,7 +196,7 @@ public final class HostedGameHandoff {
     }
 
     private static void rehearseAudio(GameModule module, Game game, Rom rom, int music) {
-        var audio = com.openggf.audio.AudioManager.createSilent();
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
         try {
             var profile = module.getAudioProfile();
             var rules = module.getPolicies().audio();
@@ -205,9 +205,14 @@ public final class HostedGameHandoff {
                 if (!driver.tryInstall(() -> AudioManagerInternalAccess.installMatchedSource(audio, rom, profile, rules))) {
                     throw new IllegalStateException("Private audio output changed during setup");
                 }
-                // Link the voice and chip paths on the throwaway sink. No
-                // output, observer, gameplay clock or live driver is attached.
+                // Exercise the actual native mailboxes and their first two
+                // packets. A silent simulation returns before either request
+                // reaches the driver. Keep both clocks on this private sink.
                 audio.setSoundMap(game.getSoundMap());
+                audio.beginGameplayAudioFrame(1);
+                if (music >= 0) audio.playMusic(music);
+                audio.presentFrame(com.openggf.audio.presentation.PresentationMode.FORWARD);
+                audio.beginGameplayAudioFrame(2);
                 audio.playSfx(com.openggf.audio.GameSound.RING);
                 audio.presentFrame(com.openggf.audio.presentation.PresentationMode.FORWARD);
             }

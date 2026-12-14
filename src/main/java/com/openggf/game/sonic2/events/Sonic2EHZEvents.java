@@ -28,12 +28,13 @@ public class Sonic2EHZEvents extends Sonic2ZoneEvents {
         switch (eventRoutine) {
             case 0 -> {
                 // Routine 0 (s2.asm:20377-20388): Wait for camera X >= $2780
-                if (bossCameraX() >= 0x2780) {
+                if (beginBossApproach(0x2780, 0x28F0, 0x2940)) {
                     // ROM: Set minX to current camera X (immediate, prevents backtracking)
-                    camera().setMinX(bossCameraX());
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     // ROM: Set maxY TARGET to $390 (will ease down to boss arena height)
                     camera().setMaxYTarget((short) 0x390);
-                    setSidekickBounds((int) bossCameraX(), null, 0x390);
+                    setSidekickBounds((int) cameraX, null, 0x390);
                     eventRoutine += 2;
                 }
             }
@@ -71,7 +72,7 @@ public class Sonic2EHZEvents extends Sonic2ZoneEvents {
                 // forward scroll through the rest of the act, including
                 // after the boss object has left the screen.
                 if (gameState().isBossDefeatedFlag()) {
-                    short cameraX = bossCameraX();
+                    short cameraX = bossWallX();
                     camera().setMinX(cameraX);
                     setSidekickBounds((int) cameraX, (int) camera().getMaxX(), null);
                 }

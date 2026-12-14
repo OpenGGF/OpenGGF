@@ -53,14 +53,25 @@ public abstract class Sonic2ZoneEvents {
         return GameServices.camera();
     }
 
-    /** LevEvents reads Camera_X_pos, including for the sidekick's copy
-     * of the moving wall. The projected left edge can be outside the room. */
+    /** LevEvents tests the native centre window before a gate has fitted the arena. */
     protected short bossCameraX() {
         // Once the hosted bank replaces the act, its own camera owns the
         // viewport. In particular, do not anticipate the post-boss climb.
         var camera = camera();
         return camera.getWidth() > 320 && !LevelFrameRuntimeAccess.onRunwayStrip(levelManager())
                 ? NativeViewportFraming.nativeX(camera) : camera.getX();
+    }
+
+    /** Install the projection when the approach first prevents backtracking. */
+    protected boolean beginBossApproach(int trigger, int left, int right) {
+        if (bossCameraX() < trigger) return false;
+        NativeViewportFraming.approachArena(camera(), left, right);
+        return true;
+    }
+
+    /** Both the camera and the sidekick copy the same moving boundary. */
+    protected short bossWallX() {
+        return NativeViewportFraming.ratchetX(camera());
     }
 
     /** A trigger need not be the left edge. Metropolis, for example,

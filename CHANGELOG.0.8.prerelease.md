@@ -101,6 +101,8 @@ under the matching area heading; see the
   On wide screens, Green Hill, Emerald Hill and the first Angel Island
   boss arena stay centred in regular play and Boss Rush. Emerald Hill
   shows the full room when it fits, including the drill car's run-up.
+  You can resize the view and turn back after either classic fight
+  without the camera pushing you forward.
   Each cartridge shows its own score, run time, rings and lives.
   The Sonic 3 & Knuckles clock uses the regular gameplay digits, with
   the decimal point cut from the lower dot of the colon.
