@@ -1,8 +1,11 @@
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +22,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.RecordComponentVisitor;
+import org.objectweb.asm.Type;
 
 /** Installs the DEX record backend and indexes the packaged class files before D8 runs. */
 public class PackageRecords implements Opcodes {
@@ -33,16 +37,19 @@ public class PackageRecords implements Opcodes {
         Path inputJar = Path.of(args[0]);
         Path bridgeClasses = Path.of(args[1]);
         Path outputJar = Path.of(args[2]);
-        var index = new TreeMap<String, List<String>>();
+        var index = new TreeMap<String, List<Component>>();
         var installed = new HashSet<String>();
         try (var input = new ZipFile(inputJar.toFile());
-             var output = new ZipOutputStream(Files.newOutputStream(outputJar))) {
+             var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(outputJar)))) {
             for (var entry : input.stream().toList()) {
                 String name = entry.getName();
                 if (name.equals(PLATFORM + "JdkRecords.class") || name.startsWith(PLATFORM + "JdkRecords$")) {
                     continue;
                 }
-                byte[] bytes = input.getInputStream(entry).readAllBytes();
+                byte[] bytes;
+                try (var stream = input.getInputStream(entry)) {
+                    bytes = stream.readAllBytes();
+                }
                 if (name.endsWith(".class")) {
                     var reader = new ClassReader(bytes);
                     indexRecord(reader, index);
@@ -60,25 +67,28 @@ public class PackageRecords implements Opcodes {
                 throw new IllegalStateException("Missing record binding classes, found " + installed);
             }
             put(output, "META-INF/openggf/records-v1.bin", encode(index));
+            put(output, "META-INF/proguard/openggf-records.pro", keepRules(index));
         }
         System.out.println("Indexed " + index.size() + " packaged records");
     }
 
-    private static void indexRecord(ClassReader reader, Map<String, List<String>> index) {
+    private record Component(String name, String type) {}
+
+    private static void indexRecord(ClassReader reader, Map<String, List<Component>> index) {
         reader.accept(new ClassVisitor(ASM9) {
-            private final List<String> names = new ArrayList<>();
+            private final List<Component> components = new ArrayList<>();
 
             @Override
             public void visit(int version, int access, String name, String signature, String superName,
                               String[] interfaces) {
                 if ((access & ACC_RECORD) != 0) {
-                    index.put(name.replace('/', '.'), names);
+                    index.put(name.replace('/', '.'), components);
                 }
             }
 
             @Override
             public RecordComponentVisitor visitRecordComponent(String name, String descriptor, String signature) {
-                names.add(name);
+                components.add(new Component(name, Type.getType(descriptor).getClassName()));
                 return null;
             }
         }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
@@ -145,24 +155,40 @@ public class PackageRecords implements Opcodes {
         return writer.toByteArray();
     }
 
-    private static byte[] encode(Map<String, List<String>> index) throws IOException {
+    private static byte[] encode(Map<String, List<Component>> index) throws IOException {
         var bytes = new ByteArrayOutputStream();
         try (var output = new DataOutputStream(bytes)) {
             output.writeInt(index.size());
             for (var entry : index.entrySet()) {
                 output.writeUTF(entry.getKey());
                 output.writeShort(entry.getValue().size());
-                for (String component : entry.getValue()) {
-                    output.writeUTF(component);
+                for (Component component : entry.getValue()) {
+                    output.writeUTF(component.name());
                 }
             }
         }
         return bytes.toByteArray();
     }
 
+    private static byte[] keepRules(Map<String, List<Component>> index) {
+        var rules = new StringBuilder("# IndexedRecords looks up class and accessor names at runtime.\n");
+        rules.append("-keepattributes Signature,InnerClasses,EnclosingMethod\n");
+        index.forEach((name, components) -> {
+            rules.append("-keep class ").append(name).append(" {\n");
+            for (Component component : components) {
+                rules.append("    ").append(component.type()).append(' ').append(component.name()).append("();\n");
+            }
+            rules.append("    <init>(")
+                    .append(String.join(",", components.stream().map(Component::type).toList()))
+                    .append(");\n}\n");
+        });
+        return rules.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
     private static void put(ZipOutputStream output, String name, byte[] data) throws IOException {
         var entry = new ZipEntry(name);
-        entry.setTime(0);
+        // One millisecond avoids ZipEntry's unset sentinel without changing the DOS timestamp.
+        entry.setTimeLocal(LocalDateTime.of(1980, 1, 1, 0, 0, 0, 1_000_000));
         output.putNextEntry(entry);
         output.write(data);
         output.closeEntry();

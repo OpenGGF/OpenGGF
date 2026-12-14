@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import com.openggf.platform.Records;
 
 public class RecordRewriteFixture {
     record Empty() {}
@@ -28,7 +29,7 @@ public class RecordRewriteFixture {
     }
 
     // Compared verbatim between javac output and the Android rewrite under the same JVM.
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ReflectiveOperationException {
         var nulls = new All(false, (byte) -128, (short) -32768, 'λ', Integer.MIN_VALUE, Long.MIN_VALUE,
                 -0.0f, 0.0, null, null, null);
         var signedZeros = new All(false, (byte) -128, (short) -32768, 'λ', Integer.MIN_VALUE, Long.MIN_VALUE,
@@ -67,6 +68,16 @@ public class RecordRewriteFixture {
         calls.clear();
         String display = a.toString();
         System.out.println(display + " " + calls);
+
+        var shape = Records.shape(All.class);
+        if (!shape.canonicalConstructor().newInstance(true, (byte) 127, (short) 32767, '\n', 123456,
+                -12345678901L, Float.NaN, Double.NaN, "hello", List.of("x"), null).equals(nan)
+                || !shape.components().getLast().name().equals("array")
+                || shape.components().getLast().type() != char[].class
+                || !shape.components().get(8).accessor().invoke(nan).equals("hello")
+                || !Records.shape(Empty.class).canonicalConstructor().newInstance().equals(new Empty())) {
+            throw new AssertionError("Packaged record metadata differs from the source declaration");
+        }
     }
 
     private static All withArray(char[] array) {

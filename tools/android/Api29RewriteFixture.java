@@ -46,6 +46,16 @@ class Api29RewriteFixture {
     }
 
     public static void main(String[] arguments) throws Exception {
+        if (arguments.length != 0) {
+            // JDK 25 can detect the duplicate before Map.copyOf encounters the null key.
+            // The Android collector enforces the null-key contract during accumulation.
+            try {
+                Stream.of("a", "b").collect(Collectors.toUnmodifiableMap(v -> null, String::toString));
+                throw new AssertionError("Expected a null-key failure");
+            } catch (NullPointerException expected) {
+                return;
+            }
+        }
         String text = "a\r\n\rb\nc\r\n";
         System.out.println(text.lines().parallel().toList());
         System.out.println("".lines().count());
@@ -75,6 +85,10 @@ class Api29RewriteFixture {
         outcome(() -> map.clear());
         outcome(() -> Stream.of("a", "b").collect(Collectors.toUnmodifiableMap(String::length, String::toString)));
         outcome(() -> Stream.of("a").collect(Collectors.toUnmodifiableMap(v -> null, String::toString)));
+        outcome(() -> Stream.of("a", "b").parallel()
+                .collect(Collectors.toUnmodifiableMap(String::length, v -> null)));
+        outcome(() -> Collectors.toUnmodifiableMap(null, String::toString));
+        outcome(() -> Collectors.toUnmodifiableMap(String::length, null));
 
         var set = new LinkedHashSet<>(List.of("one", "two"));
         var arrayList = new ArrayList<>(set);
@@ -94,6 +108,15 @@ class Api29RewriteFixture {
         }
         outcome(() -> shortReads(source).readNBytes(-1));
         outcome(() -> shortReads(source).readNBytes(new byte[1], 1, 1));
+        byte[] large = new byte[8192 * 3 + 11];
+        new java.util.Random(392).nextBytes(large);
+        try (var chunks = shortReads(large)) {
+            System.out.println(chunks.readNBytes(0).length);
+            System.out.println(Arrays.equals(chunks.readNBytes(8193), Arrays.copyOf(large, 8193)));
+            System.out.println(Arrays.equals(chunks.readNBytes(Integer.MAX_VALUE),
+                    Arrays.copyOfRange(large, 8193, large.length)));
+            System.out.println(chunks.readNBytes(8192).length);
+        }
         var in = shortReads(source);
         in.skipNBytes(-1);
         in.skipNBytes(2);
@@ -120,6 +143,11 @@ class Api29RewriteFixture {
         System.out.println(new IndexOutOfBoundsException(Long.MAX_VALUE).getMessage());
         java.util.function.LongFunction<IndexOutOfBoundsException> constructor = IndexOutOfBoundsException::new;
         System.out.println(constructor.apply(Long.MIN_VALUE).getMessage());
+
+        var closeable = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        var job = closeable.submit(() -> 42);
+        closeable.close();
+        System.out.println(closeable.isTerminated() + " " + job.get());
 
         var failed = CompletableFuture.failedFuture(new IllegalArgumentException());
         outcome(failed::join);

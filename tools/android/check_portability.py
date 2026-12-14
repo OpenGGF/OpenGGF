@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -19,6 +20,8 @@ from zipfile import ZipFile
 from common import HERE, JAR, OUTPUT, TOOLS, app_min_sdk, jdk, tool
 
 JDK_PREFIXES = ("Ljava/", "Ljavax/", "Lcom/sun/", "Lsun/", "Ljdk/")
+LWJGL_PREFIX = "org/lwjgl/"
+TEST_PREFIXES = ("org/junit/", "org/mockito/", "com/tngtech/archunit/")
 PRECISION = ("precision highp float;\nprecision highp int;\n"
              "precision highp sampler2D;\nprecision highp usampler2D;\n")
 
@@ -48,7 +51,7 @@ def dex_references(data):
 
     for descriptor in types:
         base = descriptor.lstrip("[")
-        if base.startswith(JDK_PREFIXES):
+        if base.startswith("L"):
             yield ("type", base[1:-1])
     for kind, count, offset, descriptors in (
         ("field", field_count, field_offset, types),
@@ -56,37 +59,50 @@ def dex_references(data):
     ):
         for index in range(count):
             owner, signature, name = struct.unpack_from("<HHI", data, offset + 8 * index)
-            if types[owner].startswith(JDK_PREFIXES):
+            if types[owner].startswith("L"):
                 yield (kind, types[owner][1:-1], strings[name], descriptors[signature])
+    class_count, class_offset = integers(96, 2)
+    for index in range(class_count):
+        owner, = integers(class_offset + 32 * index, 1)
+        yield ("definition", types[owner][1:-1])
 
 
-def api_failures(dex_files, work, min_api):
-    references = set()
-    for path in dex_files:
-        references.update(dex_references(path.read_bytes()))
+def api_failures(references, work, min_api):
     listing = work / "references.tsv"
-    ordered = sorted(references)
-    listing.write_text("".join("\t".join(ref) + "\n" for ref in ordered))
+    ordered = sorted(ref for ref in references if ref[0] != "definition" and ("L" + ref[1]).startswith(JDK_PREFIXES))
+    listing.write_text("".join("\t".join(ref) + "\n" for ref in ordered), encoding="utf-8")
     classpath = os.pathsep.join(str(tool(name)) for name in ("asm.jar", "animal-sniffer.jar"))
     result = subprocess.run([jdk("java"), "-cp", classpath, str(HERE / "ApiCheck.java"),
-                             str(tool(f"api{min_api}.signature")), str(listing), str(work / "DexReferences.class")],
+                             str(tool(f"api{min_api}.signature")), str(listing), str(work)],
                             check=True, stdout=subprocess.PIPE, text=True)
     failures = {}
     for line in result.stdout.splitlines():
         # The synthetic line number ties the diagnostic to its exact descriptor.
-        match = re.search(r":(\d+): Undefined reference:", line)
+        match = re.search(r"DexReferences(\d+)\.(?:class|java):(\d+): Undefined reference:", line)
         if not match:
             raise ValueError(f"Unexpected signature checker output: {line}")
-        reference = ordered[int(match[1]) - 1]
+        reference = ordered[int(match[1]) + int(match[2]) - 1]
         failures["jdk " + " ".join(reference)] = line.split("Undefined reference:", 1)[1].strip()
     return failures
 
 
-def shader_failures(jar, work):
+def dependency_failures(references, guarded_dex):
     failures = {}
-    with ZipFile(jar) as archive:
+    for ref in references:
+        if not ref[1].startswith((LWJGL_PREFIX, *TEST_PREFIXES)):
+            continue
+        signature = " ".join(ref)
+        if (ref[0] == "definition" or ref[1].startswith(TEST_PREFIXES) or signature not in guarded_dex):
+            failures["dependency " + signature] = "Unexpected desktop or test dependency in DEX"
+    return failures
+
+
+def shader_failures(bundle, work):
+    failures = {}
+    with ZipFile(bundle) as archive:
         shaders = sorted(name for name in archive.namelist()
-                         if name.startswith("shaders/") and name.endswith((".glsl", ".vert", ".frag")))
+                         if name.startswith(("shaders/", "assets/shaders/"))
+                         and name.endswith((".glsl", ".vert", ".frag")))
         if not shaders:
             raise ValueError("No bundled shaders found")
         for name in shaders:
@@ -104,7 +120,7 @@ def shader_failures(jar, work):
                     raise RuntimeError(result.stdout)
                 # Ignore line-number churn. A different compiler error requires review.
                 diagnostic = re.sub(r"^ERROR: \d+:\d+:\s*", "", errors[0]).strip()
-                failures[f"shader {name} {diagnostic}"] = result.stdout.strip()
+                failures[f"shader {name.removeprefix('assets/')} {diagnostic}"] = result.stdout.strip()
     print(f"Checked {len(shaders)} bundled shaders as ES 3.0")
     return failures
 
@@ -113,6 +129,31 @@ def compare_exceptions(failures, exceptions):
     if any(not isinstance(reason, str) or not reason.strip() for reason in exceptions.values()):
         raise ValueError("Every portability exception requires a reason")
     return sorted(failures.keys() - exceptions.keys()), sorted(exceptions.keys() - failures.keys())
+
+
+def d8_library(min_api):
+    installed = []
+    for variable in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        sdk = os.environ.get(variable)
+        if not sdk:
+            continue
+        platforms = Path(sdk) / "platforms"
+        for jar in platforms.glob("android-*/android.jar"):
+            version = jar.parent.name.removeprefix("android-")
+            if jar.is_file() and re.fullmatch(r"\d+(?:\.\d+)*", version):
+                installed.append((tuple(map(int, version.split("."))), jar))
+    matching = [item for item in installed if item[0][0] >= min_api]
+    if matching:
+        return min(matching, key=lambda item: item[0])[1]
+    if installed:
+        return max(installed, key=lambda item: item[0])[1]
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        return Path(java_home)
+    java = shutil.which("java")
+    if java is None:
+        raise SystemExit("Set JAVA_HOME or put java on PATH to run D8.")
+    return Path(java).resolve().parents[1]
 
 
 def main():
@@ -125,11 +166,12 @@ def main():
     min_api = args.min_api or app_min_sdk()
     if min_api not in supported:
         parser.error(f"No pinned signature for app minSdk {min_api}")
-    if not JAR.is_file():
+    if args.apk is None and not JAR.is_file():
         raise SystemExit("Run tools/android/package_engine.py first.")
-    java_home = Path(os.environ.get("JAVA_HOME") or Path(subprocess.check_output(
-        ["which", "java"], text=True).strip()).resolve().parents[1])
-    with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
+    inventory = json.loads((HERE / "portability_exceptions.json").read_text())
+    # Rewrite verifies that these LWJGL references originate in the optional desktop font face.
+    guarded_dex = set(inventory["guardedDex"]["com/openggf/graphics/text/OpenTypeFace"])
+    with tempfile.TemporaryDirectory(dir=None if args.apk else OUTPUT) as directory:
         work = Path(directory)
         if args.apk:
             with ZipFile(args.apk) as archive:
@@ -139,25 +181,30 @@ def main():
         else:
             subprocess.run([jdk("java"), "-Xmx4g",
                             "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
-                            "--release", "--min-api", str(min_api), "--lib", str(java_home),
+                            "--release", "--min-api", str(min_api), "--lib", str(d8_library(min_api)),
                             "--output", str(work), str(JAR)], check=True)
         dex_files = sorted(work.glob("classes*.dex"))
         if not dex_files:
-            raise ValueError("D8 produced no DEX files")
+            raise ValueError("No classes*.dex files found")
         source = "APK" if args.apk else "D8"
         print(f"{source} API {min_api}: " + ", ".join(f"{f.name} {f.stat().st_size:,} bytes" for f in dex_files), flush=True)
-        failures = api_failures(dex_files, work, min_api)
-        failures.update(shader_failures(JAR, work))
-    inventory = json.loads((HERE / "portability_exceptions.json").read_text())
+        references = {ref for path in dex_files for ref in dex_references(path.read_bytes())}
+        failures = api_failures(references, work, min_api)
+        failures.update(dependency_failures(references, guarded_dex))
+        failures.update(shader_failures(args.apk or JAR, work))
     variant = f"apk{min_api}" if args.apk else "d8"
     exceptions = inventory["common"] | inventory[str(min_api)] | inventory[variant]
     new, stale = compare_exceptions(failures, exceptions)
+    if args.apk is None:
+        # The unshrunk engine retains all guarded font signatures. R8 may omit them in an APK.
+        stale.extend(sorted(guarded_dex - {" ".join(ref) for ref in references}))
     for reason, count in sorted(Counter(exceptions[key] for key in failures.keys() & exceptions.keys()).items()):
         print(f"{count:4d} reviewed: {reason}")
     for key in new:
         print(f"Unreviewed: {key}\n  {failures[key]}")
     for key in stale:
         print(f"Stale: {key}")
+    print(f"Portability: {len(new)} unreviewed, {len(stale)} stale")
     return bool(new or stale)
 
 

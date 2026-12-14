@@ -2,6 +2,7 @@
 """Compile the shared engine, package it for ART, and assemble a local APK."""
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -23,10 +24,12 @@ def main():
         build_dir = Path(directory)
         subprocess.run([sys.executable, "tools/testing/maven_queue.py", "-Dmse=off",
                         f"-Dopenggf.android.buildDirectory={build_dir}",
-                        "compile", "dependency:build-classpath", f"-Dmdep.outputFile={build_dir / 'cp.txt'}"],
+                        "compile", "dependency:build-classpath", "-DincludeScope=runtime",
+                        f"-Dmdep.outputFile={build_dir / 'cp.txt'}"],
                        cwd=ROOT, check=True)
         package_engine(build_dir)
-    subprocess.run(["./gradlew", f":app:{task}"], cwd=ROOT / "android", check=True)
+    gradle = ROOT / "android" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    subprocess.run([str(gradle), f":app:{task}"], cwd=gradle.parent, check=True)
     apk = ROOT / f"android/app/build/outputs/apk/{variant}/app-{variant}.apk"
     print(f"{apk.relative_to(ROOT)}: {apk.stat().st_size:,} bytes")
 
