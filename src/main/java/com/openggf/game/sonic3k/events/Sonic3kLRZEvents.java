@@ -183,6 +183,22 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         advanceRockSpriteWindow();
     }
 
+    /**
+     * SwScrlLrz3 returns to the mountain view only on the hosted exit.
+     * loc_59A9A (sonic3k.asm:119360-119368) and loc_7944C
+     * (sonic3k.asm:161374-161380) put Pal_LRZBossFire in the target palette.
+     * Obj_LRZEndBoss (sonic3k.asm:161646-161659) uses PalLoad_Line1
+     * (sonic3k.asm:180128-180136) to replace only the displayed second row
+     * while the pool hides the mountains. Reuse its surviving target when
+     * the mountains return. Leave the lava cycle and player colours alone.
+     */
+    public void restoreMountainPalette() {
+        var registry = java.util.Objects.requireNonNull(paletteRegistryOrNull(), "Lava Reef palette owner");
+        S3kPaletteWriteSupport.applyLine(registry, levelManager().getCurrentLevel(), graphics(),
+                S3kPaletteOwners.LRZ_BOSS_FIRE, S3kPaletteOwners.PRIORITY_ZONE_EVENT,
+                1, registry.targetSegaData(1, 0, 16), true);
+    }
+
     /** LRZ3_ScreenInit, after player/camera load and before the first object pass. */
     public void initializeBossScreen() {
         LrzZoneRuntimeState lrz = state();

@@ -53,6 +53,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private List<String> installed = List.of("s3k");
     private boolean fromSetup;
     private String segment;
+    private int[] deathEggSky;
     private boolean captured;
     private int expectedLoads = 1;
     private boolean retry;
@@ -688,6 +689,14 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (index + 1 < route.size()) depart(id);
                 continue;
             }
+            if (output != null && segment.equals("sonic-LRZ3")) {
+                // Record the mountain strip before Obj_LRZEndBoss takes
+                // the display palette. A post-fight plane read alone can
+                // agree with the shader while both show the wrong colours.
+                var map = GameServices.level().getCurrentLevel();
+                deathEggSky = PlaneRasterizer.rasterize(map, (layer, tile, x) -> map.getPattern(tile),
+                        PlaneRasterizer.BACKGROUND, 0, 0, 512, 192, PlaneRasterizer.argb(map.getBackdropColor()));
+            }
             approachIsland(id);
             if (noFinalCarry) {
                 if (index == 0) {
@@ -1075,6 +1084,27 @@ class TestBossRushIsland extends BossRushClassicRoute {
         view.finishReadback();
     }
 
+    private void verifyDeathEggSky(RgbaImage sky, RgbaImage world) {
+        var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
+        int[] offsets = scroll.horizontal();
+        int width = GameServices.camera().getWidth();
+        assertEquals(512, scroll.period());
+        // The top 64 lines expose the Death Egg above the foreground cliffs.
+        // Check both the background pass and the world before the HUD draws.
+        for (int y = 0; y < 64; y++) {
+            int row = (2 * y + 1) * offsets.length / (2 * sky.height());
+            int sourceY = row + Math.round(scroll.y());
+            for (int x = 0; x < sky.width(); x++) {
+                int sourceX = (2 * x + 1) * width / (2 * sky.width()) - (short) offsets[row];
+                int expected = deathEggSky[sourceY * 512 + Math.floorMod(sourceX, 512)];
+                if (expected != sky.argb(x, y) || expected != world.argb(x, y)) {
+                    assertEquals(expected, sky.argb(x, y), "Death Egg background at " + x + ", " + y);
+                    assertEquals(expected, world.argb(x, y), "Death Egg in play at " + x + ", " + y);
+                }
+            }
+        }
+    }
+
     private void assertRunwayPixels(RgbaImage sky, RgbaImage frame) {
         // Each row crosses the complete, opaque native forest, desert, lava or sanctuary band.
         int row = switch (segment) {
@@ -1101,6 +1131,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
         }
         assertTrue(body > 80, () -> status("runner occluded by the arena"));
+        if (segment.equals("sonic-LRZ3")) verifyDeathEggSky(sky, belowHud());
     }
 
     private void crossJoin(LevelManager source, int stopped, boolean launchesFlight) throws Exception {

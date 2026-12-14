@@ -243,8 +243,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         int period = Math.max(blockWidth, recipe.sourceWidth());
         var camera = manager.camera;
         var module = manager.activeGameModule();
-        var platform = module != null && module.getLevelEventProvider() instanceof
-                com.openggf.game.internal.HostedEncounterEntry entry ? entry.scrollingPlatformLayer() : OptionalInt.empty();
+        var encounter = module != null && module.getLevelEventProvider() instanceof
+                com.openggf.game.internal.HostedEncounterEntry entry ? entry : null;
+        var platform = encounter == null ? OptionalInt.empty() : encounter.scrollingPlatformLayer();
         if (recipe.left() % blockWidth != 0 || recipe.right() % blockWidth != 0
                 || recipe.right() / blockWidth > map.getWidth()
                 || recipe.floorY() < 0 || recipe.floorY() >= map.getHeight() * blockWidth
@@ -305,6 +306,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // The moving room, including its children outside the finite map,
         // has retired. Only the platform and carried effects remain live.
         ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, platform.isPresent() ? x -> true : strip);
+        if (encounter != null) encounter.restoreRunwayArt();
     }
 
     private int initialSurface(Strip strip, int topBit) {

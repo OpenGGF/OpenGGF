@@ -9,6 +9,10 @@ package com.openggf.game.internal;
 public interface HostedEncounterEntry {
     void prepareEncounterEntry(int apparentAct, int centreX, int centreY);
 
+    /** Restore scenery resources displaced by arena objects when the
+     * departure resumes an earlier view of the same level. */
+    default void restoreRunwayArt() { }
+
     /** A moving platform can travel past the finite layout. Its solid
      * lives on an object, its art on the indicated repeating plane. */
     default java.util.OptionalInt scrollingPlatformLayer() {

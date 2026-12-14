@@ -108,6 +108,8 @@ under the matching area heading; see the
   longer wait. The runner and shield keep their colours
   through the join. Old objects, rings and slides retire with the arena.
   At Hill Top the runway waits until you reach the far bank above the lava.
+  The Death Egg above Lava Reef keeps its fire colours when the mountains
+  return after the boss.
   Longer waits preserve air and keep the same scrolling speed. Run time
   and splits stay frozen until the next fight starts.
   Changes to the audio device, output rate, region or FM core take

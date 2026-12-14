@@ -41,6 +41,16 @@ Placement baseline (`TestS3kLrzPlacementCensus`): 35 placed objects, of which **
 leading `(0,0)` sentinel). The end boss, capsule, `StartNewLevel`, dome platform and Death Egg sprite are
 event-spawned and are not in the placement list.
 
+## Boss Rush departure (2026-12-14)
+
+TestBossRushIsland#uninterrupted holds the next load after Sonic leaves
+the pool. Check the Death Egg against the pre-fight background at both
+widths, including a wrap of the mountains. The 426-wide preset on
+`f77ffc8510` first differed at (75, 0), where the boss palette made
+a dark grey tile black. See the [palette ownership and wait samples](../../designs/2026-12-12-boss-rush-cartridges.md#lava-reef-2-departure-on-14-december).
+This test covers the hosted exit. The campaign route below still owns
+the ordinary capsule and map transition.
+
 ## Current route qualification (2026-10-13)
 
 On common dependency `d9b11f7db` (from `8438d7040`),

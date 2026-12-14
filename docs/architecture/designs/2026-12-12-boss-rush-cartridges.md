@@ -1749,6 +1749,31 @@ stock left. The full list of splits lives on the results screen.
   native trigger. Keep the split and results checks on the complete
   49 and 41 fight routes.
 
+### Lava Reef 2 departure on 14 December
+
+The Death Egg on the approach belongs to the boss map. The ordinary
+Act 2 sprite at loc_57130 (sonic3k.asm:115864-115884) has its own
+art. loc_63C14 (sonic3k.asm:131250-131258) changes maps before the
+fight. In the boss map, sub_59D82 (sonic3k.asm:119649-119659) scrolls
+the mountains and loc_59D24 (sonic3k.asm:119608-119638) shows the
+lava pool. Only the hosted departure brings the mountains back here.
+
+The black rectangles in the step 200 readback on `f77ffc8510` were
+already in the background. The loaded layout and the picture agreed
+even where the colours were wrong. Obj_LRZEndBoss
+(sonic3k.asm:161646-161659) replaces the displayed second palette row
+through PalLoad_Line1 (sonic3k.asm:180128-180136). Entry 14 changes
+from dark grey to black. The checkpoint's loc_59A9A
+(sonic3k.asm:119360-119368) or the flash at loc_7944C
+(sonic3k.asm:161374-161380) leaves Pal_LRZBossFire in the target row.
+Restore that row once when the arena objects retire. The pool,
+ordinary capsule exit and cycling rows keep their own owners.
+
+TestBossRushIsland#uninterrupted retains the mountain artwork at
+entry and checks both the background and the composed world over
+the upper 64 lines at steps 200, 600 and 1200. Comparing two draws
+after defeat alone missed the defect.
+
 ### On the track
 
 Floating monitors gave no indication where to land. Moving them to
