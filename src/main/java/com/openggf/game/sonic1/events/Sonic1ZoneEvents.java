@@ -1,5 +1,7 @@
 package com.openggf.game.sonic1.events;
 
+import com.openggf.camera.NativeViewportFraming;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.camera.Camera;
 import com.openggf.audio.AudioManager;
 import com.openggf.game.GameServices;
@@ -33,6 +35,27 @@ abstract class Sonic1ZoneEvents {
      */
     protected Camera camera() {
         return GameServices.camera();
+    }
+
+    /** Declare the final rectangle before a fast scroll can cross the trigger.
+     * The existing level limit supplies the right edge, even when the ship
+     * appears a little before it (Marble). */
+    protected int bossApproachX(int trigger) {
+        int x = bossCameraX() & 0xFFFF;
+        if (x + camera().getFastScrollCap() >= trigger) {
+            NativeViewportFraming.approachArena(camera(), trigger, camera().getMaxX());
+        } else {
+            NativeViewportFraming.leaveArena(camera());
+        }
+        return x;
+    }
+
+    /** The act-end routines copy v_screenposx to v_limitleft2, even after
+     * the ship starts opening the right wall. Keep that word in ROM space. */
+    protected short bossCameraX() {
+        var camera = camera();
+        return camera.getWidth() > 320 && !LevelFrameRuntimeAccess.onRunwayStrip(levelManager())
+                ? NativeViewportFraming.nativeX(camera) : camera.getX();
     }
 
     protected LevelManager levelManager() {

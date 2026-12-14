@@ -135,7 +135,8 @@ class Sonic1GHZEvents extends Sonic1ZoneEvents {
      * Locks camera and spawns boss when X >= 0x2960.
      */
     private void updateAct3Boss() {
-        int camX = camera().getX() & 0xFFFF;
+        // DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-198).
+        int camX = bossApproachX(BOSS_GHZ_X);
 
         if (camX < 0x960) {
             // Player went back left, revert to main phase
@@ -173,6 +174,6 @@ class Sonic1GHZEvents extends Sonic1ZoneEvents {
      */
     private void updateAct3End() {
         // v_limitleft2 = v_screenposx
-        camera().setMinX(camera().getX());
+        camera().setMinX(bossCameraX());
     }
 }

@@ -154,8 +154,10 @@ class TestHostedCartridgeHandoff {
             boolean registered = CrossGameDataSelectPresentations.hasDonor(donor);
 
             int prepared = com.openggf.level.HostedGameHandoff.prepareRoute(java.util.Map.of(
-                    GameId.S2, new com.openggf.level.HostedGameHandoff.Entrance(EHZ.zone(), EHZ.act(), EHZ.musicId()),
-                    GameId.S3K, new com.openggf.level.HostedGameHandoff.Entrance(AIZ.zone(), AIZ.act(), AIZ.musicId())),
+                    GameId.S2, new com.openggf.level.HostedGameHandoff.Entrance(EHZ.zone(), EHZ.act(),
+                            EHZ.centreX(), EHZ.centreY(), EHZ.musicId(), 1, 0),
+                    GameId.S3K, new com.openggf.level.HostedGameHandoff.Entrance(AIZ.zone(), AIZ.act(),
+                            AIZ.centreX(), AIZ.centreY(), AIZ.musicId(), 0, 0)),
                     "sonic");
 
             assertEquals(2, prepared);

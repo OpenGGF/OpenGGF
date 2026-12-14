@@ -98,8 +98,9 @@ under the matching area heading; see the
   The finishing hit stops the clock. The boss can finish exploding
   or fly offscreen before the runway opens or the results fade in.
   Hold Right to follow the escape without a camera jump.
-  On wide screens, the Angel Island miniboss arena stays centred in
-  both regular play and Boss Rush, including through the explosions.
+  On wide screens, Green Hill, Emerald Hill and the first Angel Island
+  boss arena stay centred in regular play and Boss Rush. Emerald Hill
+  shows the full room when it fits, including the drill car's run-up.
   Each cartridge shows its own score, run time, rings and lives.
   The Sonic 3 & Knuckles clock uses the regular gameplay digits, with
   the decimal point cut from the lower dot of the colon.

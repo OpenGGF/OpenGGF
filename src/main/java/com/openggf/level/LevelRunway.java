@@ -336,6 +336,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // The stitched floor now owns the whole viewport. Reprojecting the
         // departing arena's fading edge would cover the runner and the new
         // ground as the camera catches up. Sample the new bounds from scratch.
+        com.openggf.camera.NativeViewportFraming.leaveArena(manager.camera);
         manager.spritePresentationRenderer().boundsMask.reset();
         // The moving room, including its children outside the finite map,
         // has retired. Only the platform and carried effects remain live.

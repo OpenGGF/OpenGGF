@@ -2698,10 +2698,39 @@ controller. Arena unlock and the boss ID alone both release too early.
 The old runway retired the ship inside the view and could advance the
 camera 16 pixels on its first step. Keep the native camera and actors
 through BGHZ_Escape (_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:291-318)
-and loc_2F46E (s2.asm:63716-63725). Extend the exit bank ahead of the
+and loc_2F46E (s2.asm:63719-63725). Extend the exit bank ahead of the
 runner where the outgoing arena ends, then ease the stop into view.
 Hill Top needs the upper grass bank before the drop and no camera lift
 for the incline it replaces. A lower bank left the runner airborne.
+
+Green Hill and Emerald Hill now project the native camera into the
+wide picture too. DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-198)
+locks a 320-pixel window. LevEvents_EHZ2_Routine2 (s2.asm:20428-20445)
+leaves $50 pixels of travel between $28F0 and $2940. The accessible
+room spans 400 pixels, so a 426-pixel display leaves 13 on each side.
+The moving native origin remains available to the event and sidekick
+owners. The camera rewind state includes the difference between
+that origin and the displayed centre.
+
+A first pass used the fast scroll cap for the whole correction. Holding
+Right from the hit exposed a 16-pixel step as the left wall caught up.
+Dropping the projection at zero offset then let the one-way boundary
+overtake the right wall by 53 pixels. Keep the inset until the room is
+open wide enough. Match native travel while running and ease the rest
+at the boundary rate. LevEvents_EHZ2_Routine4 (s2.asm:20470-20477)
+copies the native origin while loc_2F460 (s2.asm:63712-63716) opens
+the wall by two pixels. Checking only the centre of the escaping
+ship removed the visible tail. Obj56_Init (s2.asm:63372-63379)
+sets its half-width to $20. Read the previous sprite pass as
+loc_2F46E (s2.asm:63719-63725) does and wait for that edge to clear.
+
+Route setup assembles each cartridge's first room, runs the first
+sprite pass into a private atlas and exercises the silent sound map.
+Decoding alone left first-use classes unlinked until the first escape.
+A metadata collection in that window pauses gameplay even when the
+worker triggered it. This rehearsal discards its world and starts no
+gameplay ticks. TestHostedCartridgeHandoff checks isolation and the
+delay matrix compares the actual opening pictures with setup disabled.
 
 The first Angel Island arena also sat against the left edge in ordinary
 wide play. The whole 106-pixel margin appeared on the right at 426×240.

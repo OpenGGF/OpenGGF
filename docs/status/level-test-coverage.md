@@ -12,9 +12,10 @@ The [native runway checks](../architecture/designs/2026-12-12-boss-rush-cartridg
 cover the level artwork above and below each exit, floor contacts
 across the repeat, the short room extensions and both output widths.
 The [exit and monitor checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#native-monitor-and-defeat-timing)
-exercise the escape with Right held, the final Angel Island destruction,
-three cartridge-specific underside contacts and the delayed reward
-on running and held approaches.
+exercise the escape with Right held through the last visible ship
+frame, centred Green Hill, Emerald Hill and Angel Island arenas,
+the final Angel Island destruction, three cartridge-specific underside
+contacts and the delayed reward on running and held approaches.
 The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
 run all 49 Sonic fights and 41 Tails fights from setup through the
 last split, including the three forward changes of cartridge across

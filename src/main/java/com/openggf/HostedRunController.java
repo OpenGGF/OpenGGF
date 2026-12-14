@@ -305,7 +305,8 @@ final class HostedRunController {
                         var game = Handle.cartridge(entry);
                         var target = entry.encounter();
                         if (game != null) route.putIfAbsent(game, new com.openggf.level.HostedGameHandoff.Entrance(
-                                target.zone(), target.act(), target.musicId()));
+                                target.zone(), target.act(), target.centreX(), target.centreY(), target.musicId(),
+                                entry.apparentAct(), entry.leadIn()));
                     }
                     if (host == null || leaveReason != null) return;
                     if (!route.isEmpty()) linkHostedInput();

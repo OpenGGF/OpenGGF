@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.events;
 
+import com.openggf.camera.NativeViewportFraming;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.camera.Camera;
@@ -49,6 +51,26 @@ public abstract class Sonic2ZoneEvents {
      */
     protected Camera camera() {
         return GameServices.camera();
+    }
+
+    /** LevEvents reads Camera_X_pos, including for the sidekick's copy
+     * of the moving wall. The projected left edge can be outside the room. */
+    protected short bossCameraX() {
+        // Once the hosted bank replaces the act, its own camera owns the
+        // viewport. In particular, do not anticipate the post-boss climb.
+        var camera = camera();
+        return camera.getWidth() > 320 && !LevelFrameRuntimeAccess.onRunwayStrip(levelManager())
+                ? NativeViewportFraming.nativeX(camera) : camera.getX();
+    }
+
+    /** A trigger need not be the left edge. Metropolis, for example,
+     * closes both walls $30 ahead of the camera and scrolls into place. */
+    protected boolean enterBossArena(int trigger, int left, int right) {
+        NativeViewportFraming.approachArena(camera(), left, right);
+        if (bossCameraX() < trigger) return false;
+        camera().setMinX((short) left);
+        camera().setMaxX((short) right);
+        return true;
     }
 
     protected LevelManager levelManager() {
