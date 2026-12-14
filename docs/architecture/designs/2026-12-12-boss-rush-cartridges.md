@@ -1766,13 +1766,21 @@ through PalLoad_Line1 (sonic3k.asm:180128-180136). Entry 14 changes
 from dark grey to black. The checkpoint's loc_59A9A
 (sonic3k.asm:119360-119368) or the flash at loc_7944C
 (sonic3k.asm:161374-161380) leaves Pal_LRZBossFire in the target row.
-Restore that row once when the arena objects retire. The pool,
-ordinary capsule exit and cycling rows keep their own owners.
+Restore all 16 colours once at departure. If the target registry is
+absent, use the same ROM line as checkpoint entry. The flash ends at
+loc_79486 (sonic3k.asm:161395-161417) before the descent. The boss
+loads the line at spawn, then stops hit flashes on defeat at loc_79FC6
+(sonic3k.asm:162397-162401). After the capsule opens at loc_7A100
+(sonic3k.asm:162535-162548), the surviving script word_78EAA
+(sonic3k.asm:160963-160969) writes the third row. AnPal_LRZ3
+(sonic3k.asm:3929-3961) cycles the third and fourth rows.
 
-TestBossRushIsland#uninterrupted retains the mountain artwork at
-entry and checks both the background and the composed world over
-the upper 64 lines at steps 200, 600 and 1200. Comparing two draws
-after defeat alone missed the defect.
+TestBossRushIsland keeps the native capsule child outside the runway
+strip through 64 more object passes and observes its write. On every
+rendered departure, including Tails and retries, compare the upper 64
+lines of the background and the terrain without sprites against the
+wrapped pre-fight plane at steps 200, 600 and 1200. Comparing two
+draws after defeat alone missed the defect.
 
 ### On the track
 
