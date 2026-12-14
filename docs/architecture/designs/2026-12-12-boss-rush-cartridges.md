@@ -2749,6 +2749,16 @@ no-device driver, presenting each packet before the driver is retired.
 `TestAudioManagerPresentationModes` checks the ring alternation
 and the unchanged live output.
 
+Replaying both captures on `541ce9f8e1` exposed two changing pixels
+at X 88–89, Y 34 in the classic view and X 141–142, Y 34 at 426.
+Drawing the lower colon tile twice made its shadow and fill overlap.
+The retained HUD and the direct draw disagreed on which one won.
+Use rows 7–9 of Art_Hud (sonic.asm:4339-4340), Art_Hud
+(s2.asm:88564-88566) and ArtUnc_HUDDigits (sonic3k.asm:18241-18243)
+in a single tile after the ordinary HUD patterns. `TestRunwayTiming`
+compares the complete three-by-three point with the lower colon
+dot before and during retention.
+
 The first Angel Island arena also sat against the left edge in ordinary
 wide play. The whole 106-pixel margin appeared on the right at 426×240.
 AIZMiniboss_WaitForCamera (sonic3k.asm:137321-137336) compares the native

@@ -57,13 +57,14 @@ class TestS3kHostedClock {
         assertEquals(positions[positions.length - 1] + 8 - positions[0], hud.presentationReadouts().get(1).valueWidth());
 
         // ArtUnc_HUDDigits (sonic3k.asm:18241-18243) contains the colon
-        // immediately after 9. Its bottom tile supplies the baseline point.
+        // immediately after 9. The lower dot occupies one derived tile.
+        int point = hud.timePointPatternIndex - PatternAtlasRange.HUD.base();
+        assertTrue(point >= 24, "keep both colon tiles intact");
         var expected = new HashSet<Tile>();
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c == '.') {
-                expected.add(new Tile(positions[i], 33, 21));
-                expected.add(new Tile(positions[i], 34, 21));
+                expected.add(new Tile(positions[i], 33, point));
             } else {
                 int first = c == ':' ? 20 : 2 * (c - '0');
                 expected.add(new Tile(positions[i], 24, first));
@@ -73,7 +74,7 @@ class TestS3kHostedClock {
         var actual = new HashSet<Tile>();
         for (var tile : frame.tiles()) {
             int index = tile.patternId() - PatternAtlasRange.HUD.base();
-            if (index < 0 || index >= 22 || tile.y() < 24 || tile.y() >= 40) continue;
+            if (index < 0 || (index >= 22 && index != point) || tile.y() < 24 || tile.y() >= 40) continue;
             assertEquals(1, tile.palette());
             actual.add(new Tile((int) tile.x(), (int) tile.y(), index));
         }

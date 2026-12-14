@@ -34,6 +34,7 @@ public class HudRenderManager {
      */
     int separatorInkLeft = -1;
     int separatorInkRight = -1;
+    int timePointPatternIndex;
     com.openggf.game.session.WorldSession presentationWorld;
 
     private static final java.util.logging.Logger LOGGER =
@@ -243,6 +244,7 @@ public class HudRenderManager {
 
     public void setDigitPatternIndex(int digitPatternIndex) {
         this.digitPatternIndex = digitPatternIndex;
+        timePointPatternIndex = digitPatternIndex + 21;
         LOGGER.fine("HudRenderManager Digit Index: " + digitPatternIndex);
     }
 
@@ -860,14 +862,8 @@ public class HudRenderManager {
                 cursor += 8;
             }
             if (c == '.') {
-                // The games' HUD art has no point, so it is the colon's lower dot. That dot
-                // straddles the colon's two tiles (rows 7-9 of 16; the upper tile also holds the
-                // upper dot), so the lower tile is drawn twice, one row apart, to rebuild all of
-                // it, two rows lower so it sits on the digits' baseline (their ink ends on row 10,
-                // their shadow on row 11, in all three games).
-                int px = hudOrigin + x + camX + cell;
-                renderSafe(digitPatternIndex + 21, hudPatternDesc, px, y + camY + 9);
-                renderSafe(digitPatternIndex + 21, hudPatternDesc, px, y + camY + 10);
+                // Align the lower dot with the digits' ink and shadow on rows 10 and 11.
+                renderSafe(timePointPatternIndex, hudPatternDesc, hudOrigin + x + camX + cell, y + camY + 9);
                 continue;
             }
             int patternIdx = (c == ':')

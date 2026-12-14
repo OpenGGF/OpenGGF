@@ -35,7 +35,6 @@ final class LevelHudArtPatterns {
                 graphicsManager.cachePatternTexture(hudDigits[i], hudBaseIndex + i);
             }
             hudRenderManager.setDigitPatternIndex(hudBaseIndex);
-            HudProfileAccess.measureTimeSeparators(hudRenderManager, hudDigits);
             // Mutator presentation art sits at the top of the HUD range, clear of every ROM set below.
             HudProfileAccess.installHungerDial(hudRenderManager, graphicsManager, hudDigits, provider.getHudStaticArt(),
                     paletteLine(level, provider.getHudTextPaletteLine()),
@@ -76,7 +75,9 @@ final class LevelHudArtPatterns {
                     graphicsManager.cachePatternTexture(hudHexDigits[i], nextHudIndex + i);
                 }
                 hudRenderManager.setHexDigitsPatternIndex(nextHudIndex);
+                nextHudIndex += hudHexDigits.length;
             }
+            HudProfileAccess.installTimeSeparators(hudRenderManager, graphicsManager, hudDigits, nextHudIndex);
         }
     }
 }

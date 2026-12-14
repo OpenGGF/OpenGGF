@@ -139,6 +139,21 @@ class TestRunwayTiming {
                     pixels);
         }
     }
+    private static void assertTimePoint(RgbaImage frame) {
+        // The hosted decimal is the lower colon dot shifted to the baseline.
+        // Neither the ordinary draw nor the retained HUD may lose its second row.
+        int width = GameServices.camera().getWidth();
+        int origin = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
+        for (int dx = 0; dx < 3; dx++) {
+            int colon = (2 * (origin + 66 + dx) + 1) * frame.width() / (2 * width);
+            int point = (2 * (origin + 88 + dx) + 1) * frame.width() / (2 * width);
+            for (int dy = 0; dy < 3; dy++) {
+                assertEquals(frame.argb(colon, 31 + dy), frame.argb(point, 33 + dy),
+                        "TIME point at " + point + ", " + (33 + dy));
+            }
+        }
+    }
+
     private record Opening(PlayableSpriteInternalAccess.GhostPresentationState player, Bank bank,
                            GameRngSnapshot random, TimerManagerSnapshot timers, int frame, long interrupts,
                            String rgba) { }
@@ -364,6 +379,9 @@ class TestRunwayTiming {
                     }
                 }
                 session.renderFrame();
+                if (source && frozen != null && waited == 1) {
+                    assertTimePoint(ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
+                }
                 if (frozen == null) {
                     var pixels = ScreenshotCapture.captureFramebuffer(OUTPUT, 224).pixels();
                     rgba.asIntBuffer().put(pixels);
@@ -376,8 +394,9 @@ class TestRunwayTiming {
                 // Compare uncovered terrain on exit and during each extended wait.
                 if (source && frozen != null && !driver.restStopVisible()
                         && (waited == rest + 1 || waited % 180 == 0)) {
-                    com.openggf.level.RunwayGroundCheck.verifyNativeCover(
-                            ScreenshotCapture.captureFramebuffer(OUTPUT, 224));
+                    var picture = ScreenshotCapture.captureFramebuffer(OUTPUT, 224);
+                    com.openggf.level.RunwayGroundCheck.verifyNativeCover(picture);
+                    assertTimePoint(picture);
                 }
                 if (!source && incoming == trigger) {
                     atTrigger = World.read(session, ScreenshotCapture.captureFramebuffer(OUTPUT, 224));

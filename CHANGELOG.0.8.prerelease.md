@@ -104,8 +104,9 @@ under the matching area heading; see the
   You can resize the view and turn back after either classic fight
   without the camera pushing you forward.
   Each cartridge shows its own score, run time, rings and lives.
-  The Sonic 3 & Knuckles clock uses the regular gameplay digits, with
-  the decimal point cut from the lower dot of the colon.
+  The Sonic 3 & Knuckles clock uses the regular gameplay digits.
+  All three clocks keep the full lower dot of their colon as the
+  decimal point, even while the barrier moves across the HUD.
   The HUD changes with the passing barrier and keeps its native size
   if you resize the view. Read your last split at the signpost and
   compare times with your records on the results screen. If you lose
