@@ -99,7 +99,13 @@ import java.util.logging.Logger;
  * <p>Provides audio, zone registry, scroll handlers, object/art providers,
  * data select, special/bonus-stage providers, and level initialization hooks.
  */
-public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.SpriteTableBuildProfile {
+public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.SpriteTableBuildProfile,
+        com.openggf.level.resources.HostedEntryLinkage.Contributor {
+    @Override
+    public void linkHostedEntryTypes() {
+        Sonic3kHostedEntry.prepare();
+    }
+
     @Override public java.util.List<String> getStockRunCharacters() { return java.util.List.of("sonic", "tails", "knuckles"); }
 
     @Override
@@ -113,14 +119,6 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private static final com.openggf.game.common.CommonObjectPlacementEncoding OBJECT_PLACEMENT_ENCODING =
             new com.openggf.game.common.CommonObjectPlacementEncoding();
     private static final Logger LOGGER = Logger.getLogger(Sonic3kGameModule.class.getName());
-
-    static {
-        // Register the S3K data-select renderer as a cross-game donor so S1/S2 modules
-        // can request a donated presentation without naming the S3K-specific delegate.
-        com.openggf.game.dataselect.CrossGameDataSelectPresentations.registerDonor(
-                com.openggf.game.dataselect.CrossGameDataSelectPresentations.DONOR_S3K,
-                S3kDataSelectManager::new);
-    }
 
     private final com.openggf.game.session.WorldPlcLifecycleFactory worldPlcFactory =
             new com.openggf.game.session.WorldPlcLifecycleFactory() {

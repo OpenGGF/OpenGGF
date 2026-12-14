@@ -88,7 +88,32 @@ import java.util.Optional;
 import static java.security.MessageDigest.getInstance;
 
 public class Sonic2GameModule implements GameModule, com.openggf.game.internal.SpriteTableBuildProfile,
-        com.openggf.game.internal.RetailRomAware {
+        com.openggf.game.internal.RetailRomAware,
+        com.openggf.level.resources.HostedEntryLinkage.Contributor {
+    @Override
+    public void linkHostedEntryTypes() {
+        Sonic2ScrollHandlerProvider.linkHostedEntryTypes();
+        Sonic2.linkHostedEntryTypes();
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.game.sonic2.objects.bosses.Sonic2CPZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2ARZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2HTZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2OOZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2MTZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2WFZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2DEZEggmanInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2DeathEggRobotInstance.class);
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.game.sonic2.objects.MonitorObjectInstance.class,
+                com.openggf.game.sonic2.objects.ARZPlatformObjectInstance.class,
+                com.openggf.game.sonic2.objects.CPZPlatformObjectInstance.class,
+                com.openggf.game.sonic2.objects.ElevatorObjectInstance.class,
+                com.openggf.game.sonic2.objects.CollapsingPlatformObjectInstance.class,
+                com.openggf.game.sonic2.objects.MTZLongPlatformObjectInstance.class);
+    }
+
     @Override public java.util.List<String> getStockRunCharacters() { return java.util.List.of("sonic", "tails"); }
     @Override
     public PlacedRings placedRingEmission() {

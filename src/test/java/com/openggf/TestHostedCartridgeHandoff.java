@@ -1,10 +1,12 @@
 package com.openggf;
 
+import com.openggf.audio.AudioSnapshotAssertions;
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
+import com.openggf.game.dataselect.CrossGameDataSelectPresentations;
 import com.openggf.game.ShieldType;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
@@ -92,6 +94,90 @@ class TestHostedCartridgeHandoff {
         exercise(GameId.S1, RomTestUtils.ensureSonic1RomAvailable(), GHZ, GHZ_STRIP, 0x2960,
                 new RunHandle.Destination("s2", silver), RomTestUtils.ensureSonic2RomAvailable(),
                 com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance.class);
+    }
+
+    @Test
+    void impossibleStockEntranceEndsTheRunBeforeTheFirstReadyCallback() throws Exception {
+        var rom = RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(PresentationOffscreenTestContext.requested() && rom != null);
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(GameId.S2.romGame().configurationKey(), rom.getAbsolutePath());
+            session.boot(rom.toPath(), 0, 0, settings);
+            var world = SessionManager.getCurrentWorldSession();
+            var controller = new HostedRunController(GameServices.configuration());
+            var policy = GameplayRunPolicy.isolatedAct().withoutZoneIntros();
+            controller.begin(new RunSpec("s2", 0, 0, "sonic", policy), new RunHost() {
+                @Override public List<RunHandle.Destination> routeEntries() {
+                    var missing = new RunHandle.Encounter(EHZ.zone(), Integer.MAX_VALUE, 128, 128, EHZ.musicId());
+                    return List.of(new RunHandle.Destination("s2", missing));
+                }
+                @Override public void onLevelReady(RunLevelStart start) {
+                    fail("An invalid entrance reached gameplay");
+                }
+            });
+            try {
+                controller.onLevelReady(false);
+                assertEquals(RunEndReason.ABORTED, controller.consumeLeave());
+                assertSame(world, SessionManager.getCurrentWorldSession());
+                assertTrue(GameServices.rom().loadedRom().isOpen());
+            } finally {
+                controller.end(RunEndReason.ABORTED);
+            }
+        }
+    }
+
+    @Test
+    void routeSetupLeavesThePlayingWorldAndSoundGraphUntouched() throws Exception {
+        var first = RomTestUtils.ensureSonic2RomAvailable();
+        var second = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(PresentationOffscreenTestContext.requested() && first != null && second != null);
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(GameId.S2.romGame().configurationKey(), first.getAbsolutePath());
+            GameServices.configuration().setSessionOverride(GameId.S3K.romGame().configurationKey(), second.getAbsolutePath());
+            session.enableAudio();
+            session.boot(first.toPath(), 0, 0, settings);
+            for (int tick = 0; tick < 30; tick++) step(session, INPUT_RIGHT);
+            var image = session.render();
+            var level = GameServices.level();
+            var world = SessionManager.getCurrentWorldSession();
+            var reader = GameServices.rom().loadedRom();
+            var atlas = GameServices.graphics().getPatternAtlas();
+            var player = PlayableSpriteInternalAccess.captureGhostPresentation(session.player());
+            var random = GameServices.rng().capture();
+            var timers = GameServices.timers().capture();
+            var audio = GameServices.audio();
+            var profile = audio.getAudioProfile();
+            var sound = audio.captureLogicalSnapshot();
+            var donor = CrossGameDataSelectPresentations.DONOR_S3K;
+            boolean registered = CrossGameDataSelectPresentations.hasDonor(donor);
+
+            int prepared = com.openggf.level.HostedGameHandoff.prepareRoute(java.util.Map.of(
+                    GameId.S2, new com.openggf.level.HostedGameHandoff.Entrance(EHZ.zone(), EHZ.act(), EHZ.musicId()),
+                    GameId.S3K, new com.openggf.level.HostedGameHandoff.Entrance(AIZ.zone(), AIZ.act(), AIZ.musicId())),
+                    "sonic");
+
+            assertEquals(2, prepared);
+            assertEquals(registered, CrossGameDataSelectPresentations.hasDonor(donor),
+                    "a level warm-up must not register a data-select donor");
+            assertSame(world, SessionManager.getCurrentWorldSession());
+            assertSame(level, GameServices.level());
+            assertSame(reader, GameServices.rom().loadedRom());
+            assertTrue(reader.isOpen());
+            assertSame(atlas, GameServices.graphics().getPatternAtlas());
+            assertSame(audio, GameServices.audio());
+            assertSame(profile, audio.getAudioProfile());
+            AudioSnapshotAssertions.assertDeepSnapshotEquals(sound, audio.captureLogicalSnapshot());
+            assertEquals(random, GameServices.rng().capture());
+            assertEquals(timers, GameServices.timers().capture());
+            assertEquals(player, PlayableSpriteInternalAccess.captureGhostPresentation(session.player()));
+            assertArrayEquals(image.pixels(), session.render().pixels());
+
+            // A subsequent real request must still bootstrap its donor.
+            assertNotNull(GameServices.module().getDataSelectProvider());
+            assertTrue(CrossGameDataSelectPresentations.hasDonor(donor));
+        }
     }
 
     @Test
@@ -237,15 +323,15 @@ class TestHostedCartridgeHandoff {
         Files.createDirectories(output);
         try (var session = new GameplayCaptureSession(settings, OUTPUT)) {
             List<Start> starts = new ArrayList<>();
-            RunHandle handle = openSource(session, settings, rom, spec, next, nextRom, starts);
+            var pictures = new Pictures();
+            RunHandle handle = openSource(session, settings, rom, spec, next, nextRom, starts,
+                    reason -> fail(reason.toString()), pictures, List.of(new RunHandle.Destination(spec.gameId(), start), target));
             if (COLD) {
+                System.out.printf("Capture JVM %d%n", ProcessHandle.current().pid());
                 System.out.printf("Renderer %s, %d CPUs, %d logical / %d output pixels%n",
                         org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER),
                         Runtime.getRuntime().availableProcessors(), WIDTH, OUTPUT);
             }
-            // Allocate capture storage before the source fight. Neither the
-            // offscreen recorder nor PNG encoding belongs to a runway opening.
-            var pictures = new Pictures();
             Measurement measured;
             try (var capture = COLD ? GameServices.audio().beginLiveCaptureAudio(60) : null) {
                 defeatSource(session, output, releaseX, pictures, capture);
@@ -265,7 +351,7 @@ class TestHostedCartridgeHandoff {
             assertEquals(target.encounter().centreX(), retry.x());
             assertEquals(target.encounter().centreY(), retry.y());
             if (COLD && Boolean.getBoolean("openggf.test.nativeControl")) {
-                measureNativeRetry(session, handle, next, bossType);
+                measureNativeRetry(session, handle, next, bossType, pictures);
             }
             if (COLD) measured.verify();
         }
@@ -279,14 +365,31 @@ class TestHostedCartridgeHandoff {
     static RunHandle openSource(GameplayCaptureSession session, GameplayCaptureSession.Settings settings, File rom,
                                 RunSpec spec, GameId next, File nextRom, List<Start> starts,
                                 java.util.function.Consumer<RunEndReason> returned) throws Exception {
+        return openSource(session, settings, rom, spec, next, nextRom, starts, returned, null, List.of());
+    }
+
+    private static RunHandle openSource(GameplayCaptureSession session, GameplayCaptureSession.Settings settings,
+                                        File rom, RunSpec spec, GameId next, File nextRom, List<Start> starts,
+                                        java.util.function.Consumer<RunEndReason> returned, Pictures pictures,
+                                        List<RunHandle.Destination> entries) throws Exception {
+        GameServices.configuration().setSessionOverride(GameId.fromCode(spec.gameId()).romGame().configurationKey(), rom.getAbsolutePath());
         GameServices.configuration().setSessionOverride(next.romGame().configurationKey(), nextRom.getAbsolutePath());
         session.enableAudio();
         session.boot(rom.toPath(), spec.zone(), spec.act(), settings);
         SessionManager.getCurrentGameplayMode().beginGameplayRun(spec.policy(), spec.zone(), spec.act());
-        RunHandle[] owner = new RunHandle[1];
-        RunHandle handle = owner[0] = session.loop().beginHostedRun(spec, new RunHost() {
-            @Override public void drawOverlay(com.openggf.mods.ui.LevelOverlayCanvas canvas) {
-                openggf.bossrush.BossRushTestDriver.drawRunStatus(canvas, 856, session.player().getRingCount(), 3, owner[0].runwayJoin());
+        RunHandle handle = session.loop().beginHostedRun(spec, new RunHost() {
+            @Override public List<RunHandle.Destination> routeEntries() {
+                return Boolean.getBoolean("openggf.test.omitRouteHint") ? List.of() : entries;
+            }
+            @Override public void afterStep(com.openggf.mods.run.RunStep step) {
+                if (pictures != null) {
+                    pictures.ordinal = step.ordinal();
+                    pictures.cameraTop = GameServices.camera().getY();
+                }
+            }
+            @Override public void drawRunwayJoin(com.openggf.mods.ui.LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
+                openggf.bossrush.BossRushTestDriver.drawBarrier(canvas, join);
+                if (pictures != null) pictures.painted = join;
             }
             @Override public void onLevelReady(RunLevelStart start) {
                 var player = session.player();
@@ -304,12 +407,14 @@ class TestHostedCartridgeHandoff {
         if (COLD) {
             System.out.printf("ActLoad %s allocated %d bytes%n", spec.gameId(), allocatedBytes() - allocated);
         }
+        long setup = COLD ? System.nanoTime() : 0;
         session.loop().announceHostedRunLevelReady(false);
+        if (COLD) System.out.printf("Route setup %d..%d ns%n", setup, System.nanoTime());
         return handle;
     }
 
     static void equipRunner(RunHandle handle) {
-        handle.setHudProfile(new com.openggf.level.objects.HudProfile(List.of()));
+        handle.setHudLives(3);
         handle.setHudTime(856);
         handle.setHudTimeHundredths(true);
         handle.setPlayerLoadout(17, ShieldType.BASIC);
@@ -330,9 +435,9 @@ class TestHostedCartridgeHandoff {
         var nativeStart = new Allocations();
         var nativeEscape = new Allocations();
         if (COLD) TickStats.cpuTime();
-        long prior = 0;
+        var cadence = new Cadence();
         for (int i = 0; i < 1500; i++) {
-            prior = pace(prior);
+            cadence.pace();
             long cpu = COLD ? TickStats.cpuTime() : 0;
             long allocated = allocatedBytes();
             long start = System.nanoTime();
@@ -345,7 +450,10 @@ class TestHostedCartridgeHandoff {
             if (COLD) {
                 long presented = System.nanoTime() - start;
                 (beaten ? nativeEscape : nativeStart).record(allocated);
-                if (beaten) escape.record(i, elapsed, presented, cpu, start);
+                if (beaten) {
+                    escape.record(i, elapsed, presented, cpu, start);
+                    cadence.read(session, pictures, i, start, elapsed, start + presented, cpu);
+                }
             }
             if (capture != null) {
                 assertEquals(capture.sampleRate() / 60, capture.drainPresentationFrame(packet));
@@ -362,6 +470,7 @@ class TestHostedCartridgeHandoff {
             } else if (camera.getX() > releaseX && !player.getAir()) {
                 if (COLD) {
                     escape.report("Escape", GameServices.module().getGameId());
+                    cadence.report("Escape", GameServices.module().getGameId());
                     nativeStart.report("NativeStart");
                     nativeEscape.report("Escape");
                 }
@@ -374,19 +483,92 @@ class TestHostedCartridgeHandoff {
         fail("No " + (beaten ? "native camera release" : "attackable source boss") + " at " + camera.getX());
     }
 
-    // A cold run presents at gameplay cadence, including the entire source
-    // fight. Pace between samples only. Never amortise a missed frame.
-    private static long pace(long prior) {
-        if (!COLD) return 0;
-        if (prior != 0) java.util.concurrent.locks.LockSupport.parkNanos(
-                1_000_000_000L / 60 - (System.nanoTime() - prior));
-        return System.nanoTime();
+    /** The same completion-to-completion measurement for the native escape,
+     * every runway and approach tick, and the native retry. The offscreen
+     * pbuffer has no buffer swap. Its observable boundary is glFinish.
+     * Readback and the recorder's work belong to the following interval,
+     * outside the timed tick. Only report after the passage, never in it. */
+    private static final class Cadence {
+        private static final long PERIOD = 1_000_000_000L / 60;
+        private long parkStart, requested, released;
+        private long previous, readback, ordinal, longest, maxFinish, maxOverrun;
+        private int samples, lostPeriods, samePixels, ordinalBreaks;
+        private RgbaImage priorImage;
+        private Gap peak;
+        private final List<Gap> late = new ArrayList<>();
+
+        void pace() {
+            if (!COLD) return;
+            parkStart = System.nanoTime();
+            requested = Math.max(0, PERIOD - (parkStart - released));
+            if (requested > 0) java.util.concurrent.locks.LockSupport.parkNanos(requested);
+            released = System.nanoTime();
+        }
+
+        RgbaImage read(GameplayCaptureSession session, Pictures pictures, int frame,
+                       long start, long step, long completed, long cpu) {
+            long submitted = session.lastLevelSubmissionNanos();
+            long frameCpu = TickStats.cpuTime() - cpu;
+            assertTrue(submitted >= start + step && submitted <= completed, "missing level submission");
+            long before = System.nanoTime();
+            var image = pictures.read(frame);
+            long duration = System.nanoTime() - before;
+            if (previous != 0) {
+                long interval = completed - previous;
+                long park = released - parkStart;
+                long finish = completed - submitted;
+                long delta = pictures.ordinal - ordinal;
+                boolean same = Arrays.equals(priorImage.pixels(), image.pixels());
+                int missed = Math.max(0, (int) (interval * 60 / 1_000_000_000L) - 1);
+                samples++;
+                lostPeriods += missed;
+                if (same) samePixels++;
+                if (delta != 1) ordinalBreaks++;
+                maxFinish = Math.max(maxFinish, finish);
+                maxOverrun = Math.max(maxOverrun, park - requested);
+                if (interval > longest || missed > 0) {
+                    var sample = new Gap(frame, previous, interval, readback,
+                            parkStart - previous - readback + start - released,
+                            requested, park, step, submitted - start - step, finish, frameCpu, delta, same);
+                    if (interval > longest) {
+                        peak = sample;
+                        longest = interval;
+                    }
+                    if (missed > 0) late.add(sample);
+                }
+            }
+            priorImage = image;
+            ordinal = pictures.ordinal;
+            previous = completed;
+            readback = duration;
+            return image;
+        }
+
+        void report(String phase, GameId game) {
+            System.out.printf("Cadence %s %s longest interval %.2fms lost periods %d across %d intervals, "
+                            + "max finish %.2fms max park overrun %.2fms, same pixels %d ordinal breaks %d%n",
+                    phase, game, longest * 1e-6, lostPeriods, samples, maxFinish * 1e-6, maxOverrun * 1e-6,
+                    samePixels, ordinalBreaks);
+            if (peak != null && late.isEmpty()) peak.report(phase);
+            for (var gap : late) gap.report(phase);
+        }
+
+        private record Gap(int frame, long start, long interval, long read, long other, long requested, long park,
+                           long step, long draw, long finish, long cpu, long ordinalDelta, boolean same) {
+            void report(String phase) {
+                System.out.printf("Gap %s #%d from %dns total %.3fms read %.3f other %.3f park %.3f "
+                                + "(requested %.3f) step %.3f draw %.3f finish %.3f CPU %.3f "
+                                + "ordinal delta %d same RGB %b%n", phase, frame, start, interval * 1e-6,
+                        read * 1e-6, other * 1e-6, park * 1e-6, requested * 1e-6, step * 1e-6, draw * 1e-6,
+                        finish * 1e-6, cpu * 1e-6, ordinalDelta, same);
+            }
+        }
     }
 
     /** Measure the same native introduction without a second handoff.
      * This diagnostic never discounts a miss in the measured passage. */
     private static void measureNativeRetry(GameplayCaptureSession session, RunHandle handle, GameId game,
-                                           Class<? extends AbstractBossInstance> type) throws Exception {
+                                           Class<? extends AbstractBossInstance> type, Pictures pictures) throws Exception {
         handle.setPlayerLoadout(17, ShieldType.BASIC);
         assertNull(handle.runwayJoin());
         var audio = GameServices.audio();
@@ -395,10 +577,10 @@ class TestHostedCartridgeHandoff {
             var walk = new TickStats();
             var intro = new TickStats();
             var nativeRetry = new Allocations();
-            long prior = 0;
+            var cadence = new Cadence();
             int trigger = -1;
             for (int i = 0; i < 1200; i++) {
-                prior = pace(prior);
+                cadence.pace();
                 long cpu = TickStats.cpuTime();
                 long allocated = allocatedBytes();
                 long start = System.nanoTime();
@@ -415,12 +597,14 @@ class TestHostedCartridgeHandoff {
                 } else {
                     intro.record(i - trigger, elapsed, presented, cpu, start);
                 }
+                cadence.read(session, pictures, i, start, elapsed, start + presented, cpu);
                 assertEquals(audio.outputSampleRate() / 60, tap.drainPresentationFrame(packet));
                 if (locked && attackable(type) != null) {
                     assertTrue(trigger >= 0);
                     walk.report("Retry", game);
                     intro.report("NativeIntro", game);
                     nativeRetry.report("NativeRetry");
+                    cadence.report("Retry", game);
                     return;
                 }
             }
@@ -515,6 +699,7 @@ class TestHostedCartridgeHandoff {
             int actionAt = -1;
             boolean crossed = false, reversed = false, airborneAtBank = false;
             int lastEdge = Integer.MAX_VALUE;
+            int firstFoot = -1, firstPost = -1, initialEdge = -1, firstPostX = -1;
             int columns = 0;
             int previousCamera = 0;
             int previousY = 0;
@@ -522,7 +707,7 @@ class TestHostedCartridgeHandoff {
             RgbaImage earlierFrame = null;
             long[] stepTimes = new long[5];
             long[] frameTimes = new long[5];
-            long prior = 0;
+            var cadence = new Cadence();
             long ground = 0, request = 0, firstStep = 0, firstDraw = 0;
             // A delayed transfer can pick an earlier complete stride.
             // Record its two native fractions independently of the handoff.
@@ -530,16 +715,13 @@ class TestHostedCartridgeHandoff {
             long[] strides = new long[limit];
             int strideCount = 0;
             var easing = new Easing();
-            long lastCompletion = 0;
-            long longestInterval = 0;
-            int lostPeriods = 0;
             // Test watchdog only. The run itself has no worker timeout.
             for (int frame = 0; frame < limit; frame++) {
                 if (install < 0 && !player.getAir() && !player.getRolling() && player.getGSpeed() >= player.getMax()) {
                     int fraction = (player.getXSubpixelRaw() + (player.getMax() << 8)) & 0xFFFF;
                     strides[strideCount++] = (long) fraction << 16 | player.getYSubpixelRaw();
                 }
-                prior = pace(prior);
+                cadence.pace();
                 long cpu = COLD ? TickStats.cpuTime() : 0;
                 long allocated = allocatedBytes();
                 long start = System.nanoTime();
@@ -600,18 +782,11 @@ class TestHostedCartridgeHandoff {
                 long elapsed = System.nanoTime() - start;
                 RgbaImage measuredPicture = null;
                 if (COLD || install < 0 || frame - install <= 140 || handle.runwayJoin() != null) {
+                    pictures.painted = null;
                     session.renderFrame(); // through glFinish, excluding framebuffer readback and PNG encoding
                     long completion = System.nanoTime();
                     long presented = completion - start;
                     if (COLD) (install < 0 ? runwayBytes : approachBytes).record(allocated);
-                    if (lastCompletion != 0) {
-                        long interval = completion - lastCompletion;
-                        longestInterval = Math.max(longestInterval, interval);
-                        // Catch a whole lost refresh even when it occurred in the
-                        // pacing gap (e.g. a VM suspension outside the timed step).
-                        lostPeriods += Math.max(0, (int) (interval * 60 / 1_000_000_000L) - 1);
-                    }
-                    lastCompletion = completion;
                     if (frame == 0 && COLD) {
                         firstStep = elapsed - request - ground;
                         firstDraw = presented - elapsed;
@@ -626,8 +801,10 @@ class TestHostedCartridgeHandoff {
                             introduction.record(frame - triggerAt, elapsed, presented, cpu, start);
                         }
                     }
+                    var image = COLD ? cadence.read(session, pictures, frame, start, elapsed, completion, cpu)
+                            : pictures.read(frame);
                     if (install < 0 || frame - install <= 140 || handle.runwayJoin() != null) {
-                        measuredPicture = pictures.read(frame);
+                        measuredPicture = image;
                     }
                     if (install < 0) {
                         stepTimes[0] = stepTimes[1];
@@ -641,8 +818,9 @@ class TestHostedCartridgeHandoff {
                     }
                 }
                 profiler.endFrame();
-                if (COLD && install < 0 && probe.seedingBank()) {
-                    easing.observe(probe, camera, frameTimes[1]);
+                if (COLD && install < 0) {
+                    easing.drive(camera, frame);
+                    if (probe.seedingBank()) easing.observe(probe, camera, frameTimes[1]);
                 }
                 if (COLD) (install < 0 ? runwayTicks : approachTicks).section(timing);
                 if (install >= 0 && handle.runwayJoin() != null) {
@@ -682,6 +860,23 @@ class TestHostedCartridgeHandoff {
                         }
                     }
                     if (joinPicture != null) {
+                        assertNotNull(pictures.painted, "the join painter must run on the first published frame");
+                        assertEquals(joinPicture.x(), pictures.painted.x());
+                        assertEquals(joinPicture.floorY(), pictures.painted.floorY());
+                        if (frame == install) initialEdge = joinPicture.x();
+                        // The base extends 16 logical pixels beyond the bright upright.
+                        int left = joinPicture.x() - 16;
+                        if (firstFoot < 0 && left < WIDTH) {
+                            firstFoot = frame - install;
+                            int pixel = (2 * left + 1) * OUTPUT / (2 * WIDTH);
+                            assertEquals(com.openggf.mods.ui.MenuTheme.INK, image.argb(pixel, joinPicture.floorY()),
+                                    "first visible corner of the barrier");
+                        }
+                        if (firstPost < 0 && joinPicture.x() < WIDTH) {
+                            firstPost = frame - install;
+                            firstPostX = joinPicture.x();
+                            assertFirstSupport(image, firstPostX);
+                        }
                         if (lastEdge != Integer.MAX_VALUE) {
                             int delta = lastEdge - joinPicture.x();
                             assertTrue(Math.abs(delta) <= 16, "join snap " + delta);
@@ -706,7 +901,8 @@ class TestHostedCartridgeHandoff {
                     priorFrame = image;
                     if (install >= 0) {
                         int age = frame - install;
-                        boolean keep = age <= 2 || age % 12 == 0 || Boolean.getBoolean("openggf.test.trackFrames");
+                        boolean keep = age <= 2 || age == firstFoot || age == firstPost
+                                || age % 12 == 0 || Boolean.getBoolean("openggf.test.trackFrames");
                         passage.add(keep ? Pictures.keep(image) : null);
                     }
 
@@ -753,7 +949,17 @@ class TestHostedCartridgeHandoff {
                                 "horizontal snap after jump or roll");
                     } else {
                         assertEquals(dx, arrived.getCentreX() - view.getX(), "horizontal snap");
-                        assertEquals(dy, arrived.getCentreY() - view.getY(), "vertical snap");
+                        // afterStep sees the last source camera before its owner
+                        // retires. A scripted look can move it on this very input.
+                        int outgoingY = player.getCentreY() - pictures.cameraTop;
+                        assertEquals(outgoingY, arrived.getCentreY() - view.getY(), "vertical snap");
+                        if (COLD) {
+                            // ScrollVerti (s2.asm:18144-18216) caps a held look at two pixels in .doScroll_slow.
+                            assertTrue(Math.abs(pictures.cameraTop - sourceTop) <= 2, "look exceeded one slow step");
+                            assertEquals(dy, player.getCentreY() - sourceTop, "flat ground changed height");
+                        } else {
+                            assertEquals(dy, outgoingY, "vertical snap on the flat landing");
+                        }
                         assertEquals(player.getMax(), arrived.getGSpeed(), "running speed on the verified landing");
                         assertEquals(arrived.getGSpeed(), arrived.getXSpeed(), "flat landing");
                         assertEquals(0, arrived.getYSpeed());
@@ -805,6 +1011,9 @@ class TestHostedCartridgeHandoff {
                                 next, MOTION, OUTPUT, join, floor, x, frame - install);
                     }
                 } else if (locked && frame - install > 22 && attackable(bossType) != null) {
+                    assertTrue(firstFoot >= 0 && firstPost > firstFoot, "the foot enters ahead of the upright");
+                    System.out.printf("Barrier %s %d initial x=%d, base +%d, upright +%d x=%d%n",
+                            next, OUTPUT, initialEdge, firstFoot, firstPost, firstPostX);
                     // Encoding inside the passage would hide timing problems by
                     // giving the renderer and worker artificial idle time.
                     ScreenshotCapture.savePNG(session.render(), output.resolve("arena.png"));
@@ -838,8 +1047,7 @@ class TestHostedCartridgeHandoff {
                         approachBytes.report("Approach");
                         beforeTrigger.report("Entry", next);
                         introduction.report("Intro", next);
-                        System.out.printf("Cadence %s longest interval %.2fms lost periods %d%n",
-                                next, longestInterval * 1e-6, lostPeriods);
+                        cadence.report("Passage", next);
                     }
                     for (int i = 0; i < waitingPictures.size(); i++) {
                         Pictures.save(waitingPictures.get(i), output.resolve("runway-%03d.png".formatted(i * 53)));
@@ -856,13 +1064,25 @@ class TestHostedCartridgeHandoff {
                         }
                         assertTrue(triggerAt > install, "native arena event after publication");
                     }
-                    return new Measurement(runwayTicks, approachTicks, frameTimes, lostPeriods);
+                    return new Measurement(runwayTicks, approachTicks, frameTimes, cadence.lostPeriods);
                 }
             }
             return fail("No attackable " + bossType.getSimpleName() + " at " + GameServices.camera().getX());
         } finally {
             profiler.setSampleSink(null);
         }
+    }
+
+    private static void assertFirstSupport(RgbaImage image, int edge) {
+        int ink = 0;
+        for (int x = 0; x < OUTPUT; x++) {
+            int column = (2 * x + 1) * WIDTH / (2 * OUTPUT);
+            if (column < edge || column >= edge + 2) continue;
+            for (int y = 64; y < 128; y++) {
+                if (image.argb(x, y) == com.openggf.mods.ui.MenuTheme.CAP_EDGE) ink++;
+            }
+        }
+        assertTrue(ink > 24, "missing barrier on its first visible column at " + edge);
     }
 
     /** Reuse three CPU pictures for adjacent-frame assertions. In cold mode the
@@ -873,6 +1093,9 @@ class TestHostedCartridgeHandoff {
         private final java.nio.IntBuffer buffer = org.lwjgl.BufferUtils.createIntBuffer(OUTPUT * HEIGHT);
         private final RgbaImage[] ring = new RgbaImage[3];
         private java.nio.IntBuffer source, escape;
+        private RunHandle.RunwayJoin painted;
+        private long ordinal;
+        private int cameraTop;
 
         void saveSource(Path output) throws java.io.IOException {
             save(source, output.resolve("source.png"));
@@ -944,11 +1167,19 @@ class TestHostedCartridgeHandoff {
         long seedPeak, uploadPeak;
         int firstRetained = -1;
 
+        // Script the look commands on the runway clock. A change on the
+        // worker's first staging tick can straddle the repeated stride
+        // which saves the camera bias, changing the approach under test.
+        // Four slow-scroll steps in each direction cover an eight-pixel rise.
+        void drive(com.openggf.camera.Camera camera, int frame) {
+            if (frame % 8 == 0) camera.setYPosBias(com.openggf.camera.Camera.getLookUpBias());
+            if (frame % 8 == 4) camera.setYPosBias(com.openggf.camera.Camera.getLookDownBias());
+        }
+
         void observe(RunwayBackgroundProbe probe, com.openggf.camera.Camera camera, long nanos) {
             if (samples++ == 0) {
                 firstY = camera.getY();
                 firstFloor = probe.contactHeight();
-                camera.setYPosBias(com.openggf.camera.Camera.getLookUpBias());
             }
             if (samples > 60) return;
             int delta = Math.abs(camera.getY() - firstY);
@@ -957,15 +1188,7 @@ class TestHostedCartridgeHandoff {
                 seedPeak = Math.max(seedPeak, nanos);
                 seedShift = Math.max(seedShift, delta);
             } else {
-                if (firstRetained < 0) {
-                    firstRetained = camera.getY();
-                    // A dip can already have returned the camera to its lower
-                    // bound. Ease away from the limit reached during seeding.
-                    camera.setYPosBias(firstRetained == camera.getMaxY()
-                            ? com.openggf.camera.Camera.getLookUpBias()
-                            : com.openggf.camera.Camera.getLookDownBias());
-                }
-                if (samples == 30) camera.setYPosBias(com.openggf.camera.Camera.getDefaultYBias());
+                if (firstRetained < 0) firstRetained = camera.getY();
                 uploadPeak = Math.max(uploadPeak, nanos);
                 afterShift = Math.max(afterShift, Math.abs(camera.getY() - firstRetained));
             }
@@ -984,6 +1207,10 @@ class TestHostedCartridgeHandoff {
         private static final java.lang.management.ThreadMXBean THREADS =
                 java.lang.management.ManagementFactory.getThreadMXBean();
         private long peak, stepAtPeak, cpuAtPeak, startAtPeak, longest;
+        private long firstStart, lastCompletion;
+        // Optional monotonic timestamps for correlating external JFR and scheduler samples.
+        private final StringBuilder windows = COLD && Boolean.getBoolean("openggf.test.tickWindows")
+                ? new StringBuilder(64 * 1024) : null;
         private final List<LateTick> late = new ArrayList<>();
         private record LateTick(int tick, long start, long total, long step, long cpu) { }
         private String owner;
@@ -996,6 +1223,10 @@ class TestHostedCartridgeHandoff {
         }
 
         void record(int tick, long step, long complete, long cpu, long start) {
+            if (count == 0) firstStart = start;
+            lastCompletion = start + complete;
+            if (windows != null) windows.append(tick).append(' ').append(start).append(' ')
+                    .append(step).append(' ').append(complete).append(' ').append(cpuTime() - cpu).append('\n');
             count++;
             slowest = complete > peak;
             if (slowest) {
@@ -1025,6 +1256,9 @@ class TestHostedCartridgeHandoff {
             System.out.printf("%s %s peak %.2fms at %d (step %.2fms, EGL %.2fms) missed %d across %d ticks%n",
                     phase, game, peak * 1e-6, peakAt, stepAtPeak * 1e-6, (peak - stepAtPeak) * 1e-6, misses, count);
             if (COLD) {
+                // Match -Xlog:safepoint,gc+metaspace::timenanos on the capture JVM only.
+                System.out.printf("Window %s %d..%d ns%n", phase, firstStart, lastCompletion);
+                if (windows != null) System.out.print(windows);
                 for (var miss : late) {
                     System.out.printf("Late %s %s #%d start %dns total %.2fms step %.2fms CPU %.2fms%n",
                             phase, game, miss.tick(), miss.start(), miss.total() * 1e-6, miss.step() * 1e-6,

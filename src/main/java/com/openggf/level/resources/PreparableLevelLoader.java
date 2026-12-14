@@ -48,10 +48,16 @@ public interface PreparableLevelLoader {
     }
 
     /**
+     * The caller discards a setup build. Loaders may skip play-only cache
+     * preparation in that case. The default builds the same data for both uses.
+     */
+    enum EntryUse { SETUP, PLAY }
+
+    /**
      * Builds on a private, never-published module. The caller supplies all
      * session choices explicitly. No current-world state is available here.
      */
-    default PreparedLevelBuild buildHostedEntry(int levelIndex, String character) throws Exception {
+    default PreparedLevelBuild buildHostedEntry(int levelIndex, String character, EntryUse use) throws Exception {
         var task = prepareHostedEncounter(levelIndex, true);
         return task == null ? null : task.call();
     }

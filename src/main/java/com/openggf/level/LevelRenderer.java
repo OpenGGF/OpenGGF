@@ -34,6 +34,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.graphics.TilePriorityFBO;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.graphics.WaterShaderProgram;
+import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -96,6 +97,7 @@ public final class LevelRenderer {
      */
     private LevelManager lm;
     private final ScenePresentationPass scenePresentationPass = new ScenePresentationPass();
+    LevelHudCoverAccess.JoinPainter runwayJoinPainter;
 
     private LivePresentationRuntime presentationRuntime() {
         return WorldSessionPolicyAccess.getService(lm.getWorldSession(), LivePresentationRuntime.class);
@@ -1436,14 +1438,18 @@ public final class LevelRenderer {
 
     void publishHudCounters(boolean advanceTimer) {
         if (lm.hudRenderManager == null || lm.graphicsManager == null || lm.camera == null || lm.isHudSuppressed()) return;
-        spriteTables.publishCounters(com.openggf.level.render.SpritePresentationRenderer.prepare(lm.graphicsManager,
+        spriteTables.publishCounters(hudFrame(advanceTimer, false));
+    }
+
+    private SpritePresentation.Frame hudFrame(boolean advanceTimer, boolean heldByStop) {
+        return com.openggf.level.render.SpritePresentationRenderer.prepare(lm.graphicsManager,
                 lm.camera.getXWithShake(), lm.camera.getYWithShake(), () -> {
                     SpritePresentation.layer(lm.graphicsManager, SpritePresentation.Layer.HUD);
-                    com.openggf.level.objects.HudProfileAccess.bindWorld(lm.hudRenderManager, lm.getWorldSession());
+                    HudProfileAccess.bindWorld(lm.hudRenderManager, lm.getWorldSession());
                     prepareHudForDraw(lm.hudRenderManager, lm.graphicsManager);
-                    com.openggf.level.objects.HudProfileAccess.drawVBlankCounters(lm.hudRenderManager,
-                            lm.levelGamestate, lm.camera.getFocusedSprite(), advanceTimer);
-                }));
+                    HudProfileAccess.drawVBlankCounters(lm.hudRenderManager,
+                            lm.levelGamestate, lm.camera.getFocusedSprite(), advanceTimer, heldByStop);
+                });
     }
 
     /** Homing-attack mutator presentation: sampled from, and drawn behind, the displayed sprite table. */
@@ -1746,16 +1752,23 @@ public final class LevelRenderer {
             underlay.run();
         }
         profiler.beginSection("render.hud");
-        if (options.includeHud() && lm.hudRenderManager != null && !com.openggf.level.objects.HudProfileAccess.coveredByHost(lm.hudRenderManager)
-                && (LevelSpritePresentation.enabled(lm) || !lm.isHudSuppressed())
+        var join = lm.runway.approach == null ? null : lm.runway.approach.drawnJoin();
+        if (join != null && options.includeHud() && options.hasGameplayPass() && !cinematicDraw
+                && runwayJoinPainter != null) {
+            runwayJoinPainter.draw(lm.graphicsManager, lm.cachedScreenWidth, lm.cachedScreenHeight);
+        }
+        boolean hosted = HudProfileAccess.hasHostLives(lm.hudRenderManager);
+        if (options.includeHud() && lm.hudRenderManager != null && !HudProfileAccess.coveredByHost(lm.hudRenderManager)
                 && (TraceGhostHook.active() == null || currentTraceVisibility.showGameHud())) {
-            if (LevelSpritePresentation.enabled(lm)) {
+            if (hosted) {
+                drawHostedHud(join);
+            } else if (LevelSpritePresentation.enabled(lm)) {
                 drawPublishedSprites(layer -> layer == SpritePresentation.Layer.HUD);
                 if (spriteTables.published().hasLayer(SpritePresentation.Layer::isHud)) {
                     drawPresentedSprites(spriteTables.counters(), camera.getXWithShake(), camera.getYWithShake(),
                             layer -> layer == SpritePresentation.Layer.HUD_COUNTERS);
                 }
-            } else {
+            } else if (!lm.isHudSuppressed()) {
                 if (liveSpriteFrame == null) liveSpriteFrame = liveSpriteTableForDraw(spriteManager);
                 drawPresentedSprites(liveSpriteFrame, camera.getXWithShake(), camera.getYWithShake(), SpritePresentation.Layer::isHud);
             }
@@ -1772,6 +1785,28 @@ public final class LevelRenderer {
                     spriteManager, lm.gameModule, lm.configService, lm.frameCounter);
         }
         lm.graphicsManager.enqueueDefaultShaderState();
+    }
+
+    private void drawHostedHud(LevelFrameRuntimeAccess.RunwayJoin join) {
+        // A held encounter can change the runner's loadout with its sprite
+        // table frozen. Sample the live counters without publishing that table
+        // or advancing the native timer a second time.
+        // A hidden HUD still contributes a transparent side of the wipe.
+        // Keep the other cartridge's rows until the barrier passes them.
+        var frame = lm.isHudSuppressed() ? null : hudFrame(false, lm.runway.showingLinkedStop());
+        var handoff = lm.runway.gameChange();
+        ScenePresentationPass.HudScope scope = null;
+        if (!lm.graphicsManager.isHeadlessMode() && !cinematicDraw
+                && (join != null || handoff != null && handoff.retainingStrip())) {
+            scope = scenePresentationPass.runwayHud(lm.graphicsManager, lm.cachedScreenWidth,
+                    lm.cachedScreenHeight, join == null ? null : join.x());
+            lm.graphicsManager.registerCommand(scope.beginCommand());
+        }
+        if (frame != null) {
+            drawPresentedSprites(frame, lm.camera.getXWithShake(), lm.camera.getYWithShake(),
+                    SpritePresentation.Layer::isHud);
+        }
+        if (scope != null) lm.graphicsManager.registerCommand(scope.endCommand());
     }
 
     /**
@@ -2375,14 +2410,14 @@ public final class LevelRenderer {
             // Its decoded native footprints compete once, even though digits have scattered art.
             if (lm.hudRenderManager != null && !lm.isHudSuppressed()) {
                 SpritePresentation.layer(graphicsManager, SpritePresentation.Layer.HUD);
-                com.openggf.level.objects.HudProfileAccess.bindWorld(lm.hudRenderManager, lm.getWorldSession());
+                HudProfileAccess.bindWorld(lm.hudRenderManager, lm.getWorldSession());
                 prepareHudForDraw(lm.hudRenderManager, graphicsManager);
                 graphicsManager.setCurrentSpriteHighPriority(true);
                 if (spriteProfile != null && spriteProfile.projectsHudTimerAtPublication()
                         && !LevelSpritePresentation.enabled(lm)) {
                     boolean advanceTimer = !com.openggf.game.LevelDebugPlacement
                             .freezesLevelTimer(lm, lm.boundaryGameState());
-                    com.openggf.level.objects.HudProfileAccess.drawVBlankCounters(
+                    HudProfileAccess.drawVBlankCounters(
                             lm.hudRenderManager, lm.levelGamestate, lm.camera.getFocusedSprite(), advanceTimer);
                 } else {
                     lm.hudRenderManager.draw(lm.levelGamestate, lm.camera.getFocusedSprite());

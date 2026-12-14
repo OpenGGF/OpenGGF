@@ -70,6 +70,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     private AbstractPlayableSprite player;
     private Bk2FrameInput previousInput;
     private boolean closed;
+    private long lastLevelSubmissionNanos;
 
     public GameplayCaptureSession(Settings settings) {
         this(settings, settings.width());
@@ -666,6 +667,10 @@ public final class GameplayCaptureSession implements AutoCloseable {
         drawFrame(true);
     }
 
+    /** For paced capture diagnostics. Level commands have been issued at
+     * this point. The return from renderFrame also includes the GL wait. */
+    public long lastLevelSubmissionNanos() { return lastLevelSubmissionNanos; }
+
     /**
      * The gameplay pass ({@code drawWithSpritePriority}'s options), without the game HUD when the capture leaves it
      * out ({@code debug.traceRender.showGameHud} false, as {@code --no-hud} sets).
@@ -777,6 +782,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         }
         drawLiveRewindPresentation(graphics);
         loop.renderHostedRunOverlay();
+        lastLevelSubmissionNanos = System.nanoTime();
         glFinish();
     }
 

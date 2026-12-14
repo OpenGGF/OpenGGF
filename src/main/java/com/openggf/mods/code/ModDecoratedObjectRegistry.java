@@ -77,6 +77,9 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
         return base instanceof MutatorPlacementClassifier classifier
                 ? classifier.monitorBody() : MutatorPlacementClassifier.super.monitorBody();
     }
+    @Override public List<SignPiece> supplySign() {
+        return base instanceof MutatorPlacementClassifier classifier ? classifier.supplySign() : List.of();
+    }
     @Override public SupplyPlatform supplyPlatform(int zone, int act) {
         return base instanceof MutatorPlacementClassifier classifier ? classifier.supplyPlatform(zone, act) : null;
     }

@@ -95,6 +95,22 @@ the outgoing level retains the last displayed time through its return fade. When
 next run from `resumed` keeps the screen black between the two loads. Time Attack's lobby level is
 built this way.
 
+Use `RunHandle.setHudLives(attempts)` when the run owns a stock of
+lives independently of the act. The HUD reads those lives and the
+player's held rings even while the act is paused for a stop. Without
+an explicit HUD profile the run gets all four stock rows, including
+the life icon on fast retries. Pass -1 to give the act back control.
+This changes presentation only. The run still decides when an
+attempt is spent. The stock TIME row adds room for a second minute
+digit once a hosted clock reaches ten minutes.
+
+During a prepared change, `drawRunwayJoin(canvas, join)` can draw a
+marker between the gameplay sprites and the HUD. Use `join.x()` as
+the edge in the full screen picture. The outgoing stock HUD remains
+to its left and the incoming HUD appears from that column onward.
+The two HUDs keep their respective palettes. Screen coordinates
+already include the widescreen inset and shake.
+
 ## The run policy
 
 `GameplayRunPolicy` is fixed when the run starts and survives retries:
@@ -143,6 +159,7 @@ A thrown exception ends the run with `ABORTED` instead of crashing the engine.
 | `admitStep(RunInput)` | before every level step; return `false` to hold the run this frame (countdowns, lobby waits). `RunInput` exposes the logical controller state and `SceneKeys` key state |
 | `afterStep(RunStep)` | after every executed step: admitted player-1 buttons, Start, the player's pose, boss arena and defeat signals, the act-completion signal, the last star post and a debug-assist flag. Held, paused, setup-only and lag-skipped frames produce no step |
 | `ghosts()` | each frame: up to eight `GhostPose`s the engine draws translucently with stock character art in the correct sprite layer. A stock `appearance` draws a desaturated ghost; any other look draws it in that player's palette. A `nameplate` floats above it in the player's name colour (`NameFont`) and fades with it |
+| `drawRunwayJoin(LevelOverlayCanvas, RunHandle.RunwayJoin)` | draw a marker on a visible runway seam beneath the HUD |
 | `drawOverlay(LevelOverlayCanvas)` | screen-space drawing above the level and HUD (use `CompactFont`) |
 | `retryOnActCompletion()` | when a `RETURN_TO_HOST` run completes its act; return `true` to restart the act as a retry (`onLevelReady` follows) instead of ending the run. Defaults to `false` |
 | `onRunEnded(RunEndReason)` | once, just before control returns to your scene |
@@ -218,6 +235,19 @@ the executed step. A host can pause a timer on the first dead step and wait for
 Competition arenas report their own respawns through `RunLevelStart.cause()`.
 
 ### Runways and seamless encounter advance
+
+For a planned route, return the first `RunHandle.Destination` for each
+cartridge from `RunHost.routeEntries()`, including the starting game.
+For an act with zone intros and live rewind disabled, the engine asks
+once during the initial load before `onLevelReady`. It exercises the
+selected stock decoders on disposable readers and a private sound
+driver. This pays first-use costs on the launch screen. The hint gives
+the host no media access or installed state. A missing cartridge is
+skipped at setup. If a declared entrance on a verified cartridge is
+invalid or fails to decode, the run ends before the ready callback.
+Still call
+`prepareEncounter` with the actual destination while running.
+The default empty list keeps the ordinary on-demand behaviour.
 
 Call `prepareEncounter(zone, act)` during the loaded act to submit a stock
 destination on a ready-only loader. The return value reports submission.
@@ -335,13 +365,15 @@ join, so its original camera and boss triggers keep their world positions.
 
 ![Native end sections, retained scenery and the next approaches](images/native-runway-banks.png)
 
-The four columns below show the publication step, 24 and 48 steps later,
-and the first attackable boss. At publication, the destination is still
-off screen. A moving support marks the join as the new terrain appears
-from the right. The final column depends on the native introduction.
-These captures use a fixed status panel to isolate terrain movement.
+The first column shows the publication step. The destination is still
+off screen. In the second column the support passes through the clock.
+The new cartridge's art and palette start at the join column.
+The last column shows the attackable boss after its native introduction.
+The test holds the time at 856 frames to make the digit change visible.
 
 ![Three approaches from publication through an attackable boss](images/continuous-runway.png)
+
+![The same three HUD changes at 426 pixels](images/runway-hud-426.png)
 
 ### Playable stops
 
@@ -451,7 +483,9 @@ so neither the room nor the chase controller should reload in between.
 Sonic then runs off the deck into flight. Apply inventory restrictions
 before entering the last fight or linked pair. Keep the same entry
 loadout for retries. Apply the flight's minimum ring count after
-the final stop.
+the final stop. The outgoing HUD keeps the chase’s last published
+count until the barrier reaches RINGS. The incoming HUD shows the
+flight loadout.
 
 ![Death Egg exits, the giant, the chase and flight into The Doomsday](images/late-finales.png)
 
@@ -485,6 +519,12 @@ together for 41 fights. The results let you page through the entire
 list of splits.
 
 ![Selecting games, crossing between all three pairs and reading the results](images/combined-routes.png)
+
+The results use the last fight's cartridge for the heading, total label and
+digits. The split list and comparisons use the scene's own text so even a
+49-fight run can show every encounter by name.
+
+![A win and a game over for each cartridge at both widths](images/cartridge-results.png)
 
 ### Timing and drawing a runway
 

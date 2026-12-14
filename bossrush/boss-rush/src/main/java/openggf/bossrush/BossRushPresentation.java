@@ -14,28 +14,13 @@ import java.util.Locale;
 import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushPresentation {
-    private static final int PLATE_PAD = 5;
-    private static final int HUD_ROW_Y = 25;
     private static final int RESULT_PITCH = NameFont.LINE_HEIGHT;
     private static final int SPLITS_PER_PAGE = 8;
+    // Three-digit minutes in the widest competition timer end at X 160.
+    private static final int HUD_CLEARANCE = 164;
+    private static final int SIGN_RIGHT = BossRushRestStop.EXIT_X + 24;
 
     private BossRushPresentation() { }
-
-    record HudRows(String split, String total) { }
-
-    static HudRows liveRows(BossRushEncounter encounter, int split, int total,
-                            BossRushRecords.Bests bests, BossRushRun.Split latest) {
-        String first = targetLine(encounter.id(), split, bests.split(encounter));
-        String completed = latest == null ? ""
-                : comparison(latest.encounter().id(), latest.splitDelta()) + comparison("RUN", latest.totalDelta());
-        String second = completed.isEmpty() ? targetLine("TOTAL", total, bests.total()) : "TOTAL " + time(total) + completed;
-        return new HudRows(first, second);
-    }
-
-    static HudRows completedRows(BossRushRun.Split split) {
-        return new HudRows(split.encounter().id() + " " + time(split.frames()) + comparison("PB", split.splitDelta()),
-                "TOTAL " + time(split.totalFrames()) + comparison("RUN", split.totalDelta()));
-    }
 
     /** The narrow post sits on the far bank. A runner stopped at a low
      * entrance must remain visible against its wall, even at the top of a jump.
@@ -74,93 +59,36 @@ final class BossRushPresentation {
         }
     }
 
-    /** Keep a single run readout while the cartridge changes underneath it. */
-    static void drawStatus(LevelOverlayCanvas canvas, int frames, int rings, int lives) {
-        int y = 8;
-        int x = canvas.hudOriginX() + 12;
-        String clock = time(frames);
-        String supplies = "RINGS " + rings + "  LIVES " + lives;
-        int offset = PLATE_PAD + CompactFont.width(clock, 1) + 10;
-        plate(canvas, x, y, offset + CompactFont.width(supplies, 1) + PLATE_PAD, 15);
-        CompactFont.draw(canvas, clock, x + PLATE_PAD, y + 4, 1, GOLD);
-        CompactFont.draw(canvas, supplies, x + offset, y + 4, 1, TEXT);
-    }
-
-    static void drawSplits(LevelOverlayCanvas canvas, HudRows rows) {
-        int y = HUD_ROW_Y;
-        int x = canvas.hudOriginX() + 12;
-        int width = Math.max(CompactFont.width(rows.split(), 1), CompactFont.width(rows.total(), 1)) + 2 * PLATE_PAD;
-        plate(canvas, x, y, width, 24);
-        CompactFont.draw(canvas, rows.split(), x + PLATE_PAD, y + 4, 1, TEXT);
-        CompactFont.draw(canvas, rows.total(), x + PLATE_PAD, y + 14, 1, TEXT);
-    }
-
-    private static String targetLine(String label, int frames, int best) {
-        String line = label + " " + time(frames);
-        return best < 0 ? line : line + "  PB " + time(best);
-    }
-
-    private static String comparison(String label, Long frames) {
-        if (frames == null) return "";
-        return "  " + label + " " + signedTime(frames);
-    }
-
-    private static final int BARK = 0xFF361C18;
-    private static final int TIMBER = 0xFF884425;
-    private static final int SAPWOOD = 0xFFE7A451;
-
+    /** Fit the route, split and remaining stock above the goal sign. */
     static void drawRestStop(LevelOverlayCanvas canvas, BossRushRestStop stop, BossRushEncounter next,
                              BossRushRun.Split last, RunHandle.StopView room) {
-        // StopView already includes the widescreen inset and camera shake.
-        int tip = room.left() + 307;
-        if (tip < 0) return;
-        String destination = next.name().toUpperCase(Locale.ROOT);
-        String detail = "LAST " + time(last.frames());
-        if (stop.usesSharedStock()) {
-            detail += "  STOCK " + stop.stock().rings() + "R " + stop.stock().shields() + "S";
-        }
-        int nameWidth = CompactFont.width(destination, 1);
-        int detailWidth = CompactFont.width(detail, 1);
-        int width = Math.max(nameWidth, detailWidth) + 16;
-        int x = tip - 12 - width;
-        if (x >= canvas.width()) return;
+        // The level draws the 48-pixel sign behind the runner. Travel with its
+        // right edge and show only complete lines between the HUD and the edge.
+        int right = room.left() + SIGN_RIGHT;
+        int hudEnd = canvas.hudOriginX() + HUD_CLEARANCE;
+        if (right > canvas.width() || right <= hudEnd) return;
 
-        // Place the arrow just above the monitor row. The short post
-        // travels with the ground and sits beyond the last box.
-        int floor = room.floorY();
-        int y = Math.max(1, floor - 152);
-        int post = room.left() + BossRushRestStop.EXIT_X + 5;
-        int top = y + 25;
-        int height = floor - top;
-        int distance = Math.abs(room.runnerX() - BossRushRestStop.EXIT_X);
-        int alpha = Math.clamp((distance - 20) * 16, 0, 255);
-        canvas.fill(post - 3, top, 7, height, alpha << 24 | (BARK & 0xFFFFFF));
-        canvas.fill(post - 2, top, 4, height, alpha << 24 | (TIMBER & 0xFFFFFF));
-        canvas.fill(post - 2, top, 1, height, alpha << 24 | (SAPWOOD & 0xFFFFFF));
+        String name = next.name().toUpperCase(Locale.ROOT) + " >";
+        // Keep the whole name for the two longest finales, even at 320.
+        // Choose once from the room width so scrolling cannot change the text.
+        String destination = CompactFont.width("NEXT " + name, 1) + 8 <= SIGN_RIGHT - HUD_CLEARANCE
+                ? "NEXT " + name : name;
+        String split = "LAST " + time(last.frames());
+        String stock = stop.usesSharedStock()
+                ? "STOCK " + stop.stock().rings() + "R " + stop.stock().shields() + "S" : "";
+        int width = 8 + Math.max(CompactFont.width(destination, 1),
+                Math.max(CompactFont.width(split, 1), CompactFont.width(stock, 1)));
+        int x = right - width;
+        if (x < hudEnd) return;
 
-        // Bevel the cut edges and step the point a pixel per row.
-        canvas.fill(x, y, width, 25, BARK);
-        canvas.fill(x + 1, y + 1, width - 1, 23, TIMBER);
-        canvas.fill(x + 1, y + 1, width - 1, 2, SAPWOOD);
-        canvas.fill(x + 1, y + 12, width - 1, 1, 0xFF63301D);
-        canvas.fill(x + 1, y + 22, width - 1, 2, 0xFF572819);
-        for (int i = 0; i <= 12; i++) {
-            int edge = x + width + i;
-            canvas.fill(edge, y + i, 1, 25 - 2 * i, BARK);
-            if (i < 12) canvas.fill(edge, y + i + 1, 1, 23 - 2 * i, TIMBER);
-            if (i < 12) canvas.fill(edge, y + i + 1, 1, 1, SAPWOOD);
-        }
-        for (int dy = 6; dy <= 16; dy += 10) {
-            canvas.fill(x + 3, y + dy, 3, 3, BARK);
-            canvas.fill(x + 3, y + dy, 2, 2, SAPWOOD);
-        }
-        CompactFont.draw(canvas, destination, x + (width - nameWidth) / 2, y + 4, 1, 0xFFFFF4CD);
-        CompactFont.draw(canvas, detail, x + (width - detailWidth) / 2, y + 14, 1, 0xFFFFDC8A);
-    }
-
-    private static void plate(PixelCanvas canvas, int x, int y, int width, int height) {
+        // Even the highest mount leaves 40 pixels above its box when framed.
+        // Keep four pixels clear of the top of the box as the camera settles.
+        int height = stock.isEmpty() ? 22 : 32;
+        int y = Math.max(4, room.floorY() - 124 - height);
         canvas.fill(x, y, width, height, BODY);
-        SceneMenuChrome.outline(canvas, x, y, width, height, CAP_FACE);
+        CompactFont.draw(canvas, destination, x + 4, y + 3, 1, GOLD);
+        CompactFont.draw(canvas, split, x + 4, y + 13, 1, TEXT);
+        if (!stock.isEmpty()) CompactFont.draw(canvas, stock, x + 4, y + 23, 1, CYAN);
     }
 
     static int resultPages(BossRushRun.Result result) {
@@ -174,9 +102,20 @@ final class BossRushPresentation {
 
     static void drawResults(SceneCanvas canvas, BossRushRun.Result result, BossRushRecords.Bests previous,
                             boolean saved, int selected, int page, String confirm, String back) {
+        drawResults(canvas, result, previous, saved, selected, page, confirm, back, null);
+    }
+
+    static void drawResults(SceneCanvas canvas, BossRushRun.Result result, BossRushRecords.Bests previous,
+                            boolean saved, int selected, int page, String confirm, String back, BossRushTally tally) {
         int pages = resultPages(result);
-        String title = result.cleared() ? "BOSS RUSH CLEAR" : "BOSS RUSH  /  GAME OVER";
-        SceneMenuChrome.page(canvas, title + (pages > 1 ? "    " + (page + 1) + "/" + pages : ""));
+        String count = pages > 1 ? "    " + (page + 1) + "/" + pages : "";
+        if (tally == null) {
+            String title = result.cleared() ? "BOSS RUSH CLEAR" : "BOSS RUSH  /  GAME OVER";
+            SceneMenuChrome.page(canvas, title + count);
+        } else {
+            SceneMenuChrome.page(canvas, "");
+            tally.drawHeading(canvas, count);
+        }
         int left = canvas.width() / 2 - 136;
         int right = left + 272;
         int timeX = left + 92;
@@ -193,9 +132,17 @@ final class BossRushPresentation {
         }
         canvas.fill(left, y + 1, right - left, 1, CAP_FACE);
         y += 4;
-        resultLine(canvas, left, timeX, deltaX, y, "Total", result.totalFrames(),
-                result.cleared() ? previous.total() : BossRushRecords.NO_BEST, GOLD);
-        y += RESULT_PITCH;
+        int best = result.cleared() ? previous.total() : BossRushRecords.NO_BEST;
+        String elapsed = time(result.totalFrames());
+        // Two four-pixel separators and eight pixels per digit, with room for the PB column.
+        if (tally != null && (elapsed.length() - 1) * 8 <= deltaX - timeX - 4) {
+            tally.drawTime(canvas, elapsed, left, timeX, y);
+            resultComparison(canvas, deltaX, y + 1, result.totalFrames(), best);
+            y += 16;
+        } else {
+            resultLine(canvas, left, timeX, deltaX, y, "Total", result.totalFrames(), best, GOLD);
+            y += RESULT_PITCH;
+        }
         NameFont.draw(canvas, "Deaths " + result.deaths() + "  /  Retries " + result.retries(), left, y, TEXT);
         NameFont.draw(canvas, "Rings " + result.rings() + "  /  Shield " + (result.shield() == null ? "no" : "yes"),
                 deltaX, y, TEXT);
@@ -215,6 +162,10 @@ final class BossRushPresentation {
                                    String label, int frames, int best, int colour) {
         NameFont.draw(canvas, label, left, y, colour);
         NameFont.draw(canvas, time(frames), timeX, y, colour);
+        resultComparison(canvas, deltaX, y, frames, best);
+    }
+
+    private static void resultComparison(PixelCanvas canvas, int deltaX, int y, int frames, int best) {
         String comparison = best >= 0 ? delta(frames, best) : "—";
         NameFont.draw(canvas, comparison, deltaX, y, best >= 0 && frames < best ? GREEN : MUTED);
     }

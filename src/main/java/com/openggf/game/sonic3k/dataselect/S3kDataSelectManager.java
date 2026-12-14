@@ -4,6 +4,7 @@ package com.openggf.game.sonic3k.dataselect;
 import com.openggf.game.session.EngineServices;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.dataselect.CrossGameDataSelectPresentations;
 import com.openggf.game.dataselect.DataSelectSessionController;
 import com.openggf.game.save.SaveManager;
 
@@ -11,6 +12,13 @@ import java.nio.file.Path;
 import java.util.function.IntConsumer;
 
 public final class S3kDataSelectManager extends S3kDataSelectPresentation {
+    static {
+        // Initialised by the first data-select request. A disposable module
+        // made to prepare a level must leave the engine's donor table alone.
+        CrossGameDataSelectPresentations.registerDonor(
+                CrossGameDataSelectPresentations.DONOR_S3K, S3kDataSelectManager::new);
+    }
+
     public S3kDataSelectManager() {
         this(new DataSelectSessionController(new S3kDataSelectProfile()),
                 com.openggf.game.save.SavePaths.root(),

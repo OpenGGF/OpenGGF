@@ -445,6 +445,14 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
         };
     }
 
+    // Ani_Sign (_anim/Signpost.asm:5-12) holds the Eggman face. Its pole
+    // ends 32 pixels below the origin in Map_Sign_internal (_maps/Signpost.asm:4-15).
+    private static final List<SignPiece> SUPPLY_SIGN = List.of(
+            new SignPiece(com.openggf.level.objects.ObjectArtKeys.SIGNPOST, 0, 32));
+
+    @Override
+    public List<SignPiece> supplySign() { return SUPPLY_SIGN; }
+
     @Override
     public SupplyPlatform supplyPlatform(int zone, int act) {
         return switch (zone) {

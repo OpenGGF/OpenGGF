@@ -119,6 +119,63 @@ class TestHudSatProjection {
     }
 
     @Test
+    void hostedTimeExpandsPastTheActLimitInBothNativeAndPackedCells() {
+        var digits = patterns(22);
+        digits[21].setPixel(2, 0, (byte) 1);
+        digits[21].setPixel(4, 0, (byte) 1);
+        HudProfileAccess.measureTimeSeparators(hud, digits);
+
+        HudProfileAccess.setHostTime(hud, 10 * 3600, false);
+        assertTimeCells(prepare(320, () -> { }), "10:00", 56, 64, 72, 80, 88);
+        assertEquals(40, hud.presentationReadouts().get(1).valueWidth());
+
+        // The first seconds digit straddles the native 32px box. The
+        // hundredths require a second group beyond its four-tile extension.
+        HudProfileAccess.setHostTime(hud, 123 * 3600 + 45 * 60 + 59, true);
+        var packed = prepare(320, () -> { });
+        assertTimeCells(packed, "123:4598", 56, 64, 72, 80, 86, 94, 108, 116);
+        assertTrue(packed.tiles().stream().anyMatch(tile -> tile.patternId() == DIGIT_BASE + 21
+                && tile.x() == 102 && tile.y() == 33));
+        assertEquals(68, hud.presentationReadouts().get(1).valueWidth());
+
+        var counters = SpritePresentationRenderer.prepare(graphics, CAMERA_X, CAMERA_Y,
+                () -> HudProfileAccess.drawVBlankCounters(hud, levelState, null, true));
+        assertTimeCells(counters, "123:4598", 56, 64, 72, 80, 86, 94, 108, 116);
+
+        HudProfileAccess.setHostTime(hud, -1, false);
+        assertTimeCells(prepare(320, () -> { }), "0:10", 56, 64, 72, 80);
+        assertEquals(32, hud.presentationReadouts().get(1).valueWidth());
+        when(levelState.getTimerFrames()).thenReturn(10L * 3600);
+        var timeOver = SpritePresentationRenderer.prepare(graphics, CAMERA_X, CAMERA_Y,
+                () -> HudProfileAccess.drawVBlankCounters(hud, levelState, null, false));
+        assertTimeCells(timeOver, "9:59", 56, 64, 72, 80);
+    }
+
+    private static void assertTimeCells(SpritePresentation.Frame frame, String topRow, int... positions) {
+        var tiles = frame.tiles().stream().filter(tile -> tile.y() == 24
+                        && tile.patternId() >= DIGIT_BASE && tile.patternId() <= DIGIT_BASE + 20)
+                .sorted(java.util.Comparator.comparingDouble(SpritePresentation.Tile::x)).toList();
+        assertEquals(topRow.length(), tiles.size());
+        for (int i = 0; i < tiles.size(); i++) {
+            assertEquals(positions[i], tiles.get(i).x());
+            int offset = topRow.charAt(i) == ':' ? 20 : (topRow.charAt(i) - '0') * 2;
+            assertEquals(DIGIT_BASE + offset, tiles.get(i).patternId());
+        }
+    }
+
+    @Test
+    void hostedLivesUseNativeCellsUntilReleased() {
+        hud.hostLives = 21;
+        var frame = prepare(320, () -> { });
+        assertTrue(lifeDigits(frame).stream().anyMatch(t -> t.x() == 48 && t.patternId() == LIFE_BASE + 2));
+        assertTrue(lifeDigits(frame).stream().anyMatch(t -> t.x() == 56 && t.patternId() == LIFE_BASE + 1));
+        hud.hostLives = 0;
+        assertEquals(LIFE_BASE, lifeDigits(prepare(320, () -> { })).getFirst().patternId());
+        hud.hostLives = -1;
+        assertEquals(LIFE_BASE + 3, lifeDigits(prepare(320, () -> { })).getFirst().patternId());
+    }
+
+    @Test
     void oneNativeNamePieceAdmitsItsManyFragmentsAsOneSprite() {
         var configuration = GameServices.configuration();
         Object previousLimit = configuration.getConfigValue(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT);

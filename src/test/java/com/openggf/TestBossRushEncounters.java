@@ -144,8 +144,9 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                     approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
                     assertNull(crossing, "the player crossed the join before the lock");
                     if (zone == 1) {
-                        assertTrue(driver.hudRows().getFirst().endsWith("PB 0:01.66"));
-                        assertTrue(driver.hudRows().getLast().endsWith("EHZ -0:00.10  RUN -0:00.10"));
+                        assertEquals(100, driver.previousBestSplit(1));
+                        assertEquals(new BossRushTestDriver.Comparison("EHZ", 449, 449, -6L, -6L),
+                                driver.lastComparison());
                         saveOverlayCapture("splits-after-completed");
                     }
                     if (zone == 3) {
@@ -166,8 +167,8 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                     }
                     elapsed += defeat(elapsed);
                     if (zone == 0) {
-                        assertEquals(List.of("EHZ 0:07.48  PB -0:00.10", "TOTAL 0:07.48  RUN -0:00.10"),
-                                driver.hudRows(), "deltas are available on the killing hit");
+                        assertEquals(new BossRushTestDriver.Comparison("EHZ", 449, 449, -6L, -6L),
+                                driver.lastComparison(), "deltas are available on the killing hit");
                     }
                     if (zone < IDS.length - 1) {
                         var world = SessionManager.getCurrentGameplayMode();
@@ -391,8 +392,8 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 }
                 if (collectBoth) {
                     assertTrue(driver.restStopOffersShield());
-                    assertEquals(List.of("EHZ 0:07.48  PB -0:00.10", "TOTAL 0:07.48  RUN -0:00.10"),
-                            driver.hudRows(), "completed deltas stay fixed on the runway");
+                    assertEquals(new BossRushTestDriver.Comparison("EHZ", 449, 449, -6L, -6L),
+                            driver.lastComparison(), "completed deltas stay fixed on the runway");
                     saveOverlayCapture("rest-default");
                 }
             }
@@ -634,7 +635,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     }
 
     @Test
-    void splitHudFollowsBothWidescreenAnchors() throws Exception {
+    void stockHudFollowsBothWidescreenAnchors() throws Exception {
         boolean render = PresentationOffscreenTestContext.requested();
         screenWidth = 400;
         try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
@@ -651,8 +652,6 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 assertEquals(frames, driver.previousBestTotal());
                 assertEquals(frames, driver.previousBestSplit(0));
                 approach(ARENA_MIN[0], ARENA_MAX[0], 0);
-                assertTrue(driver.hudRows().getFirst().endsWith("PB 0:07.48"), "live split shows the target");
-                assertTrue(driver.hudRows().getLast().endsWith("PB 0:07.48"), "live total shows the target");
                 runHudAnchor("DEFAULT", 40, "splits-default");
                 runHudAnchor("LEFT_EDGE", 0, "splits-left-edge");
             } finally {
@@ -672,16 +671,31 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         HudProfileAccess.applyDisplaySettings(hud, config);
         if (rulesCaptureDirectory != null) {
             assertEquals(expectedOrigin, HudProfileAccess.nativeOriginX(graphics, screenWidth));
+            LevelHudCoverAccess.setCovered(GameServices.level(), true);
             var before = drawGameplay();
+            var level = GameServices.level();
+            LevelHudCoverAccess.setCovered(level, false);
+            level.setForceHudSuppressed(true);
+            try {
+                assertArrayEquals(before.pixels(), drawGameplay().pixels(),
+                        "native HUD suppression also applies to the run's clock and stock");
+            } finally {
+                level.setForceHudSuppressed(false);
+            }
+            var after = drawGameplay();
             loop.renderHostedRunOverlay();
-            var after = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
-            // Both panels share the native anchor even though the cartridge HUD
-            // is hidden. Check the first border pixel and its untouched neighbour.
-            for (int top : new int[]{8, 25}) {
-                int x = expectedOrigin + 12;
-                assertEquals(before.argb(x - 1, top), after.argb(x - 1, top), "outside the panel");
-                assertNotEquals(before.argb(x, top), after.argb(x, top), "panel at anchored X");
-                assertEquals(com.openggf.mods.ui.MenuTheme.CAP_FACE, after.argb(x, top), "panel border");
+            assertArrayEquals(after.pixels(), ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT).pixels(),
+                    "the native HUD owns the full scoreboard");
+            for (int top : new int[]{8, 24, 40, 200}) {
+                int ink = 0;
+                for (int y = top; y < top + 16; y++) {
+                    for (int x = 0; x < expectedOrigin + 120; x++) {
+                        if (before.argb(x, y) == after.argb(x, y)) continue;
+                        assertTrue(x >= expectedOrigin + 16, "left edge of the anchored HUD");
+                        ink++;
+                    }
+                }
+                assertTrue(ink > 30, "native HUD row at " + top);
             }
             saveRulesCapture(name, after);
         }

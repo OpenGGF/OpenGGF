@@ -129,6 +129,11 @@ public final class OwnedSceneFactory {
         Objects.requireNonNull(host, "host");
         return new com.openggf.mods.run.RunHost() {
             @Override
+            public java.util.List<com.openggf.mods.run.RunHandle.Destination> routeEntries() {
+                return boundary.call(ownerModId, () -> java.util.List.copyOf(host.routeEntries()));
+            }
+
+            @Override
             public void onLevelReady(com.openggf.mods.run.RunLevelStart start) {
                 boundary.run(ownerModId, () -> host.onLevelReady(start));
             }
@@ -161,6 +166,12 @@ public final class OwnedSceneFactory {
                     // the creator callback, so failures retain the registering owner.
                     return poses == null ? java.util.List.of() : java.util.List.copyOf(poses);
                 });
+            }
+
+            @Override
+            public void drawRunwayJoin(com.openggf.mods.ui.LevelOverlayCanvas canvas,
+                                       com.openggf.mods.run.RunHandle.RunwayJoin join) {
+                boundary.run(ownerModId, () -> host.drawRunwayJoin(canvas, join));
             }
 
             @Override

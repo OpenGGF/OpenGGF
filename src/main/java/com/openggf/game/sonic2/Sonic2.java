@@ -170,11 +170,15 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
         };
     }
 
-    @Override
-    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character) throws Exception {
+    static void linkHostedEntryTypes() {
         // Dispatch queues and global reset owners are normally first touched on
         // the title screen or a level fade. Hosted entry has neither.
         com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Sonic2Level.class, Sonic2ZoneFeatureProvider.class, Sonic2PlcLoader.class,
+                Sonic2ObjectArtProvider.class, Sonic2ObjectArt.class, Sonic2PlayerArt.class,
+                Sonic2PatternAnimator.class, Sonic2PaletteCycler.class,
+                com.openggf.game.sonic2.audio.Sonic2AudioProfile.class,
+                com.openggf.game.sonic2.audio.smps.Sonic2SmpsLoader.class,
                 com.openggf.game.sonic2.audio.Sonic2SoundRequestService.class,
                 com.openggf.game.sonic2.audio.Sonic2SoundRequestPipeline.class,
                 com.openggf.game.sonic2.audio.smps.Sonic2PsgEnvelopes.class,
@@ -185,6 +189,11 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
                 com.openggf.game.sonic2.objects.OOZLauncherObjectInstance.class,
                 com.openggf.game.sonic2.objects.Sonic2BreakPieceObjectInstance.class,
                 com.openggf.game.sonic2.objects.MTZLongPlatformObjectInstance.class);
+    }
+
+    @Override
+    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character, EntryUse use) throws Exception {
+        linkHostedEntryTypes();
         var task = prepareLevelBuildTask(levelIndex, null);
         return task == null ? null : task.call();
     }

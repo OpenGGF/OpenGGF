@@ -2,7 +2,9 @@ package com.openggf;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.ShieldType;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesHpzInstance;
 import com.openggf.game.sonic3k.objects.DdzEndBossObjectInstance;
 import com.openggf.game.sonic3k.objects.Fbz2SubbossInstance;
@@ -13,6 +15,7 @@ import com.openggf.game.sonic3k.objects.SozEndBossInstance;
 import com.openggf.game.sonic3k.objects.SozMinibossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossWeatherMachineChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.LevelFrameRuntimeAccess;
@@ -20,10 +23,13 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.level.RunwayGroundCheck;
+import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.boss.InstagibBossTarget;
+import com.openggf.level.render.PlaneRasterizer;
+import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.tests.TestSessionOutputPaths;
@@ -74,7 +80,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
         screenWidth = width;
         boolean island = !first.equals("GHZ");
         installed = List.of(island ? "s3k" : "s1");
-        boot(false, installed);
+        boolean render = path.equals("run") && PresentationOffscreenTestContext.requested();
+        withGame(render, () -> crossSupplyRoom(first, path, island, render));
+    }
+
+    private void crossSupplyRoom(String first, String path, boolean island, boolean render) throws Exception {
         enterSupplyRoom(first, island);
         int rings = driver.handle.playerRings();
         int clock = loop.hostedRuns.hudTimeFrames();
@@ -128,6 +138,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 buttons(INPUT_DOWN);
                 advanceUntil(() -> player().getRolling(), 4, "enter a ground roll");
             }
+            boolean checkedSign = false;
             int rightmost = -1;
             for (int i = 0; i < 140 && driver.restStopVisible(); i++) {
                 var view = driver.stopView();
@@ -137,16 +148,175 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     assertTrue(player().getXSpeed() > 0, "no contact with either platform");
                     rightmost = view.runnerX();
                 }
+                if (render && !checkedSign && view.runnerX() >= 160) {
+                    var frame = verifyStopPicture(first, false);
+                    if (island) assertCompetitionClock(frame, clock);
+                    // Check the face and the bottom sixteen pixels independently. The
+                    // classic post is one mapping. Angel Island needs a separate stub.
+                    assertSignPixels(frame, island ? Sonic3kObjectArtKeys.END_SIGN : ObjectArtKeys.SIGNPOST,
+                            island ? 3 : 0, 32, false);
+                    assertSignPixels(frame, island ? Sonic3kObjectArtKeys.SIGNPOST_STUB : ObjectArtKeys.SIGNPOST,
+                            0, island ? 8 : 32, true);
+                    checkedSign = true;
+                }
                 assertNull(view.hit());
                 assertEquals(clock, loop.hostedRuns.hudTimeFrames());
                 tick();
             }
+            if (render) assertTrue(checkedSign, "reached the sign while both supplies were intact");
             assertTrue(rightmost >= 280 && !driver.restStopVisible(), "pass the last box and exit");
             assertEquals(rings, driver.handle.playerRings());
             assertNull(driver.handle.playerShield());
         }
         assertFalse(player().isOnObject(), "the platform cannot carry the runner out");
         PreparedLevelWorkerTestSync.awaitSubmittedWork();
+    }
+
+    private void assertCompetitionClock(RgbaImage frame, int frames) throws java.io.IOException {
+        // Independently read ArtNem_2PTime (s3.asm:119323-119325). Check each
+        // native digit and each raised mark, so a missing mark cannot hide
+        // in an aggregate match for the full row.
+        var tiles = com.openggf.util.PatternDecompressor.nemesis(GameServices.rom().getRom(), 0x397570);
+        var palette = GameServices.level().getCurrentLevel().getPalette(0);
+        int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
+        int origin = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
+        // word_37E2A and word_37E90 (sonic3k.asm:74895-74920), anchored at the campaign minute.
+        int[] digits = {8, 12, 14, 18, 22, 26, 30, 34, 38, 42};
+        int[] positions = {56, 68, 76, 88, 100, 108, 120};
+        String text = com.openggf.game.LevelTimer.displayTime(frames, true);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            boolean mark = c == ':' || c == '.';
+            int first = mark ? (c == ':' ? 46 : 47) : digits[c - '0'];
+            int opaque = 0, matches = 0;
+            for (int y = 0; y < (mark ? 8 : 16); y++) {
+                for (int x = 0; x < (mark || c == '1' ? 8 : 16); x++) {
+                    int ink = tiles[first + 2 * (x / 8) + y / 8].getPixel(x % 8, y % 8);
+                    if (ink == 0) continue;
+                    opaque++;
+                    int px = (2 * (origin + positions[i] + x) + 1) * frame.width() / (2 * width);
+                    int rgb = PlaneRasterizer.argb(palette.getColor(ink));
+                    if (((frame.argb(px, (mark ? 16 : 24) + y) ^ rgb) & 0xFFFFFF) == 0) matches++;
+                }
+            }
+            assertTrue(opaque > 0 && matches * 10 >= opaque * 9,
+                    text + " cell " + i + " native pixels " + matches + "/" + opaque);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320,FBZ2", "426,FBZ2", "320,AIZ1", "426,AIZ1"})
+    void ringGrantUpdatesNativeHudOnTheHit(int width, String first) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested());
+        screenWidth = width;
+        withGame(true, () -> {
+            boolean linked = first.equals("FBZ2");
+            if (linked) {
+                enterHeldRoom(first, "HANG", "sonic");
+            } else {
+                enterSupplyRoom(first, true);
+                tick();
+                PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            }
+            var level = GameServices.level();
+            int frame = level.getFrameCounter();
+            int clock = loop.hostedRuns.hudTimeFrames();
+            int rings = driver.handle.playerRings();
+            assertEquals(rings, LevelRingDisplay.value(level.getLevelGamestate()));
+            var before = stopHudPixels(rings, clock);
+            // takeMonitor continues to landing. Inspect the actual hit before any further input.
+            var steering = new BossRushStopInput(-1);
+            int box = driver.monitorX(MonitorContent.RINGS);
+            for (int i = 0; i < 420 && driver.stopView().hit() == null; i++) {
+                steerStop(steering.seek(driver.stopView(), box));
+                tick();
+            }
+            assertEquals(MonitorContent.RINGS, driver.stopView().hit());
+            assertEquals(rings + 3, driver.handle.playerRings());
+            assertEquals(clock, loop.hostedRuns.hudTimeFrames());
+            assertEquals(linked, frame == level.getFrameCounter(), "only the linked stop holds the act");
+            assertEquals(linked ? rings : rings + 3, LevelRingDisplay.value(level.getLevelGamestate()),
+                    "the running act publishes the grant on the hit, the held act retains its old digits");
+            assertNotEquals(before, stopHudPixels(rings + 3, clock), "visible RINGS units changed on the hit");
+        });
+    }
+
+    private java.util.BitSet stopHudPixels(int rings, int clock) throws java.io.IOException {
+        var control = belowHud();
+        var full = drawGameplay();
+        assertCompetitionClock(full, clock);
+        assertHudGlyph(control, full, true, 56, 3);
+        return assertHudGlyph(control, full, false, 80, rings % 10);
+    }
+
+    private void checkFlightRings(int rings) {
+        var control = belowHud();
+        var full = drawGameplay();
+        assertHudGlyph(control, full, false, 80, rings % 10);
+        if (rings >= 10) assertHudGlyph(control, full, false, 72, rings / 10 % 10);
+    }
+
+    private java.util.BitSet assertHudGlyph(RgbaImage control, RgbaImage full, boolean lives, int column, int digit) {
+        var level = GameServices.level();
+        var art = level.getObjectRenderManager().getArtProvider();
+        // A running act can already have cycled a colour for the next upload.
+        int[] palette = PaletteUploadPresentation.copyDisplayedPaletteArgb(GameServices.graphics(), 1);
+        assertNotNull(palette);
+        int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
+        int origin = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
+        var units = new java.util.BitSet();
+        // Compare each glyph with the same tick without the HUD, so
+        // scrolling cannot fake a grant.
+        var tiles = lives ? art.getHudLivesNumbers() : art.getHudDigitPatterns();
+        int first = lives ? digit : 2 * digit;
+        int opaque = 0, matched = 0, visible = 0;
+        for (int y = 0; y < (lives ? 8 : 16); y++) for (int x = 0; x < 8; x++) {
+            int px = (2 * (origin + column + x) + 1) * full.width() / (2 * width);
+            int py = (lives ? 208 : 40) + y;
+            int rgb = full.argb(px, py);
+            boolean changed = ((rgb ^ control.argb(px, py)) & 0xFFFFFF) != 0;
+            if (!lives && changed) units.set(y * 8 + x);
+            int ink = tiles[first + y / 8].getPixel(x, y % 8);
+            if (ink == 0) continue;
+            opaque++;
+            if (((rgb ^ palette[ink]) & 0xFFFFFF) != 0) continue;
+            matched++;
+            if (changed) visible++;
+        }
+        assertTrue(matched * 10 >= opaque * 9 && visible >= 8,
+                (lives ? "lives " : "rings ") + digit + " native ink " + matched + "/" + opaque + ", visible " + visible);
+        return units;
+    }
+
+    private void assertSignPixels(RgbaImage frame, String key, int mapping, int aboveFloor, boolean pole) {
+        var level = GameServices.level();
+        var sheet = level.getObjectRenderManager().getSheet(key);
+        assertNotNull(sheet, key);
+        int[] colours = new int[64];
+        for (int i = 0; i < colours.length; i++) {
+            colours[i] = PlaneRasterizer.argb(level.getCurrentLevel().getPalette(i / 16).getColor(i % 16));
+        }
+        var expected = SpriteMappingRasterizer.rasterize(sheet.getFrame(mapping), sheet.getPatterns(),
+                colours, sheet.getPaletteIndex(), 0);
+        int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
+        var view = driver.stopView();
+        int left = view.left() + 288 - expected.originX();
+        int top = view.floorY() - aboveFloor - expected.originY();
+        assertTrue(left >= 0 && left + expected.width() <= width && top >= 0 && top + expected.height() <= HEIGHT,
+                key + " clipped in " + view);
+        int opaque = 0, matches = 0;
+        for (int y = 0; y < expected.height(); y++) {
+            if (pole != (top + y >= view.floorY() - 16)) continue;
+            for (int x = 0; x < expected.width(); x++) {
+                int colour = expected.argb()[y * expected.width() + x];
+                if (colour == 0) continue;
+                opaque++;
+                int px = (2 * (left + x) + 1) * frame.width() / (2 * width);
+                if (((frame.argb(px, top + y) ^ colour) & 0xFFFFFF) == 0) matches++;
+            }
+        }
+        assertTrue(opaque > 0 && matches * 10 >= opaque * 9,
+                key + (pole ? " pole " : " face ") + matches + "/" + opaque + " native pixels in " + view);
     }
 
     @ParameterizedTest
@@ -300,7 +470,10 @@ class TestBossRushIsland extends BossRushClassicRoute {
     void deathEggGroundExit() throws Exception {
         lowerDeck = true;
         prefix = "low-";
-        exercise("sonic", BossRushTestDriver.cartridges("sonic", "SKDEZ2", "GIANT"), false);
+        withGame(() -> {
+            play("sonic", BossRushTestDriver.cartridges("sonic", "SKDEZ2", "GIANT"));
+            if (output != null) captureTally();
+        });
     }
 
     @ParameterizedTest
@@ -310,6 +483,35 @@ class TestBossRushIsland extends BossRushClassicRoute {
         initialRings = held;
         flightRings = expected;
         exercise("sonic", BossRushTestDriver.finale("sonic", carry, "AIZ1", "DDZ"), false);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"s1", "s2", "s3k"})
+    void lastLifeFromSetup(String game) throws Exception {
+        installed = List.of(game);
+        screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
+        boolean render = PresentationOffscreenTestContext.requested();
+        withGame(render, () -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            // Wrap from Start through Games and Rings to Lives, then return to Start.
+            for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+            for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            startMenuRun();
+            assertEquals(game, driver.ready.spec().gameId());
+            String first = driver.encounterIds().getFirst();
+            segment = game + "-loss-" + first;
+            if (game.equals("s3k")) approachIsland(first);
+            else approach(first);
+            buttons(0);
+            killPlayer();
+            advanceUntil(() -> driver.ended == RunEndReason.LEFT, 160, "zero lives returns to results");
+            assertFalse(driver.result().cleared());
+            assertEquals(1, driver.result().deaths());
+            assertEquals(1, driver.loads);
+            assertTrue(driver.splitFrames().isEmpty());
+            if (render) captureTally();
+        });
     }
 
     @Test
@@ -547,14 +749,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
 
     private void captureMenu(String page) throws Exception {
         if (output == null) return;
-        org.lwjgl.opengl.GL11.glClear(org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT);
-        // Use the gameplay projection. The 16:9 preset draws a 400-wide
-        // logical canvas into the full physical output, including at 426.
-        var graphics = GraphicsManager.getInstance();
-        ModSceneLauncher.draw(loop, graphics, graphics.getProjectionMatrixBuffer());
-        var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
-        assertEquals(com.openggf.mods.ui.MenuTheme.HEAD, frame.argb(screenWidth - 1, 12),
-                "setup and results fill the viewport");
+        var frame = drawMenu();
         ScreenshotCapture.savePNG(frame, output.resolve(prefix + page + ".png"));
     }
 
@@ -613,9 +808,21 @@ class TestBossRushIsland extends BossRushClassicRoute {
             case "SSZM" -> 72;
             default -> 32;
         };
+        int flightGrant = flight && output != null && driver.handle.runwayJoin() != null
+                ? driver.handle.playerRings() : -1;
         boolean braking = id.equals("CNZ1") || id.equals("CNZ2") || id.startsWith("LBZ1") || lowerDeck && id.equals("SKDEZ2");
         for (int i = 0; i < 6000; i++) {
+            if (flightGrant >= 0) {
+                drawGameplay();
+                var join = driver.handle.runwayJoin();
+                if (join == null || join.x() <= 56) {
+                    checkFlightRings(flightGrant);
+                    save("flight-grant");
+                    flightGrant = -1;
+                }
+            }
             if (driver.step.bossDefeated()) {
+                assertEquals(-1, flightGrant, "the flight HUD crossed the barrier");
                 trace(id + " resolved " + i);
                 if (id.equals("CNZ1") || id.startsWith("HCZ2") || id.equals("HANG") || id.equals("BIGARM")) {
                     assertFalse(driver.step.bossArenaActive(), id + " releases its hosted arena on defeat");
@@ -815,6 +1022,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         boolean drawn = false;
         boolean scrolling = false;
         for (int t = 0; t < 500 && driver.restStopVisible(); t++) {
+            if (output != null) verifyMovingSupplies(segment);
             var before = driver.stopView();
             int position = before.runnerX();
             if (linked && !scrolling && output != null && before.left() < screenWidth / 2) {
@@ -896,19 +1104,24 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     private void crossJoin(LevelManager source, int stopped, boolean launchesFlight) throws Exception {
+        int outgoingRings = LevelRingDisplay.value(source.getLevelGamestate());
         RgbaImage previous = null;
         for (int i = 0; i < 1400; i++) {
             stepProtected();
             if (output != null && GameServices.level() == source) {
+                if (i == 35) RunwayBackgroundProbe.verifyRunwayFloor(belowHud(), segment);
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
                 assertFalse(loop.resolveFadeManager().isActive());
-                if (i == 35) RunwayBackgroundProbe.verifyRunwayFloor(
-                        ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT), segment);
                 loop.renderHostedRunOverlay();
                 previous = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
             }
             assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
             if (source != GameServices.level()) {
+                if (launchesFlight) {
+                    int expected = flightRings >= 0 ? flightRings : driver.handle.playerRings();
+                    assertEquals(expected, LevelRingDisplay.value(GameServices.level().getLevelGamestate()),
+                            "publish the flight loadout before the first destination draw");
+                }
                 assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()));
                 trace("publish " + i);
                 RunwayGroundCheck.approach(segment);
@@ -922,6 +1135,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     var first = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), segment + " repeated a frame");
                     assertTrue(driver.handle.runwayJoin().x() >= GameServices.camera().getWidth());
+                    if (launchesFlight) {
+                        // The outgoing digits still belong to the last published
+                        // source picture. The new inventory is already live.
+                        checkFlightRings(outgoingRings);
+                    }
                 }
                 flight = launchesFlight;
                 if (flight && controlledSpeed != null) {
@@ -995,8 +1213,27 @@ class TestBossRushIsland extends BossRushClassicRoute {
         assertTrue(matching >= 1000, "visible robot body pixels " + matching);
     }
 
+    /** The lives icon overlaps the floor and TIME can overlap the sky behind the crane.
+     * Verify the complete terrain picture, then capture the ordinary draw on the same tick. */
+    private RgbaImage belowHud() {
+        return drawGameplay(new LevelManager.LevelRenderOptions(true, true, true, false, true, true, true));
+    }
+
     private void save(String suffix) throws Exception {
         if (output == null) return;
+        if (suffix.equals("runway")) RunwayBackgroundProbe.verifyRunwayFloor(belowHud(), segment);
+        if (suffix.equals("SSZK-contact")) {
+            // sub_58D3E (sonic3k.asm:118057-118099) still reads sky from
+            // the approach columns even after the floor has panned away.
+            var sky = GameServices.level().getCurrentLevel().getPalette(3).getColor(6);
+            int expected = com.openggf.level.render.PlaneRasterizer.argb(sky);
+            var frame = belowHud();
+            for (int y = 28; y < 40; y++) {
+                for (int x = screenWidth / 2 - 48; x < screenWidth / 2 - 32; x++) {
+                    assertEquals(expected, frame.argb(x, y), "sky behind the crane");
+                }
+            }
+        }
         renderGameplay(LevelManager.LevelRenderOptions.gameplay());
         if (suffix.equals("pursuit")) assertFlightBody();
         if (suffix.equals("launch")) {
@@ -1008,22 +1245,6 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     assertEquals(255, picture.argb(x, y) & 0xff, "flight lane beyond moving camera bounds");
                 }
             }
-        }
-        if (suffix.equals("SSZK-contact")) {
-            // sub_58D3E (sonic3k.asm:118057-118099) still reads sky from
-            // the approach columns even after the floor has panned away.
-            var sky = GameServices.level().getCurrentLevel().getPalette(3).getColor(6);
-            int expected = com.openggf.level.render.PlaneRasterizer.argb(sky);
-            var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
-            for (int y = 28; y < 40; y++) {
-                for (int x = screenWidth / 2 - 48; x < screenWidth / 2 - 32; x++) {
-                    assertEquals(expected, frame.argb(x, y), "sky behind the crane");
-                }
-            }
-        }
-        if (suffix.equals("runway")) {
-            RunwayBackgroundProbe.verifyRunwayFloor(
-                    ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT), segment);
         }
         loop.renderHostedRunOverlay();
         ScreenshotCapture.savePNG(ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT),

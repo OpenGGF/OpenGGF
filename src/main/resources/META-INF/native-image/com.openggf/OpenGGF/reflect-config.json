@@ -7,6 +7,7 @@
   { "name": "com.openggf.game.DonorCapabilities$NativeFramePose", "allDeclaredConstructors": true, "allDeclaredMethods": true, "allDeclaredFields": true },
   { "name": "com.openggf.game.CanonicalAnimation", "allDeclaredMethods": true, "allDeclaredFields": true },
   { "name": "com.openggf.game.sonic3k.Sonic3kGameModule" },
+  { "name": "com.openggf.game.sonic3k.dataselect.S3kDataSelectManager" },
   { "name": "org.lwjgl.glfw.GLFW", "allDeclaredFields": true },
   { "name": "org.lwjgl.util.freetype.FreeType", "methods": [{ "name": "getLibrary", "parameterTypes": [] }] }
 ]

@@ -177,6 +177,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                 assertTrue(source.getRingManager().getActiveSpawns().isEmpty(), id + " arena rings retire with the floor");
             }
             int since = i - start;
+            if (output != null && driver.restStopVisible()) verifyMovingSupplies(id);
             if (!drawn && output != null && driver.restStopVisible()
                     && driver.stopView().runnerX() >= 161) {
                 saveClassic(id + "-stop");
@@ -234,6 +235,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                         if (step == 24) {
                             assertTrue(driver.handle.runwayJoin().x() < GameServices.camera().getWidth(),
                                     "the physical join enters from ahead");
+                            assertStockJoin(frame, driver.handle.runwayJoin().x(), id);
                             ScreenshotCapture.savePNG(frame, output.resolve(prefix + id + "-approach.png"));
                         }
                     }
@@ -287,6 +289,30 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
         input.handleKeyEvent(pause, GLFW_RELEASE);
         assertFalse(loop.isPaused());
         assertSame(held, driver.step, "the fight stays held through pause and resume");
+    }
+
+    /** Exercise the creator boundary as well as the two-plane shader. */
+    private void assertStockJoin(RgbaImage frame, int edge, String id) {
+        int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
+        int anchor = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width);
+        int support = 0, labels = 0;
+        for (int x = 0; x < screenWidth; x++) {
+            int column = (2 * x + 1) * width / (2 * screenWidth);
+            if (column >= edge && column < edge + 2) {
+                for (int y = 64; y < 128; y++) {
+                    if (frame.argb(x, y) == com.openggf.mods.ui.MenuTheme.CAP_EDGE) support++;
+                }
+            }
+            // Final Zone's front wall covers the whole label area when the
+            // exit runs past it. Both yellow rows must stay over that wall.
+            if (id.equals("FZ") && column >= anchor + 16 && column < anchor + 56) {
+                for (int y = 8; y < 40; y++) {
+                    if ((frame.argb(x, y) & 0xFFFFFF) == 0xFFFF00) labels++;
+                }
+            }
+        }
+        assertTrue(support > 32, id + " missing support at " + edge + " pixels=" + support);
+        if (id.equals("FZ")) assertTrue(labels >= 300, "SCORE and TIME over the wall, ink=" + labels);
     }
 
     private RgbaImage drawRun() {

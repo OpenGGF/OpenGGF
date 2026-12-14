@@ -42,9 +42,9 @@ final class LevelHudArtPatterns {
                     paletteLine(level, provider.getHudFlashPaletteLine()), hudBaseIndex + HUNGER_DIAL_OFFSET);
 
             int nextHudIndex = hudBaseIndex + hudDigits.length;
-            com.openggf.level.objects.HudProfileAccess.installSatLayout(hudRenderManager,
-                    provider instanceof com.openggf.game.internal.HudSatLayoutSource nativeHud
-                            ? nativeHud.getHudSatLayout() : null);
+            var layout = provider instanceof com.openggf.game.internal.HudSatLayoutSource nativeHud
+                    ? nativeHud.getHudSatLayout() : null;
+            HudProfileAccess.installSatLayout(hudRenderManager, layout);
             HudStaticArt staticHudArt = provider.getHudStaticArt();
             if (staticHudArt != null && staticHudArt.patterns() != null) {
                 LOGGER.info("Cached " + staticHudArt.patterns().length
@@ -76,6 +76,15 @@ final class LevelHudArtPatterns {
                     graphicsManager.cachePatternTexture(hudHexDigits[i], nextHudIndex + i);
                 }
                 hudRenderManager.setHexDigitsPatternIndex(nextHudIndex);
+                nextHudIndex += hudHexDigits.length;
+            }
+
+            if (layout != null && layout.raceTime() != null) {
+                Pattern[] clock = layout.raceTime().patterns();
+                for (int i = 0; i < clock.length; i++) {
+                    graphicsManager.cachePatternTexture(clock[i], nextHudIndex + i);
+                }
+                HudProfileAccess.setRaceTimePatternIndex(hudRenderManager, nextHudIndex);
             }
         }
     }

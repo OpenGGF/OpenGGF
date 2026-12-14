@@ -69,6 +69,16 @@ class TestSceneRomLibrary {
         var file = temporaryDirectory.resolve("invalid.gen");
         java.nio.file.Files.write(file, new byte[1024]);
         assertThrows(java.io.IOException.class, () -> SceneRomLibrary.open(java.util.Map.of("s2", file)));
+
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(temporaryDirectory);
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.SONIC_2_ROM, file.toString());
+        var images = com.openggf.data.RomImageCatalogue.build(config, temporaryDirectory);
+        var reader = images.open(RomIdentity.S2);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            assertThrows(java.io.IOException.class, () -> SceneRomLibrary.openReaders(java.util.Map.of("s2", reader)));
+            assertSame(reader, images.open(RomIdentity.S2), "a failed scene borrows the same immutable view");
+            assertEquals(0, reader.readU8(0));
+        }
     }
 
     @Test

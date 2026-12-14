@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelState;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.HudSatLayout.RaceTime;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.level.Palette;
@@ -24,6 +25,9 @@ public class HudRenderManager {
     boolean hostTimeHundredths;
     /** A hosted run's own clock for TIME, in frames, or -1 for the act timer. Presentation only. */
     long hostTimeFrames = -1;
+    /** Remaining attempts shown on the native lives row, or -1 for the game's lives. */
+    int hostLives = -1;
+    private static final long FRAMES_PER_TEN_MINUTES = 10L * 60 * 60;
     /**
      * The colon's ink columns (first and last, shadow included) in this game's HUD art, measured
      * from its lower tile when the art is installed; -1 until then. With hundredths the colon and
@@ -51,7 +55,18 @@ public class HudRenderManager {
     private com.openggf.game.internal.HudSatLayout nativeSatLayout;
     private boolean collectingSatFragments;
 
-    void setSatLayout(com.openggf.game.internal.HudSatLayout layout) { nativeSatLayout = layout; }
+    int raceTimePatternIndex = -1;
+
+    void setSatLayout(com.openggf.game.internal.HudSatLayout layout) {
+        nativeSatLayout = layout;
+        raceTimePatternIndex = -1;
+    }
+
+    private RaceTime raceTime(boolean debug) {
+        return !debug && !bonusStageHudLayout && hostTimeFrames >= 0 && hostTimeHundredths
+                && raceTimePatternIndex >= 0 && nativeSatLayout != null && currentProfile().equals(HudProfile.stock())
+                ? nativeSatLayout.raceTime() : null;
+    }
 
     /** First pattern of the {@link HudHungerDial} frames, or -1 before HUD art is installed. */
     private int hungerDialPatternIndex = -1;
@@ -232,7 +247,8 @@ public class HudRenderManager {
     }
 
     HudProfile currentProfile() {
-        return hostProfile != null ? hostProfile : profile;
+        if (hostProfile != null) return hostProfile;
+        return hostLives >= 0 ? HudProfile.stock() : profile;
     }
 
     public void setDigitPatternIndex(int digitPatternIndex) {
@@ -311,9 +327,10 @@ public class HudRenderManager {
     }
 
     private long vblankTimerFrames = -1;
+    private boolean heldByStop;
 
     /** Presentation-only projection of UpdateHUD; does not advance the gameplay timer. */
-    void drawForCounterPublication(LevelState state, PlayableEntity player, boolean advanceTimer) {
+    void drawForCounterPublication(LevelState state, PlayableEntity player, boolean advanceTimer, boolean heldByStop) {
         if (state == null) return;
         var timer = new com.openggf.game.LevelTimer();
         // ROM UpdateHUD increments Timer during VBlank before rewriting numeric
@@ -321,8 +338,13 @@ public class HudRenderManager {
         // loop; present that same increment without a second gameplay update.
         timer.setTotalFrames(state.getTimerFrames() + (advanceTimer && !state.isTimerPaused() ? 1 : 0));
         vblankTimerFrames = timer.getTotalFrames();
+        // Only a linked stop can grant rings with the act and its ring publication frozen.
+        this.heldByStop = heldByStop;
         try { draw(state, player); }
-        finally { vblankTimerFrames = -1; }
+        finally {
+            this.heldByStop = false;
+            vblankTimerFrames = -1;
+        }
     }
 
     public void draw(LevelState levelGamestate) {
@@ -341,13 +363,21 @@ public class HudRenderManager {
                     levelGamestate.getRings() == 0 && flashCycle(levelGamestate), bonusStageHudLayout);
             int satOrigin = bonusStageHudLayout ? 0 : nativeOrigin();
             var geometry = new java.util.ArrayList<com.openggf.graphics.SpriteSatEntry>();
+            var race = raceTime(player != null && player.isDebugMode());
+            var time = HudProfile.stock().rows().get(1);
             for (var piece : frame.pieces()) {
+                if (race != null && piece.xOffset() + 16 == time.valueRightX()
+                        && piece.yOffset() + 136 == time.valueY()) {
+                    // Replace the ordinary TIME counter in place, preserving SAT order.
+                    emitRaceTime(race, time, satOrigin, timeText(levelGamestate), geometry);
+                    continue;
+                }
                 geometry.add(com.openggf.graphics.SpriteSatEntry.of(
                         satOrigin + 16 + camera.getXWithShake() + piece.xOffset(),
                         136 + camera.getYWithShake() + piece.yOffset(), piece.widthTiles(), piece.heightTiles(),
                         0, piece.paletteIndex(), piece.hFlip(), piece.vFlip(), true, true));
             }
-            appendOptionalTimeGeometry(geometry, satOrigin, player);
+            if (race == null) appendOptionalTimeGeometry(geometry, satOrigin, player);
             if (!bonusStageHudLayout) appendHungerDialGeometry(geometry, satOrigin, player, levelGamestate);
             collectingSatFragments = true;
             if (satAccess == null) satAccess = com.openggf.graphics.SpriteSatInternalAccess.engine(graphicsManager);
@@ -401,7 +431,7 @@ public class HudRenderManager {
                     HudProfileAccess.withReadout(graphicsManager, id, () -> {
                         drawStaticFrame(selectLabelFrame(row, levelGamestate, debugMode),
                                 row.labelX(), row.labelY(), hudOrigin);
-                        drawMetric(row, levelGamestate, hudOrigin);
+                        drawMetric(row, levelGamestate, hudOrigin, debugMode);
                     });
                 }
             }
@@ -419,19 +449,20 @@ public class HudRenderManager {
 
     private void appendOptionalTimeGeometry(List<com.openggf.graphics.SpriteSatEntry> geometry,
                                             int origin, PlayableEntity player) {
-        if (bonusStageHudLayout || player != null && player.isDebugMode()
-                || !(timeHundredths || hostTimeHundredths)) return;
+        if (bonusStageHudLayout || player != null && player.isDebugMode()) return;
+        boolean hundredths = timeHundredths || hostTimeHundredths;
+        int colon = minuteDigits();
+        if (!hundredths && colon == 1) return;
         for (var row : currentProfile().rows()) {
             if (!row.visible() || row.metric() != HudMetric.TIME) continue;
             // Native whole-second boxes remain unchanged. Packed punctuation can
             // straddle their edge, so added groups must own full fragment boxes,
             // not just the ink or the nominal .HH cells. Each group is <=4 tiles.
             int cursor = 0, start = -1, end = 0;
-            String shape = "0:00.00";
-            for (int i = 0; i < shape.length(); i++) {
-                char c = shape.charAt(i);
-                boolean separator = c == ':' || c == '.';
-                boolean packed = separatorInkLeft >= 0 && separator;
+            int cells = colon + (hundredths ? 6 : 3);
+            for (int i = 0; i < cells; i++) {
+                boolean separator = i == colon || i == colon + 3;
+                boolean packed = hundredths && separatorInkLeft >= 0 && separator;
                 int cell = packed ? cursor + 2 - separatorInkLeft : cursor;
                 cursor += packed ? timeSeparatorWidth() : 8;
                 if (cell + 8 <= row.maxDigits() * 8) continue;
@@ -482,7 +513,7 @@ public class HudRenderManager {
             if (row.visible() && !isLivesRow(row)
                     && !(debugMode && row.metric() == HudMetric.SCORE)) {
                 int id = index;
-                HudProfileAccess.withReadout(graphicsManager, id, () -> drawMetric(row, levelGamestate, hudOrigin));
+                HudProfileAccess.withReadout(graphicsManager, id, () -> drawMetric(row, levelGamestate, hudOrigin, debugMode));
             }
         }
     }
@@ -528,12 +559,15 @@ public class HudRenderManager {
                 maxY = Math.max(maxY, piece.yOffset() + piece.heightTiles() * 8);
             }
             boolean hasLabel = minX != Integer.MAX_VALUE;
+            var race = row.metric() == HudMetric.TIME ? raceTime(debug) : null;
+            int topOffset = race == null ? 0 : race.topOffset();
             int valueWidth = debug && row.metric() == HudMetric.SCORE ? 64
+                    : race != null ? race.width(minuteDigits())
                     : row.metric() == HudMetric.TIME ? timeDisplayWidth() : row.maxDigits() * 8;
-            int valueHeight = row.metric() == HudMetric.LIVES ? 8 : 16;
+            int valueHeight = row.metric() == HudMetric.LIVES ? 8 : 16 - topOffset;
             readouts.add(new com.openggf.game.mutators.HudPresentationRuntime.Readout(index,
                     origin + row.labelX() + (hasLabel ? minX : 0), row.labelY() + (hasLabel ? minY : 0),
-                    hasLabel ? maxX - minX : 0, hasLabel ? maxY - minY : 0, row.valueY(), valueWidth, valueHeight));
+                    hasLabel ? maxX - minX : 0, hasLabel ? maxY - minY : 0, row.valueY() + topOffset, valueWidth, valueHeight));
         }
         return List.copyOf(readouts);
     }
@@ -568,25 +602,34 @@ public class HudRenderManager {
         };
     }
 
+    private int displayedLives() {
+        return hostLives >= 0 ? hostLives : gameState.getLives();
+    }
+
     private boolean metricIsZero(HudMetric metric, LevelState levelState) {
         return switch (metric) {
             case SCORE -> gameState.getScore() == 0;
             case TIME -> levelState.getElapsedSeconds() == 0;
             case RINGS -> levelState.getRings() == 0;
-            case LIVES -> gameState.getLives() == 0;
+            case LIVES -> displayedLives() == 0;
         };
     }
 
-    private void drawMetric(HudRow row, LevelState levelState, int hudOrigin) {
+    private void drawMetric(HudRow row, LevelState levelState, int hudOrigin, boolean debug) {
         SpritePresentation.layer(graphicsManager, SpritePresentation.Layer.HUD_COUNTERS);
         try {
             switch (row.metric()) {
                 case SCORE -> drawNumberRightAligned(row.valueRightX(), row.valueY(),
                         gameState.getScore(), row.maxDigits(), hudOrigin);
-                case TIME -> drawTime(row.valueRightX(), row.valueY(), timeText(levelState), hudOrigin);
+                case TIME -> {
+                    var race = raceTime(debug);
+                    if (race != null) emitRaceTime(race, row, hudOrigin, timeText(levelState), null);
+                    else drawTime(row.valueRightX(), row.valueY(), timeText(levelState), hudOrigin);
+                }
                 case RINGS -> drawNumberRightAligned(row.valueRightX(), row.valueY(),
-                        com.openggf.game.LevelRingDisplay.value(levelState), row.maxDigits(), hudOrigin);
-                case LIVES -> drawLives(gameState.getLives(), row.valueRightX(), row.valueY(),
+                        heldByStop ? levelState.getRings() : com.openggf.game.LevelRingDisplay.value(levelState),
+                        row.maxDigits(), hudOrigin);
+                case LIVES -> drawLives(displayedLives(), row.valueRightX(), row.valueY(),
                         row.maxDigits(), hudOrigin);
             }
         } finally { SpritePresentation.layer(graphicsManager, SpritePresentation.Layer.HUD); }
@@ -693,6 +736,9 @@ public class HudRenderManager {
             descIndex |= 0x1000;
         }
         descIndex |= (paletteIndex & 0x3) << 13;
+        // The hosted HUD is published independently of the ordinary sprite
+        // table. Carry its high priority on labels and lives as on the digits.
+        if (hostLives >= 0) descIndex |= 0x8000;
         staticPieceDesc.set(descIndex);
         if ((characterLifeIcon || lifeIconPaletteLine != null) && staticHudArt != null
                 && staticHudArt.livesFrame() != null) {
@@ -806,13 +852,41 @@ public class HudRenderManager {
      */
     private String timeText(LevelState levelState) {
         boolean hundredths = timeHundredths || hostTimeHundredths;
-        long frames = hostTimeFrames >= 0 ? hostTimeFrames
-                : vblankTimerFrames >= 0 ? vblankTimerFrames : -1;
+        // The act timer saturates at ten minutes. Let it format the trailing
+        // M:SS[.HH] and supply the higher minute digits only for a run clock.
+        if (hostTimeFrames >= FRAMES_PER_TEN_MINUTES) {
+            return hostTimeFrames / FRAMES_PER_TEN_MINUTES
+                    + com.openggf.game.LevelTimer.displayTime(hostTimeFrames % FRAMES_PER_TEN_MINUTES, hundredths);
+        }
+        long frames = hostTimeFrames >= 0 ? hostTimeFrames : vblankTimerFrames;
         if (frames < 0 && !hundredths) {
             return levelState.getDisplayTime();
         }
         return com.openggf.game.LevelTimer.displayTime(frames >= 0 ? frames : levelState.getTimerFrames(),
                 hundredths);
+    }
+
+    /** Use identical native cells for slot accounting and the published counter tiles. */
+    private void emitRaceTime(RaceTime race, HudRow row, int origin, String text,
+                              List<com.openggf.graphics.SpriteSatEntry> geometry) {
+        var cells = race.cells();
+        int extra = text.length() - cells.size();
+        int left = origin + row.valueRightX() + camera.getXWithShake() - cells.getFirst().xOffset();
+        int top = row.valueY() + camera.getYWithShake() - cells.getFirst().yOffset();
+        for (int i = 0; i < text.length(); i++) {
+            var cell = cells.get(Math.max(0, i - extra));
+            int x = left + cell.xOffset() + Math.min(i, extra) * race.minuteAdvance();
+            char c = text.charAt(i);
+            var piece = c == ':' || c == '.' ? cell : race.digits().get(c - '0');
+            if (geometry != null) {
+                geometry.add(com.openggf.graphics.SpriteSatEntry.of(x, top + piece.yOffset(),
+                        piece.widthTiles(), piece.heightTiles(), 0, piece.paletteIndex(),
+                        piece.hFlip(), piece.vFlip(), true, true));
+            } else {
+                SpritePieceRenderer.renderPiece(piece, x - piece.xOffset(), top, raceTimePatternIndex,
+                        -1, false, false, staticPieceConsumer);
+            }
+        }
     }
 
     private void drawTime(int x, int y, String timeStr, int hudOrigin) {
@@ -856,8 +930,15 @@ public class HudRenderManager {
         return separatorInkLeft >= 0 ? 2 + (separatorInkRight - separatorInkLeft + 1) + 1 : 8;
     }
 
+    private int minuteDigits() {
+        int digits = 1;
+        for (long prefix = hostTimeFrames / FRAMES_PER_TEN_MINUTES; prefix > 0; prefix /= 10) digits++;
+        return digits;
+    }
+
     private int timeDisplayWidth() {
-        return timeHundredths || hostTimeHundredths ? 5 * 8 + 2 * timeSeparatorWidth() : 4 * 8;
+        int minutesWidth = minuteDigits() * 8;
+        return minutesWidth + (timeHundredths || hostTimeHundredths ? 4 * 8 + 2 * timeSeparatorWidth() : 3 * 8);
     }
 
     private int nativeOrigin() {

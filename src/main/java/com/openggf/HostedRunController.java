@@ -95,6 +95,8 @@ final class HostedRunController {
     private boolean controlsHoldApplied;
     private boolean levelCovered;
     private com.openggf.level.objects.HudProfile hudProfile;
+    private final com.openggf.level.LevelHudCoverAccess.JoinPainter joinPainter = this::drawJoin;
+    private int hudLives = -1;
     private int hudTimeFrames = -1;
     private boolean hudTimeHundredths;
     private boolean keepClockForSceneExit;
@@ -131,6 +133,7 @@ final class HostedRunController {
         controlsHoldApplied = false;
         levelCovered = false;
         hudProfile = null;
+        hudLives = -1;
         hudTimeFrames = -1;
         hudTimeHundredths = false;
         return handle;
@@ -201,6 +204,9 @@ final class HostedRunController {
         if (level == null) return;
         com.openggf.level.LevelHudCoverAccess.setCovered(level, levelCovered);
         com.openggf.level.LevelHudCoverAccess.setRunProfile(level, hudProfile);
+        com.openggf.level.LevelHudCoverAccess.setRunLives(level, hudLives);
+        com.openggf.level.LevelHudCoverAccess.setJoinPainter(level,
+                host != null && !levelCovered && handle != null && handle.active ? joinPainter : null);
         com.openggf.level.LevelHudCoverAccess.setRunTime(level, hudTimeFrames, hudTimeHundredths);
     }
 
@@ -289,7 +295,28 @@ final class HostedRunController {
         LevelFrameRuntimeAccess.restoreEncounterRetryAct(loaded);
         if (spec.kind() == com.openggf.mods.run.TrackKind.ACT && !spec.policy().liveRewind()
                 && !spec.policy().zoneIntros()) {
-            LevelFrameRuntimeAccess.prepareRunway(GameServices.levelOrNull());
+            if (!handle.levelReady) {
+                // Prepare the declared route during the initial load, before
+                // handing the first playable frame to either the host or the act.
+                guarded(() -> {
+                    var route = new java.util.EnumMap<com.openggf.game.GameId, com.openggf.level.HostedGameHandoff.Entrance>(
+                            com.openggf.game.GameId.class);
+                    for (var entry : host.routeEntries()) {
+                        var game = Handle.cartridge(entry);
+                        var target = entry.encounter();
+                        if (game != null) route.putIfAbsent(game, new com.openggf.level.HostedGameHandoff.Entrance(
+                                target.zone(), target.act(), target.musicId()));
+                    }
+                    if (host == null || leaveReason != null) return;
+                    if (!route.isEmpty()) linkHostedInput();
+                    int prepared = com.openggf.level.HostedGameHandoff.prepareRoute(route, spec.character());
+                    if (prepared != route.size()) {
+                        LOGGER.warning("Hosted route preflight completed " + prepared + " of " + route.size() + " entrances");
+                    }
+                });
+                if (host == null || leaveReason != null) return;
+            }
+            LevelFrameRuntimeAccess.prepareRunway(loaded);
         }
         var raceMode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         raceSwaps = raceMode == null ? null : com.openggf.game.arena.RaceSwapRuntime.applier(raceMode.getWorldSession().getGameModule());
@@ -662,6 +689,12 @@ final class HostedRunController {
         } finally { ghostRenderer.setPaletteFlash(false); }
     }
 
+    private void drawJoin(com.openggf.graphics.GraphicsManager graphics, int width, int height) {
+        if (host == null || leaveReason != null || levelCovered) return;
+        var join = handle.runwayJoin();
+        if (join != null) guarded(() -> host.drawRunwayJoin(new LevelOverlayCanvas(graphics, width, height), join));
+    }
+
     /** Draws the host's screen-space overlay. */
     void drawOverlay(LevelOverlayCanvas canvas) {
         if (host != null && leaveReason == null) {
@@ -698,10 +731,12 @@ final class HostedRunController {
         levelCovered = false;
         hudProfile = null;
         if (!keepClockForSceneExit || reason != RunEndReason.LEFT || hudTimeFrames < 0) {
+            hudLives = -1;
             hudTimeFrames = -1;
             hudTimeHundredths = false;
         }
         applyLevelCover();
+        hudLives = -1;
         hudTimeFrames = -1;
         hudTimeHundredths = false;
         keepClockForSceneExit = false;
@@ -710,6 +745,8 @@ final class HostedRunController {
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         localLook.clear();
         handle.active = false;
+        var retiringLevel = GameServices.levelOrNull();
+        if (retiringLevel != null) com.openggf.level.LevelHudCoverAccess.setJoinPainter(retiringLevel, null);
         host = null;
         pendingRaceEvent = null;
         if (raceSwaps != null) raceSwaps.reset();
@@ -852,13 +889,17 @@ final class HostedRunController {
         leaveReason = RunEndReason.ABORTED;
     }
 
-    /** Runs on the preparation worker, against the unpublished world. The
-     * first input resolves its overlay and policy even with no visible menu. */
-    private static void prepareHostedInput(WorldSession world) {
+    // The first input resolves its overlay and policy even with no visible menu.
+    private static void linkHostedInput() {
         com.openggf.level.resources.HostedEntryLinkage.prepare(
-                RunHandle.RunwayJoin.class,
+                RunHandle.RunwayJoin.class, GameLoopPlcLifecycle.class,
                 com.openggf.mods.mutators.MutatorConfigurationScreen.class,
                 com.openggf.mods.mutators.MutatorWorldAccess.class);
+    }
+
+    /** Only the worker can resolve actual state against the unpublished world. */
+    private static void prepareHostedInput(WorldSession world) {
+        linkHostedInput();
         com.openggf.mods.mutators.MutatorWorldAccess.state(world);
     }
 
@@ -1070,6 +1111,14 @@ final class HostedRunController {
         public void setHudTimeHundredths(boolean shown) {
             if (active) {
                 hudTimeHundredths = shown;
+                applyLevelCover();
+            }
+        }
+
+        @Override
+        public void setHudLives(int lives) {
+            if (active) {
+                hudLives = Math.max(-1, lives);
                 applyLevelCover();
             }
         }

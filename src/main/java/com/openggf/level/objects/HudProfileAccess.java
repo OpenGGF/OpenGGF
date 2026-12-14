@@ -25,7 +25,19 @@ public final class HudProfileAccess {
         Objects.requireNonNull(hud, "hud").setSatLayout(layout);
     }
 
-    /** A run's presentation override; null reveals the current destination's profile. */
+    public static void setRaceTimePatternIndex(HudRenderManager hud, int base) {
+        hud.raceTimePatternIndex = base;
+    }
+
+    public static void setHostLives(HudRenderManager hud, int lives) {
+        if (hud != null) hud.hostLives = lives;
+    }
+
+    public static boolean hasHostLives(HudRenderManager hud) {
+        return hud != null && hud.hostLives >= 0;
+    }
+
+    /** A run's presentation override. Null reveals the current destination's profile. */
     public static void setHostProfile(HudRenderManager hud, HudProfile profile) {
         if (hud != null) hud.installHostProfile(profile);
     }
@@ -61,7 +73,12 @@ public final class HudProfileAccess {
 
     public static void drawVBlankCounters(HudRenderManager hud, com.openggf.game.LevelState state,
             com.openggf.game.PlayableEntity player, boolean advanceTimer) {
-        Objects.requireNonNull(hud, "hud").drawForCounterPublication(state, player, advanceTimer);
+        drawVBlankCounters(hud, state, player, advanceTimer, false);
+    }
+
+    public static void drawVBlankCounters(HudRenderManager hud, com.openggf.game.LevelState state,
+            com.openggf.game.PlayableEntity player, boolean advanceTimer, boolean heldByStop) {
+        Objects.requireNonNull(hud, "hud").drawForCounterPublication(state, player, advanceTimer, heldByStop);
     }
 
     /**

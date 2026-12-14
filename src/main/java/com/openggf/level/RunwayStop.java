@@ -4,6 +4,7 @@ import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.internal.NativeArenaCameraFraming;
 import com.openggf.game.mutators.MonitorContent;
+import com.openggf.level.objects.MutatorPlacementClassifier.SignPiece;
 import com.openggf.level.objects.ObjectAnimationState;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -23,6 +24,7 @@ import java.util.Objects;
  */
 public final class RunwayStop {
     static final int WIDTH = 320;
+    private static final int SIGN_X = WIDTH - 32;
     private static final int BOX_RADIUS = 16;
     private record Box(int x, MonitorContent content, ObjectAnimationState animation, RunwaySupport solid) {
         int y() { return solid.getY(); }
@@ -80,7 +82,11 @@ public final class RunwayStop {
     // Approach the framing while the first platform is still to the right.
     private void frameStop() {
         var camera = level.camera;
-        int limit = Math.min(floor - 144, ledge == null ? floor : ledge.top(0) - 72);
+        // Keep the native follow window until the first platform reaches
+        // mid-screen. Ease the monitors below RINGS as they travel left.
+        int deckX = worldLeft() + RunwayLedge.LEFT - camera.getX();
+        int headroom = deckX > camera.getWidth() / 2 ? 72 : 96;
+        int limit = Math.min(floor - 144, ledge == null ? floor : ledge.top(0) - headroom);
         if (camera.getY() <= limit) return;
         cameraTop = Math.max(limit, Math.min(cameraTop, camera.getY()) - 4);
         if (camera.getMinY() > limit) {
@@ -279,7 +285,14 @@ public final class RunwayStop {
             // Painter order follows Obj18_Init (s2.asm:23176-23195),
             // Obj26_Init (s2.asm:25541-25549) and Obj01_Init (s2.asm:36179-36184), sprite
             // priorities 4, 3 and 2. Keep the tile mask local to each group.
-            if (includeBoxes && ledge != null) ledge.draw(level, left, yOffset);
+            if (includeBoxes && ledge != null) {
+                int signX = left() + SIGN_X;
+                if (signX + 24 > 0 && signX - 24 < CameraPresentationAccess.width(level.camera)) {
+                    var sign = ObjectManagerInternalAccess.placementClassifier(level.objectManager).supplySign();
+                    if (!sign.isEmpty()) drawSignPieces(sign, left + SIGN_X, floor + yOffset);
+                }
+                ledge.draw(level, left, yOffset);
+            }
             if (monitor != null) {
                 graphics.setCurrentSpriteHighPriority(false);
                 for (var box : boxes) {
@@ -305,6 +318,24 @@ public final class RunwayStop {
         if (loweredMinY) {
             camera.setMinYCurrent(previousMinY);
             camera.setMinYTarget(previousMinYTarget);
+        }
+    }
+
+    private void drawSignPieces(List<SignPiece> sign, int x, int ground) {
+        // Resolve through this world's live sheets, including any art overlays.
+        // An unavailable decorative part must not leave a floating face or pole.
+        var art = level.getObjectRenderManager();
+        if (art == null) return;
+        for (var piece : sign) {
+            var renderer = art.getRenderer(piece.artKey());
+            var sheet = art.getSheet(piece.artKey());
+            var mapping = sheet != null && piece.frame() >= 0 && piece.frame() < sheet.getFrameCount()
+                    ? sheet.getFrame(piece.frame()) : null;
+            if (renderer == null || !renderer.isReady() || mapping == null
+                    || mapping.pieces() == null || mapping.pieces().isEmpty()) return;
+        }
+        for (var piece : sign) {
+            art.getRenderer(piece.artKey()).drawFrameIndex(piece.frame(), x, ground - piece.aboveFloor());
         }
     }
 

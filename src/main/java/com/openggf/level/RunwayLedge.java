@@ -15,7 +15,7 @@ import java.util.List;
 /** Two independent mounts. The room owns their lifetime. The act's native
  * instances own their routine, rider contact, mapping and palette. */
 final class RunwayLedge {
-    private static final int LEFT = RunHandle.StopView.LEFT_PLATFORM;
+    static final int LEFT = RunHandle.StopView.LEFT_PLATFORM;
     private static final int RIGHT = RunHandle.StopView.RIGHT_PLATFORM;
     private final SupplyPlatform profile;
     private final PatternDesc[] terrain;

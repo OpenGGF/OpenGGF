@@ -90,10 +90,16 @@ under the matching area heading; see the
   stock** gives you ten rings and three shields for the whole run.
   Break another monitor for more rings while stock lasts. Sonic 3 &
   Knuckles stops let you pick Fire, Lightning or Bubble.
-  The HUD shows fight and run times with personal-best comparisons.
+  Each cartridge shows its own score, run time, rings and lives.
+  The HUD changes with the passing barrier and keeps its native size
+  if you resize the view. Read your last split at the signpost and
+  compare times with your records on the results screen. If you lose
+  your last life after a fight, GAME OVER uses the cartridge you were
+  still playing.
   Use Up and Down to page through results. Local records are separate
   for each route and ruleset. The eleven-fight Sonic 2 route keeps its
   records when you leave final carry on **All**.
+  Boss Rush prepares the games on your route before the first fight.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
   terrain, art and sound load. Run past the flowers and palms at
@@ -107,7 +113,8 @@ under the matching area heading; see the
   Changes to the audio device, output rate, region or FM core take
   effect on the move. Preparation leaves the current music tempo alone.
   Switching games reuses the audio rewind buffer and works with sound
-  disabled. Time Attack keeps the usual act entrances.
+  disabled. Time Attack keeps the usual act entrances. Native builds
+  load the shared Sonic 3 & Knuckles Data Select screen on demand.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in

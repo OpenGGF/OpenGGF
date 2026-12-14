@@ -229,6 +229,14 @@ public interface RunHandle {
     default void setHudTimeHundredths(boolean shown) { }
 
     /**
+     * Use the stock HUD and show this many attempts on the lives row even
+     * when fast retries leave the act's own lives untouched. Supply -1 to
+     * release the row. An explicit profile still controls its own rows.
+     * The default ignores this request.
+     */
+    default void setHudLives(int lives) { }
+
+    /**
      * Overrides the native HUD rows for this run, surviving retries and level reloads.
      * Null restores the current zone's profile; ending the run also restores it. The run's
      * lives policy still applies. Presentation only: counters and timer rules are unchanged.

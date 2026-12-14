@@ -22,6 +22,8 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
+import com.openggf.game.timing.LoadTimeSimulationMode;
+import com.openggf.game.timing.ProfiledLoadTimeManifest;
 import com.openggf.graphics.RenderContext;
 import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.level.objects.ObjectArtKeys;
@@ -85,24 +87,149 @@ public final class HostedGameHandoff {
                             Runnable installMap, SessionManager.PreparedGameplay session,
                             PreparedLevelGraphics graphics, RunwayApproach approach) { }
 
-    /** Link the outgoing strip's CPU owners while the first fight runs.
-     * The worker receives no level, controller, GL context or audio sink. */
-    static void prepareRunway() {
-        LevelLoadPreparer.submit(() -> {
-            com.openggf.level.resources.HostedEntryLinkage.prepare(
-                    LevelRunway.class, RunwayActor.class, HostedGameHandoff.class,
-                    RunwayStop.class, RunwayStopRunner.class, RunwayLedge.class, RunwaySupport.class,
-                    com.openggf.sprites.playable.PlayablePuppet.class,
-                    com.openggf.sprites.playable.PlayableRuntimeContext.class,
-                    com.openggf.game.mutation.MutationBatch.class,
-                    com.openggf.level.render.PlaneRasterizer.class,
-                    com.openggf.level.render.DynamicPatternBank.class,
-                    com.openggf.level.render.SpriteMappingRasterizer.class);
-            return null;
-        }).exceptionally(error -> {
-            LevelManager.LOGGER.log(java.util.logging.Level.WARNING, "Could not prepare runway types", error);
-            return null;
-        });
+    public record Entrance(int zone, int act, int music) { }
+
+    /**
+     * First execution links lambdas, concat sites and method handles which
+     * class initialisation alone misses. Do this while the scene still owns
+     * the screen. A worker-triggered metadata GC stops the frame thread too.
+     */
+    public static int prepareRoute(java.util.Map<GameId, Entrance> games, String character) {
+        if (games.isEmpty()) {
+            // No route hint. Preserve the ordinary asynchronous strip warm-up.
+            LevelLoadPreparer.submit(() -> {
+                linkRunwayTypes();
+                return null;
+            }).exceptionally(error -> {
+                LevelManager.LOGGER.log(java.util.logging.Level.WARNING, "Could not prepare runway types", error);
+                return null;
+            });
+            return 0;
+        }
+        int prepared = 0;
+        // Keep verification, snapshot readers and all per-ROM caches local.
+        var images = com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(GameServices.configuration());
+        for (GameId game : games.keySet()) {
+            var module = GameModuleRegistry.createStockModule(game);
+            // ObjectManager calls reportCoverage before the first placement.
+            // An empty layout links the factories without creating any objects.
+            module.createObjectRegistry().reportCoverage(List.of());
+            if (module instanceof com.openggf.level.resources.HostedEntryLinkage.Contributor types) {
+                types.linkHostedEntryTypes();
+            }
+            var identity = game.romGame().identity();
+            if (images.resolve(identity).isEmpty()) continue;
+            try (var rom = Rom.fromReader(images.open(identity), game.code())) {
+                rehearseEntry(module, rom, games.get(game), character);
+                prepared++;
+            } catch (Exception failure) {
+                throw new IllegalStateException("Could not preflight hosted entrance for " + game.code(), failure);
+            }
+        }
+        linkRunwayTypes();
+        linkEntryTypes();
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.LevelFrameStep.class, LevelScrollPresentation.class, RunwayApproach.class,
+                com.openggf.level.render.SpritePresentationRenderer.class,
+                com.openggf.level.objects.ObjectAnimationState.class,
+                com.openggf.level.objects.ObjectDirectionAccess.class,
+                com.openggf.physics.ObjectTerrainUtils.class, com.openggf.physics.TrigLookupTable.class,
+                com.openggf.game.mutators.LivePresentationRuntime.class,
+                com.openggf.data.RomImageCatalogue.class);
+        return prepared;
+    }
+
+    // No installed session, live graphics, shared reader, sequencer or output device.
+    private static void rehearseEntry(GameModule module, Rom rom, Entrance entrance, String character)
+            throws Exception {
+        var source = StockGameDataSources.pinned(rom, module);
+        var game = module.createGame(source);
+        if (!(game instanceof PreparableLevelLoader loader)) {
+            throw new IllegalStateException("Destination has no prepared loader");
+        }
+        var zones = module.getZoneRegistry();
+        if (entrance.zone() >= zones.getZoneCount()) {
+            throw new IllegalArgumentException("Unknown route zone " + entrance.zone());
+        }
+        var acts = zones.getLevelDataForZone(entrance.zone());
+        if (entrance.act() >= acts.size()) {
+            throw new IllegalArgumentException("Unknown route act " + entrance.act() + " in zone " + entrance.zone());
+        }
+        int index = acts.get(entrance.act()).levelIndex();
+        var level = loader.buildHostedEntry(index, character, PreparableLevelLoader.EntryUse.SETUP);
+        if (level == null || level.levelIndex() != index) {
+            throw new IllegalStateException("Route setup requires a matching level build");
+        }
+        var team = new SelectedTeam(character, List.of());
+        var save = SaveSessionContext.noSave(module.getGameCode(), team, entrance.zone(), entrance.act());
+        // Construct only the unbound world. No roster, level managers or
+        // gameplay callbacks. Source selection sees its own cartridge.
+        var current = SessionManager.getCurrentWorldSession();
+        var timing = current == null ? LoadTimeSimulationMode.NONE : current.loadTimeSimulationMode();
+        try (var privateWorld = ProfiledLoadTimeManifest.withPrivateResources(
+                () -> new SessionManager.PreparedGameplay(module, module, source, save, timing))) {
+            privateWorld.preparePresentation(mode -> rehearseAudio(module, rom, entrance.music()));
+        }
+    }
+
+    private static void rehearseAudio(GameModule module, Rom rom, int music) {
+        var audio = com.openggf.audio.AudioManager.createSilent();
+        try {
+            var profile = module.getAudioProfile();
+            var rules = module.getPolicies().audio();
+            var plan = AudioManagerInternalAccess.prepareHandoff(audio, LevelRunway.DISSOLVE_FRAMES);
+            try (var driver = plan.build(profile.createSmpsLoader(rom), profile, rules, music).get()) {
+                if (!driver.tryInstall(() -> AudioManagerInternalAccess.installMatchedSource(audio, rom, profile, rules))) {
+                    throw new IllegalStateException("Private audio output changed during setup");
+                }
+                // Link the voice and chip paths on the throwaway sink. No
+                // output, observer, gameplay clock or live driver is attached.
+                audio.presentFrame(com.openggf.audio.presentation.PresentationMode.FORWARD);
+            }
+        } finally {
+            audio.destroy();
+        }
+    }
+
+    private static void linkRunwayTypes() {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                LevelRunway.class, RunwayActor.class, HostedGameHandoff.class,
+                ScenePresentationPass.HudScope.class,
+                RunwayStop.class, RunwayStopRunner.class, RunwayLedge.class, RunwaySupport.class,
+                com.openggf.sprites.playable.PlayablePuppet.class,
+                com.openggf.sprites.playable.PlayableRuntimeContext.class,
+                com.openggf.game.mutation.MutationBatch.class,
+                com.openggf.level.render.PlaneRasterizer.class,
+                com.openggf.level.render.DynamicPatternBank.class,
+                com.openggf.level.render.SpriteMappingRasterizer.class);
+    }
+
+    private static void linkEntryTypes() {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Carry.class, RunwayApproach.View.class, LevelRunway.Arrival.class,
+                LevelFrameRuntimeAccess.RunwayJoin.class,
+                com.openggf.game.internal.DynamicWaterMotionPolicy.class,
+                com.openggf.game.internal.HostedSuperForm.class,
+                com.openggf.game.internal.CameraMinimumYPolicy.class,
+                com.openggf.physics.CollisionSystemInternalAccess.class,
+                com.openggf.game.palette.PaletteWrite.class,
+                com.openggf.game.palette.PaletteSurface.class,
+                com.openggf.graphics.TilemapGpuRendererInternalAccess.BackgroundProjection.class,
+                com.openggf.level.objects.ObjectPlayerQuery.class,
+                com.openggf.level.objects.TouchListedBeforeRangeTail.class,
+                com.openggf.util.LazyMappingHolder.class,
+                // The first native mailbox dispatch also links the command
+                // transaction and its outcomes. No request is issued here.
+                com.openggf.audio.presentation.AudioPresentationCommandResolver.class,
+                com.openggf.audio.presentation.AudioPresentationSourceFactory.class,
+                com.openggf.audio.rewind.AudioCommandTimeline.class,
+                com.openggf.audio.session.SmpsFadeOutEffects.class,
+                com.openggf.game.render.SpecialRenderEffectContext.class,
+                com.openggf.sprites.playable.PlayableSpriteInternalAccess.class,
+                com.openggf.sprites.playable.PlayableSpriteInternalAccess.DetachedAnimation.class,
+                com.openggf.sprites.playable.NativePlayableRoutine.class,
+                com.openggf.game.profiles.touchresponse.TouchResponseProfileMapper.class,
+                com.openggf.game.mutators.MonitorContent.class);
     }
 
     HostedGameHandoff(GameId destination, LevelRunway.Encounter arrival, int apparentAct, String character,
@@ -168,31 +295,7 @@ public final class HostedGameHandoff {
                              DriverPreparation audio,
                              ObjectSpriteSheet shield, Palette colours,
                              PreparedLevelGraphics.Reservation banks) throws Exception {
-        com.openggf.level.resources.HostedEntryLinkage.prepare(
-                Carry.class, RunwayApproach.View.class, LevelRunway.Arrival.class,
-                LevelFrameRuntimeAccess.RunwayJoin.class,
-                com.openggf.game.internal.DynamicWaterMotionPolicy.class,
-                com.openggf.game.internal.HostedSuperForm.class,
-                com.openggf.game.internal.CameraMinimumYPolicy.class,
-                com.openggf.physics.CollisionSystemInternalAccess.class,
-                com.openggf.game.palette.PaletteWrite.class,
-                com.openggf.game.palette.PaletteSurface.class,
-                com.openggf.graphics.TilemapGpuRendererInternalAccess.BackgroundProjection.class,
-                com.openggf.level.objects.ObjectPlayerQuery.class,
-                com.openggf.level.objects.TouchListedBeforeRangeTail.class,
-                com.openggf.util.LazyMappingHolder.class,
-                // The first native mailbox dispatch also links the command
-                // transaction and its outcomes. No request is issued here.
-                com.openggf.audio.presentation.AudioPresentationCommandResolver.class,
-                com.openggf.audio.presentation.AudioPresentationSourceFactory.class,
-                com.openggf.audio.rewind.AudioCommandTimeline.class,
-                com.openggf.audio.session.SmpsFadeOutEffects.class,
-                com.openggf.game.render.SpecialRenderEffectContext.class,
-                com.openggf.sprites.playable.PlayableSpriteInternalAccess.class,
-                com.openggf.sprites.playable.PlayableSpriteInternalAccess.DetachedAnimation.class,
-                com.openggf.sprites.playable.NativePlayableRoutine.class,
-                com.openggf.game.profiles.touchresponse.TouchResponseProfileMapper.class,
-                com.openggf.game.mutators.MonitorContent.class);
+        linkEntryTypes();
         var module = mode.getWorldSession().getGameModule();
         var source = mode.getWorldSession().getDataSource();
         var game = module.createGame(source);
@@ -201,7 +304,7 @@ public final class HostedGameHandoff {
         }
         int index = module.getZoneRegistry().getLevelDataForZone(arrival.zone()).get(arrival.act()).levelIndex();
         if (retired) throw new java.util.concurrent.CancellationException();
-        var level = loader.buildHostedEntry(index, character);
+        var level = loader.buildHostedEntry(index, character, PreparableLevelLoader.EntryUse.PLAY);
         if (level == null || level.levelIndex() != index) {
             throw new IllegalStateException("Encounter requires a matching build");
         }

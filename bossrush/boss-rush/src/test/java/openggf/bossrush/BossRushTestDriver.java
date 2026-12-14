@@ -24,6 +24,7 @@ public final class BossRushTestDriver implements ModScene {
     private List<BossRushEncounter> route;
     private BossRushRun run;
     private BossRushRecords records;
+    private BossRushTally tally;
     private BossRushRecords.Bests previousBests;
     private boolean saved;
     private int comparisonTotal;
@@ -41,10 +42,8 @@ public final class BossRushTestDriver implements ModScene {
     public int loads;
     public long arenaStep = -1;
 
-    public static void drawRunStatus(LevelOverlayCanvas canvas, int frames, int rings, int lives,
-                                     RunHandle.RunwayJoin join) {
+    public static void drawBarrier(LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
         BossRushPresentation.drawSupport(canvas, join);
-        BossRushPresentation.drawStatus(canvas, frames, rings, lives);
     }
 
     public BossRushTestDriver(String... ids) {
@@ -171,6 +170,11 @@ public final class BossRushTestDriver implements ModScene {
                 BossRushEncounter.Tier.ZONE);
     }
 
+    private boolean declareRoute = true;
+
+    /** Exercise the API's unplanned-route path as a first-fight control. */
+    public void omitRouteHint() { declareRoute = false; }
+
     public void launchPassage(SceneGameplay gameplay) {
         previousBests = new BossRushRecords.Bests(BossRushRecords.NO_BEST, java.util.Map.of());
         observe(gameplay);
@@ -235,8 +239,25 @@ public final class BossRushTestDriver implements ModScene {
                     ended = null;
                 }
                 handle = gameplay.launch(spec, new RunHost() {
+                    private long setup;
+                    private boolean planned;
+
+                    @Override public List<RunHandle.Destination> routeEntries() {
+                        planned = declareRoute;
+                        if (Boolean.getBoolean("openggf.test.measureRouteSetup")) {
+                            planned &= !Boolean.getBoolean("openggf.test.omitRouteHint");
+                            setup = System.nanoTime();
+                        }
+                        return planned ? host.routeEntries() : List.of();
+                    }
+
                     @Override
                     public void onLevelReady(RunLevelStart start) {
+                        if (setup != 0) {
+                            long elapsed = System.nanoTime() - setup;
+                            System.out.printf("Menu setup %d fights planned=%s %d ns%n", route.size(), planned, elapsed);
+                            setup = 0;
+                        }
                         loads++;
                         ready = start;
                         step = null;
@@ -257,6 +278,10 @@ public final class BossRushTestDriver implements ModScene {
                         }
                         step = next;
                         host.afterStep(next);
+                    }
+
+                    @Override public void drawRunwayJoin(LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
+                        host.drawRunwayJoin(canvas, join);
                     }
 
                     @Override public void drawOverlay(LevelOverlayCanvas canvas) { host.drawOverlay(canvas); }
@@ -295,6 +320,7 @@ public final class BossRushTestDriver implements ModScene {
             ended = reason;
             if (run.result() != null) {
                 saved = records.save(settings, run.result());
+                tally = BossRushTally.load(ctx.art(), run);
             }
         }
     }
@@ -306,7 +332,7 @@ public final class BossRushTestDriver implements ModScene {
             return;
         }
         if (ended != null && run.result() != null) {
-            BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0, 0, "A", "B");
+            BossRushPresentation.drawResults(canvas, run.result(), previousBests, saved, 0, 0, "A", "B", tally);
         }
     }
 
@@ -337,9 +363,12 @@ public final class BossRushTestDriver implements ModScene {
         return run.restStop().ringsAvailable();
     }
 
-    public List<String> hudRows() {
-        var rows = run.hudRows();
-        return rows == null ? List.of() : List.of(rows.split(), rows.total());
+    public record Comparison(String id, int split, int total, Long splitDelta, Long totalDelta) { }
+
+    public Comparison lastComparison() {
+        var last = run.splits().getLast();
+        return new Comparison(last.encounter().id(), last.frames(), last.totalFrames(),
+                last.splitDelta(), last.totalDelta());
     }
 
     public int previousBestTotal() {

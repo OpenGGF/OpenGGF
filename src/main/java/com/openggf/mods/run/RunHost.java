@@ -15,6 +15,16 @@ import java.util.List;
 @ModApi
 public interface RunHost {
     /**
+     * First entrance on each cartridge of a planned runway route, including
+     * the starting game. Acts without zone intros or live rewind can preflight
+     * these stock decoders once before the first onLevelReady. No prepared
+     * state or media is returned to the host. Empty for an unplanned route.
+     */
+    default List<RunHandle.Destination> routeEntries() {
+        return List.of();
+    }
+
+    /**
      * The run's level is loaded and its first step is next: on launch, after every retry and
      * after every fast death restart ({@link RunLevelStart#deathRestart()}).
      */
@@ -53,6 +63,13 @@ public interface RunHost {
     /** Ghosts to draw this frame; up to eight live and eight retiring poses are drawn. */
     default List<GhostPose> ghosts() {
         return List.of();
+    }
+
+    /**
+     * Decorate a visible runway join between the level sprites and the HUD.
+     * The same displayed edge clips the two HUDs during a world change.
+     */
+    default void drawRunwayJoin(LevelOverlayCanvas canvas, RunHandle.RunwayJoin join) {
     }
 
     /** Draws screen-space presentation above the level and stock HUD. */
