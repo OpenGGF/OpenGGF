@@ -13,6 +13,10 @@ public interface VorbisDecoder {
         Selection.installed = Objects.requireNonNull(decoder);
     }
 
+    static void clear() {
+        Selection.installed = null;
+    }
+
     static VorbisDecoder current() {
         VorbisDecoder installed = Selection.installed;
         return installed != null ? installed : PlatformRuntime.hostOrDesktop().vorbisDecoder();

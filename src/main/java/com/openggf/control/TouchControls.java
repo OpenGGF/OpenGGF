@@ -92,7 +92,9 @@ public final class TouchControls implements GamepadStateSource {
             if (showPause && secondary == movement) padTop = pause.y() + pause.radius() + 2;
             if (showRewind && history == movement) padTop = rewind.y() + rewind.radius() + 2;
             int lift = Math.max(margin, (int) Math.round(3 * mm));
-            int padRadius = context.pad ? radius(13.5 * mm * size, movement.width() / 2, heightLimit) : 0;
+            int padHeightLimit = Math.max(0, movement.bottom - padTop) / 2;
+            int padRadius = context.pad
+                    ? radius(13.5 * mm * size, movement.width() / 2, Math.min(heightLimit, padHeightLimit)) : 0;
             int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
             int jumpBottom = action.bottom - lift;
             if (movement == action && padRadius > 0 && jumpRadius > 0) {
@@ -119,7 +121,7 @@ public final class TouchControls implements GamepadStateSource {
             int width() { return right - left; }
 
             int x(int radius, int inset) {
-                int offset = radius + Math.min(inset, width() - 2 * radius);
+                int offset = radius + Math.min(inset, Math.max(0, width() - 2 * radius));
                 return rightHand ? right - offset : left + offset;
             }
         }
@@ -140,8 +142,12 @@ public final class TouchControls implements GamepadStateSource {
 
         Disc floatingPad(double x, double y) {
             int r = pad.radius();
-            return new Disc(Math.clamp((int) Math.round(x), left + r, padRight - r),
-                    Math.clamp((int) Math.round(y), padTop + r, padBottom - r), r);
+            return new Disc(clampAnchor(x, left + r, padRight - r),
+                    clampAnchor(y, padTop + r, padBottom - r), r);
+        }
+
+        private static int clampAnchor(double coordinate, int min, int max) {
+            return min <= max ? Math.clamp(Math.round(coordinate), min, max) : (int) (((long) min + max) / 2);
         }
 
         public boolean contains(double x, double y, boolean floating) {

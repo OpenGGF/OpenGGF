@@ -1,6 +1,6 @@
 package com.openggf.net.client;
 
-import com.openggf.platform.HexBytes;
+import com.openggf.net.NetHex;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.protocol.ControlJsonCodec;
 import com.openggf.net.protocol.ControlMessage;
@@ -351,7 +351,7 @@ public final class RaceClient implements RaceConnection {
             throws GeneralSecurityException {
         final byte[] expected;
         try {
-            expected = HexBytes.parse(certificateSha256);
+            expected = NetHex.parse(certificateSha256);
         } catch (IllegalArgumentException e) {
             throw new GeneralSecurityException("invalid direct-room certificate pin", e);
         }

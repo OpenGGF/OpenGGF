@@ -12,6 +12,7 @@ import org.lwjgl.system.macosx.ObjCRuntime;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.Reference;
 import java.nio.ByteBuffer;
 
 
@@ -113,7 +114,7 @@ public final class WindowIconLoader {
             icons.limit(count);
             glfwSetWindowIcon(window, icons);
         } finally {
-            java.lang.ref.Reference.reachabilityFence(pixelBuffers);
+            Reference.reachabilityFence(pixelBuffers);
         }
     }
 
@@ -149,6 +150,7 @@ public final class WindowIconLoader {
 
             long data = invokePPPPP(nsDataClass, sel_registerName("dataWithBytes:length:"),
                     LwjglNativeMemory.address(encoded), bytes.length, objcMsgSend);
+            Reference.reachabilityFence(encoded);
             long image = invokePPP(nsImageClass, sel_registerName("alloc"), objcMsgSend);
             image = invokePPPP(image, sel_registerName("initWithData:"), data, objcMsgSend);
             long application = invokePPP(nsApplicationClass,

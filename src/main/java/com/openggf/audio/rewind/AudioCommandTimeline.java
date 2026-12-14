@@ -118,8 +118,10 @@ public final class AudioCommandTimeline {
         int nativeCursor = session == null ? 0 : session.nativeHistoryCursor();
         while (!history.isEmpty()) {
             HistoryEvent last = history.getLast();
+            // Without an SMPS session, the saved command frame is the native-event cutoff.
             if (last.publicEntry != null ? last.publicEntryIndex < snapshot.commandEntryCount()
-                    : eventCursor() <= nativeCursor) break;
+                    : session != null ? eventCursor() <= nativeCursor
+                            : last.frame <= snapshot.commandTimelineFrame()) break;
             removeLastEvent();
         }
     }

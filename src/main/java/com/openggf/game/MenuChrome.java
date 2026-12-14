@@ -407,7 +407,7 @@ public final class MenuChrome {
                 if (!iconPixel(icon, col, row, scale)
                         && (iconPixel(icon, col - 1, row, scale) || iconPixel(icon, col + 1, row, scale)
                         || iconPixel(icon, col, row - 1, scale) || iconPixel(icon, col, row + 1, scale))) {
-                    fill(font, x + col, y + row, 1, 1, INK);
+                    fill(font, x + col, y + row, 1, 1, INK, alpha);
                 }
             }
         }

@@ -5,13 +5,13 @@ import java.util.ServiceLoader;
 
 /** Process-wide live host binding. Headless and tooling callers retain desktop storage defaults. */
 public final class PlatformRuntime {
-    private static PlatformHost host;
-    private static HostWindow window;
+    private static volatile PlatformHost host;
+    private static volatile HostWindow window;
     private static final StorageLocations DEFAULT_STORAGE = StorageLocations.desktopPaths();
 
     private PlatformRuntime() { }
 
-    public static void install(PlatformHost next) {
+    public static synchronized void install(PlatformHost next) {
         Objects.requireNonNull(next);
         if (host != null) throw new IllegalStateException("A live platform host is already installed");
         host = next;
@@ -36,20 +36,38 @@ public final class PlatformRuntime {
     public static PlatformHost host() { return host; }
     public static HostWindow window() { return window; }
     public static PlatformHost hostOrDesktop() {
-        return host == null ? desktopHost() : host;
+        PlatformHost current = host;
+        if (current != null) return current;
+        PlatformHost desktop = Standalone.HOST;
+        if (desktop == null) throw new IllegalStateException("No desktop platform host is packaged");
+        return desktop;
     }
 
     static Thread virtualWorker(String name, Runnable task) {
-        PlatformHost current = host == null ? Standalone.HOST : host;
+        PlatformHost current = host;
+        if (current == null) current = Standalone.HOST;
         return current == null ? null : current.virtualWorker(name, task);
     }
 
     static RuntimeMemory runtimeMemory() {
-        PlatformHost current = host == null ? Standalone.HOST : host;
+        PlatformHost current = host;
+        if (current == null) current = Standalone.HOST;
         return current == null ? new RuntimeMemory() { } : current.runtimeMemory();
     }
-    public static StorageLocations storage() { return host == null ? DEFAULT_STORAGE : host.storage(); }
-    public static HostCapabilities capabilities() { return host == null ? HostCapabilities.DESKTOP : host.capabilities(); }
+    public static StorageLocations storage() {
+        PlatformHost current = host;
+        return current == null ? DEFAULT_STORAGE : current.storage();
+    }
+
+    public static HostCapabilities capabilities() {
+        PlatformHost current = host;
+        return current == null ? HostCapabilities.DESKTOP : current.capabilities();
+    }
+
     public static void attachWindow(HostWindow next) { window = next; }
-    public static void clear() { window = null; host = null; }
+    public static synchronized void clear() {
+        window = null;
+        host = null;
+        VorbisDecoder.clear();
+    }
 }

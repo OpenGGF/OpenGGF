@@ -294,13 +294,15 @@ public final class EngineSettingsScreen {
             if (touch) {
                 // Move the viewport on the first drag, including group captions.
                 // Keep a setting in view for Details and subsequent key input.
-                int next = Math.clamp(scroll - pointer.wheel(), 0, Math.max(0, lines().size() - visibleRows()));
+                var lines = lines();
+                int next = Math.clamp(scroll - pointer.wheel(), 0, Math.max(0, lines.size() - visibleRows()));
                 if (next != scroll) {
                     scroll = next;
                     int middle = scroll + visibleRows() / 2;
-                    if (lines().get(middle).caption() != null) middle++;
+                    if (lines.get(middle).caption() != null) middle++;
+                    middle = Math.min(lines.size() - 1, middle);
                     tabsFocused = false;
-                    focusRow(lines().get(middle).index());
+                    focusRow(lines.get(middle).index());
                     MenuFeedback.emit(NAVIGATE);
                 }
                 return true;
@@ -315,9 +317,12 @@ public final class EngineSettingsScreen {
         }
         if (showTouchSettings() && pointer.leftPressed()
                 && pointer.over(frame.width() - touchButtonWidth() - 8, 6, touchButtonWidth(), 20)) {
-            touchSettings = new TouchSettingsPanel(com.openggf.platform.PlatformRuntime.host());
-            MenuFeedback.emit(CONFIRM);
-            return true;
+            var host = PlatformRuntime.host();
+            if (host != null) {
+                touchSettings = new TouchSettingsPanel(host);
+                MenuFeedback.emit(CONFIRM);
+                return true;
+            }
         }
         if (draft.dirty() && pointer.over(frame.width() - saveButtonWidth() - 8, 8, saveButtonWidth(), saveButtonHeight())) {
             if (moved || pointer.leftPressed()) { saveFocused = true; tabsFocused = false; resetFocused = false; groupsFocused = false; }

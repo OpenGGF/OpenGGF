@@ -97,6 +97,56 @@ class TestTouchControls {
     }
 
     @Test
+    void floatingPadFitsBelowThePauseAndRewindButtonsWithTightVerticalInsets() {
+        var preferences = new TouchPreferences(125, 100, Set.of(Control.JUMP), true);
+        var layout = TouchControls.Layout.fit(400, 420, 40, 320, 224,
+                new HostWindow.Insets(0, 124, 0, 220), 4,
+                TouchControlContext.GAMEPLAY, true, preferences);
+        assertFloatingPadFits(layout);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "420,300,224,200,0",
+            "360,700,224,342,20",
+            "840,720,448,430,0"
+    })
+    void floatingPadFitsInTheShorterMovementSide(int width, int height, int viewportHeight,
+                                                int top, int bottom) {
+        var preferences = new TouchPreferences(125, 100, Set.of(Control.JUMP), true);
+        var layout = TouchControls.Layout.fit(width, height, 0, width, viewportHeight,
+                new HostWindow.Insets(0, top, 0, bottom), 6,
+                TouchControlContext.GAMEPLAY, true, preferences);
+        assertFloatingPadFits(layout);
+    }
+
+    private static void assertFloatingPadFits(TouchControls.Layout layout) {
+        int radius = layout.pad().radius();
+        assertTrue(radius > 0);
+        assertEquals(layout.padTop() + radius, layout.floatingPad(0, 0).y());
+        assertEquals(layout.padBottom() - radius, layout.floatingPad(layout.width(), layout.height()).y());
+        assertTrue(layout.padTop() + radius <= layout.padBottom() - radius);
+    }
+
+    @Test
+    void horizontalSafeInsetsCanCollapseTheMovementSideWithoutAPadOrOutOfBoundsInset() {
+        var layout = TouchControls.Layout.fit(320, 224, 0, 320, 224,
+                new HostWindow.Insets(170, 0, 0, 0), 4, true);
+        assertEquals(0, layout.pad().radius());
+        assertEquals(layout.left(), layout.pad().x());
+        assertEquals((layout.left() + layout.padRight()) / 2, layout.floatingPad(0, 100).x());
+    }
+
+    @Test
+    void floatingPadFallsBackToTheMiddleOfAnInvertedVerticalRange() {
+        var layout = TouchControls.Layout.fit(420, 300, 0, 420, 224,
+                new HostWindow.Insets(0, 237, 0, 0), 4, true);
+        assertEquals(0, layout.pad().radius());
+        assertTrue(layout.padTop() > layout.padBottom());
+        assertEquals((layout.padTop() + layout.padBottom()) / 2, layout.floatingPad(30, 260).y());
+    }
+
+    @Test
     void sameSideJumpCanBeHeldWhileSteeringAndUsesTheSameSideForMenuConfirm() {
         var preferences = new TouchPreferences(100, 100, Set.of(Control.JUMP, Control.MOVEMENT), true);
         var layout = TouchControls.Layout.fit(1920, 1440, 0, 1920, 1075,

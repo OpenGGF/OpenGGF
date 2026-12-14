@@ -6,6 +6,7 @@ import com.openggf.platform.VorbisDecoder.Info;
 import com.openggf.platform.VorbisDecoder.OpenResult;
 
 import java.io.IOException;
+import java.lang.ref.Reference;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 import java.util.Objects;
@@ -75,7 +76,10 @@ public final class OggPcmDecoder {
             throw new IOException("OGG decoded size overflow", error);
         } finally {
             if (handle != 0) { api.close(handle); probe.handleClosed(); }
+            // The handle borrows the compressed input until close returns.
+            Reference.reachabilityFence(directInput);
             if (nativePcm != null) { nativePcm.position(0); api.freePcm(nativePcm); probe.nativePcmFreed(); }
+            Reference.reachabilityFence(nativePcm);
             if (directInput != null) { api.freeInput(directInput); probe.directInputFreed(); }
         }
     }

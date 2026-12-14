@@ -1,6 +1,6 @@
 package com.openggf.net.identity;
 
-import com.openggf.platform.HexBytes;
+import com.openggf.net.NetHex;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -173,7 +173,7 @@ public final class PlayerIdentity {
 
     public static String fingerprintOf(byte[] publicKeyEncoded) {
         try {
-            return HexBytes.format(MessageDigest.getInstance("SHA-256")
+            return NetHex.format(MessageDigest.getInstance("SHA-256")
                     .digest(publicKeyEncoded));
         } catch (GeneralSecurityException impossible) {
             throw new IllegalStateException("SHA-256 unavailable", impossible);

@@ -1,6 +1,6 @@
 package com.openggf.net.hub;
 
-import com.openggf.platform.HexBytes;
+import com.openggf.net.NetHex;
 
 import java.security.SecureRandom;
 import java.util.Set;
@@ -16,7 +16,7 @@ public final class SessionTokenIssuer {
         do {
             byte[] bytes = new byte[16];
             random.nextBytes(bytes);
-            token = HexBytes.format(bytes);
+            token = NetHex.format(bytes);
         } while (!active.add(token));
         return token;
     }

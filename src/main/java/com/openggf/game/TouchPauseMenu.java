@@ -14,17 +14,22 @@ public final class TouchPauseMenu {
     private static final int ROW_HEIGHT = 26;
     private static final int PAD = 12;
     private boolean confirmingLoss;
+    private int selectedRow;
 
     public Action choose(int row, boolean suspendable) {
+        if (row < 0 || row >= rowCount()) return Action.NONE;
+        selectedRow = row;
         if (confirmingLoss) {
-            if (row == 0) confirmingLoss = false;
-            return row == 1 ? Action.LEAVE : Action.NONE;
+            return row == 0 ? back() : Action.LEAVE;
         }
         return switch (row) {
             case 0 -> Action.RESUME;
             case 1 -> Action.SETTINGS;
             case 2 -> {
-                if (!suspendable) confirmingLoss = true;
+                if (!suspendable) {
+                    confirmingLoss = true;
+                    selectedRow = 0;
+                }
                 yield suspendable ? Action.LEAVE : Action.NONE;
             }
             default -> Action.NONE;
@@ -34,18 +39,25 @@ public final class TouchPauseMenu {
     public Action back() {
         if (!confirmingLoss) return Action.RESUME;
         confirmingLoss = false;
+        selectedRow = 0;
         return Action.NONE;
     }
 
     public Action update(InputHandler input, int width, boolean suspendable) {
         var point = MenuInput.pointer(input, width, 224);
         if (MenuInput.back(input) || point != null && point.rightPressed()) return back();
-        if (point == null || !point.leftPressed()) return Action.NONE;
-        int firstRow = layout().firstRow();
-        int row = Math.floorDiv(point.y() - firstRow, ROW_HEIGHT);
-        return row >= 0 && row < (confirmingLoss ? 2 : 3)
-                && point.over((width - WIDTH) / 2 + PAD, firstRow + row * ROW_HEIGHT, WIDTH - 2 * PAD, ROW_HEIGHT - 4)
-                ? choose(row, suspendable) : Action.NONE;
+        if (point != null && point.leftPressed()) {
+            int firstRow = layout().firstRow();
+            int row = Math.floorDiv(point.y() - firstRow, ROW_HEIGHT);
+            if (row >= 0 && row < rowCount()
+                    && point.over((width - WIDTH) / 2 + PAD, firstRow + row * ROW_HEIGHT,
+                            WIDTH - 2 * PAD, ROW_HEIGHT - 4)) {
+                return choose(row, suspendable);
+            }
+        }
+        if (MenuInput.up(input)) selectedRow = Math.floorMod(selectedRow - 1, rowCount());
+        else if (MenuInput.down(input)) selectedRow = (selectedRow + 1) % rowCount();
+        return MenuInput.accept(input) ? choose(selectedRow, suspendable) : Action.NONE;
     }
 
     public void render(PixelFont font, int width) {
@@ -75,7 +87,7 @@ public final class TouchPauseMenu {
             for (int i = 0; i < labels.size(); i++) {
                 int rowY = layout.firstRow() + i * ROW_HEIGHT;
                 MenuChrome.button(font, x + PAD, rowY, WIDTH - 2 * PAD, ROW_HEIGHT - 4,
-                        labels.get(i), false, i == 0, 0);
+                        labels.get(i), i == selectedRow, i == 0, 0);
                 MenuChrome.Icon icon = confirmingLoss
                         ? (i == 0 ? MenuChrome.Icon.CHECK : MenuChrome.Icon.WARNING)
                         : switch (i) {
@@ -91,6 +103,10 @@ public final class TouchPauseMenu {
         }
     }
 
+    private int rowCount() {
+        return confirmingLoss ? 2 : 3;
+    }
+
     private Layout layout() {
         int headingBottom = PAD + MenuChrome.labelLineHeight();
         List<String> description = confirmingLoss
@@ -99,7 +115,7 @@ public final class TouchPauseMenu {
         int pitch = Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight());
         int descriptionTop = headingBottom + 6;
         int firstRow = description.isEmpty() ? headingBottom + 9 : descriptionTop + description.size() * pitch + 8;
-        int height = firstRow + (confirmingLoss ? 2 : 3) * ROW_HEIGHT - 4 + PAD;
+        int height = firstRow + rowCount() * ROW_HEIGHT - 4 + PAD;
         int top = (224 - height) / 2;
         return new Layout(top, height, top + firstRow, top + descriptionTop, pitch, description);
     }

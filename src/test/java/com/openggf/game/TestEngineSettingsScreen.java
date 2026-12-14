@@ -6,8 +6,12 @@ import com.openggf.configuration.ConfigCatalog;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
+import com.openggf.platform.HostCapabilities;
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,6 +22,8 @@ import java.util.List;
 import static com.openggf.configuration.SonicConfiguration.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestEngineSettingsScreen {
     @TempDir Path directory;
@@ -886,6 +892,33 @@ class TestEngineSettingsScreen {
         assertEquals(first, f.screen.selectedForTest(), "the wheel stops at the first row");
         f.press(GLFW_KEY_DOWN, 2);
         assertEquals(third, f.screen.selectedForTest(), "the wheel left keyboard focus in the list");
+    }
+
+    @Test
+    void tappingTouchSettingsAfterHostTeardownLeavesTheCurrentSettingsOpen() {
+        var host = mock(PlatformHost.class);
+        when(host.capabilities()).thenReturn(new HostCapabilities(true, true, true, true, true, true, true));
+        PlatformRuntime.install(host);
+        Fixture f;
+        try {
+            f = new Fixture();
+            assertTrue(f.texts().contains("Touch controls"));
+        } finally {
+            PlatformRuntime.clear();
+        }
+
+        assertFalse(f.screen.updatePointer(new MenuInput.Pointer(308, 10, true, true, false, 0)));
+        assertTrue(f.texts().contains("Touch controls"));
+    }
+
+    @Test
+    void touchDragToEndKeepsASettingFocused() {
+        Fixture f = new Fixture();
+        InputHandlerInternalAccess.noteTouch(f.input);
+        f.frame();
+        assertTrue(f.screen.updatePointer(new MenuInput.Pointer(60, 100, true, false, false, -200)));
+        assertTrue(f.screen.rowYForTest(f.screen.lines().getLast().key()) >= 0);
+        assertNotNull(f.screen.selectedForTest());
     }
 
     private final class Fixture {
