@@ -80,7 +80,8 @@ under the matching area heading; see the
   The Doomsday starts with at least 50 rings. The full robot stays in
   view on wide screens. At 426×240, Tails can reach Sonic during
   the Marble Garden rescue and the runway sign clears both Sky
-  Sanctuary boss rooms.
+  Sanctuary boss rooms. All three games draw the extra rows while
+  keeping the original vertical limits for Tails and solid contacts.
   Run or roll under both platforms to skip a supply stop. Jump onto
   either one from either side to break a monitor. The platforms use
   the zone's own objects or ledges from its exit. The runner stays

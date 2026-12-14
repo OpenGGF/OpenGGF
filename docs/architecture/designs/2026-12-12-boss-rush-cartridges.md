@@ -1382,11 +1382,21 @@ that the preset did not reach.
   Render_Sprites (sonic3k.asm:36396-36404) tests 224 lines plus the
   sprite margin. Using the 240-line output here kept the flag set at
   256. Keep the native height for the flag, including vertical wrap.
+  BuildSprites (_inc/BuildSprites.asm:47-75) and the approximate check
+  BuildSprites_ApproxYCheck (s2.asm:30597-30611) also use 224 lines.
+  In the first revision, Tails still retained the flag at +256 in a
+  240-line frame in the second game. Keep the same vertical limit for
+  ordinary objects that retain this flag for the next solid test.
+  On X, EDGE expands the playable space. NATIVE keeps the original
+  320-pixel window with scenery on either side. Preserve both choices.
 - A Sky Sanctuary camera lock could leave the join 11 pixels off
   the left edge. The foot of the sign still painted 13 pixels over
   the left margin. Check the same mask that the terrain pass drew.
-  Hide the sign once its whole column is behind the margin, while
-  retaining the approach for a runner who turns back.
+  Hiding the entire sign when the terrain was behind the margin
+  lost the host callback and left a partial sign above the edge.
+  Publish the join throughout the approach. Clip the host rectangles
+  against only the opaque columns of the mask drawn in this frame.
+  A suppressed mask or an edge still fading in keeps those columns.
 
 `TestCamera.tallViewportKeepsTheNativeRescueBoundary` covers both
 vertical wrap settings. `TestBossRushIsland.tallMarbleGardenRescueAndSkySanctuaryEntry`
@@ -1398,10 +1408,15 @@ Read the background at the configured height so the gameplay and
 background captures start on the same line.
 
 The first tall run then found black pixels at X 421–425 on line
-103 in the Lava Reef wait. They belong to the mountain artwork.
+103 in the Lava Reef wait. They were present in the loaded background.
+Matching the layout checks the row transform. It cannot detect the
+wrong palette on the Death Egg, which needs a pre-fight comparison.
 At tick 200 the displayed scroll from sub_59D82
 (sonic3k.asm:119649-119659) puts the first column at 267 and the
-source row at 198. All 426 pixels match the layout. The test now
+source row at 198. The shader uses a logical height of 224 for both
+scroll and plane lookup. Output row 103 maps to row 96. With the
+102-pixel Y scroll, all 426 pixels match at 198. The unscaled row
+205 matches only 180 of them on the original capture. The test now
 checks every column against the ROM tiles at 200, 600 and 1,200 ticks.
 Use the scroll selected for display. In the 400×224 preset the
 simulation was already a column ahead at those samples.

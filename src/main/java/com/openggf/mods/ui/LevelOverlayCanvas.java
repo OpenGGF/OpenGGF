@@ -12,15 +12,21 @@ public final class LevelOverlayCanvas implements PixelCanvas {
     private final int height;
     private final int worldX;
     private final int worldY;
+    private final int clipLeft, clipRight;
     public LevelOverlayCanvas(GraphicsManager graphics, int width, int height) {
         this(graphics, width, height, 0, 0);
     }
     private LevelOverlayCanvas(GraphicsManager graphics, int width, int height, int worldX, int worldY) {
+        this(graphics, width, height, worldX, worldY, 0, width);
+    }
+    LevelOverlayCanvas(GraphicsManager graphics, int width, int height, int worldX, int worldY,
+                       int clipLeft, int clipRight) {
         this.graphics = Objects.requireNonNull(graphics, "graphics");
         if (width <= 0 || height <= 0 || width > 4096 || height > 4096)
             throw new IllegalArgumentException("Invalid logical viewport");
         this.width = width; this.height = height;
         this.worldX = worldX; this.worldY = worldY;
+        this.clipLeft = clipLeft; this.clipRight = clipRight;
     }
     /**
      * A canvas over the whole drawn level picture of the level camera bound to {@code graphics}.
@@ -48,8 +54,8 @@ public final class LevelOverlayCanvas implements PixelCanvas {
     }
     public void fill(int x, int y, int w, int h, int argb) {
         if (w <= 0 || h <= 0 || (argb >>> 24) == 0) return;
-        int left = Math.max(0, x), top = Math.max(0, y);
-        int right = (int) Math.min(width, (long) x + w);
+        int left = Math.max(clipLeft, x), top = Math.max(0, y);
+        int right = (int) Math.min(clipRight, (long) x + w);
         int bottom = (int) Math.min(height, (long) y + h);
         if (right > left && bottom > top) graphics.registerCommand(
                 GLCommand.screenSpaceRect(graphics, height, left, top, right - left, bottom - top, argb));

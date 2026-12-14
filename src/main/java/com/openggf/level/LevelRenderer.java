@@ -1728,6 +1728,7 @@ public final class LevelRenderer {
             lm.graphicsManager.registerCommand(sceneScope.beginCommand());
             viewportBuffer[0] = 0; viewportBuffer[1] = 0;
         }
+        com.openggf.graphics.ArenaMaskState drawnMask = null;
         try {
             // While the edge is outside the viewport all its pixels belong to
             // the runway. Let native movement and object placement begin without
@@ -1737,7 +1738,7 @@ public final class LevelRenderer {
                     || !lm.runway.approach.coversViewport(presentationCameraXWithShake())) {
                 drawSceneTerrain(camera, collisionCommands, sceneScope == null ? null : sceneFrame, sceneScope, runway);
                 if (lm.runway.approach == null) enqueueRunwayTerrainDissolve(options);
-                drawSceneSprites(spriteManager, options, camera);
+                drawnMask = drawSceneSprites(spriteManager, options, camera);
             }
             if (lm.runway.approach != null) enqueueRunwayTerrainDissolve(options);
             if (sceneScope != null) lm.graphicsManager.registerCommand(sceneScope.endCommand());
@@ -1755,7 +1756,7 @@ public final class LevelRenderer {
         var join = lm.runway.approach == null ? null : lm.runway.approach.drawnJoin();
         if (join != null && options.includeHud() && options.hasGameplayPass() && !cinematicDraw
                 && runwayJoinPainter != null) {
-            runwayJoinPainter.draw(lm.graphicsManager, lm.cachedScreenWidth, lm.cachedScreenHeight);
+            runwayJoinPainter.draw(lm.graphicsManager, lm.cachedScreenWidth, lm.cachedScreenHeight, drawnMask);
         }
         boolean hosted = HudProfileAccess.hasHostLives(lm.hudRenderManager);
         if (options.includeHud() && lm.hudRenderManager != null && !HudProfileAccess.coveredByHost(lm.hudRenderManager)
@@ -1821,8 +1822,7 @@ public final class LevelRenderer {
                 lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.retainTerrain());
             }
         } else if (lm.runway.approach != null) {
-            var view = lm.runway.approach.view(presentationCameraXWithShake(), presentationCameraY(),
-                    displayedArenaMask().left());
+            var view = lm.runway.approach.view(presentationCameraXWithShake(), presentationCameraY());
             lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.drawRunway(
                     lm.graphicsManager, view.edge(), view.dx(), view.dy(), view.floor(), view.period(),
                     view.width(), view.height(), options.includePlayerSprites() && view.actor() != null
@@ -1987,8 +1987,8 @@ public final class LevelRenderer {
             lm.graphicsManager.registerCommand(sceneScope.endTerrainCommand());
     }
 
-    private void drawSceneSprites(SpriteManager spriteManager, LevelManager.LevelRenderOptions options, Camera camera) {
-        PerformanceProfiler profiler = lm.profiler;
+    private com.openggf.graphics.ArenaMaskState drawSceneSprites(
+            SpriteManager spriteManager, LevelManager.LevelRenderOptions options, Camera camera) {
         DebugOverlayManager overlayManager = lm.overlayManager;
         if (options.hasGameplayPass()) {
             if (options.includePlayerSprites()
@@ -2014,15 +2014,14 @@ public final class LevelRenderer {
             lm.graphicsManager.registerCommand(disableWaterShaderCommand);
         }
 
-        // Derive visible wings from the native bounds paired with this displayed frame.
-        // Camera freezes alone do not define an arena; ordinary finite level edges also apply.
-        // The opt-in director scope changes only its cinematic pass, never ordinary gameplay.
-        if (options.hasGameplayPass() && !drawingLinkedStop() && !(cinematicDraw && cinematicBoundsMaskSuppressed)) {
-            com.openggf.graphics.ArenaMaskRenderer.enqueue(lm.graphicsManager, displayedArenaMask());
-        }
+        // Share only the mask enqueued for this picture with the join painter.
+        if (!options.hasGameplayPass() || drawingLinkedStop() || (cinematicDraw && cinematicBoundsMaskSuppressed)) return null;
+        var mask = displayedArenaMask();
+        com.openggf.graphics.ArenaMaskRenderer.enqueue(lm.graphicsManager, mask);
+        return mask;
     }
 
-    private com.openggf.graphics.ArenaMaskState displayedArenaMask() {
+    com.openggf.graphics.ArenaMaskState displayedArenaMask() {
         if (currentScrollPresentation != null) return currentScrollPresentation.registers().arenaMask();
         var mask = boundsMask.sample();
         return mask == null ? LevelScrollPresentation.captureArenaMask(lm) : mask;

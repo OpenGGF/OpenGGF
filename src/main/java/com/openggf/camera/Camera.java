@@ -1007,7 +1007,8 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 *       with {@code sprite_top_boundary=$80}, {@code screen_height=224}. This is
 	 *       algebraically {@code ((relY + 32) & $7FF) < screen_height + 64}. The mask
 	 *       is the literal VDP {@code $7FF}, independent of the level's vertical
-	 *       wrap range. S1 uses the same routine/margin.</li>
+	 *       wrap range. S1 BuildSprites (_inc/BuildSprites.asm:47-75) uses
+	 *       the same margin with a signed comparison.</li>
 	 *   <li>S3K {@code Render_Sprites} (sonic3k.asm:36396-36404):
 	 *       {@code d1 = ((y_pos - Camera_Y_pos_copy) + height_pixels) & Screen_Y_wrap_value};
 	 *       off-screen iff {@code d1 >= 2*height_pixels + 224}. That is
@@ -1039,10 +1040,10 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// height_pixels. Extra output lines must not extend this gameplay
 		// flag. Obj_MGZ2_BossTransition (sonic3k.asm:30240-30302) holds
 		// Sonic at +$100 until loc_16384 sees the flag clear for rescue.
-		int flagHeight = useS3kMargin ? Math.min(height, 224) : height;
+		int flagHeight = Math.min(height, CameraRules.NATIVE_SPRITE_WINDOW_HEIGHT);
 		if (verticalWrapEnabled) {
 			// ROM-accurate wrap window: bias by the low margin BEFORE masking, then
-			// one unsigned-range compare. S2/S1 BuildSprites masks with the literal
+			// one unsigned-range compare. S2 BuildSprites masks with the literal
 			// VDP $7FF (s2.asm:30601); S3K masks with Screen_Y_wrap_value
 			// (sonic3k.asm:36400, modelled by verticalWrapMask).
 			int mask = useS3kMargin ? verticalWrapMask : 0x7FF;

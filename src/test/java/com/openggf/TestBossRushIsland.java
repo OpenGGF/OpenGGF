@@ -921,7 +921,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     if (!captured) {
                         save(id + "-contact");
                         var join = driver.handle.runwayJoin();
-                        assertTrue(join == null || join.x() < -20,
+                        // The 40-pixel foot starts 16 pixels before the pole.
+                        // It can leave by crossing the viewport or the opaque edge.
+                        assertTrue(join == null || join.x() < 0 && join.x() + 24 <=
+                                        RunwayBackgroundProbe.opaqueLeftColumns(
+                                                com.openggf.camera.CameraPresentationAccess.width(GameServices.camera())),
                                 () -> status("outgoing scene still in arena " + join));
                         trace(id + " contact " + i);
                         captured = true;
@@ -1100,8 +1104,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void assertRunwayPixels(RgbaImage sky, RgbaImage frame) {
         assertEquals(frame.width(), sky.width(), "read the whole background");
         assertEquals(frame.height(), sky.height(), "align the top and bottom of both passes");
-        // The mountain edge in Lava Reef includes black pixels on wider views.
-        // Compare the full row to its tiles, including the edge, even when it wraps.
+        // Compare row placement to the loaded tiles across the entire wrap.
+        // This tests the readback transform independently of the palette.
         if (segment.equals("sonic-LRZ3")) assertLavaReefMountains(sky, 103);
         // Each row crosses the complete, opaque native forest, desert or sanctuary band.
         int row = switch (segment) {
@@ -1135,8 +1139,9 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var level = GameServices.level().getCurrentLevel();
         // The live scroll can already describe the next tick.
         var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
-        // shader_parallax_bg maps each output pixel centre into the native
-        // scanline buffer. A 240-line capture still has 224 scroll entries.
+        // BackgroundRenderer supplies hScrollBuffer.lineCount() as LogicalHeight.
+        // shader_parallax_bg.glsl uses gameY for the scroll index and fboY.
+        // Output row 103 of 240 therefore samples logical row 96 in both.
         int[] horizontal = scroll.horizontal();
         int line = (2 * row + 1) * horizontal.length / (2 * sky.height());
         int phase = -(short) horizontal[line];
@@ -1298,12 +1303,16 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
         loop.renderHostedRunOverlay();
         var picture = captureViewport();
-        if (sanctuary != null && screenWidth > WIDTH) {
-            // The pole and its arrow paint in the HUD pass. At a locked
-            // arena neither may write over the already drawn left margin.
-            var camera = GameServices.camera();
-            int inset = (camera.getMinX() - camera.getXWithShake()) * screenWidth / camera.getWidth();
-            assertTrue(inset > 0, segment);
+        if (sanctuary != null && LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level())) {
+            assertNotNull(driver.handle.runwayJoin(), "a masked join is still part of the approach");
+        }
+        if (sanctuary != null) {
+            // A moving camera can already be on a different tick from the
+            // published columns. Only a fully opaque wing hides the support.
+            int inset = RunwayBackgroundProbe.opaqueLeftColumns(screenWidth);
+            if (screenWidth == 426 && screenHeight == 240 && suffix.equals("SSZG-contact")) {
+                assertTrue(inset > 0, "the tall sanctuary control must exercise a masked pole");
+            }
             for (int y = 0; y < picture.height(); y++) {
                 for (int x = 0; x < inset; x++) {
                     assertEquals(sanctuary.argb(x, y), picture.argb(x, y), "clear left arena margin");
