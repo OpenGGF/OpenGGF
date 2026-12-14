@@ -36,6 +36,18 @@ public class TestAbstractObjectInstanceRange {
     }
 
     @Test
+    void tallOutputPreservesTheSpriteWindowButDrawsTheAdditionalRows() {
+        var bounds = new CameraBounds(0, 0, 426, 240);
+        assertTrue(bounds.contains(380, 230));
+        assertTrue(bounds.containsRenderSpriteBounds(380, 255, 24, 32));
+        assertFalse(bounds.containsRenderSpriteBounds(380, 256, 24, 32));
+        bounds.update(0, 0x780, 426, 0x780 + 240);
+        bounds.setVerticalWrapRange(0x800);
+        assertTrue(bounds.containsRenderSpriteBounds(380, 119, 24, 24));
+        assertFalse(bounds.containsRenderSpriteBounds(380, 120, 24, 24));
+    }
+
+    @Test
     public void renderSpriteBoundsUseExclusiveRightAndBottomEdges() {
         CameraBounds bounds = new CameraBounds(0, 0, 320, 224);
 

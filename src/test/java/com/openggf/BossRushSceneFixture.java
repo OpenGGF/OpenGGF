@@ -80,6 +80,7 @@ abstract class BossRushSceneFixture {
     BossRushTestDriver driver;
     List<GamepadStateSource.DeviceState> pads = NEUTRAL_PAD;
     int screenWidth = WIDTH;
+    int screenHeight = HEIGHT;
     private String previousSaveRoot;
 
     @BeforeEach
@@ -111,9 +112,13 @@ abstract class BossRushSceneFixture {
         return drawGameplay(LevelManager.LevelRenderOptions.gameplay());
     }
 
+    RgbaImage captureViewport() {
+        return ScreenshotCapture.captureFramebuffer(screenWidth, screenHeight);
+    }
+
     RgbaImage drawGameplay(LevelManager.LevelRenderOptions options) {
         renderGameplay(options);
-        return ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        return captureViewport();
     }
 
     void renderGameplay(LevelManager.LevelRenderOptions options) {
@@ -131,7 +136,7 @@ abstract class BossRushSceneFixture {
         // logical canvas into the full physical output, including at 426.
         var graphics = GraphicsManager.getInstance();
         ModSceneLauncher.draw(loop, graphics, graphics.getProjectionMatrixBuffer());
-        var frame = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        var frame = captureViewport();
         assertEquals(MenuTheme.HEAD, frame.argb(screenWidth - 1, 12),
                 "setup and results fill the viewport");
         return frame;
@@ -214,6 +219,12 @@ abstract class BossRushSceneFixture {
         // Exercise a face button independent of the menu binding.
         config.setConfigValue(SonicConfiguration.P1_B, "B");
         config.resolveDisplayAspect();
+        // The standard wide preset renders a 400x224 logical window.
+        // A custom capture (e.g. 426x240) uses exact pixel coordinates instead.
+        if (screenHeight != HEIGHT) {
+            config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, screenWidth);
+            config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, screenHeight);
+        }
         var graphics = GraphicsManager.getInstance();
         if (!render) graphics.initHeadless();
         var audio = AudioManager.getInstance();
@@ -226,9 +237,9 @@ abstract class BossRushSceneFixture {
             graphics.setHeadlessMode(false);
             graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
             SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
-            graphics.setProjectionMatrixBuffer(SceneSurface.projection(config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), HEIGHT));
-            graphics.setViewport(0, 0, screenWidth, HEIGHT);
-            glViewport(0, 0, screenWidth, HEIGHT);
+            graphics.setProjectionMatrixBuffer(SceneSurface.projection(config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), screenHeight));
+            graphics.setViewport(0, 0, screenWidth, screenHeight);
+            glViewport(0, 0, screenWidth, screenHeight);
         }
         engine = new Engine(context);
         loop = engine.getGameLoop();
@@ -430,7 +441,7 @@ abstract class BossRushSceneFixture {
         var supplies = drawGameplay(new LevelManager.LevelRenderOptions(false, true, true, true, true, true, true));
         var full = drawGameplay();
         int overlap = 0, runnerInk = 0;
-        for (int y = Math.max(0, top - 48); y < Math.min(HEIGHT, top + 16); y++) {
+        for (int y = Math.max(0, top - 48); y < Math.min(screenHeight, top + 16); y++) {
             for (int x = Math.max(0, (centre - 56) * screenWidth / width);
                  x < Math.min(screenWidth, (centre + 56) * screenWidth / width); x++) {
                 int background = base.argb(x, y) & 0xffffff;
@@ -468,7 +479,7 @@ abstract class BossRushSceneFixture {
         int width = com.openggf.camera.CameraPresentationAccess.width(GameServices.camera());
         var full = drawGameplay();
         loop.renderHostedRunOverlay();
-        var sign = ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        var sign = captureViewport();
         int hudEnd = com.openggf.level.objects.HudProfileAccess.nativeOriginX(GameServices.graphics(), width) + 164;
         int rightEdge = view.left() + 312;
         var room = com.openggf.level.LevelFrameRuntimeAccess.runwayStop(GameServices.level());
@@ -476,7 +487,7 @@ abstract class BossRushSceneFixture {
                 .min().orElse(view.floorY() - 88) - 16;
         assertTrue(highestBox >= 56, () -> id + " monitor overlaps the native HUD at " + highestBox);
         int painted = 0, destination = 0, split = 0;
-        for (int y = 0; y < HEIGHT; y++) {
+        for (int y = 0; y < screenHeight; y++) {
             for (int x = 0; x < screenWidth; x++) {
                 if (((full.argb(x, y) ^ sign.argb(x, y)) & 0xFFFFFF) == 0) continue;
                 // Test the centre of the framebuffer pixel. The 426-wide target scales a 400-wide picture.
@@ -497,7 +508,7 @@ abstract class BossRushSceneFixture {
         for (var box : driver.monitors().entrySet()) {
             int x = view.left() + box.getKey();
             int y = room.monitorY(box.getKey());
-            assertTrue(x >= 16 && x + 16 <= width && y >= 16 && y + 16 <= HEIGHT,
+            assertTrue(x >= 16 && x + 16 <= width && y >= 16 && y + 16 <= screenHeight,
                     () -> id + " " + box + " in view " + view);
             assertDrawn(id + " " + box, full, terrain, x, y, width);
             // A moving priority plane can change many pixels even when the
@@ -546,7 +557,7 @@ abstract class BossRushSceneFixture {
 
     private static void assertDrawn(String id, RgbaImage full, RgbaImage control, int x, int y, int width) {
         int changed = 0;
-        for (int py = Math.max(0, y - 16); py < Math.min(HEIGHT, y + 16); py++) {
+        for (int py = Math.max(0, y - 16); py < Math.min(full.height(), y + 16); py++) {
             for (int px = Math.max(0, (x - 16) * full.width() / width);
                  px < Math.min(full.width(), (x + 16) * full.width() / width); px++) {
                 if (full.argb(px, py) != control.argb(px, py)) changed++;

@@ -228,6 +228,16 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         return level.spritePresentationRenderer().hasRunwayStrip();
     }
 
+    /** The published arena sample used for this gameplay draw, including its fade. */
+    public static int opaqueLeftColumns(int outputWidth) {
+        var level = GameServices.level();
+        var mask = level.spritePresentationRenderer().displayedArenaMask();
+        int width = com.openggf.camera.CameraPresentationAccess.width(level.camera);
+        int x = 0;
+        while (x < outputWidth && mask.opacityAt((2 * x + 1) * width / (2 * outputWidth)) >= 1f) x++;
+        return x;
+    }
+
     public boolean maskVisible() {
         var mask = level.spritePresentationRenderer().boundsMask.sample();
         if (mask == null) mask = LevelScrollPresentation.captureArenaMask(level);
@@ -250,7 +260,7 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     @Override public void render(SpecialRenderEffectContext context) {
         if (!reading) return;
         context.graphicsManager().registerCommand((x, y, w, h) ->
-                last = ScreenshotCapture.captureFramebuffer(outputWidth, 224));
+                last = ScreenshotCapture.captureFramebuffer(outputWidth, level.cachedScreenHeight));
     }
 
     /** Just the outgoing pose still visible at the seam. Its sky is

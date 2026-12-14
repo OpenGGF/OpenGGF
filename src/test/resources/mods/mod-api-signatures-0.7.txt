@@ -1406,6 +1406,7 @@ CF-CONSTANT FIELD com.openggf.game.presentation.ScenePresentationFrame MAX_TILES
 CF-CONSTANT FIELD com.openggf.game.presentation.ScenePresentationFrame SCHEMA I 1
 CF-CONSTANT FIELD com.openggf.game.presentation.SceneReplay MAX_BYTES I 8388608
 CF-CONSTANT FIELD com.openggf.game.presentation.SceneReplay MAX_SAMPLES I 128
+CF-CONSTANT FIELD com.openggf.game.rules.CameraRules NATIVE_SPRITE_WINDOW_HEIGHT I 224
 CF-CONSTANT FIELD com.openggf.game.rules.ObjectInteractionRules DUCK_TOUCH_BOX_HEIGHT I 20
 CF-CONSTANT FIELD com.openggf.game.rules.ObjectInteractionRules DUCK_TOUCH_BOX_TOP_SHIFT I 12
 CF-CONSTANT FIELD com.openggf.game.rules.ObjectInteractionRules NO_DUCK_TOUCH_BOX I -1
@@ -3650,6 +3651,7 @@ FIELD com.openggf.game.render.SpecialRenderEffectStage public,static,final com.o
 FIELD com.openggf.game.rewind.identity.ObjectRefKind public,static,final com.openggf.game.rewind.identity.ObjectRefKind CHILD
 FIELD com.openggf.game.rewind.identity.ObjectRefKind public,static,final com.openggf.game.rewind.identity.ObjectRefKind DYNAMIC
 FIELD com.openggf.game.rewind.identity.ObjectRefKind public,static,final com.openggf.game.rewind.identity.ObjectRefKind LAYOUT
+FIELD com.openggf.game.rules.CameraRules public,static,final int NATIVE_SPRITE_WINDOW_HEIGHT
 FIELD com.openggf.game.rules.GameRules public,static,final com.openggf.game.rules.GameRules SONIC_1
 FIELD com.openggf.game.rules.GameRules public,static,final com.openggf.game.rules.GameRules SONIC_2
 FIELD com.openggf.game.rules.GameRules public,static,final com.openggf.game.rules.GameRules SONIC_3K

@@ -28,6 +28,15 @@ public record CameraRules(
         boolean horizontalFocusWithoutDeadzone,
         boolean playerSpeedPansHorizontalFocus) {
 
+    /**
+     * Gameplay sprite eligibility is independent of extra output lines.
+     * BuildSprites (_inc/BuildSprites.asm:47-75), BuildSprites_ApproxYCheck
+     * (s2.asm:30597-30611) and Render_Sprites (sonic3k.asm:36396-36404).
+     * X follows the configured simulation width. EDGE makes those columns
+     * playable, while NATIVE keeps its side extensions presentation-only.
+     */
+    public static final int NATIVE_SPRITE_WINDOW_HEIGHT = 224;
+
     /** Preserve the existing recentering behavior for callers of the six-argument API. */
     public CameraRules(short lookScrollDelay, boolean waterShimmerEnabled, int fastScrollCap,
                        boolean uncappedLeftwardHorizontalScroll,

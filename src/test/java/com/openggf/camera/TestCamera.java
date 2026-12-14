@@ -464,6 +464,36 @@ public class TestCamera {
         assertEquals(0x0567, camera.getYCopy() & 0xFFFF);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"EDGE", "NATIVE"})
+    void tallViewportKeepsTheNativeRescueBoundary(String mode,
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) {
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(directory);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, 426);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS, 240);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
+        var view = new Camera(config);
+        assertEquals(240, view.getHeight());
+        assertEquals(mode.equals("EDGE") ? 426 : 320, view.getWidth());
+        when(mockSprite.getRenderFlagWidthPixels()).thenReturn(0x18);
+        for (var rules : new GameRules[]{GameRules.SONIC_1, GameRules.SONIC_2, GameRules.SONIC_3K}) {
+            when(mockSprite.getGameRules()).thenReturn(rules);
+            int edge = rules == GameRules.SONIC_3K ? 248 : 256;
+            for (boolean wrap : new boolean[]{false, true}) {
+                view.setVerticalWrapEnabled(wrap, 0x800);
+                view.setY((short) (wrap ? 0x780 : 0));
+                int bottom = (view.getY() + edge) & 0x7FF;
+                when(mockSprite.getRenderCentreY()).thenReturn((short) (bottom - 1));
+                when(mockSprite.getRenderCentreX()).thenReturn((short) (view.getWidth() + 24));
+                assertFalse(view.isVisibleForRenderFlag(mockSprite), "outside simulation width");
+                when(mockSprite.getRenderCentreX()).thenReturn((short) (view.getWidth() + 23));
+                assertTrue(view.isVisibleForRenderFlag(mockSprite), "last column and last row");
+                when(mockSprite.getRenderCentreY()).thenReturn((short) bottom);
+                assertFalse(view.isVisibleForRenderFlag(mockSprite), "native bottom " + edge);
+            }
+        }
+    }
+
     @Test
     public void testPlayableRenderFlagVisibilityUsesGameRules() {
         camera.setX((short) 0);

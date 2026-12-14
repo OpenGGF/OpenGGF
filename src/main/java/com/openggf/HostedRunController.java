@@ -689,10 +689,12 @@ final class HostedRunController {
         } finally { ghostRenderer.setPaletteFlash(false); }
     }
 
-    private void drawJoin(com.openggf.graphics.GraphicsManager graphics, int width, int height) {
+    private void drawJoin(com.openggf.graphics.GraphicsManager graphics, int width, int height,
+                          com.openggf.graphics.ArenaMaskState drawnMask) {
         if (host == null || leaveReason != null || levelCovered) return;
         var join = handle.runwayJoin();
-        if (join != null) guarded(() -> host.drawRunwayJoin(new LevelOverlayCanvas(graphics, width, height), join));
+        if (join != null) guarded(() -> host.drawRunwayJoin(
+                com.openggf.mods.ui.LevelOverlayCanvasAccess.forJoin(graphics, width, height, drawnMask), join));
     }
 
     /** Draws the host's screen-space overlay. */

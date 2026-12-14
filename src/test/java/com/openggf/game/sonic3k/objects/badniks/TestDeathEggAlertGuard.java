@@ -258,8 +258,6 @@ class TestDeathEggAlertGuard {
         org.mockito.Mockito.when(table.getWidthRadius(0x1A)).thenReturn(16);
         org.mockito.Mockito.when(table.getHeightRadius(0x1A)).thenReturn(16);
         World world = new World(recipe, 0, table);
-        world.camera.setX((short) 0x180);
-        world.camera.setY((short) 0xC0);
         world.activate();
         world.manager.update(0x180, world.player, List.of(), 3);
         world.manager.refreshPostCameraRenderState();
@@ -315,6 +313,8 @@ class TestDeathEggAlertGuard {
             this(recipe, flags, null);
         }
         World(DeathEggGuardRecipe recipe,int flags,TouchResponseTable table) {
+            camera.setX((short) (X - 0x80));
+            camera.setY((short) (Y - 0x40));
             services.withCamera(camera).withGameState(new GameStateManager()).withGameModule(new Sonic3kGameModule());
             if (table != null) services.withDebugOverlay(org.mockito.Mockito.mock(com.openggf.debug.DebugOverlayManager.class));
             manager=new ObjectManager(List.of(),new Sonic3kObjectRegistry(),0,null,table,null,camera,services);
@@ -324,7 +324,8 @@ class TestDeathEggAlertGuard {
             rewind.register(manager.rewindSnapshottable());
         }
         void activate(){
-            AbstractObjectInstance.updateCameraBounds(0,0,1024,1024,0);
+            AbstractObjectInstance.updateCameraBounds(camera.getX(), camera.getY(),
+                    camera.getX() + camera.getWidth(), camera.getY() + camera.getHeight(), 0);
             body.update(0,null);body.refreshPostCameraRenderState();body.update(1,null);body.update(2,null);
         }
         void recreate(){restore(rewind.capture());}

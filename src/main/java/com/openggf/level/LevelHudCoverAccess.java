@@ -13,7 +13,8 @@ public final class LevelHudCoverAccess {
     /** Draw the visible join at level resolution, after the actors and before the HUD. */
     @FunctionalInterface
     public interface JoinPainter {
-        void draw(com.openggf.graphics.GraphicsManager graphics, int width, int height);
+        void draw(com.openggf.graphics.GraphicsManager graphics, int width, int height,
+                  com.openggf.graphics.ArenaMaskState drawnMask);
     }
 
     public static void setJoinPainter(LevelManager level, JoinPainter painter) {

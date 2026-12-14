@@ -109,7 +109,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                     int x = boss.getX() - camera.getX();
                     int y = boss.getY() - camera.getY();
                     return x >= 0 && x < screenWidth && boss.getX() < camera.getMaxX() + WIDTH
-                            && y >= 0 && y < HEIGHT;
+                            && y >= 0 && y < screenHeight;
                 }, 1200, id + " attackable body inside the viewport");
                 input.handleKeyEvent(jump, GLFW_RELEASE);
                 if (arrivalFrom != null) saveClassic(arrivalFrom + "-fight");
@@ -318,7 +318,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
     private RgbaImage drawRun() {
         renderGameplay(LevelManager.LevelRenderOptions.gameplay());
         loop.renderHostedRunOverlay();
-        return ScreenshotCapture.captureFramebuffer(screenWidth, HEIGHT);
+        return captureViewport();
     }
 
     void saveClassic(String name) throws Exception {

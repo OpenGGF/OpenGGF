@@ -1781,6 +1781,26 @@ class TestSidekickCpuDespawnParity {
     }
 
     @Test
+    void extraOutputLinesDoNotKeepTheSidekickActive(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(dir);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS, 240);
+        var camera = new Camera(config);
+        var sprites = new SpriteManager();
+        var tails = new TestableSprite("tails_p2");
+        tails.setCpuControlled(true);
+        tails.useGameRules(GameRules.SONIC_2);
+        tails.setCentreX((short) 160);
+        sprites.addSprite(tails);
+        tails.setCentreY((short) 255);
+        sprites.refreshPlayableRenderFlags(camera);
+        assertTrue(tails.isRenderFlagOnScreen());
+        tails.setCentreY((short) 256);
+        assertTrue(tails.isRenderFlagOnScreen(), "retained until the next sprite pass");
+        sprites.refreshPlayableRenderFlags(camera);
+        assertFalse(tails.isRenderFlagOnScreen(), "BuildSprites_ApproxYCheck excludes 224+32");
+    }
+
+    @Test
     void blinkHiddenSidekickDoesNotRefreshRenderFlagFromCameraVisibility() {
         SpriteManager sprites = new SpriteManager();
         Camera camera = new Camera();
