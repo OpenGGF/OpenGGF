@@ -97,7 +97,8 @@ void main()
     // Keep centres through division: flooring an exact integer boundary can
     // select the preceding row when the GPU reciprocal rounds downward.
     float pixelX = floor((viewportX * WindowWidth) / ViewportWidth);
-    float pixelYFromTop = floor(((ViewportHeight - viewportY) * WindowHeight) / ViewportHeight);
+    // Match shader_parallax_bg at exact row boundaries, including 224 to 240.
+    float pixelYFromTop = float(int((ViewportHeight - viewportY) * WindowHeight) / int(ViewportHeight));
 
     // Apply underwater shimmer distortion to horizontal position
     float shimmerDistortion = 0.0;

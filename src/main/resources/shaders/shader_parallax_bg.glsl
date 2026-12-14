@@ -80,7 +80,9 @@ void main()
     // game pixels so per-scanline sampling stays stable under integer upscaling.
     float activeDisplayWidth = ActiveDisplayWidth > 0.0 ? ActiveDisplayWidth : ScreenWidth;
     float gameX = floor((viewportX * activeDisplayWidth) / ScreenWidth);
-    float gameY = floor(((ScreenHeight - viewportY) * LogicalHeight) / ScreenHeight);  // Y=0 at top
+    // Keep the quotient exact when a pixel centre falls on a row boundary.
+    // For example, row 7 of 240 must read line 7 of 224 in both passes.
+    float gameY = float(int((ScreenHeight - viewportY) * LogicalHeight) / int(ScreenHeight));
 
     // Get the scroll value for this scanline
     float hScrollThis = 0.0;

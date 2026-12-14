@@ -82,6 +82,8 @@ under the matching area heading; see the
   the Marble Garden rescue and the runway sign clears both Sky
   Sanctuary boss rooms. All three games draw the extra rows while
   keeping the original vertical limits for Tails and solid contacts.
+  At 240 lines, the foreground and background now pick the correct
+  row when a pixel centre lands exactly between two lines.
   Run or roll under both platforms to skip a supply stop. Jump onto
   either one from either side to break a monitor. The platforms use
   the zone's own objects or ledges from its exit. The runner stays

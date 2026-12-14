@@ -1421,6 +1421,18 @@ checks every column against the ROM tiles at 200, 600 and 1,200 ticks.
 Use the scroll selected for display. In the 400×224 preset the
 simulation was already a column ahead at those samples.
 
+One line at 103 missed a second problem. Comparing the upper band
+against the original mountain view exposed a different colour at
+(57, 7). At a pixel centre exactly on a row boundary, rounding the GPU
+reciprocal down made both shaders select the preceding row. At 240
+lines the first such centres are 7, 22, 37 and 52. The foreground
+coordinate texture in TestShaderPixelCentreSampling reproduced it
+independently, reading 16 instead of 32 at framebuffer pixel (0, 7).
+Take the integer quotient of the scaled centre and the viewport
+height in both passes. The shader test exercises the full 240-line
+height with a viewport offset on the same offscreen context as the
+cartridge checks.
+
 ## Selecting games and finishing a combined run
 
 The fifth change connects the catalogues from `c3b73b7f26` to
