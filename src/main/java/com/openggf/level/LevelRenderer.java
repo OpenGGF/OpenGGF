@@ -1900,7 +1900,10 @@ public final class LevelRenderer {
                     || currentAdvancedRenderFrameState.enablePerLineForegroundScroll();
             int top = (int) foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
             var floor = lm.runway.retainGround(cameraX, top, perLine ? scroll : null);
-            if (floor != null) {
+            // Allocate the sky and capture the stock rows on the last
+            // seeding draw. The next draw can then upload the actual bank
+            // and runner without also creating both framebuffer targets.
+            if (floor != null || lm.runway.canCaptureSky()) {
                 int phase = lm.runway.sourcePhase();
                 int travel = cameraX + lm.runway.distance();
                 var actor = lm.runway.gameChange().outgoingActor();
@@ -1997,6 +2000,9 @@ public final class LevelRenderer {
                 renderSpriteObjectPass(spriteManager, options.includeWaterSurface());
             } else {
                 renderSpriteObjectPassFiltered(spriteManager, options);
+            }
+            if (options.includeObjectSprites() && !cinematicDraw && lm.runway.stop != null) {
+                lm.runway.stop.drawBreakEffects();
             }
         }
         if (options.includeObjectArtViewer()) {

@@ -1021,6 +1021,13 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         }
     }
 
+    @Override
+    public boolean playingDefeat() {
+        // loc_3D8E6 through loc_3D922 (s2.asm:83102-83137). After
+        // the explosions the next dispatch takes the controller away.
+        return state.defeated && defeatPhase < 4;
+    }
+
     /** Defeat phase 2: 64 frames of explosions, then lock controls and walk player right */
     private void updateDefeatExplode(int vIntRunCount) {
         // ROM: Head stays attached during ground explosion phase (loc_3E282 every frame)

@@ -44,7 +44,14 @@ import java.util.List;
  */
 public final class LbzMinibossInstance extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable,
-        MultiBucketRenderable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget {
+        MultiBucketRenderable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_72562 (sonic3k.asm:151581-151599) replaces the body after the explosion delay.
+    @Override
+    public boolean playingDefeat() {
+        return defeated && !defeatFlowSpawned;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal cylinder and independently moving panels have no logical horizontal facing.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;

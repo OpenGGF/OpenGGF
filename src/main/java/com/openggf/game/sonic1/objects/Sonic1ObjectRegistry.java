@@ -475,16 +475,11 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
         };
     }
 
-    @Override
-    public MonitorBody monitorBody() {
-        return new MonitorBody(Sonic1MonitorObjectInstance.uprightBounds(), true);
-    }
-
     // Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-62) copies the subtype into obAnim.
     // The FixBugs subtype guard only affects invalid boxes. All offered scripts are native.
     @Override
-    public int monitorAnimation(com.openggf.game.mutators.MonitorContent content) {
-        return findMonitorAnimation(Sonic1ObjectIds.MONITOR, content);
+    public ObjectSpawn supplyMonitor(int x, int y, com.openggf.game.mutators.MonitorContent content) {
+        return findSupplyMonitor(Sonic1ObjectIds.MONITOR, x, y, content);
     }
 
     @Override
@@ -508,6 +503,11 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
     @Override
     public boolean isRingInstance(ObjectInstance object) {
         return object instanceof Sonic1RingInstance;
+    }
+
+    @Override
+    public boolean isGoalCapsule(ObjectSpawn spawn) {
+        return spawn.objectId() == Sonic1ObjectIds.EGG_PRISON;
     }
 
     @Override

@@ -16,7 +16,7 @@ import static com.openggf.mods.ui.MenuTheme.*;
 final class BossRushPresentation {
     private static final int RESULT_PITCH = NameFont.LINE_HEIGHT;
     private static final int SPLITS_PER_PAGE = 8;
-    // Three-digit minutes in the widest competition timer end at X 160.
+    // Keep the name clear of the campaign HUD even with multi-digit minutes.
     private static final int HUD_CLEARANCE = 164;
     private static final int SIGN_RIGHT = BossRushRestStop.EXIT_X + 24;
 

@@ -49,7 +49,14 @@ import java.io.IOException;
  * attraction curve is the exact {@code dword_6EC7E} table.
  */
 public final class CnzEndBossInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget {
+        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_6E6E4 (sonic3k.asm:146084-146099) starts the capsule after the debris.
+    @Override
+    public boolean playingDefeat() {
+        return routine == Routine.DEFEATED && !defeatHandoffComplete;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native target/turn routine owns facingRight independently of the selected mapping frame.
         return facingRight ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;

@@ -1171,4 +1171,9 @@ public class HczEndBossInstance extends AbstractBossInstance
         }
         // Robotnik ship is now rendered by HczEndBossRobotnikShip child object
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.routine == ROUTINE_DEFEATED || state.routine == ROUTINE_FLEE;
+    }
 }

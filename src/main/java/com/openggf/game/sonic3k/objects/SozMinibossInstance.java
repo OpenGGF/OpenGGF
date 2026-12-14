@@ -18,7 +18,14 @@ import java.io.IOException;
  * No HP counter exists: sub_772F6 defeats the golem only at y_pos >= $A10.
  * Child pose and animation bytes are read from the locked-on ROM.
  */
-public final class SozMinibossInstance extends SozMinibossSprite implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public final class SozMinibossInstance extends SozMinibossSprite implements SpawnRewindRecreatable, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_76E48 (sonic3k.asm:158249-158260) replaces the sinking golem with the sign controller.
+    @Override
+    public boolean playingDefeat() {
+        return phase == 3;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The observe routine sets flip when the target is to the right; its native chase uses the same side.
         return flip ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;

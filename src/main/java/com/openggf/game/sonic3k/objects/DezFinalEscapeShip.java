@@ -19,7 +19,15 @@ import java.util.List;
 
 /** loc_80160 through loc_80424: eight-hit escape ship and the final DEZ exit. */
 final class DezFinalEscapeShip extends DezFinalBossSprite
-        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable {
+        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_80382 (sonic3k.asm:171575-171607) sweeps the explosions across the camera before whiteout.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x8565E || codePointer == 0x802C0
+                || codePointer == 0x8030E || codePointer == 0x80382;
+    }
+
     private int routine;
     private int collision;
     private int savedCollision;

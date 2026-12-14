@@ -32,7 +32,14 @@ import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 /** Locked-on S3KL object {@code $AA}, {@code Obj_FBZMiniboss}. */
 public final class FbzMinibossInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SpawnRewindRecreatable, RomWorldPositionedObject,
-        RomObjectCodePointerProvider, ObjectVisualFacing.Source {
+        RomObjectCodePointerProvider, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_6EF88 (sonic3k.asm:146924-146942) converts the cage to the sign controller.
+    @Override
+    public boolean playingDefeat() {
+        return phaseOrdinal == Phase.DEFEAT_WAIT.ordinal() || phaseOrdinal == Phase.END_SIGN_WAIT.ordinal();
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal plunger/cover machine and its left/right arm geometry have no logical facing.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;

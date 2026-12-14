@@ -540,6 +540,14 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         }
     }
 
+    @Override
+    public boolean playingDefeat() {
+        // BossFinal_Eggman_Run (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:381-428)
+        // can stop indefinitely when Sonic hangs back. The chase is player-driven.
+        // The last cylinder closes before the collapsing machine releases Eggman.
+        return state.hitCount <= 0 && state.routineSecondary < STATE_RUNNING_ESCAPE;
+    }
+
     // === State 6: DEFEAT_FALL (loc_1A02A) ===
     // Gravity descent after defeat
     private void updateDefeatFall() {

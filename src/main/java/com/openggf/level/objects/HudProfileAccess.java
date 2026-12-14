@@ -25,10 +25,6 @@ public final class HudProfileAccess {
         Objects.requireNonNull(hud, "hud").setSatLayout(layout);
     }
 
-    public static void setRaceTimePatternIndex(HudRenderManager hud, int base) {
-        hud.raceTimePatternIndex = base;
-    }
-
     public static void setHostLives(HudRenderManager hud, int lives) {
         if (hud != null) hud.hostLives = lives;
     }

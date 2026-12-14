@@ -24,7 +24,19 @@ import java.util.Map;
  */
 public abstract class AbstractBossInstance extends AbstractObjectInstance
         implements com.openggf.level.objects.observe.HitPointSource, TouchResponseProvider, TouchResponseAttackable,
-                InstagibBossTarget {
+                InstagibBossTarget, com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    /**
+     * Classic ships retire on their own off-screen test, e.g. BGHZ_Escape
+     * (_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:291-318)
+     * and loc_2F46E (s2.asm:63716-63725). Bosses whose slots persist
+     * through a capsule or another fight release at their native handoff.
+     */
+    @Override
+    @com.openggf.game.EngineOnly
+    public boolean playingDefeat() {
+        return state.defeated;
+    }
+
     @Override public com.openggf.game.mutators.ObjectHeadRole headPresentationRole() {
         return com.openggf.game.mutators.ObjectHeadRole.BOSS;
     }

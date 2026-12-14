@@ -96,8 +96,11 @@ abstract class BossRushSceneFixture {
     }
 
     @AfterEach
-    void close() {
+    void close() throws InterruptedException {
         if (loop != null) {
+            // A stop can submit the destination on its last tested tick. Its
+            // worker still borrows the live session's ROM until assembly ends.
+            com.openggf.level.PreparedLevelWorkerTestSync.awaitSubmittedWork();
             loop.modSceneHost.cleanup();
             loop.closePresence();
             loop = null;
@@ -400,6 +403,21 @@ abstract class BossRushSceneFixture {
         return split;
     }
 
+    void awaitVictoriousExit(String message) throws Exception {
+        int hitTime = loop.hostedRuns.hudTimeFrames();
+        var splits = java.util.List.copyOf(driver.splitFrames());
+        for (int i = 0; i < 1_200 && driver.ended == null; i++) {
+            if (driver.handle.bossDefeatPlaying()) {
+                assertFalse(loop.resolveFadeManager().isActive(), message + " premature fade");
+                assertEquals(hitTime, loop.hostedRuns.hudTimeFrames());
+                assertEquals(splits, driver.splitFrames());
+            }
+            tick();
+        }
+        assertEquals(com.openggf.mods.run.RunEndReason.LEFT, driver.ended, message);
+        assertEquals(hitTime, driver.result().totalFrames(), message);
+    }
+
     void killPlayer() throws Exception {
         driver.handle.setPlayerLoadout(0, null);
         assertTrue(player().applyHurtOrDeathIgnoringIFrames(player().getCentreX(), false, false));
@@ -574,6 +592,7 @@ abstract class BossRushSceneFixture {
         int x = driver.monitorX(content);
         var steering = new BossRushStopInput(side);
         var room = driver.stopView();
+        boolean arrivingInAir = side == 0 && !room.grounded();
         for (int t = 0; t < 420; t++) {
             assertNotNull(room, "left before taking " + content);
             steerStop(steering.seek(room, x));
@@ -583,15 +602,19 @@ abstract class BossRushSceneFixture {
                 assertEquals(content, room.hit());
                 int centre = x < 144 ? RunHandle.StopView.LEFT_PLATFORM : RunHandle.StopView.RIGHT_PLATFORM;
                 if (side != 0) assertTrue((steering.launchX - centre) * side >= 46, "jump from the requested side");
-                if (x == centre) assertTrue(steering.climbed, "land on the platform before taking " + content);
-                else assertFalse(room.grounded(), "jump into the outside of the selected pair");
+                if (x == centre && !arrivingInAir) {
+                    assertTrue(steering.climbed, "land on the platform before taking " + content);
+                } else {
+                    assertFalse(room.grounded(), "break the box in the air");
+                }
                 if (content == MonitorContent.BASIC_SHIELD
                         && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level())) {
                     assertTrue(player().getRolling() && player().getAir() && player().getYSpeed() < 0,
                             "the descending roll rebounded from the box");
                 }
                 steerStop(0);
-                advanceUntil(() -> driver.stopView().grounded(), 150, "land after " + content);
+                advanceUntil(() -> driver.stopView().grounded() && !driver.handle.runwayRewardPending(),
+                        150, "land and receive " + content);
                 return steering;
             }
         }

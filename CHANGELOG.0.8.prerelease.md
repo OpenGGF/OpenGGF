@@ -90,12 +90,19 @@ under the matching area heading; see the
   in front of the monitors, even when jumping through a platform.
   A roadside sign shows the next fight, your last split and any
   shared stock left.
-  The clock stays paused.
-  **Restock** offers three rings and a shield at each stop. **Shared
-  stock** gives you ten rings and three shields for the whole run.
-  Break another monitor for more rings while stock lasts. Sonic 3 &
-  Knuckles stops let you pick Fire, Lightning or Bubble.
+  **Restock** offers ten rings and a shield at each stop. **Shared
+  stock** gives you one ten-ring monitor and three shields for the run.
+  Sonic 3 & Knuckles stops let you pick Fire, Lightning or Bubble.
+  Each game handles its own monitor breaks, rebound, sound and rising
+  icon. You get the item when the icon reaches the top.
+  The finishing hit stops the clock. The boss can finish exploding
+  or fly offscreen before the runway opens or the results fade in.
+  Hold Right to follow the escape without a camera jump.
+  On wide screens, the Angel Island miniboss arena stays centred in
+  both regular play and Boss Rush, including through the explosions.
   Each cartridge shows its own score, run time, rings and lives.
+  The Sonic 3 & Knuckles clock uses the regular gameplay digits, with
+  the decimal point cut from the lower dot of the colon.
   The HUD changes with the passing barrier and keeps its native size
   if you resize the view. Read your last split at the signpost and
   compare times with your records on the results screen. If you lose

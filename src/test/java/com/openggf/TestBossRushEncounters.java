@@ -72,7 +72,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         assertEntry(zone, false, 0);
         approach(min, max, 0);
         defeat(0);
-        advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "cold finish returns through a fade");
+        awaitVictoriousExit("cold finish returns through a fade");
 
         open(new BossRushTestDriver(3, 3, false, false, zone));
         assertEntry(zone, false, 0);
@@ -89,7 +89,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         assertEquals(3, driver.handle.playerRings(), "the retry restores entry supplies");
         approach(min, max, failedFrames);
         defeat(failedFrames);
-        advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "retry finish returns through a fade");
+        awaitVictoriousExit("retry finish returns through a fade");
     }
 
 
@@ -156,7 +156,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                         advanceUntil(() -> driver.loads == 2, 650, "Casino Night death reload");
                         assertEquals(zone, GameServices.level().getCurrentZone());
                         assertArrival(zone);
-                        assertEquals(20, run.playerRings());
+                        assertEquals(34, run.playerRings());
                         assertEquals(ShieldType.BASIC, run.playerShield());
                         assertEquals(elapsed, loop.hostedRuns.hudTimeFrames());
                         approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
@@ -172,18 +172,23 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                     }
                     if (zone < IDS.length - 1) {
                         var world = SessionManager.getCurrentGameplayMode();
-                        // The full running jump at the Casino Night wrap lands on
-                        // the first raised ring box after the two deliberate climbs.
-                        int supplies = zone == 0 ? 17 : zone < 3 ? 20 : 23;
+                        // The running jumps in Casino Night and Mystic Cave
+                        // also land on a box, after the two deliberate climbs.
+                        int supplies = switch (zone) {
+                            case 0 -> 24;
+                            case 1, 2 -> 34;
+                            case 3, 4 -> 44;
+                            default -> 54;
+                        };
                         advanceSeamlessly(zone, elapsed, supplies, ShieldType.BASIC);
                         assertNotSame(world, SessionManager.getCurrentGameplayMode());
                         assertSame(run, driver.handle);
                         assertEquals(zone < 3 ? 1 : 2, driver.loads, "only the native retry reloads the run");
                     }
                 }
-                advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "Metropolis finishes the run");
+                awaitVictoriousExit("Metropolis finishes the run");
                 assertEquals(8, driver.splitFrames().size());
-                assertEquals(new BossRushTestDriver.Result(true, elapsed, 1, 1, 23, ShieldType.BASIC, true),
+                assertEquals(new BossRushTestDriver.Result(true, elapsed, 1, 1, 54, ShieldType.BASIC, true),
                         driver.result());
                 if (rulesCaptureDirectory != null) {
                     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -225,9 +230,8 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                         .withComparisonTimes(1_500, 455, 100, 260));
 
                 int elapsed = reachSharedStockRestStop(0, 0);
-                takeMonitor(MonitorContent.RINGS);
                 takeMonitor(MonitorContent.BASIC_SHIELD);
-                assertSupplies(17, ShieldType.BASIC, "first shared-stock take");
+                assertSupplies(14, ShieldType.BASIC, "save the single ring box for Chemical Plant");
                 assertTrue(driver.restStopOffersRings());
                 leaveStop();
                 PreparedLevelWorkerTestSync.awaitSubmittedWork();
@@ -262,14 +266,22 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 tick();
                 input.handleKeyEvent(jump, GLFW_RELEASE);
                 input.handleKeyEvent(down, GLFW_RELEASE);
-                advanceUntil(() -> driver.stopView().hit() == MonitorContent.RINGS, 12, "roll across the lift");
-                assertTrue(player().getRolling() && !player().getAir() && stop.onPlatform(),
-                        "break the raised box with a ground roll");
-                assertSupplies(20, ShieldType.BASIC, "a roll spends a single ring grant");
+                boolean rolledOnLift = false;
+                for (int i = 0; i < 12 && driver.stopView().hit() == null; i++) {
+                    rolledOnLift |= player().getRolling() && !player().getAir() && stop.onPlatform();
+                    tick();
+                }
+                assertTrue(rolledOnLift, "roll across the lift");
+                assertEquals(MonitorContent.RINGS, driver.stopView().hit());
+                // Obj26_Break (s2.asm:25675-25688) releases a pusher into the air.
+                assertTrue(player().getRolling(), "the roll breaks the raised box");
+                assertSupplies(14, ShieldType.BASIC, "a roll breaks the box before payoff");
+                assertFalse(driver.restStopOffersRings());
                 steerStop(com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT);
                 advanceUntil(() -> driver.stopView().runnerX() <= 28, 100, "leave room for the next box");
                 steerStop(0);
-                assertSupplies(20, ShieldType.BASIC, "the same roll cannot spend more stock");
+                advanceUntil(() -> !driver.handle.runwayRewardPending(), 40, "icon reaches the apex");
+                assertSupplies(24, ShieldType.BASIC, "the same roll cannot spend more stock");
                 saveOverlayCapture("rest-shared-stock-chemical-plant");
             } finally {
                 if (render) {
@@ -305,13 +317,17 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         boolean jumped = false;
         boolean collectBoth = source == 0 && driver.handle.playerShield() == null;
         boolean takeRefill = source == 1;
-        boolean landingOnRings = source == 3;
+        // Tails carries the wrap jump as far as the first ring box.
+        boolean jumpPickup = source == 3 || source == 5 || source == 0 && !collectBoth;
+        boolean landingOnRings = jumpPickup;
         // A hop clears foreground foliage in ARZ and lifts Sonic into the moving
         // camera's follow window where the outgoing arenas still cap its descent.
-        int wrapJumpLead = switch (source) {
-            case 0, 1, 2 -> 0x40;
-            case 3 -> 0xA0;
-            case 5 -> 0x30; // Hop later so the first wrap samples below the top of the follow window.
+        // When the escape itself passes the first wrap, hop as the native
+        // camera approaches its end. The stop then opens during the jump.
+        int escapeEnd = switch (source) {
+            case 1 -> 0x2C30; // Obj5D_Main_Retreat (s2.asm:61805-61822)
+            case 2 -> 0x2C00; // Obj89_Main_SubC (s2.asm:65388-65400)
+            case 5 -> 0x2240; // Obj57_Main_SubC (s2.asm:66466-66478)
             default -> 0;
         };
         advanceUntil(() -> camera.getMaxX() > ARENA_MAX[source] || driver.step.playerDead(),
@@ -324,7 +340,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
             // Sonic through the alternating native shield animation.
             tick();
         }
-        handoff = new Handoff(source, route, elapsed, runway.left());
+        handoff = new Handoff(source, route, elapsed);
         input.handleKeyEvent(right, GLFW_PRESS);
         for (int frame = 0; frame < 1100; frame++) {
             int previousCameraX = camera.getX();
@@ -333,8 +349,11 @@ class TestBossRushEncounters extends BossRushSceneFixture {
             int speedY = player().getYSpeed();
             boolean jumpToHillTopBank = source == 4 && !onRunway
                     && !player().getAir() && player().getCentreX() >= 0x2FEC;
-            boolean jumpNearWrap = onRunway && wrapJumpLead > 0
-                    && previousCameraX >= runway.wrapCameraX() - wrapJumpLead;
+            boolean jumpNearWrap = switch (source) {
+                case 0 -> onRunway && previousCameraX >= runway.wrapCameraX() - 0x40;
+                case 3 -> onRunway && !player().getAir() && previousCameraX >= runway.wrapCameraX() - 0x60;
+                default -> escapeEnd > 0 && camera.getMaxX() >= escapeEnd - 0x20;
+            };
             if (!jumped && (jumpToHillTopBank || jumpNearWrap)) {
                 input.handleKeyEvent(jump, GLFW_PRESS);
                 jumped = true;
@@ -371,7 +390,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 return;
             }
             pads = NEUTRAL_PAD;
-            boolean runwayNow = LevelFrameRuntimeAccess.excludesRunwayPlacement(level, runway.left());
+            boolean runwayNow = LevelFrameRuntimeAccess.onRunwayStrip(level);
             if (!onRunway && runwayNow) {
                 // The capsule can sit a storey above the unlocked floor.
                 // Opening the track must preserve the player's trajectory.
@@ -403,14 +422,17 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                     assertTrue(player().getRolling() && player().getAir(), "break the monitor in mid-jump");
                     landingOnRings = false;
                 }
-                boolean pending = landingOnRings || !wrapped && (collectBoth || takeRefill);
-                int currentRings = pending ? rings - 3 : rings;
+                boolean pending = landingOnRings || jumpPickup && driver.handle.runwayRewardPending()
+                        || !wrapped && (collectBoth || takeRefill);
+                int currentRings = pending ? rings - 10 : rings;
                 var currentShield = !wrapped && collectBoth ? null : shield;
-                assertSupplies(currentRings, currentShield, route + " runway");
+                assertSupplies(currentRings, currentShield, route + " runway " + driver.stopView());
                 assertFalse(player().isHurt(), route + " runway stays safe");
                 assertEquals(0, player().getInvulnerableFrames(), route + " runway runs without invulnerability");
             }
-            boolean justWrapped = onRunway && camera.getX() < previousCameraX;
+            // A runner who is sliding back down a verge can move the camera
+            // left by a few pixels. Only a whole bank rebase is a wrap.
+            boolean justWrapped = onRunway && previousCameraX - camera.getX() > runway.sourceWidth() / 2;
             if (justWrapped && !wrapped) {
                 wrapped = true;
                 assertBodyVisible(route + " first wrap");
@@ -441,15 +463,15 @@ class TestBossRushEncounters extends BossRushSceneFixture {
 
     private void claimFirstStopSupplies(int elapsed, String route) throws Exception {
         takeMonitor(MonitorContent.RINGS);
-        assertSupplies(17, null, route + " ring grant");
+        assertSupplies(24, null, route + " ring grant");
         assertFalse(driver.restStopOffersRings());
         takeMonitor(MonitorContent.BASIC_SHIELD);
-        assertSupplies(17, ShieldType.BASIC, route + " shield grant");
+        assertSupplies(24, ShieldType.BASIC, route + " shield grant");
         assertFalse(driver.restStopOffersShield());
         assertShieldAwardDraws();
         if (rulesCaptureDirectory != null) captureShieldAward();
         pressPad(GLFW_GAMEPAD_BUTTON_X);
-        assertSupplies(17, ShieldType.BASIC, route + " jumping where the box was cannot grant it twice");
+        assertSupplies(24, ShieldType.BASIC, route + " jumping where the box was cannot grant it twice");
         assertTrue(driver.restStopVisible(), route + " the player is still in the stop");
         assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), "clock stays frozen through supply actions");
     }
@@ -599,7 +621,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         int firstSplit = defeat(0);
         assertEquals(17, driver.handle.playerRings());
         assertEquals(ShieldType.BASIC, driver.handle.playerShield(), "shield at the killing hit");
-        advanceSeamlessly(0, firstSplit, 17, ShieldType.BASIC);
+        advanceSeamlessly(0, firstSplit, 27, ShieldType.BASIC);
         assertNotSame(firstWorld, SessionManager.getCurrentGameplayMode());
         assertEquals(1, driver.loads);
 
@@ -646,7 +668,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 open(new BossRushTestDriver(3, 3, false, false, 0));
                 approach(ARENA_MIN[0], ARENA_MAX[0], 0);
                 int frames = defeat(0);
-                advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "save the comparison run");
+                awaitVictoriousExit("save the comparison run");
 
                 open(new BossRushTestDriver(3, 3, false, false, 0));
                 assertEquals(frames, driver.previousBestTotal());
@@ -753,21 +775,19 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         private final int source;
         private final String route;
         private final int elapsed;
-        private final int runwayLeft;
         private final RunwayBackgroundProbe background = new RunwayBackgroundProbe();
         private int steps;
         private RgbaImage lastGameplay;
 
-        private Handoff(int source, String route, int elapsed, int runwayLeft) {
+        private Handoff(int source, String route, int elapsed) {
             this.source = source;
             this.route = route;
             this.elapsed = elapsed;
-            this.runwayLeft = runwayLeft;
         }
 
         private void observe() throws Exception {
             var level = GameServices.level();
-            if (level.getCurrentZone() != source || !LevelFrameRuntimeAccess.excludesRunwayPlacement(level, runwayLeft)) {
+            if (level.getCurrentZone() != source || !LevelFrameRuntimeAccess.onRunwayStrip(level)) {
                 return;
             }
             assertEquals(elapsed, loop.hostedRuns.hudTimeFrames(), route + " runway and stop clock");

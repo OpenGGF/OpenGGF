@@ -2050,4 +2050,9 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     protected int getBossExplosionSfxId() {
         return Sonic3kSfx.EXPLODE.id;
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && endBossDefeatPhase < END_DEFEAT_WAIT_RESULTS_FLAG;
+    }
 }

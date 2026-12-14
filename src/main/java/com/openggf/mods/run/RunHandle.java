@@ -9,6 +9,13 @@ import com.openggf.net.identity.PlayerAppearance;
 /** Commands and queries for a hosted run. Transition commands take effect at the next safe boundary. */
 @ModApi
 public interface RunHandle {
+    /**
+     * True while a native explosion, recovery or escape still owns the
+     * scene. Sample after {@link RunStep#bossDefeated()} to keep the act
+     * running without adding presentation time to the split.
+     */
+    default boolean bossDefeatPlaying() { return false; }
+
     /** Reloads the current encounter from its entry position, clearing star-post progress. */
     void retry();
 
@@ -89,6 +96,16 @@ public interface RunHandle {
     default boolean advanceEncounter(Destination destination) { return false; }
 
     /**
+     * Continue a native exit bank through the right side of the act while
+     * the boss still owns the camera. The aligned first column and those
+     * after it use this runway for both drawing and collision. No wrap or
+     * object retirement begins until {@link #startRunway(Runway)}.
+     */
+    default void extendRunway(Runway runway, int firstColumnX) {
+        throw new UnsupportedOperationException("This run does not support runway extensions");
+    }
+
+    /**
      * Starts the runway in a loaded act. Call on the engine thread between steps.
      * The race clock is suspended from here through the next native arena trigger.
      * Gameplay and rest-stop controls keep receiving steps.
@@ -108,7 +125,7 @@ public interface RunHandle {
     /**
      * Presented origin of a 320-pixel stop and its floor, and the runner's X
      * relative to the room's left edge. A hit lasts one hosted input step.
-     * The host owns the grant, stock and exit rule.
+     * The host owns stock and exit. The native icon grants the item at its apex.
      */
     @ModApi
     record StopView(int left, int floorY, int runnerX, boolean grounded, MonitorContent hit) {
@@ -138,6 +155,9 @@ public interface RunHandle {
 
     /** Null outside an active stop. Read once per admitStep to handle a hit. */
     default StopView runwayStop() { return null; }
+
+    /** True from a break until the last rising icon applies its reward. */
+    default boolean runwayRewardPending() { return false; }
 
     /** Release stop bounds and any private runner before continuing the approach. */
     default void closeRunwayStop() { }

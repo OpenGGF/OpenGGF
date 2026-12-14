@@ -6,7 +6,7 @@ Implementation plan for 12 December 2026, based on develop `dde70d41c0` and
 ## What the player sees
 
 Pick any non-empty subset of Sonic 1, Sonic 2 and Sonic 3 & Knuckles that is
-available locally. A single hosted run owns the fight clock, rest card, supplies,
+available locally. A single hosted run owns the fight clock, playable stops, supplies,
 lives, retries, splits, results and records. Finish a fight, run on its ground
 while the new zone scrolls in from ahead, then run into the new arena. The clock stays
 stopped from the killing hit or native resolution until the next native trigger.
@@ -2215,6 +2215,9 @@ revision still gets complete text results without guessing at offsets.
 
 ### HUD verification on 13 December
 
+These measurements describe the first HUD build. For the current clock
+art, reward timing and counts see [Native monitor and defeat timing](#native-monitor-and-defeat-timing).
+
 The first framing left a monitor behind RINGS in
 Spring Yard and Labyrinth. Reserving the extra space from the moment
 the runway opened put Sonic at screen Y 142 in Hill Top. Starting
@@ -2668,6 +2671,57 @@ boss. There were no repeated passage pictures or skipped steps,
 and no adjacent duplicates across 2,574 saved frames. All six
 combinations matched 141/141 PNGs across all three JVMs,
 846/846 positions in total.
+
+## Native monitor and defeat timing
+
+14 December 2026, based on `f77ffc8510`. This supersedes the original instant
+three-ring grant and the single-tick results exit. A stop reserves stock when
+a monitor breaks. The registered cartridge object owns contact, the shell,
+the burst and its sound. Its contents slot pays the live runner at the apex,
+after 32 upward steps. The room has its own slots and touch list so a linked
+act can remain held. Running out cannot discard a pending award. Shared
+stock has one ten-ring box and three shields for the run.
+
+- Sonic 1 uses React_Monitor (_incObj/Sonic ReactToItem.asm:211-241) and
+  Pow_Move (_incObj/26, 2E Monitors and Power-Ups.asm:248-259).
+- Sonic 2 uses Touch_Monitor (s2.asm:85439-85476) and Obj2E_Raise
+  (s2.asm:25745-25813). Both classic games pop a box hit from below.
+- Sonic 3 & Knuckles breaks an upright box from below too. See
+  Touch_Monitor (sonic3k.asm:20836-20910) and loc_1D850
+  (sonic3k.asm:40730-40791). The hosted clock now uses the regular
+  ArtUnc_HUDDigits (sonic3k.asm:18241-18243) and slices the normal
+  colon for both separators. Competition mode keeps its own art.
+
+The split and total freeze on the resolving hit. A separate observation
+follows the live defeat owner, including a replacement ship or sign
+controller. Arena unlock and the boss ID alone both release too early.
+The old runway retired the ship inside the view and could advance the
+camera 16 pixels on its first step. Keep the native camera and actors
+through BGHZ_Escape (_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:291-318)
+and loc_2F46E (s2.asm:63716-63725). Extend the exit bank ahead of the
+runner where the outgoing arena ends, then ease the stop into view.
+Hill Top needs the upper grass bank before the drop and no camera lift
+for the incline it replaces. A lower bank left the runner airborne.
+
+The first Angel Island arena also sat against the left edge in ordinary
+wide play. The whole 106-pixel margin appeared on the right at 426×240.
+AIZMiniboss_WaitForCamera (sonic3k.asm:137321-137336) compares the native
+window's origin with $10E0 or $10C0. Cap the last wide scroll at the
+projected edge and centre that window while the two native bounds match
+AIZMiniboss_LockCameraAndFade (sonic3k.asm:136844-136850). This keeps
+both player walls intact and gives 53 pixels on each side. The ordinary
+post-fire test is `TestS3kAizMinibossFraming`.
+
+On Angel Island the root disappears before its last effects. Follow
+AIZMiniboss_StartDefeat (sonic3k.asm:137862-137873) through
+Wait_FadeToLevelMusic (sonic3k.asm:179747-179762). The sign handoff releases results.
+In Final Zone the collapsing machine and last puffs own the exit. The interactive
+chase that follows can wait indefinitely for player movement.
+
+Reproduce with `TestBossRushCartridges` (hold Right from the hit at
+both widths), `TestBossRushIsland` (contact, payoff, HUD and final
+sequence), `TestBossRushEncounters` (retry and chain) and
+`TestRunwayTiming` (the delay matrix above).
 
 ## Earlier handoff prototype
 

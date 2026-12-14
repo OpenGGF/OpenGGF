@@ -931,6 +931,19 @@ final class HostedRunController {
         }
 
         @Override
+        public boolean bossDefeatPlaying() {
+            if (!active || !levelReady) return false;
+            var objects = encounterLevel().getObjectManager();
+            if (objects == null) return false;
+            for (var object : objects.getActiveObjects()) {
+                if (!object.isDestroyed()
+                        && object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation owner
+                        && owner.playingDefeat()) return true;
+            }
+            return false;
+        }
+
+        @Override
         public RunwayJoin runwayJoin() {
             if (!active || !levelReady) return null;
             var join = LevelFrameRuntimeAccess.runwayJoin(GameServices.levelOrNull());
@@ -970,6 +983,12 @@ final class HostedRunController {
         }
 
         @Override
+        public boolean runwayRewardPending() {
+            var stop = LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull());
+            return active && levelReady && stop != null && stop.rewardPending();
+        }
+
+        @Override
         public void closeRunwayStop() {
             LevelFrameRuntimeAccess.closeRunwayStop(encounterLevel());
         }
@@ -978,6 +997,15 @@ final class HostedRunController {
         public void startLinkedApproach() {
             if (!encounterControlAllowed()) throw new IllegalStateException("Linked approach needs a hosted act");
             LevelFrameRuntimeAccess.startLinkedApproach(encounterLevel());
+        }
+
+        @Override
+        public void extendRunway(Runway runway, int firstColumnX) {
+            if (!encounterControlAllowed() || spec.policy().liveRewind()) {
+                throw new IllegalStateException("Runway extensions require a hosted act without live rewind");
+            }
+            LevelFrameRuntimeAccess.extendRunway(encounterLevel(), runway.sourceX(), runway.sourceWidth(),
+                    firstColumnX, runway.right(), runway.floorY());
         }
 
         @Override

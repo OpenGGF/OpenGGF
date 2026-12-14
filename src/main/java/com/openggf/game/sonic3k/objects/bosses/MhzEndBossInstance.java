@@ -1295,4 +1295,9 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             // Invisible controller for ROM loc_7646E/loc_76492.
         }
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && finalDefeatPhase < FINAL_PHASE_WAIT_CAPSULE_RESULTS_FLAG;
+    }
 }

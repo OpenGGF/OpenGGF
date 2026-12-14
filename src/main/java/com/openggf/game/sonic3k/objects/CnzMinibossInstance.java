@@ -1737,4 +1737,9 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
                 state.defeated,
                 diagnosticLastCallback);
     }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && waitCallback == WaitCallback.END_GO;
+    }
 }

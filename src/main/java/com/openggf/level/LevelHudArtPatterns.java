@@ -76,15 +76,6 @@ final class LevelHudArtPatterns {
                     graphicsManager.cachePatternTexture(hudHexDigits[i], nextHudIndex + i);
                 }
                 hudRenderManager.setHexDigitsPatternIndex(nextHudIndex);
-                nextHudIndex += hudHexDigits.length;
-            }
-
-            if (layout != null && layout.raceTime() != null) {
-                Pattern[] clock = layout.raceTime().patterns();
-                for (int i = 0; i < clock.length; i++) {
-                    graphicsManager.cachePatternTexture(clock[i], nextHudIndex + i);
-                }
-                HudProfileAccess.setRaceTimePatternIndex(hudRenderManager, nextHudIndex);
             }
         }
     }

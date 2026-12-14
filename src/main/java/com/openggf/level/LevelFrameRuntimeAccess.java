@@ -89,6 +89,11 @@ public final class LevelFrameRuntimeAccess {
         level.runway.start(new LevelRunway.Recipe(sourceX, sourceWidth, left, right, wrapCameraX, floorY));
     }
 
+    public static void extendRunway(LevelManager level, int sourceX, int sourceWidth,
+                                    int firstX, int right, int floorY) {
+        level.runway.extend(new LevelRunway.Recipe(sourceX, sourceWidth, firstX, right, right, floorY));
+    }
+
     public static void startLinkedApproach(LevelManager level) {
         level.runway.startLinkedApproach();
     }

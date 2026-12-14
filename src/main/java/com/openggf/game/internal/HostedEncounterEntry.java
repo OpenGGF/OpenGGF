@@ -19,6 +19,15 @@ public interface HostedEncounterEntry {
         return java.util.OptionalInt.empty();
     }
 
+    /**
+     * The native defeat can outlive the hit which decided the fight, or pass
+     * to another object before it finishes. Only the current presentation
+     * owners hold the exit, never the presence of a capsule or a boss ID.
+     */
+    interface DefeatPresentation {
+        boolean playingDefeat();
+    }
+
     /** Platform floors stay resident when the arena's other objects retire. */
     interface Support {
         boolean supportsRunway();

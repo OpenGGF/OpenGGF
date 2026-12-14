@@ -50,6 +50,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private RunwayBackground background;
     @RewindTransient(reason = "Visible only while crossing a worker-prepared approach")
     RunwayApproach approach;
+    @RewindTransient(reason = "An exit extension belongs to an encounter without live rewind")
+    private Strip extension;
     @RewindTransient(reason = "The hosted controller owns the choice window and its detached runner")
     RunwayStop stop;
     @RewindTransient(reason = "The last displayed repeat belongs to the retained terrain")
@@ -74,6 +76,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         return groundImage.stage(groundRow(), cameraY, manager.graphicsManager,
                 waterline(), cameraX, horizontal);
+    }
+
+    boolean canCaptureSky() {
+        return groundImage != null && groundImage.rowsSeeded();
     }
 
     com.openggf.level.render.ZonePictureSource.Picture groundImage() {
@@ -180,6 +186,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     Strip foregroundStrip() {
         if (showingLinkedStop()) return stop.terrain();
+        if (extension != null) return extension;
         return approach != null ? approach.leadIn : state.strip();
     }
 
@@ -219,6 +226,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     // The defeated boss can retain its ID for the whole escape. Only the
     // incoming arena may release the hold, after its actual trigger step.
     boolean onStrip() { return state.strip() != null; }
+    boolean extendingExit() { return extension != null; }
     boolean holdsClock() { return onStrip() || awaitingArena; }
 
     void startLinkedApproach() {
@@ -231,6 +239,32 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     void arenaTriggered() { awaitingArena = false; }
 
     LevelRunway(LevelManager manager) { this.manager = manager; }
+
+    /** Join at a whole column so the approaching camera sees the same
+     * ground the runner will stand on. The escape still updates every
+     * object and widens the camera bounds on its ordinary schedule. */
+    void extend(Recipe recipe) {
+        if (state.strip() != null || stop != null || extension != null || pendingAdvance != null) {
+            throw new IllegalStateException("Another runway is already active");
+        }
+        var level = manager.level;
+        int size = level.getBlockPixelSize();
+        if (recipe.sourceWidth() != size || recipe.sourceX() % size != 0
+                || recipe.left() % size != 0 || recipe.right() % size != 0
+                || recipe.left() < 0 || recipe.left() >= recipe.right()
+                || recipe.right() / size > level.getMap().getWidth()
+                || recipe.floorY() % Chunk.CHUNK_HEIGHT != 0
+                || recipe.floorY() >= level.getMap().getHeight() * size
+                || recipe.sourceX() / size >= level.getMap().getWidth()) {
+            throw new IllegalArgumentException("Exit extension requires a whole native bank");
+        }
+        var exit = stitch(level, recipe, size);
+        GameServices.zoneLayoutMutationPipeline().queue(context -> {
+            extension = exit;
+            return MutationEffects.foregroundRedraw();
+        });
+        manager.flushQueuedLayoutMutations();
+    }
 
     void start(Recipe recipe) {
         Objects.requireNonNull(recipe, "runway");
@@ -421,6 +455,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     private void wrapCameraAndPlayers(Strip strip) {
         var camera = manager.camera;
+        // Keep the previously visible native columns until they have
+        // scrolled off on the left, even if the regular wrap is earlier.
+        if (extension != null) {
+            int end = Math.min(extension.recipe().left(), strip.recipe().right() - camera.getWidth());
+            if (camera.getX() < end) return;
+            extension = null;
+        }
         int beyond = camera.getX() - strip.recipe().wrapCameraX();
         if (beyond < 0) return;
         int delta = (beyond / strip.period() + 1) * strip.period();
@@ -432,7 +473,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         camera.setXAfterRenderCopy((short) (camera.getX() - delta));
         camera.setXCopy((short) (camera.getXCopy() - delta));
         state = new State(strip, state.distance() + delta, state.retaining(), -1);
-        if (stop != null) stop.applyBounds();
+        if (stop != null) {
+            stop.shift(-delta);
+            stop.applyBounds();
+        }
     }
 
     private void retireArenaObjects() {
@@ -441,6 +485,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     boolean excludesPlacement(int x) {
         return state.strip() != null && state.strip().test(x)
+                || extension != null && extension.test(x)
                 || approach != null && approach.extendsGround(x);
     }
     boolean releasesLaunchArea() { return state.strip() != null || retryTarget != null; }
@@ -621,6 +666,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         disposeStop();
         awaitingArena = false;
         approach = null;
+        extension = null;
         standingFloor = 0;
         bank = null;
         groundImage = null;

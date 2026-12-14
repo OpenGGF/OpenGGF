@@ -47,7 +47,14 @@ import java.util.Objects;
  * {@code loc_81CA4} saves and starts {@code $D01}.
  */
 public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
-        implements DdzCreateBossExplosionObjectInstance.ExplosionStopFlag, ObjectVisualFacing.Source {
+        implements DdzCreateBossExplosionObjectInstance.ExplosionStopFlag, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_81BF2 through loc_81CA4 (sonic3k.asm:173849-173912) end the explosion phase on white.
+    @Override
+    public boolean playingDefeat() {
+        return exitMode && routine != 6;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native frontal robot and fixed rear/ship/turret roles have no horizontal-facing state; flight/push velocity does not rotate the performer.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;

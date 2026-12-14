@@ -121,6 +121,9 @@ public final class PlaneRasterizer {
         public ZonePictureSource.Picture current() { return picture; }
         public int visibleFloor() { return lastFloor - lastTop; }
 
+        /** Last batch of rows is ready. The next pass reconciles the current palette and scroll. */
+        public boolean rowsSeeded() { return stagedUntil >= 0 && stagedUntil >= bottom(lastFloor); }
+
         private int origin(int floor) {
             return Math.max(0, floor - height);
         }

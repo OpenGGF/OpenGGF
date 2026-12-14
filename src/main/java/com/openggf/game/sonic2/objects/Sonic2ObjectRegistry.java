@@ -800,15 +800,10 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
         };
     }
 
-    @Override
-    public MonitorBody monitorBody() {
-        return new MonitorBody(MonitorObjectInstance.uprightBounds(), false);
-    }
-
     // Obj26_Init (s2.asm:25541-25579) uses the subtype outside two-player mode.
     @Override
-    public int monitorAnimation(com.openggf.game.mutators.MonitorContent content) {
-        return findMonitorAnimation(Sonic2ObjectIds.MONITOR, content);
+    public ObjectSpawn supplyMonitor(int x, int y, com.openggf.game.mutators.MonitorContent content) {
+        return findSupplyMonitor(Sonic2ObjectIds.MONITOR, x, y, content);
     }
 
     @Override
@@ -828,6 +823,11 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
             case 10 -> com.openggf.game.mutators.MonitorContent.BROKEN_SHELL;
             default -> com.openggf.game.mutators.MonitorContent.STATIC;
         };
+    }
+
+    @Override
+    public boolean isGoalCapsule(ObjectSpawn spawn) {
+        return spawn.objectId() == Sonic2ObjectIds.EGG_PRISON;
     }
 
     @Override

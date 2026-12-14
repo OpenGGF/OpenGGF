@@ -1,8 +1,6 @@
 package com.openggf.game.internal;
 
-import com.openggf.level.Pattern;
 import com.openggf.level.render.SpriteMappingFrame;
-import com.openggf.level.render.SpriteMappingPiece;
 
 import java.util.List;
 import java.util.Objects;
@@ -16,38 +14,7 @@ import java.util.Objects;
 public final class HudSatLayout {
     private final List<SpriteMappingFrame> frames;
 
-    /** Optional hosted M:SS.HH layout. Each digit replaces its cell's mapping except for X. */
-    public record RaceTime(Pattern[] patterns, List<SpriteMappingPiece> digits, List<SpriteMappingPiece> cells,
-                           int minuteAdvance) {
-        public RaceTime {
-            digits = List.copyOf(digits);
-            cells = List.copyOf(cells);
-            if (digits.size() != 10 || cells.size() != 7 || minuteAdvance <= 0) {
-                throw new IllegalArgumentException("Invalid race clock mappings");
-            }
-        }
-
-        public int width(int minuteDigits) {
-            var last = cells.getLast();
-            return last.xOffset() - cells.getFirst().xOffset() + last.widthTiles() * 8
-                    + (minuteDigits - 1) * minuteAdvance;
-        }
-
-        public int topOffset() {
-            return cells.get(1).yOffset() - cells.getFirst().yOffset();
-        }
-    }
-
-    private final RaceTime raceTime;
-
-    public RaceTime raceTime() { return raceTime; }
-
     public HudSatLayout(List<SpriteMappingFrame> frames) {
-        this(frames, null);
-    }
-
-    public HudSatLayout(List<SpriteMappingFrame> frames, RaceTime raceTime) {
-        this.raceTime = raceTime;
         Objects.requireNonNull(frames, "frames");
         if (frames.size() != 4 && frames.size() != 6) {
             throw new IllegalArgumentException("HUD SAT layouts require four normal frames and an optional bonus pair");

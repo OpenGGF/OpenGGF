@@ -31,7 +31,6 @@ import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
 
 import com.openggf.graphics.GLCommand;
-import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -157,6 +156,9 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         // Handle falling state first (ROM: Obj26_Main routine_secondary check)
         if (falling) {
             updateFalling();
+        } else {
+            currentY = mountedY(currentY);
+            yFixed = currentY << 8;
         }
 
         if (!broken) {
@@ -180,7 +182,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         currentY = yFixed >> 8;
 
         // ObjCheckFloorDist: check for floor collision
-        TerrainCheckResult result = ObjectTerrainUtils.checkFloorDist(spawn.x(), currentY, HALF_RADIUS);
+        TerrainCheckResult result = floorBelowMonitor(currentY, HALF_RADIUS);
         if (result.hasCollision()) {
             // Snap to floor and stop falling
             currentY = currentY + result.distance();
@@ -213,7 +215,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
                 : player.getAnimationSet().getScriptCount();
 
         // Hitting from below (Moving Up)
-        // ROM reference: Touch_Monitor (s2.asm lines 85418-85439)
+        // ROM reference: Touch_Monitor (s2.asm:85439-85476)
         // Check: player.y - 0x10 >= monitor.y (player center minus 16 must be >= monitor y)
         if (player.getYSpeed() < 0) {
             int playerCenterY = player.getCentreY();
@@ -224,7 +226,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
             if (playerCenterY - 0x10 >= monitorY) {
                 lastTouchBranch = "below";
                 LOGGER.fine(() -> "Monitor hit from below: player at (" + player.getX() + "," + player.getY() +
-                    ") ySpeed=" + player.getYSpeed() + " monitor at (" + spawn.x() + "," + currentY + ")");
+                    ") ySpeed=" + player.getYSpeed() + " monitor at (" + getX() + "," + currentY + ")");
 
                 // Bounce player down (neg.w y_vel(a0))
                 player.setYSpeed((short) -player.getYSpeed());
@@ -286,14 +288,14 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         mappingFrame = BROKEN_FRAME;
         if (nativeSlot >= 0) {
             Sonic2CompetitionMonitorContents contents = spawnFreeChild(() -> new Sonic2CompetitionMonitorContents(
-                    spawn.x(), currentY, nativeSlot, player));
+                    getX(), currentY, nativeSlot, player));
             if (contents.getSlotIndex() >= 0 && getSlotIndex() >= 0
                     && contents.getSlotIndex() < getSlotIndex()) {
                 contents.delayFirstIconUpdateForPassedSlot();
             }
         } else {
             MonitorContentsObjectInstance contents = spawnFreeChild(() -> new MonitorContentsObjectInstance(
-                    spawn.x(), spawn.y(), type.id, player));
+                    getX(), mountedY(spawn.y()), type.id, player));
             if (contents.getSlotIndex() >= 0
                     && getSlotIndex() >= 0
                     && contents.getSlotIndex() < getSlotIndex()) {
@@ -303,14 +305,14 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
 
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager != null) {
-            int explosionY = nativeSlot >= 0 ? currentY : spawn.y();
+            int explosionY = nativeSlot >= 0 ? currentY : mountedY(spawn.y());
             // ROM Obj26_SpawnSmoke allocates the explosion and gives it
             // routine 2, so its first execution runs Obj27_Init and that
             // routine plays SndID_Explosion (docs/s2disasm/s2.asm:25702-25707,
             // :46717-46734). The sound therefore belongs to the explosion's
             // own pass, not to the touch that broke the monitor.
             ExplosionObjectInstance explosion = spawnFreeChild(() ->
-                    new ExplosionObjectInstance(0x27, spawn.x(), explosionY, renderManager,
+                    new ExplosionObjectInstance(0x27, getX(), explosionY, renderManager,
                             Sonic2Sfx.EXPLOSION.id));
             if (explosion.getSlotIndex() >= 0
                     && getSlotIndex() >= 0
@@ -355,7 +357,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         }
         int frameIndex = broken ? BROKEN_FRAME : mappingFrame;
         // Use currentY for rendering (supports falling animation)
-        renderer.drawFrameIndex(frameIndex, spawn.x(), currentY, false, false);
+        renderer.drawFrameIndex(frameIndex, getX(), currentY, false, false);
 
     }
 
@@ -674,18 +676,16 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
 
     @Override
     public ObjectSpawn getSpawn() {
-        // Return spawn with dynamic Y for solid collision checks
-        if (currentY != spawn.y()) {
-            return buildSpawnAt(spawn.x(), currentY);
-        }
-        return spawn;
+        // A level repeat changes the world X independently of the falling shell.
+        var home = super.getSpawn();
+        return home.y() == currentY ? home : buildSpawnAt(home.x(), currentY);
     }
 
     /**
      * Debug fallback: render as a colored box when art is unavailable.
      */
     private void appendFallbackBox(List<GLCommand> commands) {
-        int cx = spawn.x();
+        int cx = getX();
         int cy = currentY;
         int left = cx - HALF_RADIUS;
         int right = cx + HALF_RADIUS;

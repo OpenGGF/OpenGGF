@@ -773,4 +773,9 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         return phase() == Phase.DESCEND || (byte) angle >= 0;
     }
     @Override public boolean isPersistent() { return true; }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && phaseOrdinal < Phase.CAPSULE_WAIT.ordinal();
+    }
 }

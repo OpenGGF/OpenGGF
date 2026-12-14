@@ -166,6 +166,11 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (!GameServices.hasRuntime()
                 || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) return java.util.OptionalInt.empty();
         int zone = getFeatureZoneId();
+        if (zone == Sonic3kZoneIds.ZONE_AIZ) {
+            var state = getAizState();
+            return state != null ? state.lockedNativeHorizontalCamera(GameServices.camera())
+                    : java.util.OptionalInt.empty();
+        }
         if (zone == Sonic3kZoneIds.ZONE_SSZ && GameServices.level().getFeatureActId() == 0) {
             return S3kRuntimeStates.currentSsz(GameServices.zoneRuntimeRegistry())
                     .map(com.openggf.game.sonic3k.runtime.SszZoneRuntimeState::lockedNativeHorizontalCamera)

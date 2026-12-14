@@ -131,14 +131,13 @@ public final class PlayablePuppet implements AutoCloseable {
         actor.setYSpeed(clearance > 0 ? source.getYSpeed() : (short) 0);
     }
 
-    /** Opt in only for a runner with caller-owned solids. No object slots execute here. */
-    public void enableSolidContacts(ObjectManager source) {
+    /** The held act keeps its own object population and contact history. */
+    public void enableSolidContacts(ObjectManager source, com.openggf.level.objects.TouchResponseTable table,
+            AbstractPlayableSprite recipient, java.util.function.IntUnaryOperator mount) {
         requireOpen();
         if (solids != null) throw new IllegalStateException("Puppet already has solid contacts");
-        // Only the private collision system may see this empty contact table.
-        // Publishing it as a live object manager would ask detached animation
-        // (including Tails' appendage) to submit art into the held act.
-        solids = ObjectManagerInternalAccess.platformContacts(source, context.camera, context.collision);
+        solids = ObjectManagerInternalAccess.platformContacts(source, context.camera, context.collision,
+                table, recipient, mount);
         context.collision.setObjectManager(solids);
     }
 
@@ -165,17 +164,6 @@ public final class PlayablePuppet implements AutoCloseable {
 
     public void retireSolid(ObjectInstance solid) {
         ObjectManagerInternalAccess.retireSolid(solidObjects(), solid, actor);
-    }
-
-    /** Use the source act's attack policy, on this runner alone. */
-    public boolean attacksMonitor(com.openggf.level.objects.ObjectManager objects) {
-        requireOpen();
-        return com.openggf.level.objects.ObjectManagerInternalAccess.breaksUprightMonitor(objects, actor);
-    }
-
-    public void reboundFromMonitor() {
-        requireOpen();
-        actor.setYSpeed((short) -actor.getYSpeed());
     }
 
     /** Seal the entrance behind a runner without moving the live camera. */

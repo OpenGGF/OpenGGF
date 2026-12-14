@@ -1316,4 +1316,8 @@ public class AizEndBossInstance extends AbstractBossInstance
                 services().configuration());
     }
 
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && !defeatRenderComplete;
+    }
 }

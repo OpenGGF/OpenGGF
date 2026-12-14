@@ -5,29 +5,33 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.internal.NativeArenaCameraFraming;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.level.objects.MutatorPlacementClassifier.SignPiece;
-import com.openggf.level.objects.ObjectAnimationState;
+import com.openggf.level.objects.AbstractMonitorObjectInstance;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
-import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 
 /**
  * Hosted supply window. A normal exit keeps running its world. A scripted
  * exit holds the world and steps only a private runner on a bank of this act.
- * The controller owns stock, grants and the decision to leave.
+ * The controller owns stock and the exit. Native contents own the grant.
  */
 public final class RunwayStop {
     static final int WIDTH = 320;
     private static final int SIGN_X = WIDTH - 32;
     private static final int BOX_RADIUS = 16;
-    private record Box(int x, MonitorContent content, ObjectAnimationState animation, RunwaySupport solid) {
-        int y() { return solid.getY(); }
+    private record Box(int x, MonitorContent content, AbstractMonitorObjectInstance shell) {
+        boolean broken() {
+            return !shell.isDestroyed() && ((TouchResponseProvider) shell).getCollisionFlags() == 0;
+        }
     }
 
     private final LevelManager level;
@@ -41,7 +45,11 @@ public final class RunwayStop {
     private int cameraTop;
     private short previousMinY, previousMinYTarget;
     private boolean loweredMinY;
-    private int takenX = -1;
+    private boolean leaving;
+    private int lastCameraX;
+    private int followStep = RELEASE_STEP;
+    private static final int RELEASE_STEP = 2;
+    private final ObjectManager supplies;
     private MonitorContent hit;
 
     RunwayStop(LevelManager level, LevelRunway.Strip strip) {
@@ -49,8 +57,11 @@ public final class RunwayStop {
         var camera = level.camera;
         player = Objects.requireNonNull(camera.getFocusedSprite());
         runner = null;
+        supplies = ObjectManagerInternalAccess.platformContacts(level.objectManager, camera,
+                level.objectManager.getObjectServices().collisionSystem(), level.touchResponseTable, player, this::mount);
         previousViewportLimit = camera.capture().viewportMaxX();
         cameraTop = camera.getY();
+        lastCameraX = camera.getX() + level.runway.distance();
         // One picture ahead. Keep the origin in travelled pixels, so the
         // same rebase that moves the player moves every box by exactly as much.
         int ahead = camera.getX() + CameraPresentationAccess.width(camera) + BOX_RADIUS;
@@ -63,7 +74,8 @@ public final class RunwayStop {
     RunwayStop(LevelManager level, int bankX, int bankRow) {
         this.level = level;
         player = Objects.requireNonNull(level.camera.getFocusedSprite());
-        runner = new RunwayStopRunner(level, player, bankX, bankRow);
+        runner = new RunwayStopRunner(level, player, bankX, bankRow, this::mount);
+        supplies = runner.contacts();
         previousViewportLimit = 0;
         travelLeft = CameraPresentationAccess.leftWithShake(level.camera) + runner.origin();
         floor = runner.floor();
@@ -76,7 +88,15 @@ public final class RunwayStop {
 
     private int worldLeft() { return travelLeft - (linked() ? runner.scroll() : level.runway.distance()); }
     private int contactOrigin() { return linked() ? runner.origin() : worldLeft(); }
-    public int monitorY(int x) { return floorY() + ledge.top(x) - floor - BOX_RADIUS; }
+    private int mount(int x) { return ledge.top(x - contactOrigin()) - BOX_RADIUS; }
+    void shift(int dx) { ObjectManagerInternalAccess.shiftRoom(supplies, dx); }
+    public boolean rewardPending() { return ObjectManagerInternalAccess.waitingForMonitor(supplies); }
+    public int monitorY(int x) {
+        for (var box : boxes) {
+            if (box.x() == x) return floorY() + box.shell().getY() - floor;
+        }
+        return floorY() + ledge.top(x) - floor - BOX_RADIUS;
+    }
 
     // Do not scroll a high boss floor under the top edge of the picture.
     // Approach the framing while the first platform is still to the right.
@@ -85,7 +105,9 @@ public final class RunwayStop {
         // Keep the native follow window until the first platform reaches
         // mid-screen. Ease the monitors below RINGS as they travel left.
         int deckX = worldLeft() + RunwayLedge.LEFT - camera.getX();
-        int headroom = deckX > camera.getWidth() / 2 ? 72 : 96;
+        // The normal vertical follow still runs after the room input.
+        // Reserve one fast camera step below the last RINGS scanline.
+        int headroom = deckX > camera.getWidth() / 2 ? 72 : 56 + 2 * BOX_RADIUS + camera.getFastScrollCap();
         int limit = Math.min(floor - 144, ledge == null ? floor : ledge.top(0) - headroom);
         if (camera.getY() <= limit) return;
         cameraTop = Math.max(limit, Math.min(cameraTop, camera.getY()) - 4);
@@ -123,8 +145,14 @@ public final class RunwayStop {
         int target = NativeViewportFraming.visibleLeft(worldLeft(), camera.getWidth());
         // The viewport cap is distinct from the movement wall.
         // Player_LevelBound (sonic3k.asm:23207-23221) checks max X + $128.
-        camera.setViewportMaxX((short) Math.min(Short.MAX_VALUE, target));
-        if (camera.getX() < target) return;
+        // BGHZ_Escape (_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:291-318)
+        // and loc_2F460 (s2.asm:63712-63722) open the wall two pixels per
+        // step. Close any remaining gap in both the runner and camera
+        // windows, without snapping to the camera's fast cap.
+        leaving |= runnerX() >= SIGN_X;
+        int follow = camera.getX() + followStep;
+        camera.setViewportMaxX((short) Math.min(Short.MAX_VALUE, leaving ? follow : Math.min(target, follow)));
+        if (leaving || camera.getX() < target) return;
         boolean centred = level.zoneFeatureProvider instanceof NativeArenaCameraFraming framing
                 && framing.centerNativeArenaCamera();
         camera.setMinX((short) (centred ? worldLeft() : target));
@@ -135,7 +163,9 @@ public final class RunwayStop {
         if (choices.size() > 4) throw new IllegalArgumentException("At most four supply boxes");
         if (ledge == null) ledge = new RunwayLedge(level, runner, contactOrigin(), floor);
         var next = new ArrayList<Box>(choices.size());
-        for (var choice : choices.entrySet()) {
+        // Native slots scan in ascending order. Keep the left box first
+        // even when the host map has no stable iteration order.
+        for (var choice : new TreeMap<>(choices).entrySet()) {
             int x = choice.getKey();
             var content = Objects.requireNonNull(choice.getValue());
             if (!RunwayLedge.fits(x)
@@ -145,23 +175,25 @@ public final class RunwayStop {
             var existing = boxes.stream().filter(box -> box.x() == x && box.content() == content).findFirst();
             next.add(existing.orElseGet(() -> createBox(x, content)));
         }
-        // An attack overlapping adjacent boxes resolves left first,
-        // independently of the host map's iteration order.
-        next.sort(Comparator.comparingInt(Box::x));
         if (!next.isEmpty() && rendering()) requireMonitorArt(next);
-        for (var box : boxes) if (!next.contains(box)) retire(box.solid());
+        for (var box : boxes) {
+            // A real broken casing, its rising icon and its puff outlive the
+            // stock decision. Only withdraw the unused alternatives.
+            if (!next.contains(box) && !box.broken()) {
+                retireMonitor(box);
+                box.shell().setDestroyed(true);
+            }
+        }
         boxes = List.copyOf(next);
     }
 
+    private void retireMonitor(Box box) {
+        ObjectManagerInternalAccess.retireSolid(supplies, box.shell(), supplies.getObjectServices().camera().getFocusedSprite());
+    }
+
     private Box createBox(int x, MonitorContent content) {
-        int script = ObjectManagerInternalAccess.monitorAnimation(level.objectManager, content);
-        if (script < 0) throw new IllegalArgumentException("No native monitor for " + content);
-        var render = level.getObjectRenderManager();
-        var animation = new ObjectAnimationState(render == null ? null : render.getMonitorAnimations(), script, 0);
-        animation.update();
-        int y = ledge.top(x) - BOX_RADIUS;
-        return new Box(x, content, animation, RunwaySupport.monitor(x, y,
-                ObjectManagerInternalAccess.placementClassifier(level.objectManager)));
+        int worldX = contactOrigin() + x;
+        return new Box(x, content, ObjectManagerInternalAccess.placeMonitor(supplies, worldX, mount(worldX), content));
     }
 
     private boolean rendering() {
@@ -170,7 +202,7 @@ public final class RunwayStop {
 
     // Logic-only boots need no atlas. On a rendering boot, reject missing art
     // before publishing stock and again before contact after a graphics reset.
-    private PatternSpriteRenderer requireMonitorArt(List<Box> stock) {
+    private void requireMonitorArt(List<Box> stock) {
         var render = level.getObjectRenderManager();
         var monitor = render == null ? null : render.getMonitorRenderer();
         if (monitor == null || !monitor.isReady()) {
@@ -179,10 +211,9 @@ public final class RunwayStop {
         var sheet = render.getMonitorSheet();
         var scripts = render.getMonitorAnimations();
         for (var box : stock) {
-            var animation = box.animation();
-            int id = animation.getAnimId();
+            int id = box.shell().getSpawn().subtype();
             var script = scripts == null ? null : scripts.getScript(id);
-            if (script == null || script.frames().isEmpty() || animation.frameCount(id) == 0) {
+            if (script == null || script.frames().isEmpty()) {
                 throw new IllegalStateException("Missing monitor animation " + id + " for " + box.content());
             }
             // The first frame is typically just the casing. Check the icon too.
@@ -194,7 +225,6 @@ public final class RunwayStop {
                 }
             }
         }
-        return monitor;
     }
 
     /** Once per hosted input step, including when the linked world is held. */
@@ -207,25 +237,49 @@ public final class RunwayStop {
         if (!boxes.isEmpty() && rendering()) requireMonitorArt(boxes);
         if (linked()) {
             runner.tick(heldMask);
-            if (rendering()) runner.followShield(player.getShieldObject());
         } else {
+            // Bound acceleration only once per step, in unwrapped pixels.
+            // releaseBounds also runs during rebases in the same step.
+            int x = level.camera.getX() + level.runway.distance();
+            int speed = Math.max(0, (player.getXSpeed() + 255) >> 8);
+            followStep = Math.min(Math.max(0, x - lastCameraX) + RELEASE_STEP, speed + 2 * RELEASE_STEP);
+            lastCameraX = x;
             frameStop();
         }
         if (ledge != null) {
             ledge.step(level, runner, contactOrigin(), left());
-            for (var box : boxes) box.solid().follow(ledge.top(box.x()) - BOX_RADIUS);
-            checkAttack();
-            for (var box : boxes) {
-                if (box.x() != takenX) touch(box.solid());
-                box.animation().update();
+            tickSupplies();
+            if (linked()) {
+                runner.sampleContacts();
+                if (rendering()) runner.followShield(player.getShieldObject());
             }
         }
     }
 
-    private void touch(RunwaySupport support) {
-        support.place(contactOrigin());
-        if (linked()) runner.touch(support);
-        else level.objectManager.processImmediateInlineSolidCheckpoint(support, player, List.of());
+    private void tickSupplies() {
+        var camera = supplies.getObjectServices().camera();
+        if (linked()) {
+            camera.setX((short) runner.scroll());
+            camera.setY((short) runner.top());
+        }
+        var actor = camera.getFocusedSprite();
+        int step = supplies.getFrameCounter() + 1;
+        // React_Monitor (_incObj/Sonic ReactToItem.asm:211-241) and
+        // Touch_Monitor (s2.asm:85439-85476, sonic3k.asm:20836-20910).
+        // Player contact precedes the shells and the children they allocate.
+        supplies.snapshotTouchResponseState(ObjectManagerInternalAccess.usesRetainedTouchResponseList(supplies));
+        supplies.runTouchResponsesForPlayer(actor, step, true);
+        supplies.update(camera.getX(), actor, List.of(), step, false, true, true);
+        supplies.refreshPostCameraRenderState();
+        for (var box : boxes) {
+            if (box.broken()) {
+                hit = box.content();
+                // The casing remains a live sprite. Only the break is a
+                // one-step notification, even if a host keeps the offer.
+                boxes = boxes.stream().filter(active -> active != box).toList();
+                break;
+            }
+        }
     }
 
     private void retire(ObjectInstance support) {
@@ -233,45 +287,25 @@ public final class RunwayStop {
         else ObjectManagerInternalAccess.retireSolid(level.objectManager, support, player);
     }
 
-    private void checkAttack() {
-        // Touch_Sizes (s2.asm:85271-85278, sonic3k.asm:20749-20756) uses
-        // 16x16 half extents for type 6. The player reach is 8 by radius-3.
-        boolean attacking = linked() ? runner.attacksMonitor(level)
-                : ObjectManagerInternalAccess.breaksUprightMonitor(level.objectManager, player);
-        // A shared-stock refill must not reappear inside the runner.
-        if (grounded() && !attacking && (Math.abs(runnerX() - takenX) > 26
-                || (linked() ? runner.y() : player.getCentreY()) > ledge.top(takenX))) takenX = -1;
-        if (!attacking || takenX >= 0) return;
-        int centreY = linked() ? runner.y() : player.getCentreY();
-        int reach = Math.max(1, (linked() ? runner.yRadius() : player.getYRadius()) - 3);
-        for (var box : boxes) {
-            if (Math.abs(runnerX() - box.x()) > BOX_RADIUS + 8
-                    || Math.abs(centreY - box.y()) > BOX_RADIUS + reach) continue;
-            // React_Monitor (_incObj/Sonic ReactToItem.asm:211-241),
-            // Touch_Monitor (s2.asm:85439-85476, sonic3k.asm:20836-20910).
-            // Keep one grant through the rebound or the whole ground roll.
-            retire(box.solid());
-            if (linked()) runner.rebound();
-            else player.setYSpeed((short) -player.getYSpeed());
-            takenX = box.x();
-            hit = box.content();
-            return;
-        }
-    }
-
     void draw(boolean includePlayer, boolean includeBoxes) {
         if (!(includePlayer && linked()) && (!includeBoxes || ledge == null)) return;
         if (!rendering()) return;
         try {
-            drawPass(includePlayer, includeBoxes);
+            drawPass(includePlayer, includeBoxes, includeBoxes && linked());
         } catch (RuntimeException | Error failure) {
             if (linked()) runner.releaseArt();
             throw failure;
         }
     }
 
-    private void drawPass(boolean includePlayer, boolean includeBoxes) {
-        var monitor = includeBoxes && !boxes.isEmpty() ? requireMonitorArt(boxes) : null;
+    /** Obj27_Init (s2.asm:46722-46734) puts the puff in front of the
+     * player. An unlinked stop uses the act's own player sprite pass. */
+    void drawBreakEffects() {
+        if (!linked() && rendering()) drawPass(false, false, true);
+    }
+
+    private void drawPass(boolean includePlayer, boolean includeBoxes, boolean includeEffects) {
+        if (includeBoxes && !boxes.isEmpty()) requireMonitorArt(boxes);
         var graphics = level.graphicsManager;
         boolean shader = graphics.isUseSpritePriorityShader();
         int occlusion = graphics.getCurrentSpriteTileOcclusionPaletteMask();
@@ -293,21 +327,30 @@ public final class RunwayStop {
                 }
                 ledge.draw(level, left, yOffset);
             }
-            if (monitor != null) {
-                graphics.setCurrentSpriteHighPriority(false);
-                for (var box : boxes) {
-                    if (box.x() != takenX) {
-                        monitor.drawFrameIndex(box.animation().getMappingFrame(), left + box.x(), yOffset + box.y());
-                    }
-                }
-            }
+            if (includeBoxes) drawSupplies(3);
             if (includePlayer && linked()) runner.draw(level, left, level.camera.getYWithShake());
+            if (includeEffects) drawSupplies(1);
         } finally {
             try { graphics.flushPatternBatch(); }
             finally {
                 graphics.setCurrentSpriteTileOcclusionPaletteMask(occlusion);
                 if (!shader) graphics.setUseSpritePriorityShader(false);
             }
+        }
+    }
+
+    private void drawSupplies(int priority) {
+        var graphics = level.graphicsManager;
+        graphics.setCurrentSpriteHighPriority(false);
+        if (linked()) {
+            // Culling operates in the captured viewport, before translation
+            // onto the held scene. Keep the complete rise inside that view.
+            var frame = SpritePresentationRenderer.prepare(graphics, runner.scroll(), runner.top(),
+                    () -> supplies.drawUnifiedBucketWithPriority(priority, graphics));
+            SpritePresentationRenderer.draw(graphics, frame, CameraPresentationAccess.leftWithShake(level.camera),
+                    level.camera.getYWithShake(), layer -> true);
+        } else {
+            supplies.drawUnifiedBucketWithPriority(priority, graphics);
         }
     }
 
@@ -343,7 +386,7 @@ public final class RunwayStop {
         if (ledge != null) {
             retire(ledge.left);
             retire(ledge.right);
-            for (var box : boxes) retire(box.solid());
+            for (var box : boxes) retireMonitor(box);
         }
         if (linked()) runner.close();
     }

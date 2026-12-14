@@ -111,8 +111,6 @@ public final class HostedGameHandoff {
         var images = com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(GameServices.configuration());
         for (GameId game : games.keySet()) {
             var module = GameModuleRegistry.createStockModule(game);
-            // ObjectManager calls reportCoverage before the first placement.
-            // An empty layout links the factories without creating any objects.
             module.createObjectRegistry().reportCoverage(List.of());
             if (module instanceof com.openggf.level.resources.HostedEntryLinkage.Contributor types) {
                 types.linkHostedEntryTypes();
@@ -168,7 +166,18 @@ public final class HostedGameHandoff {
         var timing = current == null ? LoadTimeSimulationMode.NONE : current.loadTimeSimulationMode();
         try (var privateWorld = ProfiledLoadTimeManifest.withPrivateResources(
                 () -> new SessionManager.PreparedGameplay(module, module, source, save, timing))) {
-            privateWorld.preparePresentation(mode -> rehearseAudio(module, rom, entrance.music()));
+            privateWorld.preparePresentation(mode -> {
+                // Exercise the first real stop factory in this cartridge's private
+                // registry. The shell has no slot and never gets a gameplay tick.
+                var registry = module.createObjectRegistry();
+                if (registry instanceof com.openggf.level.objects.MutatorPlacementClassifier placements) {
+                    var spawn = placements.supplyMonitor(0, 0, com.openggf.game.mutators.MonitorContent.RINGS);
+                    if (spawn != null) {
+                        com.openggf.level.objects.ObjectConstructionContext.withProbeConstruction(() -> registry.create(spawn));
+                    }
+                }
+                rehearseAudio(module, rom, entrance.music());
+            });
         }
     }
 

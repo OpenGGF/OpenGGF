@@ -48,7 +48,8 @@ final class RunwayStopRunner implements AutoCloseable {
     private PlayablePuppet.Observation pose;
     private int frame;
 
-    RunwayStopRunner(LevelManager level, AbstractPlayableSprite player, int bankX, int bankRow) {
+    RunwayStopRunner(LevelManager level, AbstractPlayableSprite player, int bankX, int bankRow,
+                     java.util.function.IntUnaryOperator mount) {
         int size = level.level.getBlockPixelSize();
         int width = CameraPresentationAccess.width(level.camera);
         int inset = NativeViewportFraming.inset(width);
@@ -96,7 +97,7 @@ final class RunwayStopRunner implements AutoCloseable {
                 level.getCurrentAct(), module, player.characterKey().persisted(), PlayerResidentBanks.presentationArt(heldBody),
                 entryX, startFloor - player.getStandYRadius() - 1, 0, true, false);
         try {
-            puppet.enableSolidContacts(level.objectManager);
+            puppet.enableSolidContacts(level.objectManager, level.touchResponseTable, player, mount);
             // Initial placement probes terrain without inventing a grounded
             // flag. Resolve attachment before the first controller edge.
             tick(0);
@@ -159,12 +160,7 @@ final class RunwayStopRunner implements AutoCloseable {
         pose = puppet.sample();
     }
     int y() { return (int) pose.y(); }
-    int yRadius() { return pose.yRadius(); }
-    boolean attacksMonitor(LevelManager level) { return puppet.attacksMonitor(level.objectManager); }
-    void rebound() {
-        puppet.reboundFromMonitor();
-        pose = puppet.sample();
-    }
+    void sampleContacts() { pose = puppet.sample(); }
     boolean grounded() { return pose.onGround(); }
     LevelRunway.Strip terrain() { return terrain; }
 

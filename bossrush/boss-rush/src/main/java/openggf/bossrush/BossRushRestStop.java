@@ -7,15 +7,15 @@ import com.openggf.mods.run.RunHandle;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The stop owns stock and grants. The engine owns the floor, movement and monitor hits. */
+/** The stop owns the offer and its stock. The cartridge monitor owns the reward. */
 final class BossRushRestStop {
-    private static final int RINGS_PER_TAKE = 3;
+    private static final int RINGS_PER_TAKE = 10;
     static final int EXIT_X = 288;
     private static final int LEFT = RunHandle.StopView.LEFT_PLATFORM;
     private static final int RIGHT = RunHandle.StopView.RIGHT_PLATFORM;
 
     record Stock(int rings, int shields) {
-        static Stock full() { return new Stock(10, 3); }
+        static Stock full() { return new Stock(RINGS_PER_TAKE, 3); }
     }
 
     private final BossRushSettings.RestStopSupplies supplies;
@@ -63,29 +63,23 @@ final class BossRushRestStop {
         // A normal runway keeps its player through the exit jump. A
         // held script resumes only after landing back at the old camera
         // position, with the entire 320-pixel room behind the runner.
-        if (room.runnerX() >= EXIT_X && (!linked || room.left() <= -320 && room.grounded())) {
+        if (room.runnerX() >= EXIT_X && room.left() <= -320 && (!linked || room.grounded())
+                && !handle.runwayRewardPending()) {
             handle.closeRunwayStop();
             continued = true;
             return false;
         }
         var hit = room.hit();
         if (hit != null && monitors.containsValue(hit)) {
-            if (hit == MonitorContent.RINGS && ringsAvailable()) {
-                int grant = ringGrant();
-                handle.setPlayerLoadout(handle.playerRings() + grant, handle.playerShield());
-                if (usesSharedStock()) stock = new Stock(stock.rings() - grant, stock.shields());
-                else ringsTaken = true;
+            // Reserve the stock on the break. Pow_Move, Obj2E_Raise and
+            // loc_1D850 award it later, after the icon has finished rising.
+            if (hit == MonitorContent.RINGS) {
+                if (!ringsAvailable()) return true;
+                ringsTaken = true;
+                if (usesSharedStock()) stock = new Stock(stock.rings() - RINGS_PER_TAKE, stock.shields());
             } else if (shieldAvailable(handle.playerShield())) {
-                var shield = switch (hit) {
-                    case BASIC_SHIELD -> ShieldType.BASIC;
-                    case FIRE_SHIELD -> ShieldType.FIRE;
-                    case LIGHTNING_SHIELD -> ShieldType.LIGHTNING;
-                    case BUBBLE_SHIELD -> ShieldType.BUBBLE;
-                    default -> throw new IllegalStateException("Unknown supply monitor");
-                };
-                handle.setPlayerLoadout(handle.playerRings(), shield);
+                shieldTaken = true;
                 if (usesSharedStock()) stock = new Stock(stock.rings(), stock.shields() - 1);
-                else shieldTaken = true;
             }
             stockRoom(handle);
         } else if (offeredFor != handle.playerShield()) {
@@ -98,9 +92,8 @@ final class BossRushRestStop {
     boolean usesSharedStock() { return supplies == BossRushSettings.RestStopSupplies.SHARED_STOCK; }
     Stock stock() { return stock; }
     boolean shieldAvailable(ShieldType shield) {
-        return carry.shield && shield == null && (usesSharedStock() ? stock.shields() > 0 : !shieldTaken);
+        return carry.shield && shield == null && !shieldTaken && (!usesSharedStock() || stock.shields() > 0);
     }
-    boolean ringsAvailable() { return carry.rings && (usesSharedStock() ? stock.rings() > 0 : !ringsTaken); }
-    int ringGrant() { return usesSharedStock() ? Math.min(stock.rings(), RINGS_PER_TAKE) : RINGS_PER_TAKE; }
+    boolean ringsAvailable() { return carry.rings && !ringsTaken && (!usesSharedStock() || stock.rings() >= RINGS_PER_TAKE); }
     boolean continued() { return continued; }
 }
