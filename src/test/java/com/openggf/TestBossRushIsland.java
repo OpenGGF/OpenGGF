@@ -1402,10 +1402,10 @@ class TestBossRushIsland extends BossRushClassicRoute {
             if (output != null && GameServices.level() == source) {
                 if (i == 35) RunwayBackgroundProbe.verifyRunwayFloor(belowHud(), segment);
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+                if (launchesFlight) outgoingPalette = displayedHudPalette();
                 assertFalse(loop.resolveFadeManager().isActive());
                 loop.renderHostedRunOverlay();
                 previous = captureViewport();
-                if (launchesFlight) outgoingPalette = displayedHudPalette();
             }
             assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
             if (source != GameServices.level()) {
