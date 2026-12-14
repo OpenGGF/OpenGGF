@@ -8,7 +8,8 @@ test both use the monotonic clock. See the continuous track reproduction notes.
 Fails if a log is incomplete, the timed test failed, or a metadata GC or
 allocation safepoint fell between launch release and the end of the controls.
 Also rejects incomplete preparation, repeated passage images or a skipped
-or repeated gameplay step. Optional --pictures compares the PNG sequence from
+or repeated gameplay step. Use --stock-opening for the independent, unhosted
+source fight and escape only. Optional --pictures compares the PNG sequence from
 repeated trials of the same input and publication tick on the same renderer.
 Use LOGSTEM-pictures/track-NNN.png. Optional --loads uses the sibling .classes,
 .mem and .indy traces with uptime, timenanos, tid and tags decorations.
@@ -100,7 +101,7 @@ def load_window(stem: Path, release: int, seconds: tuple[float, float]) -> None:
     print(f"  {loads.total()} classes {dict(loads)}, {indys.total()} indy sites including {concat} concat")
 
 
-def report(log: Path, loads: tuple[float, float] | None = None) -> bool:
+def report(log: Path, loads: tuple[float, float] | None = None, *, stock_opening: bool = False) -> bool:
     text = log.read_text(encoding="utf-8")
     if "Hosted route preflight completed" in text or "Could not preflight hosted entrance" in text:
         raise ValueError("incomplete route preflight")
@@ -108,12 +109,14 @@ def report(log: Path, loads: tuple[float, float] | None = None) -> bool:
     events = log.with_name(f"{log.stem}-jvm-{pid}.events").read_text(encoding="utf-8")
     if "[gc,metaspace" not in events or "[safepoint" not in events:
         raise ValueError("missing GC metadata or safepoint log channel")
-    setup, release = map(int, one(r"^Route setup (\d+)\.\.(\d+) ns$", text))
+    label = "Stock load" if stock_opening else "Route setup"
+    setup, release = map(int, one(rf"^{label} (\d+)\.\.(\d+) ns$", text))
     if setup >= release:
         raise ValueError("invalid setup window")
     last = release
     windows = {}
-    for phase in PHASES:
+    phases = ("Opening", "Escape") if stock_opening else PHASES
+    for phase in phases:
         start, end = map(int, one(rf"^Window {phase} (\d+)\.\.(\d+) ns$", text))
         if not last <= start < end:
             raise ValueError(f"invalid or out-of-order {phase} window")
@@ -156,7 +159,8 @@ def report(log: Path, loads: tuple[float, float] | None = None) -> bool:
         load_window(log.with_name(f"{log.stem}-jvm-{pid}"), release, loads)
     for event in active:
         print(f"  {event}")
-    for phase in ("Escape", "Passage", "Retry"):
+    cadence = ("Escape",) if stock_opening else ("Escape", "Passage", "Retry")
+    for phase in cadence:
         peak, lost = one(rf"^Cadence {phase} \w+ longest interval ([\d.]+)ms lost periods (\d+)", text)
         print(f"  {phase} peak {peak} ms, lost {lost}")
         for gap in re.finditer(rf"^Gap {phase} #(\d+) from (\d+)ns total ([\d.]+)ms .+$", text, re.MULTILINE):
@@ -166,10 +170,12 @@ def report(log: Path, loads: tuple[float, float] | None = None) -> bool:
                         for a, b, name in points if a < finish and t < b]
             if overlaps or int(lost):
                 print("   ", gap[0], "overlap", ", ".join(overlaps) or "none")
+    build, = one(r"^\[\w+\] BUILD (SUCCESS|FAILURE)$", text)
+    if stock_opening:
+        return not active and build == "SUCCESS"
     same, skipped = one(r"^Cadence Passage .*same pixels (\d+) ordinal breaks (\d+)$", text)
     if int(same) or int(skipped):
         print(f"  Passage repeats {same}, nonconsecutive gameplay steps {skipped}")
-    build, = one(r"^\[\w+\] BUILD (SUCCESS|FAILURE)$", text)
     return not active and not int(same) and not int(skipped) and build == "SUCCESS"
 
 
@@ -211,13 +217,16 @@ def main() -> int:
     parser.add_argument("logs", type=Path, nargs="+")
     parser.add_argument("--loads", type=float, nargs=2, metavar=("START", "END"),
                         help="class, indy and committed metaspace changes in seconds from route release")
-    parser.add_argument("--pictures", action="store_true",
-                        help="compare track PNGs from repeated fresh JVMs using identical input")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--stock-opening", action="store_true",
+                      help="analyse the fresh, unhosted emeraldHillStockOpening control")
+    mode.add_argument("--pictures", action="store_true",
+                      help="compare track PNGs from repeated fresh JVMs using identical input")
     args = parser.parse_args()
     ok = True
     for log in args.logs:
         try:
-            if not report(log, args.loads):
+            if not report(log, args.loads, stock_opening=args.stock_opening):
                 ok = False
         except (ValueError, OSError) as error:
             print(f"{log}: {error}", file=sys.stderr)

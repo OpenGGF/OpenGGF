@@ -78,6 +78,41 @@ class TestHostedCartridgeHandoff {
                 AizMinibossInstance.class);
     }
 
+    /** Cold control for the opening fight. A retry after a handoff already has both games linked. */
+    @Test
+    void emeraldHillStockOpening() throws Exception {
+        var rom = RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(PresentationOffscreenTestContext.requested() && rom != null);
+        var settings = new GameplayCaptureSession.Settings(WIDTH, "sonic", "", "off", null, null, null);
+        var output = TestSessionOutputPaths.diagnostics("stock-ehz-opening-" + OUTPUT);
+        Files.createDirectories(output);
+        try (var session = new GameplayCaptureSession(settings, OUTPUT)) {
+            var pictures = new Pictures();
+            GameServices.configuration().setSessionOverride(GameId.S2.romGame().configurationKey(), rom.getAbsolutePath());
+            session.enableAudio();
+            session.boot(rom.toPath(), EHZ.zone(), EHZ.act(), settings);
+            var level = GameServices.level();
+            com.openggf.level.LevelSceneActAccess.prepareSpawn(level,
+                    java.util.OptionalInt.of(EHZ.centreX()), java.util.OptionalInt.of(EHZ.centreY()));
+            long load = System.nanoTime();
+            level.loadZoneAndAct(EHZ.zone(), EHZ.act());
+            if (COLD) {
+                System.out.printf("Stock load %d..%d ns%n", load, System.nanoTime());
+                System.out.printf("Capture JVM %d%n", ProcessHandle.current().pid());
+                System.out.printf("Renderer %s, %d CPUs, %d logical / %d output pixels%n",
+                        org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER),
+                        Runtime.getRuntime().availableProcessors(), WIDTH, OUTPUT);
+            }
+            assertFalse(session.loop().hostedRuns.isActive());
+            try (var capture = COLD ? GameServices.audio().beginLiveCaptureAudio(60) : null) {
+                defeatSource(session, output, 0x2940, pictures, capture);
+            }
+            assertTrue(GameServices.camera().getX() > 0x2940);
+            assertFalse(session.loop().hostedRuns.isActive());
+            if (COLD) pictures.saveSource(output);
+        }
+    }
+
     @Test
     void greenHillToEmeraldHill() throws Exception {
         exercise(GameId.S1, RomTestUtils.ensureSonic1RomAvailable(), GHZ, GHZ_STRIP, 0x2960,
@@ -433,6 +468,7 @@ class TestHostedCartridgeHandoff {
         var player = session.player();
         player.setInvulnerableFrames(1500);
         boolean beaten = false;
+        var opening = new TickStats();
         var escape = new TickStats();
         var nativeStart = new Allocations();
         var nativeEscape = new Allocations();
@@ -454,7 +490,10 @@ class TestHostedCartridgeHandoff {
                 (beaten ? nativeEscape : nativeStart).record(allocated);
                 if (beaten) {
                     escape.record(i, elapsed, presented, cpu, start);
+                    if (!session.loop().hostedRuns.isActive()) pictures.ordinal = GameServices.level().getFrameCounter();
                     cadence.read(session, pictures, i, start, elapsed, start + presented, cpu);
+                } else {
+                    opening.record(i, elapsed, presented, cpu, start);
                 }
             }
             if (capture != null) {
@@ -471,6 +510,7 @@ class TestHostedCartridgeHandoff {
                 beaten = true;
             } else if (camera.getX() > releaseX && !player.getAir()) {
                 if (COLD) {
+                    opening.report("Opening", GameServices.module().getGameId());
                     escape.report("Escape", GameServices.module().getGameId());
                     cadence.report("Escape", GameServices.module().getGameId());
                     nativeStart.report("NativeStart");

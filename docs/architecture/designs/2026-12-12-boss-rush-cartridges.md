@@ -2749,6 +2749,79 @@ no-device driver, presenting each packet before the driver is retired.
 `TestAudioManagerPresentationModes` checks the ring alternation
 and the unchanged live output.
 
+### Emerald Hill control
+
+The ordinary retry starts with two cartridges already linked. To isolate a
+cold first fight, run `TestHostedCartridgeHandoff#emeraldHillStockOpening`
+in its own JVM using the same arguments as the cold switch. It boots just
+Sonic 2. It arms the same Emerald Hill 2 entry through the normal spawn
+owner, loads the act without a host and uses the same inputs, sound drain,
+draws, final hit and escape. Use `report_runway_timing.py --stock-opening`
+with its console and event logs. Add `--loads 0 5` on a class trace.
+
+On `d5ff752773` the 320-pixel route reached a metadata collection
+4.264 seconds into the first fight, a 9.769 ms pause. It lost no periods
+during escape or the run to Angel Island. The collection still matters
+because a worker cannot run a global safepoint in isolation.
+
+Each of four fresh stock processes, one with class tracing, took 475
+ticks to reach the last hit and 247 to release the camera. None collected
+metadata between act load and release of the camera. The trace committed
+46,400 KiB at the first input and 50,880 KiB five seconds later.
+The equivalent hosted trace rose from 58,176 to 60,928 KiB, then
+collected at +5.35 s. Of its 370 loads during those five seconds,
+187 were named classes, 155 lambdas, 27 method-handle adapters and
+one generated concatenation class. Stock loaded 176 of the same 187,
+including all fourteen Sonic 2 classes. The eleven differences were
+host input, controller, race, step, pose and canvas types. A second
+hosted control with the opening tick recorder collected at +3.875 s.
+These instrumented launches isolate class loading. Only the exclusive
+pairs below measure frame pacing.
+
+Omitting module prelinking cut commitment at the first input to
+54,272 KiB but left 61,312 KiB by the end of the test JVM, above
+the 60,480 KiB threshold seen in the second hosted control. That
+approach also left other bosses unprepared.
+
+Stepping a throwaway runner on a monitor during setup moved 36
+named classes but only 256 KiB. We left contact to the playable stop.
+Resolving the constructor targets of all the selected cartridges
+raised commitment on the classic routes to 60,608–60,672 KiB by
+the end of the probe, too close to the observed thresholds.
+
+Both island zone sets populate one stock registry. Registering the
+factory lambdas leaves their constructor targets unloaded until the
+first spawn. Sonic3kHostedEntry now reads the constructor references
+in that one engine class through the JDK class file API. It loads
+only local targets, without running static initializers or constructors.
+This covers the registered objects without a second list of classes.
+It reads no creator code and does not scan the class path. Native
+images already have the classes linked. Classic routes do no extra
+work.
+
+In the separate class trace this moved 293 object classes into
+setup for the island cartridge. Six had loaded during the short
+route or its retry, including the path switcher, spikes and the
+collapsing platform. The other 287 were outside the short sample.
+The VM committed 62,272 KiB by the first input against a threshold
+of 100,800 KiB. It reached 68,608 KiB by +35 s. With full class
+and linkage diagnostics enabled, two ticks ran late on this shared
+host. The first approach tick wrote 783 linkage log records. This
+trace diagnoses class loading and does not measure frame pacing.
+
+On three exclusive two-core repeats, setup took 498, 430 and 467 ms.
+No metadata collection or allocation safepoint ran after release. One
+JVM collected at 60,800 KiB, 106 ms before play. The other two had
+already increased their thresholds. There were no late runway or
+approach ticks. One control interval between escape draws lasted
+36.42 ms, including 33.39 ms outside the measured render and tick.
+The ordinal advanced by one, the pictures differed and no safepoint
+overlapped it. The gap remains unattributed. The headless first
+draw also exceeds a frame in both stock and hosted cold launches.
+It is outside the escape and passage measurements.
+
+### Clock and framing checks
+
 Replaying both captures on `541ce9f8e1` exposed two changing pixels
 at X 88–89, Y 34 in the classic view and X 141–142, Y 34 at 426.
 Drawing the lower colon tile twice made its shadow and fill overlap.

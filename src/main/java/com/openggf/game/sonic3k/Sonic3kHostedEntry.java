@@ -13,6 +13,10 @@ import com.openggf.game.sonic3k.scroll.LbzBackgroundEvents;
 import com.openggf.game.sonic3k.scroll.Sonic3kScrollHandlerProvider;
 import com.openggf.level.resources.HostedEntryLinkage;
 
+import java.io.UncheckedIOException;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.constantpool.MethodRefEntry;
+
 /**
  * Types normally reached through the first placement or zone event. Registering
  * the factories alone links the lambdas, leaving their targets cold until play.
@@ -21,7 +25,34 @@ import com.openggf.level.resources.HostedEntryLinkage;
 final class Sonic3kHostedEntry {
     private Sonic3kHostedEntry() { }
 
+    /**
+     * Both zone sets share one registry. Its lambdas link at registration,
+     * but the classes they instantiate normally wait until the first spawn.
+     * Read only that stock class, never the class path or a creator factory.
+     * Loading without initialisation cannot publish object art or spawn children.
+     */
+    private static void loadFactoryTargets() {
+        if (System.getProperty("org.graalvm.nativeimage.imagecode") != null) return;
+        var registry = Sonic3kObjectRegistry.class;
+        String prefix = registry.getPackageName().replace('.', '/') + "/";
+        try (var bytes = registry.getResourceAsStream(registry.getSimpleName() + ".class")) {
+            if (bytes == null) throw new IllegalStateException("Missing stock object registry class file");
+            for (var entry : ClassFile.of().parse(bytes.readAllBytes()).constantPool()) {
+                if (!(entry instanceof MethodRefEntry call) || !call.name().equalsString("<init>")) continue;
+                String name = call.owner().asInternalName();
+                if (name.startsWith(prefix)) {
+                    Class.forName(name.replace('/', '.'), false, registry.getClassLoader());
+                }
+            }
+        } catch (java.io.IOException failure) {
+            throw new UncheckedIOException("Cannot read stock object registry", failure);
+        } catch (ClassNotFoundException failure) {
+            throw new LinkageError("Missing stock object factory target", failure);
+        }
+    }
+
     static void prepare() {
+        loadFactoryTargets();
         Sonic3k.linkHostedEntryTypes();
         Sonic3kScrollHandlerProvider.linkHostedEntryTypes();
         HostedEntryLinkage.prepare(
