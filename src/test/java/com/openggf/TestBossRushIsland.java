@@ -4,7 +4,15 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.ShieldType;
+import com.openggf.game.palette.PaletteOwnershipRegistry;
+import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.events.Sonic3kLRZEvents;
+import com.openggf.game.sonic3k.objects.LrzAutoscrollPaletteFade;
+import com.openggf.game.sonic3k.objects.LrzEndBossObjectInstance;
+import com.openggf.game.sonic3k.objects.LrzEndBossPaletteRestore;
+import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesHpzInstance;
 import com.openggf.game.sonic3k.objects.DdzEndBossObjectInstance;
 import com.openggf.game.sonic3k.objects.Fbz2SubbossInstance;
@@ -31,6 +39,7 @@ import com.openggf.level.objects.boss.InstagibBossTarget;
 import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.run.RunHandle;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
@@ -53,6 +62,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private List<String> installed = List.of("s3k");
     private boolean fromSetup;
     private String segment;
+    private RgbaImage deathEggSky;
     private boolean captured;
     private int expectedLoads = 1;
     private boolean retry;
@@ -455,7 +465,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     @ParameterizedTest
     @CsvSource({"sonic,AIZ1+AIZ2", "knuckles,AIZ1K+AIZ2K", "tails,CNZ2+ICZ1",
             "sonic,LBZ1+LBZ2+BEAM", "knuckles,LBZ1K+LBZ2K+BIGARM", "sonic,FBZ1+FBZ2+HANG+AIZ1",
-            "sonic,SKDEZ2+GIANT+CHASE", "knuckles,LRZ1+SSZK+SUPER", "tails,LRZ1+LRZ3", "sonic,AIZ1+DDZ"})
+            "sonic,SKDEZ2+GIANT+CHASE", "knuckles,LRZ1+SSZK+SUPER", "tails,LRZ1+LRZ3", "tails,LRZ3+HPZ", "sonic,AIZ1+DDZ"})
     void retryWithRestStopShield(String character, String ids) throws Exception {
         exercise(character, BossRushTestDriver.cartridges(character, ids.split("[+]")), true);
     }
@@ -710,6 +720,17 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (index + 1 < route.size()) depart(id);
                 continue;
             }
+            deathEggSky = null;
+            if (output != null && id.equals("LRZ3")) {
+                // Record the mountain strip before Obj_LRZEndBoss takes
+                // the display palette. A post-fight plane read alone can
+                // agree with the shader while both show the wrong colours.
+                var map = GameServices.level().getCurrentLevel();
+                int height = PlaneRasterizer.BackgroundWrap.layout(map).height();
+                deathEggSky = new RgbaImage(512, height, PlaneRasterizer.rasterize(map,
+                        (layer, tile, x) -> map.getPattern(tile), PlaneRasterizer.BACKGROUND,
+                        0, 0, 512, height, PlaneRasterizer.argb(map.getBackdropColor())));
+            }
             approachIsland(id);
             if (noFinalCarry) {
                 if (index == 0) {
@@ -746,7 +767,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
             resolve(id, index + 1);
             if (index + 1 < route.size()) {
-                leave(run.linkedEncounter(index + 1), route.get(index + 1).equals("DDZ"));
+                leave(id, run.linkedEncounter(index + 1), route.get(index + 1).equals("DDZ"));
             }
         }
         advanceUntil(() -> driver.ended == RunEndReason.LEFT, 160, "return to results");
@@ -969,15 +990,15 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
     }
 
-    private void leave(boolean linked, boolean launchesFlight) throws Exception {
+    private void leave(String id, boolean linked, boolean launchesFlight) throws Exception {
         buttons(INPUT_RIGHT);
         int stopped = loop.hostedRuns.hudTimeFrames();
         var source = GameServices.level();
         int oldCamera = GameServices.camera().getX();
         // Exercise real worker back-pressure for the two underwater exits
         // and the rooms where an arena plane ends inside a moving viewport.
-        boolean delay = switch (segment) {
-            case "sonic-HCZ2", "knuckles-HCZ2K", "sonic-MHZ2", "sonic-SOZ1", "sonic-LRZ3", "sonic-SSZE" -> true;
+        boolean delay = id.equals("LRZ3") || switch (segment) {
+            case "sonic-HCZ2", "knuckles-HCZ2K", "sonic-MHZ2", "sonic-SOZ1", "sonic-SSZE" -> true;
             default -> false;
         };
         try (var hold = delay ? PreparedLevelWorkerTestSync.holdWorker() : null) {
@@ -1101,6 +1122,98 @@ class TestBossRushIsland extends BossRushClassicRoute {
         view.finishReadback();
     }
 
+    @Test
+    void lavaReefExitKeepsTheFireLineWithALiveCapsuleChild() throws Exception {
+        withGame(false, () -> {
+            segment = "Lava Reef capsule";
+            open(BossRushTestDriver.cartridges("sonic", "LRZ3", "HPZ"));
+            var level = GameServices.level();
+            var objects = level.getObjectManager();
+            var palette = GameServices.paletteOwnershipRegistryOrNull();
+            assertNotNull(palette);
+            int[] fire = paletteRow(1);
+            approachIsland("LRZ3");
+            resolve("LRZ3", 1);
+            assertFalse(java.util.Arrays.equals(fire, paletteRow(1)), "the boss borrowed the fire line");
+            // loc_79FC6 (sonic3k.asm:162397-162401) leaves the sinking parent
+            // alive for $80 object passes. Defer the host's next input while
+            // the native slots run to the capsule handoff.
+            int frame = level.getFrameCounter();
+            for (int i = 0; i < 0x80; i++) {
+                palette.beginFrame();
+                objects.update(GameServices.camera().getX(), player(), List.of(), ++frame, false);
+                S3kPaletteWriteSupport.resolvePendingWritesNow(palette, level.getCurrentLevel(), GameServices.graphics());
+            }
+            var child = objects.getActiveObjects().stream().filter(LrzEndBossPaletteRestore.class::isInstance)
+                    .findFirst().orElseThrow();
+            assertTrue(objects.getActiveObjects().stream().noneMatch(LrzAutoscrollPaletteFade.class::isInstance));
+            // Deliberately leave the real capsule palette script at X=0.
+            var strip = new RunHandle.Runway(0xD00, 128, 0x800, 0x1000, 0xB80, 0x600);
+            assertTrue(child.getX() < strip.left());
+            int[] playerLine = paletteRow(0), lava = paletteRow(2), flame = paletteRow(3);
+            driver.handle.startRunway(strip);
+            assertArrayEquals(fire, paletteRow(1));
+            assertArrayEquals(playerLine, paletteRow(0));
+            assertArrayEquals(lava, paletteRow(2));
+            assertArrayEquals(flame, paletteRow(3));
+            assertFalse(objects.getActiveObjects().stream().anyMatch(LrzEndBossObjectInstance.class::isInstance));
+            // loc_7A100 (sonic3k.asm:162535-162548) waits for the capsule.
+            ((LrzZoneRuntimeState) GameServices.zoneRuntimeState()).bossAct().setCapsuleOpened(true);
+            boolean wroteLava = false;
+            for (int i = 0; i < 64; i++) {
+                palette.beginFrame();
+                objects.update(GameServices.camera().getX(), player(), List.of(), ++frame, false);
+                S3kPaletteWriteSupport.resolvePendingWritesNow(palette, level.getCurrentLevel(), GameServices.graphics());
+                wroteLava |= "lrz.endboss.restore".equals(palette.ownerAt(PaletteSurface.NORMAL, 2, 1));
+                assertArrayEquals(fire, paletteRow(1));
+            }
+            assertTrue(objects.getActiveObjects().contains(child));
+            assertTrue(wroteLava, "the surviving script exercised its own row");
+        });
+    }
+
+    @Test
+    void lavaReefCanRestoreTheDisplayedLineWithoutATargetRegistry() throws Exception {
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "LRZ3", "HPZ"));
+            int[] fire = paletteRow(1);
+            var events = new Sonic3kLRZEvents() {
+                @Override protected PaletteOwnershipRegistry paletteRegistryOrNull() { return null; }
+            };
+            S3kPaletteWriteSupport.applyLine(null, GameServices.level().getCurrentLevel(), GameServices.graphics(),
+                    "test", 0, 1, GameServices.rom().getRom().readBytes(0x7A1EE, 32));
+            assertFalse(java.util.Arrays.equals(fire, paletteRow(1)));
+            events.restoreMountainPalette();
+            assertArrayEquals(fire, paletteRow(1));
+        });
+    }
+
+    private static int[] paletteRow(int line) {
+        var palette = GameServices.level().getCurrentLevel().getPalette(line);
+        return java.util.stream.IntStream.range(0, 16).map(i -> PlaneRasterizer.argb(palette.getColor(i))).toArray();
+    }
+
+    private void verifyDeathEggSky(RgbaImage sky, RgbaImage world) {
+        var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
+        int[] offsets = scroll.horizontal();
+        int width = GameServices.camera().getWidth();
+        assertEquals(deathEggSky.width(), scroll.period());
+        // The top 64 lines expose the Death Egg above the foreground cliffs.
+        // Check the background pass and the composed terrain without sprites.
+        for (int y = 0; y < 64; y++) {
+            int row = (2 * y + 1) * offsets.length / (2 * sky.height());
+            int sourceY = Math.floorMod(row + Math.round(scroll.y()), deathEggSky.height());
+            for (int x = 0; x < sky.width(); x++) {
+                int sourceX = (2 * x + 1) * width / (2 * sky.width()) - (short) offsets[row];
+                int expected = deathEggSky.argb(Math.floorMod(sourceX, scroll.period()), sourceY);
+                if (expected != sky.argb(x, y) || expected != world.argb(x, y)) {
+                    assertEquals(expected, sky.argb(x, y), "Death Egg background at " + x + ", " + y);
+                    assertEquals(expected, world.argb(x, y), "Death Egg in play at " + x + ", " + y);
+                }
+            }
+        }
+    }
+
     private void assertRunwayPixels(RgbaImage sky, RgbaImage frame) {
         assertEquals(frame.width(), sky.width(), "read the whole background");
         assertEquals(frame.height(), sky.height(), "align the top and bottom of both passes");
@@ -1131,6 +1244,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
         }
         assertTrue(body > 80, () -> status("runner occluded by the arena"));
+        if (deathEggSky != null) verifyDeathEggSky(sky, drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()));
     }
 
     private void assertLavaReefMountains(RgbaImage sky, int row) {

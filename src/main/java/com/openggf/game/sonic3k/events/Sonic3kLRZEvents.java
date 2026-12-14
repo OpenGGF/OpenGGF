@@ -142,6 +142,8 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
     private static final int MINIBOSS_PALETTE_FIRST_LINE = 1;
     /** One Genesis palette line: sixteen words. */
     private static final int PALETTE_LINE_BYTES = 0x20;
+    /** Pal_LRZBossFire (sonic3k.asm:161641-161644), three successive rows. */
+    private static final int BOSS_FIRE_PALETTE = 0x79726;
 
     // LRZ1_/LRZ2_BackgroundInit's one-shot marks live in LrzZoneRuntimeState so rewind restores
     // them. LRZ2_BackgroundInit (skdisasm 044fa46 sonic3k.asm:115750-115763) runs on a direct $901 load and leaves
@@ -183,6 +185,31 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         advanceRockSpriteWindow();
     }
 
+    /**
+     * SwScrlLrz3 returns to the distant view at sub_59D82
+     * (sonic3k.asm:119649-119659) on a hosted exit. The checkpoint at
+     * loc_59A9A (sonic3k.asm:119360-119368) and the flash at loc_7944C
+     * (sonic3k.asm:161378-161387) stage the same fire colours.
+     * Obj_LRZEndBoss (sonic3k.asm:161646-161659) replaces all 16 display
+     * colours in line 2 via PalLoad_Line1 (sonic3k.asm:180128-180136).
+     * AnPal_LRZ3 (sonic3k.asm:3929-3961) cycles lines 3 and 4. The capsule
+     * script at word_78EAA (sonic3k.asm:160963-160969) also writes line 3.
+     */
+    public void restoreMountainPalette() {
+        var registry = paletteRegistryOrNull();
+        byte[] colours = registry == null ? fireLine(1) : registry.targetSegaData(1, 0, 16);
+        S3kPaletteWriteSupport.applyLine(registry, levelManager().getCurrentLevel(), graphics(),
+                S3kPaletteOwners.LRZ_BOSS_FIRE, S3kPaletteOwners.PRIORITY_ZONE_EVENT, 1, colours, true);
+    }
+
+    private byte[] fireLine(int line) {
+        try {
+            return rom().readBytes(BOSS_FIRE_PALETTE + (line - 1) * PALETTE_LINE_BYTES, PALETTE_LINE_BYTES);
+        } catch (IOException failure) {
+            throw new IllegalStateException("LRZ3 fire palette", failure);
+        }
+    }
+
     /** LRZ3_ScreenInit, after player/camera load and before the first object pass. */
     public void initializeBossScreen() {
         LrzZoneRuntimeState lrz = state();
@@ -196,24 +223,15 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         camera().setMaxX((short) 0);
         if ((player.getCentreX() & 0xFFFF) >= 0x480) {
             // loc_59A9A stages the fire palette in Target_palette before entry fade.
-            try {
-                for (int line = 1; line <= 3; line++) {
-                    byte[] patch = rom().readBytes(0x79726 + (line - 1) * 0x20, 0x20);
-                    var registry = paletteRegistryOrNull();
-                    if (registry != null) registry.applyTargetPatch(
-                            S3kPaletteOwners.LRZ_BOSS_FIRE, line, 0, patch);
-                    // Entry uses an opaque overlay; publish its revealed palette as FBZ does.
-                    S3kPaletteWriteSupport.applyLine(registry,
-                            levelManager().getCurrentLevel(), graphics(),
-                            S3kPaletteOwners.LRZ_BOSS_FIRE,
-                            S3kPaletteOwners.PRIORITY_ZONE_EVENT,
-                            line, patch, true);
-                }
-                S3kPaletteWriteSupport.resolvePendingWritesNow(
-                        paletteRegistryOrNull(), levelManager().getCurrentLevel(), graphics());
-            } catch (IOException failure) {
-                throw new IllegalStateException("LRZ3 checkpoint palette", failure);
+            var registry = paletteRegistryOrNull();
+            for (int line = 1; line <= 3; line++) {
+                byte[] patch = fireLine(line);
+                if (registry != null) registry.applyTargetPatch(S3kPaletteOwners.LRZ_BOSS_FIRE, line, 0, patch);
+                // Entry uses an opaque overlay. Publish its revealed palette as FBZ does.
+                S3kPaletteWriteSupport.applyLine(registry, levelManager().getCurrentLevel(), graphics(),
+                        S3kPaletteOwners.LRZ_BOSS_FIRE, S3kPaletteOwners.PRIORITY_ZONE_EVENT, line, patch, true);
             }
+            S3kPaletteWriteSupport.resolvePendingWritesNow(registry, levelManager().getCurrentLevel(), graphics());
             // FixBugs=0: the two .offset writes target Stack_contents+$10/$14
             // ($FD10/$FD14), not Player_1. They do not reposition the player.
             camera().setX((short) 0x920); camera().setMinX((short) 0x920); camera().setMaxX((short) 0x920);

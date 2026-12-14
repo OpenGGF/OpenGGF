@@ -244,6 +244,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
+    public void restoreRunwayArt() {
+        if (lrzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && currentAct == 0) {
+            lrzEvents.restoreMountainPalette();
+        }
+    }
+
+    @Override
     public java.util.OptionalInt scrollingPlatformLayer() {
         // DEZ3_ScreenInit (sonic3k.asm:120291-120315) uses the second plane's
         // layout for the walkway, leaving the first plane for the machine.

@@ -41,6 +41,19 @@ Placement baseline (`TestS3kLrzPlacementCensus`): 35 placed objects, of which **
 leading `(0,0)` sentinel). The end boss, capsule, `StartNewLevel`, dome platform and Death Egg sprite are
 event-spawned and are not in the placement list.
 
+## Boss Rush departure (2026-12-14)
+
+TestBossRushIsland holds the next load on every departure from the
+pool, including Tails, retries and combined routes. Compare the
+background and sprite-free terrain to the wrapped pre-fight plane
+at both widths. The capsule test keeps the palette child alive outside
+the runway and checks that only its own line changes after the exit.
+The registry-free test takes the fire line directly from the ROM. The 426-wide preset on
+`f77ffc8510` first differed at (75, 0), where the boss palette made
+a dark grey tile black. See the [palette ownership and wait samples](../../designs/2026-12-12-boss-rush-cartridges.md#lava-reef-2-departure-on-14-december).
+This test covers the hosted exit. The campaign route below still owns
+the ordinary capsule and map transition.
+
 ## Current route qualification (2026-10-13)
 
 On common dependency `d9b11f7db` (from `8438d7040`),
