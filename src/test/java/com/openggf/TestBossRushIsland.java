@@ -371,8 +371,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     @ParameterizedTest
-    @CsvSource({"s1,GHZ", "s2,EHZ", "s3k,AIZ1"})
-    void jumpIntoTheUndersideOfTheRingMonitor(String game, String first) throws Exception {
+    @CsvSource({"s1,GHZ,false", "s2,EHZ,false", "s2,EHZ,true", "s3k,AIZ1,false"})
+    void jumpIntoTheUndersideOfTheRingMonitor(String game, String first, boolean graze) throws Exception {
         screenWidth = 426;
         installed = List.of(game);
         withGame(false, () -> {
@@ -383,10 +383,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
             int rings = driver.handle.playerRings();
             var room = LevelFrameRuntimeAccess.runwayStop(GameServices.level());
             int x = driver.monitorX(MonitorContent.RINGS);
-            // Run straight along the lower lane. Reach the casing from
-            // below in the first eight steps of a full-speed jump.
+            // One box width leaves room for the rebound. Jumping half a
+            // box earlier catches the corner later in Sonic's arc instead.
+            int takeoff = x - (graze ? 48 : 32);
             buttons(INPUT_RIGHT);
-            advanceUntil(() -> room.runnerX() >= x - 48, 300, "takeoff under the first monitor");
+            advanceUntil(() -> room.runnerX() >= takeoff, 300, "takeoff under the first monitor");
             assertTrue(room.grounded());
             int home = room.monitorY(x) - room.floorY();
             buttons(INPUT_RIGHT | INPUT_JUMP);
@@ -410,8 +411,24 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 assertNull(room.hit());
                 assertFalse(room.rewardPending());
                 assertTrue(room.monitorY(x) - room.floorY() < home, "the intact casing rises");
+                assertTrue(driver.restStopOffersRings());
                 buttons(0);
-                advanceUntil(() -> room.monitorY(x) - room.floorY() == home, 30, "return to the ledge");
+                if (graze) {
+                    // Touch_Monitor (s2.asm:85439-85476) tests velocity and
+                    // animation again on the next overlap. The box can now
+                    // break on the downward roll after the upward bump.
+                    tick();
+                    assertEquals(MonitorContent.RINGS, room.hit());
+                    assertTrue(room.rewardPending());
+                    assertEquals(rings, driver.handle.playerRings());
+                    advanceUntil(() -> !room.rewardPending(), 32, "second contact pays at the apex");
+                    assertEquals(rings + 10, driver.handle.playerRings());
+                    return;
+                }
+                advanceUntil(() -> {
+                    assertNull(room.hit(), "no second rolling contact during the fall");
+                    return room.monitorY(x) - room.floorY() == home;
+                }, 30, "return to the ledge");
                 assertTrue(driver.restStopOffersRings());
                 assertEquals(rings, driver.handle.playerRings());
             }
