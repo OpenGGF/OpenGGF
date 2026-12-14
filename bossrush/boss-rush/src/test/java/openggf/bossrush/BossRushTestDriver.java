@@ -406,8 +406,8 @@ public final class BossRushTestDriver implements ModScene {
         return BossRushEncounter.sonic2().get(zone).departure().runway();
     }
 
-    public static RunHandle.Encounter arrival(int zone) {
-        return BossRushEncounter.sonic2().get(zone).destination();
+    public static RunHandle.Destination arrival(int zone) {
+        return BossRushEncounter.sonic2().get(zone).target();
     }
 
     public static int referenceCameraX(int zone) {
