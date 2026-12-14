@@ -60,9 +60,9 @@ final class BossRushRestStop {
     boolean update(RunHandle handle, boolean linked) {
         var room = handle.runwayStop();
         if (room == null) return false; // Let afterStep consume the death.
-        // A normal runway keeps its player through the exit jump. A
-        // held script resumes only after landing back at the old camera
-        // position, with the entire 320-pixel room behind the runner.
+        // Keep the room until its last column has scrolled away and all
+        // icons have paid out. A normal runway keeps the exit jump. A
+        // held script also needs the runner back on the ground.
         if (room.runnerX() >= EXIT_X && room.left() <= -320 && (!linked || room.grounded())
                 && !handle.runwayRewardPending()) {
             handle.closeRunwayStop();
