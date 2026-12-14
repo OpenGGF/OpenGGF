@@ -2990,6 +2990,16 @@ new approach it also checks the complete source block, its upper
 art and the floor sensors across both seams. These checks passed
 on the 14 classic and combined route cases before the wider sweep.
 
+The timing probe also needs the native camera. Silver Sonic spawns
+at $348 in LevEvents_DEZ_Routine1 (s2.asm:21698-21710). The lock
+at $224 in loc_397BA (s2.asm:77671-77680) puts him at native
+X 292. The wide preset shows him at X 332. Reading the leftmost
+320 pixels skipped his landing at loc_39830 (s2.asm:77717-77722)
+and waited for him to move left. In the first wide trial the probe
+reported contact at +710. Using the native window found him at
++356 and the hit reduced his health at the original X. Check the
+landing position in both the ordinary and the paced handoff test.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

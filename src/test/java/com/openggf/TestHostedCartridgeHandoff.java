@@ -3,6 +3,7 @@ package com.openggf;
 import com.openggf.audio.AudioSnapshotAssertions;
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.openggf.audio.presentation.PresentationMode;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
@@ -12,6 +13,7 @@ import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.objects.bosses.Sonic1GHZBossInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance;
 import com.openggf.game.sonic3k.objects.AizMinibossInstance;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
@@ -128,7 +130,7 @@ class TestHostedCartridgeHandoff {
         var silver = new RunHandle.Encounter(10, 0, 0x170, 0x12C, 0x87);
         exercise(GameId.S1, RomTestUtils.ensureSonic1RomAvailable(), GHZ, GHZ_STRIP, 0x2960,
                 new RunHandle.Destination("s2", silver), RomTestUtils.ensureSonic2RomAvailable(),
-                com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance.class);
+                Sonic2MechaSonicInstance.class);
     }
 
     @Test
@@ -1064,6 +1066,11 @@ class TestHostedCartridgeHandoff {
                     // Do not force a spawn, change health or bypass the approach.
                     var boss = attackable(bossType);
                     assertNotNull(boss);
+                    if (boss instanceof Sonic2MechaSonicInstance) {
+                        // LevEvents_DEZ_Routine1 (s2.asm:21698-21710) sets X. At loc_39830
+                        // (s2.asm:77717-77722) landing enables contact before the first dash.
+                        assertEquals(0x348, boss.getX(), "Silver Sonic must be hittable at his landing position");
+                    }
                     int health = boss.hitsRemaining();
                     assertTrue(health > 1, "the native boss should still have its opening health");
                     boss.onPlayerAttack(session.player(), null);
@@ -1401,13 +1408,15 @@ class TestHostedCartridgeHandoff {
 
     static AbstractBossInstance attackable(Class<? extends AbstractBossInstance> type) {
         var camera = GameServices.camera();
+        // Keep the probe inside the native picture as the room moves within the wide view.
+        int left = NativeViewportFraming.nativeX(camera);
         for (var object : GameServices.level().getObjectManager().getActiveObjects()) {
             if (type.isInstance(object) && object instanceof AbstractBossInstance boss
                     && boss.getCollisionFlags() != 0
-                    && (!(boss instanceof com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance)
+                    && (!(boss instanceof Sonic2MechaSonicInstance)
                         || (boss.getCollisionFlags() & 0x80) == 0)
-                    && boss.getX() >= camera.getX()
-                    && boss.getX() < camera.getX() + 320 && boss.getY() >= camera.getY() + 24
+                    && boss.getX() >= left && boss.getX() < left + 320
+                    && boss.getY() >= camera.getY() + 24
                     && boss.getY() < camera.getY() + 224) return boss;
         }
         return null;
