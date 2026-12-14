@@ -2,7 +2,8 @@ package com.openggf.graphics;
 
 /** Immutable presentation sample derived from native camera bounds, never a level-owned switch.
  * The original games expose only a 320px window. A wider viewport can show world outside
- * the union of those native windows; mask that excess without changing gameplay bounds.
+ * the union of those native windows. Only a room narrower than the output needs sides.
+ * Camera position and shake determine where they go, never whether the room can fit.
  * Capture alongside scroll registers so rewind and delayed presentation use the same frame.
  */
 public record ArenaMaskState(int left, int right, int noiseFrame, float[] opacity) {
@@ -33,7 +34,8 @@ public record ArenaMaskState(int left, int right, int noiseFrame, float[] opacit
                                            int viewportWidth, int noiseFrame, boolean wraps) {
         // Inverted ROM bounds can describe a transient/wrapped domain. Never normalize
         // them into an invented finite arena. Native output remains entirely untouched.
-        if (viewportWidth <= NATIVE_WIDTH || wraps || maxX < minX) {
+        if (viewportWidth <= NATIVE_WIDTH || wraps || maxX < minX
+                || (long) maxX - minX + NATIVE_WIDTH >= viewportWidth) {
             return new ArenaMaskState(0, viewportWidth, noiseFrame);
         }
         return new ArenaMaskState(clamp(minX - cameraX, viewportWidth),

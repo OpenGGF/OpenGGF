@@ -88,6 +88,13 @@ public final class BossRushTestDriver implements ModScene {
         return new BossRushTestDriver(character, BossRushSonic3k.route(character));
     }
 
+    public String activeArena() {
+        if (run == null || step == null || !step.bossArenaActive()) return null;
+        // The defeating hit stops the split before the escape releases the arena.
+        if (!run.splits().isEmpty() && run.splits().getLast().encounter() == run.currentEncounter()) return null;
+        return settings.character().code + "-" + run.currentEncounter().id();
+    }
+
     public List<String> encounterIds() {
         return route.stream().map(BossRushEncounter::id).toList();
     }

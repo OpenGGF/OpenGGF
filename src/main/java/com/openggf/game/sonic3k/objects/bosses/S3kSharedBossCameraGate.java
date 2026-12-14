@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.rewind.RewindStateful;
 
 /**
@@ -39,6 +40,19 @@ public final class S3kSharedBossCameraGate
         musicStarted = false;
         complete = false;
         musicWaitTimer = -1;
+    }
+
+    /** sub_85D6A (sonic3k.asm:180647-180664) records the desired rectangle.
+     * Keep non-boss cutscenes and independently scripted cameras on their own paths. */
+    public void beginArena(Camera camera, LockBounds bounds, int musicWaitFrames) {
+        if (camera != null) NativeViewportFraming.approachArena(camera, bounds.minX(), bounds.maxX());
+        begin(camera, bounds, musicWaitFrames, camera == null ? 0 : unsigned(NativeViewportFraming.nativeX(camera)));
+    }
+
+    /** loc_85D06 through loc_85D36 (sonic3k.asm:180609-180638) ratchet
+     * Camera_min_X_pos or Camera_max_X_pos from the native camera word. */
+    public boolean updateArena(Camera camera, Runnable onMusicStart) {
+        return update(camera, onMusicStart, camera == null ? 0 : unsigned(NativeViewportFraming.nativeX(camera)));
     }
 
     public void begin(Camera camera, LockBounds lockBounds, int musicWaitFrames) {

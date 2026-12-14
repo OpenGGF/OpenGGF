@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -450,7 +451,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
             return;
         }
 
-        arenaGateComplete = arenaCameraGate.update(
+        arenaGateComplete = arenaCameraGate.updateArena(
                 services().camera(),
                 () -> services().playMusic(Sonic3kMusic.BOSS.id));
     }
@@ -459,7 +460,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (services().camera() == null) {
             return true;
         }
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         int cameraY = services().camera().getY() & 0xFFFF;
         return cameraX >= CAMERA_RANGE_MIN_X && cameraX <= CAMERA_RANGE_MAX_X
                 && cameraY >= CAMERA_RANGE_MIN_Y && cameraY <= CAMERA_RANGE_MAX_Y;
@@ -472,7 +473,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
         services().fadeOutMusic();
         installBossPalette();
-        arenaCameraGate.begin(
+        arenaCameraGate.beginArena(
                 services().camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         ARENA_LOCK_Y,
@@ -1282,7 +1283,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (structuralChildren == null || services().camera() == null) {
             return;
         }
-        int cameraX = Short.toUnsignedInt(services().camera().getX());
+        int cameraX = Short.toUnsignedInt(NativeViewportFraming.nativeX(services().camera()));
         int cameraY = Short.toUnsignedInt(services().camera().getY());
         releaseStructuralChildIfGone(
                 FOLDED_MIDDLE_CHILD_INDEX, structuralChildren[MIDDLE_CHILD_INDEX], cameraX, cameraY);
@@ -1443,7 +1444,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
             services().gameState().setCurrentBossId(0);
         }
         if (services().camera() != null) {
-            services().camera().setMinX((short) (services().camera().getX() & 0xFFFF));
+            services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
             services().camera().setMaxYTarget(services().camera().getMaxY());
         }
         spawnFreeChild(() -> new IczEndBossEggCapsuleInstance(0x4560, 0x06A3));

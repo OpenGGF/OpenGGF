@@ -26,7 +26,10 @@ final class LevelBoundsMaskTransition implements RewindSnapshottable<LevelBounds
         boolean settled = sameWidth
                 && state.left().elapsed() == FADE_FRAMES && state.right().elapsed() == FADE_FRAMES;
         boolean settledClear = settled && unmasked(state.sample(), width);
-        if (unmasked(geometry, width) && (!history || settledClear)) {
+        // A pan can open the room in a single tick. Clearing both rows now
+        // prevents a previous lock from painting noise across playable space
+        // for the next 23 frames, including after a rewind.
+        if (unmasked(geometry, width)) {
             ArenaMaskState clear = settledClear ? state.sample().withGeometry(geometry)
                     : mask(geometry, new float[width]);
             Edge edge = settledEdge(clear);

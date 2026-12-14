@@ -72,6 +72,23 @@ class TestLevelBoundsMaskTransition {
         assertTrue(transition.sample().opacityAt(20)<1);
     }
 
+    @Test void openingTheSecondRoomClearsBothWingsAtTheFirstPanStep() {
+        var transition = new LevelBoundsMaskTransition();
+        int width = 426;
+        var held = ArenaMaskState.fromBounds(0x100, 0x100, 203, width, 1, false);
+        transition.advance(held, 203, width);
+        assertTrue(transition.sample().visible(width));
+        var saved = transition.capture();
+        for (int pass = 0; pass < 2; pass++) {
+            transition.restore(saved);
+            for (int x = 203; x <= 470; x += 6) {
+                var wide = ArenaMaskState.fromBounds(0x100, 0x240, x, width, x, false);
+                transition.advance(wide, x, width);
+                assertFalse(transition.sample().visible(width), "pan X " + x);
+            }
+        }
+    }
+
     @Test void worldProjectionRewindAndTeleportPreserveTheirContracts() {
         var transition=new LevelBoundsMaskTransition();
         transition.advance(new ArenaMaskState(0,800,0),0,800);
@@ -158,10 +175,10 @@ class TestLevelBoundsMaskTransition {
                 return x >= 568 ? rightProgress : 0f;
             });
         }
+        // Once the whole view fits, even a dissolving old wing would
+        // cover legal play space. Release it on the first full frame.
         for (int tick = 39; tick <= 61; tick++) {
-            float progress = (tick - 38) / 23f;
-            assertRow(advance(transition, 0, 800, tick, 989, 800), tick, 800,
-                    x -> x < 100 || x >= 568 ? 1 - progress : 0f);
+            assertRow(advance(transition, 0, 800, tick, 989, 800), tick, 800, x -> 0f);
         }
         assertRow(advance(transition, 0, 800, 62, 1003, 800), 62, 800, x -> 0f);
         assertRow(advance(transition, -1, 802, 63, 1010, 800), 63, 800, x -> 0f);

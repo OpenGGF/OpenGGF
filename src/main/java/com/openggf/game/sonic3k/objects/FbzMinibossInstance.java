@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.PlayableEntity;
@@ -138,6 +139,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
                 storedCameraMaxX = Short.toUnsignedInt(services().camera().getMaxX());
                 storedCameraMaxY = Short.toUnsignedInt(services().camera().getMaxY());
                 services().camera().setMaxYTarget((short) 0x540);
+                NativeViewportFraming.approachArena(services().camera(), 0x2E20, 0x2EA0);
             }
             if (services().gameState() != null) {
                 services().gameState().setCurrentBossId(Sonic3kObjectIds.FBZ_MINIBOSS);
@@ -151,7 +153,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     }
 
     private boolean cameraInOuterBounds() {
-        int cx = Short.toUnsignedInt(services().camera().getX());
+        int cx = Short.toUnsignedInt(NativeViewportFraming.nativeX(services().camera()));
         int cy = Short.toUnsignedInt(services().camera().getY());
         return cx >= ACTIVATION_BOUNDS[2] && cx <= ACTIVATION_BOUNDS[3]
                 && cy >= ACTIVATION_BOUNDS[0] && cy <= ACTIVATION_BOUNDS[1];
@@ -162,7 +164,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
             phaseOrdinal = Phase.WAIT_PLUNGER.ordinal();
             return;
         }
-        int cameraX = Short.toUnsignedInt(services().camera().getX());
+        int cameraX = Short.toUnsignedInt(NativeViewportFraming.nativeX(services().camera()));
         services().camera().setMinX((short) cameraX);
         // loc_85C7E waits until the live lower boundary has reached the target;
         // it must not force minY or the horizontal arena lock while maxY is

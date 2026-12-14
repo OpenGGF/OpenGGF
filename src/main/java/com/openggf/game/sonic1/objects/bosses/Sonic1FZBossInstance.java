@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -362,7 +363,7 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         // before DeformLayers. So camera.getX() read here is already the
         // previous-frame post-scroll camera (this frame's scroll has not run yet),
         // exactly what ROM's ExecuteObjects-time read sees. Read it directly.
-        int camX = services().camera().getX() & 0xFFFF;
+        int camX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
 
         Sonic1PlcService plcService = services().gameService(Sonic1PlcService.class);
         boolean plcBusy = plcService != null && plcService.isBusy();

@@ -233,7 +233,8 @@ class Sonic1MZEvents extends Sonic1ZoneEvents {
      * Locks camera and advances to routine 2 at boss_mz_x - 0x10.
      */
     private void updateAct3Boss() {
-        int camX = camera().getX() & 0xFFFF;
+        // DLE_MZ3_Boss (_inc/DynamicLevelEvents.asm:445-476).
+        int camX = bossApproachX(BOSS_MZ_X - 0x10);
 
         // v_limitbtm1 = 0x720
         camera().setMaxYTarget((short) 0x720);
@@ -277,6 +278,6 @@ class Sonic1MZEvents extends Sonic1ZoneEvents {
      */
     private void updateAct3End() {
         // v_limitleft2 = v_screenposx
-        camera().setMinX(camera().getX());
+        camera().setMinX(bossWallX());
     }
 }

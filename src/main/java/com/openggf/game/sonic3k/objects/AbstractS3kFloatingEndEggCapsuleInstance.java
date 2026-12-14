@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.PlayerControlOwners;
 
 import com.openggf.game.PlayableEntity;
@@ -272,7 +273,7 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
 
     /** Camera origin for the native capsule patrol, independent of presentation framing. */
     protected int patrolCameraX() {
-        return services().camera().getX();
+        return NativeViewportFraming.nativeX(services().camera());
     }
 
     private void initializeRoute8FromCamera() {

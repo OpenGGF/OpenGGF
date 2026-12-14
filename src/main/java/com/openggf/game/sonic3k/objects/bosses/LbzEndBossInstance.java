@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 
@@ -692,7 +693,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         if (camera == null) {
             return true;
         }
-        int cameraX = camera.getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
         int cameraY = camera.getY() & 0xFFFF;
         return cameraY >= CAMERA_RANGE_MIN_Y && cameraY <= CAMERA_RANGE_MAX_Y
                 && cameraX >= CAMERA_RANGE_MIN_X && cameraX <= CAMERA_RANGE_MAX_X;
@@ -711,7 +712,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
                     svc.gameState().setCurrentBossId(0xCB);
                 }
             }
-            cameraGate.begin(camera,
+            cameraGate.beginArena(camera,
                     new S3kSharedBossCameraGate.LockBounds(ARENA_Y, ARENA_Y, ARENA_X, ARENA_X),
                     120);
             // loc_73906 (sonic3k.asm:153440-153456) initializes the gate.
@@ -719,7 +720,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             // and performs its first boundary writes and music countdown.
             return;
         }
-        boolean complete = cameraGate.update(camera, () -> {
+        boolean complete = cameraGate.updateArena(camera, () -> {
             var services = tryServices();
             if (services != null) {
                 services.playMusic(Sonic3kMusic.BOSS.id);
@@ -757,22 +758,26 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         if ((flags() & FLAG_RUNNER_FINISHED) == 0) {
             return;
         }
+        // loc_73984 / loc_7399E (sonic3k.asm:153477-153501) install the
+        // new walls first, then move the frozen camera two pixels per call.
         state.routine = ROUTINE_CAMERA_PAN;
         setScrollLock(true);
         Camera camera = cameraOrNull();
         if (camera != null) {
             camera.setMinX((short) PAN_TARGET_X);
             camera.setMaxX((short) PAN_TARGET_X);
+            NativeViewportFraming.frameArena(camera);
         }
     }
 
     private void updateCameraPan() {
         Camera camera = cameraOrNull();
         if (camera != null) {
-            int x = camera.getX() & 0xFFFF;
+            int x = NativeViewportFraming.nativeX(camera) & 0xFFFF;
             if (x > PAN_TARGET_X) {
                 int nextX = x - 2;
-                camera.setX((short) Math.max(PAN_TARGET_X, nextX));
+                camera.setX((short) NativeViewportFraming.visibleLeft(
+                        Math.max(PAN_TARGET_X, nextX), camera.getWidth()));
                 if (nextX > PAN_TARGET_X) {
                     return;
                 }
@@ -1981,7 +1986,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             if (camera == null) {
                 return currentY > 0x800;
             }
-            int cameraX = camera.getX() & 0xFFFF;
+            int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
             int cameraY = camera.getY() & 0xFFFF;
             int dx = ((currentX & ~0x7F) - ((cameraX - 0x80) & ~0x7F)) & 0xFFFF;
             if (dx > 0x280) {

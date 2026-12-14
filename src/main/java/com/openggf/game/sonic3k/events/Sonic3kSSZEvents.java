@@ -180,6 +180,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             services.camera().setY((short) 0); services.camera().setYCopy((short) 0);
             services.camera().setX((short) 0);
             state.setCenterNativeArenaCamera(false); // arena projection ends with native plane/camera reset
+            com.openggf.camera.NativeViewportFraming.leaveArena(services.camera());
             // loc_58B7C (sonic3k.asm:117873-117885) has no branch after its addq.w #4: the
             // finishing pass falls into loc_58B9E and calls sub_5B18E in the same frame.
             state.setForegroundRoutine(0x10);

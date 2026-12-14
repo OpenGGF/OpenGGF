@@ -98,9 +98,13 @@ under the matching area heading; see the
   The finishing hit stops the clock. The boss can finish exploding
   or fly offscreen before the runway opens or the results fade in.
   Hold Right to follow the escape without a camera jump.
-  On wide screens, Green Hill, Emerald Hill and the first Angel Island
-  boss arena stay centred in regular play and Boss Rush. Emerald Hill
-  shows the full room when it fits, including the drill car's run-up.
+  On wide screens, fixed boss rooms stay centred in regular play and
+  Boss Rush, including through the Angel Island miniboss explosions.
+  Emerald Hill shows the full room when it fits. Larger rooms still
+  scroll as you move between their original walls. Static appears
+  only when the room is narrower than the view. In Sky Sanctuary
+  the camera follows Mecha Sonic to the Master Emerald and the
+  second arena fills both the 400 and 426-pixel views.
   You can resize the view and turn back after either classic fight
   without the camera pushing you forward.
   Each cartridge shows its own score, run time, rings and lives.

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -168,7 +169,10 @@ public final class SozEndBossInstance extends AbstractObjectInstance
             // loc_78230 (sonic3k.asm:159941-159949).
             if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
                 if(services().levelGamestate()!=null)services().levelGamestate().pauseTimer();
-                services().gameState().addScore(1000);services().camera().setMinX(services().camera().getX());
+                services().gameState().addScore(1000);
+                var camera = services().camera();
+                camera.setMinX(NativeViewportFraming.nativeX(camera));
+                NativeViewportFraming.frameArena(camera);
                 spawnChild(()->new SozEndBossExplosion(getX(),getY(),getSlotIndex()));return;}
             if(flashTimer==0){flashTimer=0x20;services().playSfx(Sonic3kSfx.BOSS_HIT.id);}
         }
@@ -196,13 +200,13 @@ public final class SozEndBossInstance extends AbstractObjectInstance
                 escapePhase=4;swingVelocity=0xC0;yVelocity=0xC0;swingDirection=0;
                 spawnFreeChild(()->new SozEndBossEggCapsule(0x5360,0x720));
                 dismantling=false;spawnChild(()->new SozEndBossChild(this,null,16));}}
-            case 4 -> {services().camera().setMinX(services().camera().getX());
+            case 4 -> {services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
                 if(swingDirection==0){yVelocity-=0x10;if(yVelocity<=-swingVelocity){swingDirection=1;yVelocity+=0x10;}}
                 else {yVelocity+=0x10;if(yVelocity>=swingVelocity){swingDirection=0;yVelocity-=0x10;}}
                 yFixed-=1<<16;xVelocity=Math.min(0x400,xVelocity+0x20);move();
-                if(getX()>((services().camera().getX()&0xFFFF)+0x1A0)){hidden=true;escapePhase=5;
+                if(getX()>((NativeViewportFraming.nativeX(services().camera())&0xFFFF)+0x1A0)){hidden=true;escapePhase=5;
                     services().gameState().setEndOfLevelActive(true);}}
-            case 5 -> {services().camera().setMinX(services().camera().getX());if(!services().gameState().isEndOfLevelActive()){escapePhase=6;restoreControl();
+            case 5 -> {services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));if(!services().gameState().isEndOfLevelActive()){escapePhase=6;restoreControl();
                 spawnFreeChild(()->new SozEndBossChild(this,null,17));
                 spawnFreeChild(S3kNativeP2LockInstance::new);
                 services().camera().setMinY((short)-0x100);services().camera().setMaxYTarget((short)0x800);

@@ -60,7 +60,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
         int zone = List.of(IDS).indexOf(id);
         if (zone >= 0) {
             defeat(timeAtEntry);
-            saveClassic(id + "-resolved");
+            saveResolution(id);
             return;
         }
         switch (id) {
@@ -78,6 +78,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
             }
             case "FZ" -> {
                 advanceUntil(() -> exposedCylinder() != null, 800, "Eggman descends into the room");
+                assertArenaFramed(id);
                 var boss = exposedCylinder();
                 duringObjectPass(() -> {
                     boss.collapseToFinalHit();
@@ -112,6 +113,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                             && y >= 0 && y < screenHeight;
                 }, 1200, id + " attackable body inside the viewport");
                 input.handleKeyEvent(jump, GLFW_RELEASE);
+                if (!id.equals("WFZ")) assertArenaFramed(id);
                 if (arrivalFrom != null) saveClassic(arrivalFrom + "-fight");
                 hitDuringObjectPass(vulnerableBoss(), true);
             }
@@ -119,8 +121,16 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
         advanceUntil(() -> driver.step.bossDefeated(), id.equals("LZ") || id.equals("SBZ") ? 1600 : 16,
                 id + " native resolution");
         player().setInvulnerableFrames(0);
-        saveClassic(id + "-resolved");
+        saveResolution(id);
         input.handleKeyEvent(right, GLFW_RELEASE);
+    }
+
+    private void saveResolution(String id) throws Exception {
+        saveClassic(id + "-resolved");
+        if (output == null) return;
+        var join = driver.handle.runwayJoin();
+        // The support's widest part extends 24 pixels to the right of the join.
+        assertTrue(join == null || join.x() + 24 <= 0, () -> id + " still shows its approach " + join);
     }
 
     private Sonic1FZBossInstance exposedCylinder() {
@@ -220,6 +230,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                 var target = GameServices.level();
                 assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(target));
                 assertTrue(LevelFrameRuntimeAccess.runwayHoldsClock(target));
+                com.openggf.level.RunwayGroundCheck.approach("after " + id);
                 assertTrue(player().getGSpeed() > 0, "carry running velocity");
                 if (output != null) {
                     var first = drawRun();

@@ -434,22 +434,19 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
             case 12 -> {
                 // Routine 6: Boss area cutoff (LevEvents_HTZ2_Routine6)
                 // ROM: s2.asm:21197-21206
-                if (camera().getX() >= HTZ2_BOSS_ARENA_TRIGGER_X) {
+                if (beginBossApproach(HTZ2_BOSS_ARENA_TRIGGER_X, HTZ2_BOSS_ARENA_LEFT, HTZ2_BOSS_ARENA_RIGHT)) {
                     // ROM: Set minX to lock arena left boundary
-                    camera().setMinX(camera().getX());
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     // ROM: Set maxY TARGET to allow boss area access
                     camera().setMaxYTarget((short) HTZ2_BOSS_ARENA_MAX_Y);
-                    setSidekickBounds((int) camera().getX(), null, HTZ2_BOSS_ARENA_MAX_Y);
+                    setSidekickBounds((int) cameraX, null, HTZ2_BOSS_ARENA_MAX_Y);
                     eventRoutine += 2;
                 }
             }
             case 14 -> {
-                // Routine 7: Boss arena camera shift (LevEvents_HTZ2_Routine7)
-                // ROM: s2.asm:21222-21238
-                if (camera().getX() >= HTZ2_BOSS_ARENA_LOCK_TRIGGER_X) {
-                    // ROM: Lock camera X boundaries
-                    camera().setMinX((short) HTZ2_BOSS_ARENA_LEFT);
-                    camera().setMaxX((short) HTZ2_BOSS_ARENA_RIGHT);
+                // LevEvents_HTZ2_Routine7 (s2.asm:21254-21272).
+                if (enterBossArena(HTZ2_BOSS_ARENA_LOCK_TRIGGER_X, HTZ2_BOSS_ARENA_LEFT, HTZ2_BOSS_ARENA_RIGHT)) {
                     setSidekickBounds(HTZ2_BOSS_ARENA_LEFT, HTZ2_BOSS_ARENA_RIGHT, null);
                     eventRoutine += 2;
                     bossSpawnDelay = 0;
@@ -486,7 +483,7 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
                 }
 
                 // ROM: Camera_Min_X_pos follows Camera_X_pos after boss defeat.
-                short cameraX = camera().getX();
+                short cameraX = bossWallX();
                 camera().setMinX(cameraX);
 
                 // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) raises the

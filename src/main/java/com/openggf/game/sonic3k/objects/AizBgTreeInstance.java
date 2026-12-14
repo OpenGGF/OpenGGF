@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
@@ -92,7 +93,9 @@ public class AizBgTreeInstance extends AbstractObjectInstance
         // Trees persist after auto-scroll ends; the AIZ runtime state's
         // battleshipSmoothScrollX continues to accumulate camera deltas, so
         // trees scroll off naturally.
-        if (services().camera().getX() >= DELETE_CAMERA_X) {
+        // Obj_AIZ2BGTreeMove (sonic3k.asm:105599-105602) retires the
+        // forest at the same native $4880 word that starts the fight.
+        if (NativeViewportFraming.nativeX(services().camera()) >= DELETE_CAMERA_X) {
             setDestroyed(true);
             return;
         }

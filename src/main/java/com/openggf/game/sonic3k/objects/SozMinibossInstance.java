@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.*;
@@ -176,7 +177,12 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
         if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         services().levelGamestate().pauseTimer();
         var camera=services().camera();savedMinX=camera.getMinX();savedMaxX=camera.getMaxX();
-        camera.setMinX(camera.getX());camera.setMaxX(camera.getX());
+        // loc_77364 (sonic3k.asm:158724-158733) closes both walls only
+        // while the golem sinks. Leave the open fight right-aligned.
+        short lock = NativeViewportFraming.nativeX(camera);
+        camera.setMinX(lock);
+        camera.setMaxX(lock);
+        NativeViewportFraming.frameArena(camera);
         spawnChild(() -> new SozMinibossChild.Explosions(getSpawn(),this));
     }
     private void finishSinking(){
@@ -185,7 +191,7 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
         // Camera_min_X_pos=$4180 (sonic3k.asm:114035), so the native camera never sits
         // left of it here. A view wider than the 720px arena gives up that left edge for
         // presentation; anchoring to it would drop the sign into the golem's sand pit.
-        x=Math.max(services().camera().getX()&65535,NATIVE_ARENA_MIN_X)+0xA0;
+        x=Math.max(NativeViewportFraming.nativeX(services().camera())&65535,NATIVE_ARENA_MIN_X)+0xA0;
         spawnFreeChild(() -> new SozMinibossChild.Alignment(getSpawn(),savedMinX,savedMaxX));
         // loc_76E48 converts the existing SST to EndSignControl even when allocation is full.
         // It jumps into Obj_EndSignControl, which installs the $77 wait in this same

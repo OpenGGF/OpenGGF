@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.CharacterKey;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -427,7 +428,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         state.yVel = 0;
         state.xVel = 0;
 
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services().camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         targetLockYTop,
@@ -457,7 +458,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         if (cameraGate.isComplete()) {
             return;
         }
-        boolean complete = cameraGate.update(services().camera(), () -> {
+        boolean complete = cameraGate.updateArena(services().camera(), () -> {
             services().playMusic(Sonic3kMusic.BOSS.id);
             services().gameState().setCurrentBossId(Sonic3kObjectIds.HCZ_END_BOSS);
         });
@@ -785,7 +786,7 @@ public class HczEndBossInstance extends AbstractBossInstance
 
     private void updateCapsuleWait() {
         var camera = services().camera();
-        camera.setMinX((short) camera.getX());
+        camera.setMinX(NativeViewportFraming.nativeX(camera));
         if (services().gameState().isEndOfLevelActive()) return;
 
         var players = services().playerQuery();
@@ -1015,7 +1016,7 @@ public class HczEndBossInstance extends AbstractBossInstance
      */
     private boolean isCameraInRange() {
         var camera = services().camera();
-        int cameraX = camera.getX();
+        int cameraX = NativeViewportFraming.nativeX(camera);
         int cameraY = camera.getY();
 
         boolean isKnuckles = (getPlayerCharacter() == PlayerCharacter.KNUCKLES);

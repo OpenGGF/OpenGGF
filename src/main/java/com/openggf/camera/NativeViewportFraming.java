@@ -66,6 +66,17 @@ public final class NativeViewportFraming {
         approachArena(camera, camera.getMinX(), camera.getMaxX());
     }
 
+    /** A scripted pan advances a native camera word while normal follow is frozen.
+     * Stop the displayed view at a room edge and retain the remaining travel
+     * for the script, exactly as in the ordinary horizontal camera step.
+     */
+    public static void panArena(Camera camera, int nativeX) {
+        frameArena(camera);
+        Arena arena = arena(camera);
+        int left = visibleLeft(nativeX, camera.getWidth());
+        camera.setX(arena == null ? (short) left : arena.project(camera, left, true, false));
+    }
+
     public static void leaveArena(Camera camera) {
         if (camera.boundaryDestination != null && camera.boundaryDestination.arena() != null) {
             camera.boundaryDestination.setArena(null);

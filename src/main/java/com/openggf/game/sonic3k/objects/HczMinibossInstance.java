@@ -1,7 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.camera.DeadzoneGeometry;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
@@ -624,12 +624,13 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             return;
         }
         state.routine = ROUTINE_WAIT_TRIGGER;
+        NativeViewportFraming.approachArena(services().camera(), ARENA_LOCK_X, ARENA_LOCK_X);
         services().camera().setMinY((short) TRIGGER_MIN_Y);
     }
 
     private void updateWaitTrigger() {
         var camera = services().camera();
-        int cameraX = camera.getX();
+        int cameraX = NativeViewportFraming.nativeX(camera);
         int cameraY = camera.getY();
         // loc_69EDA only installs the vertical lock once; later X-lock waits retain it.
         if (!arenaYLocked && cameraY >= ARENA_LOCK_Y) {
@@ -638,9 +639,10 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             arenaYLocked = true;
         }
 
+        // HCZMiniboss_CheckHorizontalCameraLock (sonic3k.asm:139321-139333).
         if (!arenaXLocked) {
             camera.setMinX((short) cameraX);
-            if (nativeFramedCameraX() >= ARENA_LOCK_X) {
+            if (cameraX >= ARENA_LOCK_X) {
                 camera.setMinX((short) ARENA_LOCK_X);
                 camera.setMaxX((short) ARENA_LOCK_X);
                 arenaXLocked = true;
@@ -714,7 +716,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         // reselects the pattern while a cycle is in progress.
         passCounter = pattern[1] + (counterCadence && state.hitCount <= 3 ? 1 : 0);
         storedHorizontalVelocity = (xOffset < 0xA0) ? 0x400 : -0x400;
-        int targetX = services().camera().getX() + xOffset;
+        int targetX = NativeViewportFraming.nativeX(services().camera()) + xOffset;
         setBossPosition(targetX, state.y);
         setFacingLeft(storedHorizontalVelocity < 0);
 
@@ -2024,16 +2026,9 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
      * Keep the actual camera/level-bound writes in world coordinates: shifting
      * the physical arena would move its right edge beyond the ROM terrain.
      */
-    private int nativeFramedCameraX() {
-        var camera = services().camera();
-        int focusExcess = Math.max(0, DeadzoneGeometry.rightEdge(camera.getWidth())
-                - DeadzoneGeometry.rightEdge(320));
-        return camera.getX() + focusExcess;
-    }
-
     private boolean isCameraInTriggerWindow() {
         var camera = services().camera();
-        int cameraX = nativeFramedCameraX();
+        int cameraX = NativeViewportFraming.nativeX(camera);
         int cameraY = camera.getY();
         return cameraX >= TRIGGER_MIN_X && cameraX <= TRIGGER_MAX_X
                 && cameraY >= TRIGGER_MIN_Y && cameraY <= TRIGGER_MAX_Y;

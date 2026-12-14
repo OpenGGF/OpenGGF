@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -373,7 +374,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
             // writes must likewise begin on the following frame.
             return;
         }
-        arenaGateComplete = cameraGate.update(services.camera(), () -> {
+        arenaGateComplete = cameraGate.updateArena(services.camera(), () -> {
             if (!bossMusicStarted) {
                 services.playMusic(Sonic3kMusic.MINIBOSS_S3.id);
                 bossMusicStarted = true;
@@ -392,7 +393,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         }
         services.fadeOutMusic();
         installBossPalette(services);
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services.camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         arenaAnchorY, arenaAnchorY, arenaAnchorX, arenaAnchorX),
@@ -403,7 +404,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private boolean isCameraInRouteRange(ObjectServices services) {
-        int cameraX = services.camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services.camera()) & 0xFFFF;
         int cameraY = services.camera().getY() & 0xFFFF;
         if (cameraX < ARENA_X_MIN || cameraX > ARENA_X_MAX) {
             return false;
@@ -415,7 +416,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private boolean isOutsideObjectLoadRange(ObjectServices services) {
-        int cameraX = services.camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services.camera()) & 0xFFFF;
         int cameraXCoarseBack = (cameraX - 0x80) & 0xFF80;
         int objectXCoarse = state.x & 0xFF80;
         int delta = (objectXCoarse - cameraXCoarseBack) & 0xFFFF;

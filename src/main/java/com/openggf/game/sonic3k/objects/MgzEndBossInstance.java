@@ -13,6 +13,17 @@ import com.openggf.level.objects.ObjectSpawn;
  */
 public final class MgzEndBossInstance extends MgzDrillingRobotnikInstance {
 
+    // loc_6C598 / loc_6C5C4 (sonic3k.asm:142993-143013) park the ship
+    // at $3E80 and fly it back. This script never runs the layout-object
+    // range check. A widened left edge puts that point one bucket outside
+    // the usual window. Keep the vehicle and its attached parts together.
+    @Override
+    public boolean isPersistent() {
+        var owner = tryServices();
+        var camera = owner == null ? null : owner.camera();
+        return camera != null && camera.getWidth() > 320;
+    }
+
     public MgzEndBossInstance(ObjectSpawn spawn) {
         this(spawn, false);
     }
