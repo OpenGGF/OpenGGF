@@ -9,6 +9,7 @@ import android.view.Surface;
 import com.openggf.Engine;
 import com.openggf.game.crash.CrashReport;
 import com.openggf.game.crash.CrashReportFile;
+import com.openggf.game.session.EngineServices;
 import com.openggf.platform.HostWindow;
 
 import java.nio.file.Path;
@@ -167,7 +168,7 @@ final class AndroidSession {
                 Log.e("OpenGGF", "Could not save crash report", reportingFailure);
             }
         } finally {
-            com.openggf.debug.PerformanceProfilerInternalAccess.releaseOwnerThread();
+            EngineServices.releaseProfilerOwnerThread();
             MainActivity target;
             synchronized (AndroidSession.class) {
                 synchronized (this) {
