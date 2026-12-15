@@ -63,7 +63,8 @@ class TestBossRushTally {
         Object previous = config.getConfigValue(key);
         config.setSessionOverride(key, cartridge.getAbsolutePath());
         try {
-            for (int width : List.of(320, 426)) visit(game, width);
+            visit(game, 320, 224);
+            visit(game, 426, 240);
             assertSame(running, GameServices.rom().getRom(), "the title visit must leave the gameplay ROM open");
         } finally {
             if (overridden) config.setSessionOverride(key, previous);
@@ -71,7 +72,7 @@ class TestBossRushTally {
         }
     }
 
-    private void visit(BossRushGames game, int width) {
+    private void visit(BossRushGames game, int width, int height) {
         var host = new ModSceneHost();
         var results = new Results();
         var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
@@ -82,7 +83,7 @@ class TestBossRushTally {
         };
         try {
             host.open(ModContextTestAccess.ownedScene("boss-rush", () -> results, boundary),
-                    new SceneServices(null, null, storage, null, () -> { }, () -> { }, null, launcher), width, 224);
+                    new SceneServices(null, null, storage, null, () -> { }, () -> { }, null, launcher), width, height);
             assertNull(results.art.rom());
             assertNull(results.art.rom(game == BossRushGames.SONIC_1 ? "s2" : "s1"));
             var rom = results.art.rom(game.code);
@@ -95,23 +96,32 @@ class TestBossRushTally {
                 assertNotNull(clear);
                 assertTrue(headings.add(Arrays.hashCode(clear.heading().pixels())), runner.name());
                 results.result = new BossRushRun.Result(true, splits, 45_270, 0, 0, 10, null, Map.of());
-                checkFrame(host, results, clear, width);
+                var total = checkFrame(host, results, clear, width, game);
+                int pages = BossRushPresentation.resultPages(results.result);
+                if (pages > 1) {
+                    results.page = pages - 1;
+                    assertEquals(total, checkFrame(host, results, clear, width, game), "paging must not move TOTAL");
+                    results.page = 0;
+                }
                 assertTrue(host.recordedFrame().stream().anyMatch(op -> op.tint() == MenuTheme.GREEN),
                         "total beats the previous best");
+                if (runner == BossRushSettings.Character.SONIC) {
+                    checkWideTimes(host, results, clear, splits.getFirst().encounter());
+                }
             }
 
             var loss = BossRushTally.load(results.art, game.code, BossRushSettings.Character.SONIC, false);
             assertNotNull(loss);
             assertTrue(headings.add(Arrays.hashCode(loss.heading().pixels())), "GAME OVER must replace the runner");
             results.result = new BossRushRun.Result(false, List.of(), 45_270, 1, 0, 0, null, Map.of());
-            checkFrame(host, results, loss, width);
+            checkFrame(host, results, loss, width, game);
             assertFalse(host.recordedFrame().stream().anyMatch(op -> op.tint() == MenuTheme.GREEN));
 
             // Five digits of minutes cannot fit the native row. Keep the heading and the full text table.
             results.result = new BossRushRun.Result(false, List.of(), 36_000_000, 1, 0, 0, null, Map.of());
             var longRun = results.record(host, loss);
             assertTrue(longRun.stream().anyMatch(op -> op.image() == loss.heading()));
-            assertFalse(longRun.stream().anyMatch(op -> op.image() == loss.digits() || op.image() == loss.total()));
+            assertFalse(longRun.stream().anyMatch(op -> op.image() == loss.digits() || op.image() == loss.total().image()));
             assertEquals(body(results.record(host, null)), body(longRun));
             assertSame(rom, results.art.rom(game.code));
         } finally {
@@ -121,18 +131,26 @@ class TestBossRushTally {
     }
 
     private static List<SceneDrawOp> body(List<SceneDrawOp> frame) {
-        return frame.stream().filter(op -> op.y0() >= MenuTheme.BODY_TOP).toList();
+        return frame.stream().filter(op -> op.y0() >= MenuTheme.HEADER_H + 9).toList();
     }
 
-    private static void checkFrame(ModSceneHost host, Results results, BossRushTally tally, int width) {
+    private static SceneDrawOp checkFrame(ModSceneHost host, Results results, BossRushTally tally, int width,
+                                          BossRushGames game) {
         var text = results.record(host, null);
         var frame = results.record(host, tally);
         var title = frame.stream().filter(op -> op.image() == tally.heading()).findFirst().orElseThrow();
-        assertTrue(title.x0() >= 0 && title.x1() <= width && title.y0() >= 0 && title.y1() <= MenuTheme.HEADER_H);
+        assertTrue(title.x0() >= 0 && title.x1() <= width && title.y0() >= 7 && title.y1() <= MenuTheme.HEADER_H - 5);
+        // The shared page submits its original full-width rule before the
+        // taller header paints over it. Measure only the new caption glyphs.
+        var caption = frame.subList(frame.indexOf(title) + 1, frame.size()).stream()
+                .filter(op -> op.tint() == MenuTheme.GOLD && op.y0() < MenuTheme.HEADER_H + 9).toList();
+        assertFalse(caption.isEmpty());
+        assertTrue(caption.stream().allMatch(op -> op.y0() >= title.y1() + 5),
+                "caption stays below the native title");
         assertTrue(title.x1() - title.x0() >= (results.result.cleared() ? 200 : 128));
-        for (var line : List.of(tally.heading(), tally.total())) {
+        for (var line : List.of(tally.heading(), tally.total().image())) {
             for (int x = 0; x + 24 <= line.width(); x += 8) {
-                assertInk(line.crop(x, 0, 24, 16));
+                assertInk(line.crop(x, line.height() - 16, 24, 16));
             }
         }
         var numerals = new HashSet<Integer>();
@@ -141,14 +159,65 @@ class TestBossRushTally {
             assertInk(glyph);
             assertTrue(numerals.add(Arrays.hashCode(glyph.pixels())), "duplicate digit " + i);
         }
-        var label = frame.stream().filter(op -> op.image() == tally.total()).findFirst().orElseThrow();
+        var label = frame.stream().filter(op -> op.image() == tally.total().image()).findFirst().orElseThrow();
         var digits = frame.stream().filter(op -> op.image() == tally.digits()).toList();
         assertEquals(List.of(1, 2, 3, 4, 5, 0), digits.stream().map(op -> (int) op.u0() / 8).toList(), "12:34.50");
+        assertEquals(width, digits.getFirst().x0() + digits.getLast().x1(), "centred elapsed time");
+        assertEquals(digits.getFirst().y1(), label.y1(), "label and digits share a baseline");
+        var marks = frame.stream().filter(op -> op.image() == tally.colon()).toList();
+        assertEquals(2, marks.size());
+        var colon = marks.getFirst();
+        var point = marks.getLast();
+        assertEquals(digits.getFirst().y0(), colon.y0());
+        assertEquals(16, colon.y1() - colon.y0());
+        assertInk(tally.colon().crop(0, 0, 3, 7));
+        assertInk(tally.colon().crop(0, 7, 3, 2));
+        assertEquals(7, point.v0());
+        assertEquals(10, point.v1());
+        assertEquals(digits.getLast().y0() + 12, point.y1(), "decimal shadow shares the numeral baseline");
+        for (int i = 0; i < marks.size(); i++) {
+            var mark = marks.get(i);
+            assertTrue(mark.x0() > digits.get(i * 2 + 1).x1() && mark.x1() < digits.get(i * 2 + 2).x0());
+        }
+        if (game == BossRushGames.SONIC_3K) {
+            assertNull(label.clip());
+            assertEquals(52, label.x1() - label.x0());
+            assertEquals(10, digits.getFirst().y0() - label.y0());
+            assertInk(label.image().crop(40, 0, 12, 10)); // Ball above and right of the old crop.
+            assertTrue(frame.stream().filter(op -> op.tint() == MenuTheme.TEXT && op.y0() < digits.getFirst().y0())
+                    .allMatch(op -> op.y1() + 4 <= label.y0()), "ball clears the final split");
+        }
         assertTrue(label.x1() <= digits.getFirst().x0() && label.y1() + NameFont.LINE_HEIGHT <= 187, "room for stats and controls");
         assertTrue(digits.getLast().x1() <= width / 2 + 34, "personal best column");
         assertEquals(body(text).stream().filter(op -> op.y0() < label.y0()).toList(),
                 body(frame).stream().filter(op -> op.y0() < label.y0()).toList(), "unchanged splits");
         assertEquals(frame, results.record(host, tally), "repeat presentation uses the same images");
+        return label;
+    }
+
+    private static void checkWideTimes(ModSceneHost host, Results results, BossRushTally tally, BossRushEncounter fight) {
+        // 9999:59.98 is the widest native time. Both comparisons have six digits of minutes.
+        int frames = 35_999_999;
+        var split = new BossRushRun.Split(fight, frames, frames, null, null);
+        results.result = new BossRushRun.Result(true, List.of(split), frames, 0, 0, 0, null, Map.of());
+        var previous = results.previous;
+        results.previous = new BossRushRecords.Bests(Integer.MAX_VALUE, Map.of(fight, Integer.MAX_VALUE));
+        var frame = results.record(host, tally);
+        results.previous = previous;
+        var digits = frame.stream().filter(op -> op.image() == tally.digits()).toList();
+        assertEquals(8, digits.size());
+        double header = frame.stream().filter(op -> op.tint() == MenuTheme.CYAN)
+                .mapToDouble(SceneDrawOp::y0).min().orElseThrow();
+        double controls = frame.stream().filter(op -> op.tint() == MenuTheme.FOCUS_FILL)
+                .mapToDouble(SceneDrawOp::y0).min().orElseThrow();
+        double stats = frame.stream().filter(op -> op.tint() == MenuTheme.TEXT && op.y1() < controls)
+                .mapToDouble(SceneDrawOp::y1).max().orElseThrow();
+        double caption = frame.stream().filter(op -> op.tint() == MenuTheme.GOLD && op.y0() < header)
+                .mapToDouble(SceneDrawOp::y1).max().orElseThrow();
+        assertEquals(header - caption, controls - stats, 5.0, "short runs centre the full table");
+        double comparisonLeft = frame.stream().filter(op -> op.tint() == MenuTheme.GREEN)
+                .mapToDouble(SceneDrawOp::x0).min().orElseThrow();
+        assertTrue(digits.getLast().x1() + 8 <= comparisonLeft, "space before a long personal-best delta");
     }
 
     private static void assertInk(SceneImage image) {
@@ -160,12 +229,13 @@ class TestBossRushTally {
         SceneArt art;
         BossRushRun.Result result;
         BossRushTally tally;
+        BossRushRecords.Bests previous = new BossRushRecords.Bests(45_330, Map.of());
+        int page;
 
         @Override public void enter(SceneContext ctx) { art = ctx.art(); }
         @Override public void update(SceneContext ctx) { }
         @Override public void draw(SceneContext ctx, SceneCanvas canvas) {
-            BossRushPresentation.drawResults(canvas, result, new BossRushRecords.Bests(45_330, Map.of()),
-                    true, 0, 0, "ENTER", "ESC", tally);
+            BossRushPresentation.drawResults(canvas, result, previous, true, 0, page, "ENTER", "ESC", tally);
         }
 
         List<SceneDrawOp> record(ModSceneHost host, BossRushTally tally) {

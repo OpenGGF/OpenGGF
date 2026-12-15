@@ -155,16 +155,17 @@ abstract class BossRushSceneFixture {
         String name = driver.encounterGame(index) + (result.cleared() ? "-clear" : "-loss");
         var frame = drawMenu();
         assertEquals(GL_NO_ERROR, glGetError(), name);
+        // Sample the native title's own rectangle. The mode caption and
+        // header rule also draw ink but must never pass for the ROM heading.
+        var draws = loop.modSceneHost.recordedFrame();
+        var title = draws.stream().filter(op -> op.image() != null && op.y0() >= 0
+                && op.y1() <= MenuTheme.HEADER_H && op.y1() - op.y0() == 16 && op.x1() - op.x0() >= 128)
+                .findFirst().orElseThrow(() -> new AssertionError(name + " ROM heading"));
         boolean visible = false;
-        for (int y = 10; y < 26; y++) {
-            for (int x = 0; x < screenWidth; x++) visible |= frame.argb(x, y) != MenuTheme.HEAD;
+        for (int y = (int) title.y0(); y < title.y1(); y++) {
+            for (int x = (int) title.x0(); x < title.x1(); x++) visible |= frame.argb(x, y) != MenuTheme.HEAD;
         }
         assertTrue(visible, name + " heading reached the framebuffer");
-        // The text fallback draws the small menu font. Require the cartridge
-        // heading and a visible row of native timer digits in this submission.
-        var draws = loop.modSceneHost.recordedFrame();
-        assertTrue(draws.stream().anyMatch(op -> op.image() != null && op.y0() == 10
-                && op.y1() == 26 && op.x1() - op.x0() >= 128), name + " ROM heading");
         assertTrue(draws.stream().anyMatch(op -> op.image() != null && op.y0() >= MenuTheme.BODY_TOP
                 && op.x1() - op.x0() == 8 && op.y1() - op.y0() == 16), name + " ROM time");
         var directory = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-results-" + screenWidth);

@@ -14,8 +14,10 @@ import java.util.Locale;
 import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushPresentation {
-    private static final int RESULT_PITCH = NameFont.LINE_HEIGHT;
     private static final int SPLITS_PER_PAGE = 8;
+    private static final int RESULT_WIDTH = 272;
+    private static final int SPLIT_HEIGHT = 80;
+    private static final int RESULT_BUTTON_Y = FOOTER_Y - 18;
     // Keep the name clear of the campaign HUD even with multi-digit minutes.
     private static final int HUD_CLEARANCE = 164;
     private static final int SIGN_RIGHT = BossRushRestStop.EXIT_X + 24;
@@ -116,41 +118,57 @@ final class BossRushPresentation {
             SceneMenuChrome.page(canvas, "");
             tally.drawHeading(canvas, count);
         }
-        int left = canvas.width() / 2 - 136;
-        int right = left + 272;
-        int timeX = left + 92;
-        int deltaX = left + 170;
-        NameFont.draw(canvas, "Encounter", left, BODY_TOP, MUTED);
-        NameFont.draw(canvas, "Split", timeX, BODY_TOP, MUTED);
-        NameFont.draw(canvas, "Vs. personal best", deltaX, BODY_TOP, MUTED);
-        int y = BODY_TOP + RESULT_PITCH;
+        int centre = canvas.width() / 2;
+        int left = centre - RESULT_WIDTH / 2;
+        int right = left + RESULT_WIDTH;
+        // Divide unused row space evenly above and below the table.
+        // A short last page keeps the first page's column and TOTAL positions.
+        int rows = Math.min(result.splits().size(), SPLITS_PER_PAGE);
+        int pitch = Math.min(16, SPLIT_HEIGHT / Math.max(1, rows));
+        int headingY = HEADER_H + 9 + (SPLIT_HEIGHT - rows * pitch) / 2;
+        String comparison = "Vs. personal best";
+        int comparisonX = right - NameFont.width(comparison);
+        int comparisonCentre = comparisonX + NameFont.width(comparison) / 2;
+        NameFont.draw(canvas, "Encounter", left, headingY, CYAN);
+        NameFont.draw(canvas, "Split", centre - NameFont.width("Split") / 2, headingY, CYAN);
+        NameFont.draw(canvas, comparison, comparisonX, headingY, CYAN);
+        canvas.fill(left, headingY + 14, RESULT_WIDTH, 1, CAP_FACE);
+
+        // Centre the usual single-minute-digit times. Extra minutes grow to
+        // the left so the decimal points stay aligned, even across pages.
+        int splitRight = centre + NameFont.width("0:00.00") / 2;
+        int firstY = headingY + 16;
+        int rowY = firstY;
         for (var split : resultSplits(result, page)) {
-            String label = NameFont.fit(split.encounter().name(), timeX - left - 4);
-            resultLine(canvas, left, timeX, deltaX, y, label, split.frames(),
+            resultLine(canvas, left, splitRight, comparisonCentre, rowY, split.encounter().name(), split.frames(),
                     previous.split(split.encounter()), TEXT);
-            y += RESULT_PITCH;
+            rowY += pitch;
         }
-        canvas.fill(left, y + 1, right - left, 1, CAP_FACE);
-        y += 4;
+
         int best = result.cleared() ? previous.total() : BossRushRecords.NO_BEST;
         String elapsed = time(result.totalFrames());
-        // Two four-pixel separators and eight pixels per digit, with room for the PB column.
-        if (tally != null && (elapsed.length() - 1) * 8 <= deltaX - timeX - 4) {
-            tally.drawTime(canvas, elapsed, left, timeX, y);
-            resultComparison(canvas, deltaX, y + 1, result.totalFrames(), best);
-            y += 16;
+        boolean nativeTime = tally != null && BossRushTally.timeWidth(elapsed) <= 76;
+        // The band centres on the 16-pixel letters. Leave clearance above
+        // it for the finishing cartridge's complete sprite, including the ball.
+        int y = firstY + rows * pitch + 6 + Math.max(7, nativeTime ? tally.total().originY() : 0);
+        canvas.fill(left - MARGIN, y - 4, RESULT_WIDTH + 2 * MARGIN, 24, HEAD);
+        canvas.fill(left - MARGIN, y + 19, RESULT_WIDTH + 2 * MARGIN, 1, GOLD);
+        if (nativeTime) {
+            tally.drawTime(canvas, elapsed, left, centre, y);
+            resultComparison(canvas, comparisonCentre, y + 2, result.totalFrames(), best);
         } else {
-            resultLine(canvas, left, timeX, deltaX, y, "Total", result.totalFrames(), best, GOLD);
-            y += RESULT_PITCH;
+            resultLine(canvas, left, splitRight, comparisonCentre, y + 2, "Total", result.totalFrames(), best, GOLD);
         }
+        y += 21;
         NameFont.draw(canvas, "Deaths " + result.deaths() + "  /  Retries " + result.retries(), left, y, TEXT);
-        NameFont.draw(canvas, "Rings " + result.rings() + "  /  Shield " + (result.shield() == null ? "no" : "yes"),
-                deltaX, y, TEXT);
+        String stock = "Rings " + result.rings() + "  /  Shield " + (result.shield() == null ? "no" : "yes");
+        NameFont.draw(canvas, stock, right - NameFont.width(stock), y, TEXT);
         if (!saved) {
-            NameFont.draw(canvas, "Record save failed", left + 90, 188, AMBER);
+            String warning = "Record save failed";
+            NameFont.draw(canvas, warning, centre - NameFont.width(warning) / 2, RESULT_BUTTON_Y + 1, AMBER);
         }
-        resultButton(canvas, "Retry run", left, 187, selected == 0);
-        resultButton(canvas, "Back", right - 70, 187, selected == 1);
+        resultButton(canvas, "Retry run", left, RESULT_BUTTON_Y, selected == 0);
+        resultButton(canvas, "Back", right - 70, RESULT_BUTTON_Y, selected == 1);
         var choose = SceneMenuChrome.hint(confirm, "Choose");
         var leave = SceneMenuChrome.hint(back, "Back");
         SceneMenuChrome.footer(canvas, pages > 1
@@ -158,23 +176,27 @@ final class BossRushPresentation {
                 : List.of(choose, leave));
     }
 
-    private static void resultLine(PixelCanvas canvas, int left, int timeX, int deltaX, int y,
+    private static void resultLine(PixelCanvas canvas, int left, int splitRight, int comparisonCentre, int y,
                                    String label, int frames, int best, int colour) {
-        NameFont.draw(canvas, label, left, y, colour);
-        NameFont.draw(canvas, time(frames), timeX, y, colour);
-        resultComparison(canvas, deltaX, y, frames, best);
+        String elapsed = time(frames);
+        int timeX = splitRight - NameFont.width(elapsed);
+        NameFont.draw(canvas, NameFont.fit(label, timeX - left - 6), left, y, colour);
+        NameFont.draw(canvas, elapsed, timeX, y, colour);
+        resultComparison(canvas, comparisonCentre, y, frames, best);
     }
 
-    private static void resultComparison(PixelCanvas canvas, int deltaX, int y, int frames, int best) {
+    private static void resultComparison(PixelCanvas canvas, int centre, int y, int frames, int best) {
         String comparison = best >= 0 ? delta(frames, best) : "—";
-        NameFont.draw(canvas, comparison, deltaX, y, best >= 0 && frames < best ? GREEN : MUTED);
+        int x = best >= 0 ? centre + NameFont.width("+0:00.00") / 2 - NameFont.width(comparison)
+                : centre - NameFont.width(comparison) / 2;
+        NameFont.draw(canvas, comparison, x, y, best >= 0 && frames < best ? GREEN : MUTED);
     }
 
     private static void resultButton(PixelCanvas canvas, String label, int x, int y, boolean selected) {
         if (selected) {
             SceneMenuChrome.focus(canvas, x, y, 70, 16);
         }
-        NameFont.draw(canvas, label, x + 8, y + 1, TEXT);
+        NameFont.draw(canvas, label, x + (70 - NameFont.width(label)) / 2, y + 1, TEXT);
     }
 
     private static String delta(int frames, int best) {

@@ -6,13 +6,20 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneRomArt;
+import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.ui.CompactFont;
+
+import java.util.Arrays;
 
 import static com.openggf.mods.scene.RomSpriteRequest.Compression.*;
 import static com.openggf.mods.ui.MenuTheme.GOLD;
+import static com.openggf.mods.ui.MenuTheme.HEAD;
+import static com.openggf.mods.ui.MenuTheme.HEADER_H;
 
 /** A scene-owned snapshot of the finishing cartridge's results graphics. */
-record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
+record BossRushTally(SceneImage heading, SceneSprite total, SceneImage digits, SceneImage colon) {
+    private static final int SEPARATOR_ADVANCE = 6;
+
     static BossRushTally load(SceneArt art, BossRushRun run) {
         return load(art, run.currentEncounter().gameId(), run.settings().character(), run.result().cleared());
     }
@@ -43,8 +50,8 @@ record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
                 ? join(8, letters(font, 0x3E, 0x32, 0x2E, 0x20, 8), letters(font, 0x1C, 0, 0x3E),
                         letters(font, 0x36, 0, 0x3E, 0x3E, 0x10, 0xC))
                 : gameOver(rom, palette, rev00 ? 0x3A1CE : 0x3A678, rev00 ? 0xCBA4 : 0xD232);
-        return new BossRushTally(title, letters(font, 0x42, 0x32, 0x42, 0, 0x26),
-                hudDigits(rom, rev00 ? 0x1CADA : 0x1D2A6, palette));
+        return classic(title, letters(font, 0x42, 0x32, 0x42, 0, 0x26),
+                rom, rev00 ? 0x1CADA : 0x1D2A6, palette);
     }
 
     private static SceneImage letters(SceneImage font, int... tiles) {
@@ -82,8 +89,8 @@ record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
             title = gameOver(rom, palette, 0x7B400, 0x14C6C);
         }
         // EOL_Total (s2.asm:28904-28910), omitting the score columns and trailing zero.
-        return new BossRushTally(title, results.frame(9).image().crop(0, 0, 44, 16),
-                hudDigits(rom, rev00 ? 0x4133C : 0x4134C, palette));
+        return classic(title, results.frame(9).image().crop(0, 0, 44, 16),
+                rom, rev00 ? 0x4133C : 0x4134C, palette);
     }
 
     private static SceneImage insert(SceneImage line, int x, SceneImage letter) {
@@ -106,16 +113,21 @@ record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
                 case TAILS -> character(rom, palette, 0x39AB6A, 0x15);
                 case KNUCKLES -> character(rom, palette, 0xD67F0, 0x16);
             };
+            // ObjArray_LevResults (sonic3k.asm:62964-62992) places THROUGH on
+            // a second line. Keep the mapped words intact on one line above the splits.
             title = join(8, name, general.frame(0x11).image(), general.frame(0x10).image());
         } else {
             title = gameOver(rom, palette, 0x191DE4, 0x2EDD0);
         }
         // Map_Results (sonic3k.asm:64315-64316) starts the digits at word_2F2E2.
-        // Crop word_2F332 (General/Sprites/Results/Map - Results.asm:82-85) to the TOTAL letters
-        // within one row, excluding the accent that extends into the preceding split.
+        // word_2F332 (General/Sprites/Results/Map - Results.asm:82-85) places the ball
+        // at (36, -10). Keep the sprite origin on the TOTAL letters and digits.
         var digits = new SceneImage[10];
         for (int i = 0; i < digits.length; i++) digits[i] = general.frame(i + 1).image();
-        return new BossRushTally(title, general.frame(0xB).image().crop(0, 10, 40, 16), join(0, digits));
+        // ArtUnc_HUDDigits (sonic3k.asm:18241-18243) ends with the colon.
+        // Use the same palette line as the mapped results numerals.
+        var colon = rom.tiles(0xE18A, UNCOMPRESSED, 20, 1, 2, true, Arrays.copyOfRange(palette, 16, 32));
+        return new BossRushTally(title, general.frame(0xB), join(0, digits), colon.crop(2, 0, 3, 16));
     }
 
     private static SceneImage character(SceneRomArt rom, int[] palette, int address, int frame) {
@@ -123,9 +135,12 @@ record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
                 .withTileOffset(0x578), palette).frame(frame).image();
     }
 
-    // Hud_TimeRingBonus (_inc/HUD Update.asm:478-514 and s2.asm:88441-88474).
-    private static SceneImage hudDigits(SceneRomArt rom, int address, int[] palette) {
-        return rom.tiles(address, UNCOMPRESSED, 0, 10, 2, true, palette);
+    // Art_Hud (sonic.asm:4339-4340) and Art_Hud (s2.asm:88564-88566).
+    // The colon follows ten pairs of digit tiles, one pixel farther right than in S3&K.
+    private static BossRushTally classic(SceneImage title, SceneImage total, SceneRomArt rom,
+                                         int address, int[] palette) {
+        var clock = rom.tiles(address, UNCOMPRESSED, 0, 11, 2, true, palette);
+        return new BossRushTally(title, SceneSprite.of(total), clock.crop(0, 0, 80, 16), clock.crop(83, 0, 3, 16));
     }
 
     private static SceneImage gameOver(SceneRomArt rom, int[] palette, int art, int map) {
@@ -155,19 +170,37 @@ record BossRushTally(SceneImage heading, SceneImage total, SceneImage digits) {
     }
 
     void drawHeading(SceneCanvas canvas, String pages) {
+        // Centre the cartridge lettering in the header. The page caption
+        // interrupts the gold rule instead of competing for its top margin.
+        int ruleY = HEADER_H + 4;
+        canvas.fill(0, HEADER_H - 2, canvas.width(), ruleY - (HEADER_H - 2), HEAD);
+        canvas.fill(0, ruleY, canvas.width(), 1, GOLD);
+        canvas.draw(heading, (canvas.width() - heading.width()) / 2, (ruleY - heading.height()) / 2);
         String caption = "BOSS RUSH" + pages;
-        CompactFont.draw(canvas, caption, (canvas.width() - CompactFont.width(caption, 1)) / 2, 1, 1, GOLD);
-        canvas.draw(heading, (canvas.width() - heading.width()) / 2, 10);
+        int width = CompactFont.width(caption, 1);
+        int left = (canvas.width() - width) / 2;
+        canvas.fill(left - 5, ruleY - 4, width + 10, 9, HEAD);
+        CompactFont.draw(canvas, caption, left, ruleY - 3, 1, GOLD);
     }
 
-    void drawTime(SceneCanvas canvas, String time, int left, int x, int y) {
-        canvas.draw(total, left, y);
+    static int timeWidth(String time) {
+        return (time.length() - 2) * 8 + 2 * SEPARATOR_ADVANCE;
+    }
+
+    void drawTime(SceneCanvas canvas, String time, int left, int centre, int y) {
+        canvas.draw(total, left, y, SceneDraw.plain());
+        int x = centre - timeWidth(time) / 2;
         for (int i = 0; i < time.length(); i++) {
             char c = time.charAt(i);
             if (c == ':' || c == '.') {
-                if (c == ':') canvas.fill(x + 1, y + 4, 2, 2, GOLD);
-                canvas.fill(x + 1, y + 12, 2, 2, GOLD);
-                x += 4;
+                if (c == ':') {
+                    canvas.draw(colon, x + 2, y);
+                } else {
+                    // As in the in-run HUD, carry both ink rows and the shadow
+                    // across the tile boundary. Align the shadow with the digits.
+                    canvas.drawRegion(colon, 0, 7, 3, 3, x + 2, y + 9, 3, 3, SceneDraw.plain());
+                }
+                x += SEPARATOR_ADVANCE;
             } else {
                 canvas.drawRegion(digits, (c - '0') * 8, 0, 8, 16, x, y, 8, 16, SceneDraw.plain());
                 x += 8;
