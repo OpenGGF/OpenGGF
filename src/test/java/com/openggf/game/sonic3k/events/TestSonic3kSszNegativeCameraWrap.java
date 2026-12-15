@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * wrapping into {@code FINAL_ARENA_CAMERA_X} even outside an active runway approach.
  */
 @RequiresRom(SonicGame.SONIC_3K)
-class TestSonic3kSszRunwayEvents {
+class TestSonic3kSszNegativeCameraWrap {
 
     @Test
     void negativeCameraXOutsideRunwayApproachDoesNotWrapIntoFinalArena() {

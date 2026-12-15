@@ -9,6 +9,8 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.resources.DeferredLevelResourceManifest;
 import com.openggf.physics.Direction;
 
+import java.util.logging.Logger;
+
 /**
  * Carries the column window from a private build into the live scrolling level.
  * Like the IceCap handoff, the decoder owns the resources until the exact
@@ -16,6 +18,7 @@ import com.openggf.physics.Direction;
  * each cartridge has already decoded its own dictionaries on the worker.
  */
 final class RunwayApproach implements SeamlessTransitionResourceHandoff {
+    private static final Logger LOGGER = Logger.getLogger(RunwayApproach.class.getName());
     private static final int CELL = Chunk.CHUNK_WIDTH;
     private static final int LEAD = LevelTilemapManager.FOREGROUND_STREAM_MARGIN_PX;
     // Give a foreground decoration room to enter and leave at either edge.
@@ -117,14 +120,43 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             }
         }
         // Never overwrite real visible floor art in the lead-in with an invisible
-        // collision-only landing chunk; leave the destination foreground intact.
+        // collision-only landing chunk when the native floor across [joinX, entranceX)
+        // is itself continuous with floorY; leave the destination foreground intact.
+        // If the native floor is discontinuous (a pit or wall), keep the single-chunk
+        // landing fallback and log a warning rather than routing the runner into a pit.
         if (!hasVisiblePattern(landing) && replacesVisibleRange(startX)) {
-            return null;
+            if (nativeFloorContinuous()) {
+                return null;
+            }
+            LOGGER.warning(() -> ("Invisible landing chunk at %04x/%04x cannot skip lead-in "
+                    + "[%04x, %04x): native floor is not continuous; keeping single-chunk fallback")
+                    .formatted(entranceX, floorY, joinX, entranceX));
         }
         // Existing custom rooms can supply a single flat landing rather
         // than a whole bank. Keep their declared entry contract.
         return LevelRunway.stitch(level.level, new LevelRunway.Recipe(
                 entranceX, CELL, startX, entranceX, entranceX, row), blockSize);
+    }
+
+    /**
+     * Checks that the destination's own floor across {@code [joinX, entranceX)}
+     * forms a continuous walkable surface meeting {@code floorY} at both ends
+     * (the same continuity check {@link #meetsBank} applies to a stitched bank).
+     */
+    boolean nativeFloorContinuous() {
+        int previous = floorY;
+        for (int x = joinX; x < entranceX; x += CELL) {
+            var desc = level.getChunkDescAt((byte) 0, x, row);
+            var shape = level.getSolidTileForChunkDesc(desc, (byte) 0);
+            if (shape == null || desc.getVFlip()) return false;
+            for (int i = 0; i < CELL; i++) {
+                int height = shape.getHeightAt((byte) (desc.getHFlip() ? CELL - 1 - i : i));
+                int y = row + CELL - height;
+                if (height <= 0 || Math.abs(y - previous) > 1 || x == joinX && i == 0 && y != floorY) return false;
+                previous = y;
+            }
+        }
+        return Math.abs(previous - floorY) <= 1;
     }
 
     private boolean meetsBank(int source, int startX) {
@@ -168,13 +200,20 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     }
 
     private boolean hasVisiblePattern(ChunkDesc desc) {
-        if (desc == null) return false;
-        var chunk = level.level.getChunk(desc.getChunkIndex());
+        return hasVisiblePattern(level.level, desc);
+    }
+
+    static boolean hasVisiblePattern(Level level, ChunkDesc desc) {
+        if (level == null || desc == null) return false;
+        int chunkIndex = desc.getChunkIndex();
+        if (chunkIndex < 0 || chunkIndex >= level.getChunkCount()) return false;
+        var chunk = level.getChunk(chunkIndex);
         if (chunk == null) return false;
+        int patternLimit = Math.min(level.getPatternCount(), 0x800);
         for (int p = 0; p < Chunk.PATTERNS_PER_CHUNK; p++) {
             int index = chunk.getPatternDesc(p & 1, p >> 1).getPatternIndex();
-            if (index == 0) continue;
-            var pattern = level.level.getPattern(index);
+            if (index <= 0 || index >= patternLimit) continue;
+            var pattern = level.getPattern(index);
             if (pattern != null && hasOpaquePixel(pattern)) return true;
         }
         return false;

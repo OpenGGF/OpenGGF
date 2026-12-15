@@ -95,6 +95,8 @@ class TestRunwayApproachLeadIn {
             RunwayApproach approach = assertDoesNotThrow(() -> new RunwayApproach(level, encounter),
                     "invisible landing must fall back cleanly instead of aborting handoff");
             try {
+                assertTrue(approach.nativeFloorContinuous(),
+                        "CNZ1 native floor across [joinX, entranceX) must be continuous with floorY");
                 assertNull(approach.leadIn,
                         "invisible landing must not install a strip that wipes real floor art");
                 while (!approach.complete()) {
@@ -130,6 +132,46 @@ class TestRunwayApproachLeadIn {
                             "existing CNZ1 visible corridor must stay intact at 0x" + Integer.toHexString(x));
                 }
             } finally {
+                level.runway.approach = null;
+                level.tilemapManager.setForegroundStrip(null);
+            }
+        }
+
+        @Test
+        void outOfRangePatternIndexTreatedAsInvisibleWithoutThrowing() {
+            HeadlessTestFixture.builder().withZoneAndAct(3, 0).withSkippedZoneIntro().build();
+            var level = GameServices.level();
+            var lv = level.getCurrentLevel();
+            int floorRow = (0x22C + GameServices.camera().getFocusedSprite().getStandYRadius() + 1) & ~15;
+            // Pick the invisible landing chunk at 0x31B0 and give it an out-of-range pattern index
+            // (>= patternCount, as a PLC/AniPLC slot can hold before art is loaded).
+            ChunkDesc desc = level.getChunkDescAt((byte) 0, 0x31B0, floorRow);
+            assertNotNull(desc);
+            Chunk chunk = lv.getChunk(desc.getChunkIndex());
+            assertNotNull(chunk);
+            int outOfRange = Math.min(0x7FF, lv.getPatternCount());
+            assertTrue(outOfRange >= lv.getPatternCount(),
+                    "CNZ1 pattern count (" + lv.getPatternCount() + ") must leave an in-word out-of-range index");
+            PatternDesc[] saved = new PatternDesc[Chunk.PATTERNS_PER_CHUNK];
+            for (int p = 0; p < Chunk.PATTERNS_PER_CHUNK; p++) {
+                saved[p] = chunk.getPatternDesc(p & 1, p >> 1);
+            }
+            try {
+                for (int p = 0; p < Chunk.PATTERNS_PER_CHUNK; p++) {
+                    chunk.setPatternDesc(p & 1, p >> 1, new PatternDesc(outOfRange));
+                }
+                assertFalse(assertDoesNotThrow(() -> RunwayApproach.hasVisiblePattern(lv, desc),
+                                "out-of-range pattern index must not throw"),
+                        "out-of-range pattern index must be treated as not visible");
+                var encounter = new LevelRunway.Encounter(3, 0, 0x31B0, 0x22C, 7, 128);
+                RunwayApproach approach = assertDoesNotThrow(() -> new RunwayApproach(level, encounter),
+                        "RunwayApproach constructor must not abort on an out-of-range pattern index");
+                assertNull(approach.leadIn,
+                        "chunk with only out-of-range pattern indices must still count as invisible");
+            } finally {
+                for (int p = 0; p < Chunk.PATTERNS_PER_CHUNK; p++) {
+                    chunk.setPatternDesc(p & 1, p >> 1, saved[p]);
+                }
                 level.runway.approach = null;
                 level.tilemapManager.setForegroundStrip(null);
             }

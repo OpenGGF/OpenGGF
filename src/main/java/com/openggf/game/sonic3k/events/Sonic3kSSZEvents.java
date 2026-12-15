@@ -531,13 +531,15 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
         }
         if (state.eventsBgByte(EV_GHZ_LOCK) == 0) {
             int signedNativeX = signedNativeFramedCameraX(camera);
-            // loc_57686 (sonic3k.asm:116311-116335) expects a right-to-left approach
-            // where Camera_min_X_pos = $160 is a rear wall. Keep distant approaches
-            // (SSZE at $19C0 / $66C) on the native $19A0 corridor regardless of runner Y,
-            // while a hosted runway approach near the GHZ room keeps minX open until
-            // the lock actually fires (so airborne or high-Y crossings do not close the
-            // left wall ahead of the camera) and caps maxX at $160 so a full-speed run
-            // or a first frame just past $160 still locks cleanly.
+            // Feature divergence (hosted runway only; stock path unchanged):
+            // loc_57686 (sonic3k.asm:116311-116335) writes Camera_min_X_pos = $160 and
+            // Camera_max_X_pos = $19A0 up front, then gates the lock on an exact
+            // cmpi.w #$160,(Camera_X_pos).w / bne.w match for a right-to-left approach.
+            // On a left-to-right hosted runway approach near the GHZ room (keeping distant
+            // SSZE approaches at $19C0 / $66C on the native $19A0 corridor regardless of
+            // runner Y), leave minX unwritten until the lock actually fires, cap maxX at
+            // $160, and admit the lock on signedNativeX >= $160 so airborne or past-$160
+            // crossings neither close a premature left wall nor miss the lock.
             boolean ghzRunwayApproach = runwayApproach
                     && signedNativeX < GHZ_LOCK_CAMERA_X + NATIVE_SCREEN_WIDTH;
             projectPreliminaryArenaBounds(state);

@@ -102,6 +102,25 @@ in the unused slots. The ROM also saves that short race into the five-lap
 records table (`sub_37430`), which is why hosted runs keep their own bests.
 Totals of six to nine have no native capture.
 
+## Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)
+
+**Kind:** Engine feature
+
+**Location:** `game/sonic3k/events/Sonic3kSSZEvents.java` (`ghzBand`).
+
+**Feature divergence (hosted runway only):** In `loc_57686 (sonic3k.asm:116311-116335)`,
+the shipped ROM writes `Camera_min_X_pos = $160` and `Camera_max_X_pos = $19A0`
+before testing the lock, then requires an exact `cmpi.w #$160,(Camera_X_pos).w` /
+`bne.w` equality match for the right-to-left native approach into the Green Hill
+miniboss room. When arriving left-to-right from a hosted Boss Rush runway near the
+GHZ room (`runwayApproach` active and `signedNativeX < $160 + 320`), OpenGGF leaves
+`Camera_min_X_pos` open until the lock actually fires, caps `Camera_max_X_pos` at
+`$160`, and admits the lock at `Camera_X_pos >= $160` (writing `minX` and `maxX`
+together on lock) so the runner is neither pushed ahead by `Player_LevelBound` nor
+trapped by a premature left wall while airborne or framed past `$160`. Stock S3K
+gameplay (`runwayApproach == false`) and distant SSZ approaches (`SSZE`) are
+unchanged and keep the ROM's preliminary bounds writes and exact `== $160` gate.
+
 ## Heroes mode team switching (2026-12-06)
 
 **Kind:** Engine feature
@@ -266,6 +285,7 @@ no discrepancy entry was added or reclassified by the cutover.
 59. [Hosted S3K arena lap totals above five (2026-12-04)](#hosted-s3k-arena-lap-totals-above-five-2026-12-04) — Engine feature
 60. [Extended Object Slot Capacity](#extended-object-slot-capacity) — Engine feature
 61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
+62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
 
 ---
 
