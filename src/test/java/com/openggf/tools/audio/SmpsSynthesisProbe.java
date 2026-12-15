@@ -54,6 +54,7 @@ import java.util.logging.Logger;
  */
 public final class SmpsSynthesisProbe {
     private static final ThreadMXBean CPU = ManagementFactory.getThreadMXBean();
+    private static final int SFX_TAIL_FRAMES = 60;
 
     private SmpsSynthesisProbe() {
     }
@@ -111,7 +112,7 @@ public final class SmpsSynthesisProbe {
             System.out.println("game,kind,id,hz,pass,frames,effects,complete,thread_ns,pcm_sha256");
             if (args[0].equals("check")) {
                 var music = new Output(44100, 1800);
-                var sfx = new Output(44100, 480);
+                var sfx = new Output(44100, 480 + SFX_TAIL_FRAMES);
                 var stages = List.of(new Output(48000, 3600), new Output(44100, 3600));
                 for (Game game : games) {
                     for (int id : game.musicIds) render(game, music, id, Kind.MUSIC, 0);
@@ -170,8 +171,10 @@ public final class SmpsSynthesisProbe {
             int samples = output.rate / 60;
             int frames = 0;
             int effects = 0;
+            int tail = kind == Kind.SFX ? SFX_TAIL_FRAMES : 0;
+            int limit = output.pcm.length - tail;
             long start = CPU.getCurrentThreadCpuTime();
-            while (frames < output.pcm.length && (stage || !driver.isComplete())) {
+            while (frames < limit && (stage || !driver.isComplete())) {
                 if (kind == Kind.MIX && frames % 45 == 17) {
                     var cue = game.effects.get(effects++ % game.effects.size());
                     var effect = new SmpsSequencer(cue, game.dac, driver, () -> {}, config);
@@ -182,8 +185,12 @@ public final class SmpsSynthesisProbe {
                 }
                 stream.serviceAndRenderFrame(output.pcm[frames++], samples);
             }
-            long elapsed = CPU.getCurrentThreadCpuTime() - start;
             boolean complete = driver.isComplete();
+            // The last sequencer can stop before FM release and PSG filter decay finish.
+            for (int i = 0; i < tail; i++) {
+                stream.serviceAndRenderFrame(output.pcm[frames++], samples);
+            }
+            long elapsed = CPU.getCurrentThreadCpuTime() - start;
             if ((!music && !complete) || (stage && complete)) {
                 throw new AssertionError("Unexpected duration for " + game.key + " " + kind + " " + id);
             }

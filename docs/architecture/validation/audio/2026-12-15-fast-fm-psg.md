@@ -21,8 +21,10 @@ use one filter again.
 The two builds produced identical SHA-256 digests of interleaved 16-bit
 little-endian stereo PCM for all 425 comparisons.
 
-- 114 catalogue tracks, up to 30 seconds each, and 299 complete effects at
-  44.1 kHz across Sonic 1, Sonic 2 and Sonic 3 & Knuckles.
+- 114 catalogue tracks, up to 30 seconds each, and 299 effects at 44.1 kHz
+  across Sonic 1, Sonic 2 and Sonic 3 & Knuckles. Each effect includes one
+  second after its sequencer stops. That extra second contained nonzero
+  samples in 87 cases.
 - A minute each of Green Hill, Emerald Hill and Angel Island Act 1 at 44.1
   and 48 kHz, with and without effects. Each mixed render differed from the
   corresponding music-only render.
