@@ -1097,7 +1097,9 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildTailsFallbacks() {
             // S3K Tails has flight/swim at 0x20-0x28 and Super Transform at 0x29,
-            // but lacks BALANCE3/4 (0x1D/0x1E are walk frames), GET_UP, VICTORY, TAILS_CARRIED.
+            // but lacks BALANCE3/4 (0x1D/0x1E are walk frames), GET_UP, TAILS_CARRIED.
+            // Set_PlayerEndingPose (sonic3k.asm:182073-182084) writes $13 to both
+            // players. AniTails13 plays $A5/$A6, independently of AniTails12 (blink).
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
             map.putAll(SONIC_FALLBACKS);
             for (var binding : TAILS_FAMILIES.values()) {
@@ -1106,7 +1108,6 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             map.put(CanonicalAnimation.BALANCE3,      CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.BALANCE4,      CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.GET_UP,        CanonicalAnimation.WAIT);
-            map.put(CanonicalAnimation.VICTORY,       CanonicalAnimation.WAIT);
             map.put(CanonicalAnimation.TAILS_CARRIED, CanonicalAnimation.HANG);
             map.put(CanonicalAnimation.FLY,           CanonicalAnimation.TAILS_FLY);
             map.put(CanonicalAnimation.GLIDE,         CanonicalAnimation.TAILS_FLY);

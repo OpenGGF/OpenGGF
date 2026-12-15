@@ -24,6 +24,7 @@ import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.sonic3k.Sonic3kLevel;
+import com.openggf.game.sonic3k.Sonic3kLevelTitlePlcService;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -529,6 +530,8 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     private MgzDrillingRobotnikInstance activeRobotnik;
     /** Set once activeRobotnik's destruction has been observed and bounds restored. */
     private boolean postFleeUnlockDone;
+    private enum QuakeCeiling { IDLE, WAIT_FOR_ART, RELEASE }
+    private QuakeCeiling quakeCeiling = QuakeCeiling.IDLE;
     private static final int GRADUAL_UNLOCK_ACCEL = 0x4000;
     private static final int GRADUAL_UNLOCK_NONE = 0;
     private static final int GRADUAL_UNLOCK_MAX_X = 1;
@@ -610,6 +613,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         bossSpawned = false;
         activeRobotnik = null;
         postFleeUnlockDone = false;
+        quakeCeiling = QuakeCeiling.IDLE;
         gradualUnlockDirection = GRADUAL_UNLOCK_NONE;
         gradualUnlockAccumulator = 0;
     }
@@ -924,6 +928,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         int playerX = player.getCentreX();
         int playerY = player.getCentreY();
 
+        releaseQuakeCeiling();
         updateGradualCameraUnlock();
         maybeStartUnlockAfterRobotnikDestroyed();
 
@@ -940,6 +945,31 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         }
 
         clampPlayerToCurrentViewportRightEdge(player);
+    }
+
+    /** MGZ2_QuakeEvent (sonic3k.asm:106630-106651) tests Events_fg_2
+     * before dispatching the current quake. A new lock at $1E0 suspends the release. */
+    private void releaseQuakeCeiling() {
+        if (quakeCeiling == QuakeCeiling.IDLE) {
+            return;
+        }
+        if (quakeCeiling == QuakeCeiling.WAIT_FOR_ART) {
+            var objects = levelManager().getObjectManager();
+            var plc = objects == null ? null : objects.getObjectServices()
+                    .gameService(Sonic3kLevelTitlePlcService.class);
+            if (plc != null && plc.isBusy()) {
+                return;
+            }
+            quakeCeiling = QuakeCeiling.RELEASE;
+        }
+        int limit = camera().getMinY() & 0xFFFF;
+        if (limit == 0 || limit == 0x01E0) {
+            return;
+        }
+        if (limit < 2) {
+            quakeCeiling = QuakeCeiling.IDLE;
+        }
+        camera().setMinY((short) Math.max(0, limit - 2));
     }
 
     /**
@@ -1204,6 +1234,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
      * prevents the legacy destruction fallback above from duplicating it.
      */
     public void completeDrillingRobotnikFlee() {
+        quakeCeiling = QuakeCeiling.WAIT_FOR_ART;
         setGenericBossFlag(false);
         activeRobotnik = null;
         postFleeUnlockDone = true;
@@ -2914,6 +2945,12 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
                 int count = expected.getInt();
                 if (input.getInt() != count) return false;
                 width = count * Integer.BYTES;
+            } else if (type == QuakeCeiling.class) {
+                // The schema writes a 32-bit ordinal. This controller always
+                // has a phase, including IDLE, so a null sentinel is invalid.
+                int phase = input.getInt(input.position());
+                if (phase < 0 || phase >= QuakeCeiling.values().length) return false;
+                width = Integer.BYTES;
             } else if (type.isPrimitive()) {
                 width = switch (com.openggf.game.rewind.schema.RewindScalarTag.forType(type)) {
                     case BOOLEAN, BYTE -> 1;

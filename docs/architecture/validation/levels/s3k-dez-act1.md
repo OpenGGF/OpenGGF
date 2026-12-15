@@ -1,5 +1,10 @@
 # S3K Death Egg Zone act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The gravity tube controls the mapping frame through the partner's kill pass.
+Offscreen bumper walls still run the second player's solid check before their
+range test.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

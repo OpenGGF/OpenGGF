@@ -1,5 +1,17 @@
 # Sonic CD stages: route matrix (USA)
 
+[Installed disc replays, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+`TestSonicCdStageTraceReplay` checks both installed disc fixtures, `R11A` and
+`R51A`. `TestSonicCdRunChain` counts the rows compared in each movie member,
+including the title and special programs. The optional Quartz Quadrant
+controls write their reports outside the fleet.
+
+The Quartz Quadrant continuation also exercises restored ring groups.
+The restored object keeps its original placement index, including the
+first ring in each group. `TestRingManagerRewindSnapshot` checks three
+overlapping placements on a new ring manager. The ordinary disc tests
+still compare movement and collection through the stage boundary.
+
 ## Motion eligibility maintenance (2026-11-16)
 
 Sonic CD ordinary levels now opt into the shared live interpolation pipeline.

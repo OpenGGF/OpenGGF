@@ -523,11 +523,25 @@ capture rather than being moved across clock/RNG reads. Qualification is tracked
 in the [synchronous-load design and evidence](architecture/designs/2026-11-03-synchronous-load-vint-accounting.md);
 its current implementation checkpoints are not a full-route certification.
 
-Special-stage startup is outside this Level-load phase contract. Its masked
-initialization can leave an earlier global-clock error even when the following
-Level load preserves its own native interval. The independent-movie observation
-and exact remaining offset are recorded in the same design artifact; absolute
-clock continuity through that startup is not certified.
+Special-stage startup has a separate timing stream. The first wait and
+the interrupt placements around startup now have direct observations
+in all four locked-on campaign movies. A later level load cannot correct
+an earlier clock error. The engine still owns the stage selection,
+timers and random-number generator. See the
+[timing contract](architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
+
+The [December campaign](architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+also distinguishes a prepared job's completion from a pending step of
+the level loop. In the older Sonic and Tails movie, an interrupt during
+the mapping read at `$4EA5E` postponed the module step by one service.
+In the Knuckles movie, two identical Launch Base module requests
+remained pending while a direct job finished. Counting that as a third
+module completion was an error in the recorder. The engine still has
+to submit both requests and match their individual completions.
+
+The earlier partial campaigns below are historical observations.
+The [frontier log](status/trace-frontier-log.md#active-frontiers)
+records the current replay results.
 
 ### Verification
 

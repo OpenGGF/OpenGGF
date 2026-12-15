@@ -15,6 +15,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.resources.DynamicArtDecisionOwner;
 import com.openggf.game.resources.DynamicArtLifecycleService;
+import com.openggf.game.rules.DynamicArtDmaServiceModel;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PowerUpRules;
 import com.openggf.graphics.GraphicsManager;
@@ -113,9 +114,11 @@ final class LevelPlayableArtInitializer {
             // The leading object passes the profile declares run outside the
             // omitted presentation's wait loop, so no V-blank precedes them;
             // the loop's first WaitForVint drains the queue they built.
-            if (frame >= passesBeforeFirstVBlank
-                    && dynamicArt != null && dynamicArt.isRunActive()) {
-                dynamicArt.serviceProductionVBlank();
+            if (frame >= passesBeforeFirstVBlank && dynamicArt != null) {
+                dynamicArt.serviceResidentPlayerArt();
+                if (dynamicArt.isRunActive()) {
+                    dynamicArt.serviceProductionVBlank();
+                }
             }
             for (AbstractPlayableSprite playable : playables) {
                 playable.getAnimationManager().update(frame);
@@ -376,7 +379,7 @@ final class LevelPlayableArtInitializer {
             if (artSet == null || artSet.bankSize() <= 0 || artSet.dplcFrames().isEmpty()) {
                 return null;
             }
-            return createDynamicArtOwner(character, new PlayerSpriteRenderer(artSet));
+            return createDynamicArtOwner(character, character, new PlayerSpriteRenderer(artSet));
         } catch (IOException e) {
             LOGGER.log(SEVERE, "Failed to load art bank for absent character: "
                     + character, e);
@@ -670,8 +673,8 @@ final class LevelPlayableArtInitializer {
         // Mod playables can reach art init before an animation manager exists.
         if (playable.getAnimationManager() != null) {
             playable.getAnimationManager().setDynamicArtDecisionOwner(
-                    // Runtime slot IDs (for example tails_p2) are not ROM art-bank names.
-                    createDynamicArtOwner(playable.characterKey().persisted(), renderer));
+                    // Distinct runtime slots can share a ROM art owner.
+                    createDynamicArtOwner(playable.getCode(), playable.characterKey().persisted(), renderer));
         }
         playable.setMappingFrame(0);
         playable.setAnimationFrameCount(artSet.mappingFrames().size());
@@ -946,10 +949,11 @@ final class LevelPlayableArtInitializer {
         cachePlayableBank(playable, tailsRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.APPENDAGE);
         playable.setTailsTailsController(new TailsTailsController(
                 playable, tailsRenderer, prepared.separate(),
-                createDynamicArtOwner("tails-tails", tailsRenderer)));
+                createDynamicArtOwner(playable.getCode(), "tails-tails", tailsRenderer)));
     }
 
     private DynamicArtDecisionOwner createDynamicArtOwner(
+            String slot,
             String owner,
             PlayerSpriteRenderer renderer) {
         GameModule module = levelManager.gameModule;
@@ -966,8 +970,9 @@ final class LevelPlayableArtInitializer {
                 .supportsPlayerDynamicArtAudit()) {
             return null;
         }
-        return new DynamicArtDecisionOwner(
-                lifecycle, normalizedOwner, renderer);
+        boolean queued = module.getPolicies().rules().dynamicArtDmaService()
+                == DynamicArtDmaServiceModel.SONIC_2_PROCESS_DMA_QUEUE;
+        return new DynamicArtDecisionOwner(lifecycle, normalizedOwner, renderer, queued ? slot : null);
     }
 
     private static int checkedBankEnd(int cursor, int bankSize) {

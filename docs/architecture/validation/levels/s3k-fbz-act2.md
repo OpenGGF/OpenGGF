@@ -1,5 +1,11 @@
 # FBZ Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The capsule and its fragments allocate and retire independently. Check the
+order of contact, release and the first results pass.
+For a spill from the egg prison, check the allocated ring slot and first
+floor bounce before the later pickup.
+
 Capsule ownership maintenance (2026-11-02): the fixed capsule shares native
 opening writes, body drawing and body sprite/plane priority. Its separate button,
 five fragments, nine animals and explosion controller retain their native SST

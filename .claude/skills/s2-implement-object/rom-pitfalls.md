@@ -3993,3 +3993,31 @@ existing projectile-order error.
 `Touch_CheckCollision` (s2.asm:85222-85252),
 `Obj55_Laser_Main` (s2.asm:69004-69012), and
 `Obj55_Main_Init` (s2.asm:68408-68421).
+
+## Check which work a setup interrupt can see
+
+Stock `Level_TtlCard` loads the block maps before the animated blocks
+(s2.asm:4937-4945). Later, `Level_FromCheckpoint` (s2.asm:5007-5009) runs
+objects, builds the sprite table and calls `AniArt_Load` in that order.
+A dry Vint0 during the last call can publish the new table. Combining
+the two calls can leave all the player coordinates correct and still
+lose the first art transfer. Check which table the interrupt saw, then
+compare the two playable dispatches in slot order. `InitPlayers_Alone`
+(s2.asm:5201-5214) can put Obj02 in the first slot. Resolve the roster
+before choosing the call sites for the two dispatches. Check lock-on's
+own sequence separately.
+
+## Preserve the last tile when the game clears the queue
+
+In Sonic 2 a requested mapping can change without a tile transfer.
+The shipped special-stage setup clears four bytes beyond shared RAM
+(s2.asm:6590-6611), so the queue head is zero even though the pointer
+reset belongs to the disabled fix. The results load also clears the
+queue (s2.asm:6759-6761). An intervening fade leaves the last tile
+visible. Never publish a pending frame from the draw call.
+
+For rewind, identify the bank by runtime player slot and art owner.
+A replacement renderer must receive the resident tiles immediately
+and the pending tiles only at service. Check two players using the same
+art and a rewind across player recreation. A comparison of transfer IDs
+alone cannot catch a write to a retired renderer.

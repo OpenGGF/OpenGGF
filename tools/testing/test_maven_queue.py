@@ -1,5 +1,6 @@
 """Unit tests for the Linux agent-run test launcher (maven_queue.py) and rom_inputs.py."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -73,7 +74,8 @@ class MavenQueueTests(unittest.TestCase):
 
     def test_suite_trace_torture_uses_profile_filter_and_frame_summary(self):
         opts, extra = maven_queue.parse_wrapper_args(
-            ['--suite', 'trace-torture', '--forks', '2', '--filter', '^s1/'])
+            ['--suite', 'trace-torture', '--forks', '2', '--filter', '^s1/',
+             '-Dopenggf.trace.reports=target/fresh-reports', '-Dopenggf.trace.fixtureRoot=fixtures'])
         steps = maven_queue.build_suite_steps(opts, extra, ['-Dsonic1.rom.path=/roms/s1.gen'])
         self.assertEqual(len(steps), 2)
         self.assertIn('-Ptrace-torture', steps[0])
@@ -81,6 +83,186 @@ class MavenQueueTests(unittest.TestCase):
         self.assertIn('-Dsurefire.forkCount=2', steps[0])
         self.assertIn('-Dsonic1.rom.path=/roms/s1.gen', steps[0])
         self.assertIn('tools/testing/summarize_trace_torture.py', steps[1])
+        self.assertEqual('target/fresh-reports', steps[1][steps[1].index('--reports') + 1])
+        self.assertEqual('fixtures', steps[1][steps[1].index('--traces-root') + 1])
+        sweep = steps[1][steps[1].index('--sweep') + 1]
+        self.assertIn('-Dopenggf.trace.sweep=' + sweep, steps[0])
+
+    def test_sweep_counts_a_fixture_once_and_retains_failed_or_incomplete_evidence(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixtures = root / 'fixtures'
+            coverage = root / 'reports/coverage'
+            coverage.mkdir(parents=True)
+            for name in ('kis2/ehz1', 's1/runs/run/bridge', 's2/ehz1', 's2/runs/run/ss',
+                         's3k/runs/run/aiz', 'scd/R11A'):
+                (fixtures / name).mkdir(parents=True)
+                (fixtures / name / 'metadata.json').write_text('{"trace_frame_count": 20}', encoding='utf-8')
+
+            def record(name, fixture, lane, frames, complete=True, errors=0, sweep='current'):
+                (coverage / (name + '.jsonl')).write_text(json.dumps({
+                    'sweep': sweep, 'fixture': fixture, 'lane': lane, 'compared': frames,
+                    'complete': complete, 'errors': errors}), encoding='utf-8')
+
+            record('stale', 's2/ehz1', 'replay', 20, sweep='old')
+            record('lockon', 'kis2/ehz1', 'replay', 18)
+            record('special', 's2/runs/run/ss', 'dynamic_art', 19)
+            record('bridge', 's1/runs/run/bridge', 'presentation', 20)
+            record('partial', 's3k/runs/run/aiz', 'chain', 3, complete=False)
+            record('disc', 'scd/R11A', 'replay', 10)
+            record('failed', 'scd/R11A', 'replay', 10, errors=1)
+            result = ledger.summarize_reports(coverage.parent, fixtures, sweep='current')
+            self.assertEqual(['s2/ehz1'], result['missing'])
+            self.assertEqual(1, result['structural_only'])
+            self.assertEqual(1, result['incomplete_reports'])
+            self.assertEqual(1, result['failed_reports'])
+            self.assertEqual(2, result['passed_reports'])
+            self.assertEqual(['s2/runs/run/ss', 's3k/runs/run/aiz'], ledger.pending_segments(result))
+            self.assertEqual(['s3k/runs/run/aiz'], ledger.cold_segments(result))
+            self.assertEqual(51, result['compared_frames'])
+            self.assertEqual(38, result['zero_error_frames'])
+            self.assertEqual(20, result['presentation_frames'])
+            self.assertEqual(18, result['by_game']['kis2']['compared_frames'])
+            record('special', 's2/runs/run/ss', 'dynamic_art', 10, complete=False)
+            record('full', 's2/runs/run/ss', 'replay', 20)
+            result = ledger.summarize_reports(coverage.parent, fixtures, sweep='current')
+            self.assertEqual(2, result['incomplete_reports'])
+            self.assertEqual(38, result['zero_error_frames'])
+            record('bridge', 's1/runs/run/bridge', 'presentation', 19)
+            with self.assertRaisesRegex(ValueError, 'invalid coverage'):
+                ledger.summarize_reports(coverage.parent, fixtures, sweep='current')
+            record('bridge', 's1/runs/run/bridge', 'presentation', 20)
+            record('overflow', 'scd/R11A', 'chain', 21)
+            with self.assertRaisesRegex(ValueError, 'invalid coverage'):
+                ledger.summarize_reports(coverage.parent, fixtures, sweep='current')
+
+    def test_complete_sweep_needs_the_live_handoff_even_after_a_clean_independent_start(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key = 's2/runs/sample/ehz'
+            fixture = root / 'fixtures' / key
+            fixture.mkdir(parents=True)
+            (fixture / 'metadata.json').write_text('{"trace_frame_count": 3}', encoding='utf-8')
+            coverage = root / 'reports/coverage'
+            coverage.mkdir(parents=True)
+            args = ['--reports', str(coverage.parent), '--traces-root', str(root / 'fixtures'),
+                    '--sweep', 'new', '--require-complete', '--json', str(root / 'summary.json')]
+            row = {'sweep': 'new', 'fixture': key, 'complete': True, 'compared': 3, 'errors': 0}
+            (coverage / 'replay.jsonl').write_text(json.dumps(dict(row, lane='replay')), encoding='utf-8')
+            self.assertEqual(1, ledger.main(args))
+            result = json.loads((root / 'summary.json').read_text())
+            self.assertEqual(1, result['incomplete_reports'])
+            self.assertEqual(3, result['compared_frames'])
+            self.assertEqual(0, result['zero_error_frames'])
+            self.assertEqual([], ledger.pending_segments(result), 'another independent start cannot fill this gap')
+            (coverage / 'chain.jsonl').write_text(json.dumps(dict(row, lane='chain')), encoding='utf-8')
+            self.assertEqual(0, ledger.main(args))
+            result = json.loads((root / 'summary.json').read_text())
+            self.assertEqual(3, result['zero_error_frames'])
+            self.assertEqual(1, result['run_chain_segments'])
+
+    def test_cartridge_special_requires_live_and_standalone_gameplay(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key = 's3k/runs/test/ss'
+            directory = root / 'fixtures' / key
+            directory.mkdir(parents=True)
+            (directory / 'metadata.json').write_text(json.dumps({
+                'trace_frame_count': 31, 'trace_profile': 's3k_special_stage'}), encoding='utf-8')
+            coverage = root / 'reports/coverage'
+            coverage.mkdir(parents=True)
+
+            def add(lane, count):
+                (coverage / f'{lane}.jsonl').write_text(json.dumps({
+                    'sweep': 'live', 'fixture': key, 'lane': lane, 'complete': True,
+                    'compared': count, 'errors': 0}), encoding='utf-8')
+                return ledger.summarize_reports(coverage.parent, root / 'fixtures', sweep='live')
+
+            live = add('special', 20)
+            self.assertEqual([key], ledger.pending_segments(live))
+            self.assertEqual(1, live['incomplete_reports'])
+            self.assertEqual(1, add('replay', 19)['incomplete_reports'])
+            both = add('replay', 20)
+            self.assertEqual([], ledger.pending_segments(both))
+            self.assertEqual([], ledger.cold_segments(both))
+            self.assertEqual(1, both['run_chain_segments'])
+            self.assertEqual(20, both['zero_error_frames'])
+            (coverage / 'special.jsonl').unlink()
+            self.assertEqual(1, add('replay', 20)['incomplete_reports'])
+
+    def test_fill_missing_reuses_the_sweep_and_compiled_classes(self):
+        opts, extra = maven_queue.parse_wrapper_args(['--suite', 'trace-torture', '--fill-missing'])
+        full, plan, segments, summary = maven_queue.build_suite_steps(opts, extra, [])
+        sweep_flag = next(arg for arg in full if arg.startswith('-Dopenggf.trace.sweep='))
+        self.assertIn(sweep_flag, segments)
+        self.assertIn('-Ptrace-segment', segments)
+        self.assertNotIn('test-compile', segments)
+        self.assertIn('-Dtrace.segment=@' + plan[plan.index('--pending') + 1], segments)
+        self.assertEqual(summary, plan[:-2] + ['--require-complete'])
+        for flag in ('-Dtest=TestOne', '-Dtrace.torture.filter=^s1/', '-Dtrace.segment=s1/ghz'):
+            with self.assertRaisesRegex(SystemExit, 'unfiltered'):
+                maven_queue.build_suite_steps(opts, [flag], [])
+
+    def test_cold_list_includes_passing_gameplay_once_and_never_selects_disc_or_presentation(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixtures = root / 'fixtures'
+            coverage = root / 'reports/coverage'
+            coverage.mkdir(parents=True)
+            for i, (fixture, lane) in enumerate((
+                    ('s2/runs/r/ehz', 'chain'), ('s2/runs/r/ehz', 'replay'),
+                    ('scd/runs/r/stage', 'chain'), ('s1/runs/r/outro', 'presentation'),
+                    ('kis2/runs/k/arz', 'chain'), ('s3k/runs/r/ss', 'dynamic_art'))):
+                (fixtures / fixture).mkdir(parents=True, exist_ok=True)
+                (fixtures / fixture / 'metadata.json').write_text('{"trace_frame_count": 10}', encoding='utf-8')
+                (coverage / f'{i}.jsonl').write_text(json.dumps({
+                    'sweep': 'latest', 'fixture': fixture, 'lane': lane, 'compared': 10,
+                    'complete': True, 'errors': 0}), encoding='utf-8')
+            destination = root / 'lists/cold.txt'
+            self.assertEqual(0, ledger.main(['--reports', str(coverage.parent), '--sweep', 'latest',
+                                              '--traces-root', str(fixtures), '--cold-list', str(destination)]))
+            self.assertEqual(['kis2/runs/k/arz', 's2/runs/r/ehz'], destination.read_text().splitlines())
+
+    def test_full_fleet_requires_clean_attributed_results_even_when_maven_succeeds(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            coverage = root / 'reports/coverage'
+            coverage.mkdir(parents=True)
+            args = ['--reports', str(coverage.parent), '--traces-root', str(root / 'fixtures'),
+                    '--require-complete', '--json', str(root / 'summary.json')]
+            self.assertEqual(1, ledger.main(args + ['--sweep', 'empty']))
+            fixture = root / 'fixtures/s2/ehz1'
+            fixture.mkdir(parents=True)
+            (fixture / 'metadata.json').write_text('{"trace_frame_count": 20}', encoding='utf-8')
+            args += ['--sweep', 'fresh']
+            self.assertEqual(1, ledger.main(args))
+            self.assertEqual(['s2/ehz1'], json.loads((root / 'summary.json').read_text())['missing'])
+            for lane, complete, errors, expected in (
+                    ('dynamic_art', True, 0, 1), ('chain', False, 0, 1),
+                    ('replay', True, 1, 1), ('replay', True, 0, 0)):
+                (coverage / 'current.jsonl').write_text(json.dumps({
+                    'sweep': 'fresh', 'fixture': 's2/ehz1', 'lane': lane, 'compared': 18,
+                    'complete': complete, 'errors': errors}), encoding='utf-8')
+                self.assertEqual(expected, ledger.main(args))
+
+    def test_legacy_reports_never_credit_unmeasured_or_structural_only_rows(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, payload in (
+                    ('no_gate', {'total_frames': 8, 'error_count': 0}),
+                    ('chain', {'complete': False, 'errorCount': 0, 'comparedFrames': 7}),
+                    ('art', {'comparisonCount': 20, 'errorCount': 0})):
+                (root / (name + '.json')).write_text(json.dumps(payload), encoding='utf-8')
+            result = ledger.summarize_reports(root, root)
+            self.assertEqual(15, result['compared_frames'])
+            self.assertEqual(2, result['incomplete_reports'])
+            self.assertEqual(0, result['passed_reports'])
 
     def test_summarize_trace_torture_counts_committed_fleet_and_reports(self):
         import summarize_trace_torture

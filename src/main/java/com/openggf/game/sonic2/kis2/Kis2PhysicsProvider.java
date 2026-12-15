@@ -72,6 +72,13 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
     }
 
     @Override
+    public boolean playsGlideFallLandingSound() {
+        // Knuckles_FallingFromGlide goes directly to the floor reset
+        // without the S3K sound request (docs/kis2disasm/s2.asm:38362-38406).
+        return false;
+    }
+
+    @Override
     public boolean clearRollingOnTerrainLanding(AbstractPlayableSprite player) {
         // KiS2 c336fede Sonic_ResetOnFloor_Part2, s2.asm lines 40963–40995.
         // gameRevision=3 uses the previous radius, with no angle test.

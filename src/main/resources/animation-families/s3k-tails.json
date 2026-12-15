@@ -294,11 +294,11 @@
     "offsetY": 0
   },
   "19": {
-    "animation": null,
-    "family": "BLINK",
+    "animation": "VICTORY",
+    "family": "VICTORY",
     "phases": [
-      3,
-      4
+      0,
+      1
     ],
     "offsetX": 0,
     "offsetY": 0

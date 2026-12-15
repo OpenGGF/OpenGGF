@@ -7,6 +7,7 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.trace.LevelEntryPlacementSource;
 import com.openggf.trace.ToleranceConfig;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceFrame;
@@ -244,6 +245,18 @@ public final class TraceReplayDriver {
             }
             TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(
                     trace, fixture, origin == StartOrigin.PRODUCTION_LOAD_CAMERA);
+            if (trace.metadata().levelEntryPlacementSource() == LevelEntryPlacementSource.START_TABLE
+                    && TraceReplayBootstrap.s2GenericObjectTitleCardPreludeFramesForTraceReplay(trace) > 0
+                    && TraceReplayBootstrap.s2TornadoTitleCardPreludeFramesForTraceReplay(trace) == 0
+                    && !TraceReplayBootstrap.hasRecordedPreLevelPrefix(trace)) {
+                // LevelSizeLoad (s2.asm:14781-14792) supplies the raw spawn.
+                // With controls locked, Obj01_Control (s2.asm:36232-36250)
+                // still runs Obj01_MdNormal (s2.asm:36469-36482) before
+                // Sonic_RecordPos. The synthetic title passes only record
+                // the leader, so resolve AnglePos once at rest. Its positive
+                // floor range is abs(x_vel.hi) + 4 (loc_1E31E, s2.asm:43090-43097).
+                GameServices.collision().placeOnTerrain(fixture.sprite(), 4);
+            }
         }
         TraceReplaySessionBootstrap.BootstrapResult boot = origin.isPrepared()
                 ? TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(

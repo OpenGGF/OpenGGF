@@ -28,6 +28,23 @@ import com.openggf.sprites.playable.Tails;
 public class Sonic3kPhysicsProvider implements PhysicsProvider, NativePlayerSpeedPolicy, PlayerStageRoutines {
 
     @Override
+    public boolean allowsGlideMovement(AbstractPlayableSprite player) {
+        // Knux_Modes dispatches on Status_Roll before testing double_jump_flag.
+        // Knux_Spin_Freespace bypasses Knux_Glide_Freespace even when a launch
+        // interrupts a wall climb and leaves that byte intact
+        // (sonic3k.asm:30509-30513,30698-30703,31798-31811).
+        return !player.getRolling();
+    }
+
+    @Override
+    public boolean fallFromGlideUsesGlideProbes() {
+        // Knuckles_Fall_From_Glide calls Knux_DoLevelCollision_CheckRet.
+        // A wall clears x_vel without copying y_vel to ground_vel
+        // (sonic3k.asm:30935-30956,32665-32854).
+        return true;
+    }
+
+    @Override
     public boolean locksCameraOnDeadPlayerDispatch() {
         // Kill_Character (sonic3k.asm:21172-21195) enters routine 6. Its later
         // sub_123C2 dispatch (sonic3k.asm:24578-24588) writes Scroll_lock.

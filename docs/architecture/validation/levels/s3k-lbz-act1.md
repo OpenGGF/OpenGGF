@@ -1,5 +1,10 @@
 # S3K LBZ act 1 — focused object and transition coverage
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The cup elevator and miniboss must leave the player and the boss in their
+live positions for the next touch scan. Compare both axes and the next attack
+after the defeat sequence.
+
 Sonic 3 & Knuckles, Launch Base act 1 (zone 6, act 0). These are focused
 corrections from the 2026-10-03 trace campaign and 2026-10-07 Ribot follow-up. The act as a whole is not
 certified. The recorded route is Sonic+Tails at native 320px with donor off. The

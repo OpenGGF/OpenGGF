@@ -1560,6 +1560,12 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (zoneIndex != 0 || actIndex != 0) {
             return false;
         }
+        // A saved origin takes the title branch (sonic3k.asm:7734-7740)
+        // even for Sonic. loc_62B6 (sonic3k.asm:7762-7767) installs
+        // the title whose teardown still owns LoadEnemyArt.
+        if (Sonic3kBootstrapResolver.hasSavedOrigin(zoneIndex)) {
+            return false;
+        }
         SonicConfigurationService configService = GameServices.configuration();
         if (configService.getBoolean(SonicConfiguration.S3K_SKIP_INTROS)
                 || !com.openggf.game.session.GameplayRunRouting.currentPolicy().zoneIntros()) {

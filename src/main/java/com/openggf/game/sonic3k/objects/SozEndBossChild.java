@@ -275,6 +275,11 @@ public final class SozEndBossChild extends AbstractObjectInstance
     @Override public boolean usesInstanceSolidStateLatchKey(){return true;}
     @Override public int getCollisionProperty(){return 0;}
     @Override public int getCollisionFlags(){return role==PROJECTILE&&phase==1&&!isDestroyed()?0x98:0;}
+    // Only the released shot reaches loc_77FBC's collision-list append
+    // (sonic3k.asm:159645-159660). The arm uses SolidObjectFull directly.
+    @Override public boolean publishesTouchResponseListEntryThisFrame() {
+        return role == PROJECTILE && phase == 1 && !dying;
+    }
     @Override public int getX(){return x;} @Override public int getY(){return y;}
     @Override public int getOnScreenHalfWidth(){return switch(role){case UPPER,REAR,MASK->32;case LOWER->48;
         case OVERLAY,PILOT->16;case FRONT,SHOULDER,BACK_SHOULDER->24;case HAND,BACK_HAND->40;

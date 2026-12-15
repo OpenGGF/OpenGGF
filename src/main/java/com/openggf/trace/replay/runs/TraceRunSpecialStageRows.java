@@ -151,6 +151,8 @@ public sealed interface TraceRunSpecialStageRows
         private final Sonic1SpecialStageTraceData trace;
         private final HardwareTimingSchedule hardwareTimingSchedule;
 
+        Sonic1SpecialStageTraceData comparisonTrace() { return trace; }
+
         private S1Rows(Sonic1SpecialStageTraceData trace,
                 HardwareTimingSchedule hardwareTimingSchedule) {
             this.trace = trace;
@@ -185,6 +187,8 @@ public sealed interface TraceRunSpecialStageRows
 
     final class S2Rows implements TraceRunSpecialStageRows {
         private final SpecialStageTraceData trace;
+
+        SpecialStageTraceData comparisonTrace() { return trace; }
 
         private S2Rows(SpecialStageTraceData trace) {
             this.trace = trace;
@@ -291,6 +295,8 @@ public sealed interface TraceRunSpecialStageRows
     final class BlueSphereRows implements TraceRunSpecialStageRows {
         private final S3kSpecialStageTraceData trace;
         private final HardwareTimingSchedule hardwareTimingSchedule;
+
+        S3kSpecialStageTraceData comparisonTrace() { return trace; }
 
         private BlueSphereRows(S3kSpecialStageTraceData trace,
                 HardwareTimingSchedule hardwareTimingSchedule) {

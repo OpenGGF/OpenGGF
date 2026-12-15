@@ -1681,6 +1681,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
                 frameCounter,
                 clearRoutine,
                 clearTimer,
+                player.getRate(),
+                player.getRateTimer(),
+                perspective.getAnimFrame(),
                 finished,
                 emeraldCollected);
     }

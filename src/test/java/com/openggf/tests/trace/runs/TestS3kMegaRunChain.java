@@ -12,7 +12,7 @@ import java.nio.file.Path;
  * slots x5, pachinko, blue spheres x3, Knuckles, zones AIZ -> HCZ -> MGZ).
  * Drives ONE continuous {@code GameLoop} through every segment via the shared
  * {@link AbstractRunChainTest} base, exercising both the {@code bonus_stage}
- * per-frame comparator path and the {@code special_stage} advance-uncompared
+ * per-frame comparator path and the {@code special_stage} live comparison
  * path, plus every {@code starpost_bonus} / {@code giant_ring} return-boundary
  * assertion this run carries.
  */
@@ -97,6 +97,11 @@ class TestS3kMegaRunChain extends AbstractRunChainTest {
                 "the real Gumball object reads its seed before the final loading interrupt");
         org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(5529, 6957, 9097), releases,
                 "native load clocks must reach their captured release boundaries before destination input");
+    }
+
+    @Test
+    void hydrocitySlotsAndFirstSpecialStageReturn() throws Exception {
+        assertChainReplayThroughSegmentRow(RUN_DIR, 13, 1);
     }
 
     @Test

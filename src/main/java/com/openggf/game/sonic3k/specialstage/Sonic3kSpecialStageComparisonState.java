@@ -28,6 +28,9 @@ public record Sonic3kSpecialStageComparisonState(
         int frameCounter,
         int clearRoutine,
         int clearTimer,
+        int rate,
+        int rateTimer,
+        int animFrame,
         boolean finished,
         boolean emeraldCollected) {
 }

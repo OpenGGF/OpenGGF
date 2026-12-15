@@ -1,5 +1,6 @@
 package com.openggf.tests.trace;
 
+import com.openggf.trace.TraceMetadata;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,18 @@ class TestTraceFixtureRootOverride {
     @AfterEach
     void clearOverride() {
         System.clearProperty("openggf.trace.fixtureRoot");
+    }
+
+    @Test
+    void runEntryAttachesTheMovieThatEstablishesItsClockEpoch() throws Exception {
+        Path game = Path.of("src/test/resources/traces/s3k");
+        Path segment = game.resolve("runs/s3k-knuckles-complete-superemeralds/hpz");
+        var meta = TraceMetadata.load(segment.resolve("metadata.json"));
+        assertEquals(game.resolve("_movies").resolve(meta.sourceBk2()),
+                AbstractTraceReplayTest.declaredMovie(segment, meta));
+        // A sibling movie with the right name cannot authorize another member.
+        assertThrows(java.io.IOException.class, () ->
+                AbstractTraceReplayTest.declaredMovie(segment.resolveSibling("aiz"), meta));
     }
 
     @Test

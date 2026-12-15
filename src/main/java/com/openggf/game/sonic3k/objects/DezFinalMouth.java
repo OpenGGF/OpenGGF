@@ -61,7 +61,7 @@ final class DezFinalMouth extends DezFinalBossSprite implements RewindRecreatabl
 
     /** loc_80590: invisible collision button, not a solid/pushable sprite. */
     static final class Button extends DezFinalBossSprite implements RewindRecreatable,TouchResponseProvider,TouchResponseAttackable,
-            com.openggf.level.objects.homing.HomingTargetSource {
+            com.openggf.level.objects.homing.HomingTargetSource, SpritePassSubmission {
         private DezFinalBossSprite parent;
         private int routine;
         private int collision;
@@ -95,6 +95,10 @@ final class DezFinalMouth extends DezFinalBossSprite implements RewindRecreatabl
             savedCollision=collision; collision=0; collisionProperty=(collisionProperty-1)&0xFF;
         }
         @Override public int getCollisionFlags() { return touchPublished?collision:0; }
+        // loc_805AE adds a contact and jumps to Child_CheckParent without
+        // drawing. Its render bit stays clear when a Flicky tests the target
+        // (sonic3k.asm:171770-171785,35365-35367).
+        @Override public boolean submitsToSpritePass() { return false; }
         /** Homing priority 1: the invisible button opens the mouth that exposes the core (loc_80590). */
         @Override public com.openggf.level.objects.homing.HomingTarget homingTarget(com.openggf.game.PlayableEntity player) {
             return com.openggf.level.objects.HomingTargets.bossPart(this,1);

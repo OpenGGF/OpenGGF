@@ -118,9 +118,9 @@ companion covers the complete-emerald chain's 18 loads and 45 phases. Native
 callback qualification rejects unreviewed clock-sensitive paths; this is bounded
 coverage, not permission to commute arbitrary initial callbacks.
 
-The implemented S3K phases cover fresh `Level:` entry. They do not cover the
-separate `SpecialStage` startup masking block and do not repair clock error
-inherited from an earlier unsupported interval. Qualification reports that
+The S3K level companion covers fresh `Level:` entry. A separate companion
+covers the `SpecialStage` startup mask under the December 3 extension below.
+Neither repairs clock error inherited from an earlier interval. Qualification reports that
 absolute error separately from the clock interval contributed by a matched
 production load. A captured complete stream is not proof that a replay reached
 all of its loads.
@@ -257,6 +257,26 @@ playable art publication. Both sides resolve the index entry independently
 from their own callback owner. The phase ordinal distinguishes repeated
 dispatches of the same operation.
 
+Stock Sonic 2 REV01 uses the same callback recipe. The complete-emerald
+movie has 27 post-bootstrap loads with 3,792 events in
+`initialization_timing.jsonl.gz`. Of these, 1,716 hold work, 629 resume
+it and 1,447 admit routine zero. The masked display clear precedes level
+decode. Map palette installation and background setup have distinct
+boundaries. Each dispatched playable prepares its own art publication.
+The two `initial_presentation` operations split `BuildSprites` from
+`AniArt_Load` even on the same movie row. An interrupt there can see the
+new sprite table. The observer checks the inputs visible to the service,
+including sprite and scroll data on a water path. A failed check rejects
+the capture. This is initialization scheduling only. Ordinary S2 DMA and
+DPLC queues have no recorded readiness authority.
+
+The full Emerald Hill round trip uses the same steps on three loads.
+Its 428 events include 190 holds, 78 resumes and 160 routine-zero
+services. The final load extends beyond the historical short capture.
+The [graphics queue records](../validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
+in the run manifest and stage observations are comparison data. Only the
+separate initialization stream can suspend or resume these load steps.
+
 KiS2 `Level_FromCheckpoint` runs `RunObjects` before `BuildSprites` and
 `AniArt_Load`. [KiS2 disassembly at c336fede](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L5327-L5333)
 Its ARZ2 restart services
@@ -270,16 +290,16 @@ art conversion progress.
 
 An S3K initial object pass splits at its first clock read. When the pass
 holds a callback whose first invocation reads `V_int_run_count` or the RNG,
-the current `initial_objects` operation ends at that reader's dispatch, and
+the current `initial_objects` operation ends immediately before the read, and
 a second `initial_objects` operation prepares the read. Both sides key the
 split on the read alone, never on a zone, route or object name. Production
 adds the split when a live object implements `NativeInitialClockRead`. The
-recorder adds it when it observes a reviewed reader's dispatch at `$1AB02`,
-whether or not an interrupt preceded it. A dry routine-zero cut before the
-read stays in the first operation. It is admitted only when every callback
-dispatched between the cut and the reader is a reviewed clock- and RNG-free
-callback. An unreviewed callback, a wet cut, or a reader that is never
-dispatched rejects the capture.
+recorder verifies the dispatch at `$1AB02`, the live slot and the read
+itself, even when no interrupt precedes it. A dry routine-zero service
+during the reader's attribute setup stays before the read. Any callbacks
+crossed on the way to that boundary must be reviewed and clock- and
+RNG-free. A wet cut in setup, an unreviewed intervening callback or a
+missing read rejects capture.
 
 The reviewed reader is `Obj_GumballMachine`. It copies `V_int_run_count`
 into `RNG_seed` at `$60C7A` (sonic3k.asm:127458-127466). The Knuckles
@@ -291,6 +311,14 @@ not yet run at that point. The bumper suffix reads only ROM attributes,
 (127696-127760). Dry `VInt_0_NoWater` (633-670) changes none of those
 inputs. Moving this service to the end of the pass would raise the seed by
 one, so the service must precede the read.
+
+The recorder verifies the read at `$60C7A` and its successor at `$60C80`.
+A dry service after the read can occur during child creation. The saved
+return path must lead through `CreateChild1_Normal`, possibly inside
+`AllocateObjectAfterCurrent`, into the same live reader. Later dispatches
+are checked too, including children created during the pass. The recorder
+retains only the prepared phase identity and the service order. It never
+publishes a slot address, a sampled seed or a clock correction.
 
 #### Fresh Level display clear before the title loop
 
@@ -1227,10 +1255,11 @@ consumed an exact edge; it never receives or calls the coordinator itself.
 The ordinary admission operation proves its boundary from the production
 service's `lastServicedBoundary`. That proof is intentionally unavailable after
 the suppressed row has serviced VInt. The recorded-completion authority may
-therefore expose one distinct suppressed-row admission operation. It accepts
+therefore expose one distinct deferred admission operation. It accepts
 only `pre_main_loop`, and only the replay port may invoke it after proving that
 the next unconsumed edge belongs to the latched current raw row. It bypasses
-only the stale `lastServicedBoundary` equality; it reuses every pending-head,
+only the ordinary boundary equality. It requires the last serviced boundary
+to be `vint_service` and reuses every pending-head,
 kind, ordinal, fingerprint, preparation, release, and deduplication check.
 Source guards confine the operation to the replay port and confine the port's
 suppressed-row entry to the stateless timing observer.
@@ -1255,6 +1284,33 @@ separately approved fixture publication; if it validates the current stamp, a
 broader partial-CPU-prefix replay contract requires its own design and review.
 Neither outcome authorizes timing authority to run `Process_Kos_Module_Queue`,
 backdate an edge ad hoc, or prepare the parent.
+
+#### Interrupted final direct child in the ordinary level loop
+
+The two edges on one row can describe the end of one loop and part of
+the next. During solo Tails' Launch Base run a native execution probe
+observed the direct decoder before the wait, a VInt on its return path,
+then the return, wait and object pass. Raw movie row 230378 records both
+the parent (module ordinal 363) and the child (direct ordinal 517).
+The recorder serializes the module first. The parent can only retire if
+the previous direct step has finished by the time the module queue checks
+it (sonic3k.asm:2734-2788,7919-7940).
+
+After the ordinary level VInt, the production module queue may offer its
+first pending parent and that parent's existing final child to the
+boundary observer. The child must be the sole physical direct entry,
+already serviced and prepared, and still waiting for release. The port
+requires the next two edges on the latched row to name that exact parent
+at `post_objects` and that exact child at `pre_main_loop`, in order,
+with both ordinals and submission fingerprints matching. An initialization
+gap, another kind, a different row or an intervening entry rejects the pair.
+
+Only the child's existing edge may use the deferred admission. The normal
+queue retires the ready child. The regular post-object service still has
+to claim its result, prepare the parent and match the parent edge. The
+cursor skips the already consumed child once. Rewind retains the cursor
+and consumed identities, including the interval between these services.
+No extra service, interrupt, object pass or decoder step runs.
 
 ### 2026-12-03 finished gameplay comparisons after a partial object pass
 
@@ -1358,8 +1414,9 @@ The native observer shares the saved `vint_return_pc` acquisition with
 the partial-object-pass recorder. Its module-step observation requires
 the ordinary LevelLoop call to still be pending at the interrupt and
 return on the held row. The audited returns are `loc_1AB04` in
-`Process_Sprites` (sonic3k.asm:36024-36034) and `loc_5502C` in the
-screen-event palette search (sonic3k.asm:112726-112748).
+`Process_Sprites` (sonic3k.asm:36024-36034), `loc_5502C` in the
+screen-event palette search (sonic3k.asm:112726-112748) and the block
+mapping read at `$4EA5E` in `sub_4EA4A` (sonic3k.asm:102784-102796).
 
 An S3K V5 complete-run level member may carry one
 `s3k_level_loop_module_hold` record per held physical row in
@@ -1383,6 +1440,13 @@ MHZ9 f3932 resumes the object scan before submitting the same child.
 AIZ f22935 already exposes continuation `$365AA2`. The interrupt on
 f22936 returns to `sub_1B070` (sonic3k.asm:36737-36765) in sprite
 rendering, after the module step.
+
+At movie row 453799 in the legacy Sonic and Tails run, a zero-routine
+interrupt returns to `$4EA5E`. The level counter holds at `$9620`. The
+direct queue is empty before that interrupt, then the pending module
+step submits the next child at `$181724`. The ordinary direct completion
+already present in the stream still supplies its readiness. The hold
+changes only the order of the interrupt and the module step.
 
 ### 3. External work completion
 
@@ -1787,7 +1851,11 @@ For the S3K Kos queues:
 - retain direct slot identity across bit-15 busy progress and reconcile
   retirement plus append without requiring a sampled zero;
 - emit module retirement at `post_objects` before any same-frame direct
-  retirement at the later loop-tail `pre_main_loop` boundary;
+  retirement stamped `pre_main_loop`. The interrupted final-child case
+  above preserves this serialization;
+- distinguish a module head still busy on its direct child from an
+  identical waiting archive. Equality of the first two source addresses
+  and destinations alone cannot prove a FIFO shift;
 - keep stage gating ahead of any optional diagnostic hook;
 - retain invisible, sound-disabled, maximum-speed operation; and
 - terminate within a bounded window.

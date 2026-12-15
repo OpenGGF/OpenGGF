@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnDefaultArgsRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
@@ -48,11 +49,14 @@ final class LbzPipePlugShardInstance extends AbstractObjectInstance
                 animFrame = 0;
             }
         }
+        boolean visible = isWithinSolidContactBounds();
         SubpixelMotion.moveSprite2(motion);
         motion.yVel += FALL_GRAVITY;
         updateDynamicSpawn(motion.x, motion.y);
-        if (!isOnScreen(0x80)) {
-            setDestroyedByOffscreen();
+        // loc_275B2 (sonic3k.asm:53686-53709) uses the previous draw sign
+        // like the large pieces. Both paths delete at loc_275AC (sonic3k.asm:53691-53692).
+        if (!visible) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
         }
     }
 

@@ -51,4 +51,10 @@ record PlayableDispatchContext(
                 epoch, InitialPlayableInput.nativeNeutral(), false, false, false,
                 false, false, false, false, false, false);
     }
+
+    static PlayableDispatchContext lockedTitleSlot(ProcessSpritesEpoch epoch) {
+        return new PlayableDispatchContext(
+                epoch, InitialPlayableInput.nativeNeutral(), false, true, false,
+                false, false, false, false, false, false);
+    }
 }

@@ -64,7 +64,13 @@ import java.util.Set;
  */
 public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SolidObjectListener, SlopedSolidProvider, SpawnRewindRecreatable,
-        RomObjectCodePointerProvider, ObjectVisualFacing.PlacementSource {
+        RomObjectCodePointerProvider, com.openggf.level.objects.RomWorldPositionedObject,
+        ObjectVisualFacing.PlacementSource {
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
 
     @Override
     public ObjectVisualFacing.Basis nativeFacing() {

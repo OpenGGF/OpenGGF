@@ -236,6 +236,7 @@ public class TestZoneEventRewindSchemaGuard {
             "appearance2Complete",
             "appearance3Complete",
             "postFleeUnlockDone",
+            "quakeCeiling",
             "bgRoutine",
             "quakeEventRoutine",
             "chunkEventRoutine",
@@ -413,6 +414,8 @@ public class TestZoneEventRewindSchemaGuard {
                 .collect(Collectors.toSet());
         assertTrue(missing.isEmpty(),
                 "schema capture lost MGZ publication scalars: " + missing);
+        assertTrue(Sonic3kMGZEvents.hasValidMgzState(new Sonic3kMGZEvents().captureMgzState()),
+                "MGZ restore preflight must accept its own schema, including the quake phase");
     }
 
     @Test

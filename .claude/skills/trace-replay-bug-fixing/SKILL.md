@@ -52,11 +52,14 @@ ROM/CHD discovery):
   on-demand single-segment localizer (`TestTraceSegmentLocalizer`, replacing
   hundreds of per-segment wrapper classes; instrumentation only, not parity
   proof). Do not create new per-segment wrapper classes.
-- `--suite trace-torture [--forks 2] [--filter REGEX]` (`-Ptrace-torture`):
-  opt-in full-fleet torture sweep across all games (S1, S2, KiS2, S3K, Sonic CD),
-  both R6 and R7 chains, and every standalone fixture via `TestTraceFleetTorture`
-  (442 fixtures / 3.31M frames), printing a compared-frame ledger via
-  `tools/testing/summarize_trace_torture.py`.
+- `--suite trace-torture --forks 2 --fill-missing` runs both R6 and R7 chains,
+  the standalone tests for all five variants and independent replays for
+  cartridge members that still need gameplay comparisons. Errors and
+  incomplete attempts survive a second replay. Check the Maven verdict
+  alongside `tools/testing/summarize_trace_torture.py --reports
+  target/trace-reports --require-complete`. For a narrower diagnostic,
+  replace `--fill-missing` with `--filter REGEX`. The filter applies to
+  `TestTraceFleetTorture` only.
 
 `TraceData` defers parsing high-volume diagnostic-only aux events on `frame > 0`
 and lazily loads `[frame - 8, frame + 8]` on divergence/diagnostic access, so

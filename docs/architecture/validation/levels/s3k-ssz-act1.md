@@ -1,5 +1,22 @@
 # S3K Sky Sanctuary Zone act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+On the elevator bar, rolling changes the radii without moving the attached
+centre. The release routine owns the next move. In the Green Hill fight,
+the ball is dangerous and the chain links stay off the touch list. The
+shield publishes a harmless entry on its visible passes. That entry still
+affects which target a bird searches first.
+On a special-stage return, check that a completed fly-by has left its
+placement occupied. An unrelated removal must leave the placement eligible.
+The reloaded fighter's art request would otherwise precede the boss art.
+In the solo Tails run, a waiting EggRobo stays out of the search until
+its first active response. Check the last Mecha Sonic hit and the
+player's victory pose through the end of the segment.
+
+At the continuous Tails arrival, the controller and clouds take their
+slots before the first layout pass. Check the damage spill at row 1903
+and the second pickup at row 2107, then the Pachinko return.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

@@ -89,19 +89,22 @@ public final class S3kEndingCoordinator {
     private static void loadPostCreditsArt(ObjectServices services, S3kEndingState state) {
         var art = state.art();
         art.queueModule(services, S3kEndingResources.AND_KNUCKLES, 0x3EF);
-        // sub_5B42A (sonic3k.asm:121841-121937) dispatches the locked-on
-        // off_5B472 row by native character and ending progress.
+        // All locked-on rows of off_5B472 reach sub_5B4E8
+        // (sonic3k.asm:121846-121930). Knuckles' successful endings
+        // fall through loc_5B4DE after loading the pose. loc_5B4F8 for
+        // Sonic and Tails queues the banner before the raw graphics.
         var character = ((S3kZoneRuntimeState) services.zoneRuntimeState()).playerCharacter();
         boolean knuckles = character == PlayerCharacter.KNUCKLES;
         int progress = state.progress();
-        if (!knuckles || progress < 0) {
-            art.queueModule(services, S3kEndingResources.S3_BANNER, 0x415);
-        }
-        if (progress > 0) {
-            art.loadRaw(services, S3kEndingResources.S3_ENDING_GRAPHICS, 0x45D);
-        }
         if (knuckles && progress >= 0) {
+            if (progress > 0) {
+                art.loadRaw(services, S3kEndingResources.S3_ENDING_GRAPHICS, 0x45D);
+            }
             art.loadRaw(services, S3kEndingResources.KNUCKLES_POSE, 0x2C1);
+        }
+        art.queueModule(services, S3kEndingResources.S3_BANNER, 0x415);
+        if (!knuckles && progress > 0) {
+            art.loadRaw(services, S3kEndingResources.S3_ENDING_GRAPHICS, 0x45D);
         }
     }
 

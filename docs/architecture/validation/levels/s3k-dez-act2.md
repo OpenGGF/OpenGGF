@@ -1,5 +1,9 @@
 # S3K Death Egg Zone act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+An inverted Spikebonker mirrors its mace pivot around its body. The gravity
+room's next vertical probe follows the current gravity direction.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

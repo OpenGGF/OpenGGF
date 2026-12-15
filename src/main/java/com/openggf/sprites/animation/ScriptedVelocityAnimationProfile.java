@@ -1,6 +1,7 @@
 package com.openggf.sprites.animation;
 
 import com.openggf.game.AnimationId;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.managers.PlayableSpriteAnimation;
@@ -11,6 +12,13 @@ import com.openggf.sprites.playable.SidekickCpuController;
  * Chooses animation script IDs based on simple movement state.
  */
 public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile {
+    private static final CanonicalAnimation[] FLIGHT_POSES = {
+            CanonicalAnimation.TAILS_FLY, CanonicalAnimation.TAILS_FLY_ASCEND,
+            CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.TAILS_FLY_CARRY_ASCEND,
+            CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.TAILS_SWIM,
+            CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.TAILS_SWIM_CARRY,
+            CanonicalAnimation.TAILS_SWIM_TIRED
+    };
     private int idleAnimId;
     // S2 impatient-wait interrupt anims (Obj01_MdNormal_Checks); -1 = game has none.
     private int blinkAnimId = -1;
@@ -475,6 +483,25 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
             // frames; it does not keep externally-set animations like Float2 active
             // once Sonic is actively rolling/jumping.
             if (sprite.getFlipAngle() != 0) {
+                return null;
+            }
+            // Tails_Control clears double_jump_flag under object control,
+            // leaving anim intact. On release MdAir does not select Walk
+            // solely because jumping is still set (sonic3k.asm:26250-26269,
+            // 27594-27609). A subsequent landing can select a ground pose.
+            if (!sprite.getRolling() && sprite.getSecondaryAbility() == SecondaryAbility.FLY) {
+                for (CanonicalAnimation pose : FLIGHT_POSES) {
+                    if (sprite.getAnimationId() == sprite.resolveAnimationId(pose)) {
+                        return null;
+                    }
+                }
+            }
+            // A status-only roll clear does not publish Walk or restore the
+            // standing radii. Keep the existing jump animation until a real
+            // animation write (loc_768D2 and Knux_Stand_Freespace,
+            // sonic3k.asm:157755-157764,30698-30713).
+            if (!sprite.getRolling() && sprite.getAnimationId() == rollAnimId
+                    && sprite.getYRadius() == sprite.getRollYRadius()) {
                 return null;
             }
             if (!sprite.getRolling() && airModeOwnsWalkRestore(sprite)) {

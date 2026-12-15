@@ -176,8 +176,6 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private int collisionFlags = COLLISION_FLAGS;
     private int collisionBackup = COLLISION_FLAGS;
     private boolean pendingHitResolution;
-    private int shiftedSegmentTrailAllocationMisses;
-    private int detachedSegmentTrailAllocationMisses;
     private int mappingFrame = BODY_FRAME;
     private int activationTimer;
     private int flags;
@@ -1559,7 +1557,11 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            if (detached || isDestroyed()) {
+            if (detached) {
+                ObjectLifetimeOps.expireDynamic(this); // loc_730F2
+                return;
+            }
+            if (isDestroyed()) {
                 return;
             }
             if (boss.isDestroyed()) {
@@ -1569,9 +1571,14 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             ensureNestedChildrenInitialized();
             int detachBit = 1 << tag;
             if ((boss.flags & detachBit) != 0) {
+                // loc_730B0 refreshes the position before sub_7361E sets
+                // status bit 7. The later head slots still read this position
+                // before loc_730F2 deletes the segment on its next entry
+                // (sonic3k.asm:152640-152663).
+                refreshFromBoss();
                 detached = true;
+                visible = false;
                 spawnDebris();
-                ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
             // ROM loc_730C0: when the hit flash ends with bit 5 set, the
@@ -1657,6 +1664,13 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private static final int[] X_OFFSETS = {0x27, 0x24, 0x24, 0x14, 0x0C, 0, -0x0C, -0x14, -0x24, -0x24, -0x27, -0x27};
 
         private TurretSegmentChild segment;
+        private int nativeSubtype;
+        private boolean detached;
+        private boolean deletePending;
+        private int debrisXVelocity;
+        private int debrisYVelocity;
+        private int debrisXSub;
+        private int debrisYSub;
         private int step;
         private int stepTimer;
         private int flickerPhase;
@@ -1664,6 +1678,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         public LaserHeadChild(LbzFinalBoss1Instance boss, TurretSegmentChild segment, int subtype) {
             super(boss, "LBZFinalBoss1LaserHead", 0, 0);
             this.segment = segment;
+            nativeSubtype = subtype;
             this.step = subtype == 0 ? 0 : 8;
             applyStep();
             // loc_731CE falls directly through loc_731F4 with $2E still zero,
@@ -1673,12 +1688,20 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
+            if (deletePending) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            if (detached) {
+                moveDebris();
+                return;
+            }
             if (boss.isDestroyed() || (boss.statusBits & STATUS_DEFEATED) != 0
                     || segment == null) {
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-            boolean detachedSegment = segment.isDestroyed();
+            boolean detachedSegment = segment.detached || segment.isDestroyed();
             // The ROM segment publishes its position before Obj_LBZFinalBoss1LaserHead
             // reads the parent-relative coordinates. Keep that relationship explicit when
             // the managed SST order places a recreated head before its segment.
@@ -1695,10 +1718,37 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             visible = flickerPhase == 0 && FRAMES[step] != 0x2D;
             updateDynamicSpawn(getX(), getY());
             if (detachedSegment) {
-                // ROM loc_731F4 runs sub_733FC before Child_Draw_Sprite_FlickerMove
-                // sees the detached parent and turns this child into debris.
-                ObjectLifetimeOps.expireDynamic(this);
+                // loc_731F4 (sonic3k.asm:152751-152754) supplies d0=4 to
+                // Child_Draw_Sprite_FlickerMove (sonic3k.asm:178205-178219). The head
+                // moves with Set_IndexedVelocity (sonic3k.asm:179254-179268) while the
+                // muzzle follows that same parent at loc_73270 (sonic3k.asm:152796-152801).
+                int entry = Sonic3kConstants.OBJECT_VELOCITY_INDEX_ADDR + 4 + 2 * nativeSubtype;
+                try {
+                    var reader = boss.services().romReader();
+                    int vx = reader.readS16BE(entry);
+                    debrisXVelocity = hFlip ? -vx : vx;
+                    debrisYVelocity = reader.readS16BE(entry + 2);
+                } catch (IOException ex) {
+                    throw new IllegalStateException("Unable to load LBZ head velocity", ex);
+                }
+                segment = null;
+                detached = true;
+                visible = true;
             }
+        }
+
+        /** Obj_FlickerMove (sonic3k.asm:179086-179100) delegates to MoveSprite (sonic3k.asm:36072-36082). */
+        private void moveDebris() {
+            int nextX = (x << 8) + debrisXSub + debrisXVelocity;
+            int nextY = (y << 8) + debrisYSub + debrisYVelocity;
+            x = (nextX >>> 8) & 0xFFFF;
+            y = (nextY >>> 8) & 0xFFFF;
+            debrisXSub = nextX & 0xFF;
+            debrisYSub = nextY & 0xFF;
+            debrisYVelocity = (short) (debrisYVelocity + 0x38);
+            updateDynamicSpawn(x, y);
+            deletePending = S3kBossFlickerMove.isOutsideNativeBounds(x, y, boss.cameraX(), boss.cameraY());
+            visible = !deletePending && !visible;
         }
 
         private void advanceStep() {
@@ -1758,7 +1808,6 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private int headX;
         private int headY;
         private boolean fireFlip;
-        private boolean detachedChainAtCreation;
         private int countdownTimer;
         private int countdownStep = 8;
         private int blinkTimer = 0x18;
@@ -1767,6 +1816,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private int xSubFixed;
         private boolean blinking;
         private boolean fired;
+        private boolean pendingDelete;
 
         private MuzzleLaserChild(LbzFinalBoss1Instance boss, LaserHeadChild head, int dx, int dy, boolean fireFlip) {
             super(boss, "LBZFinalBoss1MuzzleLaser", dx, dy);
@@ -1774,10 +1824,15 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             this.headX = head.getX();
             this.headY = head.getY();
             this.fireFlip = fireFlip;
-            this.detachedChainAtCreation = (boss.flags & FLAG_DETACH_TOP) != 0
-                    && (boss.statusBits & STATUS_HIT_SHIFT) == 0;
             this.hFlip = fireFlip;
             this.mappingFrame = 0x0F;
+        }
+
+        @Override
+        public boolean usesCustomOutOfRangeCheck() {
+            // Sprite_CheckDeleteTouch installs Delete_Current_Sprite. The
+            // next pass releases this slot (sonic3k.asm:179103-179110,179039-179048).
+            return true;
         }
 
         @Override
@@ -1791,7 +1846,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 updateDynamicSpawn(getX(), getY());
                 return;
             }
-            if (boss.isDestroyed()) {
+            if (pendingDelete || boss.isDestroyed()) {
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
@@ -1801,22 +1856,21 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             spawnTrail(vIntRunCount);
             updateDynamicSpawn(getX(), getY());
             if (!isInRangeAt(x)) {
-                ObjectLifetimeOps.expireDynamic(this);
+                pendingDelete = true;
+                collisionFlags = 0;
+                visible = false;
             }
         }
 
         private void updateCharging() {
+            // Only loc_73232 tests the head's status bit 7. The blink and
+            // charge routines keep refreshing through the firing callback
+            // (sonic3k.asm:152772-152820).
+            if (head != null && (head.detached || head.isDestroyed()) && chargeIndex < 0 && !blinking) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
             if (head != null && head.isDestroyed()) {
-                if (chargeIndex < 0 && !blinking) {
-                    // loc_73232: btst #7,status(parent3) / bne loc_7326A deletes the
-                    // counting-down muzzle. The engine retires the head where
-                    // Child_Draw_Sprite_FlickerMove sets that bit on a detached segment.
-                    ObjectLifetimeOps.expireDynamic(this);
-                    return;
-                }
-                // loc_73270 / loc_732A8 keep reading parent3 without that test. The
-                // ROM head is now Obj_FlickerMove debris, which the engine does not
-                // model; the muzzle holds the head's last position instead.
                 head = null;
             }
             if (head != null) {
@@ -1880,28 +1934,16 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             if (trail.isDestroyed()) {
                 return;
             }
-            if ((boss.statusBits & STATUS_HIT_SHIFT) != 0
-                    && boss.shiftedSegmentTrailAllocationMisses < 2) {
-                // The segment-shift debris chain makes the malformed $40-stride
-                // child scan return through its failure tail for these slots.
-                // The child SST is present, but sub_734E4 is not reached.
-                boss.shiftedSegmentTrailAllocationMisses++;
-                return;
-            }
-            if (detachedChainAtCreation
-                    && boss.detachedSegmentTrailAllocationMisses < 1) {
-                // With the top child chain gone, the first per-shot scan lands
-                // on the same malformed lookup-table failure tail.
-                boss.detachedSegmentTrailAllocationMisses++;
-                return;
-            }
-            // CreateChild1_Normal reserves the child slot before sub_734E4
-            // consumes RNG and replaces ChildObjDat_737D2's default dx.
+            // Both branches of loc_732F6 reach sub_734E4 unconditionally
+            // (sonic3k.asm:152841-152858,153037-153043). A successful child
+            // never skips its random offset when the top segment separates.
             int random = boss.services().rng().nextRaw();
             // sub_734E4 swaps Random_Number's result before masking the byte.
             int trailDx = 0x18 + ((random >>> 16) & 7);
-            trail.setLaunchPosition(
-                    (x + (fireFlip ? trailDx : -trailDx)) & 0xFFFF, y);
+            // loc_7333A calls Refresh_ChildPositionAdjusted after the
+            // projectile moves. Positive child_dx trails a left-moving bolt.
+            // Only a flipped parent negates it (sonic3k.asm:152862-152870,177391-177405).
+            trail.setLaunchPosition((x + (fireFlip ? -trailDx : trailDx)) & 0xFFFF, y, fireFlip);
         }
 
         public boolean isFiredForTest() {
@@ -1928,17 +1970,17 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
     }
 
-    /** Beam trail (loc_7333A): four 1-frame anim steps, then delete. */
+    /** Beam trail at loc_7333A. The callback keeps the final drawing for its own pass. */
     public static final class LaserTrailChild extends BossChild {
         private LaserTrailChild(ObjectSpawn spawn) {
             super(spawn, "LBZFinalBoss1LaserTrail");
             frames = FRAMES_A.clone();
         }
         private static final int[] FRAMES_A = {0x1C, 0x1C, 0x1D, 0x1E};
-        private static final int[] FRAMES_B = {0x1C, 0x1F, 0x20, 0x21};
+        private static final int[] FRAMES_B = {0x1F, 0x1F, 0x20, 0x21};
 
         private final int[] frames;
-        private int animIndex = -1;
+        private int animIndex;
 
         private LaserTrailChild(LbzFinalBoss1Instance boss, int x, int y, boolean variantB) {
             super(boss, "LBZFinalBoss1LaserTrail", 0, 0);
@@ -1948,20 +1990,32 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             this.mappingFrame = frames[0];
         }
 
-        private void setLaunchPosition(int x, int y) {
+        private void setLaunchPosition(int x, int y, boolean flipped) {
+            this.hFlip = flipped;
             this.x = x & 0xFFFF;
             this.y = y & 0xFFFF;
             updateDynamicSpawn(getX(), getY());
         }
 
         @Override
+        public boolean usesCustomOutOfRangeCheck() {
+            // loc_73358 draws until the animation callback deletes the trail.
+            // It has no range tail (sonic3k.asm:152862-152870,153382-153385).
+            return true;
+        }
+
+        @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            animIndex++;
+            // Animate_Raw increments before indexing. $F4 hands off to
+            // Go_Delete_Sprite and still reaches Draw_Sprite on this pass
+            // (sonic3k.asm:177432-177449,177476-177480,179227-179230).
             if (animIndex >= frames.length) {
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-            mappingFrame = frames[animIndex];
+            if (++animIndex < frames.length) {
+                mappingFrame = frames[animIndex];
+            }
         }
 
         @Override
@@ -2130,7 +2184,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
     }
 
-    /** Segment debris (loc_73138): MoveSprite gravity $38 + $60-frame screen-lock life. */
+    /** Segment debris at loc_73138. TimedSprite_ScreenLock owns retirement. */
     public static final class DebrisChild extends BossChild {
 
         private DebrisChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1Debris"); }
@@ -2152,7 +2206,18 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
 
         @Override
+        public boolean usesCustomOutOfRangeCheck() {
+            return true;
+        }
+
+        @Override
         public void update(int vIntRunCount, PlayableEntity player) {
+            // Go_Delete_Sprite_2 installs Delete_Current_Sprite for the next
+            // dispatch (sonic3k.asm:152686-152696,178910-178918,179237-179240).
+            if (life < 0) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
             // ROM MoveSprite: move by old velocity, then gravity $38.
             xFixed += xVelocity << 8;
             yFixed += yVelocity << 8;
@@ -2160,9 +2225,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             x = (xFixed >> 16) & 0xFFFF;
             y = (yFixed >> 16) & 0xFFFF;
             updateDynamicSpawn(getX(), getY());
-            if (--life < 0) {
-                ObjectLifetimeOps.expireDynamic(this);
-            }
+            life--;
         }
 
         public int getYVelForTest() {

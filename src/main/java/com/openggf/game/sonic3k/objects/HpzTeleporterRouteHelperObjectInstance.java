@@ -235,14 +235,14 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
                 }
                 sprite.setXSpeed((short) -0x100);
                 // move.w #$2424,(a2) (sonic3k.asm:91715): left and C held and pressed.
-                PlayableSpriteInternalAccess.setForcedInputMasks(sprite, WALK_LEFT_JUMP, WALK_LEFT_JUMP);
+                writeLockedInput(sprite, index, WALK_LEFT_JUMP, WALK_LEFT_JUMP);
                 sprite.setForcedJumpPress(true);
                 stage[index]++;
             }
             case 4 -> {
                 if (PAD_X < (sprite.getCentreX() & 0xFFFF)) {
                     // move.w #$2404,(a2) (sonic3k.asm:91754): left and C held, left pressed.
-                    PlayableSpriteInternalAccess.setForcedInputMasks(sprite, WALK_LEFT_JUMP, AbstractPlayableSprite.INPUT_LEFT);
+                    writeLockedInput(sprite, index, WALK_LEFT_JUMP, AbstractPlayableSprite.INPUT_LEFT);
                     return false;
                 }
                 NativePositionOps.writeXPosPreserveSubpixel(sprite, PAD_X);
@@ -254,7 +254,7 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
                 sprite.setAnimationId(0);
                 sprite.setObjectMappingFrameControl(true);
                 sprite.setMappingFrame(0);
-                sprite.setForcedInputMask(0);
+                writeLockedInput(sprite, index, 0, 0);
                 sprite.clearLogicalInputState();
                 services().playSfx(Sonic3kSfx.TRANSPORTER.id);
                 if (index == 1) {
@@ -299,16 +299,22 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
         directedControlPlayers.clear();
     }
 
+    // The helper writes through a2 to the controlled player's logical pad
+    // after that player's slot (sonic3k.asm:91715-91754). The signed P2
+    // lock retains this word until the helper overwrites or clears it.
+    private static void writeLockedInput(AbstractPlayableSprite sprite, int index, int held, int pressed) {
+        PlayableSpriteInternalAccess.setForcedInputMasks(sprite, held, pressed);
+        if (index == 1) {
+            PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, held, pressed);
+        }
+    }
+
     /** {@code clr.w (a2)} / {@code st (a3)} on {@code Ctrl_1}/{@code Ctrl_2}. */
     private void lockController(AbstractPlayableSprite sprite, int index) {
         directedControlPlayers.add(sprite);
         sprite.setControlLocked(true);
         sprite.clearLogicalInputState();
-        sprite.setForcedInputMask(0);
-        if (index == 1 && sprite.getCpuController() != null) {
-            sprite.getCpuController().setController2SignedLocked(true);
-            sprite.getCpuController().clearController2LogicalLatch();
-        }
+        writeLockedInput(sprite, index, 0, 0);
     }
 
     public int stageForTest(int index) { return stage[index]; }

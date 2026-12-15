@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.util.BitSet;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -171,6 +172,10 @@ class TestTraceRunBoundaryComparator {
         FrameComparison comparison = TraceRunBoundaryComparator.compare(200, expected, actual, interior);
         assertTrue(comparison.fields().containsKey("run_boundary.emeralds.recorded_progression"));
         assertFalse(comparison.fields().containsKey("run_boundary.emeralds.live"));
+        var wrongLiveCount = new ActualBoundary(800, 300, 0, 1, 0, 0, after - 1, true, ROW_ZERO_RUN);
+        var live = TraceRunBoundaryComparator.compare(200, expected, wrongLiveCount, interior);
+        assertTrue(live.hasErrorInField("run_boundary.emeralds.live"));
+        assertEquals(hasError, live.hasErrorInField("run_boundary.emeralds.recorded_progression"));
         if (hasError) {
             assertTrue(comparison.hasErrorInField("run_boundary.emeralds.recorded_progression"));
         } else {

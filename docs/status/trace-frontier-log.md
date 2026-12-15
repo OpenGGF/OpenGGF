@@ -50,49 +50,39 @@ the owning audit or validation document; link it from the entry.
 
 ## Active frontiers
 
-This is the latest recorded state of each replay family when the ledger was
-rotated. These states come from the cited entries and were not re-measured
-at rotation. "Line" is the entry's line in the pinned ledger.
+These results cover the installed recordings and their declared comparison
+windows. The [December validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+lists the exclusions, inputs and independent controls. For the previous
+table and its references to the pinned ledger, see this file at `831ee6dc39`.
 
 ### Sonic 1
 
-| Replay | Latest recorded state | Recorded | Line |
+| Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
-| `TestS1CompleteEmeraldRunChain#ghz1ToScrapBrainAcrossEverySpecialStage` | Passes through all 34 segments and 10,943 terminal rows, including the ending and credits. The 45-class S1 trace selection passes all 71 cases with zero skips. | 2026-11-07 | 124714 |
-| Standalone S1 replays | GHZ1 passes with the captured-reference closure guard enabled: 3,905 compared frames, zero comparator errors. | 2026-10-22 | 114774 |
+| `TestS1CompleteEmeraldRunChain` and standalone replays | All 66 fixtures passed. The 422,004 comparisons include 5,369 rows in seven presentation bridges. The credits demos have 30 rows outside the comparison windows. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 2 and Knuckles in Sonic 2
 
-| Replay | Latest recorded state | Recorded | Line |
+| Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
-| `TestS2CompleteEmeraldRunChain` (stock REV01) | Red on art-gap windows only. Reaches all 28 gameplay segments and compares all 189,620 rows; on the Dec 3 bundle 3 composition all 28 gameplay reports complete without differences. Ten of the 34 strict art windows still fail (load timing, recorder gaps and inherited ledger drift, classified at line 131540). | 2026-12-03 | 135382 |
-| Stock S2 late zones | Oil Ocean Act 1 compares green in the standalone campaign segment and the continuous run. The Wing Fortress departure publishes background X `$0380` on BK2 236788 as native, and all 9,667 Wing Fortress gameplay rows compare green (addendum to the line 131466 entry). Death Egg gameplay rows match. | 2026-12-03 | 135382 |
-| `TestS2Ooz2LevelSelectTraceReplay` | Passes all 13,317 rows. | 2026-12-02 | 134864 |
-| `TestKis2CompleteEmeraldRunChain` | Red on 11 failing axes, all dynamic art. Reaches Death Egg and compares all 29 gameplay segments and 201,507 rows; OOZ2, MTZ1 and MTZ3 clear and Death Egg's 9,331 rows match. SCZ Seg26, SCZ Seg27 and WFZ Seg28 first differ at f2 because the recorder omits the Tails pilot upload; eight art-gap windows remain. | 2026-12-03 | 135280 |
-| KiS2 standalone leaves | The six leaves reach all 50,244 comparison rows with a clean bootstrap. Recorded frontiers are HTZ1 frame 1548, DEZ1 frame 3209, WFZ1 frame 589 and SCZ1 frames 803 and 1499, each analysed in that entry. | 2026-12-02 | 130901 |
+| `TestS2CompleteEmeraldRunChain` and standalone replays | All 61 fixtures passed, with 455,460 rows compared. The stock REV01 movie exercises 27 measured loads and all 34 art windows. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| `TestKis2CompleteEmeraldRunChain` and standalone replays | All 37 fixtures passed, with 249,859 rows compared. The lock-on run reaches Death Egg through all seven special stages. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 3 & Knuckles
 
-| Replay | Latest recorded state | Recorded | Line |
+| Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
-| `TestS3kSonicTailsCompleteEmeraldRunChain` | Chain assertion persists at the Carnival Night admission row, BK2 131870. All three prefix cases and reference closure pass. | 2026-12-01 | 128403 |
-| `TestS3kSonicTailsMgzSegmentTraceReplay` | Green (30,814 of 30,973 planned rows); the MGZ release and zone-slice replays stay green. | 2026-12-02 | 135112 |
-| `TestS3kSonicTailsHcz4SegmentTraceReplay` | Green. | 2026-12-02 | 131864 |
-| `TestS3kHczZoneSliceTraceReplay` | Passes. The random-number generator matches the recording to f14209. | 2026-12-02 | 134942 |
-| `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | Segments 0–7 are clean. Segment 8 first errors on `rings` at row 1911 and fails source closure at the AIZ2 reload into generation 11. The run does not reach HCZ. | 2026-11-29 | 125454 |
-| r7 Knuckles Super and solo Tails, LBZ1 | Flybot slot admission advances Knuckles to frame 10308 (Y speed; 1,600 → 1,008 error groups). The solo Tails elevator path advances Tails to frame 2205 (X; 1,736 → 1,213 groups). | 2026-12-03 | 135205, 135243 |
-| Standalone S3K kept-table entries (bundle 7, L1) | The kept `Ring_status_table` is rebuilt from recorded `ring_consumed` events, and Tails and Knuckles mains carry their recorded entry shield. Solo Tails LRZ3 f73 → f8938; Knuckles LRZ3 and Sonic and Tails AIZ5 go green. | 2026-12-10 | — |
-
-| r7 Ice Cap leaves (solo Tails, Knuckles Super) | Breakable wall render box, side-spring glide clear and wrapped-camera mask advance Tails to f10794 (signpost pose; 1,432 → 136 errors) and Knuckles to f8824 (KosM readiness row; 1,108 → 272). The end boss's damaged-phase timing moves Tails' later run to f21047. f10794 needs the ICZ1 end-sign control moved into the miniboss's slot. | 2026-12-10 | this branch |
-| `TestS3kKnucklesSuperEmeraldRunChain` | Segment 2 (`aiz_2`) death camera dispatch at frame 4194 recorded and corrected. | 2026-12-02 | 134784 |
+| `TestS3kSonicTailsCompleteEmeraldRunChain` | All 63 members passed, including Carnival Night, the Launch Base transition and the Sky Sanctuary interrupted passes. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic CD
 
-| Replay | Latest recorded state | Recorded | Line |
+| Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
-| `TestSonicCdRunChain` | Passes 17 of 17 with the canonical `quartz-full` run. Both members compare through the final movie row 9697. | 2026-12-02 | 127527 |
-| `scd/runs/metallic-ending` | R81A, R82A, R83D and the returning title compare with no divergence. Three negative controls fail the replay as intended. | 2026-12-03 | 134953 |
-| `scd/runs/attract-demo` (DEMO11A) | Replays from BK2 row 1332 through 14099 with no divergence. Matched fixture frontiers are green: 70 in `rehost-fixtures` (57,049 rows) and 28 in `rehost-long` (149,633 rows). | 2026-12-02 | 127541 |
+| `TestSonicCdRunChain` and `TestSonicCdStageTraceReplay` | All 34 fixtures passed. The inventory includes 32 run members and two standalone stages. The replays compared 92,799 rows. Movie consumption and stage timing are checked separately. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ## Recent entries (post-rotation)
 
@@ -3798,3 +3788,37 @@ byte-identical, with the same failing cases and skips.
 - Knuckles f8824 KosM readiness row: hardware-timing finding, left for the
   timing contract owner.
 - Next owner: L13 (bundle 7).
+
+### December five-game sweep
+
+On 2026-12-15 the `bugfix/ai-trace-december` branch tested the `src` tree
+`c260af5c0aaf456b74c61c1e1e104328713a1e57` on develop `831ee6dc39`.
+The producer is [TraceChaser PR 20](https://github.com/OpenGGF/TraceChaser/pull/20)
+at `24fc9d4b31`. The [validation record](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+contains the timing evidence, checks at each boundary and control runs.
+
+* `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing`
+  passed 442 of 442 fixtures with zero errors and no incomplete reports.
+  The first complete inventory had 365 passes, 74 failures and three
+  incomplete reports. The last gameplay failure in that inventory
+  involved the Launch Base bolt trail on frame 42732 and a ring
+  collection on frame 43217.
+* `TraceWindowAuditTool` accounted for all 3,305,914 recorded rows.
+  There were 3,275,269 comparisons, including 5,369 presentation rows,
+  and 30,645 rows outside the gameplay windows. All 69 cartridge special
+  stages in the runs passed both the live and independent comparisons.
+* On the Emerald Hill return, `run_gap.edge[1].movie_logical_frame`
+  moved from 22633 to 22644. The terminal graphics edges agree with the
+  observed queue clears on both stock and lock-on cartridges.
+* The separate `--suite segment` run from the summary's `--cold-list`
+  passed all 263 cartridge entries. The last three regressions dropped
+  from 1,560 errors to zero. Aquatic Ruin 2 restored seven rings at row
+  zero. Angel Island returned to the saved apparent act, restoring
+  `x_sub` to `$4100` at row 105 in the multibonus movie and `x_speed`
+  to `$021C` at row 1169 in the Knuckles Super movie.
+* The CD stage and chain checks passed all 34 fixtures. The Quartz
+  continuation kept the same ring placement indices after restore.
+  All 6,758 fallback placement searches disappeared.
+* No recording in this inventory has a remaining replay failure.
+  Unrecorded routes and comparisons outside the declared windows remain
+  with the relevant level and presentation owners.

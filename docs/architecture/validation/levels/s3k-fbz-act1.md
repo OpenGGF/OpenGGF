@@ -1,5 +1,11 @@
 # FBZ Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The launcher releases the player on its native dispatch. The ring check
+depends on the order of object slots, including any rings already attracted
+to a shield. Scrolling vertically past a chain must leave its slot occupied
+until the horizontal range test fails.
+
 Shield transition follow-up (2026-11-02): the exact-SST reload retains the
 collected shield. A dormant Insta-Shield must defer registration while that
 shared fixed slot is occupied. The parameterized

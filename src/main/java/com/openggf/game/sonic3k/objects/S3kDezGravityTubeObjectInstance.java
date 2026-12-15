@@ -489,6 +489,9 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         // so Sonic_Control (loc_10BFC) still integrates the rider along angle $40/$C0.
         // Suppressing the engine movement loop freezes Y forever inside the tube.
         ObjectControlState.nativeBits0To6CpuAllowedMovementActive().applyTo(player);
+        // The $42 control byte also skips the ground wall probe while the
+        // player integrates along the shaft (loc_14B7A, sonic3k.asm:27996-28015).
+        player.setSuppressGroundWallCollision(true);
         player.setObjectMappingFrameControl(true);
         publishTubeAnimationWord(player);
         player.setFlipAngle(0);
@@ -503,6 +506,7 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
             // loc_49142's exit (:95468-95475). No reverse-gravity row here, and
             // bclr d6,status(a0) drops only the bit this call's d6 names.
             ObjectControlState.none().applyTo(player);
+            player.setSuppressGroundWallCollision(false);
             player.setObjectMappingFrameControl(false);
             player.setOnObject(false);
             releaseRide(player);
@@ -529,6 +533,7 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
     private void releaseControl(AbstractPlayableSprite player, RiderState state) {
         if (state.standingBits == 0) return;
         ObjectControlState.none().applyTo(player);
+        if (isVertical()) player.setSuppressGroundWallCollision(false);
         player.setObjectMappingFrameControl(false);
         player.setOnObject(false);
         releaseRide(player);

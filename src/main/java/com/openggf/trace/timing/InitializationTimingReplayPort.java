@@ -232,16 +232,19 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
      * Verifies the end of a standalone leaf with an observed production destination
      * request. The caller supplies the last source row and the leaf's final row
      * in the same physical namespace. The pending phase stays held.
+     * @return true only if the destination has reached initial presentation,
+     *         allowing the caller to check the pending submissions at that boundary
      */
-    public void verifyStandaloneLeafComplete(int lastSourceRow, int finalRow) {
+    public boolean verifyStandaloneLeafComplete(int lastSourceRow, int finalRow) {
         requireActiveRun();
         verifyScheduleConsumed();
-        if (active == null) return;
+        if (active == null) return false;
         if (!held || !Objects.equals(rawFrame, finalRow) || lastSourceRow < 0
                 || !Objects.equals(validatedLoad, active.load()) || displayClearStartRow == null
                 || displayClearStartRow <= lastSourceRow) {
             throw new IllegalStateException("initialization is not held in a destination load on the final leaf row");
         }
+        return active.phase() == Phase.INITIAL_PRESENTATION;
     }
 
     public void abort() {

@@ -1,15 +1,12 @@
 package com.openggf.tests.trace;
 
 import com.openggf.tests.SessionInvocationExtension;
-import com.openggf.tests.rules.SonicGame;
-import com.openggf.trace.TraceMetadata;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -20,22 +17,20 @@ import java.util.stream.Stream;
 
 /**
  * Opt-in full-fleet standalone torture sweep covering every committed
- * standalone cartridge zone/level trace fixture not already executed by a
- * dedicated class in {@code -Ptrace-torture}. Together with the canonical run
- * chains and dedicated mode replays, {@code -Ptrace-torture} exercises the
- * entire 442-fixture / 3.31M-frame trace corpus without maintaining hundreds
- * of per-fixture wrapper classes.
+ * standalone cartridge trace without a full dedicated replay. Use
+ * {@code --fill-missing} to also run cartridge segments that the continuous
+ * walks did not reach or only checked for dynamic art.
  *
  * <p>Run via:
  * <pre>
- * python3 tools/testing/maven_queue.py --suite trace-torture --forks 2
+ * python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing
  * </pre>
  *
  * <p>Narrow with {@code -Dtrace.torture.filter=<regex>}, e.g. {@code ^s1/}
  * or {@code soz_completerun}.
  */
 @Tag("trace-torture")
-@ExtendWith({SessionInvocationExtension.class, TraceReplayRomCatalogueExtension.class})
+@ExtendWith(SessionInvocationExtension.class)
 public class TestTraceFleetTorture {
 
     private static final Path TRACES_ROOT = Path.of("src/test/resources/traces");
@@ -43,7 +38,8 @@ public class TestTraceFleetTorture {
 
     /**
      * Standalone directories already replayed by dedicated canonical classes
-     * included in {@code -Ptrace-torture}, omitted here so nothing runs twice.
+     * included in {@code -Ptrace-torture}. A targeted probe such as the SSZ1
+     * bridge test, which stops before the first lag row, still needs a full replay.
      */
     private static final Set<String> COVERED_BY_DEDICATED_CLASSES = Set.of(
             "kis2/ehz1",
@@ -79,8 +75,7 @@ public class TestTraceFleetTorture {
             "s2/wfz",
             "s3k/aiz1_to_hcz_fullrun",
             "s3k/cnz",
-            "s3k/mgz",
-            "s3k/ssz1_cold_route_native"
+            "s3k/mgz"
     );
 
     private static final Set<String> CARTRIDGE_GAMES = Set.of("s1", "s2", "kis2", "s3k");
@@ -113,47 +108,6 @@ public class TestTraceFleetTorture {
     @ParameterizedTest(name = "{0}")
     @MethodSource("standaloneFixtures")
     void replayStandaloneFixture(String relativeFixtureDir) throws Exception {
-        Path traceDir = TRACES_ROOT.resolve(relativeFixtureDir);
-        TraceMetadata meta;
-        try {
-            meta = TraceMetadata.load(TraceFixtureRoot.resolve(traceDir).resolve("metadata.json"));
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to load metadata.json from " + traceDir, e);
-        }
-        assertReplayMatchesTrace(traceDir, meta);
-    }
-
-    private static void assertReplayMatchesTrace(Path traceDir, TraceMetadata meta) throws Exception {
-        new StandaloneFixtureRunner(traceDir, meta).replayMatchesTrace();
-    }
-
-    private static final class StandaloneFixtureRunner extends AbstractTraceReplayTest {
-        private final Path traceDir;
-        private final TraceMetadata metadata;
-
-        private StandaloneFixtureRunner(Path traceDir, TraceMetadata metadata) {
-            this.traceDir = traceDir;
-            this.metadata = metadata;
-        }
-
-        @Override
-        protected SonicGame game() {
-            return TestTraceSegmentLocalizer.resolveGame(metadata);
-        }
-
-        @Override
-        protected int zone() {
-            return TestTraceSegmentLocalizer.resolveZone(metadata);
-        }
-
-        @Override
-        protected int act() {
-            return TestTraceSegmentLocalizer.resolveAct(metadata);
-        }
-
-        @Override
-        protected Path traceDirectory() {
-            return traceDir;
-        }
+        CartridgeTraceReplay.assertMatches(TRACES_ROOT.resolve(relativeFixtureDir));
     }
 }

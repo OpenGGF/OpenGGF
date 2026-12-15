@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.game.rewind.RewindTransient;
@@ -107,9 +108,69 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override
+    protected boolean renderFlippedY() {
+        return (getSpawn().renderFlags() & 2) != 0;
+    }
+
+    @Override
+    protected void destroyBadnik(PlayableEntity player) {
+        retireMaceOnDefeat();
+        super.destroyBadnik(player);
+    }
+
+    @Override
+    public void onPoweredScreenAttack(PlayableEntity player) {
+        retireMaceOnDefeat();
+        super.onPoweredScreenAttack(player);
+    }
+
+    private void retireMaceOnDefeat() {
+        if (mace == null || isDestroyed()) return;
+        // Touch_EnemyNormal overwrites the body in place. Its explosion
+        // allocates the animal and points while both children still occupy
+        // their own slots. They no longer need the defeated body for rewind.
+        retireAfterParentCheck(mace);
+        retireAfterParentCheck(mace.head);
+        mace = null;
+    }
+
+    private void retireAfterParentCheck(AbstractObjectInstance child) {
+        if (child == null || child.isDestroyed()) return;
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(child);
+        ObjectLifetimeOps.deleteNoRespawn(child);
+        if (slot >= 0) {
+            var tail = ObjectConstructionContext.construct(services(),
+                    () -> new MaceRetirement(child.getSpawn()));
+            ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), tail, slot);
+        }
+    }
+
+    /**
+     * loc_91AEC and loc_91BA8 end in Child_CheckParent and Child_DrawTouch_Sprite.
+     * Each first installs Go_Delete_Sprite's deletion callback, then frees
+     * its own slot on the following dispatch (sonic3k.asm:199094-199106,
+     * 199161-199166,178144-178156,179227-179230).
+     */
+    static final class MaceRetirement extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private boolean deletePending;
+
+        private MaceRetirement(ObjectSpawn spawn) {
+            super(spawn, "SpikebonkerMaceRetirement");
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
+        @Override public void update(int vIntRunCount, PlayableEntity player) {
+            if (deletePending) ObjectLifetimeOps.deleteNoRespawn(this);
+            deletePending = true;
+        }
+    }
+
+    @Override
     public void onUnload() {
         if (mace != null && !deleteOnNextDispatch) {
-            // An external unload or defeat invalidates the graph immediately.
+            // An external unload invalidates the graph immediately.
             // The range exit below lets the native child routines retire it.
             mace.retireGraph();
         }
@@ -406,7 +467,7 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
             }
             switch (phase) {
                 case INIT -> {
-                    updateDynamicSpawn(body.getX(), body.getY() + PIVOT_Y_OFFSET);
+                    updateDynamicSpawn(body.getX(), pivotY());
                     head = spawnChild(() -> new SpikebonkerMaceHead(this));
                     phase = Phase.ORBIT;
                 }
@@ -415,7 +476,14 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
                 case SWEEP -> sweep();
                 case SLAM_BACK -> slide(Phase.ORBIT);
             }
-            updateDynamicSpawn(body.getX() + slamOffset, body.getY() + PIVOT_Y_OFFSET);
+            updateDynamicSpawn(body.getX() + slamOffset, pivotY());
+        }
+
+        private int pivotY() {
+            // ChildObjDat_91C2C gives dy=$14. Refresh_ChildPositionAdjusted
+            // flips that delta on render_flags bit 1 before the head orbits
+            // (sonic3k.asm:199092-199096,199226-199232,177404-177415).
+            return body.getY() + (body.renderFlippedY() ? -PIVOT_Y_OFFSET : PIVOT_Y_OFFSET);
         }
 
         @Override

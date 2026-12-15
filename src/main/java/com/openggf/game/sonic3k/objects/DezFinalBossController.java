@@ -125,7 +125,8 @@ public final class DezFinalBossController extends DezFinalBossSprite
     private AbstractPlayableSprite p2() { return services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite p?p:null; }
     private void initialize() {
         routine=2; state().escapeCameraSpeed(0);
-        state().art().queueModule(services(),0x181D44,0x38F);
+        // loc_7FD9E (sonic3k.asm:171030-171037) queues ArtKosM_DEZFinalBossMisc.
+        state().art().queueEntryModule(services(), 0x181D44, 0x38F);
         spawnFreeChild(DezFinalEntrySprite::robotnik);
         spawnFreeChild(()->DezFinalEntrySprite.cover(this));
         positionPlayer(p1(),0x30); positionPlayer(p2(),0x10);

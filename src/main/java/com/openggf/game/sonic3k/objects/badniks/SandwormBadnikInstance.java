@@ -202,6 +202,7 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance
     /** loc_8EBE2 warning and loc_8EC74 splash are independent self-expiring children. */
     static final class SandEffect extends AbstractS3kBadnikInstance
             implements RewindRecreatable, RomObjectCodePointerProvider {
+        private boolean deletePending;
         private boolean splash;
         private int routine;
         private int timer;
@@ -216,21 +217,40 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance
             mappingFrame = splash ? 5 : 3;
         }
         @Override public SandEffect recreateForRewind(RewindRecreateContext context) { return new SandEffect(context.spawn(), false, 0, true); }
+        // Both effects end at Draw_Sprite or Obj_Wait. Neither calls the
+        // range or touch tail (sonic3k.asm:195076-195130,195192-195193).
+        @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+        @Override public boolean publishesTouchResponseListEntryThisFrame() { return false; }
         @Override public int romObjectCodePointerHighWord() {
             // loc_8EBE2 (sonic3k.asm:195076-195112) and loc_8EC74
             // (sonic3k.asm:195122-195127) keep the live sand effect in bank $0008.
             // sub_13EFC can read this slot through a previous object's interact pointer.
-            return 0x0008;
+            return deletePending ? DELETE_CURRENT_SPRITE_CODE_WORD : SANDWORM_CODE_WORD;
         }
         @Override protected void updateMovement(int vIntRunCount, PlayableEntity player) {
-            if (routine == 0) { routine = 1; if (!splash) return; }
+            if (deletePending) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            // loc_8EBE2 and loc_8EC92 fall directly into Obj_Wait. Each
+            // final callback installs Delete_Current_Sprite for the following
+            // dispatch (sonic3k.asm:195089-195118,195136-195193,179227-179230).
+            if (routine == 0) routine = 1;
             if (routine == 1) {
                 if (--timer < 0) { routine = 2; yVelocity = splash ? -0x400 : -0x80; timer = splash ? 7 : 15; }
                 return;
             }
             if (!splash) {
                 animate(1, 3, 4); moveWithVelocity();
-                if (--timer < 0) { if (routine == 2) { routine = 3; yVelocity = 0x40; timer = 31; } else ObjectLifetimeOps.deleteNoRespawn(this); }
+                if (--timer < 0) {
+                    if (routine == 2) {
+                        routine = 3;
+                        yVelocity = 0x40;
+                        timer = 31;
+                    } else {
+                        deletePending = true;
+                    }
+                }
                 return;
             }
             if (routine == 2) {
@@ -242,7 +262,7 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance
             } else {
                 // byte_8ED98: frame 7/3, frame 7/3, frame 8/5, callback delete.
                 if (--animTimer < 0) {
-                    if (++animFrame >= 3) ObjectLifetimeOps.deleteNoRespawn(this);
+                    if (++animFrame >= 3) deletePending = true;
                     else { mappingFrame = animFrame == 2 ? 8 : 7; animTimer = animFrame == 2 ? 5 : 3; }
                 }
             }

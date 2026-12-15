@@ -1,5 +1,25 @@
 # S3K Lava Reef Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+On a downward jump out of the turbine, the rider resumes the suspended walk
+animation. On an upward jump the rider changes to spring. Test the orbiting
+spikes on both camera approaches. Their anchors determine how long they stay
+in the touch list, including the inactive half of their orbit.
+Check both riders on the wall ride. A change of Sonic's art can hold
+Tails for one pass. The solo Tails route also tests a powered run into a
+breakable wall and a landing on the second of two collapsing bridges.
+The first bridge must leave that new contact intact. In the older movie,
+Sonic lands near the left edge of a vertical flame nozzle. That check
+uses the full 24-pixel half-width of the top.
+
+The boulder controller creates the positive P2 lock before the cutscene
+starts. During both catch-up flights the CPU still steers Tails. On each
+landing the recovery routine gives up movement and the lock stays active
+until released by the script. `TestSidekickCpuControllerFlightAutoRecovery`
+also checks raw controller input during and after that lock. The complete
+movie segment includes the ensuing 21 initialization observations for
+the boss load.
+
 Rock side breaks (2026-12-02). Knuckles leaves active glide when a rock
 breaks on side contact. The focused witness checks that the rock restores
 the incoming speed, chooses the falling direction and preserves the current

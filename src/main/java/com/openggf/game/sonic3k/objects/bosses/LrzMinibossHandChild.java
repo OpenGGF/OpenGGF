@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects.bosses;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.objects.FlickyAttackTarget;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -50,7 +51,7 @@ import java.util.List;
  * instead is what makes shots appear to leave the drill rather than the end of the arm.
  */
 final class LrzMinibossHandChild extends LrzMinibossRingChildBase
-        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable {
+        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable, FlickyAttackTarget {
 
     /** {@code word_78D6C}: priority 0, {@code $10 $10} size, mapping frame 6, collision 6. */
     private static final int BASE_MAPPING_FRAME = 6;
@@ -167,6 +168,10 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
         if (!shouldUpdate(vIntRunCount)) {
             return;
         }
+        // The last loc_7897A pass can still list the hand after sub_78B46
+        // switches it to Wait_Draw. Subsequent parked passes only draw
+        // (sonic3k.asm:160483-160507,160644-160668,179742-179746).
+        touchPublished = false;
         if (retirementTick()) {
             // Wait_Draw: Obj_Wait then Draw_Sprite. A parked hand is drawn even though an idle
             // one is not, because it is no longer running loc_78946.
@@ -175,7 +180,6 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
             return;
         }
         drawnThisFrame = false;
-        touchPublished = false;
         if (!setupFrameDone) {
             // loc_78922: SetUp_ObjAttributes3, sub_78BD6, then the $34 body is not yet live.
             setupFrameDone = true;
@@ -365,11 +369,20 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
      */
     @Override
     public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        registerDamage(LrzMinibossInstance.attackerMarkerFor(player));
+    }
+
+    @Override
+    public void onFlickyAttack() {
+        registerDamage(LrzMinibossInstance.ATTACKER_MARKER_SIDEKICK);
+    }
+
+    private void registerDamage(int marker) {
         if (collisionFlagsByte == 0) {
             return;
         }
         savedCollisionFlags = collisionFlagsByte;
-        attackerMarker = LrzMinibossInstance.attackerMarkerFor(player);
+        attackerMarker = marker;
         collisionFlagsByte = 0;
         if (hitsRemaining > 0) {
             hitsRemaining--;

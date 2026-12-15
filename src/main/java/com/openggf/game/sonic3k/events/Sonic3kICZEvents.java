@@ -694,7 +694,7 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
 
             act2TransitionArtQueue = moduleKosQueue();
             act2TransitionArtHandle =
-                    act2TransitionArtQueue.queueForIczSeamlessHandoff(
+                    act2TransitionArtQueue.queueForLevelHandoff(
                             rom(), artSource,
                             ICZ2_SECONDARY_ART_DEST_TILE);
             act2TransitionArtOrdinal = act2TransitionArtHandle.ordinal();
@@ -743,6 +743,12 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
                 .postTransitionMaxYTarget(ICZ2_CAMERA_MAX_Y)
                 .playerOffset(ICZ1_TO_ICZ2_OFFSET_X, ICZ1_TO_ICZ2_OFFSET_Y)
                 .cameraOffset(ICZ1_TO_ICZ2_OFFSET_X, ICZ1_TO_ICZ2_OFFSET_Y)
+                // ICZ1BGE_Transition resets placement but retains live objects.
+                // Offset_ObjectsDuringTransition starts after the reserved first
+                // slot and stops at Breathing_bubbles (sonic3k.asm:110329-110360,
+                // 104212-104227).
+                .objectSurvivalPolicy(SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                .romWorldObjectOffsetRange(4, 94)
                 .resourceHandoff(
                         new SeamlessTransitionResourceHandoffId(
                                 act2TransitionHandoffId))

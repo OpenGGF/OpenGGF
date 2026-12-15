@@ -434,6 +434,10 @@ public final class LevelFrameStep {
         }
         dispatchGameVBlank(context, frame);
         serviceBoundary(context, HardwareServiceBoundary.VINT_SERVICE);
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL
+                && context.runtimeArtCoordinator() instanceof com.openggf.game.internal.PatternModuleQueueOwner owner) {
+            owner.finishInterruptedDecompression(context.hardwareTimingBoundaryObserver());
+        }
         if (raceSwapBoundary) {
             com.openggf.game.arena.RaceSwapRuntime.afterVBlank(context);
             if (phase == PlcLifecyclePhase.ORDINARY_LEVEL)

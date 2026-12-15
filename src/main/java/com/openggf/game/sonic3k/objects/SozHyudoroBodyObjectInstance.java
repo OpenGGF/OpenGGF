@@ -171,6 +171,12 @@ public final class SozHyudoroBodyObjectInstance extends AbstractObjectInstance
         if (p instanceof AbstractPlayableSprite player && !pendingContacts.contains(player)) pendingContacts.add(player);
     }
     @Override public int getCollisionFlags(){return !fading&&routine==16?0xD7:0;}
+    @Override public boolean publishesTouchResponseListEntryThisFrame() {
+        // Hyudoro_body lists even the harmless bobbing forms. The first
+        // fade dispatch branches around Add_SpriteToCollisionResponseList,
+        // as does the offscreen deletion (sonic3k.asm:195604-195645).
+        return initialized && !fading && !deletePending;
+    }
     @Override public int getCollisionProperty(){return collisionProperty;}
     @Override public boolean usesS3kTouchSpecialPropertyResponse(){return true;}
     // Native Draw_And_Touch_Sprite polls the collision property on every overlap.

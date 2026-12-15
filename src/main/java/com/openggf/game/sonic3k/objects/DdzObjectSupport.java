@@ -21,9 +21,21 @@ final class DdzObjectSupport {
      * no full-FIFO branch, so a rejected submission is an engine fault.
      */
     static void queueGlobalModule(ObjectServices services, int source, int tile, String what) {
+        queueModule(services, source, tile, what, false);
+    }
+
+    static void queueEntryModule(ObjectServices services, int source, int tile, String what) {
+        queueModule(services, source, tile, what, true);
+    }
+
+    private static void queueModule(ObjectServices services, int source, int tile, String what, boolean entry) {
         try {
-            if (!com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.queueGlobalPatternModule(
-                    services, source, tile * 32)) {
+            boolean admitted = entry
+                    ? com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.queueLevelEntryPatternModule(
+                            services, source, tile * 32)
+                    : com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.queueGlobalPatternModule(
+                            services, source, tile * 32);
+            if (!admitted) {
                 throw new IllegalStateException(what + " module FIFO is full");
             }
         } catch (IOException failure) {

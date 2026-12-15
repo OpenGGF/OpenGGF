@@ -305,7 +305,7 @@ class TestTraceRunReplayWalkerControlFlow {
         assertEquals(GameMode.BONUS_STAGE, TraceRunReplayWalker.expectedMode(segment("bonus_stage")));
         assertEquals(GameMode.SPECIAL_STAGE, TraceRunReplayWalker.expectedMode(segment("special_stage")));
 
-        // SS-interior policy v1: only special_stage is advance-uncompared.
+        // Only a special stage switches from the level comparator to a stage-specific reader.
         assertTrue(TraceRunReplayWalker.isUncomparedInterior(segment("special_stage")));
         assertFalse(TraceRunReplayWalker.isUncomparedInterior(segment("bonus_stage")));
         assertFalse(TraceRunReplayWalker.isUncomparedInterior(segment("level")));

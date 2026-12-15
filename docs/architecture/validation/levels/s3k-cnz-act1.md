@@ -1,5 +1,9 @@
 # S3K Carnival Night Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The miniboss approach installs its wait before the start routine runs. Slot
+order determines the first pass of the top and the scrolling controller.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine

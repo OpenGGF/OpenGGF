@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -11,6 +12,7 @@ import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -39,6 +41,8 @@ public final class MhzEndBossRobotnikHeadChild extends AbstractObjectInstance im
     private int animationTimer;
     private int rawMappingFrame;
     private int mappingFrame;
+    private boolean initialized;
+    private boolean eggRobo;
 
     private MhzEndBossRobotnikHeadChild() {
         this(placeholderParentForRewindProbe());
@@ -89,7 +93,20 @@ public final class MhzEndBossRobotnikHeadChild extends AbstractObjectInstance im
             setDestroyed(true);
             return;
         }
-        updateMappingFrame();
+        if (!initialized) {
+            // ChildObjDat_7699C creates Obj_RobotnikHead4. Its first dispatch
+            // uses Obj_RobotnikHead3Init and samples Player_1.character_id
+            // (sonic3k.asm:157834-157837,136312-136315,136254-136260).
+            initialized = true;
+            var players = services().playerQuery();
+            eggRobo = players != null && players.mainPlayerOrNull() instanceof AbstractPlayableSprite main
+                    && CharacterKey.KNUCKLES.equals(main.characterKey());
+            if (eggRobo) {
+                EggRoboHeadArt.submit(services());
+            }
+        } else {
+            updateMappingFrame();
+        }
         updateDynamicSpawn(x, y);
     }
 
@@ -113,7 +130,8 @@ public final class MhzEndBossRobotnikHeadChild extends AbstractObjectInstance im
 
     private void updateRawAnimationFrame() {
         animationTimer++;
-        if (animationTimer > HEAD_ANIMATION_DELAY) {
+        // AniRaw_EggRoboHead and AniRaw_RobotnikHead (sonic3k.asm:136785-136789).
+        if (animationTimer > (eggRobo ? 0x0F : HEAD_ANIMATION_DELAY)) {
             animationTimer = 0;
             rawMappingFrame ^= 1;
         }
@@ -134,7 +152,8 @@ public final class MhzEndBossRobotnikHeadChild extends AbstractObjectInstance im
         if (isDestroyed()) {
             return;
         }
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
+        PatternSpriteRenderer renderer = getRenderer(eggRobo
+                ? Sonic3kObjectArtKeys.EGG_ROBO_HEAD : Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
         if (renderer == null) {
             return;
         }

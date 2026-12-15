@@ -46,7 +46,14 @@ import java.util.List;
  */
 public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable,
-        MultiBucketRenderable, ObjectVisualFacing.Source {
+        MultiBucketRenderable, com.openggf.level.objects.RomWorldPositionedObject, ObjectVisualFacing.Source {
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        motion.x = (motion.x + offsetX) & 0xFFFF;
+        motion.y = (motion.y + offsetY) & 0xFFFF;
+        updateDynamicSpawn(motion.x, motion.y);
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // This legacy-named field is the Robotnik ship X flip; the bit set points the ship right.
         return facingLeft ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;

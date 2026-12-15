@@ -326,7 +326,12 @@ public class SidekickCpuController {
     }
 
     public void update(int frameCount) {
-        this.frameCounter = resolveCpuFrameCounter(frameCount);
+        updateAtLevelEpoch(resolveCpuFrameCounter(frameCount));
+    }
+
+    /** A native uncounted pass owns a real zero, even when object dispatch has advanced. */
+    void updateAtLevelEpoch(int levelEpoch) {
+        this.frameCounter = levelEpoch;
         deferredDespawnDeadFallContinuingThisFrame = false;
         manualInputAppliedThisTick = false;
 
@@ -407,7 +412,7 @@ public class SidekickCpuController {
             diagnosticCtrl2HeldLatch = 0;
             diagnosticCtrl2PressedLatch = 0;
         }
-        if ((controller2Held & MANUAL_HELD_MASK) != 0) {
+        if ((logicalController2Held() & MANUAL_HELD_MASK) != 0) {
             controlCounter = MANUAL_CONTROL_FRAMES;
         }
 
@@ -501,6 +506,19 @@ public class SidekickCpuController {
     public void setController2Input(int held, int logical) {
         controller2Held = held;
         controller2Logical = logical;
+    }
+
+    // loc_13830 (sonic3k.asm:26237-26247) leaves the logical pad alone under
+    // a positive lock. Tails_CPU_Control (sonic3k.asm:26394-26404) samples
+    // this word. Objects reading the physical controller still see raw input.
+    private int logicalController2Held() {
+        return sidekick.controller.retainsLockedControllerInput()
+                ? sidekick.getLogicalInputState() : controller2Held;
+    }
+
+    private int logicalController2Pressed() {
+        if (!sidekick.controller.retainsLockedControllerInput()) return controller2Logical;
+        return sidekick.isLogicalJumpPressActive() ? AbstractPlayableSprite.INPUT_JUMP : 0;
     }
 
     /**
@@ -1697,7 +1715,7 @@ public class SidekickCpuController {
         if (controlCounter != 0) {
             applyManualControl();
             finishNormalStepDiagnostics(diagnostics, "manual_control", -1, -1,
-                    controller2Held, 0, 0, 0, false, 0);
+                    logicalController2Held(), 0, 0, 0, false, 0);
             return;
         }
         // tst.b obj_control(a0); bmi.w (s2.asm:39277-39278, sonic3k.asm:26712-26713).
@@ -1919,8 +1937,8 @@ public class SidekickCpuController {
             // sonic3k.asm:26131-26136).
             return;
         }
-        diagnosticCtrl2HeldLatch = controller2Held & MANUAL_HELD_MASK;
-        diagnosticCtrl2PressedLatch = controller2Logical & MANUAL_HELD_MASK;
+        diagnosticCtrl2HeldLatch = logicalController2Held() & MANUAL_HELD_MASK;
+        diagnosticCtrl2PressedLatch = logicalController2Pressed() & MANUAL_HELD_MASK;
         boolean usesSpawningMarker = respawnStrategy instanceof TailsRespawnStrategy
                 && !usesS3kCatchUpMarker();
         if (!usesSpawningMarker) {
@@ -2458,6 +2476,15 @@ public class SidekickCpuController {
         return (short) value;
     }
 
+    // sub_13ECA (sonic3k.asm:26840-26849), loc_13B50 (sonic3k.asm:26527-26551)
+    // and loc_13CD2 (sonic3k.asm:26656-26691) change object_control while
+    // preserving the independent Ctrl_2_locked owner.
+    private void setRecoveryControlLock(boolean locked) {
+        if (!sidekick.controller.retainsLockedControllerInput()) {
+            sidekick.setControlLocked(locked);
+        }
+    }
+
     /**
      * ROM {@code Tails_Catch_Up_Flying} (sonic3k.asm:26514). Entered when
      * {@code Tails_CPU_routine == 2}. Waits on either (a) the sidekick's Ctrl_2
@@ -2472,13 +2499,13 @@ public class SidekickCpuController {
         // After the marker frame, expose only live Player 2 logical input;
         // in one-player traces this clears the normal-routine latch that
         // Kill_Character/sub_13ECA left visible for the previous sample.
-        diagnosticCtrl2HeldLatch = controller2Held & MANUAL_HELD_MASK;
-        diagnosticCtrl2PressedLatch = controller2Logical & MANUAL_HELD_MASK;
+        diagnosticCtrl2HeldLatch = logicalController2Held() & MANUAL_HELD_MASK;
+        diagnosticCtrl2PressedLatch = logicalController2Pressed() & MANUAL_HELD_MASK;
         // move.w (Level_frame_counter).w,d0; andi.w #$3F,d0 (sonic3k.asm:26518-26519).
         int catchUpFrameCounter = frameCounter;
 
         // Ctrl_2_logical A/B/C/START press → immediate trigger
-        if ((controller2Logical & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
+        if ((logicalController2Pressed() & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
             trigger = true;
         } else {
             // Tails_Catch_Up_Flying (sonic3k.asm:26514-26528) checks bit 7
@@ -2541,7 +2568,7 @@ public class SidekickCpuController {
         sidekick.setFlipsRemaining(0);
         sidekick.setFlipSpeed(0);
         publishRecoveryFlightAnimation(flyAnimId);
-        sidekick.setControlLocked(true);
+        setRecoveryControlLock(true);
         ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
         // ROM loc_13B50 (sonic3k.asm:26542-26548) writes double_jump_flag=0,
         // status=2, and object_control=$81. Movement remains owned by the CPU
@@ -2579,6 +2606,15 @@ public class SidekickCpuController {
      * Sonic isn't hurt/dead.
      */
     private void updateFlightAutoRecovery() {
+        // Routine 4 dispatches loc_1569C directly. Even if Tails was
+        // recovering in flight when hurt, only that routine moves him and
+        // the CPU input word survives (sonic3k.asm:26125-26138,29214-29244).
+        if (sidekick.isHurt()) {
+            ObjectInteractionRules rules = objectInteractionRulesOrNull();
+            if (rules != null && rules.sidekickNormalCpuSkipsHurtRoutine()) {
+                return;
+            }
+        }
         // ROM Tails_FlySwim_Unknown (sonic3k.asm:26574-26693).
         SidekickCpuRules rules = sidekickCpuRulesOrNull();
         final int AUTO_LAND_FRAMES = rules != null
@@ -2730,7 +2766,7 @@ public class SidekickCpuController {
         if (closeEnough && delayedStatusAllowsLand && leaderRoutineAllowsLand) {
             // ROM sonic3k.asm:26671-26688 — return to NORMAL (routine 0x06).
             ObjectControlState.none().applyTo(sidekick);
-            sidekick.setControlLocked(false);
+            setRecoveryControlLock(false);
             sidekick.setXSpeed((short) 0);
             sidekick.setYSpeed((short) 0);
             sidekick.setGSpeed((short) 0);
@@ -3025,13 +3061,15 @@ public class SidekickCpuController {
 
     private void applyManualControl() {
         manualInputAppliedThisTick = true;
-        inputUp = (controller2Held & AbstractPlayableSprite.INPUT_UP) != 0;
-        inputDown = (controller2Held & AbstractPlayableSprite.INPUT_DOWN) != 0;
-        inputLeft = (controller2Held & AbstractPlayableSprite.INPUT_LEFT) != 0;
-        inputRight = (controller2Held & AbstractPlayableSprite.INPUT_RIGHT) != 0;
-        inputJump = (controller2Held & AbstractPlayableSprite.INPUT_JUMP) != 0;
-        inputJumpPress = (controller2Logical & AbstractPlayableSprite.INPUT_JUMP) != 0;
-        diagnosticGeneratedPressedInput = controller2Logical & MANUAL_HELD_MASK;
+        int held = logicalController2Held();
+        int pressed = logicalController2Pressed();
+        inputUp = (held & AbstractPlayableSprite.INPUT_UP) != 0;
+        inputDown = (held & AbstractPlayableSprite.INPUT_DOWN) != 0;
+        inputLeft = (held & AbstractPlayableSprite.INPUT_LEFT) != 0;
+        inputRight = (held & AbstractPlayableSprite.INPUT_RIGHT) != 0;
+        inputJump = (held & AbstractPlayableSprite.INPUT_JUMP) != 0;
+        inputJumpPress = (pressed & AbstractPlayableSprite.INPUT_JUMP) != 0;
+        diagnosticGeneratedPressedInput = pressed & MANUAL_HELD_MASK;
         controlCounter--;
     }
 
@@ -3444,13 +3482,20 @@ public class SidekickCpuController {
         sidekick.setSpindashCounter((short) 0);
         sidekick.setAir(true);
         sidekick.setMoveLockTimer(0);
-        clearRespawnAnimationState();
+        // Kill_Character changes anim but leaves object_control intact for
+        // this player slot. loc_138C8 skips animation on bit 1 until the
+        // next dispatch installs the marker (sonic3k.asm:26291-26301,26840-26849).
+        if (sidekick.isObjectMappingFrameControl() && usesS3kCatchUpMarker()) {
+            sidekick.clearDrowningDeathState();
+        } else {
+            clearRespawnAnimationState();
+        }
         int deathAnimationId = resolveDeathAnimationId();
         // Kill_Character publishes Death once. The dead routine does not
         // reclaim anim from a later solid push-release word (loc_1E0A2).
         sidekick.setAnimationId(deathAnimationId);
         sidekick.setForcedAnimationId(-1);
-        sidekick.setControlLocked(true);
+        setRecoveryControlLock(true);
         // NOT object_controlled - DEAD_FALLING is its own dispatch state
         // so updateDeadFalling fires on the next tick regardless.
         // S2 Kill_Character / Obj02_Dead and TailsCPU_Despawn do not write
@@ -3725,7 +3770,7 @@ public class SidekickCpuController {
         if (!s3kCatchUpMarker) {
             sidekick.setForcedAnimationId(flyAnimId);
         }
-        sidekick.setControlLocked(true);
+        setRecoveryControlLock(true);
         ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
         // ROM sub_13ECA (sonic3k.asm:26840-26849) only writes x_pos,
         // y_pos, Tails_CPU_routine, object_control, status, and
@@ -4397,7 +4442,9 @@ public class SidekickCpuController {
         maxXBound = Integer.MIN_VALUE;
         minYBound = Integer.MIN_VALUE;
         maxYBound = Integer.MIN_VALUE;
-        clearInputs();
+        // A fresh load clears both logical pads (sonic3k.asm:7801-7807).
+        // INIT can run under a control lock before NORMAL publishes new input.
+        clearController2LogicalLatch();
         sidekick.setForcedAnimationId(-1);
         sidekick.setControlLocked(false);
         ObjectControlState.none().applyTo(sidekick);

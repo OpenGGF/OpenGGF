@@ -7,6 +7,15 @@ import java.util.Objects;
 public final class LevelLoadRuntimeAccess {
     private LevelLoadRuntimeAccess() { }
 
+    public static void initialObjectsDispatched(LevelLoadContext context) {
+        context.resetInitialProcessSpritesRequestForLoadAttempt();
+        context.initialObjectPassConsumed = true;
+    }
+
+    public static boolean initialObjectsConsumed(LevelLoadContext context) {
+        return context.initialObjectPassConsumed;
+    }
+
     public static void setSceneSpawnYOverride(LevelLoadContext context, boolean overridden) {
         context.sceneSpawnYOverride = overridden;
     }

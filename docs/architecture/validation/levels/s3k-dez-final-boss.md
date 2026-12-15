@@ -1,5 +1,12 @@
 # S3K Death Egg final boss arena coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The initial continuation bank survives until the destination event. The arena
+floor and the final core then run in their own slots. Check the core's
+visibility when the mouth closes. In solo Tails, a bird strike on the
+exposed core reduces the hit count and leaves Tails' velocity alone. A
+direct player attack still applies recoil to its attacker.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

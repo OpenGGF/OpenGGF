@@ -228,6 +228,9 @@ public final class SszElevatorBarObjectInstance extends AbstractObjectInstance
         sprite.setAir(true);
         sprite.setJumping(true);
         sprite.setRolling(true);
+        // loc_454EA writes the roll radii and flags without moving the
+        // centre already attached to the bar (sonic3k.asm:90954-90970).
+        NativePositionOps.writeYPosPreserveSubpixel(sprite, (y + hangOffset) & 0xFFFF);
         sprite.setAnimationId(Sonic3kAnimationIds.ROLL);
         services().playSfx(Sonic3kSfx.JUMP.id);
     }

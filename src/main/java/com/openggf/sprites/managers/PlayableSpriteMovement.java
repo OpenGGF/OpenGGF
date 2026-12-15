@@ -1253,8 +1253,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			boolean usesGlideProbes = routines != null && routines.fallFromGlideUsesGlideProbes();
 			boolean landed;
 			if (usesGlideProbes) {
-				// Knuckles_DoLevelCollision2 returns temporary contact flags and
-				// leaves inertia intact on wall contact. React only to its floor flag.
+				// The glide probes return temporary contact flags and leave
+				// inertia intact on wall contact. React only to their floor flag.
 				landed = (collectGlideCollision() & GLIDE_COLLISION_LAND) != 0;
 			} else {
 				doLevelCollision(sprite.isForceFloorCheck());
@@ -1269,11 +1269,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				sprite.setGSpeed((short) 0);
 				sprite.setXSpeed((short) 0);
 				sprite.setYSpeed((short) 0);
-				if (usesGlideProbes) {
-					resetFallingGlideFloorState();
-				} else {
+				// Knuckles_Fall_From_Glide plays GlideLand before Knux_TouchFloor
+				// (sonic3k.asm:30960-30979). KiS2 shares the probes and omits the sound.
+				if (routines == null || routines.playsGlideFallLandingSound()) {
 					com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.GLIDE_LAND, audioManager);
 				}
+				if (usesGlideProbes) resetFallingGlideFloorState();
 				int hexAngle = sprite.getAngle() & 0xFF;
 				int adjusted = (hexAngle + 0x20) & 0xC0;
 				if (adjusted == 0) {
@@ -2996,10 +2997,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 
 	private void resetFallingGlideFloorState() {
-		// KiS2 c336fede Sonic_ResetOnFloor_Part2/Part3, s2.asm lines 40963–41023.
+		// Knux_TouchFloor (sonic3k.asm:32869-32910) and KiS2
+		// Sonic_ResetOnFloor_Part2/Part3 (docs/kis2disasm/s2.asm:40963-41023).
 		com.openggf.sprites.playable.PlayableSpriteInternalAccess.landForNativeFloorReset(sprite);
 		sprite.setPushing(false);
 		sprite.setFlipAngle(0);
+		sprite.setFlipType(0);
 		sprite.setFlipTurned(false);
 		sprite.setFlipsRemaining(0);
 		sprite.setLookDelayCounter((short) 0);

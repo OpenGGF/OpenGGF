@@ -5,6 +5,11 @@ import com.openggf.level.objects.ObjectInstance;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
+    /** Run an uncounted CPU slot without converting epoch zero to an object ordinal. */
+    public static void updateCpuAtLevelEpoch(SidekickCpuController controller, int levelEpoch) {
+        controller.updateAtLevelEpoch(levelEpoch);
+    }
+
     /** Freezes the native hardware-to-logical copy while ordinary control reads the logical word. */
     public static void lockControllerCopy(AbstractPlayableSprite player) {
         player.writeControlLocked(true, true);

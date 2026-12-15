@@ -119,6 +119,26 @@ class TestGameLoopSpecialStageLifecycle {
         if (!immediate) { assertNotNull(callback.get()); callback.get().run(); assertEquals(1, calls[0]); }
         verify(provider, never()).resetForResults();
     }
+    @Test void retryKeepsEntryCursorForObservationAndAwardsThePlayedStage() throws Exception {
+        when(provider.consumeStageIndexForEntry(any())).thenReturn(4);
+        when(provider.getCurrentStage()).thenReturn(4);
+        loop.enterSpecialStage();
+        verify(provider).initializeStage(4, SpecialStageStartupPolicy.FAST);
+        assertEquals(0, loop.recordedSpecialStageIdentity(GameMode.SPECIAL_STAGE));
+        assertNull(loop.recordedSpecialStageIdentity(GameMode.LEVEL));
+
+        immediate();
+        enterResults(true);
+        verify(provider).publishEmeraldReward(any(), eq(4), eq(EmeraldRewardKind.CHAOS_EMERALD));
+        verify(provider).createResultsScreen(anyInt(), eq(true), eq(4), anyInt());
+        assertEquals(0, loop.recordedSpecialStageIdentity(GameMode.SPECIAL_STAGE_RESULTS));
+
+        // A direct entry has no preceding stage request.
+        when(provider.getCurrentStage()).thenReturn(3);
+        loop.doEnterSpecialStage(provider, 3, false, SpecialStageStartupPolicy.FAST);
+        assertEquals(3, loop.recordedSpecialStageIdentity(GameMode.SPECIAL_STAGE));
+    }
+
     @Test void genuineFactoryDispatchCapturesRewardBeforeResetAndKeepsIdentity() throws Exception {
         stage(); immediate(); when(provider.getRingsCollected()).thenReturn(73); when(provider.getCurrentStage()).thenReturn(5);
         var screen = mock(ResultsScreen.class);

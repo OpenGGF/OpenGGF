@@ -942,7 +942,16 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
         parentTimer--;
 
         for (PlayableEntity rider : new ArrayList<>(collapseWaveRiders)) {
-            if (rider instanceof AbstractPlayableSprite playable && shouldReleaseCollapseRider(playable)) {
+            if (!(rider instanceof AbstractPlayableSprite playable)) {
+                continue;
+            }
+            // RideObject_SetRide clears the old object's standing bit when
+            // a later platform takes the player (sonic3k.asm:42062-42071).
+            // Check_CollapsePlayerRelease tests it on every wave dispatch
+            // (sonic3k.asm:45394-45399), including the last one.
+            if (!shouldTrackCollapseRider(playable)) {
+                collapseWaveRiders.remove(playable);
+            } else if (shouldReleaseCollapseRider(playable)) {
                 releaseCollapseRider(playable);
             }
         }

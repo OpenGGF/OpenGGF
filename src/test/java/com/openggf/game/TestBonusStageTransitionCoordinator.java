@@ -81,6 +81,25 @@ class TestBonusStageTransitionCoordinator {
     }
 
     @Test
+    void postCameraBoundsSurviveScrollingBetweenActivationAndBonusEntry() {
+        var level = mock(LevelManager.class);
+        var post = new CheckpointState();
+        post.restoreFromSaved(0x9C0, 0x368, 0x893, 0x2F0, 1);
+        post.saveS3kRuntimeState(0x2F0, 0);
+        when(level.getCheckpointState()).thenReturn(post);
+        var camera = new Camera();
+        camera.setMaxY((short) 0x320);
+        camera.setY((short) 0x320);
+
+        var state = coordinator.captureEntry(level, camera, null, null, null, 0).savedState();
+        coordinator.prepareReturnLoad(level, state);
+
+        assertEquals(0x893, post.getSavedCameraX());
+        assertEquals(0x2F0, post.getSavedCameraY());
+        assertEquals(0x2F0, post.getSavedCameraMaxY());
+    }
+
+    @Test
     void captureEntryWithoutCheckpointUsesLivePlayerPositionAndNoActivationMark() {
         LevelManager level = mock(LevelManager.class);
         Camera camera = mock(Camera.class);

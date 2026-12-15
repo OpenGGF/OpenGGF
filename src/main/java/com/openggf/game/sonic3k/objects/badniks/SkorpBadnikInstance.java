@@ -35,6 +35,10 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
             return;
         }
         if (routine == 0) {
+            // loc_85B02 (sonic3k.asm:180391-180393) returns without another draw.
+            // SetUp_ObjAttributes3 (sonic3k.asm:176998-177004) sets bit 2 and retains
+            // bit 7 from the larger placeholder until Render_Sprites processes Skorp.
+            if (placeholderRenderedOnscreen) ObjectDrawInternalAccess.seedObjectRenderVisibility(this);
             routine = 2;
             xVelocity = facingLeft ? -0x80 : 0x80;
             timer = (short) ((spawn.subtype() & 255) - 1);
@@ -85,6 +89,7 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
     }
     private void reverse() { xVelocity = -xVelocity; facingLeft = !facingLeft; timer = patrolPeriod; }
     @Override public int getCollisionFlags() { return routine == 0 ? 0 : 6; }
+    @Override public boolean publishesTouchResponseListEntryThisFrame() { return routine != 0; }
     @Override public int getOnScreenHalfWidth() { return 0x10; }
     @Override public int getOnScreenHalfHeight() { return 0x14; }
 
@@ -164,6 +169,11 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
         @Override public int getOnScreenHalfWidth() { return 0x10; }
         @Override public int getOnScreenHalfHeight() { return 0x14; }
         @Override public int getCollisionFlags() { return isDestroyed() || index != 5 ? 0 : 0x87; }
+        // loc_8E744 (sonic3k.asm:194596-194609) publishes subtype $0A
+        // alone. The other links go straight to Draw_Sprite.
+        @Override public boolean publishesTouchResponseListEntryThisFrame() {
+            return routine != 0 && index == 5;
+        }
         @Override public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) { }
         @Override public void onPoweredScreenAttack(PlayableEntity player) { }
     }

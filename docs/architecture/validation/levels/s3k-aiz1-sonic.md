@@ -1,5 +1,14 @@
 # S3K AIZ act 1 — Sonic route matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The drawbridge has two display groups. The group with eight logs must
+allocate before the group with four. A range exit clears both references,
+while a collapse can reuse their slots. A vine rider keeps the position
+written by the handle through release.
+Returning through a checkpoint must suppress the intro. The first enemy
+art requests then leave room for the fire sequence. Check the kept layout
+for already broken walls, rocks and corks before the first object pass.
+
 ## Background interpolation maintenance (2026-11-16)
 
 `TestLevelMotionPixels.aizBackgroundContinuityProbe` checks 180 positioned 320px

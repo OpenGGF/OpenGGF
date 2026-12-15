@@ -37,7 +37,8 @@ public final class S3kStartNewLevelObjectInstance extends AbstractObjectInstance
         int packed = spawn.subtype();
         // loc_86418 (sonic3k.asm:181478-181483) leaves the act; an isolated act completes here.
         com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
-                () -> services().requestZoneAndAct(packed >>> 1, packed & 1, true));
+                () -> com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                        services(), packed >>> 1, packed & 1));
     }
 
     private boolean inRange(PlayableEntity player) {

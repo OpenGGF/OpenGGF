@@ -3,10 +3,13 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameId;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.trace.AbstractTraceReplayTest;
+import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.replay.CdStageReplaySession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,7 +17,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Quartz Quadrant act 2 Past enters the same fixture and report path as the cartridge suite. */
+/** Installed disc stages and the optional Quartz Quadrant Act 2 Past controls. */
 class TestSonicCdStageTraceReplay extends AbstractTraceReplayTest {
     private static final CdStagePayload PAYLOAD = CdStagePayload.R52B;
     private static final String FIXTURE = "rehost-fixtures/R52B/";
@@ -22,6 +25,30 @@ class TestSonicCdStageTraceReplay extends AbstractTraceReplayTest {
     @TempDir Path tempDir;
     private Path changedTrace;
     private Path publishedReport;
+
+    @ParameterizedTest
+    @EnumSource(value = CdStagePayload.class, names = {"R11A", "R51A"})
+    void canonicalStage(CdStagePayload stage) throws Exception {
+        Path directory = Path.of("src/test/resources/traces/scd").resolve(stage.name());
+        Path installed = TraceFixtureRoot.resolve(directory);
+        for (String file : new String[]{"metadata.json", "movie.bk2", "physics.csv.gz",
+                "aux_state.jsonl.gz", "vint_service_timing.jsonl.gz"}) {
+            assertTrue(Files.isRegularFile(installed.resolve(file)), () -> "Missing " + installed.resolve(file));
+        }
+        new AbstractTraceReplayTest() {
+            @Override protected GameId hostedGame() { return GameId.SCD; }
+            @Override protected int zone() { return SonicCdZoneRegistry.zoneIndex(stage); }
+            @Override protected int act() { return SonicCdZoneRegistry.actIndex(stage); }
+            @Override protected Path traceDirectory() { return directory; }
+        }.replayMatchesTrace();
+    }
+
+    @Override
+    protected Path reportOutputDir() {
+        // These controls use local media, including a deliberate X mismatch.
+        // Only the installed stages above publish into the fleet.
+        return tempDir.resolve("control-reports");
+    }
 
     @Override
     protected void onReportPublished(TestSessionOutputPaths.ReportAllocation allocation) {

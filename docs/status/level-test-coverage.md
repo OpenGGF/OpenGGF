@@ -1,5 +1,20 @@
 # Level test coverage backlog
 
+The [December five-game replay sweep](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+counts each installed recording once. The [disc matrix](../architecture/validation/levels/scd-stages.md)
+includes the two standalone stage recordings and the run checks.
+The cartridge checks cover [Sonic 2 level entry](../architecture/validation/levels/s2-cnz2-sonic-tails.md),
+[S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
+[Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)
+and the [ending handoff](../architecture/validation/levels/s3k-ending.md).
+The individual act matrices record other affected contacts and transitions.
+The [Sonic 2 graphics checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
+cover both all-emerald movies, both Emerald Hill halfpipes and the direct
+special-stage start. The pixel control exercises a queued playable tile
+through a fade, a discard, a drain and a rewind.
+Unrecorded routes, alternate entries, exhaustive configurations and the
+remaining rewind and rendering checks retain their existing scope.
+
 The [Boss Rush encounter matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#sonic-1-and-sonic-2-encounter-matrix)
 tracks seven Sonic 1 and eleven Sonic 2 approaches, including the shared
 Death Egg retry. The [continuous track checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#continuous-track-results-13-december)

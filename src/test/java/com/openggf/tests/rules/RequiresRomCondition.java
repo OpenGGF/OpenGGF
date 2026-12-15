@@ -2,6 +2,7 @@ package com.openggf.tests.rules;
 
 import com.openggf.data.Rom;
 import com.openggf.tests.TestEnvironment;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ConditionEvaluationResult;
@@ -66,16 +67,16 @@ public class RequiresRomCondition implements ExecutionCondition, BeforeAllCallba
             return;
         }
 
-        SonicGame game = annotation.value();
-        Rom rom = RomCache.getRom(game);
-        if (rom == null) {
-            return; // Will be skipped by evaluateExecutionCondition
-        }
-
-        TestEnvironment.configureRomFixture(rom);
-
         // Store rom in extension store for test access
-        context.getStore(NS).put("rom", rom);
+        context.getStore(NS).put("rom", configureRomFixture(annotation.value()));
+    }
+
+    /** Same bootstrap for parameterised tests whose game is known only at invocation time. */
+    public static Rom configureRomFixture(SonicGame game) {
+        Rom rom = RomCache.getRom(game);
+        Assumptions.assumeTrue(rom != null, game.getDisplayName() + " ROM not available");
+        TestEnvironment.configureRomFixture(rom);
+        return rom;
     }
 
     private RequiresRom annotationFor(ExtensionContext context) {

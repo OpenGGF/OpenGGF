@@ -37,7 +37,7 @@ final class FreshLevelTransitionBoundaryController {
         if (NativeLevelLoadAccess.isPending(level)) {
             // The destination has not assembled players yet. Capturing their
             // source states here would later overwrite the real native assembly.
-            nativeContinuationPending = true;
+            beginNativeContinuation();
             return;
         }
         if (!level.getTransitions().isTitleCardRequested()) {
@@ -123,7 +123,9 @@ final class FreshLevelTransitionBoundaryController {
             player.setObjectRoutineOverride(0);
             player.setNativeSlotPresent(true);
         }
-        for (AbstractPlayableSprite sidekick : level.spriteManager.getSidekicks()) {
+        // loc_60DE clears both player slots (sonic3k.asm:7649-7654).
+        // The destination can already suppress a registered follower.
+        for (AbstractPlayableSprite sidekick : level.spriteManager.getRegisteredSidekicks()) {
             sidekick.setCentreX((short) 0);
             sidekick.setCentreY((short) 0);
             sidekick.setXSpeed((short) 0);
@@ -192,7 +194,7 @@ final class FreshLevelTransitionBoundaryController {
             player.setLrbSolidBit((byte) 0);
             player.setObjectRoutineOverride(0);
         }
-        for (AbstractPlayableSprite sidekick : level.spriteManager.getSidekicks()) {
+        for (AbstractPlayableSprite sidekick : level.spriteManager.getRegisteredSidekicks()) {
             sidekick.setNativeSlotPresent(false);
         }
         applyDestinationCamera(level);
@@ -209,6 +211,10 @@ final class FreshLevelTransitionBoundaryController {
         return pending != null || nativeContinuationPending;
     }
 
+    void beginNativeContinuation() {
+        if (isPending()) throw new IllegalStateException("Overlapping fresh title-card boundaries");
+        nativeContinuationPending = true;
+    }
     void abortNativeContinuation() { nativeContinuationPending = false; }
     void completeNativeContinuation() { nativeContinuationPending = false; }
 

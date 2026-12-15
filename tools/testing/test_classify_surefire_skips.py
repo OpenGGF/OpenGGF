@@ -194,6 +194,12 @@ class CheckedInPolicyTests(unittest.TestCase):
                                     and case["input"] == "soniccd_disc" for case in result[expected_bucket]))
                 self.assertTrue(all(not cases for bucket, cases in result.items() if bucket != expected_bucket))
 
+    def test_installed_campaign_round_trips_must_run(self):
+        skipped = {"com.openggf.tests.trace.runs.TestS3kBonusRoundTripChain#" + name: "missing recording"
+                   for name in ("gumballRoundTrip", "pachinkoRoundTrip")}
+        result = csk.classify(skipped, csk.load_policy(POLICY), {})
+        self.assertEqual(set(skipped), {case["identity"] for case in result["unclassified"]})
+
     def test_release_runner_never_treats_gl_tests_as_optional(self):
         pol = csk.load_policy(POLICY)
         gl = [r for r in pol["rules"] if r["category"] == "gl-context"]

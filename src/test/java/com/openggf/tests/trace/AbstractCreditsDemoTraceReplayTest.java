@@ -264,6 +264,7 @@ public abstract class AbstractCreditsDemoTraceReplayTest {
 
             // 6. Build report
             DivergenceReport report = binder.buildReport();
+            TraceFleetCoverage.replay(traceDir, report, !frontierStopper.stoppedEarly(), verificationScope);
 
             // 7. Write report if there are any divergences
             if (report.hasErrors() || report.hasWarnings()) {

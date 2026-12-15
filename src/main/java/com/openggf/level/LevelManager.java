@@ -1707,7 +1707,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 // The synchronous reload binds the Act 2 source first; only this
                 // canonical ring phase clears status and windows it from the
                 // post-transition camera position.
-                ringManager.reset(camera.getX());
+                com.openggf.level.rings.RingManagerInternalAccess.initializeActPlacement(ringManager, camera.getX());
                 pendingTransitionRingInitialization = false;
             }
             ringManager.update(camera.getX(), playable, frameCounter + 1, false);
@@ -3327,8 +3327,15 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 // execute, reversing parent/child FindFreeObj allocation.
                 // S3K also needs this for its separate Y-camera placement pass.
                 LevelEventProvider levelEvents = activeGameModule().getLevelEventProvider();
-                boolean deferPlacement = levelEvents != null
-                        && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(currentZone, currentAct);
+                // On a positioned return the checkpoint camera can put a
+                // destroyed placement inside the very first window. Establish
+                // carried lifetimes before the initial two-axis loader allocates
+                // slots (loc_6468, sonic3k.asm:7880-7887).
+                boolean pendingReturn = entryProvenance != null && entryProvenance.isReturn()
+                        && persistentRespawnState == null && objectManager.usesTwoAxisCursorPlacement()
+                        && hasPendingInitialProcessSpritesPass();
+                boolean deferPlacement = pendingReturn || (levelEvents != null
+                        && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(currentZone, currentAct));
                 LevelCameraInitialization.resetRelocatedPlacement(objectManager, camera.getX(),
                         persistentRespawnState, positionedNativeStart, deferPlacement);
             }
@@ -4397,6 +4404,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         }
 
         // Rebuild RingManager with the new act's ring spawns
+        RingManager previousRings = ringManager;
         RingSpriteSheet ringSpriteSheet = level.getRingSpriteSheet();
         ringManager = new RingManager(level.getRings(), ringSpriteSheet, this, touchResponseTable, audioManager);
         pendingTransitionRingInitialization = request != null
@@ -4404,6 +4412,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         if (!pendingTransitionRingInitialization) {
             ringManager.reset(cameraX);
         }
+        com.openggf.level.rings.RingManagerInternalAccess.inheritAttractedRings(
+                ringManager, previousRings, request);
         ringManager.ensurePatternsCached(graphicsManager, level.getPatternCount());
         com.openggf.level.rings.RingDrawInternalAccess.bindNativeSlots(ringManager);
         var gameplayMode = SessionManager.getCurrentGameplayMode();

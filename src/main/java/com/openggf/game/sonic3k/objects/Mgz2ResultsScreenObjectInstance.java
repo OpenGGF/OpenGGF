@@ -37,6 +37,8 @@ public class Mgz2ResultsScreenObjectInstance extends S3kResultsScreenObjectInsta
 
     @Override
     protected boolean skipsSameFrameUpdateAfterSpawn() {
+        // Knuckles reaches sub_868F8 through the upright capsule.
+        if (resultsCharacter() == PlayerCharacter.KNUCKLES) return false;
         // MGZ's sub_86984 uses AllocateObject for Obj_LevelResults. The native
         // allocation lands in a lower free SST slot than the capsule, so its
         // Obj_LevelResultsInit entry cannot run until the next ExecuteObjects
@@ -55,6 +57,7 @@ public class Mgz2ResultsScreenObjectInstance extends S3kResultsScreenObjectInsta
 
     @Override
     protected void applyCameraFollowExitState(Camera camera, boolean lbzAct2PostBossHandoff) {
+        if (resultsCharacter() == PlayerCharacter.KNUCKLES) return;
         // ROM loc_6C8F4 writes Scroll_lock=1 at the MGZ results exit while the
         // carried Sonic/Tails fly-off and palette transition remain active.
         camera.setScrollLocked(true);

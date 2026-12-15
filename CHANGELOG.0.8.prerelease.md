@@ -204,6 +204,38 @@ under the matching area heading; see the
   its RNG from the frame clock is serviced before that seed, so the
   machine starts from the same seed. The Knuckles complete run now records
   its level initialization timing from start to finish.
+  Standalone replays that enter an Act 3 boss with the native carry
+  flag also keep the recorded timer. The Lava Reef tally now finishes
+  on the same frame as the original run. Continuous play keeps its own timer.
+  Standalone checkpoint returns in Angel Island now keep the displayed
+  act when the terrain has already changed. Knuckles gets the same water
+  level and camera limits as in the continuous run.
+  Special stages check the clear countdown, speed, speed timer and
+  animation, including the interrupted flyaway.
+- Sonic 2 replays now follow both player slots through level setup.
+  An interrupt during animated art loading sees the sprite table the
+  game just built, so the first art transfers stay in order after a return.
+  Starting directly after a special stage now uses the recorded checkpoint
+  and the original collision path, including Knuckles in Chemical Plant.
+  Knuckles also keeps the rings saved at a checkpoint after a death
+  in Aquatic Ruin. Stock Sonic 2 clears them.
+  Player tiles now change when the game processes the graphics queue.
+  Clearing a pending request leaves the previous tile visible, including
+  after rewind. The recorded Emerald Hill return now reaches the last
+  level load with the same pending transfers as the original movie.
+- The trace report counts each installed recording once across the five games.
+  It shows missing and incomplete comparisons and distinguishes presentation
+  rows from gameplay. Independent replays can check stages beyond an earlier
+  failure without clearing that failure from the report. The same report
+  can list every cartridge level and bonus stage for a separate run from
+  a fresh session. A second check counts the eligible rows directly from
+  the recordings and checks each reported comparison window.
+  Cartridge special stages now compare the live game during the run
+  as well as the separate stage replay. The movie check verifies all
+  recorded controller samples, including Start.
+- Sonic CD rings now reconnect to their original placements after a
+  restore. Rings at the same position keep separate collection bits,
+  and the replay no longer searches the layout again on every frame.
 - Sonic 3 & Knuckles traces can record which layout ring was taken on each
   frame, so a standalone replay can rebuild the kept ring table. The Mega,
   Tails full-chain, Sonic & Tails and Knuckles complete runs now carry those
@@ -406,6 +438,9 @@ under the matching area heading; see the
   act's broken monitors and collected rings from the recorded breaks and ring
   pickups since the act's last clearing load. Those monitors load as broken
   shells, and those rings stay gone, as on the cartridge.
+  A monitor revealed by the signpost keeps its own break state when it
+  moves over another box, including after rewind. Breaking a floor spawned
+  by Carnival Night's water trigger leaves the trigger's state alone.
 
 - **Standalone Sonic 3 & Knuckles replays** start the Angel Island giant
   vines' resting swing at the session's phase. The phase is counted from the

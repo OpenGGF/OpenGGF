@@ -305,7 +305,14 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
         player.setYSpeed((short) RELEASE_Y_SPEED);
         player.setAir(true);
         player.setJumping(true);
+        // loc_29140 changes the radii without moving the centre. The release
+        // skips loc_29186, so keep the last grip point even when the handle
+        // has already moved this pass (sonic3k.asm:56836-56861).
+        int gripX = player.getCentreX();
+        int gripY = player.getCentreY();
         player.setRolling(true);
+        NativePositionOps.writeXPosPreserveSubpixel(player, gripX);
+        NativePositionOps.writeYPosPreserveSubpixel(player, gripY);
         player.setRollingJump(false);
         player.setFlipAngle(0);
         player.setAnimationId(Sonic3kAnimationIds.ROLL.id());

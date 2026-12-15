@@ -64,6 +64,30 @@ public final class S3kSpecialStageTraceData {
         return new S3kSpecialStageTraceData(metadata, frames, events);
     }
 
+    /**
+     * SpecialStage (sonic3k.asm:10621-10761) fades before clearing the
+     * previous stage's RAM. The following synchronous decompression holds
+     * the controller poll. The first poll after that hold starts play.
+     * A recording without the hold starts at its first sample.
+     */
+    public int firstInteractiveFrame() {
+        for (int i = 1; i < frameCount(); i++) {
+            if (getFrame(i - 1).lag() && !getFrame(i).lag()) return i;
+        }
+        return 0;
+    }
+
+    /**
+     * loc_84C2 (sonic3k.asm:10773-10789) updates motion before drawing.
+     * sub_9B62 (sonic3k.asm:12564-12585) updates the fly-away timer after
+     * drawing. A poll boundary during the draw exposes both samples.
+     */
+    public boolean splitsFlyawaySample(int row) {
+        var frame = getFrame(row);
+        return !frame.lag() && frame.clearRoutine() == 1
+                && row + 1 < frameCount() && getFrame(row + 1).lag();
+    }
+
     public TraceMetadata metadata() {
         return metadata;
     }

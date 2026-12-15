@@ -136,6 +136,13 @@ public final class S3kDezBumperWallObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean bypassesOffscreenSolidGate() {
+        // Both variants run SolidObjectFull2 before the deletion test.
+        // It checks P2 even off screen (sonic3k.asm:41096-41106,96033-96088).
+        return true;
+    }
+
+    @Override
     public boolean allowsObjectControlledSolidContacts() {
         // SolidObjectFull2 -> loc_1DFFE rejects only negative object_control.
         // The turbine room writes positive $01 and must still hit this solid.

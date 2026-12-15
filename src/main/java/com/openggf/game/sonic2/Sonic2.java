@@ -249,15 +249,14 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
     protected Sonic2NativeLevelProgram nativeLevelProgram() throws IOException {
         var reader = RomByteReader.fromRom(rom);
         if (com.openggf.data.RetailRomRevision.detect(reader) != com.openggf.data.RetailRomRevision.S2_REV01) return null;
-        // Level_TtlCard (s2.asm:4914-4945) calls the map loader at 4939.
-        // Level_FromCheckpoint (s2.asm:4980-5008) calls ObjectsManager at 5004 and BuildSprites at 5008.
-        // RunObject (s2.asm:29833-29845) dispatches the live slot indirectly.
-        return Sonic2NativeLevelProgram.read(reader, 0x4144, 0x4234, 0x15FD8, 0x424C, 0x4EC2, 0, null);
+        return Sonic2NativeLevelProgram.stock(reader);
     }
 
     /** Reads the title's ROM palette and camera limits before the tile and terrain banks. */
-    Sonic2Level loadFreshLevelPrefix(int levelIndex) throws IOException {
-        return buildLevel(levelIndex, true, true);
+    Sonic2Level loadFreshLevelPrefix(int levelIndex, boolean separateMapLoad) throws IOException {
+        var level = buildLevel(levelIndex, true, true);
+        level.publishTitlePalette(rom, getCharacterPaletteAddr(), separateMapLoad);
+        return level;
     }
 
     private Sonic2Level buildLevel(int levelIdx, boolean publishGraphics) throws IOException {

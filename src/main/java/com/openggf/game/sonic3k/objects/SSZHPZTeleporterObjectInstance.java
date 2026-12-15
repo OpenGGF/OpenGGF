@@ -22,13 +22,14 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
-import com.openggf.level.objects.boss.BossExplosionObjectInstance;
+import com.openggf.game.sonic3k.objects.bosses.SszBossExplosionController;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -65,7 +66,15 @@ import java.util.List;
  * {@code sub_45866} cycles those colours from {@code word_4670C} while a transport is active.
  */
 public final class SSZHPZTeleporterObjectInstance extends AbstractObjectInstance
-        implements S3kSlopedTopSolidProvider, RewindRecreatable, TeleporterBeamOwner, ObjectVisualFacing.Container {
+        implements S3kSlopedTopSolidProvider, RewindRecreatable, TeleporterBeamOwner,
+        ObjectVisualFacing.Container, RomObjectCodePointerProvider {
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Tails_CPU_interact keeps this high word across the ride change
+        // from loc_455CC (sonic3k.asm:90976-91028) to a bouncing cloud.
+        return 0x0004;
+    }
 
     // Pad/beam geometry has no shared facing; the Mecha Sonic encounter child owns its independent direction.
     private static final int HPZ_MAPPING_FRAME = 0xA;
@@ -465,8 +474,9 @@ public final class SSZHPZTeleporterObjectInstance extends AbstractObjectInstance
             return;
         }
         mechaDeleteTimer = MECHA_PAD_EXPLOSION_FRAMES;
-        spawnChild(() -> new BossExplosionObjectInstance(x, y, 0,
-                Sonic3kSfx.EXPLODE.id, getPriorityBucket()));
+        // loc_45AB0 (sonic3k.asm:91481-91488) creates the finite subtype
+        // zero controller. Its children keep exploding after the pad retires.
+        spawnChild(() -> SszBossExplosionController.atSpawner(x, y));
     }
 
     /** {@code loc_457BE}. */

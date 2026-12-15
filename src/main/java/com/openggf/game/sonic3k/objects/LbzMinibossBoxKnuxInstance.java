@@ -7,15 +7,19 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.Sonic3kLevelTitlePlcService;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.MultiBucketRenderable;
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -40,6 +44,7 @@ import java.util.List;
 public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance implements SpawnRewindRecreatable,
         MultiBucketRenderable, ObjectVisualFacing.Container {
     /** ROM word_8CF70 row 1: activation camera range (yMin,yMax,xMin,xMax). */
+    private static final int PLC_BOSS_EXPLOSION = 0x83D64;
     private static final int RANGE_Y_MIN = 0x7B6;
     private static final int RANGE_Y_MAX = 0x9C0;
     private static final int RANGE_X_MIN = 0x3BA0;
@@ -72,13 +77,16 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         FIGHT,
         POST_DEFEAT,
         AWAIT_SIGNPOST_CAMERA,
-        DONE
+        FADE_TO_LEVEL_MUSIC
     }
 
     private Phase phase = Phase.WAIT_CAMERA_RANGE;
     private final OptionalBoxRig leftRig = new OptionalBoxRig();
     private final OptionalBoxRig rightRig = new OptionalBoxRig();
     private int armTimer;
+    // Both loc_72480 copies target the same _unkFA82 byte. Each boss has
+    // its own animation cursor and $2E wait, but consumes that shared delay.
+    private int openingDelay;
     private int defeatBits;
     private int chunkSwapTimer = -1;
     private boolean maxYRaiseActive;
@@ -92,6 +100,14 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
     @Override
     public boolean isPersistent() {
         return true;
+    }
+
+    void setOpeningDelay(int delay) {
+        openingDelay = delay;
+    }
+
+    int openingDelay() {
+        return openingDelay;
     }
 
     /** ROM loc_72584: each defeated miniboss sets $38 bit(subtype) on this box. */
@@ -132,14 +148,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
                 // AWAIT_SIGNPOST_CAMERA once the $1F wait expires.
             }
             case AWAIT_SIGNPOST_CAMERA -> updateAwaitSignpostCamera();
-            case DONE -> {
-                boolean explosionsDone = wallExplosions.allFinished();
-                boolean piecesGone = leftRig.value == null
-                        || (!leftRig.value.hasVisiblePieces() && !rightRig.value.hasVisiblePieces());
-                if (explosionsDone && piecesGone) {
-                    ObjectLifetimeOps.deleteNoRespawn(this);
-                }
-            }
+            case FADE_TO_LEVEL_MUSIC -> startSignpost();
         }
         // loc_8CFC8 creates the Child6_IncLevY worker with CreateChild6_Simple
         // -> AllocateObjectAfterCurrent (sonic3k.asm:192664-192699,177210-177231,
@@ -163,6 +172,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         camera.setMinX((short) CAMERA_MIN_X);
         camera.setMaxX((short) CAMERA_MAX_X);
         NativeViewportFraming.frameArena(camera);
+        queueArenaArt();
         leftRig.value = new LbzMinibossBoxRig(getX() - BOX_CHILD_DX, getY());
         rightRig.value = new LbzMinibossBoxRig(getX() + BOX_CHILD_DX, getY());
         phase = Phase.WAIT_FIGHT_START;
@@ -255,12 +265,25 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         if ((services().camera().getY() & 0xFFFF) < SIGNPOST_CAMERA_Y) {
             return;
         }
-        // ROM loc_8D02E -> Wait_FadeToLevelMusic -> Obj_EndSignControl.
+        // loc_8D02E merely installs Wait_FadeToLevelMusic. Its expired
+        // $2E branches to Obj_EndSignControl on the next dispatch
+        // (sonic3k.asm:192698-192703,179747-179762).
+        phase = Phase.FADE_TO_LEVEL_MUSIC;
+    }
+
+    private void startSignpost() {
+        // The music worker scans from the start of the object array, while
+        // Obj_EndSignControl takes over this exact SST and installs $77 now.
+        spawnDynamicObjectLowestFreeSlot(SongFadeTransitionInstance.toLevelMusic(services().getCurrentLevelMusicId()));
         int signpostX = getX();
-        spawnChild(() -> new S3kBossDefeatSignpostFlow(
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        ObjectLifetimeOps.deleteNoRespawn(this);
+        var flow = ObjectConstructionContext.construct(services(), () -> new S3kBossDefeatSignpostFlow(
                 signpostX, SIGNPOST_APPARENT_ACT,
-                S3kBossDefeatSignpostFlow.CleanupAction.LOAD_MHZ2_OBJECT_PALETTE));
-        phase = Phase.DONE;
+                S3kBossDefeatSignpostFlow.CleanupAction.LOAD_MHZ2_OBJECT_PALETTE,
+                0, 0, 0, 0, true, false, true));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), flow, slot);
+        flow.beginNativeReplacement(slot);
     }
 
     private void updateGradualMaxYRaise() {
@@ -277,7 +300,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         maxYAccumulator += INC_LEVEL_END_Y_STEP;
         int delta = maxYAccumulator >>> 16;
         int nextMax = Math.min(POST_DEFEAT_MAX_Y, currentMax + delta);
-        camera.setMaxY((short) nextMax);
+        camera.setMaxYCurrent((short) nextMax);
     }
 
     private void tickWallExplosions() {
@@ -407,6 +430,24 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         return S3kRuntimeStates.resolvePlayerCharacter(
                 services().zoneRuntimeRegistry(),
                 services().configuration()) == PlayerCharacter.KNUCKLES;
+    }
+
+    // Obj_LBZMinibossBoxKnux calls sub_8D0EA once at the camera gate,
+    // before creating either box. The jobs are global and the two rigs
+    // do not wait on their completion (sonic3k.asm:192641-192653,192760-192771).
+    private void queueArenaArt() {
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_LBZ_MINIBOSS_ADDR, Sonic3kConstants.ART_TILE_LBZ_MINIBOSS * 32)
+                    || !S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_LBZ_MINIBOSS_BOX_ADDR, Sonic3kConstants.ART_TILE_LBZ_MINIBOSS_BOX * 32)) {
+                throw new IllegalStateException("LBZ miniboss art queue full");
+            }
+            var plc = services().gameService(Sonic3kLevelTitlePlcService.class);
+            if (plc != null) plc.appendRaw(PLC_BOSS_EXPLOSION);
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException("Unable to load LBZ miniboss art", failure);
+        }
     }
 
     private void ensureArtLoaded() {

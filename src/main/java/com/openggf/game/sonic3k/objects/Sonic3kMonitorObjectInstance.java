@@ -12,6 +12,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractMonitorObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
@@ -157,7 +158,11 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
      * ROM: loc_83760 — sets y_vel = -$500, transforms to Obj_Monitor routine 2.
      * The monitor pops upward and falls with standard gravity until landing.
      */
-    public void revealFromHidden() {
+    void revealFromHidden(S3kHiddenMonitorInstance marker) {
+        // loc_83760 (sonic3k.asm:176171-176183) replaces the routine in
+        // the same slot. The new sprite keeps the marker's respawn_addr
+        // even as its position changes. Rewind captures this index.
+        setRespawnStateIndex(marker.getRespawnStateIndex());
         revealed = true;
         motion.yVel = -0x500;
     }
@@ -289,7 +294,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
             motion.y = mountedY(motion.y);
         }
         if (!broken) {
-            animationState.update();
+            // Obj_MonitorMain (sonic3k.asm:40525-40542) animates after both
+            // solid checks. Only a new frame at loc_1AC00 (sonic3k.asm:36206-36216)
+            // clears the fraction inherited by a later GetSineCosine.
+            animationState.updateNativeSprite(() -> {
+                var objects = services().objectManager();
+                if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, 0);
+            });
             mappingFrame = animationState.getMappingFrame();
             return;
         }
@@ -376,9 +387,11 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         // re-landing a released sidekick in the same frame.
         pendingBreakContactRelease = true;
 
-        // Mark as broken in persistence table
+        // Obj_MonitorSpawnIcon (sonic3k.asm:40707-40711) only remembers
+        // the shell if it has a respawn address. A dynamically allocated
+        // monitor without a layout owner cannot break a nearby placement.
         ObjectManager objectManager = services().objectManager();
-        ObjectLifetimeOps.markSpawnRemembered(objectManager, spawn);
+        ObjectManagerInternalAccess.rememberActiveShell(objectManager, this);
 
         mappingFrame = BROKEN_FRAME;
 
@@ -628,7 +641,14 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         return true;
     }
 
-    // From disassembly: SolidObject_Monitor_SetValues params d1=$19, d2=$10, d3=$11
+    // Obj_MonitorInit sets width_pixels=$0E independently of the $19
+    // horizontal extent passed to the solid routine (sonic3k.asm:40499-40510).
+    @Override
+    public int getOnScreenHalfWidth() {
+        return 0x0E;
+    }
+
+    // SolidObject_Monitor_SetValues uses d1=$19, d2=$10 and d3=$11.
     @Override
     public SolidObjectParams getSolidParams() {
         return uprightBounds();

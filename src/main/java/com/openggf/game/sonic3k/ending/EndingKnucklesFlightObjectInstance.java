@@ -36,7 +36,7 @@ public final class EndingKnucklesFlightObjectInstance extends AbstractObjectInst
     private int xFixed, yFixed;
     private int xVelocity, yVelocity;
     private int planeMode;
-    private int swingBaseY;
+    private int swingAcceleration;
     private int swingSpeed = 0xC0;
     private boolean swingReverse;
     private boolean flipX;
@@ -52,20 +52,20 @@ public final class EndingKnucklesFlightObjectInstance extends AbstractObjectInst
         return new EndingKnucklesFlightObjectInstance(context.spawn());
     }
     private record Extra(int routine,int timer,int xFixed,int yFixed,int xVelocity,int yVelocity,
-                         int planeMode,int swingBaseY,int swingSpeed,boolean swingReverse,
+                         int planeMode,int swingAcceleration,int swingSpeed,boolean swingReverse,
                          boolean flipX,boolean retireFlag,boolean renderFlagOnScreen,S3kRawAnimation.State.Value animation,
                          S3kEndingMasterPaletteState.Value masterPalette)
             implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
     @Override public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
         return super.captureRewindState(context).withObjectSubclassExtra(new Extra(routine,timer,xFixed,yFixed,
-                xVelocity,yVelocity,planeMode,swingBaseY,swingSpeed,swingReverse,flipX,retireFlag,renderFlagOnScreen,
+                xVelocity,yVelocity,planeMode,swingAcceleration,swingSpeed,swingReverse,flipX,retireFlag,renderFlagOnScreen,
                 animation.captureRewindStateValue(),masterPalette.captureRewindStateValue()));
     }
     @Override public void restoreRewindState(PerObjectRewindSnapshot snapshot,RewindCaptureContext context) {
         super.restoreRewindState(snapshot,context);
         if(snapshot.objectSubclassExtra() instanceof Extra e) {
             routine=e.routine();timer=e.timer();xFixed=e.xFixed();yFixed=e.yFixed();xVelocity=e.xVelocity();
-            yVelocity=e.yVelocity();planeMode=e.planeMode();swingBaseY=e.swingBaseY();swingSpeed=e.swingSpeed();
+            yVelocity=e.yVelocity();planeMode=e.planeMode();swingAcceleration=e.swingAcceleration();swingSpeed=e.swingSpeed();
             swingReverse=e.swingReverse();flipX=e.flipX();retireFlag=e.retireFlag();renderFlagOnScreen=e.renderFlagOnScreen();
             animation.restoreRewindStateValue(e.animation());
             masterPalette.restoreRewindStateValue(e.masterPalette());
@@ -102,7 +102,9 @@ public final class EndingKnucklesFlightObjectInstance extends AbstractObjectInst
             }
             case 4 -> {
                 animate(); move(); yVelocity=(short)(yVelocity+0x20); // MoveSprite_LightGravity
-                if(yVelocity>=0){routine=6;yVelocity=0xC0;swingReverse=false;timer=179;
+                if(yVelocity>=0){routine=6;timer=179;
+                    // Swing_Setup1 (sonic3k.asm:136899-136905) starts the ascent's bob.
+                    startSwing(0xC0, 0x10);
                     if(ending().progress()>=0)S3kRawAnimation.set(animation,0x60244);}
             }
             case 6 -> {
@@ -114,7 +116,11 @@ public final class EndingKnucklesFlightObjectInstance extends AbstractObjectInst
                 if(getX()>=((nativeCameraX(false)+0x200)&0xFFFF)) {
                     routine=10;planeMode=1;flipX=true;animation.mappingFrame=1;
                     retireFlag=true;setY((services().camera().getY()&0xFFFF)+0x50);xVelocity=-0x200;
-                    swingBaseY=getY();S3kRawAnimation.set(animation,0x60253);
+                    // loc_5E890 (sonic3k.asm:124933-124960) calls sub_6001E
+                    // (sonic3k.asm:127082-127088) for the return flight. Preserve
+                    // the fractional Y word and restart the swing at its new peak.
+                    startSwing(0x80, 8);
+                    S3kRawAnimation.set(animation,0x60253);
                     makeChild(EndingKnucklesFlightChildObjectInstance.PASSENGER,0,-0xA,0xC);
                     // CreateChild6_Simple stops its own list at allocation failure.
                     if(makeChild(EndingKnucklesFlightChildObjectInstance.FLAME,0,0,0)!=null)
@@ -233,9 +239,14 @@ public final class EndingKnucklesFlightObjectInstance extends AbstractObjectInst
     private void setX(int x){xFixed=((x&0xFFFF)<<16)|(xFixed&0xFFFF);}
     private void setY(int y){yFixed=((y&0xFFFF)<<16)|(yFixed&0xFFFF);}
     private void move(){xFixed+=xVelocity<<8;yFixed+=yVelocity<<8;}
-    /** Swing_Setup1/$40=$10; Swing_UpAndDown's threshold branches fall through. */
+    private void startSwing(int maximum, int acceleration) {
+        swingSpeed = yVelocity = maximum;
+        swingAcceleration = acceleration;
+        swingReverse = false;
+    }
+    /** Swing_UpAndDown (sonic3k.asm:177947-177976) falls through on both reversals. */
     private void swing(){
-        int acceleration=0x10,maximum=swingSpeed;
+        int acceleration=swingAcceleration,maximum=swingSpeed;
         if(!swingReverse) {
             acceleration=-acceleration; yVelocity=(short)(yVelocity+acceleration); maximum=-maximum;
             if(yVelocity>maximum)return;

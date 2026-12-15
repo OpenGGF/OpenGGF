@@ -1,5 +1,12 @@
 # S3K Sandopolis Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+A powered bird can hit the sand cork without a second playable character. The
+cork publishes the break pass and its debris leaves the collision list. The
+boss wall checks the player after moving. The Sandworm warning and splashes
+run to their individual exits. Follow the fading ghosts' slots through the
+boss and results allocation on the Knuckles route.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

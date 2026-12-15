@@ -175,10 +175,21 @@ public record BigRingReturnState(
         // maxY after the forced calculation leaves a return below the level's
         // initial boundary one camera update behind the ROM.
         camera.setMaxY((short) cameraMaxY);
-        camera.updatePosition(true);
+        var level = player.currentLevelManagerIfAvailable();
+        if (level != null && level.getZoneFeatureProvider()
+                instanceof com.openggf.game.internal.LevelStartCameraPosition start) {
+            // This late Saved2 restore must use the same load formula as
+            // Get_LevelSizeStart. loc_1BF74 saturates at zero and the saved
+            // maximum, even when the player returns above Camera_min_Y_pos
+            // (sonic3k.asm:38284-38312).
+            start.initializeLevelStartCamera(camera, player,
+                    level.getFeatureZoneId(), level.getFeatureActId(), true);
+        } else {
+            camera.updatePosition(true);
+        }
         if (levelState != null) {
             boolean ringsAllowed = com.openggf.game.mutators.LevelMutatorPolicyAccess.mainLevelRingRestore(
-                    player.currentLevelManagerIfAvailable(), 1) != 0;
+                    level, 1) != 0;
             levelState.setRings(ringsAllowed ? rings : 0);
             levelState.setTimerFrames(restoredTimerFrames());
             levelState.setRingExtraLifeFlags(ringsAllowed ? extraLifeFlags : 0);

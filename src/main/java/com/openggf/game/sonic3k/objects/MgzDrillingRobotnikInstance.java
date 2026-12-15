@@ -4,11 +4,13 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.AbstractLevelEventManager;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
+import com.openggf.game.sonic3k.Sonic3kLevelTitlePlcService;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -18,6 +20,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.events.S3kMgzEventWriteSupport;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GLCommand;
@@ -571,6 +574,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             // The underflow callback (Obj_MGZ2DrillingRobotnikGo) only installs
             // Obj_MGZ2DrillingRobotnikStart. Its loc_6BFCA setup runs in the
             // following ExecuteObjects pass and leaves routine 2 for the next.
+            initializePilotArt();
             state.routine = ROUTINE_START_DROP;
             updateCustomFlash();
             return;
@@ -608,6 +612,26 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     protected final void prepareSharedBossPresentation() {
         ensureCompositeRenderChildren();
         queueInitialAssetsIfNeeded(true);
+    }
+
+    protected final void initializePilotArt() {
+        // loc_6BFCA and loc_6C72A create Child1_MakeRoboShip3 here,
+        // after the wait (sonic3k.asm:142508-142524,143112-143128).
+        // The pod owns the head in the composite. Obj_RobotnikHeadInit
+        // selects sub_67B14 by character_id (sonic3k.asm:136112-136132).
+        var players = services().playerQuery();
+        if (players == null || !(players.mainPlayerOrNull() instanceof AbstractPlayableSprite main)
+                || !CharacterKey.KNUCKLES.equals(main.characterKey())
+                || childComponents.stream().noneMatch(child -> child instanceof MgzEndBossRenderChild part
+                        && part.role() == MgzEndBossRenderChild.ROLE_POD && !part.isDestroyed())) return;
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR, Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
+                throw new IllegalStateException("MGZ EggRobo head module FIFO is full");
+            }
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException("Unable to submit MGZ EggRobo head art", failure);
+        }
     }
 
     /** Obj_MGZEndBossKnux queues art after sub_85D6A, before any fight children. */
@@ -1202,6 +1226,9 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         }
         restoreMgzPalette();
         services().playMusic(Sonic3kMusic.MGZ2.id);
+        // loc_6C200 (sonic3k.asm:142702-142731) restores the top edge
+        // before the horizontal unlock. Knuckles can climb to it immediately.
+        services().camera().setMinY((short) 0x01DF);
         // ROM loc_6C200 allocates the gradual boundary worker from the start
         // of SST. A later free slot executes in this same object pass before
         // DeformLayers scrolls the camera. Appearances 2/3 face left and use
@@ -1251,6 +1278,14 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                             Sonic3kConstants.ARTTILE_MGZ_MANTIS));
             for (HardwareWorkHandle handle : handles) {
                 queue.claimAfterFreshLevelHandoff(handle);
+            }
+            // loc_6C200 (sonic3k.asm:142702-142728) also queues PLC_14_15
+            // and PLC_MonitorsSpikesSprings. The engine uses separate object
+            // sheets, but MGZ2_QuakeEvent waits on the shared Nemesis FIFO.
+            var plc = services().gameService(Sonic3kLevelTitlePlcService.class);
+            if (plc != null) {
+                plc.appendEventReadiness(0x14);
+                plc.appendRaw(0x083D3A, Sonic3kLevelTitlePlcService.RecipePurpose.EVENT_READINESS);
             }
             postFleeLevelArtQueued = true;
             return true;
@@ -1881,6 +1916,15 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     private int renderOffsetX(int offX) {
         return flipX ? -offX : offX;
+    }
+
+    protected final void setDrillPose(int angle, boolean mirrored) {
+        endBossAngle = angle;
+        flipX = mirrored;
+    }
+
+    protected final int angledDrillY() {
+        return state.y + angledDrillPiece().offY();
     }
 
     private DrillPart angledDrillPiece() {

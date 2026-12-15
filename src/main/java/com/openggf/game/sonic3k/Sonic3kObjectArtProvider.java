@@ -1831,10 +1831,14 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         }
     }
 
-    /** Mirrors Obj_CNZTeleporter's Queue_Kos_Module request. */
+    /** loc_522C2 submits the beam module before the palette patch (sonic3k.asm:108092-108105). */
     public void queueCnzTeleporterArt() {
         if (cnzTeleporterArtState == RuntimeArtState.IDLE
                 || cnzTeleporterArtState == RuntimeArtState.FAILED) {
+            if (!queueIncidentalModule(Sonic3kConstants.ART_KOSM_CNZ_TELEPORT_ADDR,
+                    Sonic3kConstants.ARTTILE_CNZ_TELEPORT)) {
+                throw new IllegalStateException("CNZ teleporter could not submit its beam module");
+            }
             cnzTeleporterArtState = RuntimeArtState.PENDING;
         }
     }
@@ -1909,24 +1913,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
                     "unsupported StarPost bonus-art source: 0x"
                             + Integer.toHexString(sourceAddress));
         }
-        try {
-            Rom rom = GameServices.rom().getRom();
-            if (enemyKosQueue == null) {
-                enemyKosQueue =
-                        S3kRuntimeArtCoordinator.current().moduleQueue();
-            }
-            // Preserve native FIFO order if activation occurs while the
-            // title-retired enemy group is waiting to submit.
-            flushAdmittedEnemyKosEntries(rom);
-            if (!enemyKosQueue.hasCapacity()) return; // Ordinary bounded one-shot rejection.
-            enemyKosHandles.add(enemyKosQueue.queue(
-                    rom,
-                    sourceAddress,
-                    Sonic3kConstants.ARTTILE_STARPOST + 8));
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Unable to queue S3K StarPost bonus art", e);
-        }
+        queueIncidentalModule(sourceAddress, Sonic3kConstants.ARTTILE_STARPOST + 8);
     }
 
     /**
@@ -1960,21 +1947,25 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     }
 
     public void queueBadnikExplosionArt() {
+        queueIncidentalModule(Sonic3kConstants.ART_KOSM_BADNIK_EXPLOSION_ADDR,
+                Sonic3kConstants.ARTTILE_EXPLOSION);
+    }
+
+    /** One-shot object loads share the provider's existing claim and rewind ownership. */
+    private boolean queueIncidentalModule(int source, int tile) {
         try {
             Rom rom = GameServices.rom().getRom();
             if (enemyKosQueue == null) {
-                enemyKosQueue =
-                        S3kRuntimeArtCoordinator.current().moduleQueue();
+                enemyKosQueue = S3kRuntimeArtCoordinator.current().moduleQueue();
             }
+            // Preserve native FIFO order behind an admitted title-retired enemy group.
             flushAdmittedEnemyKosEntries(rom);
-            if (!enemyKosQueue.hasCapacity()) return; // The native producer owns no later retry.
-            enemyKosHandles.add(enemyKosQueue.queue(
-                    rom,
-                    Sonic3kConstants.ART_KOSM_BADNIK_EXPLOSION_ADDR,
-                    Sonic3kConstants.ARTTILE_EXPLOSION));
+            if (!enemyKosQueue.hasCapacity()) return false;
+            enemyKosHandles.add(enemyKosQueue.queue(rom, source, tile));
+            return true;
         } catch (IOException e) {
             throw new IllegalStateException(
-                    "Unable to queue S3K badnik explosion art", e);
+                    "Unable to queue S3K object art at 0x" + Integer.toHexString(source), e);
         }
     }
 
@@ -1994,7 +1985,11 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     @Override
     public void processRuntimeArtQueueBeforeObjects() {
         boolean registeredRuntimeSheet = false;
-        if (cnzTeleporterArtState == RuntimeArtState.PENDING) {
+        // Obj_CNZTeleporterMain tests Kos_modules_left before allocating
+        // the beam (sonic3k.asm:108111-108120). Decoding a sheet is not
+        // evidence that the submitted work has completed.
+        if (cnzTeleporterArtState == RuntimeArtState.PENDING
+                && !S3kRuntimeArtCoordinator.current().moduleQueue().modulesLeft()) {
             loadCnzTeleporterArt();
             PatternSpriteRenderer renderer = renderers.get(Sonic3kObjectArtKeys.CNZ_TELEPORTER);
             cnzTeleporterArtState = renderer == null

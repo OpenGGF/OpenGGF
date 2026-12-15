@@ -955,7 +955,7 @@ public class GameLoop {
      * suppressed, so the restart is started here for the same reason the
      * results exit and the restart's title card are.
      */
-    boolean startPendingRespawnDuringSuppressedRunRow() {
+    public boolean startPendingRespawnDuringSuppressedRunRow() {
         if (currentGameMode != GameMode.LEVEL || levelManager == null
                 || fadeManager == null || fadeManager.isActive()
                 || !levelManager.consumeRespawnRequest()) {
@@ -3082,6 +3082,8 @@ public class GameLoop {
     private void doZoneAct(int zone, int act, int postLoadMusicId, boolean levelAdvance) {
         boolean restoreSanctuaryOrigin =
                 levelManager.isSanctuaryOriginRestorePending(zone, act);
+        boolean freshAdvance = levelAdvance && getTitleCardProviderLazy()
+                instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication;
         try (var caller = com.openggf.level.NativeLevelLoadAccess.beginModeSwitchLoad(levelManager, zone, act)) {
             // A cutscene may still have a source-zone music fade in flight.
             // Load the destination normally, then issue its requested track
@@ -3101,7 +3103,13 @@ public class GameLoop {
             // Only a title owner that models the native fresh title/terrain loop
             // (S3K Level/loc_6310-loc_64DC) holds players behind the title card.
             // Other games place the destination players and reset counters now.
-            if (levelAdvance) {
+            if (freshAdvance) {
+                // StartNewLevel selects a new act inside Level. Preserve the
+                // native title loop and the request that owns this load.
+                var context = SessionManager.getCurrentGameplayMode();
+                if (context != null) context.runLevelLoads().markNamedAdvance(levelManager, zone, act);
+                levelManager.loadZoneAndActAtFreshTitleCardBoundary(zone, act);
+            } else if (levelAdvance) {
                 TraceSessionLauncher.runLevelAdvanceLoad(
                         () -> levelManager.loadZoneAndActWithTitleCard(zone, act));
             } else if (restoreSanctuaryOrigin
@@ -3129,7 +3137,7 @@ public class GameLoop {
             // Level_LoadPal uses PalLoad_Now before Level_TtlCard (s2.asm:4879-4924).
             fadeManager.clearOverlayForImmediatePaletteLoad();
         }
-        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, levelAdvance);
+        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, levelAdvance && !freshAdvance);
     }
 
     private void finishZoneActPublication(int zone, int act, int postLoadMusicId,

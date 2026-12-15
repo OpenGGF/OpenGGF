@@ -2,10 +2,13 @@ package com.openggf.tests.trace;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.tests.SessionInvocationExtension.SessionInvocation;
+import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.TraceTriageTool;
 import com.openggf.tools.TraceTriageTool.TraceReport;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -29,8 +32,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 public class TestTraceBaselineRegression {
     private static final String ENABLE_PROPERTY = "trace.baseline.enabled";
     private static final Path DEFAULT_BASELINE = Path.of(
-            "docs/superpowers/research/2026-07-12-fbz-trace-baseline.json");
-    private static final Path REPORT_DIR = Path.of("target/trace-reports");
+            "docs/architecture/research/2026-07-12-fbz-trace-baseline.json");
     private static final Pattern S3K_COMPLETE_RUN_CLASS = Pattern.compile(
             "^com\\.openggf\\.tests\\.trace\\.s3k\\.TestS3k([A-Za-z0-9]+)CompleteRunTraceReplay$");
 
@@ -92,8 +94,8 @@ public class TestTraceBaselineRegression {
         Path reportPath;
         try {
             reportPath = reportPathFor(testClass);
-        } catch (IllegalArgumentException e) {
-            regressions.add(e.getMessage());
+        } catch (IOException | IllegalArgumentException e) {
+            regressions.add(testClass + ": " + e.getMessage());
             return;
         }
         if (!Files.isRegularFile(reportPath)) {
@@ -166,14 +168,46 @@ public class TestTraceBaselineRegression {
                 .orElse(-1);
     }
 
-    private static Path reportPathFor(String testClass) {
+    private static Path reportPathFor(String testClass) throws IOException {
         Matcher matcher = S3K_COMPLETE_RUN_CLASS.matcher(testClass);
         if (!matcher.matches()) {
             throw new IllegalArgumentException(
                     testClass + ": unsupported known_red trace class naming convention");
         }
         String zone = matcher.group(1).toLowerCase(java.util.Locale.ROOT);
-        return REPORT_DIR.resolve("s3k_" + zone + "1_report.json");
+        Path reports = TestSessionOutputPaths.traceReports();
+        String key = "s3k_" + zone + "1";
+        Path coverage = reports.resolve("coverage");
+        Path latest = coverage.resolve("latest");
+        if (!Files.exists(coverage)) {
+            return reports.resolve(key + "_report.json"); // Historical flat reports.
+        }
+        // Several recordings use the same zone and act. Bind the exact
+        // complete-run fixture in the latest sweep to its verified writer.
+        String fixture = "s3k/" + zone + "_completerun";
+        String sweep = Files.readString(latest).strip();
+        if (sweep.isBlank()) throw new IOException("Empty sweep identifier");
+        ObjectMapper mapper = new ObjectMapper();
+        Path match = null;
+        try (var rows = Files.newDirectoryStream(coverage, "*.jsonl")) {
+            for (Path path : rows) {
+                JsonNode row = mapper.readTree(path.toFile());
+                if (!sweep.equals(row.path("sweep").asText())
+                        || !"replay".equals(row.path("lane").asText())
+                        || !fixture.equals(row.path("fixture").asText())) continue;
+                if (match != null || !row.path("complete").asBoolean() || row.path("compared").asInt() <= 0
+                        || !row.hasNonNull("invocation")) {
+                    throw new IOException("Ambiguous or incomplete replay for " + fixture);
+                }
+                SessionInvocation owner = mapper.treeToValue(row.get("invocation"), SessionInvocation.class);
+                match = TestSessionOutputPaths.findOwnedReports("trace", owner, "single").stream()
+                        .filter(allocation -> key.equals(allocation.logicalKey()))
+                        .map(TestSessionOutputPaths.ReportAllocation::physicalPath)
+                        .findFirst().orElseThrow(() -> new IOException("Missing owned report for " + fixture));
+            }
+        }
+        if (match == null) throw new IOException("No replay for " + fixture + " in sweep " + sweep);
+        return match;
     }
 
     private static String requiredText(

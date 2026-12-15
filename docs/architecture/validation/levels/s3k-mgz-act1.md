@@ -1,5 +1,9 @@
 # S3K Marble Garden Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The miniboss retains its slot through the explosion and release. Moving only
+the timer changed the first signpost frame for Knuckles.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine

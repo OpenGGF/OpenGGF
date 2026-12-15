@@ -32,6 +32,7 @@ import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.trace.replay.TraceReplayRowPolicy;
 import com.openggf.trace.TraceHudModel;
 
+import java.util.BitSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Objects;
@@ -49,6 +50,7 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
 
     private final TraceData trace;
     private final TraceBinder binder;
+    private final BitSet comparedRows = new BitSet();
     private final MismatchRingBuffer mismatches = new MismatchRingBuffer(RING_CAPACITY);
     private final Supplier<AbstractPlayableSprite> spriteProvider;
     private final Runnable firstErrorCallback;
@@ -647,6 +649,11 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
     }
 
     private void absorbDivergentFields(FrameComparison result, int frameNumber) {
+        // The terminal dynamic-art delta republishes the same physical row.
+        // Count that row once. A cursor can also pass rows with no comparison.
+        if (!result.fields().isEmpty() && frameNumber >= 0 && frameNumber < trace.frameCount()) {
+            comparedRows.set(frameNumber);
+        }
         List<FieldComparison> divergent = result.divergentFields();
         for (FieldComparison fc : divergent) {
             Severity sev = fc.severity();
@@ -827,6 +834,7 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
     public int errorCount() { return errorCount; }
     public int warningCount() { return warningCount; }
     public int laggedFrames() { return laggedFrames; }
+    public int comparedFrameCount() { return comparedRows.cardinality(); }
     public int cursor() { return cursor; }
     public MismatchEntry firstNonCameraPhysicsMismatch() { return firstNonCameraPhysicsMismatch; }
     public boolean hasRecordingDesync() { return firstErrorLogged; }

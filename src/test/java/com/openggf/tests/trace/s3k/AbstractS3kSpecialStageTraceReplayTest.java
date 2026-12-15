@@ -8,6 +8,8 @@ import com.openggf.tests.SessionInvocationExtension;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.trace.TraceFixtureRoot;
+import com.openggf.tests.trace.SpecialStageSamples;
+import com.openggf.tests.trace.TraceFleetCoverage;
 import com.openggf.tests.trace.TraceReportWriter;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceData;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceFrame;
@@ -15,6 +17,7 @@ import com.openggf.trace.DivergenceReport;
 import com.openggf.trace.FieldComparison;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.Severity;
+import com.openggf.trace.TraceVerificationScope;
 import com.openggf.trace.replay.TraceSegmentCarriedStateImport;
 import com.openggf.trace.timing.HardwareTimingStreamLoader;
 import org.junit.jupiter.api.Test;
@@ -85,15 +88,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * {@code player_x}/{@code player_y}/{@code angle}/{@code velocity}/
  * {@code turning}/{@code jumping}/{@code fade_timer}/{@code started}/
  * {@code spheres_left}/{@code ring_count}/{@code rings_left}/
- * {@code clear_routine}/{@code clear_timer}, plus {@code frame_counter}
+ * {@code clear_routine}/{@code clear_timer}/{@code rate}/{@code rate_timer}/
+ * {@code anim_frame}, plus {@code frame_counter}
  * (stepped non-lag row count vs the engine's own counter) and the
  * {@code finished_transition_frame} boundary check.
  *
- * <p>{@code rate}, {@code rate_timer}, and {@code anim_frame} are recorded as
- * WARNING-severity rows: the comparison state has no engine-side counterpart
- * for these columns yet (multi-stage trace run spec addition #3 MVP), so
- * they are surfaced in the report for a follow-up campaign rather than
- * silently dropped.
+ * <p>The last three CSV fields above compare the live speed, its countdown
+ * and the perspective frame. The last is the floor animation from loc_9946
+ * (sonic3k.asm:12332-12342), independent of the character's mapping frame.
  *
  * <p>The pipeline writes a complete report and
  * {@link #assertNoReleaseBlockingDivergences} rejects any comparator ERROR.
@@ -119,14 +121,13 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
      */
     private static final int CLEAR_ROUTINE_TERMINAL = 4;
 
-    private static final String ABSENT = "absent";
     private static final int CONTEXT_RADIUS = 8;
 
     /** Directory of the trace to replay. */
     protected abstract Path traceDirectory();
 
     @Test
-    void replayProducesFaithfulReport() throws Exception {
+    public void replayProducesFaithfulReport() throws Exception {
         File romFile = RomTestUtils.ensureSonic3kRomAvailable();
         assumeTrue(romFile != null,
                 "s3k.gen ROM required for S3K special-stage trace replay");
@@ -158,6 +159,7 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
         // the test still fails.
         int ssIndex = specialStageIndex(trace);
         TestSessionOutputPaths.ReportAllocation allocation = writeReport(report, ssIndex);
+        TraceFleetCoverage.replay(dir, report, true, TraceVerificationScope.ALL);
 
         // Every recorded hardware-timing edge must have been consumed by a
         // matching production submission (kind, ordinal and submission
@@ -232,7 +234,7 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
                                           S3kSpecialStageReplayHarness harness) {
         OptionalInt finishFrame = exitSpinCompletionFrame(trace);
         int compareEnd = trace.frameCount();
-        int startFrame = firstInteractiveFrame(trace);
+        int startFrame = trace.firstInteractiveFrame();
 
         List<FrameComparison> comparisons = new ArrayList<>();
         int firstEngineFinished = -1;
@@ -243,6 +245,13 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
             if (tf.lag()) {
                 continue;
             }
+            // loc_84C2 (sonic3k.asm:10773-10789) updates motion and sphere contacts
+            // before drawing. Then sub_9B62 (sonic3k.asm:12564-12585) advances
+            // the fly-away timer. If drawing spans a poll boundary, compare both
+            // native samples against one engine step. Decide the phase from
+            // the routine and poll flags, independently of the timer values.
+            boolean splitFlyaway = trace.splitsFlyawaySample(f);
+            int timerBefore = splitFlyaway ? harness.capture().clearTimer() : 0;
             harness.stepFrame(f);
             steppedNonLagCount++;
 
@@ -251,9 +260,12 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
                 firstEngineFinished = f;
             }
 
-            Map<String, FieldComparison> fields = new LinkedHashMap<>();
-            addFields(fields, tf, state, steppedNonLagCount);
-            comparisons.add(new FrameComparison(f, fields));
+            comparisons.add(compareSample(f, tf, state, steppedNonLagCount,
+                    splitFlyaway ? timerBefore : state.clearTimer()));
+            if (splitFlyaway) {
+                comparisons.add(compareSample(f + 1, trace.getFrame(f + 1), state,
+                        steppedNonLagCount, state.clearTimer()));
+            }
         }
 
         if (finishFrame.isPresent()) {
@@ -265,13 +277,23 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
             comparisons.add(new FrameComparison(ff, fields));
         }
 
+        requiredSamples(trace).verify(comparisons);
         return new DivergenceReport(comparisons);
     }
 
-    private static void addFields(Map<String, FieldComparison> fields,
-                                  S3kSpecialStageTraceFrame tf,
-                                  Sonic3kSpecialStageComparisonState state,
-                                  int steppedNonLagCount) {
+    public static SpecialStageSamples requiredSamples(S3kSpecialStageTraceData trace) {
+        int start = trace.firstInteractiveFrame();
+        return new SpecialStageSamples(trace.frameCount(), row -> {
+            if (row < start) return null;
+            if (!trace.getFrame(row).lag()) return "player_x";
+            return row > start && trace.splitsFlyawaySample(row - 1) ? "clear_timer" : null;
+        });
+    }
+
+    public static FrameComparison compareSample(
+            int frame, S3kSpecialStageTraceFrame tf, Sonic3kSpecialStageComparisonState state,
+            int steppedNonLagCount, int clearTimer) {
+        Map<String, FieldComparison> fields = new LinkedHashMap<>();
         // Tier-1. player_x/player_y are raw unsigned u16 on both sides (the
         // grid is toroidal and the ROM word wraps through 0x8000 constantly,
         // Sonic3kSpecialStagePlayer.xPos/yPos are masked & 0xFFFF) -- do NOT
@@ -297,66 +319,14 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
                 cmp("rings_left", str(tf.ringsLeft()), str(state.ringsLeft()), Severity.ERROR));
         fields.put("clear_routine",
                 cmp("clear_routine", str(tf.clearRoutine()), str(state.clearRoutine()), Severity.ERROR));
-        fields.put("clear_timer",
-                cmp("clear_timer", str(tf.clearTimer()), str(state.clearTimer()), Severity.ERROR));
+        fields.put("clear_timer", cmp("clear_timer", str(tf.clearTimer()), str(clearTimer), Severity.ERROR));
         fields.put("frame_counter",
                 cmp("frame_counter", str(steppedNonLagCount), str(state.frameCounter()), Severity.ERROR));
 
-        // Recorded-not-compared for MVP (multi-stage trace run spec addition
-        // #3): Sonic3kSpecialStageComparisonState has no counterpart field
-        // yet for these three columns. Recorded as WARNING so a follow-up
-        // campaign can wire real comparands (Sonic3kSpecialStagePlayer
-        // exposes getMappingFrame() if anim_frame mapping is wanted) without
-        // the columns silently disappearing from the report.
-        fields.put("rate", cmp("rate", str(tf.rate()), ABSENT, Severity.WARNING));
-        fields.put("rate_timer", cmp("rate_timer", str(tf.rateTimer()), ABSENT, Severity.WARNING));
-        fields.put("anim_frame", cmp("anim_frame", str(tf.animFrame()), ABSENT, Severity.WARNING));
-    }
-
-    /**
-     * The first trace row at which the special stage's ROM boot sequence has
-     * settled into steady, interactive state -- observing a ROM pre-start
-     * hold, not hydrating engine state from the trace.
-     *
-     * <p>ROM {@code SpecialStage} (sonic3k.asm:10621-10761) entry is a single
-     * synchronous 68000 call: {@code Pal_FadeToWhite} runs first
-     * (sonic3k.asm:10627, interrupts still enabled -- BizHawk records these
-     * rows as non-lag even though {@code Special_stage_*} RAM is still
-     * whatever a PRIOR special-stage attempt left it at, since the
-     * {@code clearRAM Stat_table,$100} wipe (sonic3k.asm:10643) that zeroes
-     * the entire {@code Special_stage_*} block -- confirmed by RAM-layout
-     * arithmetic: {@code Stat_table}/{@code Pos_table_P2}
-     * (sonic3k.constants.asm:328-333) is exactly the 0x100-byte
-     * {@code Pos_table_P2} region that hosts every {@code Special_stage_*}
-     * field at sonic3k.constants.asm:1037-1082 -- hasn't run yet). Immediately
-     * after, {@code move #$2700,sr} (sonic3k.asm:10628) masks interrupts, and
-     * the routine spends dozens of real frames inside back-to-back
-     * {@code Nem_Decomp}/{@code Eni_Decomp}/{@code Kos_Decomp} calls
-     * (sonic3k.asm:10668-10731) loading special-stage art with no controller
-     * poll -- BizHawk marks every one of those frames lag. {@code Wait_VSync}
-     * (sonic3k.asm:10761) is the first frame that reads input again, landing
-     * the RAM state the engine's synchronous, instant-load
-     * {@code Sonic3kSpecialStageManager#initialize(int)} already produces at
-     * construction (matching layout-driven x/y/angle, cleared
-     * {@code clear_routine}, etc.).
-     *
-     * <p>The trace's own {@code lag} column is the ROM-observable signal for
-     * this hold -- not a hardcoded frame count: this returns the first row
-     * whose {@code lag} is {@code false} immediately after having seen at
-     * least one {@code lag=true} row (the decompression block). Traces with
-     * no leading lag run (already opened post-boot) fall back to frame 0.
-     */
-    private static int firstInteractiveFrame(S3kSpecialStageTraceData trace) {
-        boolean sawLag = false;
-        for (int f = 0; f < trace.frameCount(); f++) {
-            boolean lag = trace.getFrame(f).lag();
-            if (lag) {
-                sawLag = true;
-            } else if (sawLag) {
-                return f;
-            }
-        }
-        return 0;
+        fields.put("rate", cmp("rate", str(tf.rate()), str(state.rate()), Severity.ERROR));
+        fields.put("rate_timer", cmp("rate_timer", str(tf.rateTimer()), str(state.rateTimer()), Severity.ERROR));
+        fields.put("anim_frame", cmp("anim_frame", str(tf.animFrame()), str(state.animFrame()), Severity.ERROR));
+        return new FrameComparison(frame, fields);
     }
 
     /**
@@ -369,7 +339,7 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
      * finish condition ({@code exitSpinStarted && fadeTimer == 0},
      * Sonic3kSpecialStageManager.java:619-625).
      *
-     * <p>The scan starts at {@link #firstInteractiveFrame} and skips
+     * <p>The scan starts at {@link S3kSpecialStageTraceData#firstInteractiveFrame()} and skips
      * {@code lag} rows: rows before that point are the pre-boot ROM hold
      * described there (stale leftover {@code Special_stage_fade_timer} from
      * a prior attempt, sonic3k.asm:10621-10761), and lag rows are recorded
@@ -379,10 +349,10 @@ public abstract class AbstractS3kSpecialStageTraceReplayTest {
      * zero-filled lag-row {@code fade_timer} must never be read as a genuine
      * ROM return-to-zero.
      */
-    private static OptionalInt exitSpinCompletionFrame(S3kSpecialStageTraceData trace) {
+    public static OptionalInt exitSpinCompletionFrame(S3kSpecialStageTraceData trace) {
         int spinStartFrame = -1;
         int previousFadeTimer = 0;
-        for (int f = firstInteractiveFrame(trace); f < trace.frameCount(); f++) {
+        for (int f = trace.firstInteractiveFrame(); f < trace.frameCount(); f++) {
             S3kSpecialStageTraceFrame tf = trace.getFrame(f);
             if (tf.lag()) {
                 continue;

@@ -377,6 +377,11 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
         return isBall() && routine >= ROUTINE_DROP ? BALL_COLLISION_FLAGS : 0;
     }
 
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return isBall() && routine >= ROUTINE_DROP;
+    }
+
     /** No {@code collision_property}: the ball hurts, it is not something that takes hits. */
     @Override
     public int getCollisionProperty() {

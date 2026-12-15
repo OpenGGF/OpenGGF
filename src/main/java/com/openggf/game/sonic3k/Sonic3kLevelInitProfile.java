@@ -83,7 +83,12 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 && bonus.getActiveType() != com.openggf.game.BonusStageType.NONE;
         boolean callerOwnedTitle = manager.isBonusStageReturn()
                 || manager.getTransitions().isResultsReturnCardOwnedByCaller() || bonusActive;
-        boolean nativeEntry = ctx.isQueueFreshLevelRuntimeArt() || callerOwnedTitle;
+        // The death fade branches back to Level, including the display
+        // clear and the title's terrain handoff (sonic3k.asm:7555-7573,
+        // 7760-7795). A titleless fast respawn never enters this path.
+        boolean restart = ctx.getLoadCause() == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD
+                && ctx.isShowTitleCard() && manager.getTransitions().isLevelRoutineReentry();
+        boolean nativeEntry = ctx.isQueueFreshLevelRuntimeArt() || callerOwnedTitle || restart;
         if (!ctx.permitsInitialProcessSpritesRequest() || !nativeEntry
                 || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(ctx.getLevelIndex()) != null
                 || com.openggf.game.competition.NativeCompetitionRoster.from(manager.getWorldSession()) != null)
@@ -94,6 +99,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         if (!callerOwnedTitle && !titleless
                 && !com.openggf.level.NativeLevelLoadAccess.retainsTitlePresentation(manager, ctx))
             return null;
+        if (restart) ctx.setQueueFreshLevelRuntimeArt(true);
         ctx.setTitleCardRequiredInHeadlessMode(!titleless);
         nativeLoadScrollPrepared = false;
         try {
@@ -176,6 +182,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.LEVEL_DATA_DECODE,
                     selected::dataInputs, () -> true,
                     List.of(ioStep("MaterializeNativeTerrain", "loc_6310: LoadLevelLoadBlock2", () -> {
+                        if (waitsForTitle[0]) title().finishNativeFreshTerrainWait();
                         ((Sonic3kLevel) ctx.getLevel()).materializeTerrain();
                         com.openggf.level.NativeLevelLoadAccess.terrainMaterialized(manager);
                     })), List.of()));
@@ -196,8 +203,15 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 assembly.add(step.apply(name));
             assembly.add(new InitStep("PublishNativePlayerAssembly", "SpawnLevelMainSprites precedes Load_Sprites", () ->
                     com.openggf.level.NativeLevelLoadAccess.playerAssemblyReady(manager)));
-            assembly.add(new InitStep("PrepareNativeInitialPlacement", "loc_6468: SpawnLevelMainSprites, Load_Sprites and Load_Rings before Process_Sprites", () ->
-                    com.openggf.level.NativeLevelLoadAccess.prepareInitialObjects(manager)));
+            assembly.add(new InitStep("PrepareNativeInitialPlacement", "loc_6468: SpawnLevelMainSprites, Load_Sprites and Load_Rings before Process_Sprites", () -> {
+                // SSZ1_ScreenInit and SSZ1_BackgroundInit reserve the arrival
+                // and clouds before Load_Sprites can claim the same slots
+                // (sonic3k.asm:115897-115936,116431-116451,7880-7887).
+                // The resumable load installs its layout here. The ordinary
+                // initial pass prepares these same screen objects idempotently.
+                levelEventManager.prepareInitialScreenObjects();
+                com.openggf.level.NativeLevelLoadAccess.prepareInitialObjects(manager);
+            }));
             sections.add(new com.openggf.game.internal.NativeLevelLoadPlan.Section(
                     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase.INITIAL_PLACEMENT,
                     selected::initialObjectInputs, () -> true, assembly, List.of()));
@@ -395,6 +409,16 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 !art.directQueue().decompressionsPending(), levelHasWater);
         ledger.serviceVInt(phase, region, hyperFlash, animateTiles, art.pendingKosModuleDmaEntries(),
                 instructionInputs);
+    }
+
+    @Override
+    public void completeInitialPresentationPlcs() {
+        var level = GameServices.levelOrNull();
+        var world = level == null ? null : level.getWorldSession();
+        if (world != null && com.openggf.game.session.WorldPlcLifecycleAccess.owned(world)
+                instanceof Sonic3kLevelTitlePlcService plc) {
+            plc.completeInitialPresentation();
+        }
     }
 
     @Override

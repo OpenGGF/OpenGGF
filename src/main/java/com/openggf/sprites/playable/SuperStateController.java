@@ -624,7 +624,10 @@ public abstract class SuperStateController {
         } else if (state != SuperState.SUPER || !preservesActiveObjectControlOnRevert()) {
             ObjectControlState.none().applyTo(player);
         }
-        player.setForcedAnimationId(-1);
+        if (state != SuperState.SUPER || !(this instanceof NativeSuperReversionPolicy policy)
+                || !policy.preservesCurrentAnimation()) {
+            player.setForcedAnimationId(-1);
+        }
         PlayableSpriteInternalAccess.installSuperPhysicsProfile(player, this, getNormalProfile());
         restoreNormalAnimProfile();
         onRevertStarted();

@@ -1011,6 +1011,28 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private void processPlayableSlots(PlayableDispatchContext context,
 			LevelDebugPlacementProvider placementProvider, PlayerInputState placementInput,
 			boolean engineDebug) {
+		processPlayableSlots(context, placementProvider, placementInput, engineDebug, null);
+	}
+
+	void runInitialTitlePlayer(AbstractPlayableSprite player) {
+		if (frameCounter != 0 || getLevelManager().getFrameCounter() != 0) {
+			throw new IllegalStateException("Leading player dispatch requires the cleared gameplay clock");
+		}
+		if (player == getMainPlayable()) {
+			// This dispatch assembles the roster before the first forward
+			// tick. Leave pending mutator changes and input history alone.
+			clearPublishedPlayerOne();
+		} else if (!getSidekicks().contains(player)) {
+			throw new IllegalStateException("No such player in the title pass");
+		}
+		var epoch = new ProcessSpritesEpoch(0, currentObjectDispatchOrdinal() + 1, false);
+		processPlayableSlots(PlayableDispatchContext.lockedTitleSlot(epoch), null,
+				PlayerInputState.neutral(), true, player);
+	}
+
+	private void processPlayableSlots(PlayableDispatchContext context,
+			LevelDebugPlacementProvider placementProvider, PlayerInputState placementInput,
+			boolean engineDebug, AbstractPlayableSprite selectedSlot) {
         // Objects read this tick's physical controller edges after the playable slots
         // have composed their own scripted, forced or CPU logical input.
         objectControllerSample = context.input();
@@ -1028,7 +1050,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 			if (nativeRoster.player(0) != null) playables.add(nativeRoster.player(0));
 			if (nativeRoster.player(1) != null) playables.add(nativeRoster.player(1));
 		}
-		beginPlayableFrame(playables);
+		beginPlayableFrame(selectedSlot == null ? playables : List.of(selectedSlot),
+				selectedSlot == null || selectedSlot == getMainPlayable());
 
 		InitialPlayableInput input = context.input();
 		int p1Held = input.p1Held();
@@ -1044,6 +1067,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 				? getMainPlayable() : null;
 		try {
 			for (AbstractPlayableSprite playable : playables) {
+				if (selectedSlot != null && selectedSlot != playable) continue;
 				activePlayableUpdate = playable;
 				try {
 					if (context.initialAssemblySlot()) {
@@ -1095,7 +1119,12 @@ public class SpriteManager implements PlayableSstDispatcher {
 						// CPU-controlled sprite: run AI to generate virtual input
 						var cpuController = playable.getCpuController();
 						cpuControllerForDiagnostics = cpuController;
-						cpuController.update(cadence);
+						if (context.epoch().advanceGameplayCounter()) {
+							cpuController.update(cadence);
+						} else {
+							com.openggf.sprites.playable.PlayableSpriteInternalAccess
+									.updateCpuAtLevelEpoch(cpuController, cadence);
+						}
 
 						boolean aiUp = cpuController.getInputUp();
 						boolean aiDown = cpuController.getInputDown();
@@ -1712,9 +1741,13 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private void beginPlayableFrame(List<AbstractPlayableSprite> playables) {
+		beginPlayableFrame(playables, true);
+	}
+
+	private void beginPlayableFrame(List<AbstractPlayableSprite> playables, boolean firstSlot) {
 		// The prior BuildSprites admission expires before any new playable pass,
 		// including uncounted title passes on the next level's zero epoch.
-		nativeDisplayAdmissions.clear();
+		if (firstSlot) nativeDisplayAdmissions.clear();
 		playableFrameActive = true;
 		playableUpdateOrder.clear();
 		deferredPostTickMutations.clear();

@@ -19,7 +19,7 @@ import java.util.List;
 
 /** loc_80160 through loc_80424: eight-hit escape ship and the final DEZ exit. */
 final class DezFinalEscapeShip extends DezFinalBossSprite
-        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable,
+        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable, FlickyAttackTarget,
         com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
     // loc_80382 (sonic3k.asm:171575-171607) sweeps the explosions across the camera before whiteout.
     @Override
@@ -210,9 +210,15 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
         });
     }
     @Override public void onPlayerAttack(PlayableEntity player,TouchResponseResult result) {
+        registerDamage(player != null && player == services().playerQuery().nativeP2OrNull());
+    }
+    @Override public void onFlickyAttack() {
+        registerDamage(true);
+    }
+    private void registerDamage(boolean fromP2) {
         if(!touchPublished || collision==0 || collisionProperty==0) return;
         savedCollision=collision; collision=0; collisionProperty--;
-        hitByP2=player!=null && player==services().playerQuery().nativeP2OrNull();
+        hitByP2=fromP2;
     }
     @Override public int getCollisionFlags() { return touchPublished?collision:0; }
     @Override public boolean publishesTouchResponseListEntryThisFrame() { return touchPublished; }

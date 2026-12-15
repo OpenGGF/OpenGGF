@@ -34,9 +34,8 @@ import java.util.List;
  * {@code status(a0)} bit 0, the placement's X-flip, selects which way: clear is the rightward ride
  * with the speed floor at {@code $400}, set is the leftward one with the floor at {@code -$400} and
  * a {@code neg.w ground_vel} that makes the ride parameter accumulate forwards either way
- * (:87812-87826). Neither Lava Reef placement sets it -- act 1's is at {@code ($1E90,$5E8)} and
- * act 2's at {@code ($2280,$3D0)}, render flags {@code 0} and {@code 2} -- so the leftward branch is
- * implemented from the ROM rather than from a placement.
+ * (:87812-87826). The act 1 placement ($1E90,$5E8) sends riders right.
+ * The act 2 placement ($2280,$3D0) has the X flip ($23D0 in the layout).
  *
  * <p><b>Ride</b> ({@code loc_426F8}, :87883-87935). {@code $30(a0)}/{@code $34(a0)} accumulate
  * {@code ground_vel << 7} -- one bit less than the corkscrew's {@code << 8} -- and every
@@ -95,9 +94,9 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
     /** ROM {@code $30(a0)} / {@code $34(a0)}: the per-player ride accumulator, a long. */
     private int p1Accumulator;
     private int p2Accumulator;
-    /** ROM {@code status(a0)}'s two standing bits: "this player is riding me". */
-    private boolean p1Riding;
-    private boolean p2Riding;
+    /** Includes the alternate P2 ride bit used after a P1 art change. */
+    private int standingBits;
+    private int p1RideDplcFrame = -1;
 
     public LrzWallRideObjectInstance(ObjectSpawn spawn) {
         super(spawn, "LRZWallRide");
@@ -108,9 +107,11 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
     public void releasePlayersForVisualDirection() {
         var query = services().playerQuery();
         if (isRiding(true) && query.mainPlayerOrNull() instanceof AbstractPlayableSprite player)
-            releaseControl(player, true);
-        if (isRiding(false) && query.nativeP2OrNull() instanceof AbstractPlayableSprite player)
-            releaseControl(player, false);
+            releaseControl(player, 3);
+        if (isRiding(false) && query.nativeP2OrNull() instanceof AbstractPlayableSprite player) {
+            releaseControl(player, 4);
+            releaseControl(player, 1);
+        }
     }
 
     /**
@@ -132,27 +133,32 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // sub_4255E (sonic3k.asm:87752-87764): Player 1 against $30(a0), then Player 2 against
-        // $34(a0). FixBugs = 0 there too - addq.b leaves d6 dirty after Player 1's
-        // Perform_Player_DPLC - which is why the standing bit is kept per player here rather than
-        // derived from one shared register, as LrzCorkscrewObjectInstance already does.
-        stepPlayer(playerEntity, true);
-        stepPlayer(nativeP2OrNull(), false);
+        // FixBugs = 0. As on the corkscrew, sub_4255E (sonic3k.asm:87749-87766)
+        // increments the bit index left by the first rider. On a new mapping,
+        // Perform_Player_DPLC reaches Sonic_Load_PLC2 (sonic3k.asm:25255-25305).
+        // The aligned art source makes the second rider use bit 1 for this
+        // pass. Unchanged mappings retain bit 4. The fixed branch always
+        // selects bit 4, which advances the second rider through those holds.
+        int previousFrame = p1RideDplcFrame;
+        boolean riding = isRiding(true);
+        stepPlayer(playerEntity, true, 3);
+        boolean changedArt = riding && isRiding(true) && p1RideDplcFrame != previousFrame;
+        stepPlayer(nativeP2OrNull(), false, changedArt ? 1 : 4);
     }
 
-    private void stepPlayer(PlayableEntity entity, boolean isPlayerOne) {
+    private void stepPlayer(PlayableEntity entity, boolean isPlayerOne, int standingBit) {
         if (!(entity instanceof AbstractPlayableSprite player)) {
             return;
         }
-        if (isRiding(isPlayerOne)) {
-            advanceRide(player, isPlayerOne);
+        if ((standingBits & (1 << standingBit)) != 0) {
+            advanceRide(player, isPlayerOne, standingBit);
         } else {
-            tryCapture(player, isPlayerOne);
+            tryCapture(player, isPlayerOne, standingBit);
         }
     }
 
     /** {@code sub_42574} head (sonic3k.asm:87774-87826). */
-    private void tryCapture(AbstractPlayableSprite player, boolean isPlayerOne) {
+    private void tryCapture(AbstractPlayableSprite player, boolean isPlayerOne, int standingBit) {
         if (!withinCaptureBox(player)) {
             return;
         }
@@ -168,7 +174,7 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
             if (groundVelocity > -MINIMUM_RIDE_SPEED) {
                 player.setGSpeed((short) -MINIMUM_RIDE_SPEED);
             }
-            captureCommon(player, isPlayerOne);
+            captureCommon(player, isPlayerOne, standingBit);
             // neg.w ground_vel(a1) (:87825): the ride accumulates forwards either way.
             player.setGSpeed((short) -player.getGSpeed());
             player.setDirection(Direction.LEFT);
@@ -180,7 +186,7 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
             if (groundVelocity < MINIMUM_RIDE_SPEED) {
                 player.setGSpeed((short) MINIMUM_RIDE_SPEED);
             }
-            captureCommon(player, isPlayerOne);
+            captureCommon(player, isPlayerOne, standingBit);
             player.setDirection(Direction.RIGHT);
         }
         // $43 sets object_control bit 1 in loc_425CE / loc_42610 (sonic3k.asm:87796-87825).
@@ -204,8 +210,9 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
      * {@code sub_42636} (sonic3k.asm:87833-87858) restores the standing radii,
      * clears the approach state and marks the rider airborne on the object.
      */
-    private void captureCommon(AbstractPlayableSprite player, boolean isPlayerOne) {
-        setRiding(isPlayerOne, true);
+    private void captureCommon(AbstractPlayableSprite player, boolean isPlayerOne, int standingBit) {
+        standingBits |= 1 << standingBit;
+        if (isPlayerOne) p1RideDplcFrame = -1;
         setAccumulator(isPlayerOne, 0);
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
@@ -230,21 +237,21 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
     }
 
     /** {@code loc_426F8} (sonic3k.asm:87883-87935). */
-    private void advanceRide(AbstractPlayableSprite player, boolean isPlayerOne) {
+    private void advanceRide(AbstractPlayableSprite player, boolean isPlayerOne, int standingBit) {
         int accumulator = accumulator(isPlayerOne);
         // move.w ground_vel(a1),d0 / ext.l d0 / lsl.l #7,d0 / add.l d0,(a2).
         accumulator += ((int) (short) player.getGSpeed()) << ACCUMULATOR_SHIFT;
         if (accumulator < 0) {
             // bmi.s loc_426B6 (:87887).
             setAccumulator(isPlayerOne, accumulator);
-            release(player, isPlayerOne);
+            release(player, standingBit);
             return;
         }
         int parameter = (accumulator >>> 16) & 0xFFFF;
         if (parameter >= RIDE_END) {
             // cmpi.w #$100,(a2) / bhs.s loc_426B6 (:87889-87890) reads the accumulator's HIGH word.
             setAccumulator(isPlayerOne, accumulator);
-            release(player, isPlayerOne);
+            release(player, standingBit);
             return;
         }
         setAccumulator(isPlayerOne, accumulator);
@@ -255,6 +262,7 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
         }
 
         applyRidePosition(player, parameter);
+        if (isPlayerOne) p1RideDplcFrame = player.getMappingFrame();
     }
 
     /** {@code loc_42718} / {@code loc_42740} (sonic3k.asm:87897-87936). */
@@ -279,10 +287,9 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
     }
 
     /** {@code loc_426B6} (sonic3k.asm:87866-87881). */
-    private void release(AbstractPlayableSprite player, boolean isPlayerOne) {
+    private void release(AbstractPlayableSprite player, int standingBit) {
         // andi.b #$80,status(a1) then bset #Status_InAir: everything but bit 7 is cleared, so the
         // rider leaves unrolled, off the object, not pushing and facing right.
-        setRiding(isPlayerOne, false);
         player.setOnObject(false);
         player.setPushing(false);
         player.setRollingFlagPreserveRadii(false);
@@ -301,13 +308,13 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
         // move.w #1,anim(a1) is a WORD write, so anim becomes 0 and prev_anim 1.
         player.setAnimationId(Sonic3kAnimationIds.WALK.id());
         player.publishRunAsPreviousAnimation();
-        releaseControl(player, isPlayerOne);
+        releaseControl(player, standingBit);
         player.setXSpeed(player.getGSpeed());
         player.setYSpeed((short) 0);
     }
 
-    private void releaseControl(AbstractPlayableSprite player, boolean playerOne) {
-        setRiding(playerOne, false);
+    private void releaseControl(AbstractPlayableSprite player, int standingBit) {
+        standingBits &= ~(1 << standingBit);
         player.setOnObject(false);
         ObjectControlState.none().applyTo(player);
         player.setObjectMappingFrameControl(false);
@@ -330,15 +337,7 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
     }
 
     private boolean isRiding(boolean isPlayerOne) {
-        return isPlayerOne ? p1Riding : p2Riding;
-    }
-
-    private void setRiding(boolean isPlayerOne, boolean riding) {
-        if (isPlayerOne) {
-            p1Riding = riding;
-        } else {
-            p2Riding = riding;
-        }
+        return (standingBits & (isPlayerOne ? 0x08 : 0x12)) != 0;
     }
 
     private int accumulator(boolean isPlayerOne) {

@@ -62,7 +62,7 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
-    void s2FamilyDeathRestartLeavesRingsToTheNativeReload() throws Exception {
+    void s2DeathRestartRequiresTheSameObservedStarPostAndTransition(@TempDir Path dir) throws Exception {
         Path run = Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds");
         Path checkpoint = TraceFixtureRoot.resolve(run.resolve("seg14_arz2"));
         Path fresh = TraceFixtureRoot.resolve(run.resolve("seg27_scz1"));
@@ -72,8 +72,48 @@ class TestTraceSegmentCarriedStateResolution {
         var restarted = TraceSegmentCarriedStateImport.resolve(fresh,
                 TraceMetadata.load(fresh.resolve("metadata.json")));
 
-        assertNull(resumed.ringCount(), "checkpoint restart uses the live checkpoint bank");
+        assertEquals(7, resumed.ringCount(), "Obj79 saved seven before the player died holding ten");
         assertNull(restarted.ringCount(), "start-table restart carries no rings");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var meta = mapper.readValue(checkpoint.resolve("metadata.json").toFile(),
+                com.fasterxml.jackson.databind.node.ObjectNode.class);
+        Path candidate = dir.resolve("metadata.json");
+        for (int post : new int[] {0, 2, 0x81}) {
+            meta.put("last_star_post_hit", post);
+            mapper.writeValue(candidate.toFile(), meta);
+            var mismatched = TraceSegmentCarriedStateImport.resolve(checkpoint, TraceMetadata.load(candidate));
+            assertNull(mismatched.ringCount(), "mismatched checkpoint " + post);
+        }
+    }
+
+    @Test
+    void apparentActRequiresTheSelectedCheckpointBankAndLoadedDestination() throws Exception {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        for (String run : List.of("s3-knux-multibonus-ss", KNUCKLES, SONIC_TAILS, TAILS)) {
+            Path dir = TraceFixtureRoot.resolve(RUNS.resolve(run).resolve("aiz_3"));
+            Path file = dir.resolve("metadata.json");
+            TraceMetadata meta = TraceMetadata.load(file);
+            assertEquals(0, TraceSegmentCarriedStateImport.savedApparentAct(meta, 0, 1), run);
+            assertNull(TraceSegmentCarriedStateImport.savedApparentAct(meta, 1, 1));
+            assertNull(TraceSegmentCarriedStateImport.savedApparentAct(meta, 0, 0));
+
+            var raw = mapper.readTree(file.toFile());
+            String bank = meta.levelEntryRam().get("special_bonus_entry_flag") != 0 ? "saved2_" : "saved_";
+            for (var change : java.util.Map.of("last_star_post_hit", 4, "zone_and_act", 0,
+                    "apparent_zone_and_act", 0x100).entrySet()) {
+                var candidate = raw.deepCopy();
+                var ram = (com.fasterxml.jackson.databind.node.ObjectNode) candidate.get("level_entry_ram");
+                String field = bank + change.getKey();
+                ram.put(field, change.getValue());
+                assertNull(TraceSegmentCarriedStateImport.savedApparentAct(
+                        mapper.treeToValue(candidate, TraceMetadata.class), 0, 1), field);
+                ram.remove(field);
+                assertNull(TraceSegmentCarriedStateImport.savedApparentAct(
+                        mapper.treeToValue(candidate, TraceMetadata.class), 0, 1),
+                        "never fall back to the inactive bank for " + field);
+            }
+        }
     }
 
     private static int select(TraceSegmentCarriedState s) {
@@ -153,8 +193,12 @@ class TestTraceSegmentCarriedStateResolution {
         ram.put("act3_ring_count", 65536);
         assertNull(TraceSegmentCarriedStateImport.recordedNativeContinuation(ram, unresolved));
         ram.put("act3_ring_count", 0);
-        ram.put("act3_timer", 0x00003C00);
-        assertNull(TraceSegmentCarriedStateImport.recordedNativeContinuation(ram, unresolved));
+        for (int invalid : new int[] {0x00003C00, 0x0000003C, 0x000A0000, -1}) {
+            ram.put("act3_timer", invalid);
+            assertNull(TraceSegmentCarriedStateImport.recordedNativeContinuation(ram, unresolved));
+        }
+        ram.put("act3_timer", 0x00093B3B);
+        assertEquals(35999, TraceSegmentCarriedStateImport.recordedNativeContinuation(ram, unresolved).timerFrames());
         ram.put("act3_timer", 0);
         assertEquals(new TraceSegmentCarriedState.NativeContinuation(0, 0),
                 TraceSegmentCarriedStateImport.recordedNativeContinuation(ram, unresolved),
@@ -395,6 +439,92 @@ class TestTraceSegmentCarriedStateResolution {
                 new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 12, 0x0100, 0x0200, 3, "touch"),
                 new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 13, 0x0118, 0x0200, 5, "attract")),
                 TraceSegmentCarriedStateImport.recordedRingConsumptions(dir, "seg"));
+    }
+
+    @Test
+    void keptPlacementDestructionsUseTheOriginalPlacementEvenWhenTheEnemyMoved() throws Exception {
+        var ssz = resolve(TAILS, "ssz_2");
+        assertTrue(ssz.destroyedPlacements().contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("ssz", 0xA4, 0x2580, 0x0838, 22842, 23017)));
+        assertTrue(resolve(KNUCKLES, "mhz_6").destroyedPlacements().contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("mhz_5", 0x90, 0x3870, 0x061C, 1001, 1332)));
+        assertTrue(resolve(TAILS, "mhz_5").destroyedPlacements().contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("mhz_4", 0x90, 0x3870, 0x061C, 5429, 5739)));
+        assertTrue(resolve(TAILS, "ssz").destroyedPlacements().isEmpty());
+    }
+
+    @Test
+    void aKeptTableRequiresTheOriginalSlotThroughTheBreakOrFlight() throws Exception {
+        assertTrue(resolve(TAILS, "aiz_2").destroyedPlacements().contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("aiz", 0x05, 0x1D00, 0x04A9, 920, 1255)));
+        var garden = resolve(TAILS, "mgz_2").destroyedPlacements();
+        assertTrue(garden.contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("mgz", 0x0D, 0x0DE0, 0x0CA8, 1999, 2210)));
+        assertTrue(garden.contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("mgz", 0x9C, 0x0D88, 0x0CC4, 1999, 2201)));
+        assertTrue(resolve(SONIC_TAILS, "aiz_3").destroyedPlacements().contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("aiz_2", 0x2A, 0x0450, 0x0410, 3635, 3757)));
+        var sky = resolve(SONIC_TAILS, "hpz_2").destroyedPlacements();
+        assertTrue(sky.contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("hpz", 0xA0, 0x1708, 0x0040, 7201, 7280)));
+        assertTrue(sky.contains(
+                new TraceSegmentCarriedState.DestroyedPlacement("hpz", 0xA0, 0x1540, 0x00C8, 7309, 7339)));
+    }
+
+    @Test
+    void stillLiveDebrisReleasesItsOwnPlacementAtTheTableSweep(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("aux_state.jsonl"), """
+                {"frame":1,"event":"object_appeared","slot":1,"object_type":"0x1FD08","x":100,"y":200}
+                {"frame":1,"event":"object_appeared","slot":2,"object_type":"0x1FD08","x":150,"y":200}
+                {"frame":2,"event":"object_appeared","slot":1,"object_type":"0x1FC24","x":94,"y":173}
+                {"frame":2,"event":"object_appeared","slot":2,"object_type":"0x1FC24","x":144,"y":173}
+                {"frame":2,"event":"object_appeared","slot":3,"object_type":"0x1FC24","x":106,"y":173}
+                {"frame":3,"event":"object_removed","slot":2,"object_type":"0x1FC24"}
+                {"frame":3,"event":"object_removed","slot":3,"object_type":"0x1FC24"}
+                """);
+        assertEquals(List.of(new TraceSegmentCarriedState.DestroyedPlacement("seg", 0x05, 150, 200, 1, 2)),
+                TraceSegmentCarriedStateImport.recordedPlacementDestructions(dir, "seg"));
+    }
+
+    @Test
+    void removalAloneAndUnrelatedDebrisDoNotConsumePlacements(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("aux_state.jsonl"), """
+                {"frame":1,"event":"object_appeared","slot":1,"object_type":"0x1FD08","x":100,"y":200}
+                {"frame":1,"event":"object_appeared","slot":2,"object_type":"0x21568","x":120,"y":200}
+                {"frame":1,"event":"object_appeared","slot":3,"object_type":"0x85AD2","x":140,"y":200}
+                {"frame":1,"event":"object_appeared","slot":4,"object_type":"0x91526","x":160,"y":200}
+                {"frame":2,"event":"object_appeared","slot":1,"object_type":"0x2A5F8","x":99,"y":198}
+                {"frame":2,"event":"object_removed","slot":2,"object_type":"0x21568"}
+                {"frame":2,"event":"object_appeared","slot":3,"object_type":"0x9151E","x":140,"y":200}
+                {"frame":2,"event":"object_removed","slot":4,"object_type":"0x91526"}
+                {"frame":3,"event":"object_appeared","slot":2,"object_type":"0x21692","x":125,"y":195}
+                {"frame":3,"event":"object_appeared","slot":3,"object_type":"0x91526","x":141,"y":198}
+                {"frame":4,"event":"object_removed","slot":3,"object_type":"0x9159A"}
+                """);
+        assertTrue(TraceSegmentCarriedStateImport.recordedPlacementDestructions(dir, "seg").isEmpty());
+    }
+
+    @Test
+    void aVacancyOrUnrelatedReplacementCannotEstablishABadnikDefeat(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("aux_state.jsonl"), """
+                {"frame":1,"event":"object_appeared","slot":4,"object_type":"0x85AD2","x":100,"y":200}
+                {"frame":1,"event":"object_appeared","slot":5,"object_type":"0x85AD2","x":100,"y":200}
+                {"frame":1,"event":"object_appeared","slot":6,"object_type":"0x85AD2","x":100,"y":200}
+                {"frame":1,"event":"object_appeared","slot":8,"object_type":"0x85AD2","x":100,"y":200}
+                {"frame":2,"event":"object_appeared","slot":4,"object_type":"0x8E184","x":100,"y":200}
+                {"frame":2,"event":"object_appeared","slot":5,"object_type":"0x8E184","x":100,"y":200}
+                {"frame":2,"event":"object_appeared","slot":6,"object_type":"0x8E184","x":101,"y":200}
+                {"frame":2,"event":"object_appeared","slot":8,"object_type":"0x8E184","x":100,"y":200}
+                {"frame":2,"event":"object_appeared","slot":8,"object_type":"0x1E66E","x":100,"y":200}
+                {"frame":3,"event":"object_removed","slot":4,"object_type":"0x8E184"}
+                {"frame":3,"event":"object_appeared","slot":5,"object_type":"0x1F45E","x":100,"y":200}
+                {"frame":3,"event":"object_appeared","slot":7,"object_type":"0x8E184","x":100,"y":200}
+                {"frame":4,"event":"object_appeared","slot":4,"object_type":"0x1E66E","x":100,"y":200}
+                {"frame":4,"event":"object_appeared","slot":5,"object_type":"0x1E66E","x":100,"y":200}
+                {"frame":4,"event":"object_appeared","slot":6,"object_type":"0x1E66E","x":100,"y":200}
+                {"frame":4,"event":"object_appeared","slot":7,"object_type":"0x1E66E","x":100,"y":200}
+                """);
+        assertTrue(TraceSegmentCarriedStateImport.recordedPlacementDestructions(dir, "seg").isEmpty());
     }
 
     @Test

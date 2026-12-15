@@ -26,6 +26,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -404,19 +405,12 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
 
     @Override protected boolean usesDefeatSequencer() { return false; }
 
-    /**
-     * {@code sub_7D312} runs at the <em>tail</em> of {@code Obj_SSZEndBoss}'s own dispatch, after
-     * the routine has already run, so the frame that reaches zero hits selects {@code loc_7B81A}
-     * and writes {@code $2E = $7F} and stops — {@code loc_7B852}'s first {@code Obj_Wait} is the
-     * next frame. Without the deferral the engine's touch pass, which runs before this slot,
-     * would spend a decrement on the killing frame itself.
-     *
-     * <p>The native {@code hpz_3} segment settles it, comparison only: the slot takes
-     * {@code loc_7B81A} on frame 1310 and routine 2 on 1438. That is 128 dispatches, which is
-     * {@code $7F} decremented to negative starting at 1311 — the deferred shape. Starting at
-     * 1310 would have reached routine 2 on 1437.
-     */
-    @Override protected boolean defeatDeferralAppliesToThisBoss() { return true; }
+    @Override
+    public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        // Touch_Enemy closes collision and decrements the hit count. The active
+        // routine still owns this pass, including its last movement before defeat.
+        hitHandler.registerHit();
+    }
 
 
     @Override protected int getBossHitSfxId() { return Sonic3kSfx.BOSS_HIT.id; }
@@ -891,15 +885,22 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     // --- shared mechanics ---------------------------------------------------------------------
 
     /**
-     * {@code sub_7D312}'s window. The hit itself — {@code collision_property} down one,
-     * {@code sfx_BossHit}, {@code status} bit 6 — is the shared touch pass, which is where the
-     * ROM's {@code Touch_Enemy} does it too; what belongs here is the {@code $20(a0)} countdown
-     * and the {@code bclr #6,status(a0)} that ends it, because {@code sub_7D2D8} is what would
-     * otherwise put the collision byte straight back.
+     * Both Obj_SSZEndBoss (sonic3k.asm:164240-164250) and Obj_SSZ2_Boss
+     * (sonic3k.asm:165130-165140) run sub_7D312 after the routine. On the
+     * killing pass it selects loc_7B81A, whose first wait runs next pass.
      */
     private void applyHitAndFlash() {
         if (!super.state.invulnerable) {
             return;
+        }
+        // sub_7D312 (sonic3k.asm:167127-167168) branches past the flash and
+        // sound on zero hits. The base deferral would skip the next dispatch.
+        if (super.state.hitCount == 0) {
+            hitHandler.triggerDefeat();
+            return;
+        }
+        if (super.state.invulnerabilityTimer == 0) {
+            hitHandler.startHitFeedback();
         }
         // sub_7D312/sub_7D3BE use FixBugs=0: the bright row starts eight bytes
         // after word_7D3D6, overlapping its final dark colour. The fixed branch

@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>The recorded stage finish is not a quiet row: the observation that runs
  * the finish-causing {@code RunObjects} pass reads as a hardware lag row, and
- * the player art that pass queues then stays outstanding for 39 observations
- * before retiring. Both facts are ROM structure, not recorder noise:
+ * the player art that pass queues stays outstanding in the published ledger
+ * until the next results observation. The queue clear occurs earlier.
  * <ul>
  *   <li>The special-stage loop asks for {@code VintID_S2SS} and waits on it
  *       immediately before {@code RunObjects}
@@ -36,9 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>{@code SS_Check_Rings_flag} breaks the loop straight into
  *       {@code Pal_FadeToWhite} (s2.asm:6725-6745), 22 {@code VintID_Fade}
  *       V-blanks (s2.asm:3570-3581), then interrupts-disabled results-screen
- *       setup, and only then a {@code VintID_Level} wait
- *       (s2.asm:6800-6806). {@code ProcessDMAQueue} (s2.asm:1770) is reached
- *       from none of those until that last one.</li>
+ *       setup. The setup clears the queue (s2.asm:6759-6761) before the
+ *       first {@code VintID_Level} wait (s2.asm:6800-6806) can reach
+ *       {@code ProcessDMAQueue} (s2.asm:1770).</li>
  * </ul>
  *
  * <p>These tests hold the pacing policy to that structure and, crucially,
@@ -105,7 +105,7 @@ class S2SpecialStageFinishBoundaryPhaseTest {
     }
 
     @Test
-    void fadeVblanksDoNotRetireTransfersButTheResultsVintDoes() {
+    void resultsCanServiceQueuedTransfersButFadeCannot() {
         DynamicArtDmaServiceModel model =
                 DynamicArtDmaServiceModel.SONIC_2_PROCESS_DMA_QUEUE;
         assertFalse(model.services(PlcLifecyclePhase.PALETTE_FADE),
@@ -117,10 +117,9 @@ class S2SpecialStageFinishBoundaryPhaseTest {
     // ==================== The recorded outstanding window ====================
 
     /**
-     * {@code Pal_FadeToWhite}'s {@code d4 = $15} loop is the whole reason the
-     * finish pass's art stays in flight: its 22 V-blanks, then the lag block of
-     * interrupts-disabled results setup, then one {@code Vint_Level}. The
-     * recording must show exactly that shape, or the constant is wrong.
+     * The two clocks matter. The results setup clears the pending requests
+     * after the last fade wait. The first post-setup observation publishes
+     * the discards with the earlier logical timestamp.
      */
     @Test
     void palFadeToWhiteLengthMatchesTheRecordedPostFinishNonLagRun() {
@@ -140,10 +139,9 @@ class S2SpecialStageFinishBoundaryPhaseTest {
         Map<Integer, TraceEvent.DynamicArtTransferState> expected =
                 AbstractS2SpecialStageTraceReplayTest.normalizedDynamicArtRows(trace);
         List<Long> inFlight = expected.get(observed).outstandingTransferIds();
-        assertFalse(inFlight.isEmpty(),
-                "the finish pass leaves player art queued");
+        assertEquals(2, inFlight.size(), "both players have pending art");
 
-        // Nothing retires during the fade or the setup block.
+        // The fade leaves the queue alone.
         int row = observed + 1;
         for (; row < observed + 1 + fadeRows; row++) {
             assertTrue(expected.get(row).edges().isEmpty(),
@@ -151,24 +149,35 @@ class S2SpecialStageFinishBoundaryPhaseTest {
             assertEquals(inFlight, expected.get(row).outstandingTransferIds(),
                     "the queue is untouched across the fade (row " + row + ")");
         }
+        int setupStart = row;
         while (trace.getFrame(row).lag()) {
             assertTrue(expected.get(row).edges().isEmpty(),
-                    "the interrupts-disabled results setup retires nothing (row "
-                            + row + ")");
+                    "the setup cannot publish an edge at row " + row);
+            assertEquals(inFlight, expected.get(row).outstandingTransferIds(),
+                    "the last published ledger survives at row " + row);
             row++;
         }
-
-        // The first V-blank after it is the results loop's Vint_Level, and it
-        // retires exactly what the finish pass queued.
+        assertTrue(row > setupStart, "the setup separates queue clear and publication");
         TraceEvent.DynamicArtTransferState retirement = expected.get(row);
-        assertEquals(inFlight,
-                retirement.edges().stream()
-                        .filter(e -> "completed".equals(e.phase()))
-                        .map(DynamicArtTransfer.SegmentEdge::transferId)
-                        .toList(),
-                "the first post-setup V-int retires the finish pass's transfers");
+        assertEquals(inFlight, retirement.edges().stream()
+                .map(DynamicArtTransfer.SegmentEdge::transferId).toList());
+        for (var edge : retirement.edges()) {
+            assertEquals("discarded", edge.phase());
+            assertEquals(0x5322, edge.romCallbackPc(), "results setup queue clear (s2.asm:6759-6761)");
+            assertEquals(setupStart, edge.logicalFrame());
+            assertEquals(row, edge.publicationFrame());
+        }
         assertTrue(retirement.outstandingTransferIds().isEmpty(),
                 "nothing remains in flight afterwards");
+
+        // A false completion can empty the ledger on the same row.
+        var completed = retirement.edges().stream()
+                .map(edge -> mirror(edge, edge.owner(), edge.logicalEdgeIndex(), "completed")).toList();
+        var mismatch = new DynamicArtSpecialStageComparator().compare(retirement,
+                new DynamicArtDiagnosticsSnapshot(row, completed, List.of()));
+        assertEquals(2, errorCount(mismatch));
+        assertTrue(mismatch.hasErrorInField("dynamic_art.edge[0].phase"));
+        assertTrue(mismatch.hasErrorInField("dynamic_art.edge[1].phase"));
     }
 
     // ==================== Comparator sensitivity at the finish row ====================
@@ -187,6 +196,11 @@ class S2SpecialStageFinishBoundaryPhaseTest {
     /** Mirrors an expected edge as the engine's own diagnostics view. */
     private static DynamicArtDiagnosticsSnapshot.Edge mirror(
             DynamicArtTransfer.SegmentEdge edge, String owner, int rowIndex) {
+        return mirror(edge, owner, rowIndex, edge.phase());
+    }
+
+    private static DynamicArtDiagnosticsSnapshot.Edge mirror(
+            DynamicArtTransfer.SegmentEdge edge, String owner, int rowIndex, String phase) {
         List<DynamicArtDiagnosticsSnapshot.Request> requests = edge.requests().stream()
                 .map(r -> r.romSourceAddress() >= 0
                         ? DynamicArtDiagnosticsSnapshot.Request.rom(
@@ -197,7 +211,7 @@ class S2SpecialStageFinishBoundaryPhaseTest {
                                 r.byteLength()))
                 .toList();
         return new DynamicArtDiagnosticsSnapshot.Edge(
-                edge.edgeOrdinal(), edge.transferId(), edge.phase(), owner,
+                edge.edgeOrdinal(), edge.transferId(), phase, owner,
                 edge.mappingFrame(), edge.logicalFrame(), rowIndex,
                 edge.publicationFrame(), edge.terminalForwarded(), requests);
     }
@@ -265,9 +279,8 @@ class S2SpecialStageFinishBoundaryPhaseTest {
     }
 
     /**
-     * The whole point of the fade window: had the engine retired the finish
-     * pass's art on its own observation (or anywhere before the results
-     * {@code Vint_Level}), the comparison must reject it.
+     * The finish observation submits the art. Retiring it there or during
+     * the following fade must fail the comparison.
      */
     @Test
     void earlyRetirementOfTheTerminalTransfersStillFails() {

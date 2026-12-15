@@ -21,6 +21,8 @@ public final class RunLevelLoadTracker {
     }
 
     private RunLevelLoadCause nextCause = RunLevelLoadCause.ORDINARY;
+    public record NamedAdvance(RunPlaybackObservation.LevelIdentity source, int zone, int act) { }
+    private NamedAdvance namedAdvance;
     private long lastCompletedLoadGeneration = -1;
     private Receipt latest;
     private RunPlaybackObservation.LevelIdentity seamlessAdvance;
@@ -32,6 +34,7 @@ public final class RunLevelLoadTracker {
                 levelManager.getCompletedProductionLoadGeneration();
         latest = null;
         seamlessAdvance = null;
+        namedAdvance = null;
     }
 
     /**
@@ -69,7 +72,16 @@ public final class RunLevelLoadTracker {
     }
 
     public void markNext(RunLevelLoadCause cause) {
+        namedAdvance = null;
         nextCause = Objects.requireNonNull(cause, "cause");
+    }
+
+    /** Snapshot the outgoing owner before the selected destination replaces its act. */
+    public void markNamedAdvance(LevelManager level, int zone, int act) {
+        markNext(RunLevelLoadCause.LEVEL_ADVANCE);
+        namedAdvance = new NamedAdvance(new RunPlaybackObservation.LevelIdentity(
+                level.getCompletedProductionLoadGeneration(), level.getCurrentZone(),
+                level.getRomZoneId(), level.getCurrentAct()), zone, act);
     }
 
     public Optional<Receipt> observeLoaded(LevelManager levelManager) {
@@ -89,11 +101,32 @@ public final class RunLevelLoadTracker {
                         levelManager.getRomZoneId(),
                         levelManager.getCurrentAct()));
         nextCause = RunLevelLoadCause.ORDINARY;
+        namedAdvance = null;
         return Optional.of(latest);
     }
 
     public Optional<Receipt> latest() {
         return Optional.ofNullable(latest);
+    }
+
+    /** Is a native title currently consuming physical movie rows inside a level? */
+    public boolean holdsTitleRow(LevelManager level) {
+        return namedAdvance != null
+                ? com.openggf.level.NativeLevelLoadAccess.isAdvanceTitlePending(
+                        level, namedAdvance.zone(), namedAdvance.act())
+                : nextCause == RunLevelLoadCause.DEATH_RESTART
+                        && com.openggf.level.NativeLevelLoadAccess.isRestartTitlePending(level);
+    }
+
+    /** Only a prepared native title can hold an open segment across an internal load. */
+    public void reportHeldLoad(TraceRunPlaybackCoordinator coordinator, LevelManager level,
+                               RunPlaybackObservation owner) {
+        boolean pending = holdsTitleRow(level);
+        if (pending && namedAdvance != null) {
+            coordinator.observeNamedAdvance(owner, namedAdvance);
+            return;
+        }
+        coordinator.observeRestart(owner, pending, latest);
     }
 
     public long generation() {
