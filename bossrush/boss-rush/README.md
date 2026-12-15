@@ -1,9 +1,21 @@
 # Boss Rush
 
 Open **Extras > Boss Rush**. Use Left and Right on **Games** to pick
-a single cartridge, a pair or all three. Only configured cartridges
+a single cartridge, a pair, all three, or **Custom**. Only configured cartridges
 appear. The longest available route starts selected. **Start run**
 shows the number of fights for your character.
+
+Choose **Custom** on **Games** and press confirm (or choose **Start run**
+when no custom route is saved yet) to open the **Custom Route** picker.
+Browse all installed encounters for your runner on the left and press
+confirm to add or remove them. Switch to the route list on the right to
+reorder bosses (press confirm to grab, Up and Down to move, confirm to
+place or Back to cancel), press Right to focus a row's remove button, or
+select **Start run** at the bottom of the route. Linked native pairs stay
+together as one entry, and final bosses without a post-fight runway (such
+as The Doomsday and Knuckles' Super Mecha Sonic) stay pinned to the end of
+the route with their native entry rules intact. Your last custom route is
+saved per character in Boss Rush's private storage.
 
 | Cartridge | Runner | Fights | Last encounter |
 | --- | --- | ---: | --- |
@@ -81,7 +93,9 @@ then Left and Right to choose **Retry run** or **Back**.
 Local records keep the fastest completed run and the fastest clear of each
 boss independently. A game over can improve a split for a boss you defeated.
 Records are grouped by character, starting rings, lives, life-loss rule,
-pit-stop cadence, rest-stop supply policy, final carry and selected games. They use the mod's private save
+pit-stop cadence, rest-stop supply policy, final carry and selected games. Custom routes
+are keyed by their exact ordered encounter list so they never mix with
+full-game records or differently ordered custom routes. They use the mod's private save
 directory, with one integer frame count per `best-*.txt` file.
 The eleven-fight Sonic 2 route keeps its existing records with **Every boss** and **All**.
 The previous eight-fight records stay in place.

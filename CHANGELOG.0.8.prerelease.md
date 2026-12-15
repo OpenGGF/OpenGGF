@@ -67,8 +67,18 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
-  Knuckles or any combination you have installed. The menu starts on
-  the longest available run and shows its fight count. Take Sonic
+  Knuckles, any combination you have installed, or **Custom**. The menu
+  starts on the longest available run and shows its fight count. In
+  **Custom** mode you can open the two-pane route picker from the setup
+  screen to add bosses from any installed cartridge available to your
+  runner, reorder them, remove them and launch immediately (for example
+  Green Hill → Emerald Hill → Angel Island 1, or Angel Island 1 → The
+  Doomsday). Linked native boss pairs stay together, encounters without a
+  post-fight runway such as The Doomsday stay at the end with their native
+  entry rules (Super Sonic and the 50-ring floor), your last custom route
+  persists per character in Boss Rush storage, and custom route records
+  key on the exact ordered encounter list so they stay separate from
+  full-game records. Take Sonic
   through all 49 encounters, from Green Hill to The Doomsday. Tails
   can play Sonic 2 and Sonic 3 & Knuckles, ending at the Death Egg
   chase. Knuckles has his own 23-fight route to Super Mecha Sonic.
