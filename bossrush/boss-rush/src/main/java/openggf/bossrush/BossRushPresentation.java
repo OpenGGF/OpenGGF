@@ -14,9 +14,9 @@ import java.util.Locale;
 import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushPresentation {
-    private static final int SPLITS_PER_PAGE = 8;
     private static final int RESULT_WIDTH = 272;
     private static final int SPLIT_HEIGHT = 80;
+    private static final int SPLITS_PER_PAGE = SPLIT_HEIGHT / NameFont.LINE_HEIGHT;
     private static final int RESULT_BUTTON_Y = FOOTER_Y - 18;
     // Keep the name clear of the campaign HUD even with multi-digit minutes.
     private static final int HUD_CLEARANCE = 164;

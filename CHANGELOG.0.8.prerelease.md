@@ -128,8 +128,8 @@ under the matching area heading; see the
   The total stands out below the splits, with the full Sonic ball
   icon when you finish in Sonic 3 & Knuckles. If you lose your last
   life after a fight, GAME OVER uses the cartridge you were still playing.
-  Use Up and Down to page through results. Local records are separate
-  for each route and ruleset (including pit-stop cadence). The
+  Use Up and Down to see up to six splits per page. Local records
+  are separate for each route and ruleset (including pit-stop cadence). The
   eleven-fight Sonic 2 route keeps its records when you leave pit stops
   on **Every boss** and final carry on **All**.
   Boss Rush prepares the games on your route before the first fight.

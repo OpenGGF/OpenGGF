@@ -140,6 +140,11 @@ class TestBossRushTally {
         var frame = results.record(host, tally);
         var title = frame.stream().filter(op -> op.image() == tally.heading()).findFirst().orElseThrow();
         assertTrue(title.x0() >= 0 && title.x1() <= width && title.y0() >= 7 && title.y1() <= MenuTheme.HEADER_H - 5);
+        var rule = frame.stream().filter(op -> op.tint() == MenuTheme.GOLD && op.x0() == 0 && op.x1() == width)
+                .reduce((a, b) -> b).orElseThrow();
+        assertTrue(rule.y0() > title.y1());
+        assertTrue(frame.stream().anyMatch(op -> op.tint() == 0xFF664405 && op.y0() == rule.y1()
+                && op.y1() == rule.y1() + 1 && op.x0() == 0 && op.x1() == width), "shadow below the new rule");
         // The shared page submits its original full-width rule before the
         // taller header paints over it. Measure only the new caption glyphs.
         var caption = frame.subList(frame.indexOf(title) + 1, frame.size()).stream()
@@ -189,6 +194,20 @@ class TestBossRushTally {
         }
         assertTrue(label.x1() <= digits.getFirst().x0() && label.y1() + NameFont.LINE_HEIGHT <= 187, "room for stats and controls");
         assertTrue(digits.getLast().x1() <= width / 2 + 34, "personal best column");
+        // Every split in this fixture reads 0:10.00. Measure the pitch between
+        // corresponding runs of ink in the time column, including on the last page.
+        int rows = BossRushPresentation.resultSplits(results.result, results.page).size();
+        if (rows > 1) {
+            var times = frame.stream().filter(op -> op.tint() == MenuTheme.TEXT && op.y1() <= label.y0()
+                    && op.x0() >= width / 2 - 12 && op.x1() <= width / 2 + 12).toList();
+            assertFalse(times.isEmpty());
+            assertEquals(0, times.size() % rows);
+            int stride = times.size() / rows;
+            for (int i = stride; i < times.size(); i += stride) {
+                assertTrue(times.get(i).y0() - times.get(i - stride).y0() >= NameFont.LINE_HEIGHT,
+                        "each encounter needs room for its descenders");
+            }
+        }
         assertEquals(body(text).stream().filter(op -> op.y0() < label.y0()).toList(),
                 body(frame).stream().filter(op -> op.y0() < label.y0()).toList(), "unchanged splits");
         assertEquals(frame, results.record(host, tally), "repeat presentation uses the same images");

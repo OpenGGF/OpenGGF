@@ -175,6 +175,7 @@ record BossRushTally(SceneImage heading, SceneSprite total, SceneImage digits, S
         int ruleY = HEADER_H + 4;
         canvas.fill(0, HEADER_H - 2, canvas.width(), ruleY - (HEADER_H - 2), HEAD);
         canvas.fill(0, ruleY, canvas.width(), 1, GOLD);
+        canvas.fill(0, ruleY + 1, canvas.width(), 1, 0xFF664405); // SceneMenuChrome.page rule shadow
         canvas.draw(heading, (canvas.width() - heading.width()) / 2, (ruleY - heading.height()) / 2);
         String caption = "BOSS RUSH" + pages;
         int width = CompactFont.width(caption, 1);
