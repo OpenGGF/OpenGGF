@@ -3059,6 +3059,63 @@ source after any gap, partial cell or live edit. The test limits lookups
 to one period plus one per cell, compares a changed block and its next
 repeat with a fresh build, and checks the original image after rewind.
 
+## Pit stop cadence, 15 December
+
+Owner ruling (Farrell, 2026-12-15): Boss Rush should not offer a pit
+stop (a staged rest room with native monitors and a paused clock) after
+every boss. The default is every few bosses.
+
+### Ruleset setting and cadence rule
+
+Setup adds a **Pit stops** setting directly above **Rest stop supplies**
+with four values:
+
+| Setting | Code | Cadence |
+| --- | --- | --- |
+| Every boss | (unsuffixed) | After every boss except the final boss |
+| Every 2nd boss | `-p2` | After every 2nd boss, plus right before the final boss |
+| Every 3rd boss *(default)* | `-p3` | After every 3rd boss, plus right before the final boss |
+| Off | `-p0` | Never |
+
+For a route of $N$ encounters indexed $0 \dots N - 1$, a pit stop is due
+after defeating encounter $i$ (moving to $i + 1$) if and only if:
+
+- the setting is not `Off`,
+- $0 \le i < N - 1$ (never after the final boss), and
+- $i + 1 = N - 1$ (right before the final boss) **or** $(i + 1) \bmod k = 0$
+  for cadence $k \in \{1, 2, 3\}$.
+
+Because each boss transition evaluates a single boolean, when the cadence
+and the before-final rule coincide (such as a 2-boss run on `Every boss`,
+a 3-boss run on `Every 2nd boss`, a 4-boss run on `Every 3rd boss`, or the
+7-, 31- and 49-boss routes), the before-final stop never doubles up with a
+cadence stop.
+
+### Direct joins, supplies and records
+
+When no pit stop is due, `BossRushRun` skips opening a stop room and lets
+the runner travel directly from the outgoing runway (or live linked
+corridor) into the next arena. The engine still suspends `RaceClock` on
+`startRunway` / `startLinkedApproach`, publishes the prepared destination
+on the same steady-stride boundary, and resumes the fight clock on the
+next native arena trigger, preserving the seamless join and 0 / 4 / 15 s
+worker-wait determinism.
+
+Existing supply rules (**Restock** / **Shared stock**, shield choices and
+native monitor breaks) are unchanged except where stops occur. **Shared
+stock** carries across skipped transitions and counts only stops that
+actually appear. **Carry into Final Boss** still applies once on entry to
+the final boss or linked final pair regardless of whether a pit stop opens.
+
+In setup, **Rest stop supplies** sits indented beneath **Pit stops** and
+dims while **Pit stops** is `Off` (remaining editable). Nine setup rows
+fit above the footer at 320×224 using an 18-pixel row pitch. Local record
+fingerprints preserve the unsuffixed key for `Every boss`, append
+`-p2`, `-p3` or `-p0` for the other values, and use a fixed `none`
+supplies token when `Pit stops` is `Off` so `Restock` and `Shared stock`
+share the same record, staying within scene storage's 64-character
+filename limit (worst case 63 characters for Knuckles S3K with `BIGARM`).
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

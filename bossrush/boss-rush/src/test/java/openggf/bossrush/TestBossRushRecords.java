@@ -54,6 +54,40 @@ class TestBossRushRecords {
     }
 
     @Test
+    void pitStopCadencesKeepDistinctRecordsAtTheStorageNameLimit() {
+        var knucklesRoute = BossRushSonic3k.route(BossRushSettings.Character.KNUCKLES);
+        var bigArm = knucklesRoute.stream().filter(e -> e.id().equals("BIGARM")).findFirst().orElseThrow();
+        var choices = java.util.Arrays.stream(BossRushSettings.PitStops.values())
+                .map(pitStops -> new BossRushSettings(50, 99, BossRushSettings.LifeLoss.RESTART_RUN,
+                        BossRushSettings.Character.KNUCKLES, BossRushSettings.RestStopSupplies.RESTOCK,
+                        BossRushSettings.Carry.SHIELD, BossRushGames.SONIC_3K, pitStops))
+                .toList();
+        assertEquals(choices.size(), choices.stream().map(BossRushSettings::fingerprint).distinct().count());
+        assertFalse(choices.getFirst().fingerprint().contains("-p"),
+                "Every boss preserves the existing unsuffixed key");
+        for (int i = 0; i < choices.size(); i++) {
+            var entry = new BossRushRun.Result(true,
+                    List.of(new BossRushRun.Split(bigArm, 80 + i, 400 + i, null, null)),
+                    400 + i, 0, 0, 0, null, Map.of(bigArm, 80 + i));
+            assertTrue(records().save(choices.get(i), entry));
+        }
+        for (int i = 0; i < choices.size(); i++) {
+            var saved = records().load(choices.get(i), knucklesRoute);
+            assertEquals(400 + i, saved.total());
+            assertEquals(80 + i, saved.split(bigArm));
+        }
+
+        // With Pit stops Off, Restock and Shared stock do not split records.
+        var offRestock = defaults.withPitStops(BossRushSettings.PitStops.OFF);
+        var offShared = new BossRushSettings(defaults.rings(), defaults.lives(), defaults.lifeLoss(),
+                defaults.character(), BossRushSettings.RestStopSupplies.SHARED_STOCK)
+                .withPitStops(BossRushSettings.PitStops.OFF);
+        assertEquals(offRestock.fingerprint(), offShared.fingerprint());
+        assertTrue(records().save(offRestock, result(true, 250, 40)));
+        assertEquals(250, records().load(offShared, route).total());
+    }
+
+    @Test
     void setupOffersEveryPlayableSubsetInCartridgeOrder() {
         var installed = List.of("s3k", "s2", "s1", "other", "s1");
         var choices = BossRushGames.available(installed);

@@ -1,6 +1,7 @@
 package com.openggf.audio.synth;
 
 import com.openggf.audio.synth.fast.FastYm2612Dsp;
+import java.util.Arrays;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +37,23 @@ class TestFastFmAmplitudeModulation {
                 assertTrue(compared > 500, "must compare sustained AM across multiple cycles");
             }
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3})
+    void enablingSensitivityMidNoteUsesTheRunningLfo(int carrier) {
+        FmChip late = new FastYm2612Chip(new FastYm2612Dsp());
+        FmChip early = new FastYm2612Chip(new FastYm2612Dsp());
+        prepare(late, 0, carrier, 0);
+        prepare(early, 0, carrier, 3);
+        late.write(0, 0x22, 15);
+        early.write(0, 0x22, 15);
+        assertFalse(Arrays.equals(samples(late, 317), samples(early, 317)));
+
+        late.write(0, 0xb4, 0xf0);
+        samples(late, 8);
+        samples(early, 8);
+        assertArrayEquals(samples(early, 640), samples(late, 640));
     }
 
     @Test
