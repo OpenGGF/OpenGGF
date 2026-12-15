@@ -16,6 +16,14 @@ public final class GameplayRunRouting {
         return session != null ? session.getRunPolicy() : GameplayRunPolicy.stock();
     }
 
+    public static boolean endsRunOnSeamlessTransition(GameplayModeContext run,
+                                                      SeamlessLevelTransitionRequest request) {
+        return run != null
+                && !com.openggf.level.LevelFrameRuntimeAccess.isEncounterAdvance(run.getLevelManager(), request)
+                && endsRunOnSeamlessTransition(run.getRunPolicy(), run.getRunZone(), run.getRunAct(),
+                        request.type(), request.targetZone(), request.targetAct());
+    }
+
     /**
      * An S3K seamless request ends a host-returning run only when it is a cross-act advance:
      * a {@code RELOAD_TARGET_LEVEL} whose target differs from the act the run started in.

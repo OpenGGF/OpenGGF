@@ -1,7 +1,8 @@
 
 uniform sampler2D TilemapTexture;    // RGBA8 tile descriptors
-uniform sampler2D PatternLookup;     // RGBA8: R=tileX, G=tileY
-uniform sampler2D AtlasTexture;      // Indexed color atlas (GL_RED)
+uniform sampler2D PatternLookup;      // RGBA8: R=tileX, G=tileY, B=page
+uniform sampler2D AtlasTexture;       // Indexed color atlas, page 0 (GL_RED)
+uniform sampler2D SecondAtlasTexture; // Indexed color atlas, page 1 (GL_RED)
 uniform sampler2D Palette;           // Combined palette texture
 uniform sampler2D UnderwaterPalette; // Underwater palette
 uniform float TotalPaletteLines;
@@ -95,7 +96,8 @@ void main()
     // Keep centres through division: flooring an exact integer boundary can
     // select the preceding row when the GPU reciprocal rounds downward.
     float pixelX = floor((viewportX * WindowWidth) / ViewportWidth);
-    float pixelYFromTop = floor(((ViewportHeight - viewportY) * WindowHeight) / ViewportHeight);
+    // Match shader_parallax_bg at exact row boundaries, including 224 to 240.
+    float pixelYFromTop = float(int((ViewportHeight - viewportY) * WindowHeight) / int(ViewportHeight));
 
     // Apply underwater shimmer distortion to horizontal position
     float shimmerDistortion = 0.0;
@@ -231,9 +233,9 @@ void main()
     if (physicalTileX < 0.0) physicalTileX += TilemapWidth;
     float physicalTileY = mod(tileYf + TilemapRingBaseY, TilemapHeight);
     if (physicalTileY < 0.0) physicalTileY += TilemapHeight;
-    vec2 tileUv = vec2((physicalTileX + 0.5) / TilemapWidth,
-            (physicalTileY + 0.5) / TilemapHeight);
-    vec4 desc = texture(TilemapTexture, tileUv);
+    // Layout wrap is complete. Fetch the descriptor by its exact cell,
+    // independently of the allocation and sampler wrap mode.
+    vec4 desc = texelFetch(TilemapTexture, ivec2(physicalTileX, physicalTileY), 0);
 
     if (desc.a < 0.5) {
         discard;
@@ -273,7 +275,10 @@ void main()
     float atlasPixelY = atlasTile.y * 8.0 + localY + 0.5;
 
     vec2 atlasUv = vec2(atlasPixelX / AtlasWidth, atlasPixelY / AtlasHeight);
-    float index = texture(AtlasTexture, atlasUv).r * 255.0;
+    // The normalized blue byte of the RGBA8 lookup identifies the atlas page.
+    float index = (lookup.b > 0.5 / 255.0
+            ? texture(SecondAtlasTexture, atlasUv).r
+            : texture(AtlasTexture, atlasUv).r) * 255.0;
 
     if (index < 0.1) {
         discard;

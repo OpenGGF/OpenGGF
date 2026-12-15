@@ -150,7 +150,7 @@ class SnapshotPolicyTests(unittest.TestCase):
 
     def policies(self, baseline):
         directory = self.root / 'policy'; directory.mkdir(exist_ok=True)
-        for name in ['validate-policy.sh', 'validate-policy.ps1', 'audit-release-tree.py',
+        for name in ['validate-policy.sh', 'audit-release-tree.py',
                      'authored_fixture_policy.py', 'authored-fixtures.json',
                      'authored-clover-valley-assets.json',
                      'machine-local-path-grandfather.sha256', 'mod_api_record_surface.py']:
@@ -162,11 +162,6 @@ class SnapshotPolicyTests(unittest.TestCase):
             text = text.replace(EXEMPT_COMMIT, getattr(self, 'exempt_commit', EXEMPT_COMMIT))
             (directory / name).write_text(text)
         yield ['sh', str(directory / 'validate-policy.sh')]
-        if shutil.which('pwsh'):
-            yield ['pwsh', '-NoLogo', '-NoProfile', '-File', str(directory / 'validate-policy.ps1')]
-        else:
-            with self.subTest(implementation='pwsh'):
-                self.skipTest('PowerShell policy coverage unavailable: pwsh is not installed')
 
     def assert_policy(self, baseline, before, after, branch, expected):
         for command in self.policies(baseline):
@@ -974,22 +969,6 @@ public record Rules(int value) {
         self.assert_api_source_change(before, after, None)
 
 
-    def test_missing_powershell_reports_skips_after_shell_coverage(self):
-        # Exercise real SH policy while simulating only the missing prerequisite.
-        # Capture the nested result so the installed-platform suite itself remains
-        # fully exercised; missing-pwsh runs report these skips normally.
-        probe = SnapshotPolicyTests('test_package_private_nested_record_does_not_require_a_pin')
-        result = unittest.TestResult()
-        with patch.object(shutil, 'which', return_value=None):
-            probe.run(result)
-        self.assertEqual(1, result.testsRun)
-        self.assertEqual([], result.errors)
-        self.assertEqual([], result.failures)
-        self.assertEqual(2, len(result.skipped))  # commit-msg and ci-push coverage
-        for test, reason in result.skipped:
-            self.assertIn("implementation='pwsh'", str(test))
-            self.assertEqual('PowerShell policy coverage unavailable: pwsh is not installed', reason)
-
 
     def test_unexposed_nested_implementations_can_be_added_changed_and_removed(self):
         plain = '@ModApi\npublic class Api {\n    public int value() { return 0; }\n%s\n}\n'
@@ -1395,6 +1374,41 @@ public class Api {
                                                   None if update_pin else 'candidate signature pin',
                                                   update_pin=update_pin)
 
+
+    def test_first_api_publication_and_both_rollovers_pass_snapshot_policy(self):
+        descriptor = 'mod-api-release-policy.properties'
+        version = 'src/main/java/com/openggf/mods/ModApiVersion.java'
+        pin = 'src/test/resources/mods/mod-api-signatures-'
+
+        def declare(branch, current, status, published):
+            topology = ('masterLine=0.7\ndevelopLine=0.8\nnextLine=0.9\n' if current == '0.7.0'
+                        else 'masterLine=0.8\ndevelopLine=0.9\nnextLine=0.10\n')
+            self.write(descriptor, f'schemaVersion=1\ntargetBranch={branch}\n{topology}'
+                       f'currentApi={current}\ncurrentStatus={status}\npublishedBaselines={published}\n')
+            self.write(version, f'class ModApiVersion {{\n    static final String CURRENT = "{current}";\n}}\n')
+
+        trailers = '\n\n' + '\n'.join(key + ': n/a' for key in (
+            'Changelog', 'Guide', 'Known-Discrepancies', 'S3K-Known-Discrepancies',
+            'Agent-Docs', 'Configuration-Docs', 'Skills'))
+        declare('develop', '0.7.0', 'candidate', '')
+        self.write(pin + '0.7.txt', 'TYPE Example\n')
+        develop = self.commit('candidate before promotion' + trailers)
+        self.git('switch', '-c', 'promotion')
+        declare('master', '0.8.0', 'published', '0.8.0')
+        self.git('mv', pin + '0.7.txt', pin + '0.8.0.txt')
+        published = self.commit('publish first full-version baseline' + trailers)
+        self.assert_policy(self.base, self.base, published, 'master', None)
+
+        for destination in ('develop', 'next'):
+            self.git('switch', '-c', 'rollover-' + destination, published)
+            declare(destination, '0.9.0', 'candidate', '0.8.0')
+            self.write(pin + '0.9.txt', 'TYPE Example\n')
+            rollover = self.commit('start later candidate with retained baseline' + trailers)
+            self.assert_policy(self.base, develop, rollover, destination, None)
+
+        self.write(pin + '0.8.0.txt', 'TYPE Replacement\n')
+        changed = self.commit('rewrite published signatures' + trailers)
+        self.assert_policy(self.base, rollover, changed, 'next', 'signature pins are immutable')
 
     def test_published_release_can_promote_to_next_but_later_debt_is_rejected(self):
         self.write('released.txt', 'published master work')

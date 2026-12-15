@@ -3,6 +3,7 @@ package com.openggf.graphics;
 import com.openggf.util.ShortIndexedView;
 import com.openggf.platform.memory.MemoryUtil;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 import static com.openggf.platform.gl.GL.*;
@@ -24,7 +25,15 @@ public final class VScrollBuffer {
     // Persistent native staging buffer, reused across frames. Lazily allocated on
     // first upload (after GL init, so headless code paths never touch native
     // memory); freed in cleanup().
+    private ByteBuffer uploadBytes;
     private FloatBuffer uploadBuffer;
+    // What the texture currently holds. Only this class writes the texture, so
+    // re-staged identical offsets (a still camera, flat deformation) need no upload.
+    private final float[] uploadedData;
+    private boolean uploadedValid;
+    // Changed entries reach the texture through a pixel-unpack buffer so the frame
+    // thread does not wait for the driver to consume client memory.
+    private final PixelUnpackStream unpackStream = new PixelUnpackStream(64 * 1024);
 
     public VScrollBuffer() {
         this(VISIBLE_LINES);
@@ -33,6 +42,7 @@ public final class VScrollBuffer {
     public VScrollBuffer(int entryCount) {
         this.entryCount = Math.max(1, entryCount);
         this.scrollData = new float[this.entryCount];
+        this.uploadedData = new float[this.entryCount];
     }
 
     public void init() {
@@ -40,6 +50,7 @@ public final class VScrollBuffer {
             return;
         }
 
+        uploadedValid = false;
         textureId = glGenTextures();
         glBindTexture(GL_TEXTURE_2D, textureId);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
@@ -79,24 +90,32 @@ public final class VScrollBuffer {
     }
 
     private void uploadStagedData() {
-        if (uploadBuffer == null) {
-            uploadBuffer = MemoryUtil.memAllocFloat(entryCount);
+        if (uploadedValid && java.util.Arrays.equals(uploadedData, scrollData)) {
+            return;
+        }
+        if (uploadBytes == null) {
+            uploadBytes = MemoryUtil.memAlloc(entryCount * Float.BYTES);
+            uploadBuffer = uploadBytes.asFloatBuffer();
         }
         uploadBuffer.clear();
         uploadBuffer.put(scrollData);
-        uploadBuffer.flip();
         glBindTexture(GL_TEXTURE_2D, textureId);
-        glTexSubImage2D(
-                GL_TEXTURE_2D,
-                0,
-                0,
-                0,
-                entryCount,
-                1,
-                GL_RED,
-                GL_FLOAT,
-                uploadBuffer);
+        boolean bufferOffsets = driver().supportsPixelUnpackOffsets();
+        if (bufferOffsets) {
+            uploadBytes.clear();
+            long offset = unpackStream.stage(uploadBytes);
+            try {
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, entryCount, 1, GL_RED, GL_FLOAT, offset);
+            } finally {
+                PixelUnpackStream.unbind();
+            }
+        } else {
+            uploadBuffer.flip();
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, entryCount, 1, GL_RED, GL_FLOAT, uploadBuffer);
+        }
         glBindTexture(GL_TEXTURE_2D, 0);
+        System.arraycopy(scrollData, 0, uploadedData, 0, entryCount);
+        uploadedValid = true;
     }
 
     /** Uploads a read-only frame view without requiring an intermediate array copy. */
@@ -146,8 +165,11 @@ public final class VScrollBuffer {
             textureId = -1;
         }
         initialized = false;
-        if (uploadBuffer != null) {
-            MemoryUtil.memFree(uploadBuffer);
+        uploadedValid = false;
+        unpackStream.delete();
+        if (uploadBytes != null) {
+            MemoryUtil.memFree(uploadBytes);
+            uploadBytes = null;
             uploadBuffer = null;
         }
     }

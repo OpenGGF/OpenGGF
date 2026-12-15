@@ -72,8 +72,10 @@ hangs and routes that become impossible are not certified compatible.
 Some first-party mods ship inside the JVM distribution and appear in **MODS** with a
 **BUNDLED** badge. They are trusted by default, with no trust prompt, because
 the engine build itself pins their exact jar hashes; they are still validated like any
-other code mod. Time Attack starts enabled; MICA and TALON starts disabled.
-Enable either mod in the manager and Apply; saved choices survive upgrades
+other code mod. Time Attack starts enabled. MICA and TALON and the additional mods
+in `OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
+and choose Apply. For mods that replace a game's startup scene, enable one at a time.
+Saved choices survive upgrades
 (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
 
 - Disable or re-enable one like any mod, then Apply and restart. Your choice is kept in
@@ -87,7 +89,7 @@ Enable either mod in the manager and Apply; saved choices survive upgrades
 - Do not copy a bundled mod into `mods/`: its id is reserved, so the copy is ignored and
   reported as `BUNDLED_MOD_ID_RESERVED`. A modified or damaged bundled jar is not loaded
   (`BUNDLED_MOD_*` errors); reinstall OpenGGF to repair it.
-- Native packages carry the same first-party bundled mods, including Time Attack.
+- Native packages carry the standard bundle of Time Attack and MICA and TALON.
   Trace, test and other deterministic launches never load bundled mods.
 
 ## Update or roll back

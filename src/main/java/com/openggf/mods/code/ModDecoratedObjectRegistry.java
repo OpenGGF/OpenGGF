@@ -15,6 +15,7 @@ import java.util.Objects;
 
 /** Routes tagged mod spawns by namespaced key while leaving stock registry behavior untouched. */
 public final class ModDecoratedObjectRegistry implements ObjectRegistry, MutatorPlacementClassifier,
+        com.openggf.level.objects.PlaneSwitcherSlotPolicy,
         java.util.function.Supplier<Object>, com.openggf.level.objects.HostObjectKeyRegistry, com.openggf.level.metadata.ObjectPropertyProvider, com.openggf.level.metadata.EditorPalettePolicyProvider, com.openggf.level.metadata.ObjectPreviewProvider {
     private final ObjectRegistry base;
     private final ModObjectKeyRegistry modKeys;
@@ -72,9 +73,21 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
                 ? provider.objectProperties(stockObjectId) : com.openggf.level.metadata.ObjectPropertySchema.FALLBACK;
     }
 
+    @Override public List<SignPiece> supplySign() {
+        return base instanceof MutatorPlacementClassifier classifier ? classifier.supplySign() : List.of();
+    }
+    @Override public SupplyPlatform supplyPlatform(int zone, int act) {
+        return base instanceof MutatorPlacementClassifier classifier ? classifier.supplyPlatform(zone, act) : null;
+    }
+    @Override public ObjectSpawn supplyMonitor(int x, int y, MonitorContent content) {
+        return base instanceof MutatorPlacementClassifier classifier ? classifier.supplyMonitor(x, y, content) : null;
+    }
     @Override public MonitorContent monitorContent(ObjectSpawn spawn) {
         return spawn.ownerModId() == null && base instanceof MutatorPlacementClassifier classifier
                 ? classifier.monitorContent(spawn) : null;
+    }
+    @Override public boolean isGoalCapsule(ObjectSpawn spawn) {
+        return base instanceof MutatorPlacementClassifier classifier && classifier.isGoalCapsule(spawn);
     }
     @Override public boolean isRingPlacement(ObjectSpawn spawn) {
         return spawn.ownerModId() == null && base instanceof MutatorPlacementClassifier classifier
@@ -85,6 +98,10 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
     @Override public String getPrimaryName(int objectId) { return base.getPrimaryName(objectId); }
     @Override public ObjectSlotLayout objectSlotLayout() { return base.objectSlotLayout(); }
     @Override public ObjectWindowingStrategy objectWindowingStrategy() { return base.objectWindowingStrategy(); }
+    @Override public boolean planeSwitcherRequiresObjectSlot(ObjectSpawn spawn) {
+        return base instanceof com.openggf.level.objects.PlaneSwitcherSlotPolicy policy
+                && policy.planeSwitcherRequiresObjectSlot(spawn);
+    }
     /** The stock game's fixed SST occupants (HCZ's water-skim record, MHZ's pollen spawner) still install. */
     @Override public void installFixedSstObjects(int romZoneId, int act, FixedSstSlotSink slots) {
         base.installFixedSstObjects(romZoneId, act, slots);

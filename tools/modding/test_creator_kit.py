@@ -284,6 +284,16 @@ class CreatorKitTest(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             kit.write_zip(entries, first)
 
+    def test_published_kit_readme_and_metadata_name_the_frozen_contract(self):
+        (self.root / "mod-api-release-policy.properties").write_text(
+            "currentApi=0.8.0\ncurrentStatus=published\n")
+        entries = kit.collect(self.root, "abcdef123456")
+        manifest = json.loads(entries["creator-kit.json"])
+        self.assertEqual("published", manifest["apiStatus"])
+        self.assertEqual("0.8.0", manifest["apiVersion"])
+        self.assertIn(b"Published Mod API 0.8.0", entries["README.md"])
+        self.assertNotIn(b"unpublished", entries["README.md"])
+
     def test_rejects_mismatched_stale_and_unlabelled_dirty_artifacts(self):
         self.artifacts(commit="old")
         with self.assertRaisesRegex(ValueError, "commit"):

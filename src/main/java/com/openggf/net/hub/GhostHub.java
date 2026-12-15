@@ -37,6 +37,7 @@ public final class GhostHub {
         final HubConnection connection;
         final ArrayDeque<GhostPackets.FramesBatch> pending = new ArrayDeque<>();
         GhostStreamValidator validator;
+        GhostPackets.Viewport viewport;
         int pendingFrames;
         int totalViolations;
         // Finished or reset with no newer accepted batch; see tick().
@@ -108,6 +109,19 @@ public final class GhostHub {
         classifier.remove(slot);
         lastStatus.remove(slot);
         degradedSinceMillis.remove(slot);
+    }
+
+    void onViewport(int slot, byte[] packet) {
+        Player player = players.get(slot);
+        if (!relevanceFiltering || player == null) {
+            return;
+        }
+        try {
+            player.viewport = GhostPackets.decodeViewport(packet);
+        } catch (ProtocolViolationException e) {
+            recordViolation(slot, player, "viewport", e.getMessage());
+            closeIfThresholdReached(player);
+        }
     }
 
     public void onBinary(int slot, byte[] packet) {
@@ -196,7 +210,7 @@ public final class GhostHub {
             int senderCap = queued > BP_DEGRADE_BYTES
                     ? BP_DEGRADED_NEAR_CAP : Integer.MAX_VALUE;
             if (relevanceFiltering) {
-                int[] nearest = classifier.nearSlotsFor(recipient.getKey());
+                int[] nearest = classifier.nearSlotsFor(recipient.getKey(), recipient.getValue().viewport);
                 int count = Math.min(nearest.length, senderCap);
                 // Membership/capping uses nearest-first order; wire entries retain
                 // ascending sender slots, as with the unfiltered drained TreeMap.
@@ -366,6 +380,7 @@ public final class GhostHub {
 
     private void resetPlayerStream(int slot, Player player) {
         player.totalViolations = 0;
+        player.viewport = null;
         player.validator = new GhostStreamValidator(currentProfile, wallClockMillis,
                 (kind, detail) -> recordViolation(slot, player, kind, detail));
         player.pending.clear();

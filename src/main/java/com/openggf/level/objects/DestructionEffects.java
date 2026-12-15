@@ -182,24 +182,7 @@ public final class DestructionEffects {
             }
         }
 
-        // --- Calculate and award chain score ---
-        int pointsValue = 100;
-        if (player != null) {
-            var host = services != null ? services.gameModule() : null;
-            var chain = host != null ? host.getGameService(com.openggf.game.internal.BadnikChainPolicy.class) : null;
-            // Touch_KillEnemy (s2.asm:85514-85534) owns the S2 shared word.
-            pointsValue = chain != null ? chain.incrementAndAward() : poweredAttack
-                    ? PoweredBadnikScoring.incrementChain(player)
-                    : player.incrementBadnikChain();
-            if (services != null) {
-                // AddPoints2 (s2.asm:87835-87842) selects the native attacker's
-                // progress bank; ordinary team awards retain the shared bank.
-                var roster = com.openggf.game.competition.NativeCompetitionRoster.from(services.worldSession());
-                int slot = roster != null && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite actor
-                        ? roster.slotOf(actor) : -1;
-                (slot >= 0 ? roster.gameState(slot) : services.gameState()).addScore(pointsValue);
-            }
-        }
+        int pointsValue = awardBadnikScore(player, services, poweredAttack);
 
         // --- Spawn explosion ---
         // ROM parity: the ROM changes the badnik's obID to ExplosionItem (0x27)
@@ -228,6 +211,27 @@ public final class DestructionEffects {
             if(config.sound()!=null)config.sound().play(services);
             else if(config.sfxId()>=0)services.playSfx(config.sfxId());
         }
+    }
+
+    static int awardBadnikScore(PlayableEntity player, ObjectServices services, boolean poweredAttack) {
+        int pointsValue = 100;
+        if (player != null) {
+            var host = services != null ? services.gameModule() : null;
+            var chain = host != null ? host.getGameService(com.openggf.game.internal.BadnikChainPolicy.class) : null;
+            // Touch_KillEnemy (s2.asm:85514-85534) owns the S2 shared word.
+            pointsValue = chain != null ? chain.incrementAndAward() : poweredAttack
+                    ? PoweredBadnikScoring.incrementChain(player)
+                    : player.incrementBadnikChain();
+            if (services != null) {
+                // AddPoints2 (s2.asm:87835-87842) selects the native attacker's
+                // progress bank; ordinary team awards retain the shared bank.
+                var roster = com.openggf.game.competition.NativeCompetitionRoster.from(services.worldSession());
+                int slot = roster != null && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite actor
+                        ? roster.slotOf(actor) : -1;
+                (slot >= 0 ? roster.gameState(slot) : services.gameState()).addScore(pointsValue);
+            }
+        }
+        return pointsValue;
     }
 
     /**

@@ -82,6 +82,7 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     private TurtloidRiderInstance rider;
     private TurtloidJetInstance jet;
     private boolean childrenSpawned;
+    private boolean platformActive;
 
     private final SolidObjectParams platformParams;
 
@@ -106,10 +107,13 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     }
 
     private void ensureChildrenSpawned() {
-        if (childrenSpawned || services().objectManager() == null) {
+        if (childrenSpawned) {
             return;
         }
         childrenSpawned = true;
+        if (services().objectManager() == null) {
+            return;
+        }
 
         // Spawn rider (Obj9B) at offset (+4, -$18)
         int riderX = currentX + RIDER_X_OFFSET;
@@ -126,7 +130,13 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        ensureChildrenSpawned();
+        // Obj9A_Init (s2.asm:74994-75009) loads artwork and children.
+        // Obj9A_Main starts movement and top-solid contact on its next pass.
+        if (!childrenSpawned) {
+            ensureChildrenSpawned();
+            return;
+        }
+        platformActive = true;
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
             case MOVING -> updateMoving(player);
@@ -205,14 +215,13 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
 
     /**
      * State 4: Shooting state, waiting for timer.
-     * ROM: loc_379EA - countdown timer, then resume movement.
+     * loc_379EA (s2.asm:75052-75061) resumes movement with the retained X fraction.
      */
     private void updateShooting() {
         timer--;
         if (timer < 0) {
             state = State.DONE;
             xVelocity = X_VELOCITY; // Resume moving left
-            motionState.xSub = motionState.xSub == 0 ? 0x8000 : 0;
             animFrame = 0; // Back to normal frame
             // Rider frame restored by rider's own update (follows parent frame)
         }
@@ -289,6 +298,11 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
 
     // SolidObjectProvider - platform behavior
     @Override
+    public boolean isSolidFor(PlayableEntity player) {
+        return platformActive;
+    }
+
+    @Override
     public SolidObjectParams getSolidParams() {
         return platformParams;
     }
@@ -306,6 +320,14 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     @Override
     public boolean usesGroundHalfHeightForTopSolidContact() {
         return true;
+    }
+
+    @Override
+    public boolean usesPlatformObjectLandingSnap() {
+        // With d3 as the contact height, the relative snap already matches
+        // PlatformObject_ChkYRange (s2.asm:35968-35985). A second snap after
+        // RideObject_SetRide (s2.asm:36016-36030) would erase the roll-clear lift.
+        return false;
     }
 
     @Override

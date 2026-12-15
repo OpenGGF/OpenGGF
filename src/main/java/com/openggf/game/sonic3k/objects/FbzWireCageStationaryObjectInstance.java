@@ -158,8 +158,14 @@ public final class FbzWireCageStationaryObjectInstance extends AbstractObjectIns
             player.setFlipSpeed(4);
         }
         player.setOnObject(false);
+        // loc_3A344 and loc_3A36E (sonic3k.asm:78022-78047)
+        // restore the default radii without writing x_pos or y_pos.
+        int centreX = player.getCentreX();
+        int centreY = player.getCentreY();
         player.setRolling(false);
         player.applyStandingRadii(false);
+        NativePositionOps.writeXPosPreserveSubpixel(player, centreX);
+        NativePositionOps.writeYPosPreserveSubpixel(player, centreY);
         // loc_3A344 / loc_3A36E write WORD #1 at anim: anim=0,
         // prev_anim=1. The next animator dispatch restarts walking; this
         // object pass preserves the last cage mapping and script state.

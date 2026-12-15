@@ -2,18 +2,21 @@ package com.openggf.level;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 
-/** Rewind owner for sanctuary state and deferred fresh-level publication. */
+/** Rewind owner for apparent act, sanctuary state and deferred fresh-level publication. */
 final class LevelTransitionRewindAdapter
         implements RewindSnapshottable<LevelTransitionRewindAdapter.Snapshot> {
     static final String KEY = "level-transition";
 
     private final LevelTransitionCoordinator transitions;
     private final FreshLevelTransitionBoundaryController freshBoundary;
+    private final LevelManager level;
 
     LevelTransitionRewindAdapter(LevelTransitionCoordinator transitions,
-                                 FreshLevelTransitionBoundaryController freshBoundary) {
+                                 FreshLevelTransitionBoundaryController freshBoundary,
+                                 LevelManager level) {
         this.transitions = transitions;
         this.freshBoundary = freshBoundary;
+        this.level = level;
     }
 
     @Override
@@ -24,7 +27,8 @@ final class LevelTransitionRewindAdapter
     @Override
     public Snapshot capture() {
         return new Snapshot(transitions.captureSanctuaryRewindState(),
-                freshBoundary.captureForRewind(), transitions.sceneActExit);
+                freshBoundary.captureForRewind(), transitions.sceneActExit,
+                level.isInitialControllerPollPrimed(), level.getApparentAct());
     }
 
     @Override
@@ -32,8 +36,12 @@ final class LevelTransitionRewindAdapter
         transitions.restoreSanctuaryRewindState(snapshot.sanctuary());
         freshBoundary.restoreForRewind(snapshot.freshBoundary());
         transitions.sceneActExit = snapshot.actExit();
+        level.setInitialControllerPollPrimed(snapshot.initialControllerPollPrimed());
+        level.setApparentAct(snapshot.apparentAct());
     }
 
     record Snapshot(LevelTransitionCoordinator.SanctuaryRewindState sanctuary,
-                    FreshLevelTransitionBoundaryController.RewindState freshBoundary, LevelSceneActAccess.Exit actExit) {}
+                    FreshLevelTransitionBoundaryController.RewindState freshBoundary,
+                    LevelSceneActAccess.Exit actExit, boolean initialControllerPollPrimed,
+                    int apparentAct) {}
 }

@@ -306,10 +306,11 @@ public class MGZTopPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean usesPreUpdatePositionForSolidContact(PlayableEntity player) {
-        // ROM loc_34C54 calls sub_34EEC for P1/P2 before the platform body moves
-        // (sonic3k.asm:71548-71565); the post-motion player snap happens later
-        // at loc_34D62/sub_35202 (sonic3k.asm:71616-71624,72085-72104).
-        return true;
+        // loc_34C54 polls both players before the autonomous body moves
+        // (sonic3k.asm:71537-71565). A passive top never moves in its own slot.
+        // loc_35A20 has already written its live position from the earlier
+        // launcher slot (sonic3k.asm:72859-72874).
+        return currentSubtype == 0;
     }
 
     @Override
@@ -323,10 +324,7 @@ public class MGZTopPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean usesPreUpdateYForContinuedRide(PlayableEntity player) {
-        // The same pre-MoveSprite2 SolidObjectFull_1P call re-seats an ordinary
-        // rider on the old Y. sub_35202 does not apply a post-move correction
-        // until the object-local player state reaches the grabbed path.
-        return true;
+        return currentSubtype == 0;
     }
 
     @Override

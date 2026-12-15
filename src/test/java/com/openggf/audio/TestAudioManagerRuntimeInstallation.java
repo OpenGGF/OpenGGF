@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -61,7 +62,7 @@ class TestAudioManagerRuntimeInstallation {
         AudioManager audio = AudioManager.getInstance();
         audio.resetState();
         audio.setBackend(new FixedRateNullBackend(48_000));
-        audio.setAudioProfile(musicProfile());
+        installAudio(audio, musicProfile());
         audio.setRom(new Rom());
         audio.registerDonorSound(GameSound.RING, "s3k", 0x2B);
         audio.playMusic(MUSIC_ID);
@@ -122,7 +123,7 @@ class TestAudioManagerRuntimeInstallation {
         AudioManager audio = AudioManager.getInstance();
         audio.resetState();
         audio.setBackend(new FixedRateNullBackend(48_000));
-        audio.setAudioProfile(musicProfile());
+        installAudio(audio, musicProfile());
         audio.setRom(new Rom());
         audio.registerDonorSound(GameSound.RING, "s3k", 0x2B);
         audio.playMusic(MUSIC_ID);
@@ -183,12 +184,12 @@ class TestAudioManagerRuntimeInstallation {
         AudioManager audio = AudioManager.getInstance();
         audio.resetState();
         audio.setBackend(new FixedRateNullBackend(48_000));
-        audio.setAudioProfile(musicProfile());
+        installAudio(audio, musicProfile());
         audio.setRom(new Rom());
         audio.presentFrame(PresentationMode.SILENT);
         SmpsDriverSession first = shadowSession(audio);
 
-        audio.setAudioProfile(musicProfile());
+        installAudio(audio, musicProfile());
 
         SmpsDriverSession afterProfile = shadowSession(audio);
         assertNotSame(first, afterProfile,
@@ -231,14 +232,14 @@ class TestAudioManagerRuntimeInstallation {
         audio.setBackend(new FixedRateNullBackend(48_000));
         var profile = musicProfile();
         Rom rom = new Rom();
-        audio.setAudioProfile(profile);
+        installAudio(audio, profile);
         audio.setRom(rom);
         audio.presentFrame(PresentationMode.SILENT);
         SmpsDriverSession running = shadowSession(audio);
 
         for (int cycle = 0; cycle < 2; cycle++) {
             audio.setRom(rom);
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             assertSame(running, shadowSession(audio), "re-install cycle " + cycle + " keeps the running session");
             running.captureSnapshot();
             audio.presentFrame(PresentationMode.SILENT);
@@ -252,14 +253,14 @@ class TestAudioManagerRuntimeInstallation {
         assertThrows(IllegalStateException.class, running::captureSnapshot,
                 "the replaced session is closed");
         var otherProfile = musicProfile();
-        audio.setAudioProfile(otherProfile);
+        installAudio(audio, otherProfile);
         SmpsDriverSession afterProfile = shadowSession(audio);
         assertNotSame(replaced, afterProfile, "a different profile instance still replaces the session");
 
         // A reset forgets the installed source: the same instances then install afresh.
         audio.resetState();
         audio.setBackend(new FixedRateNullBackend(48_000));
-        audio.setAudioProfile(otherProfile);
+        installAudio(audio, otherProfile);
         audio.setRom(otherRom);
         audio.presentFrame(PresentationMode.SILENT);
         assertNotSame(afterProfile, shadowSession(audio), "after a reset the same instances build a new session");

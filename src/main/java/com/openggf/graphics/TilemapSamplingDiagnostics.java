@@ -18,16 +18,20 @@ public final class TilemapSamplingDiagnostics {
     public static Map<String, byte[]> readTextures(TilemapGpuRenderer renderer, int atlasTexture, int paletteTexture,
                                                    TextureReader reader) {
         return Map.of(
-                "foreground.rgba", reader.read(renderer.foregroundTextureForDiagnostics(), false),
-                "background.rgba", reader.read(renderer.backgroundTextureForDiagnostics(), false),
-                "lookup.rgba", reader.read(renderer.lookupTextureForDiagnostics(), false),
-                "atlas.indexed", reader.read(atlasTexture, true),
-                "palette.rgba", reader.read(paletteTexture, false));
+                "foreground.rgba", readPlane(renderer.foregroundTextureForDiagnostics(), reader),
+                "background.rgba", readPlane(renderer.backgroundTextureForDiagnostics(), reader),
+                "lookup.rgba", reader.read(renderer.lookupTextureForDiagnostics(), false, 0, 0),
+                "atlas.indexed", reader.read(atlasTexture, true, 0, 0),
+                "palette.rgba", reader.read(paletteTexture, false, 0, 0));
+    }
+
+    static byte[] readPlane(TilemapTexture plane, TextureReader reader) {
+        return reader.read(plane.getTextureId(), false, plane.getWidthTiles(), plane.getHeightTiles());
     }
 
     @FunctionalInterface
     public interface TextureReader {
-        byte[] read(int texture, boolean indexed);
+        byte[] read(int texture, boolean indexed, int logicalWidth, int logicalHeight);
     }
 
     public static Map<String, Object> capture(TilemapGpuRenderer renderer) {

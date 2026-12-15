@@ -110,6 +110,18 @@ public final class RemoteGhostRegistry {
     }
 
     public List<RemoteGhost> advanceAll(int excludeSlot) {
+        return advanceAll(excludeSlot, false);
+    }
+
+    /**
+     * Advances playback and omits streams that have exhausted their buffered and
+     * extrapolated poses, allowing a presenter to fade its last drawn pose.
+     */
+    public List<RemoteGhost> advanceStreaming(int excludeSlot) {
+        return advanceAll(excludeSlot, true);
+    }
+
+    private List<RemoteGhost> advanceAll(int excludeSlot, boolean omitStalled) {
         quietFrames.replaceAll((slot, age) -> age + 1);
         playbacks.entrySet().removeIf(entry -> quietFrames.getOrDefault(entry.getKey(), 0)
                 > STALE_PLAYBACK_FRAMES || attemptEnded(entry.getKey(), entry.getValue()));
@@ -120,7 +132,8 @@ public final class RemoteGhostRegistry {
                 continue;
             }
             Optional<RemoteGhostPlayback.RenderState> state = entry.getValue().advance();
-            if (state.isPresent()) {
+            if (state.isPresent() && (!omitStalled || !entry.getValue().isStalled()
+                    || entry.getValue().hasPendingFrames())) {
                 Roster info = roster.getOrDefault(entry.getKey(), new Roster("", "?", "sonic"));
                 ghosts.add(new RemoteGhost(entry.getKey(), info.displayName(),
                         info.character(), state.get()));

@@ -30,7 +30,16 @@ import java.util.function.Supplier;
  */
 public final class S3kCompetitionSession implements WorldSessionPolicyState,
         RewindSnapshottable<S3kCompetitionSession.State> {
-    public static final int TOTAL_LAPS = 5;
+    /** Obj_2PGoalMarker init: move.b #5,(Competition_total_laps).w (sonic3k.asm:74006). */
+    public static final int DEFAULT_LAPS = 5;
+    /** Hosted arenas may set the lap-total byte to another value (1..9). */
+    public static final int MIN_LAPS = 1, MAX_LAPS = 9;
+    /**
+     * The ROM lap-time table holds five longs per player ($FF7828/$FF7840): sub_36DFC
+     * (cmpi.b #5,d0, sonic3k.asm:74149-74150) and the HUD timer loc_37DB0
+     * (cmpi.w #5,d1, sonic3k.asm:74839-74843) stop booking at that index.
+     */
+    public static final int NATIVE_LAP_TIME_SLOTS = 5;
     public static final int FALSE_START_TICKS = 120;
     public static final int ITEM_SEQUENCE_ADDRESS = 0x36FDA;
     private static final int MAX_TIME = 9 * 60 * 100 + 59 * 100 + 99;
@@ -65,15 +74,28 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
 
     public S3kCompetitionResources resources() { return resources; }
 
-    public record Config(Mode mode, Arena arena, boolean itemsEnabled, int participantCount) {
+    /**
+     * @param totalLaps the value the goal marker writes to Competition_total_laps; the native
+     *                  menu always uses {@link #DEFAULT_LAPS}
+     */
+    public record Config(Mode mode, Arena arena, boolean itemsEnabled, int participantCount, int totalLaps) {
         public Config(Mode mode, Arena arena, boolean itemsEnabled) {
             this(mode, arena, itemsEnabled, mode == Mode.TIME_ATTACK ? 1 : 2);
+        }
+        public Config(Mode mode, Arena arena, boolean itemsEnabled, int participantCount) {
+            this(mode, arena, itemsEnabled, participantCount, DEFAULT_LAPS);
         }
         public Config {
             Objects.requireNonNull(mode); Objects.requireNonNull(arena);
             if (participantCount < 1 || participantCount > 2 || mode == Mode.TIME_ATTACK && participantCount != 1)
                 throw new IllegalArgumentException("Native competition has one or two humans; Time Attack has P1 only");
+            if (totalLaps < MIN_LAPS || totalLaps > MAX_LAPS)
+                throw new IllegalArgumentException("Competition lap total must be " + MIN_LAPS + " to " + MAX_LAPS);
+            if (mode == Mode.GRAND_PRIX && totalLaps != DEFAULT_LAPS)
+                throw new IllegalArgumentException("Grand Prix keeps the native lap total");
         }
+        /** Lap-time entries: the native five-long table, extended for hosted totals above five. */
+        public int lapTimeSlots() { return Math.max(NATIVE_LAP_TIME_SLOTS, totalLaps); }
     }
 
     /** Internal host boundary; no creator/public API or ordinary co-op boot. */
@@ -165,7 +187,17 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
     public record State(Arena arena, int levelFrameCounter, boolean go, int falseStartTicks, int falseStartFrame,
             int falseStarter, int replenishmentOffset, int finishWait, boolean resultSent,
             List<PlayerState> players, List<StartPosition> starts, List<Integer> triggers,
-            List<List<Integer>> grandPrixTimes, int goalTimerMask, S3kCompetitionDamage.State damage, ShoeSlot unusedShoeSlot) {
+            List<List<Integer>> grandPrixTimes, int goalTimerMask, S3kCompetitionDamage.State damage, ShoeSlot unusedShoeSlot,
+            int totalLaps) {
+        public State(Arena arena, int levelFrameCounter, boolean go, int falseStartTicks, int falseStartFrame,
+                int falseStarter, int replenishmentOffset, int finishWait, boolean resultSent,
+                List<PlayerState> players, List<StartPosition> starts, List<Integer> triggers,
+                List<List<Integer>> grandPrixTimes, int goalTimerMask, S3kCompetitionDamage.State damage,
+                ShoeSlot unusedShoeSlot) {
+            this(arena, levelFrameCounter, go, falseStartTicks, falseStartFrame, falseStarter,
+                    replenishmentOffset, finishWait, resultSent, players, starts, triggers, grandPrixTimes,
+                    goalTimerMask, damage, unusedShoeSlot, DEFAULT_LAPS);
+        }
         public State(Arena arena, int levelFrameCounter, boolean go, int falseStartTicks, int falseStartFrame,
                 int falseStarter, int replenishmentOffset, int finishWait, boolean resultSent,
                 List<PlayerState> players, List<StartPosition> starts, List<Integer> triggers,
@@ -176,6 +208,7 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
         }
         public State {
             Objects.requireNonNull(unusedShoeSlot);
+            if (totalLaps < MIN_LAPS || totalLaps > MAX_LAPS) throw new IllegalArgumentException("Competition lap total");
             players = List.copyOf(players);
             starts = List.copyOf(starts);
             triggers = List.copyOf(triggers);
@@ -205,7 +238,9 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
     private final boolean[] finished = new boolean[2];
     private final int[] lapFrames = new int[2];
     private final int[] completedCentiseconds = new int[2];
-    private final int[][] lapTimes = new int[2][TOTAL_LAPS];
+    private final int[][] lapTimes;
+    /** Competition_total_laps: written by goal init, read by the lap HUD, finish and CGZ BG init. */
+    private int totalLaps;
     private final int[] rings = new int[2];
     private final S3kCompetitionDamage damage = new S3kCompetitionDamage();
     private final int[] triggers = new int[16];
@@ -243,6 +278,8 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
         this.itemSequence = itemSequence.clone();
         this.itemAnimation = itemAnimation.clone();
         this.goalAnimation = goalAnimation.clone();
+        this.totalLaps = config.totalLaps();
+        this.lapTimes = new int[2][config.lapTimeSlots()];
         if (this.itemSequence.length != 24) throw new IllegalArgumentException("24 ROM item bytes required");
         for (byte value : this.itemSequence) if ((value & 0xFF) > 6)
             throw new IllegalArgumentException("Invalid ROM item sequence");
@@ -256,6 +293,8 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
     }
 
     public Config config() { return config; }
+    /** The live Competition_total_laps byte. */
+    public int totalLaps() { return totalLaps; }
     public Arena arena() { return arena; }
     public List<S3kCompetitionPlayer> players() { return players; }
     public S3kCompetitionPlayer player(int slot) { return players.get(slot); }
@@ -277,7 +316,7 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
     boolean timerRunning(int slot) { return timerRunning[slot]; }
     boolean resultsRequested() { return resultSent; }
     int highestLap(int slot) { return highestLaps[slot]; }
-    boolean timeOver(int slot) { return finished[slot] && laps[slot] <= TOTAL_LAPS; }
+    boolean timeOver(int slot) { return finished[slot] && laps[slot] <= totalLaps; }
     public int lap(int slot) { return laps[slot]; }
     public int rings(int slot) { return rings[slot]; }
     // Raw RAM writes do not invoke GiveRing's threshold awards. Native GiveRing owns those separately.
@@ -297,8 +336,11 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
     public int falseStarter() { return falseStarter; }
     public boolean started() { return go; }
     public boolean finished(int slot) { return finished[slot]; }
-    /** Goal init clears timers before allocating the two native HUD owners. */
-    public void beginGoalHud() { goalTimerMask = 0; }
+    /**
+     * Goal init writes Competition_total_laps and clears timers before allocating the two
+     * native HUD owners (Obj_2PGoalMarker, sonic3k.asm:74006-74012).
+     */
+    public void beginGoalHud() { totalLaps = config.totalLaps(); goalTimerMask = 0; }
     public void installGoalTimer(int slot) { goalTimerMask |= 1 << slot; }
     public int timeCentiseconds(int slot) { return Math.min(MAX_TIME, completedCentiseconds[slot] + frameTime(lapFrames[slot])); }
     public int packedTime(int slot) {
@@ -352,7 +394,7 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
     public void advanceResultWait() { updateFinish(false); }
     /** The allocated secondary neon runs after the timer SSTs, unlike the first-finisher owner. */
     public boolean finishFromLoser(int slot) {
-        if (finished[slot] || laps[slot] <= TOTAL_LAPS) return false;
+        if (finished[slot] || laps[slot] <= totalLaps) return false;
         finished[slot] = true; timerRunning[slot] = false; finishWait = 0x78;
         host.playSfx(Sonic3kSfx.GOAL);
         return true;
@@ -432,7 +474,10 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
             if (lap > highestLaps[slot]) {
                 highestLaps[slot] = lap;
                 int completedLap = lap - 1;
-                if (completedLap >= 0 && completedLap < TOTAL_LAPS) {
+                // The ROM books only the first five laps (cmpi.b #5,d0, sonic3k.asm:74149-74150).
+                // A hosted total above five extends the table instead of freezing the timer;
+                // see the known-discrepancies entry for hosted Competition lap totals.
+                if (completedLap >= 0 && completedLap < lapTimes[slot].length) {
                     int time = frameTime(lapFrames[slot]);
                     lapTimes[slot][completedLap] = time;
                     completedCentiseconds[slot] += time;
@@ -549,7 +594,7 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
         if (resultSent || !go) return;
         boolean firstFinish = false;
         for (int slot = 0; slot < players.size(); slot++) {
-            if (markNewFinishes && !finished[slot] && laps[slot] > TOTAL_LAPS) {
+            if (markNewFinishes && !finished[slot] && laps[slot] > totalLaps) {
                 finished[slot] = true; timerRunning[slot] = false; firstFinish = true;
                 if (slot == 0 && config.mode() == Mode.TIME_ATTACK)
                     host.saveTimeAttackRecord(result().players().getFirst(), arena);
@@ -569,7 +614,7 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
         // FixBugs=0 loc_37308 tests P1's timer twice: only an unfinished P1
         // on its final lap pauses GP grace. A finished P1 never pauses for P2.
         boolean pauseGpGrace = config.mode() == Mode.GRAND_PRIX && !finished[0]
-                && laps[0] == TOTAL_LAPS;
+                && laps[0] == totalLaps;
         if (!pauseGpGrace && --finishWait < 0) completeRace();
     }
 
@@ -612,7 +657,7 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
             int slot = player.slot();
             values.add(new PlayerResult(slot, player.character(), laps[slot],
                     Arrays.stream(lapTimes[slot]).boxed().toList(), timeCentiseconds(slot),
-                    laps[slot] > TOTAL_LAPS, rings[slot]));
+                    laps[slot] > totalLaps, rings[slot]));
         }
         return new Result(config.mode(), arena, values, Arrays.stream(grandPrixTimes)
                 .map(times -> Arrays.stream(times).boxed().toList()).toList());
@@ -640,14 +685,18 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
         return new State(arena, levelFrameCounter, go, falseStartTicks, falseStartFrame, falseStarter,
                 replenishmentOffset, finishWait, resultSent, states, starts,
                 Arrays.stream(triggers).boxed().toList(), Arrays.stream(grandPrixTimes)
-                .map(times -> Arrays.stream(times).boxed().toList()).toList(), goalTimerMask, damage.capture(), unusedShoeSlot);
+                .map(times -> Arrays.stream(times).boxed().toList()).toList(), goalTimerMask, damage.capture(), unusedShoeSlot,
+                totalLaps);
     }
     @Override public void restore(State state) {
         if (state.players().size() != players.size()) throw new IllegalArgumentException("Competition roster changed across restore");
+        for (PlayerState p : state.players()) if (p.lapTimes().size() != config.lapTimeSlots())
+            throw new IllegalArgumentException("Competition lap table changed across restore");
         arena = state.arena(); levelFrameCounter = state.levelFrameCounter(); go = state.go();
         falseStartTicks = state.falseStartTicks(); falseStartFrame = state.falseStartFrame(); falseStarter = state.falseStarter();
         replenishmentOffset = state.replenishmentOffset(); finishWait = state.finishWait(); resultSent = state.resultSent();
         goalTimerMask = state.goalTimerMask();
+        totalLaps = state.totalLaps();
         damage.restore(state.damage());
         unusedShoeSlot = state.unusedShoeSlot();
         starts = state.starts();
@@ -657,7 +706,7 @@ public final class S3kCompetitionSession implements WorldSessionPolicyState,
             rightOfGoal[slot] = p.rightOfGoal(); respawnPending[slot] = p.respawnPending();
             timerRunning[slot] = p.timerRunning(); finished[slot] = p.finished();
             lapFrames[slot] = p.lapFrames(); completedCentiseconds[slot] = p.completedCentiseconds(); rings[slot] = p.rings();
-            for (int lap = 0; lap < TOTAL_LAPS; lap++) lapTimes[slot][lap] = p.lapTimes().get(lap);
+            for (int lap = 0; lap < lapTimes[slot].length; lap++) lapTimes[slot][lap] = p.lapTimes().get(lap);
         }
         for (int i = 0; i < triggers.length; i++) triggers[i] = state.triggers().get(i);
         for (int slot = 0; slot < 2; slot++) for (int i = 0; i < 5; i++)

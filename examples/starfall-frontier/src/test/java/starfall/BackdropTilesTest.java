@@ -37,6 +37,22 @@ class BackdropTilesTest {
         }
         assertNull(tiles[0][0x221]);assertNull(tiles[0][0x224]);
     }
+    @Test void hydrocityTwoUploadsItsDeformStripsAtPhaseZeroAndHydrocityOneDoesNot() {
+        byte[] bytes=new byte[0x2AD400];
+        ByteBuffer.wrap(bytes).putShort(0x0287F4,(short)-1).putShort(0x02882C,(short)-1);
+        Arrays.fill(bytes,0x2A87A0,0x2A8820,(byte)0x11);
+        Arrays.fill(bytes,0x2A8BA0,0x2A8CA0,(byte)0x22);
+        Arrays.fill(bytes,0x2A93A0,0x2A95A0,(byte)0x33);
+        Arrays.fill(bytes,0x2AA3A0,0x2AA8E0,(byte)0x44);
+        Arrays.fill(bytes,0x2AA8E0,0x2AA9A0,(byte)0x55);
+        int[] palette=new int[64];for(int n=0;n<64;n++)palette[n]=0xFF000000|n;
+        var tiles=BackdropTiles.firstFrame(rom(bytes),Biome.HYDROCITY,1,palette);
+        int[][] strips={{0x2D2,0x2D5,1},{0x2D6,0x2DD,2},{0x2DE,0x2ED,3},{0x2EE,0x2F3,5},{0x2F4,0x31D,4}};
+        for(int[] strip:strips)for(int tile=strip[0];tile<=strip[1];tile++)
+            assertEquals(palette[16+strip[2]],tiles[1][tile].pixel(7,7),Integer.toHexString(tile));
+        assertNull(tiles[1][0x2D1]);assertNull(tiles[1][0x31E]);
+        assertNull(BackdropTiles.firstFrame(rom(bytes),Biome.HYDROCITY,0,palette)[1][0x2D2]);
+    }
     @Test void outOfVramDestinationsAreRejectedBeforeReadingSourceArt() {
         byte[] bytes=new byte[0x29000];ByteBuffer table=ByteBuffer.wrap(bytes);table.position(0x28862);
         table.putShort((short)0).putInt(0x09001000).putShort((short)(0x7FF*32)).put((byte)1).put((byte)2);

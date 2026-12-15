@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -204,6 +205,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     private void updateInit() {
         services().gameState().setCurrentBossId(Sonic3kObjectIds.MGZ_MINIBOSS);
         services().camera().setMaxX((short) ARENA_LOCK_X);
+        NativeViewportFraming.approachArena(services().camera(), ARENA_LOCK_X, ARENA_LOCK_X);
         services().camera().setMaxYTarget((short) ARENA_TARGET_MAX_Y);
         ensureSupportArtReady();
         spawnMinibossMusicTransition();
@@ -215,7 +217,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         updateSwing();
         applySwingVelocity();
         var camera = services().camera();
-        camera.setMinX((short) camera.getX());
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         camera.setMaxX((short) ARENA_LOCK_X);
         camera.setMaxYTarget((short) ARENA_TARGET_MAX_Y);
 
@@ -226,7 +228,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             return;
         }
         camera.setMinY(camera.getMaxYTarget());
-        if (camera.getX() < ARENA_LOCK_X) {
+        if (NativeViewportFraming.nativeX(camera) < ARENA_LOCK_X) {
             return;
         }
 
@@ -293,11 +295,11 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         routineTimer = SHAKE_TIME;
         setScreenShakeActive(true);
         int randomIndex = ((services().rng().nextWord() & 0xFFFF) & 0x0E) >> 1;
-        state.x = services().camera().getX() + DROP_X_OFFSETS[randomIndex];
+        state.x = NativeViewportFraming.nativeX(services().camera()) + DROP_X_OFFSETS[randomIndex];
         state.y -= 0x40;
         if (isKnuckles(playerEntity)) {
             boolean mirrored = randomIndex < 4;
-            int cameraX = services().camera() != null ? services().camera().getX() : state.x;
+            int cameraX = services().camera() != null ? NativeViewportFraming.nativeX(services().camera()) : state.x;
             int cameraY = services().camera() != null ? services().camera().getY() : state.y;
             spawnChild(() -> new KnucklesSpikePlatformChild(this, mirrored, cameraX, cameraY));
         }
@@ -495,7 +497,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             return;
         }
 
-        if (renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider s3kProvider) {
+        if (Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider s3kProvider) {
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_MINIBOSS);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_MINIBOSS_SPIRE);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_MINIBOSS_DEBRIS);
@@ -540,7 +542,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         }
 
         int random = services().rng().nextWord() & 0xFFFF;
-        int x = camera.getX() - 0x40 + (random & 0x1FF);
+        int x = NativeViewportFraming.nativeX(camera) - 0x40 + (random & 0x1FF);
         int y = camera.getY() - 0x20;
         int frame = (services().rng().nextWord() & 0xFFFF) & 0x03;
         boolean spire = frame == 0;
@@ -652,8 +654,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     }
 
     private boolean isKnuckles(PlayableEntity playerEntity) {
-        return playerEntity instanceof AbstractPlayableSprite player
-                && "knuckles".equalsIgnoreCase(player.getCode());
+        return com.openggf.sprites.playable.PlayableArchetype.isKnuckles(playerEntity);
     }
 
     private void queuePostDefeatFlow() {
@@ -675,7 +676,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         ObjectLifetimeOps.deleteNoRespawn(this);
         var flow = ObjectConstructionContext.construct(services(), () -> new S3kBossDefeatSignpostFlow(
                 state.x, services().currentAct(), S3kBossDefeatSignpostFlow.CleanupAction.NONE,
-                0, 0, 1));
+                0, 0, 0, 1, false, false, true));
         ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), flow, slot);
         flow.retainChildDrawHeader(retainedHeader);
         flow.beginNativeReplacement(slot);
@@ -752,7 +753,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             state.hitCount = 0;
             state.defeated = true;
             services().gameState().addScore(1000);
-            onDefeatStarted();
+            beginDefeat();
             return;
         }
 
@@ -1379,8 +1380,8 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             // ROM loc_887DA increments and publishes the camera word before
             // comparing it with $2E00. It neither clamps the increment nor
             // writes Camera_max_X_pos (sonic3k.asm:185113-185120).
-            int nextX = ((camera.getX() & 0xFFFF) + 1) & 0xFFFF;
-            camera.setX((short) nextX);
+            int nextX = ((NativeViewportFraming.nativeX(camera) & 0xFFFF) + 1) & 0xFFFF;
+            NativeViewportFraming.panArena(camera, nextX);
             camera.setMinX((short) nextX);
             if (nextX >= targetX) {
                 setDestroyed(true);

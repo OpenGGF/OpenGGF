@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.kis2;
 
 import com.openggf.data.RomIdentity;
+import com.openggf.data.RomIdentityTable;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.game.GameModule;
 import com.openggf.game.patch.GamePatch;
@@ -28,6 +29,12 @@ import java.util.function.Supplier;
 public final class Kis2GamePatch implements GamePatch {
 
     public static final String ID = Kis2Constants.PATCH_ID;
+
+    /** Whether the checksum identifies a verified full lock-on dump. */
+    public static boolean matchesVerifiedDump(String sha1) {
+        return RomIdentityTable.knownImages(RomIdentity.KIS2).stream()
+                .anyMatch(image -> image.sha1Hex().equalsIgnoreCase(sha1));
+    }
 
     @Override
     public String id() {

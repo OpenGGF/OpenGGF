@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -149,7 +150,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
     }
 
     private void initializeWhenCameraInRange() {
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         int cameraY = services().camera().getY() & 0xFFFF;
         if (cameraY < RANGE_Y_MIN || cameraY > RANGE_Y_MAX
                 || cameraX < RANGE_X_MIN || cameraX > RANGE_X_MAX) {
@@ -161,6 +162,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         camera.setMaxY((short) CAMERA_MAX_Y);
         camera.setMinX((short) CAMERA_MIN_X);
         camera.setMaxX((short) CAMERA_MAX_X);
+        NativeViewportFraming.frameArena(camera);
         leftRig.value = new LbzMinibossBoxRig(getX() - BOX_CHILD_DX, getY());
         rightRig.value = new LbzMinibossBoxRig(getX() + BOX_CHILD_DX, getY());
         phase = Phase.WAIT_FIGHT_START;
@@ -409,7 +411,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
 
     private void ensureArtLoaded() {
         ObjectRenderManager renderManager = services().renderManager();
-        if (renderManager != null && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+        if (renderManager != null && Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ_MINIBOSS);
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ_MINIBOSS_BOX);
         }

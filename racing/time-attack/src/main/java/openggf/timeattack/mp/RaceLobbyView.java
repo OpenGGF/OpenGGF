@@ -668,7 +668,20 @@ public final class RaceLobbyView {
         String key = nextTrackKey(room, coordinator.session().lastVoteResultTrackKey());
         if (key == null) return "";
         String game = key.substring(0, Math.max(0, key.indexOf(':'))).toUpperCase(java.util.Locale.ROOT);
-        return "NEXT  " + game + "  " + MultiplayerHudRenderer.trackLabel(key);
+        return "NEXT  " + game + "  " + MultiplayerHudRenderer.trackLabel(key)
+                + (arenaKey(key) ? "  " + roomLaps() + " LAPS" : "");
+    }
+
+    private static boolean arenaKey(String key) {
+        return key.contains(":arena:");
+    }
+
+    /** The room's arena lap total: the next round's, else the current round's, else the room's setup. */
+    private int roomLaps() {
+        ControlMessage.RoundConfig config = coordinator.session().nextRoundConfig();
+        if (config == null) config = coordinator.session().roundConfig();
+        if (config == null) config = configuredRound;
+        return config == null ? ControlMessage.RoundConfig.DEFAULT_ARENA_LAPS : config.laps();
     }
 
     private String phaseLabel() {
@@ -826,7 +839,8 @@ public final class RaceLobbyView {
         String key = nextTrackKey(room, coordinator.session().lastVoteResultTrackKey());
         if (key == null) return "";
         String game = key.substring(0, Math.max(0, key.indexOf(':')));
-        return MenuPage.gameName(game) + ", " + MenuPage.words(MultiplayerHudRenderer.trackLabel(key));
+        return MenuPage.gameName(game) + ", " + MenuPage.words(MultiplayerHudRenderer.trackLabel(key))
+                + (arenaKey(key) ? ", " + roomLaps() + " laps" : "");
     }
 
     /** The lines Room details shows now, after its scroll position settles (tests). */

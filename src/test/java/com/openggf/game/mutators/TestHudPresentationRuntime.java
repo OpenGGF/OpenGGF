@@ -8,6 +8,8 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.session.*;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.MotionPacket;
+import com.openggf.graphics.SpriteMotionInternalAccess;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.pipeline.UiRenderPipeline;
 import com.openggf.level.Pattern;
@@ -54,11 +56,7 @@ class TestHudPresentationRuntime {
         pipelineField.setAccessible(true); pipelineField.set(graphics,pipeline);
         graphics.bindRuntimeManagedReferences(camera,new FadeManager());
         game = mock(GameStateManager.class); when(game.getScore()).thenReturn(123); when(game.getLives()).thenReturn(3);
-        hud = new HudRenderManager(graphics, camera, game);
-        hud.setDigitPatternIndex(200); hud.setLivesNumbersPatternIndex(220);
-        hud.setStaticHudArt(1000, new HudStaticArt(new Pattern[7], frame(0,40,16), frame(20,40,16),
-                frame(40,32,16), frame(60,32,16), frame(80,40,16), frame(100,40,16), frame(120,32,16)));
-        graphics.getUiRenderPipeline().setHudRenderManager(hud);
+        installHud();
         source = new Source();
         var module = mock(GameModule.class); when(module.getIdentifier()).thenReturn("hud-test");
         when(module.getGameService(WorldSessionPolicyProvider.class)).thenReturn(w -> {
@@ -70,6 +68,13 @@ class TestHudPresentationRuntime {
         context = mock(GameplayModeContext.class); when(context.getWorldSession()).thenReturn(world);
         when(context.getCamera()).thenReturn(camera);
         level = new LevelGamestate(); level.addRings(7); LevelRingDisplay.publish(level);
+    }
+    private void installHud() {
+        hud = new HudRenderManager(graphics, camera, game);
+        hud.setDigitPatternIndex(200); hud.setLivesNumbersPatternIndex(220);
+        hud.setStaticHudArt(1000, new HudStaticArt(new Pattern[7], frame(0,40,16), frame(20,40,16),
+                frame(40,32,16), frame(60,32,16), frame(80,40,16), frame(100,40,16), frame(120,32,16)));
+        graphics.getUiRenderPipeline().setHudRenderManager(hud);
     }
     @AfterEach void cleanup() { EngineServices.configure(previous); }
 
@@ -108,6 +113,35 @@ class TestHudPresentationRuntime {
         assertEquals(56, runtime.capture().pairs().getFirst().readout().valueWidth());
         assertEquals(92, runtime.capture().plaque().width(), .001);
         assertEquals(0, level.getTimerFrames(), "presentation cannot advance gameplay time");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {320, 352, 400, 528, 800})
+    void compactHudUsesTheStockAnchorInTheDrawnPicture(int width,
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) {
+        graphics.setProjectionWidth(width);
+        hud.setViewportWidth(width);
+        int inset = (width - 320) / 2;
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(directory);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, width);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+        var nativeCamera = new Camera(config);
+        nativeCamera.setMaxX((short) 2000);
+        nativeCamera.setX((short) 600);
+        when(context.getCamera()).thenReturn(nativeCamera);
+        camera = nativeCamera;
+        installHud();
+        HudProfileAccess.bindWorld(hud, world);
+        for (boolean leftEdge : new boolean[]{false, true}) {
+            HudProfileAccess.setScreenLeftAnchorEnabled(hud, leftEdge);
+            activate(SHUFFLE, 7);
+            var nativeFrame = prepare();
+            var projected = HudProfileAccess.projectPresentation(world, nativeFrame, -inset);
+            double stockLeft = nativeFrame.tiles().stream().mapToDouble(tile -> tile.x() + inset).min().orElseThrow();
+            double plaqueLeft = projected.tiles().stream().mapToDouble(tile -> tile.x() + inset).min().orElseThrow();
+            assertEquals(16 + (leftEdge ? 0 : inset), stockLeft, .001);
+            assertEquals(stockLeft, plaqueLeft, .001);
+        }
     }
 
     @Test void bounceMovesOneCompactPlaqueAndReflectsEveryRowTogetherInNativeAndWideViewports() {
@@ -335,6 +369,31 @@ class TestHudPresentationRuntime {
         activate(ORBIT,1); runtime.closeScreens(); assertSame(nativeFrame,project(nativeFrame));
         activate(HIDE,1); var saved=runtime.capture(); runtime.retire();
         assertSame(nativeFrame,project(nativeFrame)); assertThrows(IllegalStateException.class,()->runtime.restore(saved));
+    }
+
+    @Test void hudProjectionKeepsTheBindingsOfReplacedAndShiftedTiles() {
+        var owner = new MotionPacket.Owner("world", 40, 50, MotionPacket.Anchoring.FOLLOW);
+        for (var mode : List.of(BOUNCE, HIDE)) {
+            activate(mode, 4);
+            var capture = SpriteMotionInternalAccess.collect(graphics, 0, 0, () -> project(
+                    SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+                        SpriteMotionInternalAccess.withOwner(graphics, MotionPacket.Screen.INSTANCE,
+                                () -> hud.draw(level, null));
+                        SpritePresentation.layer(graphics, SpritePresentation.Layer.OBJECT);
+                        SpriteMotionInternalAccess.withOwner(graphics, owner, () -> graphics.renderPatternWithId(
+                                42, new com.openggf.level.PatternDesc(), 40, 50));
+                    })));
+            var frame = capture.frame();
+            int last = frame.tileCount() - 1;
+            assertEquals(42, frame.patternId(last));
+            assertSame(owner, capture.motion().owner(last));
+            if (mode == HIDE) assertEquals(0, last);
+            else {
+                assertTrue(last > 0);
+                assertTrue(frame.subject(0).id().startsWith("projected-"));
+                assertTrue(capture.motion().screen(0));
+            }
+        }
     }
 
     @Test void projectionIsReadOnlyAndRepeatedProjectionDoesNotTransformTwice() {

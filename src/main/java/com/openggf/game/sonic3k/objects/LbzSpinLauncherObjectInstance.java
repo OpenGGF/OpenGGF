@@ -97,6 +97,14 @@ public final class LbzSpinLauncherObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean bypassesOffscreenSolidGate() {
+        // loc_28E28 calls sub_1DD24 before the slot's screen test
+        // (sonic3k.asm:56549-56578). Its fresh-contact entry loc_1DECE
+        // (sonic3k.asm:41360-41394) has no on-screen gate.
+        return true;
+    }
+
+    @Override
     public byte[] getSlopeData() {
         return SLOPE_DATA;
     }

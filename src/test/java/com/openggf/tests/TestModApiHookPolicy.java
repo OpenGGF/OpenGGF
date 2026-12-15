@@ -17,9 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class TestModApiHookPolicy {
-    private static boolean powershellAvailable;
     private static final Path HOOK = Path.of(".githooks/validate-policy.sh").toAbsolutePath();
-    private static final Path POWERSHELL_HOOK = Path.of(".githooks/validate-policy.ps1").toAbsolutePath();
     private static final String API = "src/main/java/com/openggf/mods/Example Api.java";
     private static final String PIN = "src/test/resources/mods/mod-api-signatures-0.7.txt";
     private static final String CLASS_API = "src/main/java/com/openggf/mods/ExampleClass.java";
@@ -37,11 +35,6 @@ class TestModApiHookPolicy {
             """;
 
     @TempDir Path temp;
-
-    @BeforeAll
-    static void detectAvailableHookRuntimes() throws Exception {
-        powershellAvailable = commandAvailable("pwsh");
-    }
 
     @Test void annotatedSurfaceAndCandidatePinMustChangeTogether() throws Exception {
         Path repo = fixture();
@@ -441,6 +434,45 @@ class TestModApiHookPolicy {
         assertStagedPasses(repo);
     }
 
+    @Test void firstPublicationRequiresNewFullVersionPinAndProtectsItAfterRollover() throws Exception {
+        Path repo = fixture();
+        String version = "src/main/java/com/openggf/mods/ModApiVersion.java";
+        String topology = "schemaVersion=1\nmasterLine=0.8\ndevelopLine=0.9\nnextLine=0.10\n";
+        String publishedPin = "src/test/resources/mods/mod-api-signatures-0.8.0.txt";
+        write(repo, DESCRIPTOR, topology + "targetBranch=master\ncurrentApi=0.8.0\n"
+                + "currentStatus=published\npublishedBaselines=0.8.0\n");
+        write(repo, version, "class ModApiVersion {\n    static final String CURRENT = \"0.8.0\"; }\n");
+        git(repo, "add", DESCRIPTOR, version);
+        assertStagedFails(repo);
+        git(repo, "mv", PIN, publishedPin);
+        assertStagedPasses(repo);
+        commit(repo);
+
+        String nextPin = "src/test/resources/mods/mod-api-signatures-0.9.txt";
+        write(repo, DESCRIPTOR, topology + "targetBranch=develop\ncurrentApi=0.9.0\n"
+                + "currentStatus=candidate\npublishedBaselines=0.8.0\n");
+        write(repo, version, "class ModApiVersion {\n    static final String CURRENT = \"0.9.0\"; }\n");
+        write(repo, nextPin, Files.readString(repo.resolve(publishedPin)));
+        git(repo, "add", DESCRIPTOR, version, nextPin);
+        assertStagedPasses(repo);
+        commit(repo);
+
+        write(repo, API, "@ModApi public interface Example { void additive(); }\n");
+        write(repo, nextPin, "baseline with additive method\n");
+        git(repo, "add", API, nextPin);
+        assertStagedPasses(repo);
+        write(repo, publishedPin, "rewritten baseline\n");
+        git(repo, "add", publishedPin);
+        assertStagedFails(repo);
+        git(repo, "restore", "--staged", "--worktree", publishedPin);
+
+        git(repo, "rm", publishedPin);
+        write(repo, DESCRIPTOR, topology + "targetBranch=develop\ncurrentApi=0.9.0\n"
+                + "currentStatus=candidate\npublishedBaselines=\n");
+        git(repo, "add", DESCRIPTOR);
+        assertStagedFails(repo);
+    }
+
     @Test void ciPrAcceptsValidApiAndCandidatePair() throws Exception {
         Path repo = fixture();
         String base = gitText(repo, "rev-parse", "HEAD").trim();
@@ -617,40 +649,16 @@ class TestModApiHookPolicy {
     }
 
     private static List<Integer> runHooks(Path repo, String... args) throws Exception {
-        List<List<String>> commands = new ArrayList<>();
         List<String> bash = new ArrayList<>(List.of("bash", HOOK.toString()));
         bash.addAll(List.of(args));
-        commands.add(bash);
-        if (powershellAvailable) {
-            List<String> powershell = new ArrayList<>(List.of("pwsh", "-NoProfile", "-File", POWERSHELL_HOOK.toString()));
-            powershell.addAll(List.of(args));
-            commands.add(powershell);
-        }
-        // These modes only read the same staged tree/history and message. Both
-        // implementations finish before a caller can change the fixture again.
-        List<Process> processes = new ArrayList<>();
+        Process process = new ProcessBuilder(bash).directory(repo.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         try {
-            for (List<String> command : commands) {
-                processes.add(new ProcessBuilder(command).directory(repo.toFile())
-                        .redirectErrorStream(true)
-                        .redirectOutput(ProcessBuilder.Redirect.DISCARD).start());
-            }
-            List<Integer> results = new ArrayList<>();
-            for (Process process : processes) {
-                results.add(process.waitFor());
-            }
-            return results;
+            return List.of(process.waitFor());
         } finally {
-            for (Process process : processes) {
-                if (process.isAlive()) process.destroyForcibly();
-            }
+            if (process.isAlive()) process.destroyForcibly();
         }
-    }
-
-    private static boolean commandAvailable(String command) throws Exception {
-        Process process = new ProcessBuilder("sh", "-c", "command -v " + command).start();
-        process.getInputStream().readAllBytes();
-        return process.waitFor() == 0;
     }
 
     private static void commit(Path repo) throws Exception {

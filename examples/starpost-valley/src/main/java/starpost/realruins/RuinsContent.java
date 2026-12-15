@@ -28,8 +28,12 @@ public final class RuinsContent {
                     new RomArtRequest(r[0],RomArtCompression.NEMESIS,0,r[1],0,r[2],1));
         }
         context.registerZone(ModZoneContribution.singleAct("ruins",new BakedLevelRef("levels/ruins/level.json"),
-                null,null,false).withRuntime(runtime->com.openggf.game.modzone.ModZoneRuntimeServices.builder()
-                    .water(new RuinsWater(session.chamber())).build()));
+                null,null,false).withRuntime(runtime->{
+                    session.layers().clear();
+                    return com.openggf.game.modzone.ModZoneRuntimeServices.builder()
+                        .water(new RuinsWater(session)).renderEffect(session.layers().sceneryEffect())
+                        .renderEffect(session.layers().overlayEffect()).build();
+                }));
         var destination=new ZoneKey.Mod("starpost-valley","ruins");
         context.registerInputFilter(new ModInputFilterContribution(destination,new RuinsInput(session)));
         context.registerHudProfile(new ModHudProfileContribution(destination,new HudProfile(List.of())));

@@ -93,6 +93,12 @@ public abstract class AbstractS1EggmanBossInstance extends AbstractBossInstance 
         state.yFixed += (state.yVel << 8);
     }
 
+    /** BGHZ_LoadBoss (47) sets obActWid to 32. BuildSprites tests the object
+     * origin before expanding mappings, even when an exhaust piece extends
+     * farther left than the width byte (BuildSprites.asm:47-59,86-94).
+     */
+    static final int SHIP_RENDER_MARGIN = 32;
+
     /** Native escape routines read the previous post-camera BuildSprites bit. */
     protected boolean isBossOnScreen() {
         return shipRenderedLastPass;
@@ -102,11 +108,7 @@ public abstract class AbstractS1EggmanBossInstance extends AbstractBossInstance 
     public void refreshPostCameraRenderState() {
         if (!shipDisplayedThisPass) return;
         shipDisplayedThisPass = false;
-        Camera camera = services().camera();
-        int sx = (short) (state.x - camera.getX());
-        int sy = (short) (state.y - camera.getY());
-        shipRenderedLastPass = sx >= -32 && sx < camera.getWidth() + 32
-                && sy >= -32 && sy < camera.getHeight() + 32;
+        shipRenderedLastPass = isWithinRenderSpriteBounds(SHIP_RENDER_MARGIN, SHIP_RENDER_MARGIN);
     }
 
     @Override
@@ -161,6 +163,7 @@ public abstract class AbstractS1EggmanBossInstance extends AbstractBossInstance 
 
     /** The ship, face and flame are independently dispatched native SST objects. */
     protected void renderEggmanShip() {
+        if (!isWithinRenderSpriteBounds(SHIP_RENDER_MARGIN, SHIP_RENDER_MARGIN)) return;
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) {
             return;

@@ -40,6 +40,8 @@ public class MhzPollenSpawnerInstance extends AbstractObjectInstance implements 
 
     public MhzPollenSpawnerInstance(ObjectSpawn spawn) {
         super(spawn, "MHZ Pollen Spawner");
+        // Obj_MHZ_Pollen_Spawner (sonic3k.asm:81656-81669) never sets render_flags bit 2.
+        setRomWorldPositioned(false);
     }
 
     public MhzPollenSpawnerInstance() {

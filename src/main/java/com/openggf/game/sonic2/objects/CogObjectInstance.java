@@ -397,6 +397,14 @@ public class CogObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean zeroXSpeedStopsOnLeftSideContact() {
+        // Obj70 delegates each tooth's contact in loc_286CA (s2.asm:55300-55310).
+        // With nonzero left penetration, zero x_vel reaches
+        // SolidObject_StopCharacter (s2.asm:35420-35436), clearing inertia.
+        return true;
+    }
+
+    @Override
     public boolean usesInclusiveRightEdge() {
         // ROM SolidObject_cont accepts relX == width*2; only relX > width*2
         // branches out via `bhi.w SolidObject_TestClearPush` (s2.asm:35456-35464).

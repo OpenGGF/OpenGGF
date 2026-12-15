@@ -58,6 +58,18 @@ public final class LevelIntroPlayerRunInstance extends AbstractObjectInstance im
         targetY = playerY & 0xFFFF;
     }
 
+    /** Release the intro runner's logical pad override after the initial object walk. */
+    public void releaseSetupController() {
+        // Level's loc_6468 clears the pad locks after Process_Sprites
+        // (sonic3k.asm:7880-7892). Preserve the stored target for loc_44A26,
+        // which locks P1 again after the first ordinary player dispatch.
+        for (var player : visualControlOwners.players()) {
+            player.setControlLocked(false);
+            player.setForceInputRight(false);
+        }
+        visualControlOwners.clear();
+    }
+
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (!(services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite leader)) {

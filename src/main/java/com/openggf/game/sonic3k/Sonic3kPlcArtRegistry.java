@@ -2316,6 +2316,9 @@ public final class Sonic3kPlcArtRegistry {
     }
 
     private static void addMhzCommonLevelArt(List<LevelArtEntry> levelArt) {
+        levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_LEAVES,
+                Sonic3kConstants.MAP_MHZ_KNUX_LEAVES_ADDR,
+                Sonic3kConstants.ARTTILE_MHZ_MISC + 0x21, 3, null));
         levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ_PULLEY_LIFT,
                 Sonic3kConstants.MAP_MHZ_PULLEY_LIFT_ADDR,
                 Sonic3kConstants.ARTTILE_MHZ_MISC + 0xDD, 0, null));
@@ -2452,10 +2455,6 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_KOSM_MHZ_KNUX_SWITCH_ADDR,
                 CompressionType.KOSINSKI_MODULED, 0,
                 Sonic3kConstants.MAP_MHZ_KNUX_SWITCH_ADDR, 1, -1));
-
-        levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_LEAVES,
-                Sonic3kConstants.MAP_MHZ_KNUX_LEAVES_ADDR,
-                Sonic3kConstants.ARTTILE_MHZ_MISC + 0x21, 3, null));
     }
 
     /**

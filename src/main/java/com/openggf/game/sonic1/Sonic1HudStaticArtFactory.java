@@ -9,6 +9,8 @@ import com.openggf.level.Pattern;
 import com.openggf.level.objects.HudStaticArt;
 import com.openggf.level.objects.HudStaticArtFactory;
 import com.openggf.level.objects.HudStaticArtFactory.Layout;
+import com.openggf.level.render.SpriteMappingFrame;
+import com.openggf.level.render.SpriteMappingPiece;
 
 public final class Sonic1HudStaticArtFactory {
     /** Map_HUD / Map_HUD_internal, World REV01; byte counts and five-byte pieces. */
@@ -20,6 +22,29 @@ public final class Sonic1HudStaticArtFactory {
 
     public static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns) {
         return HudStaticArtFactory.create(textPatterns, livesPatterns, LAYOUT);
+    }
+
+    static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns, HudSatLayout mapping) {
+        HudStaticArt common = create(textPatterns, livesPatterns);
+        if (common == null || mapping == null) {
+            return common;
+        }
+        // Map_HUD_internal (docs/s1disasm/_maps/HUD.asm:4-19) uses distinct
+        // glyphs for the I in TIME and RINGS, and a separate R from SCORE.
+        SpriteMappingFrame normal = mapping.frame(false, false, false);
+        SpriteMappingFrame time = labelRow(normal, -0x70, 32);
+        SpriteMappingFrame rings = labelRow(normal, -0x60, 40);
+        return new HudStaticArt(common.patterns(), common.scoreFrame(), common.debugScoreFrame(),
+                time, time, rings, rings,
+                common.livesFrame());
+    }
+
+    private static SpriteMappingFrame labelRow(SpriteMappingFrame frame, int y, int width) {
+        return new SpriteMappingFrame(frame.pieces().stream()
+                .filter(piece -> piece.yOffset() == y && piece.xOffset() < width)
+                .map(piece -> new SpriteMappingPiece(piece.xOffset(), 0, piece.widthTiles(), piece.heightTiles(),
+                        piece.tileIndex(), piece.hFlip(), piece.vFlip(), piece.paletteIndex()))
+                .toList());
     }
 
     static HudSatLayout loadSatLayout(RomByteReader reader) {

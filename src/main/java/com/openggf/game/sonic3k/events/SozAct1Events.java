@@ -20,7 +20,12 @@ final class SozAct1Events extends Sonic3kZoneEvents {
     @Override public void update(int act,int levelFrameCounter){
         var state=S3kRuntimeStates.currentSoz(zoneRuntimeRegistry()).orElseThrow();
         var events=state.events();
-        if(act==1){updateSeamlessEntry(state,levelFrameCounter);return;}
+        if (act == 1) {
+            // loc_56324/loc_56366 (sonic3k.asm:114434-114470) read the
+            // retained Level_frame_counter on the Act 2 fade-in.
+            updateSeamlessEntry(state, levelManager().getFrameCounter());
+            return;
+        }
         var player=spriteManager().getMainPlayable();
         int playerX=player.getCentreX()&65535;
         // Widescreen presentation: end the view where the native 320px arena
@@ -30,7 +35,8 @@ final class SozAct1Events extends Sonic3kZoneEvents {
         // untouched: the ROM also uses it as the player's movement boundary with
         // a fixed 320px offset.
         int wideRight=0x4450-camera().getWidth();
-        boolean wideArena=playerX>=0x4000 && camera().getWidth()>320;
+        boolean wideArena=playerX>=0x4000 && camera().getWidth()>320
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager());
         if(wideArena && (camera().getX()&65535)>wideRight)camera().setX((short)wideRight);
         switch(events.backgroundRoutine()){
             case 0 -> {

@@ -15,6 +15,7 @@ import com.openggf.physics.CollisionSystem;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.managers.SpinDashState;
+import com.openggf.sprites.managers.PlayableMovementInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -232,7 +233,10 @@ public final class S3kDezGravityRoomObjectInstance extends AbstractObjectInstanc
         short originalX = player.getX();
         short originalY = player.getY();
         player.move(player.getXSpeed(), player.getYSpeed());
-        jumpAngle(player);
+        player.returnAngleToZero();
+        // Player_JumpAngle continues into Player_JumpFlip (sonic3k.asm:24000-24061).
+        // A negative flip_type follows Player_JumpRightFlip even with negative inertia.
+        PlayableMovementInternalAccess.advanceAirborneFlipAngle(player, (byte) player.getFlipType() < 0);
         ObjectServices objectServices = tryServices();
         CollisionSystem collisionSystem =
                 objectServices == null ? null : objectServices.collisionSystem();
@@ -299,25 +303,6 @@ public final class S3kDezGravityRoomObjectInstance extends AbstractObjectInstanc
         player.setLookDelayCounter((short) 0);
         services().gameState().resetItemBonus();
         player.applyPostObjectLandingAbilities(savedDoubleJumpFlag);
-    }
-
-    /**
-     * {@code Player_JumpAngle} (:24558-24574): {@code angle} walks toward 0 by two a frame and
-     * stops there. The corridor calls it directly because the player's own airborne tail is
-     * not running while {@code object_control} is set.
-     */
-    private static void jumpAngle(AbstractPlayableSprite player) {
-        int angle = player.getAngle() & 0xFF;
-        if (angle == 0) {
-            return;
-        }
-        if (angle >= 0x80) {
-            int raised = angle + 2;
-            player.setAngle((byte) (raised > 0xFF ? 0 : raised));
-            return;
-        }
-        int lowered = angle - 2;
-        player.setAngle((byte) (lowered < 0 ? 0 : lowered));
     }
 
     /** {@code addi.w #$38} only runs inside the same window the capture used. */

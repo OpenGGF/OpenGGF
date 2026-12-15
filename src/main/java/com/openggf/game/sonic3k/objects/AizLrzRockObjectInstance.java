@@ -2,8 +2,8 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 
+import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.PlayerCharacter;
 import com.openggf.game.ShieldType;
 import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
@@ -26,7 +26,9 @@ import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.physics.Direction;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.NativePositionOps;
@@ -64,15 +66,33 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     private static final int BIT_BREAK_BOTTOM = 0x08;
     private static final int KNUCKLES_ONLY_STANDING_NIBBLE = 0x0F;
     private static final int SIDE_BREAK_SPEED_THRESHOLD = 0x480;
+    private static final int GLIDE_ACTIVE = 1;
+    private static final int GLIDE_FALLING = 2;
     private static final ObjectPlayerParticipationPolicy PLAYER_PARTICIPATION =
             ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS;
 
+    private static final int DEBRIS_GRAVITY = 0x18;
+    private static final int AIZ_DEBRIS_FIRST_FRAME = 3;
+    private static final int AIZ_DEBRIS_LAST_FRAME = 6;
+
+    // AIZLRZEMZRock_DebrisOffsets0 through AIZLRZEMZRock_DebrisOffsets7
+    // (sonic3k.asm:44697-44747). LRZ adds a mapping byte to its offset pairs.
     private static final int[][][] DEBRIS_POSITIONS = {
             {{-8, -0x18}, {0x0B, -0x1C}, {-4, -0x0C}, {0x0C, -4},
              {-0x0C, 4}, {4, 0x0C}, {-0x0C, 0x1C}, {0x0C, 0x1C}},
             {{-4, -0x0C}, {0x0B, -0x0C}, {-4, -4}, {-0x0C, 0x0C}, {0x0C, 0x0C}},
             {{-4, -4}, {0x0C, -4}, {-0x0C, 4}, {0x0C, 4}},
             {{-8, -8}, {8, -8}, {-8, 0}, {8, 0}, {-8, 8}, {8, 8}},
+    };
+
+    private static final int[][] LRZ_TALL_DEBRIS_POSITIONS = {
+            {0, 0x10, 6}, {0, 0, 7}, {-8, -0x10, 1}, {8, 0x20, 0}, {0, -0x18, 6}, {0, 0x1B, 7},
+    };
+    private static final int[][] LRZ_WIDE_DEBRIS_POSITIONS = {
+            {8, 3, 7}, {-8, -5, 1}, {-0x10, 8, 1}, {-0x18, 0, 7}, {0, 0, 6}, {0x18, 0, 6},
+    };
+    private static final int[][] LRZ_TWO_PIECE_DEBRIS_POSITIONS = {
+            {0, 0x10, 1}, {0, -0x10, 0},
     };
 
     private static final int[][][] DEBRIS_VELOCITIES = {
@@ -83,6 +103,17 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
             {{-0x100, -0x200}, {0x100, -0x1E0}, {-0x1B0, -0x1C0}, {0x1C0, -0x1C0}},
             {{-0xB0, -0x1E0}, {0xB0, -0x1D0}, {-0x80, -0x200},
              {0x80, -0x1E0}, {-0xD8, -0x1C0}, {0xE0, -0x1C0}},
+    };
+
+    // AIZLRZEMZRock_DebrisVelocitiesRight0 (sonic3k.asm:44766-44774).
+    private static final int[][] RIGHTWARD_DEBRIS_VELOCITIES = {
+            {0x2C0, -0x280}, {0x300, -0x300}, {0x280, -0x200}, {0x2C0, -0x280},
+            {0x240, -0x180}, {0x280, -0x180}, {0x200, -0x100}, {0x240, -0x100},
+    };
+    // AIZLRZEMZRock_DebrisVelocities5 (sonic3k.asm:44816-44822).
+    private static final int[][] LRZ_WIDE_DEBRIS_VELOCITIES = {
+            {0xC0, -0x1E0}, {-0x80, -0x1A0}, {-0xA0, -0x160}, {-0x100, -0x1E0},
+            {0x40, -0x1C0}, {0x100, -0x1E0},
     };
 
     private enum ZoneVariant {
@@ -129,6 +160,8 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     private int savedPreContactYSpeed;
 
     private boolean breaking;
+    private final SubpixelMotion.State debrisMotion = new SubpixelMotion.State(0, 0, 0, 0, 0, 0);
+    private int debrisAnimationTimer;
 
     public AizLrzRockObjectInstance(ObjectSpawn spawn) {
         super(spawn, "AIZLRZRock");
@@ -154,10 +187,11 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (breaking) {
+            updateDebris(isWithinSolidContactBounds());
             return;
         }
+        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
 
         contactPushingActive = false;
         SolidCheckpointBatch batch = checkpointAll();
@@ -174,7 +208,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 if (!breaking
                         && (behaviorBits & BIT_BREAK_SIDE) != 0
                         && isSideBreakCandidate(result)
-                        && canSideBreak(participantSprite, result.pushingNow())) {
+                        && canSideBreak(participantSprite, participantSprite == player, result.pushingNow())) {
                     breakFromSide(participantSprite, batch);
                     return;
                 }
@@ -185,12 +219,13 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         }
 
         if (knucklesOnlyStanding && playerStandingOnRock && player != null) {
-            if (isKnuckles()) {
+            // AIZLRZEMZRock_CheckKnucklesStanding (sonic3k.asm:44453-44461) reads Player_1.
+            if (S3kRuntimeStates.touchingKnuckles(services(), player, true)) {
                 enterRollingLaunch(player);
                 player.setYSpeed((short) -0x300);
                 player.setAir(true);
                 player.setOnObject(false);
-                breakRock(player, batch);
+                breakRock(batch, defaultDebrisVelocities());
             }
             playerStandingOnRock = false;
             playerPushingSide = false;
@@ -203,7 +238,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 player.setYSpeed((short) -0x300);
                 player.setAir(true);
                 player.setOnObject(false);
-                breakRock(player, batch);
+                breakRock(batch, defaultDebrisVelocities());
                 playerStandingOnRock = false;
                 playerPushingSide = false;
                 return;
@@ -221,26 +256,9 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         if (player == null || result == null || breaking) {
             return;
         }
-        if (!result.pushingNow() && result.pushingLastFrame()) {
-            // SolidObject_TestClearPush clears Status_Push when this rock's
-            // per-player pushing bit was set at entry but SolidObjectFull no
-            // longer reports a side push (sonic3k.asm:41543-41572). Manual
-            // checkpoint batching retains that previous bit in the result.
-            // ROM AIZLRZEMZRock clears this character's own pushing bit on
-            // the rock -- p1 in the Player_1 leg, p2 in the Player_2 leg
-            // (docs/skdisasm/sonic3k.asm:44229, :44242, :44273).
-            services().objectManager().solidContacts().releaseObjectPushLatch(player, this);
-            player.setPushing(false);
-            if (player.getAnimationId() != Sonic3kAnimationIds.ROLL.id()
-                    && player.getAnimationId() != Sonic3kAnimationIds.SPINDASH.id()) {
-                // SolidObjectFull_Offset_1P publishes the paired
-                // anim=Walk/prev_anim=Run word before clearing Status_Push;
-                // Roll and Spindash branch directly to the clear helper
-                // (sonic3k.asm:41543-41572).
-                player.setAnimationId(Sonic3kAnimationIds.WALK.id());
-                player.publishRunAsPreviousAnimation();
-            }
-        }
+        // SolidObjectFull skips offscreen Player_2 before the per-player pass
+        // (sonic3k.asm:41045-41054). A dispatched miss can consume the push
+        // latch through loc_1E0A2 / sub_1E0C2 (sonic3k.asm:41557-41577).
         if (result.kind() == ContactKind.NONE) {
             return;
         }
@@ -266,7 +284,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         if (!knucklesOnlyStanding
                 && (behaviorBits & BIT_BREAK_BOTTOM) != 0
                 && result.kind() == ContactKind.BOTTOM) {
-            breakRock(player, batch);
+            breakRock(batch, defaultDebrisVelocities());
             player.setYSpeed((short) savedPreContactYSpeed);
         }
     }
@@ -277,14 +295,21 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 && (result.kind() == ContactKind.SIDE || result.pushingNow());
     }
 
-    private boolean canSideBreak(AbstractPlayableSprite player, boolean pushingNow) {
+    private boolean canSideBreak(AbstractPlayableSprite player, boolean primary, boolean pushingNow) {
+        // Both push legs test the pushing player's character_id: CheckP1PushBreak
+        // (sonic3k.asm:44194-44205), CheckP1PushConditions (44207-44215), CheckP2PushBreak
+        // (44247-44257) and CheckP2PushConditions (44259-44269).
+        boolean knuckles = S3kRuntimeStates.touchingKnuckles(services(), player, false);
         if (knucklesOnly) {
-            return isKnuckles();
+            return knuckles;
         }
-        if (isKnuckles()) {
+        if (knuckles) {
             return true;
         }
-        if (player.isSuperSonic()) {
+        // AIZLRZEMZRock_CheckP1PushConditions (sonic3k.asm:44207-44215)
+        // reads Super_Sonic_Knux_flag. Knuckles already qualifies above, and
+        // Tails_Transform (sonic3k.asm:28712-28722) sets the separate Super_Tails_flag.
+        if (primary && CharacterKey.SONIC.equals(player.characterKey()) && player.isSuperSonic()) {
             return true;
         }
         // Obj_AIZLRZEMZRock_PushBreakMain gates side breaks on anim(a1)==2
@@ -313,7 +338,20 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         }
         player.setGSpeed(player.getXSpeed());
         player.setPushing(false);
-        breakRock(player, batch);
+        // AIZLRZEMZRock_SetPushDebrisDirection (sonic3k.asm:44291-44303)
+        // ends an active glide after restoring X speed. The player's animation
+        // has already run, so this dispatch leaves the glide's mapping intact.
+        if (CharacterKey.KNUCKLES.equals(player.characterKey()) && player.getDoubleJumpFlag() == GLIDE_ACTIVE) {
+            player.setDoubleJumpFlag(GLIDE_FALLING);
+            player.setAnimationId(Sonic3kAnimationIds.GLIDE_DROP);
+            player.setForcedAnimationId(Sonic3kAnimationIds.GLIDE_DROP);
+            player.setAbilityMappingFrameControl(false);
+            player.setDirection(player.getXSpeed() < 0 ? Direction.LEFT : Direction.RIGHT);
+        }
+        // AIZLRZEMZRock_BreakFromPush chooses its velocity bank after the
+        // initial +4 to the player's centre, before the possible -8 correction.
+        // (sonic3k.asm:44278-44289).
+        breakRock(batch, playerX + 4 <= currentX ? RIGHTWARD_DEBRIS_VELOCITIES : DEBRIS_VELOCITIES[0]);
         playerStandingOnRock = false;
         playerPushingSide = false;
     }
@@ -331,6 +369,18 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean isSolidFor(PlayableEntity player) {
+        return !breaking;
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // DebrisMain owns retirement via the previous draw sign. The ordinary
+        // rock's placement range tail would clear the still-set respawn bit.
+        return breaking;
+    }
+
+    @Override
     public SolidObjectParams getSolidParams() {
         int idx = Math.clamp(sizeIndex, 0, SIZE_TABLE.length - 1);
         int halfWidth = SIZE_TABLE[idx][0];
@@ -340,6 +390,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getOnScreenHalfWidth() {
+        if (breaking) return isLavaReef() ? 0x20 : 0x18;
         // Render_Sprites builds the on-screen flag from the object's own
         // width_pixels/height_pixels bytes (sonic3k.asm:36387-36410), and
         // Obj_AIZLRZEMZRock writes both from AIZLRZEMZRock_SizeData indexed by
@@ -371,6 +422,26 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // The pushing bits live in this SST's status byte. SolidObjectFull sets
+        // them at loc_1E06E (sonic3k.asm:41533-41545); AIZLRZEMZRock_UpdatePlayerPushOffset
+        // then moves the rock one pixel in the same SST (44513-44539). The next
+        // miss must still find the bit for loc_1E0A2 / sub_1E0C2 (41557-41577),
+        // so the rebuilt display spawn must not orphan it.
+        return true;
+    }
+
+    @Override
+    public boolean preservesNativePushLatchAcrossSkippedSolidCheckpoints() {
+        // SolidObjectFull skips offscreen Player_2 (sonic3k.asm:41045-41054).
+        // Once P2 is visible, loc_1DF88 (sonic3k.asm:41435-41438) reaches the
+        // miss tail even for an offscreen rock. loc_1E0A2 / sub_1E0C2
+        // (sonic3k.asm:41557-41577) release the rock's latch and publish the
+        // animation word even if the player already cleared Status_Push.
+        return true;
+    }
+
+    @Override
     public boolean usesInclusiveRightEdge() {
         // Obj_AIZLRZEMZRock calls SolidObjectFull (sonic3k.asm:43975). For a player
         // who is not standing on the rock, SolidObjectFull_1P branches to loc_1DF88 ->
@@ -398,7 +469,13 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getPriorityBucket() {
-        return RenderPriority.clamp(4);
+        // AIZLRZEMZRock_InitDebrisPiece and InitLRZDebrisPiece set priority $80.
+        return RenderPriority.fromS3kWord(breaking ? 0x80 : 0x200);
+    }
+
+    @Override
+    public boolean isHighPriority() {
+        return breaking;
     }
 
     @Override
@@ -410,7 +487,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (breaking || variant == ZoneVariant.UNKNOWN || variant.artKey == null) {
+        if (isDestroyed() || variant.artKey == null) {
             return;
         }
 
@@ -428,20 +505,93 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         }
     }
 
-    private void breakRock(AbstractPlayableSprite player, SolidCheckpointBatch batch) {
+    private void breakRock(SolidCheckpointBatch batch, int[][] velocities) {
+        boolean wasVisible = isWithinSolidContactBounds();
         breaking = true;
         releaseStandingParticipants(batch);
 
-        if (isOnScreen()) {
-            try {
-                services().playSfx(Sonic3kSfx.COLLAPSE.id);
-            } catch (Exception e) {
-                // Ignore audio failures.
+        if (wasVisible) {
+            services().playSfx(Sonic3kSfx.COLLAPSE.id);
+        }
+        if (variant.artKey == null) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
+
+        boolean lavaReef = isLavaReef();
+        int layout = debrisLayout();
+        int[][] positions = switch (layout) {
+            case 4 -> LRZ_TALL_DEBRIS_POSITIONS;
+            case 5, 6 -> LRZ_WIDE_DEBRIS_POSITIONS;
+            case 7 -> LRZ_TWO_PIECE_DEBRIS_POSITIONS;
+            default -> DEBRIS_POSITIONS[layout];
+        };
+        if (services().objectManager() != null) {
+            for (int index = 1; index < positions.length; index++) {
+                int[] piece = positions[index];
+                int[] velocity = velocities[index];
+                int frame = debrisFrame(piece, index);
+                ObjectSpawn childSpawn = new ObjectSpawn(currentX + piece[0], currentY + piece[1],
+                        0, 0, spawn.renderFlags(), false, 0);
+                var child = spawnChild(() ->
+                        new RockDebrisChild(childSpawn, velocity[0], velocity[1], frame, variant.artKey));
+                if (child.getSlotIndex() < 0) break;
             }
         }
 
-        spawnDebrisFragments(player);
-        setDestroyed(true);
+        // The first fragment keeps a1=a0, including the placed SST's respawn_addr
+        // (AIZLRZEMZRock_SpawnDebrisPieces, sonic3k.asm:44561-44611, and
+        // AIZLRZEMZRock_SpawnLRZDebrisPieces, 44632-44680). A special-stage entry
+        // can still clear that address's live bit through Clear_SpriteRingMem
+        // (37988-38002) while this slot contains the fragment.
+        int[] root = positions[0];
+        debrisMotion.x = currentX + root[0];
+        debrisMotion.y = currentY + root[1];
+        debrisMotion.xVel = velocities[0][0];
+        debrisMotion.yVel = velocities[0][1];
+        displayFrame = debrisFrame(root, 0);
+        debrisAnimationTimer = lavaReef ? 7 : 0;
+        updateDebris(wasVisible);
+    }
+
+    private void updateDebris(boolean wasVisible) {
+        if (--debrisAnimationTimer < 0) {
+            if (isLavaReef()) {
+                debrisAnimationTimer = 7;
+                displayFrame = (displayFrame & ~3) | ((displayFrame + 1) & 3);
+            } else {
+                debrisAnimationTimer = 2;
+                displayFrame = displayFrame == AIZ_DEBRIS_LAST_FRAME ? AIZ_DEBRIS_FIRST_FRAME : displayFrame + 1;
+            }
+        }
+        SubpixelMotion.moveSprite(debrisMotion, DEBRIS_GRAVITY);
+        currentX = debrisMotion.x;
+        currentY = debrisMotion.y;
+        if (!wasVisible) {
+            // loc_1BA64 set bit 7 when the rock loaded (sonic3k.asm:37874-37887).
+            // AIZLRZEMZRock_MoveDebris / MoveLRZDebris (44088-44118) jump to
+            // Delete_Current_Sprite (36148-36164), which clears the SST only.
+            ObjectLifetimeOps.deleteNoRespawn(this);
+        }
+    }
+
+    private boolean isLavaReef() {
+        return variant == ZoneVariant.LRZ1 || variant == ZoneVariant.LRZ2;
+    }
+
+    private int debrisLayout() {
+        return isLavaReef() ? sizeIndex : Math.min(sizeIndex, 3);
+    }
+
+    private int[][] defaultDebrisVelocities() {
+        int layout = debrisLayout();
+        if (layout < DEBRIS_VELOCITIES.length) return DEBRIS_VELOCITIES[layout];
+        return layout == 5 || layout == 6 ? LRZ_WIDE_DEBRIS_VELOCITIES : DEBRIS_VELOCITIES[0];
+    }
+
+    private int debrisFrame(int[] piece, int index) {
+        if (!isLavaReef()) return AIZ_DEBRIS_FIRST_FRAME + index % 4;
+        return piece.length == 3 ? piece[2] : variant.debrisBaseFrame + index % 4;
     }
 
     private void releaseStandingParticipants(SolidCheckpointBatch batch) {
@@ -463,48 +613,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
                 objectManager.clearRidingObject(participant);
             }
         }
-    }
-
-    private void spawnDebrisFragments(AbstractPlayableSprite player) {
-        if (variant.artKey == null) {
-            return;
-        }
-
-        int frameIdx = Math.clamp(sizeIndex, 0, DEBRIS_POSITIONS.length - 1);
-        int[][] positions = DEBRIS_POSITIONS[frameIdx];
-        int[][] velocities = DEBRIS_VELOCITIES[frameIdx];
-        int fragmentCount = positions.length;
-        int debrisStartFrame = variant.debrisBaseFrame;
-
-        int firstFragment = 0;
-        var objectManager = services().objectManager();
-        if (fragmentCount > 0 && objectManager != null && getSlotIndex() >= 0) {
-            RockDebrisChild debris = createDebrisFragment(
-                    positions, velocities, debrisStartFrame, 0);
-            int transferredSlot = ObjectLifetimeOps.detachSlotForTransfer(this);
-            ObjectLifetimeOps.addReplacementAtTransferredSlot(
-                    objectManager, debris, transferredSlot);
-            firstFragment = 1;
-        }
-
-        for (int i = firstFragment; i < fragmentCount; i++) {
-            RockDebrisChild debris = createDebrisFragment(
-                    positions, velocities, debrisStartFrame, i);
-            spawnDynamicObject(debris);
-        }
-    }
-
-    private RockDebrisChild createDebrisFragment(int[][] positions, int[][] velocities,
-                                                  int debrisStartFrame, int index) {
-        int xPos = currentX + positions[index][0];
-        int yPos = currentY + positions[index][1];
-        int xVel = velocities[index][0];
-        int yVel = velocities[index][1];
-        int debrisFrame = debrisStartFrame + (index % 4);
-
-        ObjectSpawn debrisSpawn = new ObjectSpawn(xPos, yPos, 0, 0, 0, false, 0);
-        return new RockDebrisChild(
-                debrisSpawn, xVel, yVel, debrisFrame, variant.artKey);
     }
 
     private void handlePush(AbstractPlayableSprite player, PlayerSolidContactResult result) {
@@ -548,12 +656,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         }
     }
 
-    private boolean isKnuckles() {
-        return S3kRuntimeStates.resolvePlayerCharacter(
-                services().zoneRuntimeRegistry(),
-                services().configuration()) == PlayerCharacter.KNUCKLES;
-    }
-
     private ZoneVariant resolveVariant() {
         try {
             int zone = services().romZoneId();
@@ -580,7 +682,7 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     }
     /** Homing: a breakable rock; Knuckles-only rocks stay his. Native contact decides the break. */
     @Override public com.openggf.level.objects.homing.HomingTarget homingTarget(com.openggf.game.PlayableEntity player) {
-        if (knucklesOnly && !com.openggf.level.objects.HomingTargets.knuckles(player)) return null;
+        if (breaking || knucklesOnly && !com.openggf.level.objects.HomingTargets.knuckles(player)) return null;
         return com.openggf.level.objects.HomingTargets.at(this, com.openggf.level.objects.homing.HomingTargetKind.BREAKABLE);
     }
 }

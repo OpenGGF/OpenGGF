@@ -533,6 +533,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private final Thread ownerThread;
+    private SmpsDriver preparedDriver;
     private final Object sessionIdentity = new Object();
     private final SmpsPhysicalDevice device;
     private final SmpsDriver.DirectPcmRenderer directRenderer;
@@ -598,7 +599,8 @@ public final class SmpsDriverSession implements AutoCloseable {
             ChipWriteObserver observer,
             SmpsSessionProfileFingerprint profile,
             SmpsDriverSessionConfiguration configuration) {
-        ownerThread = Thread.currentThread();
+        ownerThread = configuration.presentationOwner() != null
+                ? configuration.presentationOwner() : Thread.currentThread();
         SmpsPhysicalDevice.Settings resolvedSettings =
                 Objects.requireNonNull(settings, "settings");
         this.policy = Objects.requireNonNull(policy, "policy");
@@ -696,7 +698,12 @@ public final class SmpsDriverSession implements AutoCloseable {
                             reportDiagnosticFailure(failure);
                         }
                     }
-                });
+                }, ownerThread);
+        // A detached driver has its final owner from construction. It cannot issue any
+        // commands, install observers or touch the chip until that owner installs it.
+        if (configuration.presentationOwner() != null) {
+            preparedDriver = SmpsDriver.createSessionDriver(new SmpsSessionSynthesizerAccess());
+        }
         directRenderer = (buffer, frameOffset, frames) -> {
             applyMusicGain();
             device.renderFrames(buffer, frameOffset * 2, frames);
@@ -715,8 +722,9 @@ public final class SmpsDriverSession implements AutoCloseable {
             throw new IllegalStateException(
                     "cannot install during a live mutation");
         }
-        driver = SmpsDriver.createSessionDriver(
-                new SmpsSessionSynthesizerAccess());
+        driver = preparedDriver != null ? preparedDriver
+                : SmpsDriver.createSessionDriver(new SmpsSessionSynthesizerAccess());
+        preparedDriver = null;
         driver.setRegion(configuration.region());
         driver.setDiagnosticIdentity(driverIdentity);
         installDriverObservers();
@@ -764,11 +772,29 @@ public final class SmpsDriverSession implements AutoCloseable {
     public void replayNativePause(boolean paused) {
         requireNativePauseSupported();
         SmpsNativePausePolicy pausePolicy = configuration.statefulCommandPolicy().nativePausePolicy();
-        SmpsWriteProgram writes = paused
-                ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
-                : pausePolicy.resume(driver.captureSnapshot());
-        withPort(driverIdentity, port -> { applyProgram(port, writes); return null; });
+        applyNativePause(paused, pausePolicy);
+    }
+
+    private boolean applyNativePause(boolean paused, SmpsNativePausePolicy pausePolicy) {
+        SmpsDriverSnapshot logical = paused ? null : driver.captureSnapshot();
+        boolean stopped = !paused && pausePolicy.resumeStopsAllSound(logical);
+        if (stopped) {
+            applyGlobalStopNow();
+        } else {
+            SmpsWriteProgram writes = paused
+                    ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
+                    : pausePolicy.resume(logical);
+            withPort(driverIdentity, port -> { applyProgram(port, writes); return null; });
+        }
         nativePause = new SmpsNativePauseState(paused, null);
+        return stopped;
+    }
+
+    /** Whether the native pause flag prevents direct requests at this invocation. */
+    public boolean nativePauseBlocksDirectRequests() {
+        Boolean request = nativePause.request();
+        if (request == null) return nativePause.paused();
+        return request || !configuration.statefulCommandPolicy().nativePausePolicy().resumeContinuesService();
     }
 
     /** Captures one lock-held host-owned stateful-command input. */
@@ -802,15 +828,9 @@ public final class SmpsDriverSession implements AutoCloseable {
         if (nativePause.request() != null) {
             SmpsNativePausePolicy pausePolicy = configuration.statefulCommandPolicy().nativePausePolicy();
             boolean pause = nativePause.request();
-            SmpsWriteProgram writes = pause
-                    ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
-                    : pausePolicy.resume(driver.captureSnapshot());
-            withPort(driverIdentity, port -> {
-                applyProgram(port, writes);
-                return null;
-            });
-            nativePause = new SmpsNativePauseState(pause, null);
+            boolean stopped = applyNativePause(pause, pausePolicy);
             nativePauseConsumed = pause;
+            if (stopped) return SmpsServiceOutcome.GLOBAL_STOP_CONSUMED;
             if (pause || !pausePolicy.resumeContinuesService()) {
                 return SmpsServiceOutcome.ORDINARY;
             }
@@ -967,6 +987,12 @@ public final class SmpsDriverSession implements AutoCloseable {
         musicMixGain = musicGain;
         sfxMixGain = sfxGain;
         applyMusicGain();
+    }
+
+    /** Requests a live FM synthesis core switch on this session's physical device. */
+    public void setFmCore(com.openggf.audio.synth.FmCoreSelection target) {
+        requireInstalled();
+        device.setFmCore(target);
     }
 
     private void applyMusicGain() {

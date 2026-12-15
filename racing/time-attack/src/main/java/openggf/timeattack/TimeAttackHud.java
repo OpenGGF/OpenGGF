@@ -12,9 +12,10 @@ import java.util.List;
  * the attempt's, and RINGS; see {@link TimeAttackRuntime#hudProfile}) and lined up with their
  * labels; a single bottom strip while the stock act-clear card is visible.
  *
- * <p>On a Competition arena the band under the native rows belongs to the arena's own HUD, and the
- * lap rows live in the room's right column ({@code MultiplayerHudRenderer}), so only the finish
- * strip is drawn, with the total as the ROM shows it (the sum of the truncated laps).
+ * <p>On an arena the band under the native rows belongs to the arena's own HUD. A room's lap rows
+ * live in its right column ({@code MultiplayerHudRenderer}); a solo arena draws its lap, best lap
+ * and record in the same place. The finish strip shows the total as the ROM shows it (the sum of
+ * the truncated laps).
  */
 public final class TimeAttackHud {
     /** Native y just below the RINGS row (y 24, sixteen pixels tall) with a two-pixel gap. */
@@ -36,7 +37,7 @@ public final class TimeAttackHud {
     public static HudTextLayout.Panel layout(int width, int height, TimeAttackHudState state, int hudOriginX) {
         if (state == null || !state.active()) return null;
         CompetitionHudState competition = state.competition();
-        boolean arena = competition.isCompetition() && competition.isArena();
+        boolean arena = competition.isArena();
         if (state.finished()) {
             String time = arena ? LapTimeFormat.finish(competition.trackKind(), state.elapsedDisplayFrames(),
                     competition.completedLapFrames()) : TimeAttackTimeFormat.frames(state.elapsedDisplayFrames());
@@ -51,7 +52,7 @@ public final class TimeAttackHud {
                                     : state.saveNotice().isEmpty() ? HudTextLayout.WHITE : 0xFFFF8E83)),
                     state.newBest() ? HudTextLayout.GOLD : HudTextLayout.ACCENT);
         }
-        if (arena) return null;
+        if (arena) return competition.isCompetition() ? null : soloArena(width, state, competition);
         List<HudTextLayout.Line> lines = new ArrayList<>();
         if (state.bestTimeFrames() >= 0) {
             lines.add(new HudTextLayout.Line("BEST " + TimeAttackTimeFormat.frames(state.bestTimeFrames()),
@@ -65,5 +66,27 @@ public final class TimeAttackHud {
         if (lines.isEmpty()) return null;
         return HudTextLayout.panelAt(hudOriginX + HudTextLayout.NATIVE_LABEL_X - HudTextLayout.TEXT_INSET,
                 UNDER_NATIVE_ROWS, HudTextLayout.PANEL_WIDTH, lines, HudTextLayout.ACCENT);
+    }
+
+    /**
+     * A solo arena's right column, where a room's plate sits (below the native lap digit): the lap
+     * in progress of the chosen total, the best lap so far and the record being raced, all in the
+     * ROM's competition clock format.
+     */
+    private static HudTextLayout.Panel soloArena(int width, TimeAttackHudState state, CompetitionHudState competition) {
+        List<HudTextLayout.Line> lines = new ArrayList<>();
+        int lap = Math.clamp(competition.currentLap(), 1, Math.max(1, competition.lapCount()));
+        lines.add(new HudTextLayout.Line("LAP " + lap + "/" + competition.lapCount() + " "
+                + LapTimeFormat.lap(competition.currentLapFrames()), HudTextLayout.WHITE));
+        if (competition.bestLapFrames() >= 0) {
+            lines.add(new HudTextLayout.Line("BEST LAP " + LapTimeFormat.lap(competition.bestLapFrames()),
+                    HudTextLayout.MUTED));
+        }
+        if (state.bestTimeFrames() >= 0) {
+            lines.add(new HudTextLayout.Line("RECORD " + LapTimeFormat.finish(competition.trackKind(),
+                    state.bestTimeFrames(), state.bestLapFrames()), HudTextLayout.MUTED));
+        }
+        return HudTextLayout.panel(width, openggf.timeattack.mp.MultiplayerHudRenderer.ARENA_TOP,
+                HudTextLayout.PANEL_WIDTH, lines, HudTextLayout.ACCENT);
     }
 }

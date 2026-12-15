@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.*;
@@ -18,7 +19,14 @@ import java.io.IOException;
  * No HP counter exists: sub_772F6 defeats the golem only at y_pos >= $A10.
  * Child pose and animation bytes are read from the locked-on ROM.
  */
-public final class SozMinibossInstance extends SozMinibossSprite implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public final class SozMinibossInstance extends SozMinibossSprite implements SpawnRewindRecreatable, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_76E48 (sonic3k.asm:158249-158260) replaces the sinking golem with the sign controller.
+    @Override
+    public boolean playingDefeat() {
+        return phase == 3;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The observe routine sets flip when the target is to the right; its native chase uses the same side.
         return flip ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -117,9 +125,11 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
             return;
         }
         phase=1;timer=120;
+        // loc_76A42 (sonic3k.asm:157892-157899).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         applyPalette(Sonic3kConstants.PAL_SOZ_MINIBOSS_FADE_ADDR);
         services().playMusic(Sonic3kSmpsConstants.CMD_FADE_OUT); // cmd_FadeOut, Obj_SOZMiniboss at $76A56.
-        if(services().renderManager()!=null && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider art)
+        if(services().renderManager()!=null && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider art)
             art.ensureBossExplosionArtLoaded();
     }
     private void waitCallback(){timer=(short)(timer-1);if(timer<0)runCallback();}
@@ -163,9 +173,16 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
     }
     private void beginSinking(){
         phase=3;xVel=0;yVel=0x40;timer=0xBF;
+        // loc_77364 (sonic3k.asm:158724-158732).
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         services().levelGamestate().pauseTimer();
         var camera=services().camera();savedMinX=camera.getMinX();savedMaxX=camera.getMaxX();
-        camera.setMinX(camera.getX());camera.setMaxX(camera.getX());
+        // loc_77364 (sonic3k.asm:158724-158733) closes both walls only
+        // while the golem sinks. Leave the open fight right-aligned.
+        short lock = NativeViewportFraming.nativeX(camera);
+        camera.setMinX(lock);
+        camera.setMaxX(lock);
+        NativeViewportFraming.frameArena(camera);
         spawnChild(() -> new SozMinibossChild.Explosions(getSpawn(),this));
     }
     private void finishSinking(){
@@ -174,7 +191,7 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
         // Camera_min_X_pos=$4180 (sonic3k.asm:114035), so the native camera never sits
         // left of it here. A view wider than the 720px arena gives up that left edge for
         // presentation; anchoring to it would drop the sign into the golem's sand pit.
-        x=Math.max(services().camera().getX()&65535,NATIVE_ARENA_MIN_X)+0xA0;
+        x=Math.max(NativeViewportFraming.nativeX(services().camera())&65535,NATIVE_ARENA_MIN_X)+0xA0;
         spawnFreeChild(() -> new SozMinibossChild.Alignment(getSpawn(),savedMinX,savedMaxX));
         // loc_76E48 converts the existing SST to EndSignControl even when allocation is full.
         // It jumps into Obj_EndSignControl, which installs the $77 wait in this same
@@ -213,9 +230,12 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
                 return true;
             }
             var queue = S3kRuntimeArtCoordinator.from(services).moduleQueue();
-            // Obj_SOZMiniboss (sonic3k.asm:157895-157906) queues Body and
-            // Sand together on the dispatch that starts its wake-up timer.
-            // Defer that dispatch if the bounded FIFO cannot hold both calls.
+            // Obj_SOZMiniboss (sonic3k.asm:157895-157906) starts the timer
+            // and queues Body and Sand unconditionally. This hold contains
+            // the standalone SOZ2 replay's missing Pachinko lightning shield.
+            // The ring deficit selects a different StarPost archive, which
+            // stalls the FIFO. Remove the hold once the predecessor supplies
+            // the shield and the matching archive retires.
             if (!queue.hasCapacityFor(2)
                     || physical.queuedArchiveCount() + 2 > KosinskiModuleQueue.CAPACITY) {
                 return false;

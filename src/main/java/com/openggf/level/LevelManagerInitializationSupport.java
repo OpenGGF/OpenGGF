@@ -77,7 +77,7 @@ final class LevelManagerInitializationSupport {
             SpriteManager spriteManager,
             String mainCharacterCode) {
         DefaultPowerUpSpawner spawner = new DefaultPowerUpSpawner(objectManager);
-        Sprite player = spriteManager.getSprite(mainCharacterCode);
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCharacterCode);
         if (player instanceof AbstractPlayableSprite playable) {
             playable.setPowerUpSpawner(spawner);
         }
@@ -91,10 +91,14 @@ final class LevelManagerInitializationSupport {
             Level level,
             ObjectManager objectManager,
             PersistentRespawnState persistentRespawnState) {
+        setHorizontalBounds(camera, level);
+        objectManager.reset(camera.getX(), persistentRespawnState);
+    }
+
+    static void setHorizontalBounds(Camera camera, Level level) {
         camera.setFrozen(false);
         camera.setMinX((short) level.getMinX());
         camera.setMaxX((short) level.getMaxX());
-        objectManager.reset(camera.getX(), persistentRespawnState);
     }
 
     /**
@@ -142,8 +146,13 @@ final class LevelManagerInitializationSupport {
             throw new IllegalStateException("Native ring initialization requires a supplied human roster");
         }
         Level level = levelManager.getCurrentLevel();
+        // Both competition cameras index the full ring table. Only single-player
+        // entry can discard the part of the layout behind a hosted approach.
+        var layout = streaming != null ? level.getRings()
+                : levelManager.preparedLoads.approachSpawns(level.getRings());
         RingManager rings = new RingManager(
-                level.getRings(), level.getRingSpriteSheet(), levelManager, touchResponseTable, audioManager);
+                layout, level.getRingSpriteSheet(),
+                levelManager, touchResponseTable, audioManager);
         if (streaming != null) {
             com.openggf.level.rings.RingManagerInternalAccess.enableNativeCompetitionStreaming(rings, streaming);
         }

@@ -122,7 +122,7 @@ class TestTimeAttackScene {
     @Test
     void fieldSelectionDoesNotLaunchButTheStartRowLaunchesAnIsolatedAct() {
         open(List.of("s2"));
-        for (int i = 0; i < 4; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertTrue(launched.isEmpty(), "field selection must not launch a run");
         press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals(1, launched.size());
@@ -136,7 +136,7 @@ class TestTimeAttackScene {
     void importedRetryKeyDrivesTheLaunchedRunInsteadOfTheDefaultKey() throws Exception {
         java.nio.file.Files.writeString(temp.resolve("config.yaml"), "timeAttack:\n  retryKey: F6\n");
         open(List.of("s2"));
-        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 6; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         RunHost runtime = hosts.getFirst();
         runtime.admitStep(runKey(com.openggf.mods.scene.SceneKeys.R));
         assertEquals(0, retries);
@@ -171,7 +171,7 @@ class TestTimeAttackScene {
     @Test
     void resumingAfterARunKeepsTheMenuUsable() {
         open(List.of("s2"));
-        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 6; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals(1, launched.size());
         host.resume(RunEndReason.ACT_COMPLETED);
         press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
@@ -198,7 +198,7 @@ class TestTimeAttackScene {
                     .findFirst().orElseThrow();
         }
         assertTrue(java.nio.file.Files.readString(saved).contains("displayName=Nguyễn 花子"));
-        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 6; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals(1, launched.size(), "the menu works once the name is chosen");
     }
 
@@ -265,7 +265,7 @@ class TestTimeAttackScene {
 
     /** From the GAME row, moves to MODE and steps the mode right {@code steps} times. */
     private void chooseMode(int steps) {
-        for (int i = 0; i < 3; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
         for (int i = 0; i < steps; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
     }
 
@@ -276,9 +276,11 @@ class TestTimeAttackScene {
         chooseMode(1); // HOST LAN
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // race mode
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT); // Competition
-        for (int i=0;i<3;i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP); // track
-        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT); // last arena
-        for (int i=0;i<9;i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // start
+        for (int i=0;i<4;i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP); // zone
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT); // the ARENAS group, listed last
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // track
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT); // the last arena, already in the default Competition pool
+        for (int i=0;i<10;i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // start, past the room lap row
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals("", scene.status(), "Competition's default arena pool must not use the TA-only validator");
     }
@@ -304,11 +306,11 @@ class TestTimeAttackScene {
             assertTrue(canvas.shows("NEXT") && canvas.shows("TITLE"), "a field row advances; Back leaves");
             assertTrue(canvas.shows("START RUN"));
         }
-        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // the action row
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // the action row
         openggf.timeattack.ui.RecordingSceneCanvas action = new openggf.timeattack.ui.RecordingSceneCanvas(320);
         scene.draw(null, action);
         assertTrue(action.shows("START") && !action.shows("NEXT"), "Enter on the action row starts the run");
-        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
         for (int mode = 1; mode <= 3; mode++) {
             chooseMode(1);
             for (int width : new int[] {320, 400}) {
@@ -323,7 +325,7 @@ class TestTimeAttackScene {
                     }
                 }
             }
-            for (int i = 0; i < 3; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
+            for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
         }
     }
 
@@ -383,7 +385,7 @@ class TestTimeAttackScene {
     @Test
     void settingsPageSavesToTheModStorage() throws Exception {
         open(List.of("s2"));
-        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // SETTINGS
+        for (int i = 0; i < 6; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // SETTINGS
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER); // display name editor, holding the prompt's name
         for (int i = 0; i < "Tester".length(); i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE);

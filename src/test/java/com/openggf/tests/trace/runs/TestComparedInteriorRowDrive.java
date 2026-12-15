@@ -99,6 +99,22 @@ class TestComparedInteriorRowDrive {
     }
 
     @Test
+    void fadeFallbackPublishesOnlyRowsThatProductionLeftPending() {
+        start();
+        playback.prepareCurrentFrame();
+        int firstRow = playback.getCursorFrame();
+        playback.onLevelFrameAdvanced();
+        PhysicalMovieRowDrive.advanceIfPending(playback, firstRow);
+        assertEquals(List.of(0), published);
+
+        playback.prepareCurrentFrame();
+        int secondRow = playback.getCursorFrame();
+        PhysicalMovieRowDrive.advanceIfPending(playback, secondRow);
+        assertEquals(List.of(0, 1), published);
+        assertEquals(2, playback.getCursorFrame());
+    }
+
+    @Test
     void sourceWithRowsRemainingStaysOpenAcrossPhysicalIterations() {
         var port = start();
         var drive = new ComparedInteriorRowDrive(playback, () -> port.apply(VINT_SERVICE),

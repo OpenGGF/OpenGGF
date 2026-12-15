@@ -308,3 +308,152 @@ The seven shared cases passed in the focused run; this does not qualify cold
 reachability, live rewind-floor recording, other configurations or complete routes.
 Those inherited obligations remain open. See the
 [shared ownership design](../../designs/2026-11-03-seamless-request-retargeting.md).
+
+## Path-switch placement (2026-12-01)
+
+`TestPlaneSwitcherStateIsolation#twoAxisPathSwitchRequiresALoadedObjectSlot`
+checks a marker whose X position is in the placement window while its Y
+position defers loading. The unloaded crossing leaves Tails' path alone.
+Once the object loads, a new crossing sets the path and sprite priority.
+`TestS3kSonicTailsCnzSegmentTraceReplay` now reaches frame 6817 before its
+first mismatch, a delayed Tails input bit. The comparison gate processed all
+36,644 planned rows. The route and presentation gaps in the matrix above
+remain open.
+
+## Spiral tube pad-lock ownership (2026-12-02)
+
+`TestS3kCnzTubeTraversalHeadless` covers native-style object control during
+capture, route movement, and release while a separate pad lock is active.
+`TestCnzSpiralTubeMultiSidekick` covers pad-lock preservation during cleanup
+and after rider identities are restored. The standalone Sonic and Tails
+replay measures the delayed input seen by Tails during the Act 1 traversal.
+
+## Lightning Shield contact — 2026-12-02
+
+`TestTouchResponseManager#cnzCoilSparkChecksLightningShieldBeforeHurt`
+exercises the open-coil spark through the production touch manager with
+lightning, fire and basic shields. The unflagged contact control still
+reaches hurt with a Lightning Shield. `TestS3kCnz1MinibossCompletionEdge`
+passed all 14 maintained viewport, roster and rewind cases. Other native
+timed-spark and cold-route gaps remain tracked in the
+[trace frontier log](../../../status/trace-frontier-log.md).
+
+## Open-coil spark and post-defeat scroll dispatch — 2026-12-02
+
+`TestCnzMinibossTopPhysics#openCoilSparkAppliesSidekickHurtKnockback`
+checks the setup return and the first active collision publication.
+`TestCnzMinibossAnimationArt` checks electricity animation and draw order.
+The two spark cases in `TestScalarOnlyCodecDeletion` cover identity and
+publication after rewind. `TestS3kCnzMinibossArenaHeadless` checks the
+first deceleration on the aligned dispatch and the final handoff on the
+dispatch after reaching the threshold.
+
+These changes passed all 14 maintained completion cases together and
+preserved both strict CNZ comparator reports. The open-coil spark and
+the two-phase scroll correction also passed the route suite individually.
+Cold starts and the native timing of the other miniboss mechanics
+remain open. See the dated [trace frontier log](../../../status/trace-frontier-log.md).
+
+## First ordinary player poll after the intro walk
+
+`loc_6468` (sonic3k.asm:7880-7892) clears the pad locks after the initial
+`Process_Sprites` pass. The intro runner releases its setup-owned lock and
+forced Right at that boundary. Its target remains initialized.
+`Obj_LevelIntro_PlayerRun` and `loc_44A26` (sonic3k.asm:89986-90011) then
+reapply Right after the first ordinary player dispatch. The CNZ1 Knuckles
+witness checks that the first neutral poll leaves X unchanged and the next
+dispatch advances the X fraction to `$0C00`.
+
+The strict Knuckles CNZ replay advances to f1389. The same startup
+release also closes the first-poll error in Knuckles Hidden Palace
+and solo Tails' Death Egg entry. The resulting Hidden Palace replay
+passes the complete comparison. Wider donor products and the CNZ
+replay after the new frontier retain their existing obligations.
+
+## Re-authored miniboss completion inputs — 2026-12-03
+
+The [miniboss accuracy checkpoint](../../../status/trace-frontier-log.md#2026-12-03--cnz1-timed-sparks-and-miniboss-contact-order)
+(`a8107edebc`)
+changes the timed sparks, body rebound, top collision and closed-coil
+hit transfer. The original maintained inputs pass 14/14 on the parent.
+With the correction, both 320 px engine runs score two hits and fail to
+complete. Both 800 px Sonic runs die at tick 3192 after one hit. The
+800 px Knuckles run dies at tick 1588 after two hits. Only the two
+dormant-gate cases pass with the original inputs.
+
+The [route re-authoring standard](../../../guide/contributing/level-test-standard.md#re-authoring-after-an-accuracy-fix)
+was applied from the declared positioned inlet. For each 320 px mode,
+BizHawk 2.11 with the verified locked-on ROM boots via the original
+level-select movie. Before input tick zero, the loader selects Sonic
+and Tails or solo Sonic and sets P1 at the star post 3 start, with
+camera ($2C20,$0248). P1 starts ordinary input settled at ($2CC0,$02AC).
+For both rosters the seed sets `Tails_CPU_star_post_flag` to `$01` to
+take the ordinary CPU branch at `loc_13AF4` and keeps `Last_star_post_hit`
+at `$00`. The run supplies only the held controller stream after the
+inlet. In both native modes the old stream hits at ticks 1149 and 1594,
+then Sonic dies at tick 2636 with two boss hits remaining.
+
+The replacement 320 px stream preserves the first 1610 input ticks.
+The new attack sequence gives both native modes two more open-coil hits.
+Each cold replay uses the same 4397 input ticks and reaches CNZ2 with
+ordinary Right control and no player death.
+
+| BizHawk 2.11 roster | Four damage ticks | Sign / results / CNZ2 load | Apparent act / title retired / Right movement |
+| --- | --- | --- | --- |
+| Sonic + Tails | 1149, 1594, 1857, 1981 | 2712 / 2850 / 2858 | 3827 / 3971 / 3971 |
+| Solo Sonic | 1149, 1594, 1851, 1996 | 2712 / 2850 / 2857 | 3826 / 3970 / 3970 |
+
+The 800 px Sonic stream preserves ticks 0–1089 before changing its
+remaining attacks. The 800 px Knuckles stream preserves ticks 0–1449
+before changing its remaining attacks. After defeat, Left plus Jump and
+then Left bring Knuckles to ground for the signpost's results check.
+The three 800 px products use engine verification. The maintained CNZ1
+completion matrix has two 320 px rows and three 800 px rows.
+
+| Engine product | Input ticks | Four damage ticks | Sign / results / CNZ2 load / ordinary control |
+| --- | --- | --- | --- |
+| Sonic + Tails, 320 | 4397 | 1148, 1593, 1856, 1980 | 2713 / 2850 / 2857 / 3828 |
+| Solo Sonic, 320 | 4397 | 1148, 1593, 1856, 1980 | 2713 / 2850 / 2857 / 3828 |
+| Sonic + Tails, 800 | 4352 | 1041, 1445, 1829, 1951 | 2689 / 2826 / 2833 / 3813 |
+| Solo Sonic, 800 | 4352 | 1041, 1445, 1829, 1951 | 2689 / 2826 / 2833 / 3813 |
+| Solo Knuckles, 800 | 4468 | 992, 1453, 1774, 2420 | 3137 / 3274 / 3281 / 4260 |
+
+`TestS3kCnz1MinibossCompletionEdge` passed all 14 original cases, including
+the nine rewind spots in each of the five products. The Java 25 run
+selected the class alongside the strict CNZ release and slice classes, the
+standalone CNZ replay and the component and rewind witnesses. The fixed
+inputs and comparisons retain the positioned-inlet coverage scope.
+## Balloon contact after the hover fan
+
+`loc_103FA` (sonic3k.asm:21222-21230) publishes a balloon contact in
+`collision_property`. The balloon's own `loc_31754` dispatch
+(sonic3k.asm:66809-66824) consumes it before animation and
+`sub_317AE` (sonic3k.asm:66849-66870) writes the launch.
+An earlier hover fan can still clear Y speed through `loc_31EDE`
+(sonic3k.asm:67441-67450), so the object order decides the final velocity.
+
+The original Knuckles replay exercises the earlier fan and later balloon
+on the same pass. `TestCnzBalloonInstance` checks the deferred launch, the
+underwater child path, and the queued player reference through rewind.
+Wider roster, donor and viewport coverage retain their existing
+obligations. See the [paired replay](../../../status/trace-frontier-log.md#2026-12-03--carnival-night-balloon-contact-in-object-order).
+
+## End-sign allocation frame — 2026-12-04
+
+`loc_51DAE` rearms `Draw_delayed_rowcount` and falls through into
+`CNZ1BGE_FGRefresh2` in the same frame, so the second refresh draws its
+first row on the frame the first one finishes. `loc_51E42` therefore
+allocates `Obj_EndSign` 30 frames after the first `Events_fg_5`
+(sonic3k.asm:107593-107651). The engine now takes that fall-through. It
+no longer needs the sign's extra landing sparkle or its one-entry
+post-land catch-up, which made up for the late allocation. The sign
+always arms the full `$40` countdown in `loc_838AA`
+(sonic3k.asm:176282-176285).
+
+`TestS3kCnzAct1EventFlow#firstRefreshCompletionFallsThroughIntoTheSecondPassSameFrame`
+pins the 30-frame allocation, and
+`TestS3kSignpostInstance#landingAlwaysArmsTheFullRomCountdown` pins the
+countdown. The solo Tails CNZ segment matches the native end-sign
+trajectory and `Random_Number` sequence through the underwater balloons.
+The Sonic complete run, Sonic and Tails segment and zone slice remain
+green with identical reports.

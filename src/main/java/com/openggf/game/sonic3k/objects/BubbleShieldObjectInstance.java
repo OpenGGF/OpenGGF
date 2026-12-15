@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.internal.CarriedShieldAnimation;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ObjectArtProvider;
@@ -19,7 +20,7 @@ import java.util.List;
  * Bubble Shield visual object for S3K.
  * Uses DPLC-driven ROM art with animation scripts from Ani_BubbleShield.
  */
-public class BubbleShieldObjectInstance extends ShieldObjectInstance {
+public class BubbleShieldObjectInstance extends ShieldObjectInstance implements CarriedShieldAnimation {
 
     private final ShieldAnimationArtLifecycle animationLifecycle = new ShieldAnimationArtLifecycle(0);
 
@@ -100,6 +101,26 @@ public class BubbleShieldObjectInstance extends ShieldObjectInstance {
         setAnimation(actionId);
     }
 
+    @Override public Cursor shieldCursor() {
+        return animationLifecycle.captureRewindStateValue();
+    }
+
+    @Override public void resumeShield(Cursor cursor) {
+        animationLifecycle.restoreRewindStateValue((ShieldAnimationArtLifecycle.RewindState) cursor);
+    }
+
+    @Override public Playback detachedPlayback() {
+        var art = getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.BUBBLE_SHIELD);
+        return animationLifecycle.detachedPlayback(art, Integer.MAX_VALUE, false);
+    }
+
+    @Override public Pose shieldPose() {
+        var player = (AbstractPlayableSprite) getPlayer();
+        if (!isShieldVisible() || ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return null;
+        animationLifecycle.ensureArtLoaded(this::loadShieldArt);
+        return animationLifecycle.pose(false, false, shieldRenderVFlip());
+    }
+
     private ShieldAnimationArtLifecycle.Art loadShieldArt() {
         Sonic3kObjectArtProvider artProvider = getS3kArtProvider();
         if (artProvider == null) {
@@ -116,7 +137,7 @@ public class BubbleShieldObjectInstance extends ShieldObjectInstance {
         GameModule module = services().gameModule();
         if (module == null) return null;
         ObjectArtProvider provider = module.getObjectArtProvider();
-        return (provider instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
+        return (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
     }
 
     /**

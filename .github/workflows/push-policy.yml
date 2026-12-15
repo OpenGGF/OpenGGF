@@ -4,10 +4,11 @@ name: Push policy
 # requests get the same check from ci.yml's policy job; master pushes get it from
 # release.yml. TestBuildToolingGuard pins this file.
 #
-# This lives outside ci.yml because ci.yml's concurrency group cancels a run when
-# the next push lands (that is how its smoke quiet period works), and a cancelled
-# check must not leave its commits unvalidated. Here a running check always
-# finishes, and GitHub still replaces a pending one with the newest push. So no
+# This lives outside integration-smoke.yml because that workflow's concurrency
+# group cancels a run when the next push lands (that is how its smoke quiet
+# period works), and a cancelled check must not leave its commits unvalidated.
+# Here a running check always finishes, and GitHub still replaces a pending one
+# with the newest push. So no
 # run validates only its own push: tools/git/policy_push_base.py picks the head
 # of the last successful run of this workflow on the branch, and every commit
 # since then is checked again, including those of superseded and failed runs.
@@ -32,9 +33,11 @@ jobs:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          filter: blob:none
+          fetch-tags: false
 
       - name: Verify policy base selection
         run: python3 -m unittest discover -s tools/git -p 'test_policy_push_base.py'

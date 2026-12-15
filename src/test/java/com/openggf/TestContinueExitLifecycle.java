@@ -2,11 +2,18 @@ package com.openggf;
 
 import com.openggf.game.*;
 import com.openggf.level.LevelManager;
+import com.openggf.tests.TestEnvironment;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TestContinueExitLifecycle {
+    /** CheckpointState.saveCheckpoint reads the session camera; never inherit one from an earlier test. */
+    @BeforeEach void openGameplaySession() {
+        TestEnvironment.resetAll();
+    }
+
     @Test void timeoutLeavesAllProgressUntouched() {
         var screen = mock(ContinueScreenProvider.class);
         var state = new GameStateManager();

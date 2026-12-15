@@ -1,15 +1,198 @@
 package com.openggf.mods.run;
 
-import com.openggf.game.arena.RaceEvent;
-
 import com.openggf.game.ModApi;
+import com.openggf.game.ShieldType;
+import com.openggf.game.mutators.MonitorContent;
+import com.openggf.game.arena.RaceEvent;
 import com.openggf.net.identity.PlayerAppearance;
 
-/** Commands a host may issue to its running run. They take effect at the next safe boundary. */
+/** Commands and queries for a hosted run. Transition commands take effect at the next safe boundary. */
 @ModApi
 public interface RunHandle {
-    /** Reloads the run's starting act from its beginning, clearing star-post progress. */
+    /**
+     * True while a native explosion, recovery or escape still owns the
+     * scene. Sample after {@link RunStep#bossDefeated()} to keep the act
+     * running without adding presentation time to the split.
+     */
+    default boolean bossDefeatPlaying() { return false; }
+
+    /** Reloads the current encounter from its entry position, clearing star-post progress. */
     void retry();
+
+    /**
+     * A foreground strip in level pixels. Source X and width select native tile columns.
+     * Left and right bound the repeated terrain. At wrapCameraX the engine wraps back
+     * by one whole repeat, keeping the team and the camera together.
+     * An optional floorY selects the aligned row containing the running
+     * surface. Attached ground cover remains up to a gap or solid storey.
+     * Zero keeps the whole native column.
+     */
+    @ModApi
+    record Runway(int sourceX, int sourceWidth, int left, int right, int wrapCameraX, int floorY) {
+        public Runway(int sourceX, int sourceWidth, int left, int right, int wrapCameraX) {
+            this(sourceX, sourceWidth, left, right, wrapCameraX, 0);
+        }
+
+        public Runway {
+            if (sourceX < 0 || sourceWidth <= 0 || sourceWidth % 16 != 0
+                    || left < 0 || right <= left || right > Short.MAX_VALUE
+                    || floorY < 0 || floorY % 16 != 0
+                    || wrapCameraX < left || wrapCameraX >= right) {
+                throw new IllegalArgumentException("Invalid runway geometry");
+            }
+        }
+    }
+
+    /** Destination act, player centre in world pixels, and native music ID (-1 keeps the music). */
+    @ModApi
+    record Encounter(int zone, int act, int centreX, int centreY, int musicId) {
+        public Encounter {
+            if (zone < 0 || act < 0 || centreX < 0 || centreX > Short.MAX_VALUE
+                    || centreY < Short.MIN_VALUE || centreY > Short.MAX_VALUE || musicId < -1) {
+                throw new IllegalArgumentException("Invalid encounter destination");
+            }
+        }
+    }
+
+    /**
+     * A stock cartridge destination. The apparent act can differ from the
+     * loaded one when an act changes its data before the results tally.
+     * A positive leadIn extends the native entrance bank for that many
+     * pixels before the marker. If a custom room has only a single flat
+     * landing, that cell repeats. Use a multiple of 16.
+     * A fresh cartridge needs a native music ID and a run with no live rewind
+     * or zone intros. Keeping the current music applies only within one world.
+     */
+    @ModApi
+    record Destination(String gameId, Encounter encounter, int apparentAct, int leadIn) {
+        public Destination(String gameId, Encounter encounter, int apparentAct) {
+            this(gameId, encounter, apparentAct, 0);
+        }
+
+        public Destination(String gameId, Encounter encounter) {
+            this(gameId, encounter, encounter.act());
+        }
+
+        public Destination {
+            java.util.Objects.requireNonNull(encounter);
+            if (gameId == null || gameId.isBlank() || apparentAct < 0 || apparentAct > encounter.act()
+                    || leadIn < 0 || leadIn % 16 != 0 || leadIn > encounter.centreX()) {
+                throw new IllegalArgumentException("Invalid encounter destination");
+            }
+        }
+    }
+
+    /** Position of the terrain join on the drawn picture in logical pixels. */
+    @ModApi
+    record RunwayJoin(int x, int floorY) { }
+
+    /** The last presented join, or null outside an approach. For drawOverlay only. */
+    default RunwayJoin runwayJoin() { return null; }
+
+    /** Prepare the destination cartridge, sound and terrain for the current stock character. */
+    default boolean prepareEncounter(Destination destination) { return false; }
+
+    /** Reserve the exact prepared destination for publication on the next frame. */
+    default boolean advanceEncounter(Destination destination) { return false; }
+
+    /**
+     * Continue a native exit bank through the right side of the act while
+     * the boss still owns the camera. The aligned first column and those
+     * after it use this runway for both drawing and collision. No wrap or
+     * object retirement begins until {@link #startRunway(Runway)}.
+     */
+    default void extendRunway(Runway runway, int firstColumnX) {
+        throw new UnsupportedOperationException("This run does not support runway extensions");
+    }
+
+    /**
+     * Starts the runway in a loaded act. Call on the engine thread between steps.
+     * The race clock is suspended from here through the next native arena trigger.
+     * Gameplay and rest-stop controls keep receiving steps.
+     */
+    default void startRunway(Runway runway) {
+        throw new UnsupportedOperationException("This run does not support a runway");
+    }
+
+    /**
+     * Keeps the current act, event state and retry point for a linked fight.
+     * Suspends timing through the next arena trigger, as on a prepared runway.
+     */
+    default void startLinkedApproach() {
+        throw new UnsupportedOperationException("This run does not support linked fights");
+    }
+
+    /**
+     * Presented origin of a 320-pixel stop and its floor, and the runner's X
+     * relative to the room's left edge. A hit lasts one hosted input step.
+     * The host owns stock and exit. The native icon grants the item at its apex.
+     */
+    @ModApi
+    record StopView(int left, int floorY, int runnerX, boolean grounded, MonitorContent hit) {
+        public static final int LEFT_PLATFORM = 80;
+        public static final int RIGHT_PLATFORM = 208;
+    }
+
+    /** Place a walkable stop ahead of the player on an active runway. */
+    default void openRunwayStop() {
+        throw new UnsupportedOperationException("This run does not support runway stops");
+    }
+
+    /**
+     * Open a stop on a complete native bank of the current act, identified
+     * by its left X and aligned floor row. During a linked approach, hold
+     * the live world in admitStep until the local runner leaves the stop.
+     */
+    default void openLinkedStop(int bankX, int bankRow) {
+        throw new UnsupportedOperationException("This run does not support linked stops");
+    }
+
+    /** Keys are X positions in the 320-pixel stop. Centre one box on a
+     * platform or put a pair 16 pixels either side of its centre. */
+    default void setRunwayMonitors(java.util.Map<Integer, MonitorContent> monitors) {
+        throw new UnsupportedOperationException("This run does not support runway stops");
+    }
+
+    /** Null outside an active stop. Read once per admitStep to handle a hit. */
+    default StopView runwayStop() { return null; }
+
+    /** True from a break until the last rising icon applies its reward. */
+    default boolean runwayRewardPending() { return false; }
+
+    /** Release stop bounds and any private runner before continuing the approach. */
+    default void closeRunwayStop() { }
+
+    /** Submits a destination build on a ready-only loader and clears the previous readiness sample. */
+    default boolean prepareEncounter(int zone, int act) { return false; }
+
+    /**
+     * Prepares the destination with its arrival position for a runway background crossfade.
+     * Start a runway before preparing. The readiness sample includes crossfade completion
+     * for destinations with a preview.
+     */
+    default boolean prepareEncounter(Encounter encounter) {
+        return prepareEncounter(encounter.zone(), encounter.act());
+    }
+
+    /**
+     * Whether the prepared destination was ready at the start of this hosted step.
+     * Worker completion cannot change the result between the host's admission and
+     * after-step callbacks. A new preparation clears it until the next sample.
+     * An open stop suppresses admission until the first sample after it closes.
+     * A cartridge change also requires a steady running stride. The number of
+     * runway steps depends on the worker. Keep these steps outside the attempt
+     * and use this sample only in hosted orchestration, never in native gameplay.
+     */
+    default boolean encounterReady() { return false; }
+
+    /**
+     * Reserves the completed build and queues its reload at the next level boundary.
+     * Returns false without changing the level if the matching destination has no
+     * ready sample or an advance is already queued. This command never waits on a
+     * worker or decodes a fallback. The player keeps their screen position and
+     * supplies, and retries load the destination at the arrival.
+     */
+    default boolean advanceEncounter(Encounter encounter) { return false; }
 
     /** Ends the run and returns to the host. */
     void leave();
@@ -66,12 +249,50 @@ public interface RunHandle {
     default void setHudTimeHundredths(boolean shown) { }
 
     /**
+     * Use the stock HUD and show this many attempts on the lives row even
+     * when fast retries leave the act's own lives untouched. Supply -1 to
+     * release the row. An explicit profile still controls its own rows.
+     * The default ignores this request.
+     */
+    default void setHudLives(int lives) { }
+
+    /**
      * Overrides the native HUD rows for this run, surviving retries and level reloads.
      * Null restores the current zone's profile; ending the run also restores it. The run's
      * lives policy still applies. Presentation only: counters and timer rules are unchanged.
      * Debug and bonus-stage HUDs retain their dedicated layouts. The default ignores it.
      */
     default void setHudProfile(com.openggf.level.objects.HudProfile profile) { }
+
+    /**
+     * Sets the main player's rings and shield immediately on the engine thread of a loaded act.
+     * Apply entry supplies from {@link RunHost#onLevelReady(RunLevelStart)}. Pass {@code null}
+     * for no shield. Elemental shields require support from the player's game or donor.
+     * Setting rings uses the normal ring counter without awarding collection bonuses.
+     *
+     * @throws IllegalArgumentException if the shield is unsupported by the current player
+     * @throws IllegalStateException if the handle has no loaded act
+     */
+    default void setPlayerLoadout(int rings, ShieldType shield) {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /** Returns the main player's current ring count. Requires a loaded act. */
+    default int playerRings() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /** Returns the main player's current shield, or {@code null}. Requires a loaded act. */
+    default ShieldType playerShield() {
+        throw new IllegalStateException("The run has no loaded act");
+    }
+
+    /** The current camera's drawn world rectangle in logical pixels. */
+    @ModApi
+    record Viewport(int left, int top, int width, int height) { }
+
+    /** Returns the drawn rectangle when a level camera is available. */
+    default Viewport viewport() { return null; }
 
     /** True until the run has ended. */
     boolean isActive();

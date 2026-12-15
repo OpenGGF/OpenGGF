@@ -9,6 +9,8 @@
   "pre_trace_osc_frames": 1,
   "start_x": "0x0030",
   "start_y": "0x00CD",
+  "level_entry_placement_source": "start_table",
+  "level_entry_ram": {"act3_flag": 255},
   "characters": ["sonic", "tails"],
   "main_character": "sonic",
   "sidekicks": ["tails"],

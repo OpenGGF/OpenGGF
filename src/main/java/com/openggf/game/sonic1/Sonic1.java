@@ -12,6 +12,11 @@ import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelData;
+import com.openggf.level.LevelGraphicsPublisher;
+import com.openggf.level.resources.PreparableLevelLoader;
+import com.openggf.level.resources.PreparedLevelBuild;
+import com.openggf.level.resources.DeferredLevelResourceTracker;
+import com.openggf.game.GameServices;
 import com.openggf.level.Palette;
 import com.openggf.level.animation.AnimatedPaletteManager;
 import com.openggf.level.animation.AnimatedPaletteProvider;
@@ -31,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+import java.util.concurrent.Callable;
 
 /**
  * Game implementation for Sonic the Hedgehog 1 (Mega Drive/Genesis).
@@ -41,7 +47,8 @@ import java.util.logging.Logger;
  * <p>Level indices for Sonic 1 start at 0x80 (see {@link LevelData}).
  * Zone = (levelIdx - 0x80) / 3, Act = (levelIdx - 0x80) % 3.
  */
-public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPatternProvider, AnimatedPaletteProvider {
+public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPatternProvider, AnimatedPaletteProvider,
+        PreparableLevelLoader {
     private static final Logger LOG = Logger.getLogger(Sonic1.class.getName());
 
     private static final int S1_LEVEL_INDEX_BASE = 0x80;
@@ -111,6 +118,50 @@ public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPat
     @Override
     public Level loadLevel(int levelIdx) throws IOException {
         return buildLevel(levelIdx, true);
+    }
+
+    @Override
+    public Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey) {
+        // The stock decoder must never stand in for a patched placement or palette owner.
+        if (getClass() != Sonic1.class) return null;
+        final RomByteReader source;
+        try {
+            source = RomByteReader.fromRom(rom);
+        } catch (IOException failure) {
+            return () -> { throw failure; };
+        }
+        return () -> {
+            try (Rom worker = Rom.fromReader(source, "Sonic 1 prepared level")) {
+                Sonic1Level level = new Sonic1(worker).buildDetachedLevel(levelIndex);
+                return new Prepared(levelIndex, level, source);
+            }
+        };
+    }
+
+    @Override
+    public boolean isActTransitionBuildReadyOnly() {
+        return true;
+    }
+
+    @Override
+    public boolean transitionInputsStillMatch(PreparedLevelBuild build, DeferredLevelResourceTracker resources) {
+        if (!(build instanceof Prepared prepared) || resources.hasExplicitPolicy()) return false;
+        try {
+            return prepared.source() == RomByteReader.fromRom(rom);
+        } catch (IOException unavailable) {
+            return false;
+        }
+    }
+
+    @Override
+    public Level installPreparedLevel(PreparedLevelBuild build) {
+        if (!(build instanceof Prepared prepared)) throw new IllegalArgumentException("Expected a Sonic 1 build");
+        LevelGraphicsPublisher.publish(prepared.level(), GameServices.graphics());
+        return prepared.level();
+    }
+
+    private record Prepared(int levelIndex, Sonic1Level level, RomByteReader source) implements PreparedLevelBuild {
+        @Override public boolean hasPostMutationLayout() { return false; }
     }
 
     /** ROM-only presentation copy: never publishes palettes or patterns to live graphics. */

@@ -1,12 +1,16 @@
 package com.openggf;
 
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ContinueScreenProvider;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameOverExit;
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.mode.MenuScreenModeController;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.save.SaveReason;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.level.NativeLevelLoadAccess;
 
 /** Owns the Continue mode's provider, fade transitions and return to the level. */
 final class GameLoopContinueCoordinator {
@@ -76,18 +80,41 @@ final class GameLoopContinueCoordinator {
     }
 
     /** Shared GAME OVER/ending return after reaching black. */
-    void returnToTitleScreen() {
+    void returnToTitleScreen() { returnToTitleScreen(false); }
+
+    boolean finishCampaignPauseExit(GameplayModeContext context) {
+        var state = context == null ? null : context.getGameStateManager();
+        if (state == null || NativeGameStateOps.campaignPauseContinuation(state) != Continuation.TITLE) return false;
+        NativeGameStateOps.setCampaignPauseContinuation(state, Continuation.NONE);
+        returnToTitleScreen(true);
+        return true;
+    }
+
+    private void returnToTitleScreen(boolean direct) {
         GameLoopGameOverExit.exitToTitleScreen(loop.spriteManager, loop.levelManager, loop.camera,
                 () -> loop.setGameMode(GameMode.TITLE_SCREEN), loop.getTitleScreenProviderLazy(),
-                loop.fadeManager, loop.resolveGameplayModeContext());
+                loop.fadeManager, loop.resolveGameplayModeContext(), direct);
     }
 
     /** Continue and ordinary death share the existing full restart/title-card load boundary. */
     void respawn() {
         TraceSessionLauncher.runDeathRestartLoad(loop.levelManager);
+        if (NativeLevelLoadAccess.isPreTitleDisplayPending(loop.levelManager)) {
+            NativeLevelLoadAccess.afterCompletion(loop.levelManager, () -> finishRespawn(true));
+        } else {
+            finishRespawn(false);
+        }
+    }
+
+    private void finishRespawn(boolean ownsImmediatePaletteLoad) {
         loop.activateScheduledPlaybackForLoadedLevel();
-        GameLoopPlcLifecycle.revealLevelRoutineEntry(
-                loop.resolveGameplayModeContext(), loop.fadeManager, loop.getTitleCardProvider());
+        if (ownsImmediatePaletteLoad) {
+            // Level_LoadPal (s2.asm:4879-4881) installs the active palette before the title wait.
+            loop.fadeManager.clearOverlayForImmediatePaletteLoad();
+        } else {
+            GameLoopPlcLifecycle.revealLevelRoutineEntry(
+                    loop.resolveGameplayModeContext(), loop.fadeManager, loop.getTitleCardProvider());
+        }
         java.util.logging.Logger.getLogger(GameLoop.class.getName())
                 .info("Respawned player, entering title card");
     }

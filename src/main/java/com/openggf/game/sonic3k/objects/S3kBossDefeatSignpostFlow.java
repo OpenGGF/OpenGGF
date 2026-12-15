@@ -33,7 +33,15 @@ import java.util.logging.Logger;
  * </ol>
  */
 public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
-        implements SpawnCoordinateDefaultArgsRewindRecreatable, RomWorldPositionedObject {
+        implements SpawnCoordinateDefaultArgsRewindRecreatable, RomWorldPositionedObject,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    @Override
+    public boolean playingDefeat() {
+        // Obj_EndSignControlWait (sonic3k.asm:180468-180495) keeps the
+        // debris and explosion pass live before the sign takes ownership.
+        return phase == Phase.WAIT_FADE;
+    }
+
     private static final Logger LOG = Logger.getLogger(S3kBossDefeatSignpostFlow.class.getName());
 
     private enum Phase { WAIT_FADE, SPAWN_SIGNPOST, AWAIT_RESULTS, AWAIT_ACT_TRANSITION }
@@ -308,7 +316,7 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
      * Each boss saves the level music ID on spawn; after defeat the same
      * track is restored before the signpost appears.
      */
-    private void resumeZoneMusic() {
+    protected void resumeZoneMusic() {
         try {
             int zone = services().romZoneId();
             int act = services().currentAct();
@@ -521,9 +529,13 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
                 spawnAfterCurrentSibling(() -> S3kCameraGradualObjectInstance.forActTwoLevelSizes(
                         S3kCameraGradualObjectInstance.INC_END_Y));
             }
+            onTitleComplete();
             setDestroyed(true);
             LOG.fine("S3K defeat flow complete — destroyed");
         }
+    }
+
+    protected void onTitleComplete() {
     }
 
     // =========================================================================

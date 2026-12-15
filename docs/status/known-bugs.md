@@ -35,11 +35,6 @@ Entries should include:
   selected ID and subtype into an ordinary object slot. `Debug_Init`
   (_incObj/DebugMode.asm:20-36) masks the background camera Y when enabling
   placement.
-- **Related slow-motion cheat** — `Tit_ActivateCheat` (sonic.asm:2112-2128)
-  also sets `f_slomocheat` from the overseas title C count. Its title flag
-  write belongs to [PR #544](https://github.com/OpenGGF/OpenGGF/pull/544).
-  The pause loop that consumes it, `PauseGame` (_inc/PauseGame.asm:21-40),
-  belongs to the discrepancy audit's gap #8 (pause cheats).
 - **Removal condition** — Add the ball factory, use the corresponding
   mapping and tile word for each preview and qualify the remaining
   camera, HUD and special-stage behavior.
@@ -79,18 +74,18 @@ Entries should include:
 - **Removal condition** — The shared browser can discover a Sonic CD recording
   and start playback with the verified disc and the recorded stage program.
 
-## S1, S2 and KiS2 pause cheats
+## Campaign pause cheats in recordings and playback
 
-- **Location** — The native pause loop. Sonic 1 sets its title slow-motion
-  flag. Sonic 2 and Knuckles in Sonic 2 set the adjacent slow-motion byte
-  with level select.
-- **Symptom** — The unlocked flag has no native Pause+A, held B or C-edge
-  consumer.
-- **ROM behavior** — `PauseGame` (_inc/PauseGame.asm:21-45) and the Sonic 2
-  pause loop (s2.asm:1598-1621) use A to exit to title, B to run slowly and C
-  to advance one frame while paused.
-- **Removal condition** — Connect the native pause loop to the unlock and
-  verify title exit, held B and C-edge advance.
+- **Location** — `GameLoopPauseInput.campaignInputAvailable` and the
+  gameplay-only recording boundary in `LevelIterationAdmissionController`.
+- **Symptom** — BK2 playback, trace sessions and hosted runs use the
+  Start-only pause path even if their input unlocked the slow-motion cheat.
+  A movie that uses Pause+A, B or C can diverge at the first cheat command.
+  A user recording ends at the last complete gameplay frame before entering
+  native cheat pause.
+- **Removal condition** — Carry the unlock and pause waits through the
+  recording format, then route playback samples through the same cartridge
+  pause continuation with coverage for A, B and C.
 
 ## S1 Japanese title credits cheat
 

@@ -38,7 +38,7 @@ public final class SessionResetLifecycle {
         try {
             GameplaySessionFactory.attachManagers(replacement, services);
             retained.restore(replacement);
-            services.audio().setAudioProfile(module.getAudioProfile());
+            services.audio().setAudio(module.getAudioProfile(), module.getPolicies().audio());
             services.audio().setRom(world.getDataSource().rom().orElseThrow(
                     () -> new IllegalStateException("Session reset lost its pinned ROM")));
             services.audio().ensurePresentationSink();

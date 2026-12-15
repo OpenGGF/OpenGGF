@@ -42,6 +42,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     }
 
     // State machine constants (ROM: boss_routine values)
+    private static final int INITIALIZE = -1;
     private static final int SUB0_RISING = 0x00;
     private static final int SUB2_FLAMETHROWER = 0x02;
     private static final int SUB4_BEGIN_LOWER = 0x04;
@@ -133,7 +134,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
 
     @Override
     protected void initializeBossState() {
-        // ROM: Obj52_Init (s2.asm:64241-64271)
+        // ROM: Obj52_Init (s2.asm:64266-64297)
         // Boss starts on right side
         state.x = RIGHT_X;
         state.y = INITIAL_Y;
@@ -144,7 +145,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         state.yVel = RISE_VELOCITY;
 
         // Initialize state machine
-        state.routineSecondary = SUB0_RISING;
+        state.routineSecondary = INITIALIZE;
 
         // Start on right side (boss_defeated = 1 in ROM)
         setCustomFlag(OBJOFF_SIDE_FLAG, 1);
@@ -173,6 +174,13 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     protected void updateBossLogic(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         currentVIntRunCount = vIntRunCount;
+
+        // Obj52_Init (s2.asm:64266-64297) sets the mobile subtype and returns.
+        // The first Obj52_Mobile_Raise dispatch is on the next object pass.
+        if (state.routineSecondary == INITIALIZE) {
+            state.routineSecondary = SUB0_RISING;
+            return;
+        }
 
         // Update eye animation (ROM: Boss_AnimationArray cycles frames 2,3 with delay 6)
         // ROM: s2.asm:63671-63676 - Boss_AnimationArray setup
@@ -227,7 +235,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
 
     /**
      * SUB2: Hovering and firing flamethrower.
-     * ROM: Obj52_Mobile_Flamethrower (s2.asm:64319-64352)
+     * ROM: Obj52_Mobile_Flamethrower (s2.asm:64351-64384)
      */
     private void updateFlamethrower(AbstractPlayableSprite player) {
         // Decrement timer
@@ -261,6 +269,9 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
             // ROM: move.b #$2F,objoff_3E(a0) - reset timer to 0x2F (47)
             actionTimer = 0x2F;
             state.routineSecondary = SUB4_BEGIN_LOWER;
+            // The allocation branch joins loc_2FDAA directly, leaving the
+            // published Y and sine count intact for the next pass.
+            return;
         }
 
         updateHover();
@@ -418,15 +429,12 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     }
 
     /**
-     * Apply sine wave hover oscillation.
-     * ROM: Obj52_Mobile_Hover (s2.asm:63757)
+     * Apply the hover oscillation.
+     * Obj52_Mobile_Hover (s2.asm:64386-64392) reads the cosine in d1
+     * from CalcSine (s2.asm:4012-4019).
      */
     private void updateHover() {
-        // ROM: move.b boss_sine_count(a0),d0
-        // jsr (CalcSine).l
-        // asr.w #7,d1
-        int sine = TrigLookupTable.sinHex(sineCounter & 0xFF);
-        int offset = sine >> 7;
+        int offset = TrigLookupTable.cosHex(sineCounter) >> 7;
 
         // Apply to Y position
         int baseY = (getCustomFlag(OBJOFF_SIDE_FLAG) != 0) ? RIGHT_HOVER_Y : LEFT_HOVER_Y;

@@ -142,6 +142,10 @@ public class HeadlessTestRunner {
         driver.setBk2Movie(movie, bk2FrameOffset);
     }
 
+    Bk2Movie recordedMovie() {
+        return driver.recordedMovie();
+    }
+
     public void installHardwareTimingReplayObserver(
             TraceHardwareTimingBoundaryObserver observer) {
         driver.installHardwareTimingReplayObserver(observer);
@@ -270,6 +274,14 @@ public class HeadlessTestRunner {
     /**
      * Returns the number of BK2 recording frames remaining.
      */
+    public boolean drivesRecordedBonusEntry() {
+        return driver.drivesRecordedBonusEntry();
+    }
+
+    public boolean drivesProductionDestination() {
+        return driver.drivesProductionDestination();
+    }
+
     public int getRecordingFramesRemaining() {
         return driver.getRecordingFramesRemaining();
     }

@@ -1,10 +1,12 @@
 package com.openggf.physics;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.GroundMode;
 import com.openggf.game.internal.PlayerStageRoutines;
+import com.openggf.game.internal.LeftwardAirCeilingPolicy;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.CollisionSystemSnapshot;
 import com.openggf.game.rules.CollisionRules;
@@ -119,6 +121,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
      * AbstractPlayableSprite, Sensor[], Sensor[])}. Solid objects resolve in
      * their own object slots, never from a player collision pass.
      */
+    @EngineOnly
     @Deprecated(since = "0.6.prerelease", forRemoval = false)
     public void step(AbstractPlayableSprite sprite, Sensor[] groundSensors, Sensor[] ceilingSensors) {
         run(FrameCollisionPlan.playableFrame(), sprite, groundSensors, ceilingSensors);
@@ -584,6 +587,13 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         resolveGroundAttachment(FrameCollisionPlan.terrainOnly(), sprite, positiveThreshold);
     }
 
+    /** Returns the velocity axis of the upcoming AnglePos probe. */
+    static boolean groundAttachmentUsesYSpeed(AbstractPlayableSprite sprite) {
+        int angle = sprite.getAngle() & 0xFF;
+        int quadrant = anglePosQuadrant(isReverseGravity(sprite) ? ReverseGravity.mirrorAngle(angle) : angle);
+        return quadrant == 0x40 || quadrant == 0xC0;
+    }
+
     /**
      * Tool placement (trace bootstrap, Stageplay, puppets): attach the sprite to
      * terrain regardless of any object support it was seeded with. Not a gameplay
@@ -946,7 +956,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
                 doTerrainCollisionAir(sprite, groundResult, landingHandler, landingProbeHandler);
             }
             case 0x40 -> {
-                boolean wallHit = doWallCheck(sprite, 0);
+                boolean wallHit = doWallCheck(sprite, 0, true);
                 if (wallHit) {
                     if (!airLeftWallHitContinuesIntoCeilingSeparation(sprite)) {
                         return;
@@ -954,6 +964,11 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
                 }
                 SensorResult[] ceilingResult = ceilingProbes(sprite);
                 applyPairedAngleWrites(ceilingResult);
+                if (hasLeftwardAirRightWallFallback(sprite, ceilingResult)) {
+                    // loc_12054/loc_154EE check the right wall and leave inertia unchanged.
+                    checkOppositeWallAfterDeepCeiling(sprite);
+                    return;
+                }
                 boolean ceilingHit = doCeilingCollisionInternal(sprite, ceilingResult);
                 if (!ceilingHit && (forceFloorCheck || sprite.getYSpeed() >= 0)) {
                     // S3K Tails_DoLevelCollision skips sub_11FD6 entirely while
@@ -973,7 +988,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
                 doCeilingCollision(sprite, ceilingResult);
             }
             case 0xC0 -> {
-                if (doWallCheck(sprite, 1)) {
+                if (doWallCheck(sprite, 1, true)) {
                     if (!airRightWallHitContinuesIntoCeilingSeparation(sprite)) {
                         return;
                     }
@@ -1365,6 +1380,33 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         }
     }
 
+    private void checkOppositeWallAfterDeepCeiling(AbstractPlayableSprite sprite) {
+        Sensor[] pushSensors = sprite.getPushSensors();
+        if (pushSensors == null) {
+            return;
+        }
+        Sensor right = pushSensors[1];
+        boolean wasActive = right.isActive();
+        // The leftward dispatch leaves the right sensor inactive.
+        // loc_12054 (sonic3k.asm:24232-24240) explicitly checks that wall.
+        right.setActive(true);
+        try {
+            doWallCheck(sprite, 1, false);
+        } finally {
+            right.setActive(wasActive);
+        }
+    }
+
+    private boolean hasLeftwardAirRightWallFallback(AbstractPlayableSprite sprite, SensorResult[] results) {
+        SensorResult ceiling = findLowestSensorResult(results);
+        if (ceiling == null || ceiling.distance() >= 0) {
+            return false;
+        }
+        var host = sprite.currentGameModule();
+        LeftwardAirCeilingPolicy policy = host == null ? null : host.getGameService(LeftwardAirCeilingPolicy.class);
+        return policy != null && -ceiling.distance() >= policy.rightWallFallbackDepth();
+    }
+
     private boolean doCeilingCollisionInternal(AbstractPlayableSprite sprite, SensorResult[] results) {
         SensorResult lowestResult = findLowestSensorResult(results);
         if (lowestResult == null || lowestResult.distance() >= 0) {
@@ -1398,7 +1440,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         }
     }
 
-    private boolean doWallCheck(AbstractPlayableSprite sprite, int sensorIndex) {
+    private boolean doWallCheck(AbstractPlayableSprite sprite, int sensorIndex, boolean copyYSpeedToInertia) {
         Sensor[] pushSensors = sprite.getPushSensors();
         if (pushSensors == null) {
             return false;
@@ -1409,7 +1451,9 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         if (result != null && result.distance() < 0) {
             moveForSensorResult(sprite, result);
             sprite.setXSpeed((short) 0);
-            sprite.setGSpeed(sprite.getYSpeed());
+            if (copyYSpeedToInertia) {
+                sprite.setGSpeed(sprite.getYSpeed());
+            }
             return true;
         }
         return false;

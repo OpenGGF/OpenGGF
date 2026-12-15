@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.PlayerControlOwners;
 
 import com.openggf.game.PlayableEntity;
@@ -272,7 +273,7 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
 
     /** Camera origin for the native capsule patrol, independent of presentation framing. */
     protected int patrolCameraX() {
-        return services().camera().getX();
+        return NativeViewportFraming.nativeX(services().camera());
     }
 
     private void initializeRoute8FromCamera() {
@@ -379,10 +380,9 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
             if (candidate instanceof AbstractPlayableSprite player
                     && shouldTriggerButton(player, candidate == nativeP1)) {
                 eligibleCandidateFound = true;
-                int supportSlot = player.getInteractSlotIndex();
                 if (defersCollapsedButtonPastLaterSupportOwner()
                         && !laterSupportOwnerEligibilityDeferred
-                        && supportSlot > getSlotIndex()) {
+                        && hasLaterLiveSupport(player)) {
                     // The ROM button is a later child SST. A support owner
                     // after this folded parent has not published its current
                     // contact state when the parent-equivalent entry runs.
@@ -414,6 +414,17 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
             laterSupportOwnerEligibilityDeferred = false;
             parentMotionEligibilityDeferred = false;
         }
+    }
+
+    private boolean hasLaterLiveSupport(AbstractPlayableSprite player) {
+        // loc_86770 accepts upward P2 motion even with a retained interact
+        // index after leaving a solid (sonic3k.asm:181835-181858). Only a
+        // current ride can require waiting for a later support dispatch.
+        var manager = services().objectManager();
+        return player.isOnObject() && manager != null
+                && manager.getRidingObject(player) instanceof AbstractObjectInstance support
+                && !support.isDestroyed()
+                && support.getSlotIndex() > getSlotIndex();
     }
 
     protected boolean defersCollapsedButtonPastLaterSupportOwner() {

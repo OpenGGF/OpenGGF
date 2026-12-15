@@ -169,6 +169,7 @@ public final class GameplayModeContext implements ModeContext {
     private final KosinskiModuleQueue kosinskiModuleQueue = new KosinskiModuleQueue();
 
     private BonusStageProvider activeBonusStageProvider = NoOpBonusStageProvider.INSTANCE;
+    private HeroesModeRuntime heroesMode;
     private GameplayInputFilter gameplayInputFilter = GameplayInputFilter.IDENTITY;
     private boolean managersTornDown;
     private boolean managersTearingDown;
@@ -455,14 +456,7 @@ public final class GameplayModeContext implements ModeContext {
             if (this.levelManager == levelManager) markRewindBoundary(boundary);
         });
         maybeCreateBackgroundPlaneCollisionProvider();
-        // ROM V_int_run_count keeps counting through this session: the level's
-        // object clock owns the per-V-blank tick while a level is attached.
-        EngineServices.current().vIntRunCounter().bindObjectClock(() -> {
-            var objects = levelManager.getObjectManager();
-            return objects != null
-                    ? objects.getVblaCounter() & 0xFFFFFFFFL
-                    : com.openggf.game.timing.VIntRunCounter.NO_OBJECT_CLOCK;
-        });
+        if (!SessionManager.preparing(this)) bindObjectClock();
 
         if (rewindRegistry != null) {
             rewindRegistry.deregister("parallax");
@@ -509,6 +503,17 @@ public final class GameplayModeContext implements ModeContext {
                     () -> spriteManager.refreshCarrySolidContactOwnersAfterRewindRestore(
                             levelManager.getObjectManager()));
         }
+    }
+
+    void bindObjectClock() {
+        // ROM V_int_run_count keeps counting through this session: the level's
+        // object clock owns the per-V-blank tick while a level is attached.
+        EngineServices.current().vIntRunCounter().bindObjectClock(() -> {
+            var objects = levelManager.getObjectManager();
+            return objects != null
+                    ? objects.getVblaCounter() & 0xFFFFFFFFL
+                    : com.openggf.game.timing.VIntRunCounter.NO_OBJECT_CLOCK;
+        });
     }
 
     private static Palette[] levelPalettesOrNull(LevelManager levelManager) {
@@ -702,12 +707,12 @@ public final class GameplayModeContext implements ModeContext {
         return runPolicy;
     }
 
-    /** Zone the current run started in, or -1 for an ordinary campaign session. */
+    /** Zone of the current run encounter, or -1 for an ordinary campaign session. */
     public int getRunZone() {
         return runZone;
     }
 
-    /** Act the current run started in, or -1 for an ordinary campaign session. */
+    /** Act of the current run encounter, or -1 for an ordinary campaign session. */
     public int getRunAct() {
         return runAct;
     }
@@ -994,6 +999,8 @@ public final class GameplayModeContext implements ModeContext {
         }
         levelEventExtraRewindKeys.clear();
         rewindRegistry.register(levelManager.levelRewindSnapshottable());
+        com.openggf.level.LevelFrameRuntimeAccess.registerWaterSurfaceRewind(levelManager, rewindRegistry);
+        com.openggf.level.LevelFrameRuntimeAccess.registerRunwayRewind(levelManager, rewindRegistry);
         com.openggf.level.LevelSpritePresentation.register(levelManager, rewindRegistry);
         LevelLostRingSpawnRewindAccess.register(levelManager, rewindRegistry);
         RewindSnapshottable<?> transitionAdapter =
@@ -1307,6 +1314,15 @@ public final class GameplayModeContext implements ModeContext {
 
     // ── Bonus stage provider ─────────────────────────────────────────────
 
+    /** Heroes mode's switch owner for this session, or {@code null} for a native competition roster. */
+    public HeroesModeRuntime getHeroesMode() {
+        return heroesMode;
+    }
+
+    void attachHeroesMode(HeroesModeRuntime runtime) {
+        this.heroesMode = runtime;
+    }
+
     /**
      * Returns the active bonus stage provider, or
      * {@link NoOpBonusStageProvider#INSTANCE} when no bonus stage is active.
@@ -1374,6 +1390,7 @@ public final class GameplayModeContext implements ModeContext {
             cleanup.run(plcFrameLifecycle::reset);
             cleanup.run(seamlessTransitionResourceHandoffs::resetForMissingSnapshot);
             hardwareTimingBoundaryObserver = HardwareTimingBoundaryObserver.NO_OP;
+            cleanup.whenPresent(heroesMode, HeroesModeRuntime::release);
             cleanup.whenPresent(zoneLayoutMutationPipeline, ZoneLayoutMutationPipeline::clear);
             cleanup.run(kosinskiModuleQueue::clear);
             cleanup.whenPresent(solidExecutionRegistry, SolidExecutionRegistry::clearTransientState);

@@ -32,6 +32,7 @@ import java.util.Optional;
  * Each stage awards one of seven Chaos Emeralds upon successful completion.
  */
 public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchStageControls, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
+        com.openggf.game.internal.NativeSpecialStageStartup,
         com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
     @Override public Directions touchDirections() { return Directions.FORWARD_AND_HORIZONTAL; }
 
@@ -133,7 +134,7 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchS
 
     @Override
     public boolean supportsRewind() {
-        return true;
+        return !manager.hasRepresentedStartup();
     }
 
     @Override
@@ -211,6 +212,27 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchS
     @Override
     public boolean isEntryPresentationReady() {
         return manager.isEntryPresentationReady();
+    }
+
+    @Override
+    public void installSpecialStageStartupAdmission(
+            com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
+        manager.installSpecialStageStartupAdmission(admission);
+    }
+
+    @Override
+    public Phase startupPhase() {
+        return manager.startupPhase();
+    }
+
+    @Override
+    public void continueMaskedSetup() {
+        manager.continueMaskedSetup();
+    }
+
+    @Override
+    public boolean completeFirstWait() {
+        return manager.completeFirstWait();
     }
 
     @Override

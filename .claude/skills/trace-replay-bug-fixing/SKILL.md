@@ -5,12 +5,20 @@ description: Diagnose or fix OpenGGF trace replay divergences, bootstrap mismatc
 
 # Trace replay bug fixing
 
-For ROM image comparisons, enable `DISPLAY_SPRITE_SCANLINE_LIMIT`
-(`display.spriteScanlineLimit: true`): normal play defaults to false.
-`TraceCaptureTool` enables it for its capture scope and restores the caller's
-preference on completion or failure. For other engine screenshot/probe paths,
-set it explicitly in the isolated capture configuration and restore it afterward.
-Physics/aux comparisons do not require this presentation setting.
+For ROM/BizHawk image comparisons, enable `DISPLAY_SPRITE_SCANLINE_LIMIT`
+(`display.spriteScanlineLimit: true`) and force `DISPLAY_COLOR_PROFILE`
+(`display.colorProfile: RAW_RGB`) and `DISPLAY_COLOR_EXPANSION`
+(`display.colorExpansion: LIMITED`): normal play defaults scanline limits to
+`false`, defaults color expansion to `FULL`, and may have a saved non-raw
+color profile (`MD_ANALOG`/`NTSC_SOFT`). `RAW_RGB` + `LIMITED` matches
+BizHawk/GPGX digital RGB channel levels. `TraceCaptureTool` enables scanline
+limits for its capture scope and restores the caller's preference on completion
+or failure, but does not override saved color settings; for any engine capture
+or probe compared against BizHawk, force `display.colorProfile: RAW_RGB` and
+`display.colorExpansion: LIMITED` (and `display.spriteScanlineLimit: true`
+outside `TraceCaptureTool`) via an isolated capture configuration or pre-boot
+session override and restore caller preferences afterward. Physics/aux
+comparisons do not require these presentation settings.
 
 Find the earliest causal disagreement between the engine, recorder, and shipped
 ROM. A passing fixture proves only the fields and rows it actually compares.
@@ -32,9 +40,27 @@ which starts with the first HCZ Sonic/Tails leaf and names HCZ2 as its act-spann
 neighbour. It gives the queued fresh-output command, fixture/movie lookup and
 printed triage route.
 
-The ordinary suite excludes replay tests. `trace-replay` covers the release-6
-gate, `trace-replay-r7` the deferred gate, and `trace-segments` standalone run
-segments such as the Sonic/Tails HCZ leaves. Check
+The ordinary suite excludes replay tests. Run trace lanes through
+`tools/testing/maven_queue.py` (Linux `agent-run`, `surfaceless-egl`, automatic
+ROM/CHD discovery):
+
+- `--suite trace` (`-Ptrace-replay`): canonical release-6 accuracy gate
+  (clean-boot run chains, prefixes, round-trips, standalone canonical modes, and
+  Sonic CD traces).
+- `-Ptrace-replay-r7`: deferred R7 S&K/Knuckles/Tails full-chain frontiers.
+- `--suite segment <relative-dir>` (`-Ptrace-segment -Dtrace.segment=<dir>`):
+  on-demand single-segment localizer (`TestTraceSegmentLocalizer`, replacing
+  hundreds of per-segment wrapper classes; instrumentation only, not parity
+  proof). Do not create new per-segment wrapper classes.
+- `--suite trace-torture [--forks 2] [--filter REGEX]` (`-Ptrace-torture`):
+  opt-in full-fleet torture sweep across all games (S1, S2, KiS2, S3K, Sonic CD),
+  both R6 and R7 chains, and every standalone fixture via `TestTraceFleetTorture`
+  (442 fixtures / 3.31M frames), printing a compared-frame ledger via
+  `tools/testing/summarize_trace_torture.py`.
+
+`TraceData` defers parsing high-volume diagnostic-only aux events on `frame > 0`
+and lazily loads `[frame - 8, frame + 8]` on divergence/diagnostic access, so
+trace forks run within `-Xmx2g` and parallelize cleanly (`--forks 2`). Check
 `pom.xml` for current profile membership; the
 [scope record](../../../docs/status/trace-scope-release-6.md) retains release policy
 and historical coverage. Run affected lanes separately when shared behavior
@@ -80,7 +106,8 @@ order/native/config contamination in isolation and report it until resolved.
    Follow root integration/test policy. Append command, commit/worktree context,
    error count, and before/after frame/field to
    [trace-frontier-log.md](../../../docs/status/trace-frontier-log.md) when required.
-   Preserve its historic prefix and use repository-relative paths in added entries.
+   Add entries under its recent entries, update the active-frontier row, and
+   use repository-relative paths.
 
 A fix must hold for another BK2: no fixture-fitted constants, tolerances,
 zone/route/frame exceptions, or trace-to-engine state hydration. Bootstrap

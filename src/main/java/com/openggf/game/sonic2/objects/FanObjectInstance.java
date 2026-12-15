@@ -72,8 +72,16 @@ public class FanObjectInstance extends AbstractObjectInstance implements RewindR
     private int animFrame;         // anim_frame: cycles 0-5
     private int mappingFrame;      // mapping_frame: animFrame + base offset
 
+    @com.openggf.game.rewind.RewindTransient(reason = "Immutable fan behaviour retained by recreateForRewind")
+    private final boolean cancelsGlide;
+
     public FanObjectInstance(ObjectSpawn spawn, String name) {
+        this(spawn, name, false);
+    }
+
+    public FanObjectInstance(ObjectSpawn spawn, String name, boolean cancelsGlide) {
         super(spawn, name);
+        this.cancelsGlide = cancelsGlide;
         this.isVertical = (spawn.subtype() & 0x80) != 0;
         this.reverseDirection = (spawn.subtype() & 0x01) != 0;
         this.alwaysOn = (spawn.subtype() & 0x02) != 0;
@@ -89,7 +97,7 @@ public class FanObjectInstance extends AbstractObjectInstance implements RewindR
 
     @Override
     public FanObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        return new FanObjectInstance(ctx.spawn(), getName());
+        return new FanObjectInstance(ctx.spawn(), getName(), cancelsGlide);
     }
 
     @Override
@@ -275,6 +283,13 @@ public class FanObjectInstance extends AbstractObjectInstance implements RewindR
 
         // Set player airborne state and tumble
         player.setAir(true);
+        // KiS2 c336fede loc_2A990, s2.asm lines 61139–61152. The fan runs
+        // after the player publishes its mapping, so release future glide poses.
+        if (cancelsGlide && player.getDoubleJumpFlag() != 0) {
+            player.setDoubleJumpFlag(0);
+            player.setAbilityMappingFrameControl(false);
+            player.setForcedAnimationId(-1);
+        }
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 1);
         if (player.getFlipAngle() == 0) {

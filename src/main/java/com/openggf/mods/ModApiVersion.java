@@ -6,13 +6,19 @@ import java.util.List;
 import java.util.Objects;
 
 public final class ModApiVersion {
+    // Candidate 0.7 exposes CameraRules.NATIVE_SPRITE_WINDOW_HEIGHT for render-flag eligibility.
+    // Candidate 0.7 moves playback modes and SMPS fade timing from GameAudioProfile to GamePolicies.audio().
     // Candidate 0.7 adds saved CD launch-profile preferences for cartridge donor hosting.
+    // Candidate 0.7 appends CharacterPresentation.Host.SCD and the optional CanonicalAnimation.PEELOUT sheet key.
+    // Candidate 0.7 appends 12 S3K/CD CanonicalAnimation entries (GLIDE through BOOSTER) after HOMING_DIVE_DOWN.
     // Candidate 0.7 includes final-plane pilot banks with per-frame binary native clear masks.
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
     // Rebuild matching creator artifacts after this intentional package migration.
     /**
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
+     * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
+     * The appended OBJECT_SLOT_CAPACITY preference extends the unpublished candidate.
      * Appended WIDESCREEN_DRAW_MODE and WIDESCREEN_DORMANT_STYLE preferences extend the unpublished candidate.
      * Sidekick-owned S2/S3K Tornado cockpit crops and explicit solo companion banks extend the unpublished candidate.
      * Solo companion search photos, both S3K cockpit seats, the mid-size S3K Tornado's rider and cockpit head, and
@@ -48,6 +54,8 @@ public final class ModApiVersion {
      * Doomsday delayed tail missile are finite unactivated campaign ingredients.
      * The opt-in DISPLAY_INTERPOLATION preference and DISPLAY_INTERPOLATION_TOGGLE_KEY
      * shortcut extend this unpublished candidate.
+     * A module may request that same render-only blend for its own fractional
+     * gameplayStepsPerFrame budget and report the leftover hundredths of a tick.
      * EngineOnly members, initially ambient singleton accessors, are excluded from the
      * supported surface; attributed source and bytecode consumption use the same contract.
      * The 0.7 candidate also includes
@@ -95,6 +103,11 @@ public final class ModApiVersion {
      * with continuous music. Drowning rules state whether running out of air installs
      * a dedicated player routine that skips the water check (S3K routine $C). Owned patch scenes can play their validated audio-manifest
      * SFX by local name without numeric ids or creator-supplied ownership.
+     * Creator title and overlay menus can play a validated native sound ID (1..255) or a
+     * semantic GameSound through MenuSounds without receiving the audio manager.
+     * Level overlays can cover the whole drawn picture, NATIVE widescreen margins included,
+     * with its world origin (LevelOverlayCanvas.levelPicture), and scenes can read the
+     * player's HUD anchor (SceneContext.hudEdgeAnchored).
      * Scene audio can play any supplied ROM's song as the base driver's music through
      * the cross-game donor route, under a donor registration scoped to the scene.
      * Scene-owned ROM music pacing preserves pitch and SFX and follows retained acts.
@@ -119,6 +132,7 @@ public final class ModApiVersion {
      * Full/Quick/Off communication with semantic quick content, a local English
      * catalogue and read-only global personal chat display preferences. Protocol 7 combines
      * these controls with private admission, invite authority and correlated master requests.
+     * RunSpec carries default ArenaOptions (native solo Match Race or Time Attack, 1-9 laps) for arena runs.
      * RunSpec carries neutral-default swap enablement. Competition rounds carry start-in,
      * standings swap taint and host-assigned solo-fallback IDs. Ghost streams reserve layer
      * bit 7 for bounded anchored respawns; RaceSignal exposes arena death respawn to hosts.
@@ -126,6 +140,8 @@ public final class ModApiVersion {
      * metadata, standings boards and bounded teleport event contracts. Remote ghost registries
      * accept explicit local-track wrap geometry for playback and extrapolation; room hosts
      * accept initial track kind/mode without changing legacy constructor defaults.
+     * Time Attack viewport reports extend protocol 9 through an optional binary capability.
+     * Run handles expose the drawn camera rectangle and ghost poses support bounded fade tails.
      * Protocol 8 adds broker-bound listed joins, explicit listener admission states,
      * complete direct registration ownership, acknowledged route retirement,
      * local broker-granted owner self-join, committed round revisions and
@@ -217,13 +233,10 @@ public final class ModApiVersion {
      * recompile), roll-jump steering, steep-ceiling roll retention and the falling
      * Walk reset; camera and movement rewind records carry the new state.
      * Sonic CD's player extras grow PlayerAnimationRules by balanceKeepsFacing and the
-     * movement rewind record by the pseudo-3D ramp bit, and PlayableSpriteMovement adds
-     * isOnPseudo3dRamp() and startRollFromStageChunk() for the CD stage routines.
+     * movement rewind record by the pseudo-3D ramp bit.
      * PlayerAirMovementRules grows by rollJumpKeepsRollRadii (Sonic CD's roll jump keeps
      * the roll radii); the seven-argument constructor keeps the standing-radius jump.
-     * Wacky Workbench's own player grows the movement rewind record by a stage-control word
-     * and adds stageControlState()/setStageControlState(int) and cancelTimedCharge() for the
-     * CD stage routines.
+     * Wacky Workbench's own player grows the movement rewind record by a stage-control word.
      * SonicConfiguration appends LEVEL_DEBUG_MODE (debug.flags.levelDebugMode) for ROM placement
      * and engine free-fly selection within the unpublished 0.7.0 candidate.
      * SonicConfiguration appends SONIC_CD_DISC (roms.soniccd), the Sonic CD disc's cue sheet beside the
@@ -231,13 +244,45 @@ public final class ModApiVersion {
      * SonicConfiguration appends SETUP_GUIDE (hub.setupGuide), the first-run setup guide's
      * finished/skipped state owned by the hub; existing ordinals are preserved and the candidate
      * remains 0.7.0.
+     * Heroes mode appends SonicConfiguration HEROES_MODE, HEROES_SWITCH_BACK_KEY and
+     * HEROES_SWITCH_FORWARD_KEY (characters.heroesMode/heroesSwitchBackKey/heroesSwitchForwardKey),
+     * GameSound TEAM_SWITCH and TEAM_SWITCH_REFUSED, a teamSwitch component on GameplayRunPolicy
+     * (the ten-argument constructor remains and leaves it off) and a nullable teamRoles component
+     * on SpriteManagerSnapshot (the earlier constructors remain), and InputHandler gains
+     * heroesSwitchPress(int, int); ordinals are preserved and the
+     * candidate remains 0.7.0.
      * GameModule.getPolicies() owns the immutable GamePolicies record (GameRules rules);
      * GameModule/DelegatingGameModule/PhysicsProvider getRules() are removed,
      * PhysicsProvider.fixed drops its rules argument, StandaloneGameSpec gains policies(), and
      * CrossGameFeatureProvider exposes getHybridPolicies(). Compiled mods rebuild; the
      * candidate remains 0.7.0.
+     * LevelEventProvider no longer exposes the unused placement-reset restore callback.
+     * PlayerRewindExtra.forcedInputMask keeps the forced held byte in bits 0-7 and now also
+     * packs the separate forced pressed byte in bits 8-15; the signature is unchanged and the
+     * candidate remains 0.7.0.
+     * Initial object setup runs through the ordinary level load.
+     * The candidate excludes engine-only sprite fields, manager orchestration, trace
+     * events and wire codec details. Character hooks, creator facades and typed peer
+     * messages remain available through the regenerated 0.7 pin.
      */
     // CD host admission, file-addressed scene/program art, native run characters and explicit donor-host capability.
+    // Hosted act steps expose arena and defeat signals, and run handles expose player loadouts.
+    // The 0.7 candidate adds CLEAN_ENTRY to the seamless transition object-survival policies.
+    // Hosted runs also expose the main character's death state and positioned entries with native bounds.
+    // Hosted runs can repeat native terrain and advance after sampling a completed encounter build.
+    // An arrival-aware preparation can crossfade the background while the runway is still running.
+    // RunHandle.Destination identifies the cartridge, apparent act and optional flat lead-in.
+    // RunHandle.bossDefeatPlaying() separates the last hit from the native escape.
+    // RunHandle.extendRunway() joins native ground beyond the camera lock during that escape.
+    // RunHost.routeEntries() can declare each cartridge's first entrance for setup before play.
+    // RunHandle.StopView reports the local runner and monitor hit during a walkable
+    // stop. RunHandle.runwayRewardPending() keeps it open until the native contents pay out.
+    // Hosts can set the stock HUD lives count independently of death policy
+    // and draw a join marker beneath both cartridges' HUDs.
+    // RunHandle.runwayJoin() supplies the presented terrain boundary to the overlay.
+    // RaceClock.suspended() excludes the transfer from clocks and recordings.
+    // Positioned entries can select the preceding apparent act on a later map, including on retry.
+    // Runway.floorY() crops obstructed strips. startLinkedApproach() preserves a native corridor and retry.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");
     public static final List<SemanticVersion> SUPPORTED_CONTRACTS = List.of(CURRENT);

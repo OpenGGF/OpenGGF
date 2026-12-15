@@ -25,10 +25,12 @@ final class NativeSpriteSubmissionQueue {
     private Runnable beforePassPrefix;
     private int size;
     private boolean nativePassPresent;
+    private boolean dynamicSlotsDisplayOnly;
 
-    record State(List<NativeSpriteSubmissionAccess.Admission> admissions, boolean nativePassPresent) {
+    record State(List<NativeSpriteSubmissionAccess.Admission> admissions, boolean nativePassPresent,
+                 boolean dynamicSlotsDisplayOnly) {
         State { admissions = List.copyOf(admissions); }
-        State(List<NativeSpriteSubmissionAccess.Admission> admissions) { this(admissions, false); }
+        State(List<NativeSpriteSubmissionAccess.Admission> admissions) { this(admissions, false, false); }
     }
 
     NativeSpriteSubmissionQueue(Runnable invalidate) {
@@ -60,7 +62,12 @@ final class NativeSpriteSubmissionQueue {
     }
 
     void beginFrame() {
+        beginFrame(false);
+    }
+
+    void beginFrame(boolean dynamicSlotsDisplayOnly) {
         reset(true);
+        this.dynamicSlotsDisplayOnly = dynamicSlotsDisplayOnly;
         if (beforePassPrefix != null) beforePassPrefix.run();
     }
 
@@ -75,6 +82,7 @@ final class NativeSpriteSubmissionQueue {
         size = 0;
         Arrays.fill(counts, 0);
         nativePassPresent = passPresent;
+        dynamicSlotsDisplayOnly = false;
         invalidate.run();
     }
 
@@ -91,7 +99,9 @@ final class NativeSpriteSubmissionQueue {
         return List.copyOf(result);
     }
 
-    State capture() { return new State(admissions(), nativePassPresent); }
+    boolean dynamicSlotsDisplayOnly() { return dynamicSlotsDisplayOnly; }
+
+    State capture() { return new State(admissions(), nativePassPresent, dynamicSlotsDisplayOnly); }
 
     void restore(State state) {
         Objects.requireNonNull(state);
@@ -109,6 +119,7 @@ final class NativeSpriteSubmissionQueue {
         }
         System.arraycopy(restoredCounts, 0, counts, 0, BUCKET_COUNT);
         nativePassPresent = state.nativePassPresent();
+        dynamicSlotsDisplayOnly = state.dynamicSlotsDisplayOnly();
         invalidate.run();
     }
 

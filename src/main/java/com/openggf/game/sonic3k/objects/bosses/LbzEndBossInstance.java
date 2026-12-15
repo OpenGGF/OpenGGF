@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 
@@ -20,13 +21,15 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.Level;
-import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -38,6 +41,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -689,7 +693,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         if (camera == null) {
             return true;
         }
-        int cameraX = camera.getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
         int cameraY = camera.getY() & 0xFFFF;
         return cameraY >= CAMERA_RANGE_MIN_Y && cameraY <= CAMERA_RANGE_MAX_Y
                 && cameraX >= CAMERA_RANGE_MIN_X && cameraX <= CAMERA_RANGE_MAX_X;
@@ -708,11 +712,15 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
                     svc.gameState().setCurrentBossId(0xCB);
                 }
             }
-            cameraGate.begin(camera,
+            cameraGate.beginArena(camera,
                     new S3kSharedBossCameraGate.LockBounds(ARENA_Y, ARENA_Y, ARENA_X, ARENA_X),
                     120);
+            // loc_73906 (sonic3k.asm:153440-153456) initializes the gate.
+            // The next dispatch reaches loc_7395A (sonic3k.asm:153459-153460)
+            // and performs its first boundary writes and music countdown.
+            return;
         }
-        boolean complete = cameraGate.update(camera, () -> {
+        boolean complete = cameraGate.updateArena(camera, () -> {
             var services = tryServices();
             if (services != null) {
                 services.playMusic(Sonic3kMusic.BOSS.id);
@@ -750,22 +758,25 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         if ((flags() & FLAG_RUNNER_FINISHED) == 0) {
             return;
         }
+        // loc_73984 / loc_7399E (sonic3k.asm:153477-153501) install the
+        // new walls first, then move the frozen camera two pixels per call.
         state.routine = ROUTINE_CAMERA_PAN;
         setScrollLock(true);
         Camera camera = cameraOrNull();
         if (camera != null) {
             camera.setMinX((short) PAN_TARGET_X);
             camera.setMaxX((short) PAN_TARGET_X);
+            NativeViewportFraming.frameArena(camera);
         }
     }
 
     private void updateCameraPan() {
         Camera camera = cameraOrNull();
         if (camera != null) {
-            int x = camera.getX() & 0xFFFF;
+            int x = NativeViewportFraming.nativeX(camera) & 0xFFFF;
             if (x > PAN_TARGET_X) {
                 int nextX = x - 2;
-                camera.setX((short) Math.max(PAN_TARGET_X, nextX));
+                NativeViewportFraming.panArena(camera, Math.max(PAN_TARGET_X, nextX));
                 if (nextX > PAN_TARGET_X) {
                     return;
                 }
@@ -891,6 +902,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
                 svc.levelGamestate().pauseTimer();
             }
             if (svc.gameState() != null) {
+                // loc_7403A (sonic3k.asm:154122-154126) stops the timer before the ship ride.
+                svc.gameState().setBossDefeatConfirmedThisStep(true);
+                svc.gameState().setHostedBossArena(false);
                 svc.gameState().addScore(DEFEAT_SCORE);
             }
             defeatStoredMaxX = POST_DEFEAT_CAMERA_MAX_X;
@@ -1211,6 +1225,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         private int holdTimer;
         private int xFixed;
         private int yFixed;
+        private int solidCarryOriginX;
         private boolean hasRunBobGate;
         private boolean converted;
 
@@ -1224,6 +1239,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             // loc_73CD8: position set once at init from the (pre-rise) boss position.
             currentX = parent.getX() - 0x14;
             currentY = parent.getY() + 0x40;
+            solidCarryOriginX = currentX;
             xFixed = currentX << 16;
             yFixed = currentY << 16;
         }
@@ -1242,30 +1258,52 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            if (!shouldUpdate(vIntRunCount)) {
+            if (converted) {
                 return;
             }
             LbzEndBossInstance boss = boss();
+            if (shouldUpdate(vIntRunCount)) {
+                solidCarryOriginX = currentX;
+                if (subtype == 0) {
+                    updateLeaderPhase(boss);
+                } else {
+                    // loc_73D62: copy $3C from the chain parent, then circular offset.
+                    angle = chainParent.angle;
+                    xFixed = chainParent.xFixed + (TrigLookupTable.sinHex(angle) << 12);
+                    yFixed = chainParent.yFixed + (TrigLookupTable.cosHex(angle) << 12);
+                    currentX = xFixed >> 16;
+                    currentY = yFixed >> 16;
+                }
+                updateDynamicSpawn();
+            }
+            // The boss advances the chain's motion before the child dispatches.
+            // loc_74098 (sonic3k.asm:154146-154164) runs after the child's
+            // final sub_73FCE solid call, in the child's own slot.
             if (boss.defeatStarted) {
-                becomeDebris();
-                return;
+                ObjectServices ownerServices = boss.services();
+                ObjectManager manager = ownerServices.objectManager();
+                if (manager == null || ownerServices.solidExecution().object() == this) {
+                    becomeDebris(ownerServices, manager);
+                }
             }
-            if (subtype == 0) {
-                updateLeaderPhase(boss);
-            } else {
-                // loc_73D62: copy $3C from the chain parent, then circular offset.
-                angle = chainParent.angle;
-                xFixed = chainParent.xFixed + (TrigLookupTable.sinHex(angle) << 12);
-                yFixed = chainParent.yFixed + (TrigLookupTable.cosHex(angle) << 12);
-                currentX = xFixed >> 16;
-                currentY = yFixed >> 16;
-            }
-            updateDynamicSpawn();
+        }
+
+        @Override
+        public SolidExecutionMode solidExecutionMode() {
+            return boss().defeatStarted ? SolidExecutionMode.MANUAL_CHECKPOINT
+                    : SolidExecutionMode.AUTO_AFTER_UPDATE;
         }
 
         @Override
         public boolean isTopSolidOnly() {
             return true;
+        }
+
+        @Override
+        public int tailCallD4(int routineEntryX) {
+            // sub_73FCE (sonic3k.asm:154075-154083) saves X before the platform moves.
+            // The parent has already moved this child by the time its solid slot runs.
+            return solidCarryOriginX;
         }
 
         @Override
@@ -1338,16 +1376,37 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             }
         }
 
-        private void becomeDebris() {
-            if (converted) {
-                return;
+        private void becomeDebris(ObjectServices ownerServices, ObjectManager manager) {
+            if (manager != null) {
+                var contacts = checkpointAll(solidCarryOriginX);
+                // Displace_PlayerOffObject (sonic3k.asm:180142-180159)
+                // consumes the standing bits after the final carry.
+                for (PlayableEntity rider : contacts.perPlayer().keySet()) {
+                    if (manager.hasObjectStandingBit(rider, this)) {
+                        manager.releaseRidingObject(rider, this);
+                        rider.setOnObject(false);
+                        rider.setAir(true);
+                    }
+                }
+            }
+            if (ownerServices.playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite tails) {
+                tails.setRollingJump(false);
             }
             converted = true;
             LbzEndBossInstance boss = boss();
-            // loc_740AA / word_740E4: per-subtype x velocity, MoveChkDel (no flicker).
+            // loc_740AA / word_740E4 (sonic3k.asm:154153-154167) replace the
+            // routine in the same SST. MoveChkDel moves it on its next pass.
             int[] xVel = {0x300, 0x200, -0x200, -0x300};
-            boss.recordChild(boss.spawnChild(() -> new LbzEndBossDebrisChild(
-                    boss, currentX, currentY, xVel[subtype / 2], -0x200, 0x0E, false, false, false)));
+            LbzEndBossDebrisChild debris = ObjectConstructionContext.construct(ownerServices,
+                    () -> new LbzEndBossDebrisChild(
+                            boss, currentX, currentY, xVel[subtype / 2], -0x200, 0x0E, false, false, false));
+            debris.xFixed = xFixed;
+            debris.yFixed = yFixed;
+            boss.recordChild(debris);
+            if (manager != null) {
+                int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+                ObjectLifetimeOps.addReplacementAtTransferredSlot(manager, debris, slot);
+            }
             ObjectLifetimeOps.expireDynamic(this);
         }
 
@@ -1379,7 +1438,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             animIndex = 0;
             animTimer = 0;
             frame = 0;
-            initialDispatchesRemaining = 2;
+            initialDispatchesRemaining = 1;
             syncPositionWithParent();
             currentX += 0x70;
             currentY -= 0x18;
@@ -1398,11 +1457,10 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             if (!beginUpdate(vIntRunCount)) {
                 return;
             }
-            // loc_73D8E only installs ObjDat3_740F8, velocity, animation data,
-            // and the first wait callback. The child is allocated after the
-            // parent slot, then receives its initialization dispatch on the
-            // next Process_Sprites pass; movement begins one dispatch later at
-            // loc_73DB6.
+            // CreateChild1_Normal (sonic3k.asm:177015-177032) allocates after
+            // the parent, so sub_1AAFC (sonic3k.asm:36024-36032) reaches the child
+            // in this sweep. loc_73D8E sets up the runner on that dispatch.
+            // loc_73DB6 moves it on the next pass (sonic3k.asm:153864-153877).
             if (initialDispatchesRemaining > 0) {
                 initialDispatchesRemaining--;
                 updateDynamicSpawn();
@@ -1465,6 +1523,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
     public static final class LbzEndBossSpikeBallChild extends AbstractBossChild
             implements TouchResponseProvider, LbzEndBossGraphChild {
         private static final int TERRAIN_RADIUS = 0x10;
+        private static final int PHASE_INITIALIZE = -1;
         // word_73F64: per-subtype (dx, dy, x_vel, y_vel).
         private static final int[][] SPAWN_DATA = {
                 {-0x10, 0x60, -0x600, -0x200},
@@ -1504,7 +1563,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             yFixed = currentY << 16;
             xVel = data[2];
             yVel = data[3];
-            phase = 0;
+            phase = PHASE_INITIALIZE;
             timer = 0x0F;
         }
 
@@ -1536,6 +1595,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             // byte_741F4 has delay 0: mapping frame alternates 5/6 every frame.
             frameToggle = !frameToggle;
             switch (phase) {
+                // loc_73ACC (sonic3k.asm:153593-153605) initializes and draws.
+                // The constructor seeds the launch state for that dispatch.
+                case PHASE_INITIALIZE -> phase = 0;
                 case 0 -> {
                     // loc_73AF6: MoveSprite2 + Obj_Wait($F).
                     move();
@@ -1923,7 +1985,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             if (camera == null) {
                 return currentY > 0x800;
             }
-            int cameraX = camera.getX() & 0xFFFF;
+            int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
             int cameraY = camera.getY() & 0xFFFF;
             int dx = ((currentX & ~0x7F) - ((cameraX - 0x80) & ~0x7F)) & 0xFFFF;
             if (dx > 0x280) {

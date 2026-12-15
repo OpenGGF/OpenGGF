@@ -16,6 +16,10 @@ class TestLevelEntryPlacementSource {
     @TempDir Path dir;
 
     private TraceMetadata load(String game, String placement, boolean nativePrelude) throws Exception {
+        return load(game, placement, nativePrelude, null);
+    }
+
+    private TraceMetadata load(String game, String placement, boolean nativePrelude, Integer act3Flag) throws Exception {
         String extras = nativePrelude ? "[\"native_prelude_bootstrap\"]" : "[]";
         String json = "{\n"
                 + "  \"game\": \"" + game + "\",\n"
@@ -27,6 +31,7 @@ class TestLevelEntryPlacementSource {
                 + "  \"start_x\": \"0x0100\",\n"
                 + "  \"start_y\": \"0x0200\",\n"
                 + (placement == null ? "" : "  \"level_entry_placement_source\": " + placement + ",\n")
+                + (act3Flag == null ? "" : "  \"level_entry_ram\": {\"act3_flag\": " + act3Flag + "},\n")
                 + "  \"aux_schema_extras\": " + extras + ",\n"
                 + "  \"trace_schema\": 5\n"
                 + "}\n";
@@ -61,8 +66,8 @@ class TestLevelEntryPlacementSource {
     }
 
     @Test
-    void s3kSegmentsMapToTheRomBranchPostSpawnBody() throws Exception {
-        assertEquals(LevelEntryProvenance.POSITIONED_FRESH_SPAWN,
+    void s3kStartTableOwnsProductionPlacementAndReturnsKeepTheirDeclaredBody() throws Exception {
+        assertEquals(LevelEntryProvenance.NATIVE_LEVEL_START,
                 TraceReplayBootstrap.recordedEntryPlacementProvenance(
                         load("s3k", "\"start_table\"", false)));
         assertEquals(LevelEntryProvenance.POSITIONED_RETURN_SPAWN,
@@ -71,6 +76,19 @@ class TestLevelEntryPlacementSource {
         assertEquals(LevelEntryProvenance.POSITIONED_RETURN_SPAWN,
                 TraceReplayBootstrap.recordedEntryPlacementProvenance(
                         load("s3k", "\"special_stage_restore\"", false)));
+    }
+
+    @Test
+    void onlyAnObservedAct3ByteClassifiesAS3kStartAsTitleless() throws Exception {
+        assertEquals(LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION,
+                TraceReplayBootstrap.recordedEntryPlacementProvenance(
+                        load("s3k", "\"start_table\"", false, 0xFF)));
+        assertEquals(LevelEntryProvenance.NATIVE_LEVEL_START,
+                TraceReplayBootstrap.recordedEntryPlacementProvenance(
+                        load("s3k", "\"start_table\"", false, 0x100)));
+        assertEquals(LevelEntryProvenance.POSITIONED_RETURN_SPAWN,
+                TraceReplayBootstrap.recordedEntryPlacementProvenance(
+                        load("s3k", "\"starpost_restore\"", false, 0xFF)));
     }
 
     @Test

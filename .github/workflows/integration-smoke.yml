@@ -1,0 +1,182 @@
+name: Integration smoke
+
+# Basic CI for develop and next pushes (TestBuildToolingGuard pins this): the
+# bounded smoke suite, once the branch has had no push for 30 minutes (see the
+# smoke job). Enough to show the code is broken or a release build is likely to
+# fail. When smoke passes, deploy-multiplayer redeploys that branch's
+# multiplayer testbed server. Branch policy runs in push-policy.yml, outside
+# this workflow's cancelling concurrency group. Pull requests and manual runs
+# use ci.yml.
+on:
+  push:
+    branches:
+      - develop
+      - next
+
+# A new push supersedes the pending or running check for the same integration
+# branch; this is what restarts the quiet period.
+concurrency:
+  group: integration-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The bounded smoke suite is also Maven's default. PR/manual checks in ci.yml
+  # use the same suite; only the Release workflow opts into full-suite.
+  # Structural guards run separately on PRs/manual CI and before release.
+  # Run `mvn -Dmse=off -Pguards test -B` locally before delivery.
+  #
+  # Quiet period: the ci-quiet-period environment (repository settings ->
+  # Environments) has a 30-minute wait timer and admits only develop and next. The
+  # job waits there without a runner, and the concurrency group above cancels the
+  # wait when another push lands, so a burst of pushes costs one smoke run, taken
+  # 30 minutes after the last of them. Change the delay in the environment, not
+  # here. If the environment is deleted, GitHub recreates it without a timer and
+  # smoke runs on every push again.
+  smoke:
+    if: github.event_name == 'push'
+    environment: ci-quiet-period
+    runs-on: ubuntu-latest
+    env:
+      MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
+
+      # Pixel tests create a Mesa surfaceless EGL context without a desktop.
+      - name: Install offscreen rendering dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
+
+      - name: Verify local test runner and translation catalogs
+        run: |
+          python3 -m unittest discover -s tools/testing -p 'test_maven_queue.py'
+          python3 -m unittest discover -s tools/i18n -p 'test_*.py'
+          python3 tools/i18n/catalogs.py check
+          python3 tools/i18n/catalogs.py warn-gaps --ci-annotations
+
+      - name: Compile once and run main suite + structural guards (push)
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          mvn -Dmse=off test-compile -B
+          env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Psmoke -Dopenggf.headless.gl=surfaceless-egl surefire:test -B -DmodApi.destinationBranch="${{ github.ref_name }}" -Dopenggf.multiplayer.channel="${{ github.ref_name }}"
+          env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -Pguards surefire:test -B -Dopenggf.surefire.reports=target/guard-reports
+
+      - name: Assert smoke coverage
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          reports = sorted(Path("target/surefire-reports").glob("TEST-*.xml"))
+          total = 0
+          skipped = 0
+          for report in reports:
+              root = ET.parse(report).getroot()
+              total += int(root.attrib.get("tests", "0"))
+              skipped += int(root.attrib.get("skipped", "0"))
+
+          executed = total - skipped
+          # The full suite executes about 14,300. A smoke run that drops below
+          # this is excluding far more than the tagged oracle sweeps -- most
+          # likely a profile or tag typo that quietly selected almost nothing.
+          minimum = 12000
+          if executed < minimum:
+              print(
+                  f"Smoke CI executed too few tests: executed={executed} "
+                  f"total={total} skipped={skipped} minimum={minimum}",
+                  file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Smoke coverage: executed={executed} total={total} skipped={skipped}")
+          PY
+
+  # Multiplayer testbed: after smoke passes on a develop/next push, publish the
+  # branch's multiplayer master as a rolling prerelease and redeploy its AMP
+  # instance (multi-dev.openggf.com:27910 for develop, multi-next.openggf.com:27920
+  # for next). The endpoint comes from racing/deploy/master-channels.properties,
+  # the list player builds also read; the job first requires the published
+  # _openggf._tcp SRV record to match it and fails on drift without editing DNS.
+  # Each branch's GitHub environment (multiplayer-dev, multiplayer-next) admits
+  # only that branch and holds AMP_INSTANCE_ID and RELEASE_TAG variables plus the
+  # AMP_PASSWORD secret; AMP_URL and AMP_USERNAME are repository variables. The
+  # instances use the openggf-multi template from
+  # github.com/OpenGGF/openggf-amp-templates. See racing/deploy/README.md.
+  deploy-multiplayer:
+    if: github.event_name == 'push'
+    needs: smoke
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'next' && 'multiplayer-next' || 'multiplayer-dev' }}
+    permissions:
+      contents: write
+    concurrency:
+      group: multiplayer-deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check the published master SRV record against the channel catalogue
+        run: |
+          command -v dig >/dev/null || { sudo apt-get update && sudo apt-get install --yes dnsutils; }
+          python3 racing/deploy/master_channels.py check-srv "$GITHUB_REF_NAME"
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
+
+      - name: Build multiplayer server distribution
+        run: python3 racing/server/build.py --distribution
+
+      - name: Package rolling server build
+        shell: bash
+        run: (cd target/racing-server/dist && python3 -m zipfile -c ../../openggf-racing-server.zip bin lib distribution.json)
+
+      - name: Publish rolling prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ vars.RELEASE_TAG }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git push --force origin "${GITHUB_SHA}:refs/tags/${RELEASE_TAG}"
+          notes="Rolling build of the multiplayer master server from \`${GITHUB_REF_NAME}\` at ${GITHUB_SHA:0:12}, deployed to the multiplayer testbed by CI. Replaced on each deploy; not a player release."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" target/openggf-racing-server.zip --clobber
+            gh release edit "$RELEASE_TAG" --prerelease --latest=false --notes "$notes"
+          else
+            gh release create "$RELEASE_TAG" target/openggf-racing-server.zip --verify-tag --prerelease \
+              --latest=false --title "Multiplayer master (${GITHUB_REF_NAME}, rolling)" --notes "$notes"
+          fi
+
+      - name: Deploy to AMP
+        env:
+          AMP_URL: ${{ vars.AMP_URL }}
+          AMP_USERNAME: ${{ vars.AMP_USERNAME }}
+          AMP_PASSWORD: ${{ secrets.AMP_PASSWORD }}
+          AMP_INSTANCE_ID: ${{ vars.AMP_INSTANCE_ID }}
+        run: |
+          endpoint="$(python3 racing/deploy/master_channels.py endpoint "$GITHUB_REF_NAME")"
+          python3 racing/deploy/amp_deploy.py --instance-id "$AMP_INSTANCE_ID" --endpoint "$endpoint"

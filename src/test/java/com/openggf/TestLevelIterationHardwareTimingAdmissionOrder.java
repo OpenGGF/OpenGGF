@@ -184,7 +184,7 @@ class TestLevelIterationHardwareTimingAdmissionOrder {
     @Test
     void titleAdmissionRetainsPreparedSourceRowAndRealQueueMembership() throws Exception {
         Harness harness = harness(1);
-        var session = TestRunPayloads.session(null, null, List.of(), null);
+        var session = new TraceSessionLauncher(null, null, List.of(), null, null);
         var fixture = mock(com.openggf.trace.replay.TraceReplayFixture.class);
         org.mockito.Mockito.doAnswer(invocation -> {
             harness.observer().enterUnrepresentedGap();

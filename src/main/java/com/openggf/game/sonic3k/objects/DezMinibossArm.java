@@ -6,7 +6,17 @@ import com.openggf.level.objects.*;
 import com.openggf.physics.TrigLookupTable;
 
 /** loc_7E4CE..7E748: two top-solid arms, initially chained, then cross-linked. */
-final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvider, RewindRecreatable, SolidObjectProvider {
+final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvider, RewindRecreatable, SolidObjectProvider,
+        RomObjectCodePointerProvider {
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // The arm's routines run from loc_7E4CE (sonic3k.asm:168387) to
+        // loc_7E724 (:168623), all $0007xxxx. loc_7EC24 (:169156) rides players
+        // through SolidObjectTop. loc_7EC3C (:169164) displaces its riders and installs
+        // Obj_FlickerMove ($00085102), so sub_13EFC (:26856-26883) reads 8 from debris.
+        return debris ? 0x0008 : 0x0007;
+    }
+
     private DezMinibossSprite parent;
     /** Native $44: root initially; first arm is rewritten to point at the second. */
     private DezMinibossSprite crossLink;
@@ -137,6 +147,10 @@ final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvi
             status|=0x80; debris=true;
             xVelocity=(short)romWord(0x852F4+spawn.subtype()*2);
             yVelocity=(short)romWord(0x852F6+spawn.subtype()*2);
+            // loc_849D8 (sonic3k.asm:178212-178218) installs Obj_FlickerMove.
+            // The arm no longer reads the encounter's links in that routine.
+            parent=null;
+            crossLink=null;
         } else if (carryX) services().solidExecution().resolveSolidNowAll();
         else services().solidExecution().solidWithD4(getX());
         visible=true;
@@ -172,6 +186,13 @@ final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvi
         }
         visible=(control&0x40)!=0; control^=0x40; updateDynamicSpawn(getX(),getY());
     }
+    @Override
+    public int getBalanceWidthPixels() {
+        // Sonic_NotRight (sonic3k.asm:22483-22501) reads width_pixels, set
+        // by loc_7E4CE from word_7EF70 (sonic3k.asm:169560-169562).
+        return halfWidth;
+    }
+
     @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.MANUAL_CHECKPOINT; }
     @Override public SolidObjectParams getSolidParams() { return SolidObjectParams.of(0x23,8,0x15); }
     @Override public SolidRoutineProfile getSolidRoutineProfile() { return SolidRoutineProfile.fromProvider(this); }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.NativePositionOps;
@@ -76,7 +77,7 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
             player.setGSpeed((short) velocity);
         }
         if (oldHigh != 0) player.setDirection(oldHigh < 0 ? Direction.LEFT : Direction.RIGHT);
-        player.setAnimationId(0x19);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HURT_INTRO);
         NativePositionOps.addYPosPreserveSubpixel(player, (byte) (player.getYRadius() - 0xE));
         player.applyCustomRadii(7, 0xE);
         player.clearRollingFlagPreserveRadii();
@@ -107,6 +108,17 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
         if (state.consumeSandCorkForegroundFlag() != 0) openAct2ForegroundPassage();
         updateAct2Sand(state, playerX, playerY);
         updateAct2BossBackground(state, playerX, frameCounter);
+    }
+
+    /** The path into the Golem room crosses the $22 switch at $41F6/$990
+     * (Levels/SOZ/Object Pos/1.bin). The first flat landing starts beyond it.
+     * word_1CD34 (sonic3k.asm:39779-39780) gives its half span. A rightward
+     * crossing sets priority at loc_1CE54 (sonic3k.asm:39880-39885).
+     * Only restore this for positioned starts on the far side of the switch. */
+    public void preparePyramidApproach(int centreX, int centreY) {
+        if (centreX >= 0x41F6 && centreY >= 0x990 - 0x80 && centreY < 0x990 + 0x80) {
+            spriteManager().getMainPlayable().setHighPriority(true);
+        }
     }
 
     private void initializeScreen(int act, int playerX, SozEventState events) {
@@ -225,7 +237,15 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
             camera().setMinY((short) 0x500);
             camera().setMaxY((short) 0x680);
             camera().setMaxYTarget((short) 0x680);
+            // A placed approach can already be lower than the new camera
+            // limit. Do not raise the minimum past that limit on its next pass.
+            if (com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(levelManager())
+                    && camera().getY() > camera().getMaxY()) {
+                camera().setY(camera().getMaxY());
+            }
             camera().setMaxX((short) 0x5140);
+            // Leave the rear open until loc_78230 (sonic3k.asm:159941-159955).
+            NativeViewportFraming.frameArena(camera());
             queueCustomResources(events, 0x1B0720, 0x1B0860);
             state.lighting().enterBossLight();
             for (int row = 7; row >= 0; row--) {

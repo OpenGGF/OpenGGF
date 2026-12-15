@@ -41,11 +41,31 @@ public class RomManager implements AutoCloseable {
 
     private Rom rom;
     private boolean initialized = false;
+    private final RomManager imageOwner;
+    // Opening a secondary may scan a directory and verify an entire image.
+    // The active game's already-open reader must stay accessible throughout.
+    private final Object imageLock = new Object();
     private final Map<String, Rom> secondaryRoms = new HashMap<>();
+    // A previous donor might still be in use by the outgoing world when its
+    // cartridge becomes the primary. Keep it under the same shutdown owner.
+    private final java.util.Set<Rom> displacedReaders = java.util.Collections.newSetFromMap(
+            new java.util.IdentityHashMap<>());
     private RomImageCatalogue catalogue;
     private List<Object> catalogueKey;
 
     private RomManager() {
+        imageOwner = this;
+    }
+
+    private RomManager(RomManager owner, Rom cartridge) {
+        imageOwner = owner;
+        setRom(java.util.Objects.requireNonNull(cartridge));
+    }
+
+    /** The detached level sees its own primary. Donors outlive this view:
+     * a renderer or font can keep their readers after the world is published. */
+    public RomManager forPreparedLoad(Rom cartridge) {
+        return new RomManager(imageOwner, cartridge);
     }
 
     private SonicConfigurationService configService() {
@@ -100,6 +120,22 @@ public class RomManager implements AutoCloseable {
     }
 
     /**
+     * Keep the first game's reader available for a later return. Image lookup
+     * and cache registration run on the loader, never on the publication frame.
+     * The current selection stays live until the host accepts the new world.
+     */
+    public Rom prepareCartridge(String activeGame, Rom current, String requestedGame) throws IOException {
+        synchronized (imageLock) {
+            if (current != null && current.isOpen()) {
+                var cached = secondaryRoms.put(activeGame, current);
+                if (cached != null && cached != current && cached.isOpen()) displacedReaders.add(cached);
+                displacedReaders.remove(current);
+            }
+            return getSecondaryRom(requestedGame);
+        }
+    }
+
+    /**
      * Opens a secondary ROM by game ID without changing the active game module.
      * Used for cross-game feature donation (e.g., loading S2 sprites while playing S1).
      *
@@ -107,43 +143,50 @@ public class RomManager implements AutoCloseable {
      * @return The open ROM instance
      * @throws IOException If the ROM cannot be opened
      */
-    public synchronized Rom getSecondaryRom(String gameId) throws IOException {
-        Rom existing = secondaryRoms.get(gameId);
-        if (existing != null && existing.isOpen()) {
-            return existing;
+    public Rom getSecondaryRom(String gameId) throws IOException {
+        if (imageOwner != this) return imageOwner.getSecondaryRom(gameId);
+        synchronized (imageLock) {
+            Rom existing = secondaryRoms.get(gameId);
+            if (existing != null && existing.isOpen()) {
+                return existing;
+            }
+            Rom secondaryRom = openCatalogueRom(legacyRomGame(gameId).identity(), true, gameId);
+            LOGGER.info("Opened secondary ROM (" + gameId + "): " + secondaryRom.readDomesticName());
+            secondaryRoms.put(gameId, secondaryRom);
+            return secondaryRom;
         }
-        Rom secondaryRom = openCatalogueRom(legacyRomGame(gameId).identity(), true, gameId);
-        LOGGER.info("Opened secondary ROM (" + gameId + "): " + secondaryRom.readDomesticName());
-        secondaryRoms.put(gameId, secondaryRom);
-        return secondaryRom;
     }
 
     /**
      * The catalogue of user-supplied images, rebuilt when the ROM keys change.
      */
-    public synchronized RomImageCatalogue catalogue() {
-        SonicConfigurationService configuration = configService();
-        List<Object> key = catalogueKey(configuration);
-        if (catalogue == null || !key.equals(catalogueKey)) {
-            catalogue = RomImageCatalogue.forCurrentWorkingDirectory(configuration);
-            catalogueKey = key;
+    public RomImageCatalogue catalogue() {
+        synchronized (imageLock) {
+            SonicConfigurationService configuration = configService();
+            List<Object> key = catalogueKey(configuration);
+            if (catalogue == null || !key.equals(catalogueKey)) {
+                catalogue = RomImageCatalogue.forCurrentWorkingDirectory(configuration);
+                catalogueKey = key;
+            }
+            return catalogue;
         }
-        return catalogue;
     }
 
     /** Rescans the ROM directory and per-game keys on the next catalogue use. */
-    public synchronized void reloadCatalogue() {
-        catalogue = null;
-        catalogueKey = null;
+    public void reloadCatalogue() {
+        synchronized (imageLock) {
+            catalogue = null;
+            catalogueKey = null;
+        }
     }
 
     /** How the catalogue would serve the logical ROM, or empty when no image contains it. */
-    public synchronized Optional<RomImageCatalogue.Resolution> resolveLogicalRom(RomIdentity identity) {
+    public Optional<RomImageCatalogue.Resolution> resolveLogicalRom(RomIdentity identity) {
         return catalogue().resolve(identity);
     }
 
     /** True when some user-supplied image (or composite of images) contains the logical ROM. */
-    public synchronized boolean isLogicalRomAvailable(RomIdentity identity) {
+    public boolean isLogicalRomAvailable(RomIdentity identity) {
         return resolveLogicalRom(identity).isPresent();
     }
 
@@ -152,7 +195,7 @@ public class RomManager implements AutoCloseable {
      *
      * @throws IOException when no image contains it, or an image cannot be read
      */
-    public synchronized RomByteReader openLogicalRom(RomIdentity identity) throws IOException {
+    public RomByteReader openLogicalRom(RomIdentity identity) throws IOException {
         return catalogue().open(identity);
     }
 
@@ -199,7 +242,7 @@ public class RomManager implements AutoCloseable {
      * @throws IOException If the ROM cannot be opened
      */
     private void openRom() throws IOException {
-        // Close existing ROM if any
+        if (imageOwner != this) throw new IOException("Prepared cartridge is no longer available");
         if (rom != null) {
             rom.close();
         }
@@ -276,20 +319,24 @@ public class RomManager implements AutoCloseable {
      */
     @Override
     public synchronized void close() {
-        if (rom != null) {
+        Rom current = rom;
+        if (current != null && imageOwner == this) {
             LOGGER.fine("Closing ROM via RomManager");
-            rom.close();
-            rom = null;
+            current.close();
         }
-        for (Rom secondary : secondaryRoms.values()) {
-            if (secondary != null) {
-                secondary.close();
-            }
-        }
-        secondaryRoms.clear();
+        rom = null;
         initialized = false;
-        catalogue = null;
-        catalogueKey = null;
+        synchronized (imageLock) {
+            for (Rom secondary : secondaryRoms.values()) {
+                if (secondary != null && secondary != current) secondary.close();
+            }
+            secondaryRoms.clear();
+            for (Rom displaced : displacedReaders) {
+                if (displaced != current) displaced.close();
+            }
+            displacedReaders.clear();
+            reloadCatalogue();
+        }
     }
 
 }

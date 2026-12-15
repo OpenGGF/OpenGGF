@@ -50,6 +50,8 @@ public final class GL {
     public static final int GL_2D = 0x600;
     public static final int GL_ACTIVE_TEXTURE = 0x84E0;
     public static final int GL_ALREADY_SIGNALED = 0x911A;
+    public static final int GL_TIMEOUT_EXPIRED = 0x911B;
+    public static final int GL_WAIT_FAILED = 0x911D;
     public static final int GL_ARRAY_BUFFER = 0x8892;
     public static final int GL_ARRAY_BUFFER_BINDING = 0x8894;
     public static final int GL_BACK = 0x405;
@@ -89,6 +91,7 @@ public final class GL {
     public static final int GL_DRAW_FRAMEBUFFER_BINDING = 0x8CA6;
     public static final int GL_DYNAMIC_DRAW = 0x88E8;
     public static final int GL_EQUAL = 0x202;
+    public static final int GL_ALWAYS = 0x207;
     public static final int GL_FLOAT = 0x1406;
     public static final int GL_FRAGMENT_SHADER = 0x8B30;
     public static final int GL_FRAMEBUFFER = 0x8D40;
@@ -146,6 +149,7 @@ public final class GL {
     public static final int GL_REPEAT = 0x2901;
     public static final int GL_REPLACE = 0x1E01;
     public static final int GL_RGBA = 0x1908;
+    public static final int GL_RGB8 = 0x8051;
     public static final int GL_RGBA8 = 0x8058;
     public static final int GL_SAMPLER_BINDING = 0x8919;
     public static final int GL_SAMPLES = 0x80A9;
@@ -186,6 +190,7 @@ public final class GL {
     public static final int GL_TEXTURE5 = 0x84C5;
     public static final int GL_TEXTURE6 = 0x84C6;
     public static final int GL_TEXTURE7 = 0x84C7;
+    public static final int GL_TEXTURE8 = 0x84C8;
     public static final int GL_TEXTURE_2D = 0xDE1;
     public static final int GL_TEXTURE_BINDING_2D = 0x8069;
     public static final int GL_TEXTURE_MAG_FILTER = 0x2800;
@@ -272,6 +277,18 @@ public final class GL {
 
     public static void glBufferSubData(int target, long offset, ByteBuffer data) {
         driver().glBufferSubData(target, offset, data);
+    }
+
+    public static void glBufferSubData(int target, long offset, FloatBuffer data) {
+        driver().glBufferSubData(target, offset, data);
+    }
+
+    public static void glCopyTexImage2D(int target, int level, int internalformat, int x, int y, int width, int height, int border) {
+        driver().glCopyTexImage2D(target, level, internalformat, x, y, width, height, border);
+    }
+
+    public static void glCopyTexSubImage2D(int target, int level, int xoffset, int yoffset, int x, int y, int width, int height) {
+        driver().glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
     }
 
     public static int glCheckFramebufferStatus(int target) {
@@ -388,6 +405,10 @@ public final class GL {
 
     public static void glFinish() {
         driver().glFinish();
+    }
+
+    public static void glFlush() {
+        driver().glFlush();
     }
 
     public static void glFramebufferRenderbuffer(int target, int attachment, int renderbuffertarget, int renderbuffer) {
@@ -620,6 +641,14 @@ public final class GL {
 
     public static void glUniform4f(int location, float v0, float v1, float v2, float v3) {
         driver().glUniform4f(location, v0, v1, v2, v3);
+    }
+
+    public static void glUniform4i(int location, int v0, int v1, int v2, int v3) {
+        driver().glUniform4i(location, v0, v1, v2, v3);
+    }
+
+    public static void glUniform1fv(int location, float[] value) {
+        driver().glUniform1fv(location, value);
     }
 
     public static void glUniformMatrix4fv(int location, boolean transpose, float[] value) {

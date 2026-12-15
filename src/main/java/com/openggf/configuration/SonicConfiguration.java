@@ -97,6 +97,7 @@ public enum SonicConfiguration {
 	/**
 	 * Player 1 Start (Enter by default). During live gameplay it toggles the
 	 * same visible pause as {@link #PAUSE_KEY}; menus retain Start semantics.
+	 * With cartridge slow motion unlocked, live Start enters the campaign pause loop.
 	 * Recorded controller input retains the ROM-native pause behavior.
 	 */
 	START,
@@ -264,6 +265,13 @@ public enum SonicConfiguration {
 	 * (register-level clean-room core).
 	 */
 	AUDIO_FM_CORE,
+
+	/**
+	 * Optional debug shortcut to flip {@link #AUDIO_FM_CORE} between
+	 * {@code fast} and {@code accurate} live while playing. Unbound by default;
+	 * requires {@link #DEBUG_VIEW_ENABLED} and honours configured modifiers.
+	 */
+	AUDIO_FM_CORE_TOGGLE_KEY,
 
 	/**
 	 * Whether to mute FM6 when playing a note on it (if DAC is enabled).
@@ -753,6 +761,20 @@ public enum SonicConfiguration {
 
     SONIC_3_ROM,
     SONIC_KNUCKLES_ROM,
-    KNUCKLES_IN_SONIC_2_ROM;
+    KNUCKLES_IN_SONIC_2_ROM,
+
+    /** Level-load object capacity mode (YAML {@code objects.slotCapacity}). */
+    OBJECT_SLOT_CAPACITY,
+
+	/**
+	 * Heroes mode (YAML {@code characters.heroesMode}): while a sidekick team is present the
+	 * player may hand control to another team member mid-level. Engine feature, off by default.
+	 * Appended to preserve existing enum ordinals.
+	 */
+	HEROES_MODE,
+	/** Heroes mode: key that hands control to the previous team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_BACK_KEY,
+	/** Heroes mode: key that hands control to the next team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_FORWARD_KEY;
 
 }

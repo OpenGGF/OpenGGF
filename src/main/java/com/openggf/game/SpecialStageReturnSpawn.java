@@ -3,35 +3,12 @@ package com.openggf.game;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.level.LevelManager;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
-/**
- * Models the ROM's {@code SpawnLevelMainSprites_SpawnPlayers} for the special
- * stage return, where the engine fakes a level re-init it does not perform.
- *
- * <p>Both S2 ({@code InitPlayers}) and S3K do a full level re-init on a special
- * stage return, and the S3K routine positions the players in two branches that
- * each carry their own {@code +4}:
- * <ul>
- *   <li>{@code Player_mode == 0} (Sonic and Tails): the sidekick spawns at
- *       {@code Player_1 - $20, + 4} (docs/skdisasm/sonic3k.asm:8399).</li>
- *   <li>{@code Player_mode == 2} (Tails alone): Tails is Player_1 and
- *       <em>his own</em> {@code y_pos} is raised by 4
- *       (docs/skdisasm/sonic3k.asm:8420).</li>
- * </ul>
- *
- * <p>Both writes are unconditional -- the routine carries no {@code FixBugs}
- * conditional on either arm -- and Tails needs the offset in either role because
- * his {@code y_radius} is {@code $F} against Sonic's {@code $13}
- * (sonic3k.asm:26142, :21940), so an unadjusted centre leaves him 4px high.
- *
- * <p><b>Scope.</b> The ROM applies {@code :8420} on <em>every</em> level load for
- * Tails-as-Player_1, not only on this return. The engine only fakes the re-init
- * here, so this is the site modelled today; the general level-load case is a
- * separate known gap recorded in {@code docs/status/trace-frontier-log.md}.
- */
+/** Reapplies player placement after the special-stage results callback restores saved state. */
 public final class SpecialStageReturnSpawn {
 
     private SpecialStageReturnSpawn() {
@@ -52,8 +29,10 @@ public final class SpecialStageReturnSpawn {
             List<AbstractPlayableSprite> sidekicks,
             LevelManager levelManager) {
         for (AbstractPlayableSprite sidekick : sidekicks) {
-            sidekick.setX((short) (playable.getX() - 0x20));
-            sidekick.setY((short) (playable.getY() + 4));
+            // InitPlayers (s2.asm:5191-5195) and SpawnLevelMainSprites_SpawnPlayers
+            // (sonic3k.asm:8396-8399) position a freshly cleared slot by its center.
+            NativePositionOps.writeXPosResetSubpixel(sidekick, playable.getCentreX() - 0x20);
+            NativePositionOps.writeYPosResetSubpixel(sidekick, playable.getCentreY() + 4);
             sidekick.setXSpeed((short) 0);
             sidekick.setYSpeed((short) 0);
             sidekick.setGSpeed((short) 0);
@@ -65,6 +44,16 @@ public final class SpecialStageReturnSpawn {
             sidekick.setObjectControlled(false);
             sidekick.setRolling(false);
             sidekick.setDirection(playable.getDirection());
+            // The sidekick's init copies the leader's solid-bit word after the
+            // return has restored it. S3K: loc_1BE46 calls Load_Starpost_Settings
+            // (sonic3k.asm:38187-38190), whose special-stage arm loc_2D2C2 writes
+            // Saved2_solid_bits into Player_1 (61847) before the object pass; then
+            // Tails_Init's loc_1375E runs move.w (Player_1+top_solid_bit).w,
+            // top_solid_bit(a0) (26175-26176). S2 Obj02_Init does the same from
+            // MainCharacter (docs/s2disasm/s2.asm:38910-38929). Callers restore the
+            // leader after the level assembly's copy, so repeat it here.
+            sidekick.setTopSolidBit(playable.getTopSolidBit());
+            sidekick.setLrbSolidBit(playable.getLrbSolidBit());
             if (sidekick.getCpuController() != null) {
                 sidekick.getCpuController().reset();
                 // ROM LevelSizeLoad re-writes Tails_Min/Max_X_pos and

@@ -56,6 +56,8 @@ public class LevelLoadContext {
     private boolean queueFreshLevelRuntimeArt;
     private LevelDescriptor levelData;
     private int spawnY = -1;
+    LevelLoadRuntimeAccess.PlayerAssemblyY primaryPlayerAssemblyY;
+    boolean sceneSpawnYOverride;
     private LevelAssemblyKind assemblyKind = LevelAssemblyKind.DECODE_ONLY;
     private InitialProcessSpritesLifecycle requestedInitialProcessSpritesLifecycle =
             InitialProcessSpritesLifecycle.NONE;
@@ -169,6 +171,7 @@ public class LevelLoadContext {
      */
     public void resetInitialProcessSpritesRequestForLoadAttempt() {
         requestedInitialProcessSpritesLifecycle = InitialProcessSpritesLifecycle.NONE;
+        primaryPlayerAssemblyY = null;
     }
 
     /**
@@ -265,5 +268,14 @@ public class LevelLoadContext {
             hasCheckpointTimer = false;
             checkpointTimerFrames = 0;
         }
+    }
+
+    /** Seeds only an authored checkpoint placement when there is no live saved bank. */
+    void snapshotAuthoredCheckpoint(int x, int y, int post) {
+        snapshotCheckpoint(null);
+        hasCheckpoint = true;
+        checkpointX = x;
+        checkpointY = y;
+        checkpointIndex = post;
     }
 }

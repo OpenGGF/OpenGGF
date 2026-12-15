@@ -7,6 +7,7 @@ import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.data.Rom;
 import com.openggf.game.BuiltInRomDetectors;
 import com.openggf.game.GameId;
+import com.openggf.game.GameModule;
 import com.openggf.catalog.StockGameCatalog;
 
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ final class SceneDonorMusic implements AutoCloseable {
     private static final Logger LOG = Logger.getLogger(SceneDonorMusic.class.getName());
     private final AudioManager audio;
     private final SceneRomLibrary library;
-    private final Map<String, GameAudioProfile> profiles = new HashMap<>();
+    private final Map<String, GameModule> modules = new HashMap<>();
     private final Map<String, SmpsLoader> loaders = new HashMap<>();
     private final Map<String, ScopedDonorAudio> scopes = new LinkedHashMap<>();
     private boolean donorPlaying;
@@ -61,8 +62,9 @@ final class SceneDonorMusic implements AutoCloseable {
         }
         Rom rom = library.sourceRom(game);
         if (rom == null) return false;
-        GameAudioProfile profile = profiles.computeIfAbsent(game,
-                code -> BuiltInRomDetectors.forGame(GameId.fromCode(code)).createModule().getAudioProfile());
+        GameModule module = modules.computeIfAbsent(game,
+                code -> BuiltInRomDetectors.forGame(GameId.fromCode(code)).createModule());
+        GameAudioProfile profile = module.getAudioProfile();
         SmpsLoader loader = loaders.get(game);
         try {
             if (loader == null) {
@@ -82,7 +84,7 @@ final class SceneDonorMusic implements AutoCloseable {
         }
         if (!scopes.containsKey(game)) {
             scopes.put(game, ScopedDonorAudio.register(audio, game, loader, loader.loadDacData(),
-                    profile.getSequencerConfig(), profile));
+                    profile.getSequencerConfig(), profile, module.getPolicies().audio()));
         }
         audio.playDonorMusic(game, musicId);
         donorPlaying = true;

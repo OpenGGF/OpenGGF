@@ -381,6 +381,44 @@ public class TestCamera {
     }
 
     @Test
+    public void wrappedAirborneFollowMasksPlayerAboveCameraTopAsUnsignedDistance() {
+        // S3K MoveCameraY masks y_pos - Camera_Y_pos with Screen_Y_wrap_value
+        // (sonic3k.asm:38480-38486). Solo Tails ICZ f3893: rolling Tails at $0560
+        // above a $0566 camera reads $07FA, so the airborne window scrolls DOWN
+        // by the $18 cap (loc_1C146 -> loc_1C1B0, sonic3k.asm:38499-38510,38552-38559).
+        camera.setMinY((short) -0x100);
+        camera.setMaxY((short) 0x1000);
+        camera.setVerticalWrapEnabled(true, 0x0800);
+        camera.setFastScrollCap(0x18); // S3K loc_1C1B0 cap
+        camera.setX((short) 0x4C05);
+        camera.setY((short) 0x0566);
+        when(mockSprite.getCentreX()).thenReturn((short) 0x4CA5);
+        when(mockSprite.getCentreX(anyInt())).thenReturn((short) 0x4CA5);
+        when(mockSprite.getCentreY()).thenReturn((short) 0x0560);
+        when(mockSprite.getCentreY(anyInt())).thenReturn((short) 0x0560);
+        when(mockSprite.getAir()).thenReturn(true);
+        when(mockSprite.getRolling()).thenReturn(true);
+        when(mockSprite.getGameRules()).thenReturn(GameRules.SONIC_3K);
+
+        camera.updatePosition(false);
+        assertEquals(0x057E, camera.getY() & 0xFFFF);
+
+        // Sonic 1 ScrollVertical has no mask, so the signed follow moves up.
+        camera.setY((short) 0x0566);
+        when(mockSprite.getGameRules()).thenReturn(GameRules.SONIC_1);
+        camera.updatePosition(false);
+        assertTrue((camera.getY() & 0xFFFF) < 0x0566, "S1 keeps the signed distance");
+
+        // Without Camera_min_Y_pos == -$100 the mask is skipped (ICZ1 Tails intro
+        // before loc_39BEE writes -$100).
+        camera.setMinY((short) 0);
+        camera.setY((short) 0x0566);
+        when(mockSprite.getGameRules()).thenReturn(GameRules.SONIC_3K);
+        camera.updatePosition(false);
+        assertTrue((camera.getY() & 0xFFFF) < 0x0566, "unmasked distance moves the camera up");
+    }
+
+    @Test
     public void testWrappedPlayableRenderFlagVisibilityUsesRelativeYMask() {
         camera.setX((short) 0x0840);
         camera.setY((short) 0x07DE);
@@ -424,6 +462,36 @@ public class TestCamera {
 
         assertEquals(0x1234, camera.getXCopy() & 0xFFFF);
         assertEquals(0x0567, camera.getYCopy() & 0xFFFF);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"EDGE", "NATIVE"})
+    void tallViewportKeepsTheNativeRescueBoundary(String mode,
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) {
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(directory);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, 426);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS, 240);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
+        var view = new Camera(config);
+        assertEquals(240, view.getHeight());
+        assertEquals(mode.equals("EDGE") ? 426 : 320, view.getWidth());
+        when(mockSprite.getRenderFlagWidthPixels()).thenReturn(0x18);
+        for (var rules : new GameRules[]{GameRules.SONIC_1, GameRules.SONIC_2, GameRules.SONIC_3K}) {
+            when(mockSprite.getGameRules()).thenReturn(rules);
+            int edge = rules == GameRules.SONIC_3K ? 248 : 256;
+            for (boolean wrap : new boolean[]{false, true}) {
+                view.setVerticalWrapEnabled(wrap, 0x800);
+                view.setY((short) (wrap ? 0x780 : 0));
+                int bottom = (view.getY() + edge) & 0x7FF;
+                when(mockSprite.getRenderCentreY()).thenReturn((short) (bottom - 1));
+                when(mockSprite.getRenderCentreX()).thenReturn((short) (view.getWidth() + 24));
+                assertFalse(view.isVisibleForRenderFlag(mockSprite), "outside simulation width");
+                when(mockSprite.getRenderCentreX()).thenReturn((short) (view.getWidth() + 23));
+                assertTrue(view.isVisibleForRenderFlag(mockSprite), "last column and last row");
+                when(mockSprite.getRenderCentreY()).thenReturn((short) bottom);
+                assertFalse(view.isVisibleForRenderFlag(mockSprite), "native bottom " + edge);
+            }
+        }
     }
 
     @Test

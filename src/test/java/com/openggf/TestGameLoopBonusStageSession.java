@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
 import com.openggf.control.InputHandler;
@@ -42,7 +43,7 @@ class TestGameLoopBonusStageSession {
         TestEnvironment.resetPerTest();
         SessionManager.clear();
         module = mock(GameModule.class);
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.rngFlavour()).thenReturn(GameRng.Flavour.S1_S2);
         when(module.createRuntimeArtCoordinator(any())).thenReturn(RuntimeArtCoordinator.NONE);
         SessionManager.openGameplaySession(module);

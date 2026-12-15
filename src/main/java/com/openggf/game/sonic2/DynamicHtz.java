@@ -11,11 +11,12 @@ import com.openggf.game.sonic2.scroll.SwScrlHtz;
 import com.openggf.data.compression.NemesisReader;
 
 import java.io.IOException;
+import java.util.function.BiConsumer;
 import java.util.logging.Logger;
 
 /**
  * Implements Dynamic_HTZ from Sonic 2 disassembly.
- * Reference: s2.asm Dynamic_HTZ at ROM $3FD22 (lines 85503-85632)
+ * Reference: Dynamic_HTZ (s2.asm:86200-86329)
  *
  * This handles:
  * 1. Mountain art streaming based on camera X position
@@ -41,7 +42,7 @@ public class DynamicHtz {
     // Last mountain frame index to detect changes (Anim_Counters+1 equivalent)
     private int lastMountainFrame = -1;
 
-    // Offset table for mountain art (from disassembly lines 85554-85570)
+    // Offset table for mountain art, Dynamic_HTZ.offsets (s2.asm:86251-86267).
     // Each row of 6 offsets defines which art strips to load (6 strips of 4 tiles = 24 tiles)
     // 16 rows total, each row duplicated giving 96 entries
     // ROM: word_3FD9C / .offsets
@@ -105,15 +106,25 @@ public class DynamicHtz {
                 return;
             }
 
-            loadCloudArt(rom);
-            loadCliffArt(rom);
-            initialized = true;
+            loadArt(rom);
             LOG.info("DynamicHtz initialized - cloud art: " +
                      (cloudArtData != null ? cloudArtData.length : 0) + " bytes, cliff art: " +
                      (cliffArtData != null ? cliffArtData.length : 0) + " bytes");
         } catch (IOException e) {
             LOG.log(java.util.logging.Level.WARNING, "Failed to load HTZ dynamic art from ROM: " + e.getMessage(), e);
         }
+    }
+
+    public static DynamicHtz fromRom(Rom rom) throws IOException {
+        var art = new DynamicHtz();
+        art.loadArt(rom);
+        return art;
+    }
+
+    private void loadArt(Rom rom) throws IOException {
+        loadCloudArt(rom);
+        loadCliffArt(rom);
+        initialized = true;
     }
 
     private void loadCloudArt(Rom rom) throws IOException {
@@ -142,13 +153,32 @@ public class DynamicHtz {
             return;
         }
 
-        updateMountainArt(level, cameraX);
-        updateCloudArt(level, cameraX, htzHandler);
+        GraphicsManager graphics = GameServices.graphics();
+        stream(cameraX, htzHandler, level.getPatternCount(), (index, bytes) -> {
+            Pattern pattern = level.getPattern(index);
+            pattern.fromSegaFormat(bytes);
+            if (graphics.isGlInitialized()) graphics.updatePatternTexture(pattern, index);
+        });
+    }
+
+    /** Stream into an owned pattern array without publishing tiles or touching the live level. */
+    public void updateDetached(Pattern[] patterns, int cameraX, SwScrlHtz htzHandler) {
+        stream(cameraX, htzHandler, patterns.length, (index, bytes) -> {
+            var pattern = new Pattern();
+            pattern.fromSegaFormat(bytes);
+            patterns[index] = pattern;
+        });
+    }
+
+    private void stream(int cameraX, SwScrlHtz htzHandler, int patternCount,
+                        BiConsumer<Integer, byte[]> writeTile) {
+        updateMountainArt(cameraX, patternCount, writeTile);
+        updateCloudArt(cameraX, htzHandler, patternCount, writeTile);
     }
 
     /**
      * Update mountain art tiles based on camera X position.
-     * Reference: s2.asm Dynamic_HTZ lines 85508-85549
+     * Reference: Dynamic_HTZ (s2.asm:86205-86247)
      *
      * Algorithm:
      * d1 = -cameraX >> 3
@@ -160,7 +190,7 @@ public class DynamicHtz {
      * Calculate table offset: (frame & 7) * 12 + ((frame & $38) >> 2)
      * Load 6 strips of 4 tiles each
      */
-    private void updateMountainArt(Level level, int cameraX) {
+    private void updateMountainArt(int cameraX, int patternCount, BiConsumer<Integer, byte[]> writeTile) {
         if (cliffArtData == null || cliffArtData.length == 0) {
             return;
         }
@@ -199,8 +229,6 @@ public class DynamicHtz {
             offsetIdx = MOUNTAIN_OFFSETS.length - 6;
         }
 
-        GraphicsManager graphicsMan = GameServices.graphics();
-
         // Load 6 mountain strips (4 tiles each = 24 tiles total)
         // The MOUNTAIN_OFFSETS are RAM addresses. Use the OFFSET_TO_SOURCE mapping
         // to find the actual byte offset in the decompressed cliff art data.
@@ -234,15 +262,10 @@ public class DynamicHtz {
                     continue;
                 }
 
-                if (destIndex < level.getPatternCount()) {
-                    Pattern pattern = level.getPattern(destIndex);
+                if (destIndex < patternCount) {
                     byte[] tileData = new byte[32];
                     System.arraycopy(cliffArtData, srcTileOffset, tileData, 0, 32);
-                    pattern.fromSegaFormat(tileData);
-
-                    if (graphicsMan.isGlInitialized()) {
-                        graphicsMan.updatePatternTexture(pattern, destIndex);
-                    }
+                    writeTile.accept(destIndex, tileData);
                 }
             }
         }
@@ -250,7 +273,7 @@ public class DynamicHtz {
 
     /**
      * Update cloud art tiles based on TempArray_LayerDef values.
-     * Reference: s2.asm Dynamic_HTZ.doCloudArt lines 85573-85632
+     * Reference: Dynamic_HTZ.doCloudArt (s2.asm:86270-86329)
      *
      * Algorithm:
      * d2 = -cameraX >> 3 (base scroll)
@@ -263,7 +286,8 @@ public class DynamicHtz {
      * The output buffer is organized as 4 "super-rows" of 64 bytes each.
      * Each super-row contains data for 2 tile rows (at positions +0, +$40, +$80, +$C0).
      */
-    private void updateCloudArt(Level level, int cameraX, SwScrlHtz htzHandler) {
+    private void updateCloudArt(int cameraX, SwScrlHtz htzHandler, int patternCount,
+                                BiConsumer<Integer, byte[]> writeTile) {
         if (cloudArtData == null || cloudArtData.length == 0 || htzHandler == null) {
             return;
         }
@@ -304,9 +328,6 @@ public class DynamicHtz {
             // Calculate source address: cloudArt + cloudSourceBase + d0
             int srcAddr = cloudSourceBase + d0;
 
-            // lsr.w #1,d0 again to determine even/odd copy mode
-            boolean useByteMode = (d0 & 1) != 0;
-
             // Copy 4 bytes to each of 4 positions spaced $40 apart
             // Positions: bufferWritePos, bufferWritePos+64, bufferWritePos+128, bufferWritePos+192
             for (int row = 0; row < 4; row++) {
@@ -337,24 +358,17 @@ public class DynamicHtz {
         // - Tile 1 = buffer[32:64]
         // - Tile 2 = buffer[64:96]
         // - etc.
-        GraphicsManager graphicsMan = GameServices.graphics();
-
         for (int tile = 0; tile < 8; tile++) {
             int destIndex = Sonic2Constants.HTZ_CLOUDS_TILE_INDEX + tile;
 
-            if (destIndex < level.getPatternCount()) {
-                Pattern pattern = level.getPattern(destIndex);
+            if (destIndex < patternCount) {
                 byte[] tileData = new byte[32];
 
                 // Each tile is 32 consecutive bytes in the buffer
                 int srcOffset = tile * 32;
                 System.arraycopy(cloudBuffer, srcOffset, tileData, 0, 32);
 
-                pattern.fromSegaFormat(tileData);
-
-                if (graphicsMan.isGlInitialized()) {
-                    graphicsMan.updatePatternTexture(pattern, destIndex);
-                }
+                writeTile.accept(destIndex, tileData);
             }
         }
     }

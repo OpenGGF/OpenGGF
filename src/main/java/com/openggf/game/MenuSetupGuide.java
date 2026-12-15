@@ -20,8 +20,13 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The first-run setup guide: add games (Sonic CD included), choose how to play, then play. It opens on its
- * own once per run until it is finished or skipped ({@link SetupGuideSession}) and again from Extras.
+ * The first-run setup guide: choose a language, add games (Sonic CD included), choose how to play, then play.
+ * It opens on its own once per run until it is finished or skipped ({@link SetupGuideSession}) and again from
+ * Extras.
+ *
+ * <p>The language step reuses {@link LanguagePickerScreen}, preselecting the saved choice (one made on the legal
+ * screen included). A choice is saved and activated through {@link UiLanguageSettings}, like the legal screen's
+ * and Settings' pickers, so the rest of the guide and the hub behind it draw in that language from the next frame.
  *
  * <p>Games found are saved as they are added, without replacing a game that already works unless the player
  * chooses the new file. A play style is held until the guide finishes, then written with the guide's state in
@@ -29,8 +34,8 @@ import java.util.Objects;
  * its before-and-after list is accepted. Multiplayer is a shortcut that writes no settings.
  */
 public final class MenuSetupGuide {
-    /** Steps; Play together replaces Ready as the third step on the multiplayer path. */
-    public enum Step { GAMES, STYLE, TOGETHER, READY }
+    /** Steps; Play together replaces Ready as the last step on the multiplayer path. */
+    public enum Step { LANGUAGE, GAMES, STYLE, TOGETHER, READY }
 
     /** How the guide ended and what the hub does next. */
     public enum Exit { PLAY, HUB, ONLINE, LOCAL_TWO_PLAYER, SKIPPED, CLOSED }
@@ -58,7 +63,7 @@ public final class MenuSetupGuide {
     private SetupGuideLibrary.Current library;
     private SetupGuideLibrary.Findings findings;
 
-    private Step step = Step.GAMES;
+    private Step step = Step.LANGUAGE;
     private int focus;
     private SetupGuidePreset style;
     private boolean styleAccepted;
@@ -73,6 +78,8 @@ public final class MenuSetupGuide {
     private boolean scanning;
     private Path reading;
     private MenuDetailsScreen details;
+    /** The language step's list; rebuilt from the saved preference each time the step is entered. */
+    private LanguagePickerScreen languagePicker;
 
     private Outcome outcome;
     private InputHandler menuInput;
@@ -96,11 +103,9 @@ public final class MenuSetupGuide {
         refreshLibrary();
         SetupGuideSession.Progress kept = session.progress();
         if (kept != null) {
-            step = Step.values()[kept.step()];
+            step = kept.step();
             style = kept.style();
             focus = kept.focus();
-        } else {
-            focus = anyAvailable() ? continueIndex() : 0;
         }
     }
 
@@ -163,6 +168,9 @@ public final class MenuSetupGuide {
 
     private int continueIndex() { return 2; }
 
+    /** Where the games page opens: Continue when a game can already start, else Scan a folder. */
+    private int gamesFocus() { return anyAvailable() ? continueIndex() : 0; }
+
     // ------------------------------------------------------------------ input
 
     public void pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
@@ -184,7 +192,7 @@ public final class MenuSetupGuide {
             if (discovery.done()) finishDiscovery();
             return;
         }
-        if (MenuInput.textDetails(input)) { openDetails(); return; }
+        if (step != Step.LANGUAGE && MenuInput.textDetails(input)) { openDetails(); return; }
         int hovered = hovered(mouse);
         boolean click = mouse != null && mouse.click() && hovered >= 0;
         boolean back = MenuInput.textBack(input) || mouse != null && mouse.backClick();
@@ -192,8 +200,10 @@ public final class MenuSetupGuide {
         boolean previous = MenuInput.textUp(input) || MenuInput.textLeft(input);
         boolean next = MenuInput.textDown(input) || MenuInput.textRight(input);
         if (prompt != Prompt.NONE) { updatePrompt(back, accept, previous, next, hovered); return; }
+        if (step == Step.LANGUAGE) { updateLanguage(input, mouse, back); return; }
         if (hovered >= 0 && mouse != null && (mouse.moved() || mouse.click())) focus = hovered;
         switch (step) {
+            case LANGUAGE -> { }
             case GAMES -> updateGames(back, accept, previous, next);
             case STYLE -> updateStyle(back, accept, previous, next);
             case TOGETHER -> updateTogether(back, accept, previous, next);
@@ -209,6 +219,7 @@ public final class MenuSetupGuide {
 
     private int focusables() {
         return switch (step) {
+            case LANGUAGE -> 1;
             case GAMES -> 3;
             case STYLE -> styles().size();
             case TOGETHER -> 2;
@@ -224,9 +235,30 @@ public final class MenuSetupGuide {
         if (focus != before) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
     }
 
+    /** The list owns its rows, wheel and confirm; Back is the guide's, so it skips here as on any first page. */
+    private void updateLanguage(InputHandler input, MasterTitlePointer mouse, boolean back) {
+        if (back) { openLeave(); return; }
+        MenuInput.Pointer listPointer = mouse == null ? MenuInput.Pointer.none()
+                : new MenuInput.Pointer(mouse.x(), mouse.y(), true, mouse.click(), false, mouse.wheel());
+        if (languagePicker().update(input, listPointer)) {
+            languagePicker = null;
+            go(Step.GAMES, gamesFocus());
+        }
+    }
+
+    private LanguagePickerScreen languagePicker() {
+        if (languagePicker == null)
+            languagePicker = new LanguagePickerScreen(config.getString(SonicConfiguration.UI_LANGUAGE),
+                    tag -> UiLanguageSettings.save(config, tag));
+        return languagePicker;
+    }
+
+    /** The tag the language step has focused, for tests. */
+    String focusedLanguageForTest() { return languagePicker().selectedTag(); }
+
     private void updateGames(boolean back, boolean accept, boolean previous, boolean next) {
         move(previous, next);
-        if (back) { openLeave(); return; }
+        if (back) { go(Step.LANGUAGE, 0); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         if (focus == locateIndex()) {
@@ -315,7 +347,7 @@ public final class MenuSetupGuide {
         if (browser != null) { browser.cancel(); browser = null; }
         if (discovery != null) { discovery.cancel(); discovery = null; }
         if (outcome == null) {
-            session.keep(new SetupGuideSession.Progress(step.ordinal(), style, focus));
+            session.keep(new SetupGuideSession.Progress(step, style, focus));
             outcome = new Outcome(Exit.CLOSED, null);
         }
     }
@@ -362,6 +394,7 @@ public final class MenuSetupGuide {
             }
             case APPLY -> {
                 if (!consequential) return;
+                MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
                 styleAccepted = true;
                 go(Step.READY, 0);
             }
@@ -603,6 +636,7 @@ public final class MenuSetupGuide {
 
     private String title() {
         return switch (step) {
+            case LANGUAGE -> UiMessages.text("menu.setup.language.title_caps");
             case GAMES -> session.existingInstall() && !reentry && !releaseLine().isEmpty()
                     ? UiMessages.text("menu.setup.upgrade.title_caps", Map.of("version", releaseLine()))
                     : UiMessages.text("menu.setup.games.title_caps");
@@ -633,6 +667,7 @@ public final class MenuSetupGuide {
         dots(font);
         if (discovery != null) { renderScanning(font); footer(font); return; }
         switch (step) {
+            case LANGUAGE -> languagePicker().renderBody(font, this.width);
             case GAMES -> renderGames(font);
             case STYLE -> renderStyle(font);
             case TOGETHER -> renderTogether(font);
@@ -653,7 +688,12 @@ public final class MenuSetupGuide {
     }
 
     private void dots(PixelFont font) {
-        int total = 3, current = step == Step.GAMES ? 0 : step == Step.STYLE ? 1 : 2;
+        int total = 4, current = switch (step) {
+            case LANGUAGE -> 0;
+            case GAMES -> 1;
+            case STYLE -> 2;
+            case TOGETHER, READY -> 3;
+        };
         int w = 2 * 4 + 8 + (total - 1) * 5;
         int x = width - 9 - w;
         for (int i = 0; i < total; i++) {
@@ -680,7 +720,7 @@ public final class MenuSetupGuide {
                     : step == Step.TOGETHER ? UiMessages.text("hub.ui.open_caps")
                     : UiMessages.text("menu.onboarding.choose_caps");
             hints.add(MenuChrome.hint(confirm, verb));
-            hints.add(MenuChrome.hint(back, step == Step.GAMES ? UiMessages.text("menu.setup.skip_caps")
+            hints.add(MenuChrome.hint(back, step == Step.LANGUAGE ? UiMessages.text("menu.setup.skip_caps")
                     : UiMessages.text("menu.onboarding.back_caps")));
             if (step == Step.GAMES || step == Step.STYLE) hints.add(MenuChrome.hint(more, UiMessages.text("menu.path.details_caps")));
         }

@@ -11,6 +11,7 @@ import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.game.rewind.snapshot.LevelTilemapSnapshot;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlas;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
 
@@ -32,7 +33,6 @@ import java.util.logging.Logger;
  * rebuilt over the same surviving {@code Level}, so no tilemap state needs
  * to persist outside the gameplay mode context.
  */
-@com.openggf.game.ModApi
 public class LevelTilemapManager {
     private static final Logger LOGGER = Logger.getLogger(LevelTilemapManager.class.getName());
 
@@ -130,6 +130,11 @@ public class LevelTilemapManager {
     static final int FOREGROUND_STREAM_MARGIN_PX = 256;
     private int foregroundStreamFocusX;
     private boolean foregroundStreamBeganThisEnsure;
+    // Retain the runway budget for the remainder of this private image.
+    // Native reloads start their own stream with the ordinary slice size.
+    private boolean foregroundFromRunway;
+    private int runwayColumn = -1;
+    private int runwaySlot;
     private int foregroundStreamFocusWidthPx;
     // Test seam: stream without a GPU renderer (headless has no draws to cover).
     static boolean streamWithoutRendererForTests;
@@ -203,7 +208,6 @@ public class LevelTilemapManager {
      * Functional interface for block lookups, bridging to LevelManager's getBlockAtPosition.
      */
     @FunctionalInterface
-    @com.openggf.game.ModApi
     public interface BlockLookup {
         Block lookup(byte layer, int x, int y);
     }
@@ -511,6 +515,23 @@ public class LevelTilemapManager {
         }
     }
 
+    private LevelRunway.Strip foregroundStrip;
+
+    void setForegroundStrip(LevelRunway.Strip strip) {
+        if (foregroundStrip == strip) return;
+        // A linked stop can replace an event-owned plane while its revision
+        // stays frozen. Require a fresh upload on return even at equal dimensions.
+        if (strip != null && retainedPlanes[0] != null) clearRetainedPlaneKey(0);
+        markStrip(foregroundStrip);
+        foregroundStrip = strip;
+        markStrip(strip);
+        foregroundTilemapDirty = true;
+    }
+
+    private void markStrip(LevelRunway.Strip strip) {
+        if (strip != null) foregroundBaseline.markOverwrittenColumns(strip.recipe().left(), strip.recipe().right());
+    }
+
     /**
      * Ensures foreground tilemap data is built and uploaded to the GPU renderer.
      *
@@ -525,7 +546,7 @@ public class LevelTilemapManager {
                                             int currentZone,
                                             ParallaxManager parallaxManager,
                                             boolean verticalWrapEnabled) {
-        if (ensureRetainedPlane(zoneFeatureProvider, true)) {
+        if (foregroundStrip == null && ensureRetainedPlane(zoneFeatureProvider, true)) {
             return;
         }
         long descriptorRevision = cinematicParameters != null ? cinematicParameters.foregroundRevision()
@@ -740,12 +761,12 @@ public class LevelTilemapManager {
             }
         }
         PatternAtlas atlas = graphicsManager.getPatternAtlas();
-        if (!multiAtlasWarningLogged && atlas != null && atlas.getAtlasCount() > 1) {
+        if (!multiAtlasWarningLogged && PatternAtlasInternalAccess.usesMultiplePages(atlas)) {
             LOGGER.warning("Pattern atlas overflow: using multiple atlases (count="
                     + atlas.getAtlasCount()
                     + ", slotsPerAtlas=" + atlas.getMaxSlotsPerAtlas()
                     + ", atlasSize=" + atlas.getAtlasWidth() + "x" + atlas.getAtlasHeight()
-                    + ") for this level.");
+                    + ") for this level. " + PatternAtlasInternalAccess.describeOccupancy(atlas));
             multiAtlasWarningLogged = true;
         }
         patternLookupDirty = false;
@@ -1616,7 +1637,7 @@ public class LevelTilemapManager {
     /**
      * Rewrites the tiles of every layout cell whose layout, block or chunk data changed
      * since the image was drawn, with the same per-chunk writer the full build uses,
-     * then publishes only the affected tilemap rows. Returns false (the caller rebuilds
+     * then publishes a row or column region. Returns false (the caller rebuilds
      * the image) unless the current image is the recorded flat build of this level and
      * geometry and at most {@link #foregroundCellRedrawLimit} cells changed.
      */
@@ -1644,26 +1665,37 @@ public class LevelTilemapManager {
         }
         boolean lookupStale = patternLookupDirty || patternLookupData == null;
         changedForegroundCellRows.clear();
+        int left = widthTiles;
+        int right = 0;
+        int copied = 0;
         for (int i = 0; i < changed; i++) {
             int packed = foregroundBaseline.changedCell(i);
             if (!foregroundBaseline.columnDrawn(packed & 0xFFFF)) {
                 // Not drawn yet: the record now holds the edit, which the column will draw.
+                copied = 0;
                 continue;
             }
             int x0 = (packed & 0xFFFF) * blockPixelSize;
             int y0 = (packed >>> 16) * blockPixelSize;
             int x1 = Math.min(x0 + blockPixelSize, params.builtWidthPx());
             int y1 = Math.min(y0 + blockPixelSize, params.builtHeightPx());
-            // Same chunk walk and query coordinates as fillChunkColumn with zero offsets.
-            for (int y = y0; y < y1; y += LevelConstants.CHUNK_HEIGHT) {
-                for (int x = x0; x < x1; x += LevelConstants.CHUNK_WIDTH) {
-                    writeChunkAt(foregroundTilemapData, widthTiles, heightTiles, (byte) 0,
-                            x / LevelConstants.CHUNK_WIDTH * CHUNK_TILE_SPAN,
-                            y / LevelConstants.CHUNK_HEIGHT * CHUNK_TILE_SPAN,
-                            x, y, params, blockLookup, level, blockPixelSize);
+            if (foregroundStrip != null && copyFreshRunwayCell(blockLookup, i, x0, y0, blockPixelSize, copied)) {
+                copied++;
+            } else {
+                copied = 0;
+                // Same chunk walk and query coordinates as fillChunkColumn with zero offsets.
+                for (int y = y0; y < y1; y += LevelConstants.CHUNK_HEIGHT) {
+                    for (int x = x0; x < x1; x += LevelConstants.CHUNK_WIDTH) {
+                        writeChunkAt(foregroundTilemapData, widthTiles, heightTiles, (byte) 0,
+                                x / LevelConstants.CHUNK_WIDTH * CHUNK_TILE_SPAN,
+                                y / LevelConstants.CHUNK_HEIGHT * CHUNK_TILE_SPAN,
+                                x, y, params, blockLookup, level, blockPixelSize);
+                    }
                 }
             }
             changedForegroundCellRows.set(packed >>> 16);
+            left = Math.min(left, x0 / Pattern.PATTERN_WIDTH);
+            right = Math.max(right, Math.ceilDiv(x1, Pattern.PATTERN_WIDTH));
         }
         foregroundCellRedrawCount++;
         foregroundRedrawnCellCount += changed;
@@ -1672,22 +1704,59 @@ public class LevelTilemapManager {
         if (renderer == null) {
             return true;
         }
-        // One row span per run of changed cell rows.
+        // A short strip of repeated terrain can change every row. Publishing
+        // entire rows in that case uploads the whole level on the first tick.
         int rowsPerCell = blockPixelSize / Pattern.PATTERN_HEIGHT;
-        for (int first = changedForegroundCellRows.nextSetBit(0); first >= 0;
-                first = changedForegroundCellRows.nextSetBit(first)) {
-            int end = first + 1;
-            while (changedForegroundCellRows.get(end)) {
-                end++;
+        long rowArea = (long) changedForegroundCellRows.cardinality() * rowsPerCell * widthTiles;
+        if (right > left && (long) (right - left) * heightTiles < rowArea) {
+            com.openggf.graphics.TilemapGpuRendererInternalAccess.setForegroundTilemapColumns(renderer,
+                    foregroundTilemapData, widthTiles, heightTiles, left, right - left);
+        } else {
+            for (int first = changedForegroundCellRows.nextSetBit(0); first >= 0;) {
+                int end = first + 1;
+                while (changedForegroundCellRows.get(end)) end++;
+                int firstRow = first * rowsPerCell;
+                com.openggf.graphics.TilemapGpuRendererInternalAccess.setForegroundTilemapRows(renderer,
+                        foregroundTilemapData, widthTiles, heightTiles,
+                        firstRow, Math.min(end * rowsPerCell, heightTiles) - firstRow);
+                first = changedForegroundCellRows.nextSetBit(end);
             }
-            int firstRow = first * rowsPerCell;
-            com.openggf.graphics.TilemapGpuRendererInternalAccess.setForegroundTilemapRows(renderer,
-                    foregroundTilemapData, widthTiles, heightTiles,
-                    firstRow, Math.min(end * rowsPerCell, heightTiles) - firstRow);
-            first = end;
         }
         if (lookupStale || changed > 0) {
             renderer.setPatternLookupData(patternLookupData, patternLookupSize);
+        }
+        return true;
+    }
+
+    /** The strip repeats immutable whole blocks. Reuse their tiles only when
+     * this same redraw already wrote that row one period to the left. */
+    private boolean copyFreshRunwayCell(BlockLookup lookup, int index, int x, int y, int size, int copied) {
+        int period = foregroundStrip.period();
+        int sourceX = x - period;
+        if (period < size || period % size != 0 || !foregroundStrip.test(sourceX)
+                || !foregroundStrip.test(x + size - 1) || x + size > foregroundBaseline.widthPx()
+                || y + size > foregroundBaseline.heightPx()) {
+            return false;
+        }
+        int stride = period / size;
+        // collectChangedCells lists cells left to right. A sparse edit or an
+        // undrawn streaming column must never supply stale pixels. An approach
+        // can also start part way through the first block of the strip.
+        if (index < stride
+                || foregroundBaseline.changedCell(index - stride) != foregroundBaseline.changedCell(index) - stride
+                || !foregroundBaseline.columnDrawn(sourceX / size)
+                // A same-pass edit can replace either end of the copy. A
+                // consecutive copy already verified its own destination.
+                || (copied < stride && lookup.lookup((byte) 0, sourceX, y) != foregroundStrip.blockAt(sourceX, y))
+                || lookup.lookup((byte) 0, x, y) != foregroundStrip.blockAt(x, y)) {
+            return false;
+        }
+        int rowBytes = foregroundTilemapWidthTiles * 4;
+        int span = size / Pattern.PATTERN_WIDTH * 4;
+        int offset = period / Pattern.PATTERN_WIDTH * 4;
+        int dest = y / Pattern.PATTERN_HEIGHT * rowBytes + x / Pattern.PATTERN_WIDTH * 4;
+        for (int row = 0; row < size; row += Pattern.PATTERN_HEIGHT, dest += rowBytes) {
+            System.arraycopy(foregroundTilemapData, dest - offset, foregroundTilemapData, dest, span);
         }
         return true;
     }
@@ -1734,6 +1803,14 @@ public class LevelTilemapManager {
         foregroundStreamStartCount++;
         foregroundBaseline.beginStream();
         foregroundStreamBeganThisEnsure = true;
+        foregroundFromRunway = com.openggf.graphics.PreparedLevelGraphics.assembling();
+        runwayColumn = -1;
+        runwaySlot = 0;
+        if (foregroundFromRunway) {
+            // The private boot has no visible camera yet. The runway services one
+            // recorded column at a time, then hands the stream to normal coverage.
+            return true;
+        }
         int focus = foregroundStreamFocusX;
         int width = Math.max(foregroundStreamFocusWidthPx, VDP_BG_PLANE_WIDTH_PX);
         // The record was taken from the live layout just now, so the camera's columns can be
@@ -1773,6 +1850,7 @@ public class LevelTilemapManager {
      * per rendered frame by {@code LevelManager}; gameplay reads never advance it.
      */
     void advanceForegroundStream() {
+        if (com.openggf.graphics.PreparedLevelGraphics.assembling()) return;
         if (foregroundStreamBeganThisEnsure) {
             // The load frame already drew the camera's columns; slices start next frame.
             foregroundStreamBeganThisEnsure = false;
@@ -1786,6 +1864,23 @@ public class LevelTilemapManager {
                 * (blockPixelSize / LevelConstants.CHUNK_WIDTH) * (blockPixelSize / LevelConstants.CHUNK_HEIGHT);
         int columns = Math.max(1, FOREGROUND_STREAM_CHUNK_BUDGET / Math.max(1, chunksPerColumn));
         int focusCell = Math.floorDiv(foregroundStreamFocusX + foregroundStreamFocusWidthPx / 2, blockPixelSize);
+        if (foregroundFromRunway) {
+            // The lead is resident. Avoid a burst of spare columns on the
+            // first few visible ticks, even for a very short map.
+            if (runwayColumn < 0 || foregroundBaseline.columnDrawn(runwayColumn)) {
+                runwayColumn = foregroundBaseline.nearestUndrawnColumn(focusCell);
+                runwaySlot = 0;
+            }
+            if (runwayColumn >= 0) {
+                runwaySlot = stageForegroundColumn(runwayColumn, runwaySlot, null);
+                if (runwaySlot == 0) {
+                    runwayColumn = -1;
+                    foregroundStreamedColumnCount++;
+                }
+                publishForegroundStreamProgress();
+            }
+            return;
+        }
         for (int i = 0; i < columns; i++) {
             int column = foregroundBaseline.nearestUndrawnColumn(focusCell);
             if (column < 0) {
@@ -1871,6 +1966,10 @@ public class LevelTilemapManager {
 
     /** Writes cell column {@code cellX} of the recorded layout into {@code data} (an image of this geometry). */
     private void drawRecordedColumn(byte[] data, int cellX) {
+        drawRecordedColumn(data, cellX, 0, geometry.blockPixelSize() / LevelConstants.CHUNK_WIDTH);
+    }
+
+    private void drawRecordedColumn(byte[] data, int cellX, int firstSlot, int endSlot) {
         ForegroundLayoutBaseline record = foregroundBaseline;
         int widthTiles = foregroundTilemapWidthTiles;
         int heightTiles = foregroundTilemapHeightTiles;
@@ -1879,15 +1978,21 @@ public class LevelTilemapManager {
         int widthPx = record.widthPx();
         int heightPx = record.heightPx();
         int x0 = cellX * blockPixelSize;
+        // Columns still streaming when the old fight ended must see the
+        // same immutable period as the collision probes and drawn cells.
+        boolean covered = foregroundStrip != null && foregroundStrip.test(x0);
         for (int cellY = 0; cellY < record.cellsHigh(); cellY++) {
             int block = record.cellBlock(cellX, cellY);
             int y0 = cellY * blockPixelSize;
+            Block replacement = covered ? foregroundStrip.blockAt(x0, y0) : null;
             for (int slotY = 0; slotY < side && y0 + slotY * LevelConstants.CHUNK_HEIGHT < heightPx; slotY++) {
                 int chunkY = (y0 + slotY * LevelConstants.CHUNK_HEIGHT) / LevelConstants.CHUNK_HEIGHT;
-                for (int slotX = 0; slotX < side && x0 + slotX * LevelConstants.CHUNK_WIDTH < widthPx; slotX++) {
+                for (int slotX = firstSlot; slotX < endSlot && x0 + slotX * LevelConstants.CHUNK_WIDTH < widthPx; slotX++) {
                     int chunkX = (x0 + slotX * LevelConstants.CHUNK_WIDTH) / LevelConstants.CHUNK_WIDTH;
                     writeRecordedChunk(data, widthTiles, heightTiles, chunkX, chunkY,
-                            record.blockDescriptor(block, slotX, slotY));
+                            covered && foregroundStrip.test(chunkX * LevelConstants.CHUNK_WIDTH)
+                                    ? record.descriptor(replacement, slotY * side + slotX)
+                                    : record.blockDescriptor(block, slotX, slotY));
                 }
             }
         }
@@ -1961,6 +2066,7 @@ public class LevelTilemapManager {
                         geometry.fgWidthPx(), geometry.fgHeightPx(), geometry.blockPixelSize())) {
             return;
         }
+        previous.markStrip(previous.foregroundStrip);
         foregroundBaseline.takeFrom(previous.foregroundBaseline);
         foregroundBaseline.rebind(level);
         foregroundTilemapData = image;
@@ -1980,6 +2086,36 @@ public class LevelTilemapManager {
 
     /** Diagnostic: foreground images kept across a reload (package tests). */
     int foregroundAdoptedImageCount;
+
+    /** Populate a slice of one native map column. Before publication the target
+     * owns a private texture. Afterwards queue exactly that span on the live plane. */
+    int stageForegroundColumn(int column, int firstSlot, com.openggf.graphics.PreparedLevelGraphics target) {
+        int side = geometry.blockPixelSize() / LevelConstants.CHUNK_WIDTH;
+        int rows = Math.ceilDiv(foregroundTilemapHeightTiles, CHUNK_TILE_SPAN);
+        int count = FOREGROUND_STREAM_CHUNK_BUDGET / Math.max(1, rows);
+        if (count == 0) throw new IllegalStateException("Foreground exceeds the column budget");
+        int end = Math.min(side, firstSlot + count);
+        if (foregroundBaseline.streaming() && !foregroundBaseline.columnDrawn(column)) {
+            drawRecordedColumn(foregroundTilemapData, column, firstSlot, end);
+            if (end == side) foregroundBaseline.markColumnDrawn(column);
+        }
+        int first = (column * side + firstSlot) * CHUNK_TILE_SPAN;
+        int limit = Math.min(foregroundTilemapWidthTiles, (column * side + end) * CHUNK_TILE_SPAN);
+        if (first < limit) {
+            if (target == null) pendingStreamColumns.set(first, limit);
+            else target.stageColumn(first, limit - first);
+        }
+        return end == side ? 0 : end;
+    }
+
+    /** The collision column must use the layout that supplied these descriptors. */
+    int stagedBlock(int column, int row, Level level) {
+        int index = level.getMap().getValue(0, column, row) & 0xff;
+        if (foregroundBaseline.streaming() && foregroundBaseline.cellBlock(column, row) != index) {
+            throw new IllegalStateException("Prepared layout changed during upload");
+        }
+        return index;
+    }
 
     /** True while the foreground image still has undrawn columns (package tests). */
     boolean isForegroundStreaming() {

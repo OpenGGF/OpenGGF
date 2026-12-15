@@ -70,7 +70,6 @@ public final class MutatorsMod implements GgfMod {
         @Override public TitleScreenProvider getTitleScreenProvider() { return screen(); }
         /** The Lab's Start opens a fresh challenge; it never selects a stock save slot. */
         @Override public DataSelectProvider getDataSelectProvider() { return null; }
-        @Override public String requiredDisplayAspect() { return "NATIVE_4_3"; }
         @Override public boolean suppressesLevelSelect() { return true; }
         @Override public <T> T getGameService(Class<T> type) {
             if(type==LevelInputOverlay.class) return type.cast(screen());

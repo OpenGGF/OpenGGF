@@ -19,7 +19,7 @@ import java.util.Objects;
  * model are emitted as {@code null} and stay DIAGNOSTIC in the registry.
  */
 public final class S3kAudioStateNormalizer {
-    /** {@code Sonic3kAudioProfile.getSpeedMultiplierValue()}'s ROM value (zTempoSpeedup = 8). */
+    /** Sonic 3 &amp; Knuckles speed-shoes multiplier (zTempoSpeedup = 8). */
     private static final int SPEED_SHOES_TEMPO = 8;
 
     private S3kAudioStateNormalizer() {
@@ -146,7 +146,7 @@ public final class S3kAudioStateNormalizer {
         // So a PSG track carries the byte in ROM RAM, the engine's Track holds
         // the same default, and projecting null here would drop a real field.
         Integer amsFmsPan =
-                (track.pan() & 0xc0) | ((track.ams() & 0x03) << 4) | (track.fms() & 0x07);
+                (track.pan() & 0xc8) | ((track.ams() & 0x03) << 4) | (track.fms() & 0x07);
         return new S3kAudioTrackState(role, true,
                 track.overridden(),
                 track.tieNext(),

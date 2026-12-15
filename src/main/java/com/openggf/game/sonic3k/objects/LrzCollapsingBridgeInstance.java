@@ -9,13 +9,13 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
@@ -60,7 +60,7 @@ import java.util.List;
  * {@link com.openggf.game.sonic3k.objects.S3kZoneSet}.
  */
 public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // Obj_LRZCollapsingBridge and its mapping-piece debris are terrain geometry without horizontal facing.
 
@@ -119,10 +119,6 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
     private boolean armed;
     /** ROM routine swap to {@code loc_39CE8}: the slab has broken but is still solid. */
     private boolean collapsed;
-    private boolean p1Standing;
-    private boolean p2Standing;
-    private boolean p1StandingLatched;
-    private boolean p2StandingLatched;
 
     public LrzCollapsingBridgeInstance(ObjectSpawn spawn) {
         super(spawn, "LRZCollapsingBridge");
@@ -190,79 +186,64 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         resolveParams();
-        // status(a0)'s standing bits are written by SolidObjectTop, which the
-        // engine runs on this object's AUTO_AFTER_UPDATE checkpoint -- i.e. after
-        // this method. Latching here therefore reproduces the ROM's read of the
-        // bits left by the PREVIOUS frame's SolidObjectTop, which is exactly what
-        // loc_39CBC (sonic3k.asm:77464-77468) sees.
-        p1StandingLatched = p1Standing;
-        p2StandingLatched = p2Standing;
-        p1Standing = false;
-        p2Standing = false;
-
         if (collapsed) {
             updateCollapsed(playerEntity);
             return;
         }
 
-        // loc_39CA8 (sonic3k.asm:77452-77458).
+        // loc_39CA8 (sonic3k.asm:77455-77464) branches to collapse before
+        // SolidObjectTop. The untouched standing bits and rides survive this pass.
         if (armed) {
             if (timer == 0) {
-                breakCollapse(playerEntity);
+                breakCollapse();
                 return;
             }
             timer--;
+        } else {
+            // loc_39CBC (sonic3k.asm:77466-77470) reads the standing bits
+            // before this slot's SolidObjectTop updates them.
+            var manager = services().objectManager();
+            if (manager != null && (manager.hasObjectStandingBit(playerEntity, this)
+                    || manager.hasObjectStandingBit(nativeP2OrNull(), this))) {
+                armed = true;
+            }
         }
 
-        // loc_39CBC (sonic3k.asm:77464-77468): andi.b #standing_mask,d0.
-        if (p1StandingLatched || p2StandingLatched) {
-            armed = true;
-        }
-
-        // loc_39CCC (sonic3k.asm:77470-77476) is the SolidObjectTop call, run by
-        // the engine's solid checkpoint from getSolidParams(). The tail is
-        // Sprite_OnScreen_Test (:77477), whose loc_1B5A0 deletes out of range.
+        // loc_39CCC (sonic3k.asm:77472-77479).
+        checkpointAll(getX());
     }
 
-    /** ROM {@code loc_39CE8} (sonic3k.asm:77480-77494). */
     private void updateCollapsed(PlayableEntity playerEntity) {
-        // SolidObjectTop runs first (:77481-77486) -- the broken slab is still
-        // solid -- and only then does the countdown tick.
+        // loc_39CE8 (sonic3k.asm:77482-77496) runs SolidObjectTop before
+        // ticking the timer and tests the resulting bits when it expires.
+        checkpointAll(getX());
         timer = (timer - 1) & 0xFF;
         if (timer != 0) {
             return;
         }
-        // sub_39D1A for Player_1 then Player_2 (:77503-77508), then
-        // Delete_Current_Sprite.
-        if (p1StandingLatched) {
-            releaseRider(playerEntity);
-        }
-        if (p2StandingLatched) {
-            releaseRider(nativeP2OrNull());
+        var manager = services().objectManager();
+        if (manager != null) {
+            releaseRider(manager, playerEntity);
+            releaseRider(manager, nativeP2OrNull());
         }
         ObjectLifetimeOps.expireDynamic(this);
     }
 
-    /** ROM {@code sub_39D1A} (sonic3k.asm:77499-77507). */
-    private void releaseRider(PlayableEntity entity) {
-        if (!(entity instanceof AbstractPlayableSprite player)) {
+    /** ROM {@code sub_39D1A} (sonic3k.asm:77502-77512). */
+    private void releaseRider(ObjectManager manager, PlayableEntity entity) {
+        if (!(entity instanceof AbstractPlayableSprite player)
+                || !manager.hasObjectStandingBit(player, this)) {
             return;
         }
         player.setOnObject(false);
         player.setPushing(false);
         player.setAir(true);
         player.getAnimationManager().publishPreviousAnimationId(1);
-        try {
-            if (services().objectManager() != null) {
-                services().objectManager().clearRidingObject(player);
-            }
-        } catch (Exception ignored) {
-            // Focused tests can drive the object without a wired ObjectManager.
-        }
+        manager.clearRidingObject(player);
     }
 
-    /** ROM {@code loc_39D84} (sonic3k.asm:77537-77586). */
-    private void breakCollapse(PlayableEntity playerEntity) {
+    /** ROM {@code loc_39D84} (sonic3k.asm:77545-77597). */
+    private void breakCollapse() {
         collapsed = true;
         timer = POST_COLLAPSE_SOLID_FRAMES;
 
@@ -276,26 +257,18 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
             final int childY = (getY() + dy) & 0xFFFF;
             final int childFrame = frame;
             final int childDelay = delay;
-            // AllocateObjectAfterCurrent (sonic3k.asm:77549) scans forward from
+            // loc_39DAA (sonic3k.asm:77555-77557) scans forward from
             // this object's own slot, which is spawnChild's contract.
             spawnChild(() -> new LrzCollapsingBridgeDebris(
                     childX, childY, childFrame, childDelay));
         }
 
-        // loc_39E08 (sonic3k.asm:77585-77590): bclr #7 on the respawn table entry
+        // loc_39E08 (sonic3k.asm:77588-77593): bclr #7 on the respawn table entry
         // so the bridge is eligible to load again.
-        try {
-            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, getSpawn());
-        } catch (Exception ignored) {
-            // Focused tests can drive the object without a wired ObjectManager.
-        }
+        ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, getSpawn());
 
-        // loc_39E18 (sonic3k.asm:77587-77588).
-        try {
-            services().playSfx(Sonic3kSfx.COLLAPSE.id);
-        } catch (Exception ignored) {
-            // Headless replays can omit the audio backend.
-        }
+        // loc_39E18 (sonic3k.asm:77595-77597).
+        services().playSfx(Sonic3kSfx.COLLAPSE.id);
     }
 
     /**
@@ -326,29 +299,23 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
     }
 
     @Override
-    public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
-        if (!contact.standing()) {
-            return;
-        }
-        if (player == nativeP2OrNull()) {
-            p2Standing = true;
-        } else {
-            p1Standing = true;
-        }
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
-    /**
-     * The break frame reaches {@code loc_39D84} (sonic3k.asm:77548) by a
-     * {@code bra.w} that jumps over {@code loc_39CCC}'s {@code SolidObjectTop}
-     * call, so the ROM performs no solid processing on that one frame. It also
-     * touches neither {@code status(a0)}'s standing bits nor the riders'
-     * {@code Status_OnObj}, and {@code loc_39CE8} calls {@code SolidObjectTop}
-     * again on the very next frame (:77481-77486); only {@code sub_39D1A}
-     * (:77499) ever releases a rider. The slab is stationary, so a skipped
-     * re-seat and a performed re-seat are indistinguishable in position. The
-     * engine therefore stays solid throughout rather than reporting "not solid",
-     * which its generic platform path reads as a ride exit.
-     */
+    @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // loc_39E08 (sonic3k.asm:77588-77593) frees the placement while this
+        // slot still owns its standing bits until the final solid pass.
+        return true;
+    }
+
+    @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // loc_1E2E0 (sonic3k.asm:41852-41857) clears this slot's standing bit.
+        return true;
+    }
+
     @Override
     public SolidObjectParams getSolidParams() {
         // d1 = width_pixels(a0), d3 = y_radius(a0) (sonic3k.asm:77470-77474).
@@ -357,14 +324,6 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
         // and ground half heights are equal -- there is no d3+1 here.
         resolveParams();
         return SolidObjectParams.of(widthPixels, Y_RADIUS, Y_RADIUS);
-    }
-
-    @Override
-    public int tailCallD4(int routineEntryX) {
-        // d4 = x_pos(a0) (sonic3k.asm:77473, :77534). The slab never moves, so
-        // MvSonicOnPtfm's d4 - x_pos(a0) carry is zero either way; returning x_pos
-        // states that plainly instead of relying on the routine-entry default.
-        return getX();
     }
 
     @Override

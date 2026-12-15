@@ -106,12 +106,15 @@ public class ShieldObjectInstance extends AbstractObjectInstance
     }
 
     private void appendNativeRenderCommands(List<GLCommand> commands) {
-        if (destroyed || !visible || renderer == null) {
+        ObjectRenderManager renderManager = tryServices() != null ? getRenderManager() : null;
+        PatternSpriteRenderer activeRenderer = renderManager != null
+                ? renderManager.getShieldRenderer() : renderer;
+        if (destroyed || !visible || activeRenderer == null) {
             return;
         }
 
         int currentFrame = getCurrentFrame();
-        renderer.drawFrameIndex(currentFrame, player.getCentreX(), player.getCentreY(), false, false);
+        activeRenderer.drawFrameIndex(currentFrame, player.getCentreX(), player.getCentreY(), false, false);
     }
 
     @Override
@@ -146,6 +149,22 @@ public class ShieldObjectInstance extends AbstractObjectInstance
 
     protected int getSequenceIndex() {
         return sequenceIndex;
+    }
+
+    // Ani_obj38 (s2.asm:42682-42685) reuses frame 5 and Ani_Shield
+    // (_anim/Shield and Invincibility.asm:5-13) reuses frame 0. Compare
+    // the script position including the remaining hold, not the picture.
+    final int scriptTick() {
+        return (sequenceIndex + 1) * animationSpeed - animationFrameTimer;
+    }
+
+    // A moving runway can outlive the world that owns this shield. Copy the
+    // script cursor and timer without retaining the player or the object.
+    final java.util.function.IntUnaryOperator detachedSequence() {
+        int[] frames = animationSequence;
+        int cursor = sequenceIndex, timer = animationFrameTimer, duration = animationSpeed;
+        return elapsed -> frames[(cursor + (elapsed > timer ? 1 + (elapsed - timer - 1) / duration : 0))
+                % frames.length];
     }
 
     protected int getCurrentFrame() {

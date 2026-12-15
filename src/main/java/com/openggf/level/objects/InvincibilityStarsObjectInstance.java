@@ -28,7 +28,7 @@ import java.util.List;
 public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
         implements PowerUpObject, PlayerBoundInvincibilityStarsRewindRecreatable {
     private final PlayableEntity player;
-    private final PatternSpriteRenderer renderer;
+    private final PatternSpriteRenderer initialRenderer;
     private Boolean sonic1TrailMode;
 
     // ── ROM data: byte_1DB42 (orbit offset table, 32 entries) ──
@@ -117,13 +117,8 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     public InvincibilityStarsObjectInstance(PlayableEntity player) {
         super(null, "InvincibilityStars");
         this.player = player;
-
         ObjectRenderManager renderManager = getRenderManager();
-        if (renderManager != null) {
-            this.renderer = renderManager.getInvincibilityStarsRenderer();
-        } else {
-            this.renderer = null;
-        }
+        this.initialRenderer = renderManager != null ? renderManager.getInvincibilityStarsRenderer() : null;
 
         // Initialize S2 angle state from disassembly initial values
         this.angleByte = new int[STAR_COUNT];
@@ -201,12 +196,15 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     }
 
     private void appendNativeRenderCommands(List<GLCommand> commands) {
+        ObjectRenderManager renderManager = tryServices() != null ? getRenderManager() : null;
+        PatternSpriteRenderer renderer = renderManager != null
+                ? renderManager.getInvincibilityStarsRenderer() : initialRenderer;
         if (renderer == null || player == null) {
             return;
         }
 
         if (isTrailModeEnabled()) {
-            appendSonic1TrailRenderCommands();
+            appendSonic1TrailRenderCommands(renderer);
             return;
         }
 
@@ -215,8 +213,8 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
         int py = player.getCentreY();
         int parentFrame = PARENT_ANIM[animCounter[0]];
         int angle0 = angleByte[0];
-        renderSubSprite(px, py, angle0, parentFrame);
-        renderSubSprite(px, py, angle0 + SUB_SPRITE_PHASE, parentFrame);
+        renderSubSprite(renderer, px, py, angle0, parentFrame);
+        renderSubSprite(renderer, px, py, angle0 + SUB_SPRITE_PHASE, parentFrame);
 
         // Stars 1-3 (trailing, State 4): trail at position history, dual-frame sub-sprites
         for (int i = 1; i < STAR_COUNT; i++) {
@@ -227,20 +225,20 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
             int primaryFrame = TRAIL_PRIMARY[i - 1][counter];
             int secondaryFrame = TRAIL_SECONDARY[i - 1][counter];
             // First sub-sprite at base angle: secondary frame (per disasm render order)
-            renderSubSprite(tx, ty, angleI, secondaryFrame);
+            renderSubSprite(renderer, tx, ty, angleI, secondaryFrame);
             // Second sub-sprite at angle + 180: primary frame
-            renderSubSprite(tx, ty, angleI + SUB_SPRITE_PHASE, primaryFrame);
+            renderSubSprite(renderer, tx, ty, angleI + SUB_SPRITE_PHASE, primaryFrame);
         }
     }
 
-    private void renderSubSprite(int baseX, int baseY, int rawAngle, int frame) {
+    private void renderSubSprite(PatternSpriteRenderer renderer, int baseX, int baseY, int rawAngle, int frame) {
         int entry = (rawAngle & 0x3E) >> 1;
         int x = baseX + ORBIT_OFFSETS[entry][0];
         int y = baseY + ORBIT_OFFSETS[entry][1];
         renderer.drawFrameIndex(frame, x, y, false, false);
     }
 
-    private void appendSonic1TrailRenderCommands() {
+    private void appendSonic1TrailRenderCommands(PatternSpriteRenderer renderer) {
         boolean hFlip = player.getDirection() == Direction.LEFT;
 
         for (int i = 0; i < STAR_COUNT; i++) {

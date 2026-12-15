@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects;
 
+import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.game.sonic1.Sonic1Level;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.objects.badniks.Sonic1BallHogBadnikInstance;
@@ -444,6 +445,43 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
         };
     }
 
+    // Ani_Sign (_anim/Signpost.asm:5-12) holds the Eggman face. Its pole
+    // ends 32 pixels below the origin in Map_Sign_internal (_maps/Signpost.asm:4-15).
+    private static final List<SignPiece> SUPPLY_SIGN = List.of(
+            new SignPiece(com.openggf.level.objects.ObjectArtKeys.SIGNPOST, 0, 32));
+
+    @Override
+    public List<SignPiece> supplySign() { return SUPPLY_SIGN; }
+
+    @Override
+    public SupplyPlatform supplyPlatform(int zone, int act) {
+        return switch (zone) {
+            // Plat_Main (_incObj/18 Platforms.asm:25-43) selects the zone mapping.
+            // Plat_Stationary (_incObj/18 Platforms.asm:154-155) still permits rider sag.
+            case Sonic1ZoneConstants.ZONE_GHZ -> new SupplyPlatform(Sonic1ObjectIds.PLATFORM, 0, 12, false);
+            case Sonic1ZoneConstants.ZONE_SYZ -> new SupplyPlatform(Sonic1ObjectIds.PLATFORM, 0, 10, false);
+            // MBlock_Var and MBlock_Main (_incObj/52 Moving Blocks.asm:26-68).
+            // The double block is stationary. Only $28 selects the short striped sheet,
+            // so hold it before MBlock_UpDown (_incObj/52 Moving Blocks.asm:231-243).
+            case Sonic1ZoneConstants.ZONE_MZ -> new SupplyPlatform(Sonic1ObjectIds.MOVING_BLOCK, 0x10, 8, false);
+            case Sonic1ZoneConstants.ZONE_SBZ, Sonic1ZoneConstants.ZONE_FZ ->
+                    new SupplyPlatform(Sonic1ObjectIds.MOVING_BLOCK, 0x28, 8, true);
+            // LBlk_Var (_incObj/61 LZ Blocks.asm:23-54) frame 1 with LBlk_Stationary (_incObj/61 LZ Blocks.asm:96-97).
+            case Sonic1ZoneConstants.ZONE_LZ -> new SupplyPlatform(Sonic1ObjectIds.LABYRINTH_BLOCK, 0x10, 12, false);
+            // Elev_Var2 (_incObj/59 SLZ Elevators.asm:30-48) arms travel on contact.
+            // Hold its initial pose. Plat_Main would force a falling platform in SLZ.
+            case Sonic1ZoneConstants.ZONE_SLZ -> new SupplyPlatform(Sonic1ObjectIds.SLZ_ELEVATOR, 0, 8, true);
+            default -> null;
+        };
+    }
+
+    // Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-62) copies the subtype into obAnim.
+    // The FixBugs subtype guard only affects invalid boxes. All offered scripts are native.
+    @Override
+    public ObjectSpawn supplyMonitor(int x, int y, com.openggf.game.mutators.MonitorContent content) {
+        return findSupplyMonitor(Sonic1ObjectIds.MONITOR, x, y, content);
+    }
+
     @Override
     public com.openggf.game.mutators.MonitorContent monitorContent(ObjectSpawn spawn) {
         if (spawn.objectId() != Sonic1ObjectIds.MONITOR) return null;
@@ -465,6 +503,11 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
     @Override
     public boolean isRingInstance(ObjectInstance object) {
         return object instanceof Sonic1RingInstance;
+    }
+
+    @Override
+    public boolean isGoalCapsule(ObjectSpawn spawn) {
+        return spawn.objectId() == Sonic1ObjectIds.EGG_PRISON;
     }
 
     @Override

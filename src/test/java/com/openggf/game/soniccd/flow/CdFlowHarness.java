@@ -7,6 +7,8 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -18,6 +20,7 @@ import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.game.soniccd.title.CdTitleScreen;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.HeadlessGameBoot;
 
@@ -190,6 +193,17 @@ final class CdFlowHarness implements AutoCloseable {
 
     @Override
     public void close() throws Exception {
-        try { lease.close(); } finally { try { boot.close(); } finally { disc.close(); } }
+        try (disc; boot) {
+            try {
+                lease.close();
+            } finally {
+                try {
+                    WorldSessionPolicyAccess.closeScreens(SessionManager.getCurrentWorldSession());
+                } finally {
+                    // Retire this boot's GL resources while its context is still current.
+                    GraphicsManager.destroyForReinit();
+                }
+            }
+        }
     }
 }

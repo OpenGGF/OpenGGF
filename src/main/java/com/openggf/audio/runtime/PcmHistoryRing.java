@@ -117,11 +117,17 @@ public final class PcmHistoryRing {
     }
 
     public void clear() {
+        startNewTimeline();
+        Arrays.fill(samples, (short) 0);
+    }
+
+    /** Reuse the buffer in constant time. All readers are bounded by the
+     * current epoch and the range written since the start of this timeline. */
+    public void startNewTimeline() {
         epoch++;
         nextFrameIndex = 0;
         storedFrames = 0;
         writeSlot = 0;
-        Arrays.fill(samples, (short) 0);
     }
 
     public DiagnosticSnapshot diagnosticSnapshot() {

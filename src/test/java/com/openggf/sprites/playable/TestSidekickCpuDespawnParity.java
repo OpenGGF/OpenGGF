@@ -2,6 +2,7 @@ package com.openggf.sprites.playable;
 
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.PlayableEntity;
@@ -13,10 +14,13 @@ import com.openggf.game.sonic3k.objects.CorkFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.FbzDezPlayerLauncherObjectInstance;
 import com.openggf.game.sonic3k.objects.DoorObjectInstance;
 import com.openggf.game.sonic3k.objects.Mhz1CutsceneButtonInstance;
+import com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance;
 import com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance;
+import com.openggf.game.sonic3k.objects.PachinkoFlipperObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.camera.Camera;
+import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectManager;
@@ -34,6 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 class TestSidekickCpuDespawnParity {
 
@@ -476,6 +483,8 @@ class TestSidekickCpuDespawnParity {
         tails.setGSpeed((short) 0x041C);
         tails.setAnimationId(2);
         tails.setMappingFrame(0x96);
+        ObjectControlState.nativeBits0To6CpuAllowedMovementActive().applyTo(tails);
+        tails.setSuppressGroundWallCollision(true);
 
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
         controller.setInitialState(SidekickCpuController.State.NORMAL);
@@ -501,6 +510,8 @@ class TestSidekickCpuDespawnParity {
         assertTrue(tails.getAir());
         assertTrue(tails.isControlLocked());
         assertTrue(tails.isObjectControlled());
+        assertFalse(tails.isSuppressGroundWallCollision(),
+                "sub_13ECA writes $81 over the cage's previous object_control bit 6");
     }
 
     @Test
@@ -815,6 +826,33 @@ class TestSidekickCpuDespawnParity {
         assertEquals((short) 0x1800, tails.getCentreX());
         assertTrue(controller.isDeferredDespawnDeadFallContinuingThisFrame(),
                 "The movement phase owns the pre-threshold ObjectMoveAndFall step");
+    }
+
+    @Test
+    void s2DeferredCpuDeathFallSkipsThePlayableTouchPass() {
+        var sonic = new TestableSprite("sonic");
+        var tails = new Tails("tails_p2", (short) 0, (short) 0);
+        tails.setGameRulesForTest(GameRules.SONIC_2);
+        tails.setCpuControlled(true);
+        tails.setCentreX((short) 0x1800);
+        tails.setCentreY((short) 0x0400);
+        tails.setAir(true);
+        tails.setYSpeed((short) -0x200);
+        var controller = new SidekickCpuController(tails, sonic);
+        tails.setCpuController(controller);
+        controller.forceStateForTest(SidekickCpuController.State.DEAD_FALLING, 0);
+        controller.setLevelBounds(null, null, 0x0400);
+        controller.update(0);
+        assertFalse(tails.getDead(), "the CPU dispatch represents the native death independently");
+        assertTrue(controller.isDeferredDespawnDeadFallContinuingThisFrame());
+        var level = mock(LevelManager.class);
+
+        SpriteManager.tickPlayablePhysics(tails, false, false, false, false, false, false,
+                false, false, level, 0);
+
+        assertEquals(0x03FE, tails.getCentreY());
+        assertEquals(-0x1C8, tails.getYSpeed());
+        verify(level, never()).applyTouchResponses(tails);
     }
 
     @Test
@@ -1218,6 +1256,48 @@ class TestSidekickCpuDespawnParity {
         assertTrue(tails.getAir());
         assertEquals(0x0006, controller.getDiagnosticInteractId(),
                 "sub_13ECA does not clear Tails_CPU_interact; the prior 0x0006 latch is preserved");
+    }
+
+    @Test
+    void s3kFirstOffscreenFlipperRideDespawnsBeforeLatchingTheNewCodeWord() {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.hydrateFromRomCpuState(6, 0, 0, 0, false, 0, 0);
+        tails.setLatchedSolidObject(0xE7, new PachinkoFlipperObjectInstance(
+                new ObjectSpawn(0x100, 0x100, 0xE7, 0, 0, false, 0)));
+        tails.setOnObject(true);
+        tails.setRenderFlagOnScreen(false);
+
+        controller.update(1);
+
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals((short) 0x7F00, tails.getCentreX());
+        assertEquals(0, controller.getDiagnosticInteractId());
+    }
+
+    @Test
+    void s3kOffscreenLavaSurfaceIsReadAtTheNativeInteractPointer() {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        tails.setCentreX((short) 0xA40);
+        tails.setCentreY((short) 0x601);
+        tails.setAir(false);
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.hydrateFromRomCpuState(6, 0, 31, 0x0007, false, 0, 0);
+        tails.setLatchedSolidObject(0x00, new LrzBossLavaSurfaceObjectInstance());
+        tails.setOnObject(true);
+        tails.setRenderFlagOnScreen(false);
+
+        controller.update(0);
+
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals(0x7F00, tails.getCentreX());
+        assertEquals(0x0007, controller.getDiagnosticInteractId());
     }
 
     @Test
@@ -1701,6 +1781,26 @@ class TestSidekickCpuDespawnParity {
     }
 
     @Test
+    void extraOutputLinesDoNotKeepTheSidekickActive(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(dir);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS, 240);
+        var camera = new Camera(config);
+        var sprites = new SpriteManager();
+        var tails = new TestableSprite("tails_p2");
+        tails.setCpuControlled(true);
+        tails.useGameRules(GameRules.SONIC_2);
+        tails.setCentreX((short) 160);
+        sprites.addSprite(tails);
+        tails.setCentreY((short) 255);
+        sprites.refreshPlayableRenderFlags(camera);
+        assertTrue(tails.isRenderFlagOnScreen());
+        tails.setCentreY((short) 256);
+        assertTrue(tails.isRenderFlagOnScreen(), "retained until the next sprite pass");
+        sprites.refreshPlayableRenderFlags(camera);
+        assertFalse(tails.isRenderFlagOnScreen(), "BuildSprites_ApproxYCheck excludes 224+32");
+    }
+
+    @Test
     void blinkHiddenSidekickDoesNotRefreshRenderFlagFromCameraVisibility() {
         SpriteManager sprites = new SpriteManager();
         Camera camera = new Camera();
@@ -1993,6 +2093,7 @@ class TestSidekickCpuDespawnParity {
         tails.setGSpeed((short) 0);
         tails.setSpindash(false);
         tails.setPinballMode(false);
+        tails.setAnimationId(tails.resolveAnimationId(CanonicalAnimation.DUCK));
         tails.setRenderFlagOnScreen(false);
 
         sonic.setCentreX((short) 0x0200);
@@ -2006,9 +2107,13 @@ class TestSidekickCpuDespawnParity {
         assertEquals(SidekickCpuController.State.SPAWNING, controller.getState(),
                 "TailsCPU_CheckDespawn's timeout branch writes routine=2 via TailsCPU_Despawn");
         assertEquals((short) 0x4000, tails.getCentreX());
+        assertEquals(Direction.LEFT, tails.getDirection(),
+                "PANIC compares the warped X against Sonic's X");
         assertEquals(AbstractPlayableSprite.INPUT_DOWN, controller.getDiagnosticGeneratedHeldInput(),
                 "TailsCPU_Panic calls CheckDespawn with bsr; after TailsCPU_Despawn returns, "
                         + "the PANIC body still writes DOWN to Ctrl_2_Logical");
+        assertEquals(AbstractPlayableSprite.INPUT_DOWN, controller.getDiagnosticGeneratedPressedInput(),
+                "The marker has already set anim to Fly, so PANIC does not press jump");
     }
 
     @Test

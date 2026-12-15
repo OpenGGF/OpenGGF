@@ -8,6 +8,7 @@ import com.openggf.sprites.playable.PlayableSpriteRuntimeServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.level.objects.BreathingBubbleInstance;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -144,6 +145,7 @@ public class DrowningController {
      * @return true if the player should drown (air depleted)
      */
     public boolean update() {
+        if (LevelFrameRuntimeAccess.airClockPaused(player)) return false;
         // ROM order checks the one-second air timer before the pending
         // mouth-bubble timer, so same-frame expirations use the fresh air-event
         // burst state. See S1 Drown_Countdown, S2 Obj0A_Countdown, and S3K
@@ -467,6 +469,25 @@ public class DrowningController {
             restartZoneMusic();
             drowningMusicStarted = false;
         }
+    }
+
+    /**
+     * Heroes mode: this body just became the leader and takes over the countdown music from
+     * {@code previous} (the old leader's countdown, possibly null). Music already playing keeps
+     * playing when this body is also in its countdown; otherwise the leader's own state decides:
+     * a body in the countdown starts the drowning music, a body with air restarts the level music.
+     */
+    void takeCountdownAudio(DrowningController previous, boolean inWater) {
+        boolean wasPlaying = previous != null && previous.drowningMusicStarted;
+        if (previous != null) previous.drowningMusicStarted = false;
+        boolean wants = inWater && remainingAir <= DROWNING_MUSIC_LEVEL;
+        if (wants && !wasPlaying && !drowningMusicStarted) {
+            GameAudioProfile audioProfile = audioManager.getAudioProfile();
+            if (audioProfile != null) audioManager.playMusic(audioProfile.getDrowningMusicId());
+        } else if (!wants && wasPlaying) {
+            restartZoneMusic();
+        }
+        drowningMusicStarted = wants;
     }
 
     public int getRemainingAir() {

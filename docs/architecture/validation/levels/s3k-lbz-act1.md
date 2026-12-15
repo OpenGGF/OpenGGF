@@ -8,6 +8,9 @@ Knuckles that appears in it is the NPC cutscene, not a playable Knuckles.
 | Obligation | Evidence | Remaining scope |
 |---|---|---|
 | ICZ2 → LBZ1 fresh entry | `TestS3kLbz1GroundLaunchIntroHeadless#icz2FreshTransitionLaunchesSonicOutOfSnow`: real fade/load/title handoff, emergence above `$05C0`, input/object-control release and controller retirement. Existing direct-entry tests retain 30-frame timing. | Sonic alone, native viewport, donor off; broader rosters/viewports, checkpoint and transition rewind remain open. |
+| Solo startup dispatch | `TestS3kLbz1GroundLaunchIntroHeadless#freshSoloSetupArmsGroundLaunchBeforeOrdinaryPlayerMovement` follows the initial sprite walk and the first 30 ordinary ticks for Knuckles and Tails. It checks the held position and mapping, then the ROM launch velocity and the change from `$03` to `$01` control. | Independent fresh entries at native width. Later replay frontiers and the ICZ transition remain separate checks. |
+| Flybot art admission | `TestS3kUtilityObjectRewind#flybotArtCapacityRejectsTheFourthInitializedBodyAndReopensOnRetirement` drives four live initializers, restores the waiting bodies and admits a new Flybot after retirement. | The standalone Knuckles replay supplies the native-wave comparison. |
+| Tube route selection | `TestLbzTubeElevatorInstance#tubeUsesSharedAutoTunnelModeAndRawSubtype` covers solo Tails with raw subtype `$10`, Sonic, and the flagged and reverse subtypes. | The standalone Tails replay checks the moving rider and the existing seat tests cover release. |
 | Cup side contact (P1 and CPU) | `TestLbzCupElevatorSolidDispatch`: real dispatch stops an airborne rolling player at the cup edge, then repeats after restore. | Other character geometry and donors |
 | Cup capture/hold control and animation bit | `TestLbzCupElevatorInstance` (native P1/P2, extension, rewind) and `TestS3kLbz1KnucklesSequenceHeadless` | Full-route rewind and load/death boundaries |
 | Rolling drum deletion | `TestLbzRollingDrumDeletion`: real capture and range unload, dead/extension cleanup, rewind | — |
@@ -143,3 +146,111 @@ rebuild witness, and focused rewind/consumer verification. This local obligation
 does not certify additional viewport, donor, roster or full-route coverage.
 The smoke correction also witnesses the directed initial-process-sprites scroll
 load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
+
+## Super transformation release — 2026-12-01
+
+`TestSonic3kTransformationPalettePhase` loads LBZ1, starts Sonic's transform
+after the palette pass, and checks that control stays locked through 25
+gameplay passes. The 26th palette pass releases control before player
+dispatch. The complete-emerald Sonic and Tails segment also matches the
+smashing-pillar contact window through row 2174. The existing viewport,
+donor, roster and full-route obligations remain open. See the
+[replay results](../../../status/trace-frontier-log.md#2026-12-01--l11-launch-base-super-palette-release).
+
+## Trigger bridge retained visibility (2026-12-02)
+
+`TestLbzTriggerBridgeInstance#retainedInvisibleBridgeOmitsSolidPassAndKeepsTheRider`
+publishes the retained render bit and checks real solid dispatch for a
+continued rider. `loc_25FFE` (sonic3k.asm:51743-51761) calls
+`SolidObjectFull2` only with the retained bit set. A hidden pass keeps
+the rider latched, and a subsequent visible pass checks the collision
+width again. The Sonic+Tails segment observes the offscreen secondary
+rider.
+
+## Super ring clock during cup ejection (2026-12-02)
+
+`TestSonic3kSuperStateRewind#ordinarySuperRingClockWaitsThroughTheHurtLandingPass`
+checks that an active Super form retains its ring counter during a hurt
+dispatch. `loc_122BE` (sonic3k.asm:24479-24506) omits ordinary powered
+control, including when that pass lands. The live Sonic+Tails segment
+covers the cup's ejection and the ring count before normal control resumes.
+
+## Speed shoes during Super (2026-12-02)
+
+`TestNativePlayerSpeedWords#s3kShoesReplaceThePoweredBankAndSurvivePlayerRewind`
+checks the shoe award, expiry and player restoration. The Sonic+Tails
+segment checks the native monitor award and the resulting Tails flight
+step. The ordinary S3K roster uses the native speed words while the
+monitor, water transitions and shoe expiry own their writes.
+
+## Orbinaut setup and rolling-drum handoff (2026-12-02)
+
+`TestOrbinautBadnikInstance#placeholderVisibilityCompletesRestoreBeforeAllocatingChildren`
+checks that an Orbinaut below the viewport holds no orb slots while it
+waits for its placeholder to be drawn. `loc_85B02` (sonic3k.asm:180391-180393)
+restores the body operation. The following `loc_8C64E`
+(sonic3k.asm:191737-191741) allocates the children before the first
+movement. The Sonic+Tails segment exercises the resulting slot order
+when Sonic rolls from one drum onto the next. The act-spanning slice
+retains its existing green comparison.
+
+## Tube elevator release seat (2026-12-02)
+
+`TestLbzTubeElevatorInstance#releaseDispatchKeepsNativeSeatWhenSolidEstablishesOrdinaryStanding`
+checks the frame that releases a captured rider in the object loop.
+`loc_2A1B6` (sonic3k.asm:58304-58318) publishes the rider's height after
+the elevator's solid call. The Sonic+Tails segment exercises the release
+beside an invisible block and the resulting position history used by Tails.
+
+## Coasting on a platform with Down held (2026-12-02)
+
+`TestScriptedVelocityAnimationProfile#s3kCoastingRiderKeepsDuckWhileLogicalDownIsHeld`
+checks a coasting Tails on a moving platform. `Tails_Roll`
+(sonic3k.asm:28498-28525) preserves the prior Duck animation while Down
+is held, even when this dispatch makes no crouch write. Releasing Down
+selects Walk. The standalone segment checks the retained Duck and the
+spindash that follows.
+
+### Cup-elevator release standing bit (2026-12-03)
+
+A jump from the cup clears its own standing bit in `loc_26F46`
+(sonic3k.asm:53127-53149). `LBZCupElevator_PlayerControl`
+(sonic3k.asm:53091-53105) delays the next solid call for $12 updates.
+The first eligible `SolidObjectFull2_1P` dispatch reaches the clear-bit
+path (sonic3k.asm:41110-41129). A rising player in the top overlap keeps
+the Y correction from `loc_1E154` (sonic3k.asm:41651-41681) and stays
+airborne. The focused cup dispatch test checks the clear at release
+and the first eligible correction, including unchanged Y fraction and
+velocity.
+
+A read-only BizHawk 2.11 replay from power-on confirms the cup's two
+Y writes on input row 203,445 (one-based), which matches trace f9744.
+After player movement reaches $00F0.9D00, cup slot 29 subtracts one
+and then adds two. The player finishes at $00F1.9D00 with Y velocity
+-$0058 and the standing bit clear.
+
+### Robotnik's post-collapse camera worker (2026-12-03)
+
+`loc_8CC8C` (sonic3k.asm:192362-192369) queues the miniboss-box art
+and allocates a camera worker after Robotnik's slot. The
+`Obj_IncLevEndXGradual` callback (sonic3k.asm:178250-178267)
+continues independently through Robotnik's second rise, reaches
+the $3EA0 limit, and deletes itself. The focused witness removes
+Robotnik and confirms the admitted worker still advances the limit
+with its own $4000 accumulator.
+
+### Miniboss tracking on the hit frame (2026-12-03)
+
+`Touch_Enemy` (sonic3k.asm:20945-20958) closes the body hitbox as
+soon as it accepts the attack. The miniboss still dispatches the
+tracking routine at `loc_724E2` (sonic3k.asm:151524-151569) before
+`loc_7285A` (sonic3k.asm:151879-151891) installs the rising flash
+routine. The focused test checks that the first dispatch moves by
+the tracking velocity and consumes one flash count. Subsequent
+dispatches rise two pixels until the tracking routine returns.
+The tracker reads P1's current X at `loc_72502`
+(sonic3k.asm:151539-151543). The arm publishes its own coordinates
+through `loc_72902` (sonic3k.asm:151938-151941), and the next touch
+scan reads the same coordinates at `Touch_Width` and `Touch_Height`
+(sonic3k.asm:20710-20740). The zone slice checks that the outer arm
+hits Tails on the native frame and knocks him away from the arm.

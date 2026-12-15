@@ -86,7 +86,9 @@ public final class ObjectLifetimeOps {
     }
 
     public static void markSpawnRemembered(ObjectManager objectManager, ObjectSpawn spawn) {
-        if (objectManager != null && spawn != null) {
+        // Stop objects have no entry in the act's respawn table. Their
+        // dedicated slots keep the broken shells until the room closes.
+        if (objectManager != null && spawn != null && !(objectManager.services() instanceof PlatformServices)) {
             objectManager.markRemembered(spawn);
         }
     }

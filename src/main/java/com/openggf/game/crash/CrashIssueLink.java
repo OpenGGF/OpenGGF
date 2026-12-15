@@ -9,17 +9,19 @@ import java.util.stream.Collectors;
 
 /**
  * Builds the query that opens {@code .github/ISSUE_TEMPLATE/crash.yml} with the report filled in.
- * Nothing is sent: the player reads the form in their browser and submits it themselves, and
+ * The address is {@code openggf.com/report}, which the website redirects to the current issue
+ * tracker with the query intact, so a shipped build keeps working if the tracker moves. Nothing is
+ * sent: the player reads the form in their browser and submits it themselves, and
  * attaches the saved report file by hand because a link cannot carry a file.
  *
  * <p>Field names here must match the form's {@code id}s.
  */
 public final class CrashIssueLink {
-    /** The issue form, written as {@link com.openggf.util.ExternalBrowser} expects (no scheme). */
-    public static final String FORM = "github.com/OpenGGF/OpenGGF/issues/new";
+    /** The report address, written as {@link com.openggf.util.ExternalBrowser} expects (no scheme). */
+    public static final String FORM = "openggf.com/report";
     public static final String TEMPLATE = "crash.yml";
     /**
-     * GitHub rejects request lines of about 8 KB; this leaves room for the address and headers.
+     * Issue trackers reject request lines of about 8 KB; this leaves room for the address and headers.
      * The trace is shortened until the encoded query fits.
      */
     static final int MAX_QUERY_LENGTH = 6000;

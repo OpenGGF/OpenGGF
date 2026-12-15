@@ -25,7 +25,7 @@ violations fail validation.
 
 The revised, unpublished `ANIM` table uses exact uppercase `CanonicalAnimation`
 names in sorted UTF-8 order; `WAIT` is required. Older experimental tables are
-not supported. See [character animation manifests](../characters.md#canonical-animation-table).
+not supported. See [character animation manifests](../characters.md#authoring-the-animation-table).
 After each existing step list (`u16 frame`, `u16 duration`, `u8 loop flag`,
 `u8 reserved=0`), each entry stores `u8 speedDriven` (0/1), `u8 end` (0 loop,
 1 hold, 2 switch), a length-prefixed UTF-8 canonical next-animation name, and

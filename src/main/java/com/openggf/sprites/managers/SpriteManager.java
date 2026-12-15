@@ -32,6 +32,7 @@ import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.SpritePriorityLayerHook;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -39,6 +40,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.playable.CustomPlayablePhysics;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.SensorConfiguration;
@@ -169,6 +171,74 @@ public class SpriteManager implements PlayableSstDispatcher {
 
 	private com.openggf.sprites.playable.PlayableMutatorPolicySource mutatorPolicySource;
 	private com.openggf.game.mutators.MotionMutatorRuntime motionMutators;
+	/** Heroes mode: which body holds the controlled-leader role (see {@link TeamLeaderRoles}). */
+	private final TeamLeaderRoles teamRoles = new TeamLeaderRoles(this);
+	/** Heroes mode frame-boundary owner: runs before held input is published for a level frame. */
+	private java.util.function.Consumer<InputHandler> frameBoundaryHook;
+	/** Heroes mode: whether this session's team may switch leaders (session wiring, like the hooks). */
+	private java.util.function.BooleanSupplier teamSwitchSource;
+	/** Heroes mode presentation owner: draws a playable's body and any team effect around it. */
+	private java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> playableDrawHook;
+
+	TeamLeaderRoles teamRoles() {
+		return teamRoles;
+	}
+
+	AbstractPlayableSprite controlledLeaderOverride() {
+		return teamRoles.leader();
+	}
+
+	/** Role lookup for code-keyed main consumers: the switched leader, else the body registered under {@code mainCode}. */
+	Sprite mainRoleSprite(String mainCode) {
+		AbstractPlayableSprite leader = teamRoles.leader();
+		return leader != null ? leader : getSprite(mainCode);
+	}
+
+	/** The body the configured/session team made the main, regardless of who leads now. */
+	AbstractPlayableSprite builtInMainBody() {
+		var roster = nativeCompetitionRoster();
+		if (roster != null) return roster.player(0);
+		if (sprites.get(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService))
+				instanceof AbstractPlayableSprite playable) {
+			return playable;
+		}
+		return teamRoles.leader() == null ? getMainPlayable() : null;
+	}
+
+	void setFrameBoundaryHook(java.util.function.Consumer<InputHandler> hook) {
+		frameBoundaryHook = hook;
+	}
+
+	void setPlayableDrawHook(java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> hook) {
+		playableDrawHook = hook;
+	}
+
+	void setTeamSwitchSource(java.util.function.BooleanSupplier source) {
+		teamSwitchSource = source;
+	}
+
+	boolean teamSwitchEnabled() {
+		return teamSwitchSource != null && teamSwitchSource.getAsBoolean();
+	}
+
+	boolean isTemporarySidekick(AbstractPlayableSprite sprite) {
+		return temporarySidekicks.contains(sprite);
+	}
+
+	/** Rebuilds the follower list in chain order after a leader-role change. */
+	void rebuildFollowerList(List<AbstractPlayableSprite> followerOrder) {
+		java.util.Map<AbstractPlayableSprite, String> names = new IdentityHashMap<>(sidekickCharacterNames);
+		sidekicks.clear();
+		for (AbstractPlayableSprite follower : followerOrder) {
+			if (sprites.get(follower.getCode()) != follower) {
+				throw new IllegalStateException("Follower is not registered: " + follower.getCode());
+			}
+			sidekicks.add(follower);
+			sidekickCharacterNames.put(follower,
+					names.getOrDefault(follower, follower.characterKey().persisted()));
+		}
+		bucketsDirty = true;
+	}
 
 	void bindMotionMutators(com.openggf.game.mutators.MotionMutatorRuntime runtime) {
 		motionMutators = runtime;
@@ -419,6 +489,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		removedRecreatableTemporaries.clear();
 		rewindRetiredSidekicks.clear();
 		retiredRosterOrder.clear();
+		teamRoles.clear();
 		bucketsDirty = true;
 	}
 
@@ -429,6 +500,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 		clearAllSprites();
 		mutatorPolicySource = null;
 		motionMutators = null;
+		// frameBoundaryHook, playableDrawHook and teamSwitchSource are session wiring (GameplaySessionFactory),
+		// kept across state resets.
 		levelManager = null;
 		frameCounter = 0;
 		inputSuppressed = false;
@@ -558,6 +631,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	public AbstractPlayableSprite getMainPlayable() {
 		var roster = nativeCompetitionRoster();
 		if (roster != null) return roster.player(0);
+		AbstractPlayableSprite switchedLeader = controlledLeaderOverride();
+		if (switchedLeader != null) return switchedLeader;
 		String mainCode = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
 		Sprite namedMain = sprites.get(mainCode);
 		if (namedMain instanceof AbstractPlayableSprite playable && !playable.isCpuControlled()) {
@@ -610,6 +685,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 		if (handler == null) {
 			return;
 		}
+		// Heroes mode commits a team switch here, at the frame boundary, so level events and
+		// every playable pass of this frame see one leader.
+		if (frameBoundaryHook != null) frameBoundaryHook.accept(handler);
 		boolean suppressInput = inputSuppressed
 				|| (playbackInputSuppressed && !handler.hasLogicalOverride());
 		PlayerInputState raw = handler.logical().player1();
@@ -644,6 +722,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	void clearPreparedMotionInput() { admittedMotionPlayerOne = null; }
 
 	private void publishPlayerOneSnapshot(PlayerInputState p1, PlayerInputState p2, boolean suppressInput) {
+		p2 = physicalControllerSample(p2);
 		joypadPressSnapshot = suppressInput
 				? JoypadPressSnapshot.NONE
 				: new JoypadPressSnapshot(
@@ -758,7 +837,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		int p2Logical = 0;
 		int p2ActionPressedMask = 0;
 		if (!suppressInput) {
-			PlayerInputState p2 = handler.logical().player2();
+			PlayerInputState p2 = physicalControllerSample(handler.logical().player2());
 			p2Held = p2.heldMask();
 			p2Logical = p2.pressedMask();
 			p2ActionPressedMask = p2.actionPressedMask();
@@ -1151,8 +1230,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private PlayerInputState filterPlayerOne(PlayerInputState raw, GameplayInputFilter filter) {
-		return Objects.requireNonNull(filter.filter(raw),
+		return Objects.requireNonNull(filter.filter(physicalControllerSample(raw)),
 				"gameplay input filter result");
+	}
+
+	private PlayerInputState physicalControllerSample(PlayerInputState input) {
+		if (scriptedActorInputs != null || !LevelControllerPoll.isPrimed(getLevelManager())) return input;
+		return PlayerInputState.of(input.heldMask(), 0, input.actionHeldMask(), 0,
+				input.startHeld(), input.startPressed());
 	}
 
 	private void clearPublishedPlayerOne() {
@@ -1167,9 +1252,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// A custom-physics playable is a dedicated player object, not
 		// Obj_Sonic/Tails/Knuckles: the Slot stage's Obj_Sonic_RotatingSlotBonus
 		// spawn routine loc_4B9CE (sonic3k.asm:98756-98788) never reaches
-		// Sonic_Init, and its runtime already models that spawn pass. Applying
-		// Sonic_Init's prev_anim write here re-ran Animate's change branch on
-		// the first LevelLoop pass, putting every roll step one frame late.
+		// Sonic_Init. The Slot stage already initializes its own animation
+		// state during that pass.
 		if (playable instanceof CustomPlayablePhysics) {
 			return;
 		}
@@ -1187,7 +1271,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 			playable.setObjectRoutineOverride(null);
 			playable.getDrowningController().reset();
 			playable.setFlipSpeed(4);
-			playable.getAnimationManager().publishPreviousAnimationId(0);
+			// Knuckles_Init (sonic3k.asm:30389-30426) leaves the previous
+			// animation byte written by SpawnLevelMainSprites intact.
+			playable.getAnimationManager().initializePreviousAnimationIdIfUnset();
 			return;
 		}
 
@@ -1714,8 +1800,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 		logicalLeft |= playable.isForcedInputActive(AbstractPlayableSprite.INPUT_LEFT);
 		logicalRight |= playable.isForcedInputActive(AbstractPlayableSprite.INPUT_RIGHT);
 		logicalJump |= playable.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP);
+		// The forced word's pressed byte, not its held byte, is the logical press:
+		// loc_76404 (sonic3k.asm:157316-157317) holds C with no press every frame.
 		boolean forcedJumpPress = creditsDemoPress != null && creditsDemoPress.player() == playable
-                ? creditsDemoPress.jumpPress() : playable.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP);
+                ? creditsDemoPress.jumpPress()
+                : (PlayableSpriteInternalAccess.forcedPressedMask(playable) & AbstractPlayableSprite.INPUT_JUMP) != 0;
 		logicalJumpPress |= forcedJumpPress;
 		playable.setJumpInputPressed(
 				rawJump || playable.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP),
@@ -1763,8 +1852,12 @@ public class SpriteManager implements PlayableSstDispatcher {
 		return handler.isKeyDown(GLFW_KEY_LEFT_CONTROL) || handler.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
 	}
 
-	private static void drawSprite(Sprite sprite) {
+	private void drawSprite(Sprite sprite) {
 		if (sprite instanceof AbstractPlayableSprite playable && LevelDebugPlacement.drawPreview(playable)) {
+			return;
+		}
+		if (playableDrawHook != null && sprite instanceof AbstractPlayableSprite playable) {
+			playableDrawHook.accept(playable, sprite::draw);
 			return;
 		}
 		sprite.draw();
@@ -2138,6 +2231,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 		this.liveDebugInputSuppressed = suppressed;
 	}
 
+	boolean isLiveDebugInputSuppressed() {
+		return liveDebugInputSuppressed;
+	}
+
 	/**
 	 * Suppresses keyboard-driven gameplay input specifically for playback mode.
 	 * This is separate from generic suppression used by title cards/credits.
@@ -2165,7 +2262,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		return false;
 	}
 
-	private boolean isCpuSidekickSuppressed() {
+	boolean isCpuSidekickSuppressed() {
 		return resolveCpuSidekickSuppressed();
 	}
 
@@ -2416,12 +2513,16 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// keep their existing status-tail phase.
 		boolean nativeSuperControlPhase = playable.getSuperStateController() instanceof
 				com.openggf.game.internal.NativeSuperStateBeforeAnimation;
+		com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl = null;
 		if (nativeSuperControlPhase && !hurtAtTickStart && !deadAtTickStart) {
 			playable.tickInvulnerabilityDisplayTimerBeforeTouchResponse();
 			com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickNativeDisplayInvincibility(playable);
 			tickDisplayPhaseTimers(playable);
             ((com.openggf.game.internal.NativeSuperStateBeforeAnimation)
                     playable.getSuperStateController()).updateNativeControlBeforeAnimation();
+		} else if (!hurtAtTickStart && !deadAtTickStart) {
+			ordinarySuperControl = com.openggf.sprites.playable.SuperStateInternalAccess
+					.advanceOrdinaryControlBeforeAnimation(playable.getSuperStateController());
 		}
 		playable.recordFollowerHistoryForTick();
 		if (levelManager != null && !hurtAtTickStart && !deadAtTickStart) {
@@ -2444,6 +2545,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 			playable.tickInvulnerabilityDisplayTimerBeforeTouchResponse();
 			tickDisplayPhaseTimers(playable);
 		}
+		if (!hurtAtTickStart && !deadAtTickStart) {
+			com.openggf.sprites.playable.SuperStateInternalAccess.publishTransformationLockBeforeAnimation(
+					playable.getSuperStateController());
+		}
 		// ROM Obj01_Control: movement runs first, then Sonic_Animate, then
 		// TouchResponse. Special objects like monitors gate on anim(a0), so
 		// ReactToItem must observe the post-movement animation state from the
@@ -2454,11 +2559,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// collision, Animate_Tails and Draw_Sprite only; allowing another touch
 		// pass lets an already-hurt sidekick trigger SPECIAL objects such as the
 		// MGZ Spiker spring while the ROM cannot.
-		if (!hurtAtTickStart && !playable.getDead() && stageObjectCollisionEnabled(playable)) {
+		// Obj02_Dead (s2.asm:41131-41137) also owns the deferred CPU fall
+		// before the marker warp, which can run with the sprite's dead flag clear.
+		boolean deferredCpuDeath = cpuController != null && cpuController.isDeferredDespawnDeadFallContinuingThisFrame();
+		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && stageObjectCollisionEnabled(playable)) {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);
-		playable.tickStatus();
+		com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickStatus(playable, ordinarySuperControl);
 		playable.endOfTick();
 	}
 
@@ -2656,7 +2764,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 				}
 				return new com.openggf.game.rewind.snapshot.SpriteManagerSnapshot(
 						frameCounter,
-						snap.toArray(new com.openggf.game.rewind.snapshot.SpriteManagerSnapshot.SpriteEntry[0]));
+						snap.toArray(new com.openggf.game.rewind.snapshot.SpriteManagerSnapshot.SpriteEntry[0]),
+						nativeCompetitionRoster() == null ? teamRoles.capture() : null);
 			}
 
 			@Override
@@ -2699,6 +2808,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 						}
 					}
 				}
+				// Heroes mode: put controllers back on the bodies that held CPU state before the
+				// per-body restore needs them, and rebuild the chain and leader identity.
+				AbstractPlayableSprite restoredLeader = nativeRoster == null
+						? teamRoles.restore(s.teamRoles(), builtInMainBody()) : null;
 				for (Sprite sprite : sprites.values()) {
 					if (sprite instanceof AbstractPlayableSprite aps) {
 						com.openggf.level.objects.PerObjectRewindSnapshot perSprite = null;
@@ -2714,6 +2827,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 					}
 				}
 				if (gameplay != null && gameplay.getSpriteManager() == SpriteManager.this) {
+					if (restoredLeader != null && gameplay.getCamera() != null) {
+						var camera = gameplay.getCamera();
+						camera.restore(camera.capture(), restoredLeader);
+					}
 					com.openggf.game.session.WorldSessionPolicyAccess.bindRoster(gameplay.getWorldSession(), SpriteManager.this);
 					if (nativeRoster != null) {
 						// Object reconstruction resolves participants through both native cameras.

@@ -9,7 +9,6 @@ import com.openggf.sprites.render.PlayerSpriteRenderer;
 /**
  * Handles spindash dust animation and drawing.
  */
-@com.openggf.game.ModApi
 public class SpindashDustController {
     private static final int[] DASH_FRAMES = { 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10 };
     private static final int FRAME_DELAY = 1;
@@ -37,7 +36,8 @@ public class SpindashDustController {
 
     private final AbstractPlayableSprite sprite;
     private final PlayerSpriteRenderer renderer;
-    private final int fixedSlotIndex;
+    /** Role-keyed (leader primary, first follower secondary); Heroes mode rebinds it on a switch. */
+    private int fixedSlotIndex;
     private int frameIndex;
     private int frameTick;
     private int currentFrame;
@@ -197,6 +197,10 @@ public class SpindashDustController {
      */
     public int fixedSlotIndex() {
         return fixedSlotIndex;
+    }
+
+    void rebindFixedSlotIndex(int fixedSlotIndex) {
+        this.fixedSlotIndex = fixedSlotIndex;
     }
 
     private void updateSurfaceSplash() {

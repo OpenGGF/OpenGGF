@@ -585,7 +585,10 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
             // At zero inertia Move has already replaced Duck with Wait, and
             // the later comparison therefore performs no write
             // (sonic3k.asm:23282-23300,28498-28522).
-            if (duckReleasePublishesWalk && !sprite.getCrouching() && duckAnimId >= 0
+            // loc_14FAA is reached only when logical Down is released.
+            // A rider may keep an earlier Duck without a new crouch write
+            // on this dispatch (sonic3k.asm:28498-28525).
+            if (duckReleasePublishesWalk && !sprite.isDownPressed() && duckAnimId >= 0
                     && sprite.getAnimationId() == duckAnimId) {
                 return walkAnimId;
             }
@@ -817,15 +820,31 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
                 : -1;
     }
 
+    int[] copyTumbleTypeFrameBases() {
+        return tumbleTypeFrameBases.clone();
+    }
+
+    @Override
+    public java.util.Optional<SpriteAnimationProfile> withVelocityAnimation(VelocityAnimationEdit edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        if (this.runSpeedThreshold == edit.runSpeedThreshold()) {
+            return java.util.Optional.of(this);
+        }
+        return java.util.Optional.of(withRunSpeedThreshold(edit.runSpeedThreshold()));
+    }
+
     public ScriptedVelocityAnimationProfile withRunSpeedThreshold(int newThreshold) {
         ScriptedVelocityAnimationProfile copy = new ScriptedVelocityAnimationProfile();
         copy.idleAnimId = this.idleAnimId;
+        copy.blinkAnimId = this.blinkAnimId;
+        copy.getUpAnimId = this.getUpAnimId;
         copy.walkAnimId = this.walkAnimId;
         copy.runAnimId = this.runAnimId;
         copy.rollAnimId = this.rollAnimId;
         copy.roll2AnimId = this.roll2AnimId;
         copy.pushAnimId = this.pushAnimId;
         copy.pushUsesWalkSpecialHandler = this.pushUsesWalkSpecialHandler;
+        copy.pushDelayShift = this.pushDelayShift;
         copy.duckReleasePublishesWalk = this.duckReleasePublishesWalk;
         copy.airborneSlidePreservesPublishedAnimation = this.airborneSlidePreservesPublishedAnimation;
         copy.duckAnimId = this.duckAnimId;
@@ -862,6 +881,8 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         copy.doubleWalkRunAnimationSpeedWhenSliding = this.doubleWalkRunAnimationSpeedWhenSliding;
         copy.tumbleFrameBase = this.tumbleFrameBase;
         copy.tumbleTypeFrameBases = this.tumbleTypeFrameBases.clone();
+        copy.staticFrameScriptFlags = this.staticFrameScriptFlags;
+        copy.miniForm = this.miniForm;
         return copy;
     }
 

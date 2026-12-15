@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -19,7 +21,14 @@ import java.util.List;
 
 /** SKL $98, Obj_SOZEndBoss ($7764A). Shell, pilot and arena remain separate native owners. */
 public final class SozEndBossInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable, TouchResponseProvider, TouchResponseAttackable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget {
+        implements SpawnRewindRecreatable, TouchResponseProvider, TouchResponseAttackable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_78230 (sonic3k.asm:159941-159949) starts the breakup. Keep the escape ship until hidden.
+    @Override
+    public boolean playingDefeat() {
+        return escapePhase > 0 && escapePhase < 5;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The frontal walking machine has no horizontal direction. The dismantled pilot escape owns flipped, set for rightward flight.
         return escapePhase == 0 ? ObjectVisualFacing.Basis.NON_DIRECTIONAL : (flipped ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT);
@@ -57,6 +66,8 @@ public final class SozEndBossInstance extends AbstractObjectInstance
             case 0 -> initialize();
             case 2 -> { if(player!=null && Math.abs((short)(getX()-player.getCentreX()))<0xC0) {
                 routine=4;timer=59;services().fadeOutMusic();
+                // loc_776EA (sonic3k.asm:158899-158908).
+                if (services().gameState() != null) services().gameState().setHostedBossArena(true);
             } }
             case 4 -> { if(--timer<0) {routine=6;services().playMusic(Sonic3kMusic.BOSS.id);loadWalk(false);} }
             case 6 -> {move();bob();if(--timer<0){routine=8;timer=initialWalkTimer;}}
@@ -91,6 +102,8 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         }
         loadPalette(1,0x784A0);loadPalette(3,0x784C0);
         services().gameState().setCurrentBossId(0x98);
+        // The object can be resident before the player reaches its proximity gate.
+        if (services().gameState() != null) services().gameState().setHostedBossArena(false);
         queueArt();
     }
     private void queueArt() {
@@ -153,8 +166,13 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         if(collisionEnabled)return;
         if(hitPending){hitPending=false;
             if(hits==0){defeated=true;escapePhase=1;timer=0x3F;runtime().requestEndBossDefeat();
+            // loc_78230 (sonic3k.asm:159941-159949).
+            if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
                 if(services().levelGamestate()!=null)services().levelGamestate().pauseTimer();
-                services().gameState().addScore(1000);services().camera().setMinX(services().camera().getX());
+                services().gameState().addScore(1000);
+                var camera = services().camera();
+                camera.setMinX(NativeViewportFraming.nativeX(camera));
+                NativeViewportFraming.frameArena(camera);
                 spawnChild(()->new SozEndBossExplosion(getX(),getY(),getSlotIndex()));return;}
             if(flashTimer==0){flashTimer=0x20;services().playSfx(Sonic3kSfx.BOSS_HIT.id);}
         }
@@ -182,13 +200,15 @@ public final class SozEndBossInstance extends AbstractObjectInstance
                 escapePhase=4;swingVelocity=0xC0;yVelocity=0xC0;swingDirection=0;
                 spawnFreeChild(()->new SozEndBossEggCapsule(0x5360,0x720));
                 dismantling=false;spawnChild(()->new SozEndBossChild(this,null,16));}}
-            case 4 -> {services().camera().setMinX(services().camera().getX());
+            // loc_7789A / loc_778F2 (sonic3k.asm:159043-159074) pin the
+            // minimum to the camera. The ship test still uses the native view.
+            case 4 -> {services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
                 if(swingDirection==0){yVelocity-=0x10;if(yVelocity<=-swingVelocity){swingDirection=1;yVelocity+=0x10;}}
                 else {yVelocity+=0x10;if(yVelocity>=swingVelocity){swingDirection=0;yVelocity-=0x10;}}
                 yFixed-=1<<16;xVelocity=Math.min(0x400,xVelocity+0x20);move();
-                if(getX()>((services().camera().getX()&0xFFFF)+0x1A0)){hidden=true;escapePhase=5;
+                if(getX()>((NativeViewportFraming.nativeX(services().camera())&0xFFFF)+0x1A0)){hidden=true;escapePhase=5;
                     services().gameState().setEndOfLevelActive(true);}}
-            case 5 -> {services().camera().setMinX(services().camera().getX());if(!services().gameState().isEndOfLevelActive()){escapePhase=6;restoreControl();
+            case 5 -> {services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));if(!services().gameState().isEndOfLevelActive()){escapePhase=6;restoreControl();
                 spawnFreeChild(()->new SozEndBossChild(this,null,17));
                 spawnFreeChild(S3kNativeP2LockInstance::new);
                 services().camera().setMinY((short)-0x100);services().camera().setMaxYTarget((short)0x800);
@@ -206,7 +226,10 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         if((p.getCentreX()&0xFFFF)>=0x5468){xFixed=p.getCentreX()<<16|(xFixed&0xFFFF);yFixed=p.getCentreY()<<16|(yFixed&0xFFFF);xVelocity=p.getXSpeed();yVelocity=0;
             escapePhase=7;if(!knuckles()){ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(p));p.setAnimationId(0x1A);}return;}
         boolean jump=p.getPushing()||forcedJumpTimer!=0;if(p.getPushing())forcedJumpTimer=0x1F;else if(forcedJumpTimer!=0)forcedJumpTimer--;
-        visualControlOwners.acquire(p).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT|(jump?AbstractPlayableSprite.INPUT_JUMP:0));
+        // loc_86334 (sonic3k.asm:181382-181396): pushing writes A held and pressed;
+        // the $1F timer that follows writes A held with an empty pressed byte.
+        PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(p), AbstractPlayableSprite.INPUT_RIGHT|(jump?AbstractPlayableSprite.INPUT_JUMP:0),
+                p.getPushing()?AbstractPlayableSprite.INPUT_JUMP:0);
         p.setLogicalInputState(false,false,false,true,jump,p.getPushing());}
     private void exitMove(PlayableEntity entity){if(!(entity instanceof AbstractPlayableSprite p))return;move();
         if(!knuckles()&&getX()>=0x54C0){xVelocity=0;yVelocity=0;timer=0x7F;escapePhase=8;runtime().events().endBossFallStarted(true);services().camera().requestFastVerticalScroll();}

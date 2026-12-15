@@ -117,7 +117,7 @@ public final class CnzMinibossScrollControlInstance extends AbstractObjectInstan
                 updateMain();
             }
             case ROUTINE_MAIN -> updateMain();
-            case ROUTINE_WAIT_ALIGN -> updateWaitAlign(ROUTINE_SLOW);
+            case ROUTINE_WAIT_ALIGN -> updateWaitAlign();
             case ROUTINE_SLOW -> updateSlow();
             case ROUTINE_WAIT_ALIGN_2 -> updateWaitAlign2();
             case ROUTINE_WAIT_FINAL -> updateWaitFinal();
@@ -131,7 +131,7 @@ public final class CnzMinibossScrollControlInstance extends AbstractObjectInstan
             // clearing Events_fg_5; it does not skip directly to the final handoff
             // based on the current Events_bg+$08 offset (sonic3k.asm:107816-107841).
             routine = ROUTINE_WAIT_ALIGN;
-            updateWaitAlign(ROUTINE_SLOW);
+            updateWaitAlign();
             return;
         }
         currentVelocity16_16 = Math.min(currentVelocity16_16 + ACCELERATION_STEP_16_16,
@@ -140,12 +140,15 @@ public final class CnzMinibossScrollControlInstance extends AbstractObjectInstan
         publishScrollState();
     }
 
-    private void updateWaitAlign(int nextRoutine) {
+    private void updateWaitAlign() {
         if (currentVelocity16_16 <= 0) {
             currentVelocity16_16 = SLOW_SPEED_16_16;
         }
         if (((accumulatedOffset16_16 >> 16) & 0xFF) < 4) {
-            routine = nextRoutine;
+            // loc_52062 (sonic3k.asm:107849-107860) dispatches the
+            // first deceleration in this object pass.
+            routine = ROUTINE_SLOW;
+            updateSlow();
             return;
         }
         accumulatedOffset16_16 += currentVelocity16_16;
@@ -182,12 +185,10 @@ public final class CnzMinibossScrollControlInstance extends AbstractObjectInstan
         if (currentVelocity16_16 <= 0) {
             accumulatedOffset16_16 = FG_HANDOFF_OFFSET_PIXELS << 16;
         }
+        // Obj_CNZMinibossScrollWait3 (sonic3k.asm:107892-107902)
+        // tests the offset before adding velocity and signals on the next pass.
         if ((accumulatedOffset16_16 >> 16) < FG_HANDOFF_OFFSET_PIXELS) {
             accumulatedOffset16_16 += currentVelocity16_16;
-            if ((accumulatedOffset16_16 >> 16) >= FG_HANDOFF_OFFSET_PIXELS) {
-                completeFinalHandoff();
-                return;
-            }
             publishScrollState();
             return;
         }

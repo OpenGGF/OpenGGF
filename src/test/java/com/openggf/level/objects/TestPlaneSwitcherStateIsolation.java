@@ -1,5 +1,10 @@
 package com.openggf.level.objects;
 
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
+import com.openggf.game.sonic3k.objects.Sonic3kPathSwapObjectInstance;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.GameModuleRegistry;
@@ -10,6 +15,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 class TestPlaneSwitcherStateIsolation {
 
@@ -95,6 +103,57 @@ class TestPlaneSwitcherStateIsolation {
         objectManager.applyInlinePlaneSwitcher(switcher, sonic);
         assertEquals(0x0E, sonic.getTopSolidBit() & 0xFF,
                 "Obj_PathSwap changes the bits only when its own slot executes");
+    }
+
+    @Test
+    void twoAxisPathSwitchRequiresALoadedObjectSlot() {
+        // loc_1BA92 (sonic3k.asm:37891-37913) skips placements outside the
+        // camera Y band, even when the X cursor has passed them.
+        ObjectSpawn marker = new ObjectSpawn(0x06A0, 0x0380, 0x02, 0x2E, 0, false, 0x0380);
+        Camera camera = new Camera(SonicConfigurationService.getInstance());
+        camera.setMinY((short) 0);
+        camera.setX((short) 0x0600);
+        camera.setY((short) 0x0100);
+        var services = spy(new StubObjectServices() {
+            @Override public Camera camera() { return camera; }
+        }.withPlayerQuery(new ObjectPlayerQuery(() -> null, List::of)));
+        var module = new Sonic3kGameModule();
+        ObjectManager manager = new ObjectManager(
+                List.of(marker), new Sonic3kObjectRegistry(),
+                module.getPlaneSwitcherObjectId(), module.getPlaneSwitcherConfig(),
+                null, null, camera, services);
+        doReturn(manager).when(services).objectManager();
+        manager.enableExecThenLoadPlacement();
+        manager.reset(0x0600);
+        assertTrue(manager.getActiveSpawns().contains(marker));
+        assertTrue(manager.getActiveObjects().isEmpty());
+
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.setCentreX((short) 0x06A0);
+        tails.setCentreY((short) 0x037F);
+        tails.setAir(true);
+        tails.setTopSolidBit((byte) 0x0C);
+        tails.setLrbSolidBit((byte) 0x0D);
+        tails.setHighPriority(false);
+        manager.applyPlaneSwitchers(tails);
+        tails.setCentreY((short) 0x0381);
+        manager.applyPlaneSwitchers(tails);
+        assertEquals(0x0D, tails.getLrbSolidBit(),
+                "A vertically deferred layout placement has no SST that can publish a crossing");
+        assertEquals(-1, manager.getPlaneSwitcherSideState(marker));
+
+        camera.setY((short) 0x0200);
+        manager.update(0x0600, tails, List.of(), 1, false);
+        assertEquals(1, manager.activeObjectsOfType(Sonic3kPathSwapObjectInstance.class).size());
+        assertEquals(0x0D, tails.getLrbSolidBit(), "The live slot initializes below the marker");
+        tails.setCentreY((short) 0x037F);
+        manager.update(0x0600, tails, List.of(), 2, false);
+        tails.setCentreY((short) 0x0381);
+        manager.update(0x0600, tails, List.of(), 3, false);
+        assertEquals(0x0E, tails.getTopSolidBit());
+        assertEquals(0x0F, tails.getLrbSolidBit(),
+                "loc_1CEF2 (sonic3k.asm:39937-39946) dispatches the crossing from its live slot");
+        assertTrue(tails.isHighPriority());
     }
 
     @BeforeEach

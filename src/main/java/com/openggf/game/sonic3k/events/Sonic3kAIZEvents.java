@@ -1,9 +1,13 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.data.RomChannel;
+import com.openggf.data.compression.KosinskiReader;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RespawnState;
@@ -57,6 +61,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.logging.Logger;
@@ -1294,29 +1299,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         return true;
     }
 
-    public void restoreIntroObjectAfterPreludeReset() {
-        if (!shouldSpawnIntro(0)) {
-            return;
-        }
-        AizPlaneIntroInstance existing = findLiveIntroObject();
-        if (existing != null) {
-            AizPlaneIntroInstance.adoptActiveIntroInstance(existing);
-            introSpawned = true;
-            return;
-        }
-        LevelManager lm = levelManager();
-        if (lm == null || lm.getObjectManager() == null) {
-            return;
-        }
-        ObjectSpawn spawn = new ObjectSpawn(0x60, 0x30, 0, 0, 0, false, 0);
-        AizPlaneIntroInstance intro = lm.getObjectManager().createDynamicObjectAtSlot(
-                () -> new AizPlaneIntroInstance(spawn), AIZ_PLANE_INTRO_SST_SLOT);
-        introSpawned = intro != null;
-        if (introSpawned) {
-            LOG.info("AIZ1 intro: restored plane intro object for setup prelude");
-        }
-    }
-
     private boolean hasLiveIntroObject() {
         return findLiveIntroObject() != null;
     }
@@ -1696,7 +1678,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             battleshipSmoothScrollX += delta;
             battleshipPostScrollCameraX = cameraX;
             // Stop tracking once trees are cleaned up
-            if (cameraX >= BATTLESHIP_TREE_DELETE_CAMERA_X) {
+            if (NativeViewportFraming.nativeX(camera()) >= BATTLESHIP_TREE_DELETE_CAMERA_X) {
                 battleshipPostScrollCameraX = -1;
             }
         }
@@ -2259,7 +2241,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         PlayerCharacter character = playerCharacter();
         boolean isKnuckles = character == PlayerCharacter.KNUCKLES;
         int triggerX = isKnuckles ? AIZ_END_BOSS_KNUX_LOCK_X : AIZ_END_BOSS_LOCK_X;
-        if (camera().getX() < triggerX) {
+        if (NativeViewportFraming.nativeX(camera()) < triggerX) {
             return;
         }
         applyEndBossPlayerPriority();
@@ -2357,6 +2339,43 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             return false;
         }
         return objManager.getActiveObjects().stream().anyMatch(predicate);
+    }
+
+    /**
+     * A clean entrance beyond the ship has already crossed AIZ2_SonicResize4
+     * (sonic3k.asm:39145-39164) or AIZ2_KnuxResize4 (sonic3k.asm:39256-39272).
+     * Both change the block table, patterns and palette. This is part of the
+     * initial decode, before the strip samples collision or uploads the atlas.
+     * There is no ship left to instantiate. Keep Obj_AIZEndBossWait in charge
+     * of the first camera lock and music fade.
+     */
+    public void prepareWaterfallApproach(int centreX) {
+        boolean knuckles = playerCharacter() == PlayerCharacter.KNUCKLES;
+        if (centreX < (knuckles ? AIZ2_KNUX_RESIZE5_TRIGGER_X : BATTLESHIP_WRAP_X_POST_BOMBING)) return;
+
+        try (var blocks = RomChannel.at(rom(), Sonic3kConstants.AIZ2_16X16_BOMBERSHIP_ADDR)) {
+            applyBattleshipTerrain(KosinskiReader.decompress(blocks),
+                    KosinskiReader.decompressModuled(RomByteReader.fromRom(rom()),
+                            Sonic3kConstants.AIZ2_8X8_BOMBERSHIP_ADDR));
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to build the waterfall approach", failure);
+        }
+        eventsFg5 = true;
+        battleshipBgYOffset = knuckles ? -0x198 : 0xA8;
+        var camera = camera();
+        if (knuckles) {
+            // AIZ2_KnuxResize5 (sonic3k.asm:39278-39286).
+            camera.setMinX((short) AIZ2_KNUX_RESIZE5_TRIGGER_X);
+            camera.setMaxY((short) AIZ2_KNUX_RESIZE4_TARGET_MAX_Y);
+            aiz2ResizeRoutine = 0x1C;
+        } else {
+            // AIZ2_SonicResize5 (sonic3k.asm:39168-39199) through the last
+            // resize. loc_50712 (sonic3k.asm:105647-105654) releases the loop.
+            camera.setMaxX((short) BATTLESHIP_END_CAMERA_MAX_X);
+            camera.setMinY((short) AIZ2_SONIC_RESIZE5_MIN_Y);
+            camera.setMaxY((short) AIZ2_SONIC_RESIZE5_MIN_Y);
+            aiz2ResizeRoutine = 0x10;
+        }
     }
 
     private void applyBattleshipTerrain(
@@ -2568,7 +2587,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         return battleshipSpawned
                 && !bossFlag
                 && cameraX >= BATTLESHIP_FOREST_FRONT_START_X
-                && cameraX <= AIZ_END_BOSS_LOCK_X;
+                && NativeViewportFraming.nativeX(camera()) <= AIZ_END_BOSS_LOCK_X;
     }
 
     /**
@@ -3130,7 +3149,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * ({@code sonic3k.asm:65042-65044}), and the loop-tail module step sees them.
      */
     private void admitAct2EnemyArt() {
-        if (!(module().getObjectArtProvider()
+        if (!(Sonic3kObjectArtProvider.of(module().getObjectArtProvider())
                 instanceof Sonic3kObjectArtProvider provider)) {
             return;
         }

@@ -11,6 +11,19 @@ public final class CourseSession implements RewindSnapshottable<CourseSession.Sn
     public static final int RINGS_PER_LIFE = 100;
     private int livesLeft = -1;
     private ChallengeClock.Snapshot resumeClock;
+    private com.openggf.level.objects.ObjectManager activeObjects;
+
+    void bindObjects(com.openggf.level.objects.ObjectManager objects) {
+        this.activeObjects = objects;
+    }
+
+    void unbindObjects() {
+        this.activeObjects = null;
+    }
+
+    com.openggf.level.objects.ObjectManager activeObjects() {
+        return activeObjects;
+    }
 
     /** Spare lives after the last death, or -1 while the run is alive. */
     public int livesLeft() { return livesLeft; }

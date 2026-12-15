@@ -10,6 +10,9 @@ import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.level.BigRingReturnState;
 import com.openggf.game.session.SessionManager;
+import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -124,6 +127,41 @@ public class TestSonic3kBootstrapResolver {
             assertEquals(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, bootstrap.mode());
             assertEquals(Sonic3kConstants.LEVEL_LOAD_BLOCK_AIZ1_INTRO_INDEX,
                     Sonic3k.resolveLevelLoadBlockIndex(0, 0, bootstrap));
+        } finally {
+            config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, oldSkip);
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldChar);
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    public void resolvesPostIntroBootstrapForAizStarPostDeath() {
+        TestEnvironment.configureRomFixture(TestEnvironment.currentRom());
+        SonicConfigurationService config = SonicConfigurationService.getInstance();
+        Object oldSkip = config.getConfigValue(SonicConfiguration.S3K_SKIP_INTROS);
+        Object oldChar = config.getConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE);
+        try {
+            config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, false);
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+
+            HeadlessTestFixture.builder().withZoneAndAct(0, 0).withFreshLevelStartLifecycle().build();
+            var level = GameServices.level();
+            var checkpoint = level.getCheckpointState();
+            checkpoint.restoreStarPostActivationMark(1);
+            checkpoint.restoreFromSaved(0x800, 0x400, 0x780, 0x300, 0);
+            assertEquals(Sonic3kLoadBootstrap.Mode.INTRO, Sonic3kBootstrapResolver.resolve(0, 0).mode());
+
+            checkpoint.restoreFromSaved(0x800, 0x400, 0x780, 0x300, 1);
+            Sonic3kLoadBootstrap bootstrap = Sonic3kBootstrapResolver.resolve(0, 0);
+
+            assertEquals(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, bootstrap.mode());
+            assertFalse(bootstrap.hasIntroStartPosition());
+            assertEquals(Sonic3kConstants.LEVEL_LOAD_BLOCK_AIZ1_INTRO_INDEX,
+                    Sonic3k.resolveLevelLoadBlockIndex(0, 0, bootstrap));
+
+            level.restartCurrentLevelFromCheckpointAfterDeath();
+            var events = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+            assertEquals(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, events.getBootstrap().mode());
         } finally {
             config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, oldSkip);
             config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldChar);

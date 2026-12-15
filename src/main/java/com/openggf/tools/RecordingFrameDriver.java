@@ -20,6 +20,7 @@ import com.openggf.game.TitleCardProvider;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -68,6 +69,8 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     private TraceHardwareTimingBoundaryObserver hardwareTimingReplayObserver;
     private GameLoop bonusLoop;
     private boolean recordedBonusVisit;
+    private boolean representedInitializationRow;
+    private boolean productionDestinationRequested;
 
     /**
      * Wraps each canonical level-frame step. Defaults to the direct (unwrapped)
@@ -206,6 +209,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     private LevelFrameResult stepFrame(
             LogicalInputSnapshot snapshot, Runnable beforeGameplay,
             boolean deferRecordedPauseEntry) {
+        representedInitializationRow = false;
         var gameplayMode = SessionManager.getCurrentGameplayMode();
         if (com.openggf.game.mode.ControlledFrameRuntime.controller(gameplayMode) != null) {
             lastFrameResult = com.openggf.game.mode.ControlledFrameRuntime.step(gameplayMode, inputHandler, snapshot, false, beforeGameplay);
@@ -239,7 +243,14 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
             pendingSeamlessBoundaryCompletion = true;
         }
         boolean loadedZoneActTransition = applyPendingZoneActTransition();
-        if (loadedZoneActTransition) {
+        if (!normalTitleCardActive && com.openggf.level.NativeLevelLoadAccess.resumeFreshTitleDisplayClear(levelManager)) {
+            return finishInitializationRow(snapshot);
+        }
+        if (loadedZoneActTransition && !com.openggf.level.NativeLevelLoadAccess.isTitlelessPending(levelManager)) {
+            // A pending titleless load has no title owner to start here:
+            // loc_62B6 (sonic3k.asm:7762-7767) branches to loc_62FE, so the
+            // held display clear continues on this row, as GameLoop's
+            // resumeNativeInitialization does.
             // The native Level routine's cleared/playerless boundary is a
             // represented row of its own. Its title-card owner starts on the
             // following row, so do not admit normal gameplay or a VBlank
@@ -423,6 +434,18 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         return true;
     }
 
+    public boolean drivesRecordedBonusEntry() {
+        return recordedBonusVisit && bonusLoop.isEnteringRecordedBonusStage();
+    }
+
+    /**
+     * True once production has consumed a destination request: a recorded
+     * bonus entry, or a zone/act request whose fade-to-black owns the load.
+     */
+    public boolean drivesProductionDestination() {
+        return productionDestinationRequested || drivesRecordedBonusEntry();
+    }
+
     public boolean didLastFrameRunGameplay() {
         return lastFrameRanGameplay;
     }
@@ -480,6 +503,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         if (!levelManager.consumeZoneActRequest()) {
             return false;
         }
+        productionDestinationRequested = true;
         int zone = levelManager.getRequestedZone();
         int act = levelManager.getRequestedAct();
         // Only a title owner that models the native fresh title/terrain loop
@@ -519,6 +543,14 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         int titleCardAct = levelManager.getTitleCardAct();
         if (levelManager.hasPendingFreshLevelTransitionBoundary()) {
             provider.initializeFreshLevelTransition(titleCardZone, titleCardAct);
+            if (com.openggf.level.NativeLevelLoadAccess.isPending(levelManager)
+                    && provider instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication boundary
+                    && boundary.installsImmediateFreshLevelPalette()) {
+                // loc_61DA (sonic3k.asm:7697-7698) installs the palette
+                // before the title loop at loc_62CC (sonic3k.asm:7769-7775).
+                SessionManager.getCurrentGameplayMode().getFadeManager()
+                        .clearOverlayForImmediatePaletteLoad();
+            }
         } else {
             provider.initialize(titleCardZone, titleCardAct);
         }
@@ -545,7 +577,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         }
 
         var load = com.openggf.level.NativeLevelLoadAccess.beginTitleScan(levelManager);
-        if (load.parked()) return finishNormalTitleFrame(snapshot, LevelFrameResult.SETUP_ONLY);
+        if (load.parked()) return finishInitializationRow(snapshot);
         if (!load.completedBeforeScan() && provider.shouldAdvanceVblankClockDuringLockedPhase()) {
             LevelFrameStep.executeHardwareTimedObjectScan(
                     context,
@@ -564,7 +596,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                     context, lifecycleFrame, PlcLifecyclePhase.LAG);
         }
         if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager))
-            return finishNormalTitleFrame(snapshot, LevelFrameResult.SETUP_ONLY);
+            return finishInitializationRow(snapshot);
 
         if (!freshLevelInitialBoundaryPublished
                 && (provider instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication boundary
@@ -579,6 +611,13 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
             applyInLevelTitleCardControlLock(false);
         }
         return finishNormalTitleFrame(snapshot, LevelFrameResult.GAMEPLAY_FRAME);
+    }
+
+    /** A prepared phase consumed a physical row without an ordinary controller poll. */
+    private LevelFrameResult finishInitializationRow(LogicalInputSnapshot snapshot) {
+        representedInitializationRow = true;
+        lastFrameRanGameplay = false;
+        return finishNormalTitleFrame(snapshot, LevelFrameResult.HELD);
     }
 
     private LevelFrameResult finishNormalTitleFrame(LogicalInputSnapshot snapshot, LevelFrameResult result) {
@@ -623,6 +662,10 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 bk2StartIndex > 0 ? movie.getFrame(bk2StartIndex - 1) : null;
     }
 
+    public Bk2Movie recordedMovie() {
+        return bk2Movie;
+    }
+
     public boolean hasBk2Movie() {
         return bk2Movie != null;
     }
@@ -645,13 +688,15 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
         LevelFrameResult result =
                 stepFrame(RecordedInputSnapshots.fromBk2(frameInput, previousInput), () -> {
-                    applyP1ActionPressEdge(currentBk2Index);
+                    applyLevelPollP1ActionPressEdge(currentBk2Index);
                     beforeGameplay.run();
                 }, true);
         if (result != LevelFrameResult.SETUP_ONLY) {
             // SETUP_ONLY re-drives this same row next call, so the poll baseline
             // advances only once the row is actually consumed.
-            markBk2RowPolled(currentBk2Index);
+            if (!representedInitializationRow) {
+                markBk2RowPolled(currentBk2Index);
+            }
             currentBk2Index++;
         }
 
@@ -681,15 +726,22 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         LevelFrameResult result = stepFrame(
                 RecordedInputSnapshots.fromBk2(
                         driveInput, pollBaseline), () -> {
-                    applyP1ActionPressEdge(currentBk2Index - 1);
+                    applyLevelPollP1ActionPressEdge(currentBk2Index - 1);
                     beforeGameplay.run();
                 }, true);
         if (result != LevelFrameResult.SETUP_ONLY) {
-            markBk2RowPolled(currentBk2Index - 1);
+            if (!representedInitializationRow) {
+                markBk2RowPolled(currentBk2Index - 1);
+            }
             currentBk2Index++;
         }
 
         return validationMask;
+    }
+
+    private void applyLevelPollP1ActionPressEdge(int bk2Index) {
+        // Fresh level assembly primes the pad before the first native poll.
+        if (!LevelControllerPoll.isPrimed(levelManager)) applyP1ActionPressEdge(bk2Index);
     }
 
     private void applyP1ActionPressEdge(int bk2Index) {
@@ -736,12 +788,22 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
             }
         }
         var gameplayMode = SessionManager.getCurrentGameplayMode();
+        boolean holdsSourceFade = com.openggf.level.NativeLevelLoadAccess.hasPhaseAdmission(levelManager)
+                && levelManager.isLevelInactiveForTransition();
         return gameplayMode.plcFrameLifecycle().runLogicalIteration(
+                frame -> {
+                    if (holdsSourceFade && frame.isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)) {
+                        // Pal_FadeToBlack spends its last wait before the fade callback
+                        // can replace the source (sonic3k.asm:5074-5085).
+                        var source = LevelFrameContext.from(gameplayMode);
+                        LevelFrameStep.serviceHeldVBlank(source, frame, levelManager.getObjectManager()::advanceVblaCounter);
+                    }
+                },
                 gameplayMode.getFadeManager()::update,
-                this::skipFrameFromRecording);
+                frame -> skipFrameFromRecording(frame, holdsSourceFade && frame.isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)));
     }
 
-    private int skipFrameFromRecording(PlcLifecycleFrame lifecycleFrame) {
+    private int skipFrameFromRecording(PlcLifecycleFrame lifecycleFrame, boolean sourceFadeServiced) {
         requireMovie();
         if (currentBk2Index >= bk2Movie.getFrameCount()) {
             throw new IllegalStateException(
@@ -753,6 +815,12 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         int mask = frameInput.p1InputMask();
         if (frameInput.p1ActionMask() != 0) {
             mask |= AbstractPlayableSprite.INPUT_JUMP;
+        }
+
+        if (sourceFadeServiced) {
+            currentBk2Index++;
+            finishInitializationRow(RecordedInputSnapshots.fromBk2(frameInput, lastPolledBk2Input()));
+            return mask;
         }
 
         LevelFrameContext context = LevelFrameContext.from(SessionManager.getCurrentGameplayMode());
@@ -803,6 +871,10 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 this::applyInLevelTitleCardControlLock, levelManager.getWorldSession());
         applyPendingSeamlessTransition();
         boolean loadedZoneActTransition = applyPendingZoneActTransition();
+        if (!normalTitleCardActive && com.openggf.level.NativeLevelLoadAccess.resumeFreshTitleDisplayClear(levelManager)) {
+            finishInitializationRow(snapshot);
+            return mask;
+        }
         // A normal title card is still a ROM-owned object during a suppressed
         // trace row. Start its art queue before the row's hardware closure so
         // the next VBlank can admit the same production work as the visible

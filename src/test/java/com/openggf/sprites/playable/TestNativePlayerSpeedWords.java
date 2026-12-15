@@ -25,7 +25,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** REV01 effective WORDs retain their last writer independently of status. No route oracle. */
+/** Native speed words retain their last writer independently of status. */
 class TestNativePlayerSpeedWords {
     @BeforeEach void setup() { TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_2); }
     @AfterEach void cleanup() { TestEnvironment.resetAll(); }
@@ -35,6 +35,25 @@ class TestNativePlayerSpeedWords {
                 : new Sonic("sonic", (short) 100, (short) 200);
         PlayableSpriteInternalAccess.bindNativeSpeedOwner(player, GameServices.level().getWorldSession());
         return player;
+    }
+
+    @Test void s3kShoesReplaceThePoweredBankAndSurvivePlayerRewind() {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        var sonic = player("sonic");
+        sonic.setSuperSonic(true);
+        sonic.applyExternalPhysicsProfile(PhysicsProfile.SONIC_3K_SUPER_SONIC);
+        assertEquals(0x30, sonic.getRunAccel());
+
+        sonic.giveSpeedShoes(8);
+        assertTrue(sonic.isSuperSonic());
+        words(sonic, 0xC00, 0x18, 0x80);
+        var saved = sonic.captureRewindState();
+
+        sonic.deactivateSpeedShoes();
+        words(sonic, 0xA00, 0x30, 0x100);
+        sonic.restoreRewindState(saved);
+        assertTrue(sonic.hasSpeedShoes());
+        words(sonic, 0xC00, 0x18, 0x80);
     }
 
     @Test void structuralBindingNeverSeedsAndUnboundRestoreImmediatelyForgetsRawWords() {
@@ -249,9 +268,8 @@ class TestNativePlayerSpeedWords {
         coast(player); assertEquals(0x400 - 3, player.getGSpeed(), "literal12 scaled once to3");
     }
 
-    @ParameterizedTest @EnumSource(value = SonicGame.class, names = {"SONIC_1", "SONIC_3K"})
-    void otherGamesAndTheirWaterShoesRemainUnknown(SonicGame game) {
-        TestEnvironment.configureGameModuleFixture(game);
+    @Test void sonic1WaterShoesRemainOutsideTheNativeBank() {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_1);
         var player = player("sonic"); player.setInWater(true); player.giveSpeedShoes(8);
         int expected = player.getMax();
         PlayableSpriteInternalAccess.publishNativeSpeedWords(player, 0, 0, 0);

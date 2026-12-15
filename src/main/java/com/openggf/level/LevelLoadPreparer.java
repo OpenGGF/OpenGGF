@@ -4,6 +4,8 @@ import com.openggf.level.resources.PreparedLevelBuild;
 
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -15,9 +17,10 @@ import java.util.logging.Logger;
  *
  * <p>The build runs on a shared daemon thread and is a pure function of the
  * ROM, so it needs no rewind capture: a rewind that re-runs the transition
- * simply finds the slot empty and loads synchronously. A ready-only transition
- * falls back on the same frame when its worker is still running. The transition
- * owner always determines the install frame.
+ * simply finds the native slot empty and loads synchronously. Native ready-only
+ * transitions fall back on their selected frame when the worker is still running.
+ * Hosted advances use a separate slot and reserve a completed build before
+ * queueing the install. The hosted readiness sample is outside trace replay.
  */
 final class LevelLoadPreparer {
     private static final Logger LOGGER = Logger.getLogger(LevelLoadPreparer.class.getName());
@@ -44,7 +47,7 @@ final class LevelLoadPreparer {
     }
 
     private Pending pending;
-    private Future<?> retiredFullLoad;
+    private Future<?> retirementBarrier;
     private int installedFromPreparedCount;
 
     static void setEnabledForTests(boolean value) {
@@ -73,7 +76,7 @@ final class LevelLoadPreparer {
     }
 
     /**
-     * Takes only the owning loader's matching transition build, joining it if still running.
+     * Takes only the owning loader's matching transition build, joining it unless ready-only.
      * Returns {@code null} when nothing was prepared for that index or the
      * build failed; the caller then loads synchronously.
      */
@@ -92,13 +95,17 @@ final class LevelLoadPreparer {
         }
         if (pending.owner() != owner || pending.purpose() != purpose || pending.levelIndex() != levelIndex
                 || !Objects.equals(pending.mutationKey(), mutationKey)) {
-            if (purpose != Purpose.RELOAD || !pending.readyOnly()) {
+            if (pending.readyOnly() && pending.purpose() == Purpose.ACT_TRANSITION) {
+                retireWithoutWaiting();
+            } else if (purpose != Purpose.RELOAD || !pending.readyOnly()) {
                 discard();
             }
             return null;
         }
         if (pending.readyOnly() && !pending.future().isDone()) {
-            // Keep ownership until cleanup so the worker can finish before ROM retirement.
+            if (purpose == Purpose.ACT_TRANSITION) {
+                retireWithoutWaiting();
+            }
             return null;
         }
         Pending taken = pending;
@@ -131,13 +138,19 @@ final class LevelLoadPreparer {
     /** Releases a full-load slot without waiting on a missed ready-only build. */
     synchronized void finishFullLoad() {
         if (pending != null && pending.readyOnly() && !pending.future().isDone()) {
-            // The shared executor serializes the build and this barrier. Keep
-            // only the barrier so an unused decoded level can be collected.
-            retiredFullLoad = EXECUTOR.submit(() -> { });
-            pending = null;
-            return;
+            retireWithoutWaiting();
+        } else {
+            discard();
         }
-        discard();
+    }
+
+    private void retireWithoutWaiting() {
+        // Retain only a lifetime barrier on the shared executor. The missed
+        // level can be collected, and ROM retirement still waits for its worker.
+        if (!pending.future().isDone()) {
+            retirementBarrier = EXECUTOR.submit(() -> { });
+        }
+        pending = null;
     }
 
     /** Retires pending work before its owner can release the ROM it reads. */
@@ -147,9 +160,9 @@ final class LevelLoadPreparer {
             pending = null;
             awaitCompletion(discarded.future());
         }
-        if (retiredFullLoad != null) {
-            awaitCompletion(retiredFullLoad);
-            retiredFullLoad = null;
+        if (retirementBarrier != null) {
+            awaitCompletion(retirementBarrier);
+            retirementBarrier = null;
         }
     }
 
@@ -169,6 +182,41 @@ final class LevelLoadPreparer {
         } finally {
             if (interrupted) Thread.currentThread().interrupt();
         }
+    }
+
+    /** Share the ROM worker with act builds. Publication always checks completion first. */
+    static boolean enabled() { return enabled; }
+
+    static <T> CompletableFuture<T> submit(Callable<T> task) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return task.call();
+            } catch (Exception failure) {
+                throw new CompletionException(failure);
+            }
+        }, EXECUTOR);
+    }
+
+    /** Hosted callers can replace a request without joining either worker. */
+    synchronized boolean prepareHostedEncounter(Object owner, int levelIndex, Callable<PreparedLevelBuild> task) {
+        retireHostedEncounter();
+        if (!enabled) return false;
+        var build = submit(task);
+        pending = new Pending(owner, Purpose.ACT_TRANSITION, levelIndex, null, true, build);
+        return true;
+    }
+
+    synchronized void retireHostedEncounter() {
+        if (pending != null) retireWithoutWaiting();
+    }
+
+    /** Reads only successful completions and leaves the result available for reservation. */
+    synchronized PreparedLevelBuild readyHostedEncounter(Object owner, int levelIndex) {
+        if (pending == null || pending.owner() != owner || pending.levelIndex() != levelIndex
+                || pending.future().state() != Future.State.SUCCESS) {
+            return null;
+        }
+        return pending.future().resultNow();
     }
 
     /** Number of installs served from a prepared build (test observability). */

@@ -1,0 +1,68 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "run_id": "metallic-ending",
+  "source_bk2": "metallic-ending-legal.bk2",
+  "segments": [
+    {
+      "dir": "000-R81A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 2193,
+      "trace_frame_count": 4736,
+      "zone_id": 6,
+      "act": 1,
+      "stage_file": "R81A"
+    },
+    {
+      "dir": "001-R82A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 7258,
+      "trace_frame_count": 11803,
+      "zone_id": 6,
+      "act": 2,
+      "stage_file": "R82A"
+    },
+    {
+      "dir": "002-R83D",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 19481,
+      "trace_frame_count": 6527,
+      "zone_id": 6,
+      "act": 3,
+      "stage_file": "R83D"
+    },
+    {
+      "kind": "title_screen",
+      "trace_profile": "scd_title",
+      "dir": "003-title",
+      "bk2_frame_offset": 42047,
+      "trace_frame_count": 360
+    }
+  ],
+  "transitions": [
+    {
+      "from_segment": 0,
+      "to_segment": 1,
+      "entry_kind": "level_advance",
+      "mode_change_bk2_frame": 6929
+    },
+    {
+      "from_segment": 1,
+      "to_segment": 2,
+      "entry_kind": "level_advance",
+      "mode_change_bk2_frame": 19061
+    },
+    {
+      "from_segment": 2,
+      "to_segment": 3,
+      "entry_kind": "ending_return",
+      "mode_change_bk2_frame": 26008
+    }
+  ],
+  "dynamic_art_gap_transitions": []
+}

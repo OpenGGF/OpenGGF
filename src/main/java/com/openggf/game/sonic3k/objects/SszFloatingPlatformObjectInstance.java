@@ -9,6 +9,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 
@@ -33,7 +34,7 @@ import java.util.List;
  * <p>The subtype is never read: all five act-1 placements are {@code $7F:$00}.
  */
 public final class SszFloatingPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     // Native vertical swing/dip moves bar/platform geometry without a horizontal-facing owner.
     /** {@code move.w #$180,priority(a0)}. */
@@ -57,6 +58,11 @@ public final class SszFloatingPlatformObjectInstance extends AbstractObjectInsta
         super(spawn, "SSZFloatingPlatform");
         baseY = spawn.y();
         y = spawn.y();
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        updateDynamicSpawn(centreX, y);
     }
 
     @Override

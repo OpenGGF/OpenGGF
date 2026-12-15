@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioRequestObserver;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
@@ -23,17 +24,20 @@ import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -130,6 +134,45 @@ class TestKnucklesGlidePreludeContract {
         try (var ports = new TerrainPorts()) {
             step(true);
             assertEquals(expected, player.getGSpeed() & 0xFFFF);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void activatingGlideClearsTheTumbleAngle(boolean kis2) {
+        configure(kis2, 0);
+        step(false);
+        player.setFlipAngle(0x20);
+        player.setJumpInputPressed(true, true);
+
+        step(true);
+
+        assertEquals(1, player.getDoubleJumpFlag());
+        assertEquals(0, player.getFlipAngle());
+    }
+
+    @Test
+    void kis2FallFromGlideClearsWallSpeedWhilePreservingInertia() {
+        configure(true, 2);
+        player.restoreDefaultRadii();
+        player.setGSpeed((short) 0x464);
+        player.setXSpeed((short) 0x400);
+        try (var ports = new TerrainPorts()) {
+            ports.walls.when(() -> GlideWallGrabTerrain.glideWallDistance(
+                    eq(player), eq(true), anyInt(), anyBoolean()))
+                    .thenReturn(new TerrainCheckResult(-2, (byte) 0, 1));
+
+            step(true);
+
+            assertEquals(102, player.getCentreX());
+            assertEquals(201, player.getCentreY());
+            assertEquals(0xA500, player.getXSubpixelRaw());
+            assertEquals(0xB600, player.getYSubpixelRaw());
+            assertEquals(0, player.getXSpeed());
+            assertEquals(0x138, player.getYSpeed());
+            assertEquals(0x464, player.getGSpeed());
+            assertEquals(2, player.getDoubleJumpFlag());
+            assertTrue(player.getAir());
         }
     }
 
@@ -270,7 +313,7 @@ class TestKnucklesGlidePreludeContract {
         when(level.getObjectManager()).thenReturn(objects);
         TestEnvironment.activeGameplayMode().getSpriteManager().setFrameCounter(otherClock);
         GameServices.audio().setRom(null);
-        GameServices.audio().setAudioProfile((kis2 ? new Sonic2GameModule() : new Sonic3kGameModule())
+        installAudio(GameServices.audio(), (kis2 ? new Sonic2GameModule() : new Sonic3kGameModule())
                 .getAudioProfile());
         List<Cue> cues = new ArrayList<>();
         GameServices.audio().setRequestObserver((kind, id) -> cues.add(new Cue(
@@ -344,6 +387,6 @@ class TestKnucklesGlidePreludeContract {
     private static final class Kis2PreludeModule extends DelegatingGameModule {
         Kis2PreludeModule() { super(new Sonic2GameModule(), "test:kis2-glide-prelude-contract"); }
         @Override public PhysicsProvider getPhysicsProvider() { return new Kis2PhysicsProvider(); }
-        @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES); }
+        @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES, AudioRules.DEFAULT); }
     }
 }

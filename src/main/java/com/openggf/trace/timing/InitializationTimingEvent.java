@@ -23,10 +23,15 @@ public record InitializationTimingEvent(
     public enum Phase {
         DISPLAY_CLEAR("display_clear"), LEVEL_DATA_DECODE("level_data_decode"),
         LEVEL_SETUP("level_setup"), INITIAL_PLACEMENT("initial_placement"), INITIAL_OBJECTS("initial_objects"),
-        INITIAL_PRESENTATION("initial_presentation");
+        INITIAL_PRESENTATION("initial_presentation"),
+        SPECIAL_STAGE_SETUP("special_stage_setup"),
+        SPECIAL_STAGE_ENTRY_TAIL("special_stage_entry_tail");
         private final String wireName;
         Phase(String wireName) { this.wireName = wireName; }
         public String wireName() { return wireName; }
+        boolean isSpecialStage() {
+            return this == SPECIAL_STAGE_SETUP || this == SPECIAL_STAGE_ENTRY_TAIL;
+        }
         static Phase fromWireName(String name) {
             for (Phase phase : values()) if (phase.wireName.equals(name)) return phase;
             throw new IllegalArgumentException("Invalid phase");

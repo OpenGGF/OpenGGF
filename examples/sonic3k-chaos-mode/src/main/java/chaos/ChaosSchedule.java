@@ -40,6 +40,10 @@ public final class ChaosSchedule {
         for(var value:List.copyOf(active)) if(!next.enabled() || !next.selected().contains(value.effect())) {
             admission.cancel(value.id()); active.remove(value);
         }
+        while(active.size() > next.maxActive()) {
+            var excess = active.removeFirst();
+            admission.cancel(excess.id());
+        }
         if(next.intervalSeconds()!=settings.intervalSeconds()) nextDraw=Math.max(clock,graceUntil)+next.intervalSeconds()*60L;
         settings=next;
     }
@@ -63,7 +67,8 @@ public final class ChaosSchedule {
         advance(admission);
         if(clock<graceUntil || clock<nextDraw) return;
         nextDraw=clock+settings.intervalSeconds()*60L;
-        if(settings.selected().isEmpty() || active.size()>=2) return;
+        // MAX ACTIVE paces overlap; the family and one-nonvisual rules below are correctness rules and always hold.
+        if(settings.selected().isEmpty() || active.size()>=settings.maxActive()) return;
         List<ChaosCatalog.Effect> candidates=catalogue.effects().stream().filter(e->settings.selected().contains(e.id()))
                 .filter(e->active.stream().noneMatch(a->catalogue.effect(a.effect()).family().equals(e.family())))
                 .filter(e->e.category()==ChaosCatalog.Category.VISUAL || active.stream().noneMatch(a->catalogue.effect(a.effect()).category()!=ChaosCatalog.Category.VISUAL))

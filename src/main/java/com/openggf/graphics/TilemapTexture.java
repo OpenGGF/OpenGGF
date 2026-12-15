@@ -12,6 +12,14 @@ import static com.openggf.platform.gl.GL.*;
  */
 @com.openggf.game.ModApi
 public class TilemapTexture {
+    private final boolean descriptorPlane;
+
+    public TilemapTexture() { this(false); }
+
+    TilemapTexture(boolean descriptorPlane) {
+        this.descriptorPlane = descriptorPlane;
+    }
+
     private int textureId = 0;
     private int widthTiles = 0;
     private int heightTiles = 0;
@@ -33,13 +41,23 @@ public class TilemapTexture {
         this.heightTiles = heightTiles;
 
         glBindTexture(GL_TEXTURE_2D, textureId);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, widthTiles, heightTiles, 0,
+        // The tile shader fetches by logical cell. Some drivers compile
+        // different programs for power-of-two planes. A guard texel keeps
+        // the allocation class stable as layouts change, without padding
+        // the CPU map, uploads, wrap period or public texture allocations.
+        int limit = descriptorPlane ? glGetInteger(GL_MAX_TEXTURE_SIZE) : 0;
+        int w = storageExtent(widthTiles, limit), h = storageExtent(heightTiles, limit);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0,
                 GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glBindTexture(GL_TEXTURE_2D, 0);
+    }
+
+    private static int storageExtent(int logical, int limit) {
+        return logical < limit && Integer.bitCount(logical) == 1 ? logical + 1 : logical;
     }
 
     public void upload(byte[] data, int widthTiles, int heightTiles) {
@@ -96,6 +114,14 @@ public class TilemapTexture {
      */
     public boolean uploadColumns(byte[] data, int sourceWidthTiles, int heightTiles,
             int sourceColumn, int destinationColumn, int columnCount) {
+        return uploadColumnsTo(this, data, sourceWidthTiles, heightTiles, sourceColumn, destinationColumn, columnCount);
+    }
+
+    /** Packing and the append-only unpack stream belong to the live renderer.
+     * A private window needs its own texture, but no new staging allocation.
+     * The same GL owner submits both sets of writes in order. */
+    boolean uploadColumnsTo(TilemapTexture target, byte[] data, int sourceWidthTiles, int heightTiles,
+                            int sourceColumn, int destinationColumn, int columnCount) {
         int requiredSourceBytes = checkedTilemapByteCount(sourceWidthTiles, heightTiles);
         int uploadBytes = checkedTilemapByteCount(columnCount, heightTiles);
         if (data == null || sourceWidthTiles <= 0 || heightTiles <= 0 || columnCount <= 0
@@ -104,7 +130,7 @@ public class TilemapTexture {
                 || destinationColumn < 0 || destinationColumn > sourceWidthTiles - columnCount
                 || requiredSourceBytes < 0 || requiredSourceBytes > data.length
                 || uploadBytes < 0
-                || !hasStorage(sourceWidthTiles, heightTiles)) {
+                || !target.hasStorage(sourceWidthTiles, heightTiles)) {
             return false;
         }
         ensureUploadCapacity(uploadBytes);
@@ -116,13 +142,20 @@ public class TilemapTexture {
             uploadBuffer.put(data, row * sourceRowBytes + sourceOffset, copiedRowBytes);
         }
         uploadBuffer.flip();
-        uploadSubImage(destinationColumn, columnCount, heightTiles, uploadBuffer);
+        uploadOps.uploadColumns(target.textureId, destinationColumn, columnCount, heightTiles, uploadBuffer);
         return true;
     }
 
-    private void uploadSubImage(int destinationColumn, int columnCount,
-            int heightTiles, ByteBuffer packedRows) {
-        uploadOps.uploadColumns(textureId, destinationColumn, columnCount, heightTiles, packedRows);
+    /** Keep this owner's warm upload buffers. The caller retires the old image. */
+    void exchangeStorage(TilemapTexture prepared) {
+        if (descriptorPlane != prepared.descriptorPlane) throw new IllegalArgumentException("Different plane type");
+        int id = textureId, width = widthTiles, height = heightTiles;
+        textureId = prepared.textureId;
+        widthTiles = prepared.widthTiles;
+        heightTiles = prepared.heightTiles;
+        prepared.textureId = id;
+        prepared.widthTiles = width;
+        prepared.heightTiles = height;
     }
 
     /** Uploads contiguous full-width logical rows into physical texture rows. */

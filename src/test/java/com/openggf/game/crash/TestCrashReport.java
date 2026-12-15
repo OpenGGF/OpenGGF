@@ -118,8 +118,8 @@ class TestCrashReport {
             if (!name.equals("template") && !name.equals("title")) assertTrue(formIds.contains(name), name);
         }
         URI uri = URI.create(CrashIssueLink.address(report, "crash.txt"));
-        assertEquals("github.com", uri.getHost());
-        assertEquals("/OpenGGF/OpenGGF/issues/new", uri.getPath());
+        assertEquals("openggf.com", uri.getHost());
+        assertEquals("/report", uri.getPath());
         assertNull(uri.getFragment());
     }
 

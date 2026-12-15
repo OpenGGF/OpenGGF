@@ -307,7 +307,7 @@ public class DisplayShaderPipeline {
         for (Map.Entry<String, Float> entry : pass.parameterValues().entrySet()) {
             setFloat(locations.get(entry.getKey()), entry.getValue());
         }
-        if (dynamicUniforms != null) {
+        if (dynamicUniforms != null && !dynamicUniforms.isEmpty()) {
             for (Map.Entry<String, Float> entry : dynamicUniforms.entrySet()) {
                 setFloat(locations.get(entry.getKey()), entry.getValue());
             }

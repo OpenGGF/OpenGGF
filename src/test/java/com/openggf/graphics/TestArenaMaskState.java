@@ -59,12 +59,23 @@ class TestArenaMaskState {
         assertEquals(0, moved.left());
         assertEquals(448, moved.right());
     }
-    @Test void ordinaryRightEdgeAndBoundsExpansionReleaseWithoutAnEventSignal() {
-        var edge = ArenaMaskState.fromBounds(0, 1000, 900, 800, 9, false);
-        assertEquals(0, edge.left()); assertEquals(420, edge.right());
-        var released = ArenaMaskState.fromBounds(0, 1600, 900, 800, 10, false);
-        assertFalse(released.visible(800));
-        assertEquals(9, edge.noiseFrame(), "retained samples never advance during drawing");
+    @Test void onlyColumnsOutsideTheDisplayedRoomAreMaskedDuringAPanOrShake() {
+        for (int width : new int[]{352, 400, 426, 528, 800}) {
+            int left = 1000;
+            int exact = left + width - ArenaMaskState.NATIVE_WIDTH;
+            int inset = (width - ArenaMaskState.NATIVE_WIDTH) / 2;
+            for (int shift : new int[]{-inset, -1, 0, 1, inset}) {
+                var exactRoom = ArenaMaskState.fromBounds(left, exact, left + shift, width, 1, false);
+                assertEquals(Math.max(0, -shift), exactRoom.left());
+                assertEquals(width - Math.max(0, shift), exactRoom.right());
+                assertEquals(shift != 0, exactRoom.visible(width));
+                assertFalse(ArenaMaskState.fromBounds(left, exact + 2 * inset, left + inset + shift,
+                        width, 2, false).visible(width));
+            }
+            var oneShort = ArenaMaskState.fromBounds(left, exact - 1, left, width, 3, false);
+            assertEquals(width - 1, oneShort.right());
+            assertTrue(oneShort.visible(width));
+        }
     }
     @Test void nativeWrapAndTransientInvertedBoundsDoNotInventAnArena() {
         assertFalse(ArenaMaskState.fromBounds(100, 100, 50, 320, 1, false).visible(320));

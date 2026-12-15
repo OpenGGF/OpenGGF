@@ -53,6 +53,18 @@ class TestHostedRunController {
     }
 
     @Test
+    void anArenaHasNoActDefeatToObserve() {
+        var spec = new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.competition(),
+                null, com.openggf.mods.run.TrackKind.ARENA);
+        var handle = controller.begin(spec, new RunHost() { });
+        controller.onArenaReady(new com.openggf.game.arena.TrackGeometry(1024, 0, 0, 3));
+        assertFalse(handle.bossDefeatPlaying());
+        controller.onLevelReady(false);
+        assertFalse(handle.bossDefeatPlaying());
+        controller.end(RunEndReason.LEFT);
+    }
+
+    @Test
     void pausedInputIsReportedOnceOnResumeAndDoesNotLeakIntoTheNextRun() {
         List<Boolean> resumed = new ArrayList<>();
         RunHost host = new RunHost() {
@@ -474,6 +486,43 @@ class TestHostedRunController {
         assertFalse(controller.retryOnActCompletion());
         assertTrue(controller.isActive(), "the abort ends the run at the caller's boundary");
         assertEquals(RunEndReason.ABORTED, controller.consumeLeave());
+    }
+
+    @Test
+    void routeLinksOnceBeforeReadyWithoutPublishingADetachedModule() {
+        var original = com.openggf.game.GameModuleRegistry.getCurrent();
+        var callbacks = new ArrayList<String>();
+        var spec = new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.isolatedAct().withoutZoneIntros());
+        controller.begin(spec, ownedFactory(new java.util.concurrent.atomic.AtomicReference<>()).guard(new RunHost() {
+            @Override public List<RunHandle.Destination> routeEntries() {
+                callbacks.add("route");
+                var start = new RunHandle.Encounter(0, 0, 128, 128, -1);
+                var first = new RunHandle.Destination("s1", start);
+                return List.of(first, new RunHandle.Destination("s3k", start), first);
+            }
+            @Override public void onLevelReady(com.openggf.mods.run.RunLevelStart start) {
+                assertSame(original, com.openggf.game.GameModuleRegistry.getCurrent());
+                callbacks.add("ready");
+            }
+        }));
+        controller.onLevelReady(false);
+        controller.onLevelReady(false, true);
+        assertEquals(List.of("route", "ready", "ready"), callbacks);
+    }
+
+    @Test
+    void anInvalidRouteListRetiresTheOwningSceneBeforePlay() {
+        var disabled = new java.util.concurrent.atomic.AtomicReference<java.util.Set<String>>();
+        var spec = new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.isolatedAct().withoutZoneIntros());
+        RunHandle handle = controller.begin(spec, ownedFactory(disabled).guard(new RunHost() {
+            @Override public List<RunHandle.Destination> routeEntries() {
+                return java.util.Collections.singletonList(null);
+            }
+        }));
+        assertThrows(com.openggf.mods.code.ModFaultBoundary.CallbackAborted.class,
+                () -> controller.onLevelReady(false));
+        assertEquals(java.util.Set.of("racer"), disabled.get());
+        assertFalse(handle.isActive());
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -53,7 +54,7 @@ import java.util.List;
  * {@code Status_Roll} or touch the radii, unlike the rotating platform's release.
  */
 public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable {
+        implements SolidObjectProvider, RewindRecreatable, RomObjectCodePointerProvider {
     /** {@code move.w #$80,priority(a0)}. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x80);
     /** {@code make_art_tile(ArtTile_SSZMisc+$74,3,0)}. */
@@ -99,6 +100,12 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
     }
 
     @Override
+    public int romObjectCodePointerHighWord() {
+        // loc_46284 (sonic3k.asm:92214-92222) installs loc_462B6 in the bar slot.
+        return 0x0004;
+    }
+
+    @Override
     public void releasePlayersForVisualDirection() {
         var query = services().playerQuery();
         releaseDirectedPlayer(query.mainPlayerOrNull(), 0);
@@ -113,6 +120,14 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
     @Override
     public SolidExecutionMode solidExecutionMode() {
         return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // SolidObjectFull_1P (sonic3k.asm:41061-41085) checks the standing bit first.
+        // loc_1E1CA (sonic3k.asm:41712-41724) allows a seated rider's positive
+        // object_control byte. The bar publishes $01 at loc_4634A (sonic3k.asm:92283-92293).
+        return true;
     }
 
     /** {@code st routine(a1)} from {@code loc_4620A}. */
@@ -138,7 +153,8 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
             x = arc.tipX();
             y = (arc.tipY() + TIP_Y_OFFSET) & 0xFFFF;
         }
-        var batch = checkpointAll();
+        // loc_462C2 (sonic3k.asm:92230-92246) supplies the updated bar position in d4.
+        var batch = checkpointAll(x);
         servicePlayer(0, player, batch);
         // lea (Player_2).w,a1: the routine's second pass is the native Player 2 slot.
         servicePlayer(1, services().playerQuery().nativeP2OrNull(), batch);
@@ -226,6 +242,8 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
             return false;
         }
         releaseControl(slot, sprite);
+        // The floor-ejection branch clears Status_OnObj (loc_4639A, sonic3k.asm:92310-92321).
+        sprite.setOnObject(false);
         int velocity = isRenderFlipped() ? -EJECT_X_VEL : EJECT_X_VEL;
         sprite.setXSpeed((short) velocity);
         sprite.setGSpeed((short) velocity);

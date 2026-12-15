@@ -43,6 +43,7 @@ import java.util.Objects;
 public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCameraStoredBounds {
     private static final int CAPTURE_BYTES =
             S3kScreenShake.captureBytes() + 3 * Integer.BYTES + 23 * Short.BYTES + LrzBossActState.CAPTURE_BYTES;
+    private static final int TERRAIN_JOB_BYTES = 2 * Integer.BYTES;
 
     private final int zoneIndex;
     private final int actIndex;
@@ -106,6 +107,8 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     private short eventsFg5;
     /** The {@code Queue_Kos_Module} job {@code loc_56BD2} starts; {@code -1} when none is live. */
     private int act2ArtJobOrdinal = -1;
+    private int act2ChunkJobOrdinal = -1;
+    private int act2BlockJobOrdinal = -1;
     private short cameraStoredMinX;
     private short cameraStoredMaxX;
     private short cameraStoredMinY;
@@ -295,6 +298,22 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         act2ArtJobOrdinal = (int) ordinal;
     }
 
+    public long act2ChunkJobOrdinal() {
+        return act2ChunkJobOrdinal;
+    }
+
+    public void setAct2ChunkJobOrdinal(long ordinal) {
+        act2ChunkJobOrdinal = (int) ordinal;
+    }
+
+    public long act2BlockJobOrdinal() {
+        return act2BlockJobOrdinal;
+    }
+
+    public void setAct2BlockJobOrdinal(long ordinal) {
+        act2BlockJobOrdinal = (int) ordinal;
+    }
+
     public void storeCameraBounds(int minX, int maxX, int minY, int maxY) {
         cameraStoredMinX = (short) minX;
         cameraStoredMaxX = (short) maxX;
@@ -304,7 +323,7 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
 
     @Override
     public byte[] captureBytes() {
-        ByteBuffer buffer = ByteBuffer.allocate(CAPTURE_BYTES);
+        ByteBuffer buffer = ByteBuffer.allocate(CAPTURE_BYTES + TERRAIN_JOB_BYTES);
         screenShake.captureTo(buffer);
         buffer.putInt(appliedScreenShakeOffset);
         buffer.putShort(backgroundRoutine);
@@ -333,6 +352,8 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         buffer.putInt(primaryPaletteTimerWrite);
         bossAct.captureTo(buffer);
         buffer.putShort((short) ((act1BackgroundInitialised ? 1 : 0) | (act2BackgroundInitialised ? 2 : 0)));
+        buffer.putInt(act2ChunkJobOrdinal);
+        buffer.putInt(act2BlockJobOrdinal);
         return buffer.array();
     }
 
@@ -372,5 +393,8 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         int initialised = buffer.getShort();
         act1BackgroundInitialised = (initialised & 1) != 0;
         act2BackgroundInitialised = (initialised & 2) != 0;
+        boolean hasTerrainJobs = buffer.remaining() >= TERRAIN_JOB_BYTES;
+        act2ChunkJobOrdinal = hasTerrainJobs ? buffer.getInt() : -1;
+        act2BlockJobOrdinal = hasTerrainJobs ? buffer.getInt() : -1;
     }
 }

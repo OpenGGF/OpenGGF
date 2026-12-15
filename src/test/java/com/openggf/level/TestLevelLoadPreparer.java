@@ -2,6 +2,8 @@ package com.openggf.level;
 
 import com.openggf.level.resources.PreparedLevelBuild;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -66,8 +68,9 @@ class TestLevelLoadPreparer {
         }
     }
 
-    @Test
-    void readyOnlyTransitionFallsBackWhileWorkerStillOwnsItsRom() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void readyOnlyTransitionFallsBackWhileWorkerStillOwnsItsRom(int requestedLevel) throws Exception {
         LevelLoadPreparer preparer = new LevelLoadPreparer();
         Object owner = new Object();
         CountDownLatch started = new CountDownLatch(1);
@@ -80,8 +83,9 @@ class TestLevelLoadPreparer {
             }, true);
             try {
                 assertTrue(started.await(5, TimeUnit.SECONDS));
-                var take = caller.submit(() -> preparer.take(owner, 1, null));
+                var take = caller.submit(() -> preparer.take(owner, requestedLevel, null));
                 assertNull(take.get(2, TimeUnit.SECONDS));
+                assertNull(preparer.pendingPurpose(), "the missed build cannot be installed later");
                 assertEquals(0, preparer.installedFromPreparedCount());
             } finally {
                 release.countDown();

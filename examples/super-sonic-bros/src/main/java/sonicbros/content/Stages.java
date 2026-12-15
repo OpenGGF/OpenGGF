@@ -7,10 +7,10 @@ import java.util.List;
  * The ten stages, each a floating island cut from a real Sonic 3 &amp; Knuckles act. The cut
  * positions were chosen with the island probe (a flat floor with clear sky above, solid earth
  * below) and the layouts give every stage its own shape: Battlefield-style platforms, twin
- * ledges, a low triple, moving lifts or none at all.
+ * ledges, bobbing outboard ledges, a low triple, moving lifts or none at all.
  */
 public final class Stages {
-    public enum Layout { BATTLEFIELD, TWIN, TRIPLE, LIFTS, SHUTTLE, NONE }
+    public enum Layout { BATTLEFIELD, TWIN, BOBBING, TRIPLE, LIFTS, SHUTTLE, NONE }
 
     /**
      * One stage.
@@ -42,7 +42,7 @@ public final class Stages {
         stages.add(new Stage("HYDROCITY", "Ruin Terrace", 1, 0, 6656, 888, 288, Layout.TWIN, 0x03, 40, 0x50000020));
         stages.add(new Stage("MARBLE GARDEN", "Hilltop Shrine", 2, 0, 4032, 560, 304, Layout.TRIPLE, 0x05, 20, 0));
         stages.add(new Stage("CARNIVAL NIGHT", "Bumper Deck", 3, 0, 12800, 760, 288, Layout.LIFTS, 0x07, 220, 0, "0,512;0-296,340-512"));
-        stages.add(new Stage("ICECAP", "Crystal Shelf", 5, 0, 20464, 120, 288, Layout.TWIN, 0x0B, 200, 0x70081030));
+        stages.add(new Stage("ICECAP", "Crystal Shelf", 5, 0, 20464, 120, 288, Layout.BOBBING, 0x0B, 200, 0x70081030));
         stages.add(new Stage("LAUNCH BASE", "Gantry Walk", 6, 0, 5280, 248, 288, Layout.SHUTTLE, 0x0D, 40, 0));
         stages.add(new Stage("MUSHROOM HILL", "Toadstool Glade", 7, 0, 6080, 1600, 288, Layout.BATTLEFIELD, 0x0F, 250, 0));
         stages.add(new Stage("SANDOPOLIS", "Pyramid Steps", 8, 0, 12928, 952, 304, Layout.TRIPLE, 0x11, 60, 0, "0,1024;0-226,262-512"));

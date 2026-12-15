@@ -17,6 +17,7 @@ import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,6 +27,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -102,6 +104,29 @@ class TestS2ReplayBootstrapTailsFrame0 {
         }
     }
 
+    @Test
+    void checkpointReturnPrefillsFromSavedPositionBeforeTerrainSnap() throws Exception {
+        Path run = Path.of("src/test/resources/traces/s2/runs/s2-sonic-tails-complete-emeralds");
+        TraceData trace = TraceData.load(run.resolve("seg12_arz1"));
+        TraceMetadata meta = trace.metadata();
+        TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
+        assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace));
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
+                .withZoneAndAct(Sonic2ZoneConstants.ZONE_ARZ, 0)
+                .withFreshLevelStartLifecycle()
+                .withRecording(run.resolve(meta.sourceBk2()))
+                .withRecordingStartFrame(TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace))
+                .build();
+
+        assertNotNull(TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture));
+        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
+
+        assertEquals(1, GameServices.level().getCheckpointState().getLastCheckpointIndex());
+        assertArrayEquals(trace.preTracePlayerHistorySnapshot().yHistory(), fixture.sprite().copyYHistory(),
+                "The production checkpoint path records the ROM spawn Y before terrain snap");
+    }
+
     @ParameterizedTest(name = "{0} bootstrap history matches ROM prelude snapshot")
     @ValueSource(strings = {"ehz1_fullrun", "scz", "wfz", "dez_ending"})
     void nativePreludeSeedsPlayerHistoryFromRomOrdering(String route) throws Exception {
@@ -152,6 +177,25 @@ class TestS2ReplayBootstrapTailsFrame0 {
             return null;
         }
         return spriteManager.getRegisteredSidekicks().getFirst();
+    }
+
+    @Test
+    void retainedLevelBindsTheNewRosterToNativeSpeedWords() throws Exception {
+        var config = com.openggf.configuration.SonicConfigurationService.getInstance();
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        SharedLevel shared = SharedLevel.load(SonicGame.SONIC_2, Sonic2ZoneConstants.ZONE_CNZ, 0);
+        try {
+            var player = HeadlessTestFixture.builder().withSharedLevel(shared).build().sprite();
+            assertEquals(0xC, com.openggf.sprites.playable.PlayableSpriteInternalAccess.nativeAccelerationWord(player));
+            player.getSuperStateController().debugActivate();
+            assertEquals(0x30, player.getRunAccel());
+            player.giveSpeedShoes();
+            assertEquals(0x18, player.getRunAccel());
+            assertEquals(0xC00, player.getMax());
+        } finally {
+            shared.dispose();
+        }
     }
 
     private static Path firstBk2(Path traceDir) throws Exception {

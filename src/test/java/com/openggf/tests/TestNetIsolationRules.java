@@ -33,7 +33,8 @@ public class TestNetIsolationRules {
                     "are gameplay or creator implementation classes",
                     type -> (type.getPackageName().startsWith("com.openggf")
                             && !type.getPackageName().startsWith("com.openggf.net")
-                            && !type.getName().equals("com.openggf.game.ModApi"))
+                            && !type.getName().equals("com.openggf.game.ModApi")
+                            && !type.getName().equals("com.openggf.game.EngineOnly"))
                             || type.getPackageName().startsWith("openggf.timeattack")
                             || type.getPackageName().startsWith("openggf.racing.server")))
             .because("transport, identity and room services must remain reusable outside Time Attack");

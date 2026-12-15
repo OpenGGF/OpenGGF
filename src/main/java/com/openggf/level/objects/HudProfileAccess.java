@@ -25,7 +25,15 @@ public final class HudProfileAccess {
         Objects.requireNonNull(hud, "hud").setSatLayout(layout);
     }
 
-    /** A run's presentation override; null reveals the current destination's profile. */
+    public static void setHostLives(HudRenderManager hud, int lives) {
+        if (hud != null) hud.hostLives = lives;
+    }
+
+    public static boolean hasHostLives(HudRenderManager hud) {
+        return hud != null && hud.hostLives >= 0;
+    }
+
+    /** A run's presentation override. Null reveals the current destination's profile. */
     public static void setHostProfile(HudRenderManager hud, HudProfile profile) {
         if (hud != null) hud.installHostProfile(profile);
     }
@@ -61,7 +69,12 @@ public final class HudProfileAccess {
 
     public static void drawVBlankCounters(HudRenderManager hud, com.openggf.game.LevelState state,
             com.openggf.game.PlayableEntity player, boolean advanceTimer) {
-        Objects.requireNonNull(hud, "hud").drawForCounterPublication(state, player, advanceTimer);
+        drawVBlankCounters(hud, state, player, advanceTimer, false);
+    }
+
+    public static void drawVBlankCounters(HudRenderManager hud, com.openggf.game.LevelState state,
+            com.openggf.game.PlayableEntity player, boolean advanceTimer, boolean heldByStop) {
+        Objects.requireNonNull(hud, "hud").drawForCounterPublication(state, player, advanceTimer, heldByStop);
     }
 
     /**
@@ -152,24 +165,28 @@ public final class HudProfileAccess {
         hud.timeHundredths = config.getBoolean(com.openggf.configuration.SonicConfiguration.DISPLAY_HUD_TIME_HUNDREDTHS);
     }
 
-    /**
-     * Measures the colon's ink columns from the game's own HUD digit art (tile 21, the colon's
-     * lower half, holding the lower dot), so TIME with hundredths can pack its separators.
-     */
-    public static void measureTimeSeparators(HudRenderManager hud, com.openggf.level.Pattern[] digits) {
-        if (hud == null || digits == null || digits.length <= 21 || digits[21] == null) return;
-        int left = -1;
-        int right = -1;
-        for (int y = 0; y < 8; y++) {
-            for (int x = 0; x < 8; x++) {
-                if (digits[21].getPixel(x, y) != 0) {
-                    left = left < 0 ? x : Math.min(left, x);
-                    right = Math.max(right, x);
-                }
+    /** Measure the colon and cache its lower dot without overlapping the ink and shadow. */
+    public static void installTimeSeparators(HudRenderManager hud, GraphicsManager graphics,
+                                             com.openggf.level.Pattern[] digits, int pointIndex) {
+        hud.separatorInkLeft = hud.separatorInkRight = -1;
+        hud.timePointPatternIndex = -1;
+        if (digits.length <= 21 || digits[20] == null || digits[21] == null) return;
+        // Art_Hud (sonic.asm:4339-4340) and Art_Hud (s2.asm:88564-88566)
+        // match ArtUnc_HUDDigits (sonic3k.asm:18241-18243). The lower dot
+        // spans the tile boundary, with ink on rows 7–8 and shadow on row 9.
+        var point = new com.openggf.level.Pattern();
+        for (int x = 0; x < 8; x++) {
+            point.setPixel(x, 0, digits[20].getPixel(x, 7));
+            point.setPixel(x, 1, digits[21].getPixel(x, 0));
+            point.setPixel(x, 2, digits[21].getPixel(x, 1));
+            if ((point.getPixel(x, 0) | point.getPixel(x, 1) | point.getPixel(x, 2)) != 0) {
+                if (hud.separatorInkLeft < 0) hud.separatorInkLeft = x;
+                hud.separatorInkRight = x;
             }
         }
-        hud.separatorInkLeft = left;
-        hud.separatorInkRight = right;
+        if (hud.separatorInkLeft < 0) return;
+        graphics.cachePatternTexture(point, pointIndex);
+        hud.timePointPatternIndex = pointIndex;
     }
 
     /** See {@link com.openggf.level.LevelHudCoverAccess#setRunTime}. */
@@ -192,16 +209,29 @@ public final class HudProfileAccess {
 
     /** Called once at replay entry, after native SAT/counter publication and before drawing. */
     public static SpritePresentation.Frame projectPresentation(GraphicsManager graphics, SpritePresentation.Frame frame) {
-        return projectPresentation(runtime(graphics), frame);
+        return projectPresentation(runtime(graphics), frame, 0);
     }
 
     /** Explicit world bridge for owned offscreen consumers that do not install a global session. */
     public static SpritePresentation.Frame projectPresentation(WorldSession world, GraphicsManager graphics,
                                                                 SpritePresentation.Frame frame) {
-        return projectPresentation(WorldSessionPolicyAccess.getService(world, HudPresentationRuntime.class), frame);
+        return projectPresentation(world, frame, 0);
     }
 
-    private static SpritePresentation.Frame projectPresentation(HudPresentationRuntime runtime, SpritePresentation.Frame frame) {
+    /** Converts the picture-space plaque back to the camera-relative published table. */
+    public static SpritePresentation.Frame projectPresentation(WorldSession world, SpritePresentation.Frame frame,
+                                                                int rasterOffsetX) {
+        return projectPresentation(WorldSessionPolicyAccess.getService(world, HudPresentationRuntime.class),
+                frame, rasterOffsetX);
+    }
+
+    public static SpritePresentation.Frame projectPresentation(GraphicsManager graphics, SpritePresentation.Frame frame,
+                                                                int rasterOffsetX) {
+        return projectPresentation(runtime(graphics), frame, rasterOffsetX);
+    }
+
+    private static SpritePresentation.Frame projectPresentation(HudPresentationRuntime runtime,
+                                                                SpritePresentation.Frame frame, int rasterOffsetX) {
         if (runtime == null || !runtime.active()) return frame;
         var counterLeft = new HashMap<Integer, Float>();
         var labelLeft = new HashMap<Integer, Float>();
@@ -212,14 +242,14 @@ public final class HudProfileAccess {
             else if (id >= 0 && tile.layer() == SpritePresentation.Layer.HUD)
                 labelLeft.merge(id, tile.x(), Math::min);
         }
-        var tiles = new ArrayList<SpritePresentation.Tile>(frame.tiles().size());
-        int[] retainedBefore = new int[frame.tiles().size() + 1];
+        var tiles = new com.openggf.graphics.SpriteMotionInternalAccess.Replacements(frame);
+        int[] retainedBefore = new int[frame.tileCount() + 1];
         boolean changed = false;
-        for (int index = 0; index < frame.tiles().size(); index++) {
+        for (int index = 0; index < frame.tileCount(); index++) {
             retainedBefore[index] = tiles.size();
-            var tile = frame.tiles().get(index); int id = readoutId(tile);
+            var tile = frame.tile(index); int id = readoutId(tile);
             var pair = id < 0 ? null : runtime.pair(id);
-            if (pair == null) { tiles.add(tile); continue; }
+            if (pair == null) { tiles.replacement(index, tile); continue; }
             changed = true;
             if (runtime.hidden()) continue;
             var row = pair.readout(); float scale = (float)pair.scale();
@@ -227,8 +257,8 @@ public final class HudProfileAccess {
             float localX = counter ? row.labelWidth() + (row.labelWidth() == 0 ? 0 : 4)
                     + tile.x() - counterLeft.get(id) : tile.x() - labelLeft.get(id);
             float localY = tile.y() - row.top();
-            tiles.add(new SpritePresentation.Tile(tile.layer(), tile.patternId(), tile.palette(), tile.hFlip(), tile.vFlip(),
-                    tile.priority(), (float)pair.x() + localX * scale, (float)pair.y() + localY * scale,
+            tiles.replacement(index, new SpritePresentation.Tile(tile.layer(), tile.patternId(), tile.palette(), tile.hFlip(), tile.vFlip(),
+                    tile.priority(), (float)pair.x() + rasterOffsetX + localX * scale, (float)pair.y() + localY * scale,
                     tile.width() * scale, tile.height() * scale, tile.priorityShader(), tile.occlusionMask(),
                     tile.ghost(), tile.ghostAlpha(), tile.rowStart(), tile.rowEnd(),
                     new SpritePresentation.Subject("projected-" + tile.subject().id(), tile.subject().part(),
@@ -236,11 +266,11 @@ public final class HudProfileAccess {
                     tile.ghostColour(), tile.pixelOperation()));
         }
         if (!changed) return frame;
-        retainedBefore[frame.tiles().size()] = tiles.size();
+        retainedBefore[frame.tileCount()] = tiles.size();
         var primitives = new ArrayList<SpritePresentation.Primitive>();
         for (var primitive : frame.primitives()) primitives.add(new SpritePresentation.Primitive(
                 retainedBefore[primitive.beforeTile()], primitive.layer(), primitive.primitive(), primitive.subject()));
-        return new SpritePresentation.Frame(tiles, primitives, frame.patternVersions());
+        return tiles.frame(primitives, frame.patternVersions());
     }
 
     private static int readoutId(SpritePresentation.Tile tile) {

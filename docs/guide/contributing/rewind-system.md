@@ -467,11 +467,8 @@ does not prevent an untracked live child from remaining in the owner's update li
 [TestConstructorChildFamilyRewind](../../../src/test/java/com/openggf/level/objects/TestConstructorChildFamilyRewind.java)
 checks the ordinary surviving-parent/retired-child contract, including the
 uncaptured inventory after the captured link restores to null.
-[TestEHZBossWheelOrphanAfterSiblingDestroy](../../../src/test/java/com/openggf/game/rewind/TestEHZBossWheelOrphanAfterSiblingDestroy.java)
-checks the real boss inventory after one wheel retires before capture.
-[TestS3kBadnikChildGraphRewind](../../../src/test/java/com/openggf/game/rewind/TestS3kBadnikChildGraphRewind.java)
-checks ordinary TurboSpiker removal detaching its captured shell link and the
-trail retiring when its launched shell unloads.
+`TestRewindCoverageAnalyzer` and `TestParentDependentGraphCoverageGuard` enforce
+the same contract across concrete production object graphs.
 
 Runtime adoption does not itself give a new production child a coverage route.
 The current analyzer and round-trip harness require a recognized recreate path:

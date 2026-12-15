@@ -185,7 +185,7 @@ public final class CdFmvScreen implements NativeMenuScreen {
     @Override
     public Exit consumeExit() {
         if (phase != Phase.EXITING) return Exit.NONE;
-        if (openingRuntime != null && !program.streamer().stopRequested()) coordinator.openingReturnedNaturally();
+        if (openingRuntime != null && !program.streamer().stopRequested()) coordinator.programReturnedNaturally();
         openingRuntime = null;
         phase = Phase.INACTIVE;
         program = null;

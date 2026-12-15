@@ -115,7 +115,6 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
     // Invisible launcher states per player (ROM routine 6 states).
     private final Map<AbstractPlayableSprite, LauncherPlayerState> playerStates = new IdentityHashMap<>();
     private static final Map<AbstractPlayableSprite, OOZLauncherObjectInstance> activeLaunchers = new IdentityHashMap<>();
-    private static final Map<AbstractPlayableSprite, LauncherMoveSample> recentLauncherMoves = new IdentityHashMap<>();
 
     private final SolidObjectParams solidParams;
 
@@ -148,7 +147,7 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
 
         if (invisibleLauncherOnly) {
             if (launcherActive) {
-                updateInvisibleLauncher(vIntRunCount, player);
+                updateInvisibleLauncher(player);
             }
         } else if (parentFragmentActive) {
             updateParentFragment();
@@ -305,7 +304,7 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
      * Update the invisible launcher that tracks players after block breaks.
      * Each player has independent state: 0 = proximity detect, 2 = tracking.
      */
-    private void updateInvisibleLauncher(int frameCounter, AbstractPlayableSprite player) {
+    private void updateInvisibleLauncher(AbstractPlayableSprite player) {
         if (player == null) {
             return;
         }
@@ -313,7 +312,7 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
         boolean anyActive = false;
         for (AbstractPlayableSprite participant : playerParticipants(player)) {
             LauncherPlayerState state = stateFor(participant);
-            state.launcherState = processLauncherState(participant, state.launcherState, frameCounter);
+            state.launcherState = processLauncherState(participant, state.launcherState);
             anyActive |= state.launcherState != 0;
         }
 
@@ -333,10 +332,10 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
      *
      * @return updated state
      */
-    private int processLauncherState(AbstractPlayableSprite player, int state, int frameCounter) {
+    private int processLauncherState(AbstractPlayableSprite player, int state) {
         return switch (state) {
             case 0 -> processProximityDetection(player);
-            case 2 -> processTracking(player, frameCounter);
+            case 2 -> processTracking(player);
             default -> 0;
         };
     }
@@ -428,12 +427,11 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
         for (var entry : playerStates.entrySet()) {
             if (entry.getValue().launcherState != 0 && activeLaunchers.get(entry.getKey()) == this) {
                 releaseTrackedPlayer(entry.getKey());
-                recentLauncherMoves.remove(entry.getKey());
             }
         }
     }
 
-    private int processTracking(AbstractPlayableSprite player, int frameCounter) {
+    private int processTracking(AbstractPlayableSprite player) {
         // If player is no longer on-object (captured by LauncherBall or released), stop tracking
         if (!player.isOnObject() || !player.isObjectControlled()) {
             return 0;
@@ -447,28 +445,9 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
 
         // Move player by velocity (ROM: Obj3D_MoveCharacter)
         // ROM uses 16.16 fixed point: ext.l d0; asl.l #8,d0; add.l d0,x_pos(a1)
-        int beforeX = player.getCentreX();
-        int beforeY = player.getCentreY();
         player.move(player.getXSpeed(), player.getYSpeed());
-        recentLauncherMoves.put(player, new LauncherMoveSample(frameCounter, beforeX, beforeY));
 
         return 2; // Stay in tracking state
-    }
-
-    static boolean crossedIntoLauncherBallThisFrame(AbstractPlayableSprite player, int frameCounter,
-                                                     int ballX, int ballY) {
-        LauncherMoveSample sample = recentLauncherMoves.get(player);
-        if (sample == null || sample.frameCounter != frameCounter) {
-            return false;
-        }
-        return !insideLauncherBall(sample.beforeX, sample.beforeY, ballX, ballY)
-                && insideLauncherBall(player.getCentreX(), player.getCentreY(), ballX, ballY);
-    }
-
-    private static boolean insideLauncherBall(int playerX, int playerY, int ballX, int ballY) {
-        int dx = playerX - ballX + PROXIMITY_HALF_X;
-        int dy = playerY - ballY + PROXIMITY_HALF_X;
-        return dx >= 0 && dx < PROXIMITY_FULL_X && dy >= 0 && dy < PROXIMITY_FULL_X;
     }
 
     private List<AbstractPlayableSprite> playerParticipants(AbstractPlayableSprite updatePlayer) {
@@ -496,7 +475,6 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
 
     public static void clearActiveLauncherFor(AbstractPlayableSprite player) {
         OOZLauncherObjectInstance launcher = activeLaunchers.remove(player);
-        recentLauncherMoves.remove(player);
         if (launcher != null) {
             LauncherPlayerState state = launcher.playerStates.get(player);
             if (state != null) {
@@ -507,7 +485,6 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
 
     public static void clearActiveLaunchers() {
         activeLaunchers.clear();
-        recentLauncherMoves.clear();
     }
 
     // ========================================================================
@@ -769,9 +746,6 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
         private int savedAnim;
         private int savedYVel;
         private boolean hasSavedState;
-    }
-
-    private record LauncherMoveSample(int frameCounter, int beforeX, int beforeY) {
     }
 
 }

@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -29,7 +30,7 @@ import java.util.List;
  * mapping frame and emits the falling log chips used during the trunk break
  * animation.
  */
-public final class MhzMinibossTreeInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+public final class MhzMinibossTreeInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
     private static final int BOSS_TREE_FRAME_OFFSET = 0x42;
     private static final int DEFAULT_MAPPING_FRAME = 5;
     private static final int PRIORITY_BUCKET = 7; // ObjDat_MHZMinibossTree priority $380
@@ -40,6 +41,11 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
 
     public MhzMinibossTreeInstance(ObjectSpawn spawn) {
         super(spawn, "MHZMinibossTree");
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
     }
 
     @Override
@@ -58,7 +64,7 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
         mappingFrame = nextFrame;
         if (nextFrame < DEFAULT_MAPPING_FRAME) {
             boolean slowBounceChip = shouldSpawnSlowBounceChip(nextFrame);
-            spawnChild(() -> new MhzMinibossTreeChipInstance(spawn.x(), spawn.y(), nextFrame, slowBounceChip));
+            spawnChild(() -> new MhzMinibossTreeChipInstance(getX(), getY(), nextFrame, slowBounceChip));
         }
     }
 
@@ -100,7 +106,7 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
         if (renderer == null) {
             return;
         }
-        renderer.drawFrameIndex(mappingFrame, spawn.x(), spawn.y(), false, false);
+        renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
     }
 
     @Override
@@ -119,7 +125,7 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
     }
 
     private static final class MhzMinibossTreeChipInstance extends AbstractObjectInstance
-            implements TouchResponseProvider, SpawnRewindRecreatable {
+            implements TouchResponseProvider, SpawnRewindRecreatable, RomWorldPositionedObject {
         private static final int[] Y_OFFSETS = { 0x40, 0x20, 0x00, -0x20, -0x40, 0x00 };
         private static final int[] ANIMATION_FRAMES = { 0, 1, 2, 3, 4, 5, 6, 7 };
         private static final int ANIMATION_DELAY = 1;
@@ -172,8 +178,25 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
         }
 
         @Override
+        public boolean participatesInRomWorldTransitionOffset() {
+            // loc_75AD4 (sonic3k.asm:156456-156459) sets render_flags bit 2 on its birth dispatch.
+            return !initialDispatchPending;
+        }
+
+        @Override
+        public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+            motion.x = (motion.x + offsetX) & 0xFFFF;
+            motion.y = (motion.y + offsetY) & 0xFFFF;
+            updateDynamicSpawn(motion.x, motion.y);
+        }
+
+        @Override
         public void update(int vIntRunCount, com.openggf.game.PlayableEntity player) {
             if (initialDispatchPending) {
+                // CreateChild6_Simple (sonic3k.asm:177210-177225) allocates after the tree.
+                // Process_Sprites (sonic3k.asm:36005-36034) reaches that slot on the birth pass.
+                // loc_75AD4 (sonic3k.asm:156456-156483) initializes and draws. The next
+                // dispatch moves the chip and publishes touch.
                 initialDispatchPending = false;
                 return;
             }
@@ -187,16 +210,6 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
             // MoveSprite2 pass. The allocation-frame loc_75AD4 dispatch used
             // Draw_Sprite and therefore did not publish this SST to the touch list.
             touchPublished = true;
-        }
-
-        @Override
-        protected boolean skipsSameFrameUpdateAfterSpawn() {
-            // CreateChild6_Simple allocates this SST after the tree. Its first
-            // dispatch runs loc_75AD4, which initializes and draws without
-            // falling through to loc_75B34's MoveSprite2 call
-            // (sonic3k.asm:156427-156503,177210-177230). The constructor
-            // represents that initialized state, so movement begins next frame.
-            return true;
         }
 
         private void updateBounceVelocity() {

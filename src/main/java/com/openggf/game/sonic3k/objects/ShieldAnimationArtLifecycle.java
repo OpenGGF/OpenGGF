@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.internal.CarriedShieldAnimation;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.sprites.animation.SpriteAnimationScript;
 import com.openggf.sprites.animation.SpriteAnimationSet;
@@ -21,7 +22,7 @@ final class ShieldAnimationArtLifecycle
     record Art(PlayerSpriteRenderer renderer, SpriteAnimationSet animationSet) {
     }
 
-    record RewindState(int animationId, int previousAnimationId, int frameIndex, int delayCounter, int mappingFrame) {
+    record RewindState(int animationId, int previousAnimationId, int frameIndex, int delayCounter, int mappingFrame) implements CarriedShieldAnimation.Cursor {
     }
 
     private PlayerSpriteRenderer dplcRenderer;
@@ -139,6 +140,25 @@ final class ShieldAnimationArtLifecycle
 
     PlayerSpriteRenderer renderer() {
         return dplcRenderer;
+    }
+
+    CarriedShieldAnimation.Pose pose(boolean behind, boolean hFlip, boolean vFlip) {
+        if (dplcRenderer == null) throw new IllegalStateException("Missing shield presentation");
+        return new CarriedShieldAnimation.Pose(
+                com.openggf.sprites.render.PlayerResidentBanks.presentationArt(dplcRenderer),
+                mappingFrame, behind, hFlip, vFlip);
+    }
+
+    CarriedShieldAnimation.Playback detachedPlayback(com.openggf.sprites.art.SpriteArtSet art,
+            int rearFrame, boolean directional) {
+        var copy = new ShieldAnimationArtLifecycle(animationId);
+        copy.restoreRewindStateValue(captureRewindStateValue());
+        copy.animationSet = art.animationSet();
+        return facingLeft -> {
+            copy.stepAnimation();
+            return new CarriedShieldAnimation.Pose(art, copy.mappingFrame,
+                    copy.mappingFrame >= rearFrame, directional && facingLeft, false);
+        };
     }
 
     int animationId() {

@@ -38,6 +38,7 @@ All passing totals below have zero failures, errors and skips. ROM-backed runs u
 | --- | --- | --- |
 | ENTRY / LOAD / INPUT | `TestS3kEndingTransitionPresentation`, `TestSonic3kLevelInitProfile`; native white callback, `$D01` title deletion, one initial object pass and entry Start ownership | Transition3 passed in the 58-case run; init profile6 passed. Parked/routine0 ending Start cannot pause the level |
 | OBJECT / EVENT / REWIND | `TestS3kEndingRescue`; Dynamic_object_RAM offsets5/45 are global SST8/48; rescue thresholds, catch, pre-entry authority and configured retirement | 36 passed in the final 48-case run. Includes thirty five-width × Sonic/Tails × duplicate/mixed/large seven-follower entry, full-world replay and genuine fresh-team reset cases |
+| Tails reunion control | `TestS3kEndingDonorSceneEntry` checks the actual powered Tails reunion as routine `$0A` advances to `$08`. `loc_5E3DA` (sonic3k.asm:124568-124572) freezes movement and the zero mapping for the hidden end pose. | Five supported widths with the S2 Tails donor. The standalone r7 Tails DDZ replay exercises the cartridge character's complete comparison window. |
 | EVENT / LOAD / REWIND | `TestS3kEndingNativeObjectClear`; `loc_5ABC0` / `loc_5AD8E` | Two passed. Post-object native clears erase SST100 dispatch/ownership/rewind identity immediately, then retire P1's shield handle; live↔erased worlds restore and replay before another object pass |
 | OBJECT / ORACLE / REWIND | `TestS3kEndingClouds`, `TestSwScrlEnding`, `TestS3kEndingSceneResources` | Combined thirteen passed: allocation-before-RNG cadence, ROM deformation, pure pre-init restore, queued AIZ/SSZ geometry/collision/VRAM and delayed redraw |
 | WORLD / REWIND | `TestS3kEndingSceneState` | Five passed: two-row retained cells, sparse blank/header restore, per-band source/cell X and native palette component order |
@@ -1101,8 +1102,18 @@ compared with the cartridge and none has an established cause:
 ## Standalone entry assembly (2026-12-01)
 
 `TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
-checks the Sonic+Tails ending entry after the placement reset. The rescue
-director dispatch precedes LevelLoop, establishes the player's `$0800`
+checks that the Sonic+Tails ending entry retains its rescue director from
+level load. The director's dispatch precedes LevelLoop, establishes the player's `$0800`
 ground speed and retires the sidekick. The trace fixture names this ending
 segment `ddz`.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
+
+## Reunion ring drain and credits art (2026-12-01)
+
+`TestSonic3kEndingSuperState` checks the silent 50-ring reunion grant, the
+first drain after 61 player ticks, and the subsequent reload.
+`TestS3kPostCredits` checks that the credits scroll submits the S3 banner
+behind the AND KNUCKLES art and that terminal allocation issues no duplicate.
+The Sonic+Tails standalone ending segment checks these owners together
+through its full recorded window.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--ending-reunion-rings-and-credits-art).

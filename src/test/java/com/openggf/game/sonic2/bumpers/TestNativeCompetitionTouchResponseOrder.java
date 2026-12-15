@@ -92,15 +92,15 @@ class TestNativeCompetitionTouchResponseOrder {
                 "the real monitor below-hit path negates the bumper's upward velocity");
     }
 
-    @Test void ordinaryWorldKeepsObjectTouchBeforeRingCollection() throws Exception {
+    @Test void stockSinglePlayerCollectsRingsBeforeObjectTouch() throws Exception {
         var f = new Fixture(false);
         var monitor = f.monitor();
 
         f.touch(f.player(0));
 
-        assertEquals(List.of("monitor", "ring"), f.events);
+        assertEquals(List.of("ring", "monitor"), f.events);
         assertTrue(f.callbacks.isEmpty(), "an ordinary world has no native touch owner");
-        assertEquals(0, monitor.ringsAtTouch);
+        assertEquals(1, monitor.ringsAtTouch);
         assertEquals(0x120, monitor.ySpeedAtTouch);
         assertEquals(0, monitor.getCollisionFlags(),
                 "the same real monitor breaks when it sees the original downward Roll touch");

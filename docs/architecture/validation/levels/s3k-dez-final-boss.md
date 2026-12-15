@@ -77,7 +77,7 @@ level and dies at frame 98. No title card is drawn. Capture:
 | Implemented | Production entry, background stages, captured retained planes, floor/laser/art owners, final root/children, chase and escape dispatch are connected. Widescreen support and planet composition are corrected; exposed boss-body margins use ROM layout outside the preserved native view. |
 | Cold-reachable | Selected cold ordinary native320 Sonic+Tails, solo Sonic and solo Tails, plus800 solo Sonic, continue from their actual final fights through native D01 rescue, both credit parts, post-credits and controller Start/title. Ordinary team/native320 Sonic/800 Sonic movie prefixes contain49448/60920/60298 inputs respectively; these are not terminal totals. The cold native320 emerald team and positioned320/800 incoming Hyper routes also complete continuous DDZ endings. Remaining supported viewport/donor/team, lifecycle and native-pixel breadth stays open. |
 | Rewind-verified | Component graphs, retained planes and production entry replay at 320/352/400/528/800 pass. Positioned incoming-route spots pass at320/800. The cold ordinary team adds31 full-registry capture/restore and45-frame replay spots across final phases; lifecycle/route breadth remains open. |
-| Native behaviour matched | ROM routine-backed components; native movie screenshots/VRAM collected. Strict trace rows below are historical and remain red/unrerun. |
+| Native behaviour matched | ROM routine-backed components and native movie screenshots/VRAM. The latest Sonic+Tails standalone comparison has one remaining animation span. The solo Tails result is historical. |
 | Visually matched | Native and 800px entry captures inspected; retained boss and moving floor present. Wide planet extension inspected; full phase matching remains open. |
 
 ## Obligations
@@ -92,8 +92,30 @@ level and dies at frame 98. No title card is drawn. Capture:
 | OBJECT: floor and falling blocks | `Obj_5A7C8`, `Obj_5A872`, `Obj_5A8E6`, `Obj_5A922`, `Obj_5A94C` | Native components; five-width entry | `TestDezFinalArenaFloor`, `TestDezFinalScreenEntry` | connected, native camera words retained | focused passes | Chase traversal and lifecycle breadth |
 | BOSS: final phases and chase | `Obj_DEZ3_Boss` and children | Component graphs; solo controller frontier | `TestDezFinalBossController`, `TestDezFinalHand`, `TestDezFinalCore`, `TestDezFinalMouthSequence` | connected | component passes; six fingers and eight core hits | Complete controller fight and breadth |
 | EXIT: `loc_803D6` branches | Character/emerald DDZ, ending or title branch | Component character/emerald cases | `TestDezFinalEscapeShip.fadeUsesExactCompletionAndChoosesNativeCharacterEmeraldExit` | implemented | focused passes | Real incoming DDZ/ending handoff |
-| ORACLE: Sonic + Tails arena | `dez23_8`, zone 23 act 0, 5181 rows, offset 509032 | Historical trace | `TestS3kSonicTailsDez238SegmentTraceReplay` | — | 621 errors, first frame 0 `x_sub` expected `0x0000`, actual `0x0C00` at `035e48a58` | Unrerun; not current certification |
+| ORACLE: Sonic + Tails arena | `dez23_8`, zone 23 act 0, 5181 planned rows, offset 509032 | Standalone segment | `TestS3kSonicTailsDez238SegmentTraceReplay` | Connected | Comparison gate reached. All 5105 compared rows match. | Standalone segment only |
 | ORACLE: Tails arena | Full-chain `dez23_8`, 5550 rows | Historical trace | `TestS3kTailsFullChainDez238SegmentTraceReplay` | — | 339 errors, first frame 0 `camera_y` expected `0x0010`, actual `0x0020` at `035e48a58` | Unrerun; not current certification |
+
+## Fresh final-arena assembly (2026-12-01)
+
+`loc_1BE7A` (sonic3k.asm:38196-38213) reads the team leader's cartridge
+start table. `loc_6AB8` (sonic3k.asm:8384-8402) starts Tails at the usual
+sidekick offset. `DEZ3_ScreenInit` (sonic3k.asm:120291-120338) allocates the
+moving support, entry support and boss before `loc_6468`
+(sonic3k.asm:7880-7889) dispatches them. The supports see the table origin,
+then `loc_7FDE2` (sonic3k.asm:171048-171069) moves both players to the
+entrance. `sub_7FE68` (sonic3k.asm:171104-171108) first advances them in
+the following gameplay loop.
+
+`TestDezFinalScreenEntry.nativeFreshAssemblyPreservesRomStartBeforeForcingArenaEntry`
+checks this order through the native level load. It checks the leader's cartridge
+position before the screen initializes, the ROM-origin follower history, the
+boss-owned positions and speeds, the first grounded advance and the subsequent
+rewind replay.
+
+All 15 screen-entry cases passed. Standalone DEZ238 lacks its predecessor's
+163 rings under the carried-state ruling. Broader fleet composition and the
+other teams' final-arena traces remain open.
+[Standalone comparison](../../../status/trace-frontier-log.md#2026-12-02--s3k-standalone-startup-retains-the-level-load).
 
 ## Execution evidence
 

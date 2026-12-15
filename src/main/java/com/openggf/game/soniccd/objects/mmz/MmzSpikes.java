@@ -30,7 +30,8 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzSpikes extends MmzObject
-        implements ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+        implements ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional,
+        com.openggf.level.objects.RewindRecreatable {
     private enum Kind { BLOCK, SPIKES, LAYER_PLATFORM }
 
     private int variant;                         // 1: R81x, 2: R82x, 3: R83x
@@ -56,6 +57,18 @@ public final class MmzSpikes extends MmzObject
         this.parentSlot = parent instanceof com.openggf.level.objects.AbstractObjectInstance a ? a.getSlotIndex() : -1;
         this.offsetY = offsetY;
         this.initialX = spawn.x();
+    }
+
+    /**
+     * A rewind restore rebuilds a spikes child (subtype $FF) under its captured block, the slot its {@code oVar34}
+     * names ({@code loc_20BE4C}, objects/r8/trap_1.asm:71-77); a child without that block is not rebuilt. A layout block
+     * is rebuilt from its spawn.
+     */
+    @Override
+    public MmzSpikes recreateForRewind(com.openggf.level.objects.RewindRecreateContext context) {
+        if ((context.spawn().subtype() & 0xFF) != 0xFF) return new MmzSpikes(context.spawn());
+        MmzSpikes block = context.capturedParent(MmzSpikes.class);
+        return block == null ? null : new MmzSpikes(context.spawn(), block, -0x18);
     }
 
     /** Variant and kind need the loaded stage, which the services reach only once the object is in the level. */
@@ -111,13 +124,13 @@ public final class MmzSpikes extends MmzObject
         if (objects == null) return;
         if (subtype() == 1) {
             ObjectSpawn child = new ObjectSpawn(x, y, spawn.objectId(), 0xFF, 0, false, 0);
-            objects.addDynamicObject(new MmzSpikes(child, this, -0x18));              // move.b #$E8,oVar39
+            spawnFreeChild(() -> new MmzSpikes(child, this, -0x18));                 // move.b #$E8,oVar39
         } else {
             ObjectSpawn child = new ObjectSpawn(x, y, 0x0A, subtype(), 0, false, 0);
             if ((subtype() & 0xC) == 0) {
-                objects.addDynamicObject(new MmzAttachedSpring(child, this, 0, -0x18));
+                spawnFreeChild(() -> new MmzAttachedSpring(child, this, 0, -0x18));
             } else {
-                objects.addDynamicObject(new CdSpring(child));                         // sideways and diagonal: unattached
+                spawnFreeChild(() -> new CdSpring(child));                              // sideways and diagonal: unattached
             }
         }
     }

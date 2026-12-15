@@ -1,0 +1,273 @@
+package com.openggf;
+
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.GameServices;
+import com.openggf.level.objects.boss.AbstractBossInstance;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.mods.run.RunEndReason;
+import com.openggf.tests.TestSessionOutputPaths;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import openggf.bossrush.BossRushTestDriver;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
+
+/** Runs the real bundled host against stock level events, bosses, rest inputs and retries. */
+class TestBossRushCartridges extends BossRushClassicRoute {
+    @ParameterizedTest
+    @CsvSource({"s1,GHZ", "s1,MZ", "s1,SYZ", "s1,LZ", "s1,SLZ", "s1,SBZ", "s1,FZ", "s2,WFZ", "s2,DEZ1"})
+    void retry(String game, String id) throws Exception {
+        boot(false, List.of(game));
+        open(new BossRushTestDriver(id));
+        approach(id);
+        killPlayer();
+        int failed = loop.hostedRuns.hudTimeFrames();
+        advanceUntil(() -> driver.loads == 2, 750, id + " native death retry");
+        assertEquals(3, driver.handle.playerRings());
+        assertEquals(failed, loop.hostedRuns.hudTimeFrames());
+        approach(id);
+        resolve(id);
+        awaitVictoriousExit("return to results");
+        assertEquals(1, driver.result().retries());
+        assertTrue(driver.result().cleared());
+        assertEquals(failed + driver.splitFrames().getFirst(), driver.result().totalFrames());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GHZ,MZ", "MZ,SYZ", "SYZ,LZ", "LZ,SLZ", "SLZ,SBZ", "SBZ,FZ", "FZ,EHZ",
+            "MTZ,WFZ", "WFZ,DEZ1", "DEZ1,DEZ2"})
+    void cross(String first, String second) throws Exception {
+        screenWidth = Integer.getInteger("openggf.test.trackWidth", WIDTH);
+        boolean render = PresentationOffscreenTestContext.requested();
+        try (var context = render ? PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.CORE_41) : null) {
+            try {
+                // Capture each cartridge's own results without a second art source.
+                boolean standalone = second.equals("MZ") || second.equals("DEZ2");
+                boot(render, standalone ? List.of(second.equals("MZ") ? "s1" : "s2") : List.of("s1", "s2"));
+                if (render) {
+                    output = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-classics-" + screenWidth);
+                    Files.createDirectories(output);
+                }
+                open(new BossRushTestDriver(first, second));
+                var handle = driver.handle;
+                approach(first);
+                resolve(first);
+                depart(first);
+                assertSame(handle, driver.handle);
+                assertEquals(1, driver.loads);
+                arrivalFrom = first;
+                approach(second);
+                saveClassic(first + "-arena");
+                resolve(second);
+                awaitVictoriousExit("return to results");
+                assertTrue(driver.result().cleared());
+                assertEquals(2, driver.splitFrames().size());
+                if (render && standalone) captureTally();
+                assertEquals(driver.splitFrames().stream().mapToInt(Integer::intValue).sum(), driver.result().totalFrames());
+            } finally {
+                if (render) {
+                    close();
+                    GraphicsManager.getInstance().cleanup();
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320,GHZ,EHZ", "426,GHZ,EHZ", "320,EHZ,GHZ", "426,EHZ,GHZ"})
+    void holdingRightFromTheHitKeepsTheEscapeOnScreen(int width, String first, String next) throws Exception {
+        screenWidth = width;
+        boot(false, List.of("s1", "s2"));
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, width);
+        config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, width == WIDTH ? HEIGHT : 240);
+        open(new BossRushTestDriver(first, next));
+        approach(first);
+        var view = GameServices.camera();
+        assertEquals(width, view.getWidth());
+        int left = first.equals("GHZ") ? 0x2960 : 0x28F0;
+        int rightWall = first.equals("GHZ") ? 0x2960 : 0x2940;
+        assertEquals(left, view.getMinX());
+        assertEquals(rightWall, view.getMaxX());
+        if (width > WIDTH) {
+            // DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:168-198) fixes one
+            // window. LevEvents_EHZ2_Routine2 (s2.asm:20428-20445) allows
+            // $50 pixels of travel. Centre the whole accessible room.
+            int inset = (width - WIDTH - (rightWall - left)) / 2;
+            advanceUntil(() -> view.getX() == left - inset, 24, "the wide view settles on the whole room");
+            assertEquals(inset, view.getX() + width - (rightWall + WIDTH));
+        }
+        resolve(first);
+        var objects = GameServices.level().getObjectManager();
+        var ship = objects.getActiveObjects().stream().filter(AbstractBossInstance.class::isInstance)
+                .map(AbstractBossInstance.class::cast).filter(AbstractBossInstance::playingDefeat)
+                .findFirst().orElseThrow();
+        var camera = GameServices.camera();
+        int clock = loop.hostedRuns.hudTimeFrames();
+        int lastX = 0;
+        input.handleKeyEvent(right, GLFW_PRESS);
+        for (int i = 0; i < 1000 && !driver.restStopVisible(); i++) {
+            if (driver.handle.bossDefeatPlaying()) {
+                assertTrue(objects.getActiveObjects().contains(ship), "keep the native escape owner");
+                lastX = ship.getX() - CameraPresentationAccess.leftWithShake(camera);
+            }
+            int previous = camera.getX();
+            tick();
+            assertFalse(driver.step.playerDead());
+            assertFalse(loop.resolveFadeManager().isActive());
+            assertEquals(clock, loop.hostedRuns.hudTimeFrames());
+            assertEquals(List.of(clock), driver.splitFrames());
+            boolean shipScrolling = width > WIDTH && first.equals("EHZ") && camera.getMinX() >= rightWall;
+            if (driver.restStopVisible() || shipScrolling) {
+                assertTrue(camera.getMinX() <= camera.getMaxX(), "do not ratchet beyond the arena");
+                // When the fully visible room starts following the ship,
+                // loc_2F460 (s2.asm:63712-63716) opens the wall by two.
+                assertTrue(Math.abs(camera.getX() - previous) <= 2,
+                        "continue the two-pixel arena release, delta " + (camera.getX() - previous));
+            }
+        }
+        assertTrue(driver.restStopVisible());
+        assertFalse(driver.handle.bossDefeatPlaying());
+        assertTrue(lastX >= camera.getWidth() + 0x20, "ship retired inside view at " + lastX);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ALL,23,true", "RINGS,23,false", "SHIELD,0,true", "NONE,0,false"})
+    void carryOnlyIntoLastFight(String carry, int rings, boolean shield) throws Exception {
+        boot(false, List.of("s2"));
+        open(BossRushTestDriver.finale("sonic", carry, "EHZ", "DEZ1", "DEZ2"));
+        approach("EHZ");
+        driver.handle.setPlayerLoadout(23, com.openggf.game.ShieldType.BASIC);
+        resolve("EHZ");
+        depart("EHZ");
+        approach("DEZ1");
+        var carried = shield ? com.openggf.game.ShieldType.BASIC : null;
+        assertEquals(rings, driver.handle.playerRings(), "apply carry before the corridor pair");
+        assertEquals(carried, driver.handle.playerShield());
+        resolve("DEZ1");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::restStopVisible, 1250, "final stop");
+        leaveStop();
+        approach("DEZ2");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
+        killPlayer();
+        advanceUntil(() -> driver.loads == 2, 750, "retry at the filtered entry to Silver Sonic");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
+        assertEquals(0x170, player().getCentreX());
+        assertEquals(1, driver.splitFrames().size());
+        approach("DEZ1");
+        assertEquals(rings, driver.handle.playerRings());
+        assertEquals(carried, driver.handle.playerShield());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"320,false", "426,true"})
+    void linkedRetry(int width, boolean afterWingFortress) throws Exception {
+        screenWidth = width;
+        boot(false, List.of("s1", "s2"));
+        var route = afterWingFortress ? new String[]{"WFZ", "DEZ1", "DEZ2", "GHZ"}
+                : new String[]{"DEZ1", "DEZ2", "GHZ"};
+        open(new BossRushTestDriver(route));
+        if (afterWingFortress) {
+            approach("WFZ");
+            resolve("WFZ");
+            depart("WFZ");
+        }
+        int rings = driver.handle.playerRings();
+        approach("DEZ1");
+        resolve("DEZ1");
+        depart("DEZ1");
+        approach("DEZ2");
+        killPlayer();
+        int failed = loop.hostedRuns.hudTimeFrames();
+        advanceUntil(() -> driver.loads == 2, 750, "linked retry");
+        assertEquals(rings, driver.handle.playerRings());
+        assertNull(driver.handle.playerShield(), "restore supplies from before the pair");
+        assertEquals(0x170, player().getCentreX());
+        assertEquals(afterWingFortress ? 1 : 0, driver.splitFrames().size());
+        assertEquals(failed, loop.hostedRuns.hudTimeFrames());
+        approach("DEZ1");
+        resolve("DEZ1");
+        depart("DEZ1");
+        approach("DEZ2");
+        resolve("DEZ2");
+        depart("DEZ2");
+        approach("GHZ");
+        resolve("GHZ");
+        awaitVictoriousExit("return to results");
+        assertEquals(1, driver.result().retries());
+        assertTrue(driver.result().cleared());
+        assertEquals(route.length, driver.splitFrames().size());
+        assertTrue(driver.result().totalFrames() > driver.splitFrames().stream().mapToInt(Integer::intValue).sum());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {320, 426})
+    void hillTopKeepsTheRealBankWhileTheRunnerIsBelowIt(int width) throws Exception {
+        screenWidth = width;
+        boot(false, List.of("s2"));
+        open(new BossRushTestDriver(true, "CNZ", "HTZ", "MCZ"));
+        approach("CNZ");
+        resolve("CNZ");
+        depart("CNZ");
+        approach("HTZ");
+        resolve("HTZ");
+        advanceUntil(() -> GameServices.camera().getMaxX() > ARENA_MAX[4], 850, "exit unlocked");
+        player().setInvulnerableFrames(300);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        // Intentionally miss the jump off the middle island.
+        advanceUntil(() -> player().getCentreY() > 0x520, 160, "below the grass bank");
+        advanceUntil(() -> player().getCentreX() >= 0x3090, 80, "under the lip of the exit");
+        assertTrue(player().getCentreY() > 0x504);
+        advanceUntil(() -> driver.restStopVisible() || driver.step.playerDead(), 100, "missed the bank");
+        assertFalse(driver.restStopVisible(), "the exit cannot cover the player with a new floor");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        advanceUntil(() -> driver.loads == 2, 750, "retry on the near bank");
+        assertEquals(1, driver.splitFrames().size(), "retain the split before Hill Top");
+        approach("HTZ");
+        resolve("HTZ");
+        // The retry starts from rest. The first jump reaches the lower
+        // step at the left of the island. Hop up before crossing the pit.
+        input.handleKeyEvent(right, GLFW_PRESS);
+        input.handleKeyEvent(jump, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreX() >= 0x2FC8, 60, "clear the step");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        input.handleKeyEvent(jump, GLFW_RELEASE);
+        advanceUntil(() -> !player().getAir(), 60, "land on the grass");
+        depart("HTZ");
+        approach("MCZ");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"426,false", "320,true"})
+    void classicChain(int width, boolean tails) throws Exception {
+        screenWidth = width;
+        boot(false, tails ? List.of("s2") : List.of("s1", "s2"));
+        String[] ids = {"GHZ", "MZ", "SYZ", "LZ", "SLZ", "SBZ", "FZ", "EHZ", "CPZ", "ARZ",
+                "CNZ", "HTZ", "MCZ", "OOZ", "MTZ", "WFZ", "DEZ1", "DEZ2"};
+        if (tails) ids = java.util.Arrays.copyOfRange(ids, 7, ids.length);
+        open(new BossRushTestDriver(tails, ids));
+        var handle = driver.handle;
+        for (String id : ids) {
+            approach(id);
+            resolve(id);
+            if (!id.equals("DEZ2")) depart(id);
+        }
+        awaitVictoriousExit("results after cross-game run");
+        assertSame(handle, driver.handle);
+        assertEquals(1, driver.loads);
+        assertEquals(ids.length, driver.splitFrames().size());
+        assertEquals(driver.splitFrames().stream().mapToInt(Integer::intValue).sum(), driver.result().totalFrames());
+    }
+}

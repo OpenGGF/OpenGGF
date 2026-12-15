@@ -33,15 +33,17 @@ class TestSettingTiming {
             assertEquals(RESTART, SettingTiming.of(key), key.name());
         }
         // Read when a game starts: a new audio backend per launch, the team, the launch profile.
-        for (SonicConfiguration key : List.of(SonicConfiguration.REGION, SonicConfiguration.AUDIO_FM_CORE,
+        for (SonicConfiguration key : List.of(SonicConfiguration.REGION,
                 SonicConfiguration.MAIN_CHARACTER_CODE, SonicConfiguration.CROSS_GAME_SOURCE,
                 SonicConfiguration.DISPLAY_ASPECT, SonicConfiguration.DISPLAY_HUD_ANCHOR,
-                SonicConfiguration.LIVE_REWIND_ENABLED)) {
+                SonicConfiguration.LIVE_REWIND_ENABLED, SonicConfiguration.HEROES_MODE)) {
             assertEquals(NEXT_GAME, SettingTiming.of(key), key.name());
         }
         // Read when used.
         for (SonicConfiguration key : List.of(SonicConfiguration.FPS, SonicConfiguration.UP, SonicConfiguration.CONTROLLER_DEADZONE,
-                SonicConfiguration.PAUSE_KEY, SonicConfiguration.SONIC_2_ROM, SonicConfiguration.CAPTURE_CODEC)) {
+                SonicConfiguration.PAUSE_KEY, SonicConfiguration.SONIC_2_ROM, SonicConfiguration.CAPTURE_CODEC,
+                SonicConfiguration.AUDIO_FM_CORE,
+                SonicConfiguration.HEROES_SWITCH_BACK_KEY, SonicConfiguration.HEROES_SWITCH_FORWARD_KEY)) {
             assertEquals(NOW, SettingTiming.of(key), key.name());
         }
     }

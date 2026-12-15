@@ -19,6 +19,7 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -62,7 +63,7 @@ import java.util.List;
  * Bit 7 of initial subtype triggers child cog spawn via AllocateObjectAfterCurrent.
  */
 public class MTZLongPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj65 owns a platform and cog child; mirrored attachment/travel is geometry, not facing.
 
     // Obj65_Properties table (s2.asm line 52844)
@@ -154,6 +155,13 @@ public class MTZLongPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public MTZLongPlatformObjectInstance recreateForRewind(RewindRecreateContext ctx) {
         return new MTZLongPlatformObjectInstance(ctx.spawn());
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        baseX = centreX;
+        x = centreX;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

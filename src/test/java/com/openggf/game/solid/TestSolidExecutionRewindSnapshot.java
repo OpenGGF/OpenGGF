@@ -79,7 +79,26 @@ class TestSolidExecutionRewindSnapshot {
                 assertFalse(reg.previousStanding(newObjects[i],newPlayers[1-i]).standing());
                 assertFalse(reg.previousStanding(oldObjects[i],oldPlayers[i]).standing());
             }
-            assertEquals(snapshot,reg.capture());
+            assertEquals(snapshot, reg.capture());
+
+            reg.beginFrame(1, List.of(newPlayers));
+            var result = new PlayerSolidContactResult(ContactKind.SIDE, false, true, true, false, null, null, 0);
+            reg.publishCheckpoint(new SolidCheckpointBatch(newObjects[0], java.util.Map.of(newPlayers[0], result)));
+            assertTrue(reg.previousStanding(newObjects[0], newPlayers[0]).standing());
+            assertEquals(snapshot, reg.capture());
+
+            reg.finishFrame();
+            var completed = new SolidExecutionSnapshot(List.of(new SolidExecutionSnapshot.PreviousStandingEntry(
+                    snapshot.previousStanding().getFirst().objectId(),
+                    snapshot.previousStanding().getFirst().playerId(),
+                    ContactKind.SIDE, false, true)));
+            assertEquals(completed, reg.capture());
+            assertEquals(new PlayerStandingState(ContactKind.SIDE, false, true),
+                    reg.previousStanding(newObjects[0], newPlayers[0]));
+            assertSame(PlayerStandingState.NONE, reg.previousStanding(newObjects[1], newPlayers[1]));
+
+            reg.restore(completed);
+            assertEquals(completed, reg.capture());
         }
     }
 

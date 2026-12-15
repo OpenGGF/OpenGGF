@@ -29,8 +29,16 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
         }
     }
 
-    private LrzZoneRuntimeState state() {
+    private boolean leavingPool() {
         return GameServices.hasRuntime()
+                && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
+    }
+
+    private LrzZoneRuntimeState state() {
+        // The departing track replaces the foreground lava wall. Release
+        // the pool tilt and use LRZ3_BackgroundEvent's distant view again
+        // (sonic3k.asm:119519-119538), with no writes to arena deformation.
+        return GameServices.hasRuntime() && !leavingPool()
                 ? S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElse(null) : null;
     }
 
@@ -97,6 +105,7 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
         // event gates; director samples must neither publish deformation words nor run events.
         short[] frozenShimmer = shimmer.clone();
         var nativeState = state();
+        boolean wrapMountains = leavingPool();
         int stage = nativeState == null ? 0 : nativeState.backgroundRoutine();
         int savedX = nativeState == null ? 0 : nativeState.savedBackgroundCameraX();
         int savedY = nativeState == null ? 0 : nativeState.savedBackgroundCameraY();
@@ -160,7 +169,7 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
                     null,
                     (short) y,
                     (short) bgY,
-                    bgX - 1,
+                    wrapMountains ? 0 : bgX - 1,
                     Math.max(512, (view.width() + 31) & ~15),
                     output.shakeX(),
                     output.shakeY(),
@@ -171,7 +180,11 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
     @Override
     public short[] getPerColumnVScrollBG() { return columnMode ? lavaColumns : null; }
     @Override public short getVscrollFactorFG() { return foregroundY; }
-    @Override public int getBgCameraX() { return backgroundX - 1; }
+    @Override public int getBgCameraX() {
+        // The mountain layout occupies the first 512 pixels. Scroll the
+        // image within those columns even for an unbounded wait.
+        return leavingPool() ? 0 : backgroundX - 1;
+    }
     @Override public int getBgPeriodWidth() {
         int width = GameServices.hasRuntime() ? GameServices.camera().getWidth() : 320;
         return Math.max(512, (width + 31) & ~15);

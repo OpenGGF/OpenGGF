@@ -133,6 +133,12 @@ public final class RocknBadnikInstance extends AbstractS3kBadnikInstance impleme
         // the walking body, so a spawn key would drop and re-find a push bit as it moves.
         @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
         @Override public boolean usesInclusiveRightEdge() { return true; }
+        @Override public boolean zeroXSpeedStopsOnLeftSideContact() {
+            // loc_8EF3C (sonic3k.asm:195417-195431) calls SolidObjectFull.
+            // loc_1E042 (sonic3k.asm:41513-41528) clears ground speed for a
+            // nonzero left overlap when X speed is zero or positive.
+            return true;
+        }
         @Override public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) { return 0x18; }
         @Override public int getOnScreenHalfWidth() { return 24; }
         @Override public int getOnScreenHalfHeight() { return 16; }

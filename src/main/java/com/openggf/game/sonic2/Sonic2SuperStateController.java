@@ -97,6 +97,14 @@ public class Sonic2SuperStateController extends SuperStateController
     }
 
     @Override
+    public boolean allowsTransformationWhileHudTimerStopped() {
+        // Sonic_CheckGoSuper (s2.asm:37456-37466): stock REV00 and REV01 check
+        // Super_Sonic_flag, exactly seven emeralds and at least 50 rings.
+        // gameRevision >= 2 adds the Update_HUD_timer gate.
+        return true;
+    }
+
+    @Override
     public boolean preserveExistingInvincibilityStars() {
         // Obj35_Layer0Update (s2.asm:42494-42503), FixBugs=0: only the
         // secondary invincibility bit gates deletion. The fixed branch would
@@ -149,7 +157,7 @@ public class Sonic2SuperStateController extends SuperStateController
             // the run threshold and animation scripts switch only on activation.
             PlayableSpriteInternalAccess.installSuperPhysicsProfile(player, this, getSuperProfile());
         }
-        SpriteAnimationSet scripts = active ? superAnimSet : normalAnimSet;
+        SpriteAnimationSet scripts = active ? effectiveSuperAnimSet() : normalAnimSet;
         if (scripts != null) player.setAnimationSet(scripts);
         // Palette cells and Obj7E are restored by their registered world owners.
         // Never replay music, ring writes or object allocation during restore.
@@ -289,8 +297,9 @@ public class Sonic2SuperStateController extends SuperStateController
         // state=-1/obj_control=0 (s2.asm:3129-3139). Keep that timer: the first
         // normal-cycle entry follows four ticks later; only that entry reloads 7.
         // Swap to Super Sonic animation set
-        if (superAnimSet != null) {
-            player.setAnimationSet(superAnimSet);
+        SpriteAnimationSet effectiveSuper = effectiveSuperAnimSet();
+        if (effectiveSuper != null) {
+            player.setAnimationSet(effectiveSuper);
         }
         // Hide shield - Super Sonic doesn't display shields
         player.setShieldVisible(false);
@@ -364,12 +373,27 @@ public class Sonic2SuperStateController extends SuperStateController
         applyPaletteFrame(frameOffset);
     }
 
+    private SpriteAnimationSet effectiveSuperAnimSet() {
+        if (superAnimSet == null) {
+            return null;
+        }
+        if (!CrossGameFeatureProvider.isActive()) {
+            return superAnimSet;
+        }
+        if (normalAnimSet == null && player != null && getState() != com.openggf.sprites.playable.SuperState.SUPER) {
+            normalAnimSet = player.getAnimationSet();
+        }
+        return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
+                player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
+                superAnimSet, normalAnimSet);
+    }
+
     @Override
     protected void onRevertStarted() {
         paletteState = 2;
         // ROM: move.w #$28,(Palette_frame).w on revert
         paletteFrame = 0x28;
-        paletteTimer = 3;
+        // Sonic_RevertToNormal (s2.asm:37529-37535) leaves Palette_timer live.
         // Sonic_RevertToNormal writes prev_anim=Run before Sonic_Animate
         // (s2.asm:37529-37535; REV01 $1AC04: 117C 0001 001D). Preserve the
         // exact sentinel: Roll must restart, while an already selected Run

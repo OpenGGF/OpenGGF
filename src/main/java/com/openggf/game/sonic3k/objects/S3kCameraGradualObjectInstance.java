@@ -33,6 +33,8 @@ public final class S3kCameraGradualObjectInstance extends AbstractObjectInstance
     private int kind;
     private int accumulator;
     private boolean actTwoLevelSizes;
+    // A retained worker can outlive the cutscene that captured its target.
+    private int storedCutsceneBound = Integer.MIN_VALUE;
 
     public S3kCameraGradualObjectInstance(int kind) {
         super(new ObjectSpawn(0, 0, 0, kind, 0, false, 0), "S3kCameraGradual");
@@ -49,6 +51,12 @@ public final class S3kCameraGradualObjectInstance extends AbstractObjectInstance
     static S3kCameraGradualObjectInstance forActTwoLevelSizes(int kind) {
         var worker = new S3kCameraGradualObjectInstance(kind);
         worker.actTwoLevelSizes = true;
+        return worker;
+    }
+
+    static S3kCameraGradualObjectInstance forStoredCutsceneBound(int kind, int bound) {
+        var worker = new S3kCameraGradualObjectInstance(kind);
+        worker.storedCutsceneBound = bound;
         return worker;
     }
 
@@ -75,7 +83,8 @@ public final class S3kCameraGradualObjectInstance extends AbstractObjectInstance
         S3kCameraStoredBounds storedBounds = registry != null
                 && registry.current() instanceof S3kCameraStoredBounds bounds ? bounds : null;
         var level = actTwoLevelSizes ? services().currentLevel() : null;
-        if (actTwoLevelSizes ? level == null : storedBounds == null) {
+        boolean usesCapturedBound = storedCutsceneBound != Integer.MIN_VALUE;
+        if (!usesCapturedBound && (actTwoLevelSizes ? level == null : storedBounds == null)) {
             return;
         }
         var camera = services().camera();
@@ -83,7 +92,8 @@ public final class S3kCameraGradualObjectInstance extends AbstractObjectInstance
         int step = (accumulator >>> 16) & 0xFFFF;
         switch (kind) {
             case INC_END_X -> {
-                int stored = (actTwoLevelSizes ? level.getMaxX() : storedBounds.cameraStoredMaxX());
+                int stored = usesCapturedBound ? storedCutsceneBound
+                        : (actTwoLevelSizes ? level.getMaxX() : storedBounds.cameraStoredMaxX());
                 int next = ((camera.getMaxX() & 0xFFFF) + step) & 0xFFFF;
                 camera.claimCustomMaxXBoundaryEasing();
                 // cmp.w (Camera_stored_max_X_pos).w,d0 / bhs.s
@@ -106,7 +116,8 @@ public final class S3kCameraGradualObjectInstance extends AbstractObjectInstance
                 }
             }
             case DEC_START_Y -> {
-                short stored = (short) (actTwoLevelSizes ? level.getMinY() : storedBounds.cameraStoredMinY());
+                short stored = (short) (usesCapturedBound ? storedCutsceneBound
+                        : (actTwoLevelSizes ? level.getMinY() : storedBounds.cameraStoredMinY()));
                 short next = (short) (camera.getMinY() - step);
                 if (next <= stored) {
                     camera.setMinY(stored);

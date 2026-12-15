@@ -342,6 +342,28 @@ class TestMasterTitleHubMessages {
         return screen;
     }
 
+    @Test void japaneseHubRoutesModsTabGameNamesAndChipsThroughCatalog() throws Exception {
+        String previous = com.openggf.i18n.UiMessages.locale().toLanguageTag();
+        com.openggf.i18n.UiMessages.selectLanguage("ja");
+        try {
+            var screen = screen(false);
+            screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, true);
+            screen.setViewportWidth(320);
+            draw(screen);
+            assertTrue(font.has("モッド"), "MODS tab uses localized Japanese label");
+            assertFalse(font.has("MODS"), "MODS tab must not stay English in Japanese");
+            assertTrue(font.has("ソニック・ザ・ヘッジホッグ 2"), "card headline uses localized Sonic 2 title");
+            assertTrue(font.has("ソニック と テイルス"), "team chip uses localized Japanese character names");
+            press(screen, GLFW_KEY_DOWN);
+            draw(screen);
+            assertTrue(font.has("ソニック 2 を開始"), "Start hint uses localized Sonic 2 short name");
+            assertEquals("ソニック3 & ナックルズ",
+                    MasterTitleScreen.GameEntry.SONIC_3K.localizedDisplayName());
+        } finally {
+            com.openggf.i18n.UiMessages.selectLanguage(previous);
+        }
+    }
+
     private void draw(MasterTitleScreen screen) {
         font.texts.clear();
         screen.drawForRecording();

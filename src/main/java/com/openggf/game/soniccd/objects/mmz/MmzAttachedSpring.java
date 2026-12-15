@@ -23,7 +23,8 @@ import java.util.List;
  * <p>The follow runs after the draw: position = parent position plus the offset. Despawn is the spring's own chunk
  * check on its initial X.
  */
-final class MmzAttachedSpring extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+final class MmzAttachedSpring extends MmzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.RewindRecreatable {
     /** ObjSpring_Speeds: $F000 red, $F600 yellow (Spring/Main.asm:243-244). */
     private static final int[] SPEEDS = {-0x1000, -0x0A00};
 
@@ -83,6 +84,21 @@ final class MmzAttachedSpring extends MmzObject implements ReevaluatingSolidObje
         animating = true;
         if (animator != null) animator.restart();
         services().playSfx(com.openggf.audio.GameSound.SPRING);
+    }
+
+    /**
+     * A rewind restore rebuilds the spring under its captured parent, the slot its {@code oVar34} names: the moving
+     * spring ({@code MoveSpringInit}, objects/r8/move_spring.asm:31-43, $F0 = -$10) or the spikes block
+     * ({@code SpikesObject_1_Routine0}, objects/r8/trap_1.asm:52-65, $E8 = -$18). Natively the spring only follows that
+     * parent and deletes itself on its {@code oVar36} range check ({@code SpringObject}, objects/spring.asm:144-167);
+     * without its parent it has nothing to follow, so it is not rebuilt.
+     */
+    @Override
+    public MmzAttachedSpring recreateForRewind(com.openggf.level.objects.RewindRecreateContext context) {
+        var parent = context.capturedParent(com.openggf.level.objects.AbstractObjectInstance.class);
+        if (parent instanceof MmzMoveSpring) return new MmzAttachedSpring(context.spawn(), parent, 0, -0x10);
+        if (parent instanceof MmzSpikes) return new MmzAttachedSpring(context.spawn(), parent, 0, -0x18);
+        return null;
     }
 
     @Override public Role solidRole() { return Role.SPRING; }

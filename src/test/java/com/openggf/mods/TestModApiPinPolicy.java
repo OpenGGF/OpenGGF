@@ -2,6 +2,7 @@ package com.openggf.mods;
 
 import com.openggf.mods.code.ModApiSignatureSurface;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +16,7 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestModApiPinPolicy {
     private static final Path POLICY = Path.of("mod-api-release-policy.properties");
@@ -22,9 +24,13 @@ class TestModApiPinPolicy {
 
     @Test
     void actualPinFilesExactlyMatchDescriptorAndCandidateSurface() throws IOException {
-        ModApiReleasePolicy policy = ModApiReleasePolicy.read(POLICY);
+        assertPins(ModApiReleasePolicy.read(POLICY), PIN_DIRECTORY, ModApiSignatureSurface.snapshotLines());
+    }
+
+    private static void assertPins(ModApiReleasePolicy policy, Path directory, Set<String> currentSurface)
+            throws IOException {
         List<String> actualPins;
-        try (var paths = Files.list(PIN_DIRECTORY)) {
+        try (var paths = Files.list(directory)) {
             actualPins = paths.filter(Files::isRegularFile)
                     .map(path -> path.getFileName().toString())
                     .filter(name -> name.startsWith("mod-api-signatures-") && name.endsWith(".txt"))
@@ -33,14 +39,13 @@ class TestModApiPinPolicy {
         }
         assertEquals(policy.expectedPins().keySet().stream().sorted().toList(), actualPins);
 
-        Set<String> currentSurface = ModApiSignatureSurface.snapshotLines();
         for (Map.Entry<String, SemanticVersion> pin : policy.expectedPins().entrySet()) {
-            List<String> lines = Files.readAllLines(PIN_DIRECTORY.resolve(pin.getKey()));
+            List<String> lines = Files.readAllLines(directory.resolve(pin.getKey()));
             assertEquals(new ArrayList<>(new TreeSet<>(lines)), lines,
                     pin.getKey() + " must contain unique, sorted signatures");
             if (policy.currentStatus() == ModApiReleasePolicy.Status.CANDIDATE
                     && pin.getValue().equals(policy.currentApi())) {
-                assertEquals(new ArrayList<>(currentSurface), lines,
+                assertEquals(new ArrayList<>(new TreeSet<>(currentSurface)), lines,
                         "Candidate pin must exactly equal the current recursive surface");
             } else {
                 boolean laterLine = !ModApiReleasePolicy.ReleaseLine.of(pin.getValue())
@@ -51,6 +56,44 @@ class TestModApiPinPolicy {
                                 + String.join("\n", violations));
             }
         }
+    }
+
+    @Test
+    void frozenZeroEightPinGatesPublishedAndRolledOverSurfaces(@TempDir Path pins) throws IOException {
+        String promotion = """
+                schemaVersion=1
+                targetBranch=master
+                masterLine=0.8
+                developLine=0.9
+                nextLine=0.10
+                currentApi=0.8.0
+                currentStatus=published
+                publishedBaselines=0.8.0
+                """;
+        Path baseline = pins.resolve("mod-api-signatures-0.8.0.txt");
+        String retained = "METHOD Example value()I";
+        String added = "METHOD Example extra()I";
+        String breaking = "METHOD Example value()J";
+        Files.writeString(baseline, retained + "\n");
+        var published = ModApiReleasePolicy.parse(promotion);
+        assertPins(published, pins, Set.of(retained));
+        assertThrows(AssertionError.class, () -> assertPins(published, pins, Set.of(retained, added)));
+
+        Path candidate = pins.resolve("mod-api-signatures-0.9.txt");
+        for (String branch : List.of("develop", "next")) {
+            var policy = ModApiReleasePolicy.parse(promotion
+                    .replace("targetBranch=master", "targetBranch=" + branch)
+                    .replace("currentApi=0.8.0", "currentApi=0.9.0")
+                    .replace("currentStatus=published", "currentStatus=candidate"));
+            Files.write(candidate, new TreeSet<>(Set.of(retained, added)));
+            assertPins(policy, pins, Set.of(retained, added));
+            for (Set<String> incompatible : List.of(Set.of(added), Set.of(breaking, added))) {
+                Files.write(candidate, new TreeSet<>(incompatible));
+                var failure = assertThrows(AssertionError.class, () -> assertPins(policy, pins, incompatible));
+                assertTrue(failure.getMessage().contains("Published pin " + baseline.getFileName()));
+            }
+        }
+        assertEquals(retained + "\n", Files.readString(baseline));
     }
 
     @Test

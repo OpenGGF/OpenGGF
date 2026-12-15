@@ -53,6 +53,8 @@ public class LaunchProfileApplier {
             configService.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, sanitized.mainCharacter());
             configService.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                     "none".equals(sanitized.sidekick()) ? "" : sanitized.sidekick());
+            com.openggf.configuration.ConfigurationInternalAccess.claimSessionTeam(configService,
+                    new LaunchProfileTeam(entry, sanitized.mainCharacter()));
         }
         if (!"global".equals(sanitized.aspect())) {
             configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, sanitized.aspect());

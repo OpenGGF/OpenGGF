@@ -140,6 +140,13 @@ public final class FbzElevatorObjectInstance extends AbstractObjectInstance
         @Override public boolean isSlopeFlipped() { return false; }
         @Override public boolean addsSlopeCatchRangeToVerticalOverlap() { return true; }
         @Override public boolean usesInclusiveRightEdge() { return true; }
+        @Override
+        public boolean zeroXSpeedStopsOnLeftSideContact() {
+            // loc_3CA9E (sonic3k.asm:80584-80594) calls sub_1DD0E. Its fresh
+            // contact reaches loc_1E042 (sonic3k.asm:41513-41528), where zero
+            // x_vel still takes the left-side ground_vel clear.
+            return true;
+        }
         @Override public boolean bypassesOffscreenSolidGate() { return true; }
         @Override public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) { return true; }
         @Override public boolean usesInstanceSolidStateLatchKey() { return true; }

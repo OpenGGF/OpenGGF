@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.level.LevelManager;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.IdentityHashMap;
@@ -202,32 +203,17 @@ public class OilSurfaceManager {
                 player.setAir(true);
                 return;
             }
-            if (player.isHurt() && player.getAir()) {
-                // Hurt recoil owns the airborne state after the boss touch; Obj07 must not re-seat it.
+            // PlatformObject_SingleCharacter (s2.asm:35737-35755) drops the
+            // oil's standing latch whenever the player has become airborne.
+            if (player.getAir()) {
                 clearOilSupport(player, state);
                 return;
             }
 
-            // Movement runs before this manager and can temporarily set air=true.
-            // Only release support when the player is actually moving upward.
-            if (shouldExitOilSupport(player)) {
-                clearOilSupport(player, state);
-                return;
-            }
-
-            // ROM: when already standing (status bit set), the standing branch of
-            // PlatformObject_SingleCharacter calls MvSonicOnPtfm (s2.asm:35622-35641),
-            // which positions y_pos(a1) = y_pos(a0) - d3 - y_radius
-            // = oilY - submersion - yRadius. MvSonicOnPtfm does NOT touch x_vel,
-            // inertia, or y_vel - those evolve through normal player physics.
-            //
-            // ROM writes only the integer half (move.w to y_pos), so the
-            // sub-pixel fraction is preserved. Use the preserve-subpixel setter
-            // so engine sub-pixel accumulators stay aligned with ROM.
+            // MvSonicOnPtfm (s2.asm:35641-35662) carries an existing rider
+            // by writing integer position only. The player's on-object bit
+            // and this platform's standing latch can differ after a release.
             int targetY = oilY - state.submersion - player.getYRadius();
-            clearAirForOilSupport(player);
-            player.setOnObject(true);
-            latchOilSupport(player);
             player.setCentreYPreserveSubpixel((short) targetY);
         } else {
             // Not on oil - recover submersion counter
@@ -259,10 +245,13 @@ public class OilSurfaceManager {
                 // Obj07 (s2.asm:50166-50200) calls PlatformObject_SingleCharacter;
                 // PlatformObject_ChkYRange falls into RideObject_SetRide and
                 // ResetOnFloor_Part2 (s2.asm:35968-36030) on airborne arrival.
-                com.openggf.sprites.playable.PlayableNativeFloorReset.resetChain(player);
+                PlayableNativeFloorReset.resetChain(player);
                 boolean wasHurt = player.isHurt();
                 state.standingOnOil = true;
                 clearAirForOilSupport(player);
+                // ResetOnFloor_Part3 clears tumble before the next animation pass
+                // (s2.asm:38142-38154,41033-41052).
+                PlayableNativeFloorReset.clearTumbleOnLanding(player);
                 player.setOnObject(true);
                 latchOilSupport(player);
 
@@ -301,11 +290,15 @@ public class OilSurfaceManager {
                     player.setY((short) (player.getY() - player.getRollHeightAdjustment()));
                 }
 
-                // HurtStop owns the raw Hurt byte through this post-player Obj07
-                // landing row; its next player dispatch publishes Walk. Ordinary
-                // fresh landings still take ResetOnFloor_Part2's Walk write.
+                // RideObject_SetRide calls Sonic_ResetOnFloor_Part2
+                // (s2.asm:35986-36030,38128-38154). The Walk write is part
+                // of unrolling. The later floor-reset tail handles Hang2.
                 if (!wasHurt) {
-                    player.setAnimationId(Sonic2AnimationIds.WALK);
+                    if (wasRolling) {
+                        player.setAnimationId(Sonic2AnimationIds.WALK);
+                    } else {
+                        PlayableNativeFloorReset.applyLandingAnimation(player);
+                    }
                 }
             }
         }
@@ -370,13 +363,6 @@ public class OilSurfaceManager {
         } else {
             player.setAir(false);
         }
-    }
-
-    /**
-     * End support only when the player is actively moving upward.
-     */
-    private boolean shouldExitOilSupport(AbstractPlayableSprite player) {
-        return player.getYSpeed() < 0 || player.isJumping();
     }
 
     private void clearOilSupport(AbstractPlayableSprite player, PlayerOilState state) {

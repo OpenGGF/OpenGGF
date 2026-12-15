@@ -251,6 +251,23 @@ class TestPlayableMutatorPresentation {
         var sonic = sonic("sonic", SONIC_BODY);
         PlayableSpriteInternalAccess.bindMutatorPolicies(sonic,
                 player -> new PlayableMutatorPolicy(100, true, true, true));
+        // Headless play and subsequent EGL captures share the graphics manager.
+        boolean priority = graphics.isUseSpritePriorityShader();
+        int mask = graphics.getCurrentSpriteTileOcclusionPaletteMask();
+        boolean ghost = graphics.isGhostRenderEffectActive();
+        float alpha = graphics.getGhostRenderAlpha();
+        boolean colour = graphics.isGhostRenderColourPreserved();
+        try {
+            checkSuppressedDraws(sonic);
+        } finally {
+            if (ghost) graphics.beginGhostRenderEffect(alpha, colour);
+            else graphics.endGhostRenderEffect();
+            graphics.setCurrentSpriteTileOcclusionPaletteMask(mask);
+            graphics.setUseSpritePriorityShader(priority);
+        }
+    }
+
+    private void checkSuppressedDraws(Sonic sonic) {
         var calls = new AtomicInteger();
         graphics.setUseSpritePriorityShader(true);
         graphics.setCurrentSpriteTileOcclusionPaletteMask(3);

@@ -126,11 +126,14 @@ public abstract class AbstractMonitorObjectInstance extends AbstractObjectInstan
         if (!effectApplied && effectTarget != null) {
             // ROM tests y_vel before moving the monitor icon. When the
             // previous rise step adds $18 up to zero, the effect branch waits
-            // until the next object update (S2 Obj2E_Raise, s2.asm:25618-25631;
-            // S1 Pow_Move, 2E Monitor Content Power-Up.asm:35-43).
+            // until the next object update. See Obj2E_Raise (s2.asm:25785-25813),
+            // Pow_Move (_incObj/26, 2E Monitors and Power-Ups.asm:248-259)
+            // and loc_1D850 (sonic3k.asm:40777-40791).
             iconVelY = 0;
             iconWaitFrames = ICON_WAIT_FRAMES;
-            applyPowerup(effectTarget);
+            // A held script supplies a private contact actor. Its inventory
+            // and silent audio backend are never the recipient of the item.
+            applyPowerup(tryServices() instanceof PlatformServices room ? room.recipient : effectTarget);
             effectApplied = true;
             effectTarget = null;
             return;
@@ -143,6 +146,23 @@ public abstract class AbstractMonitorObjectInstance extends AbstractObjectInstan
         }
         iconActive = false;
         onIconDeactivated();
+    }
+
+    /** A stop is populated before it scrolls into the native spawn window. */
+    @Override public boolean isPersistent() {
+        return tryServices() instanceof PlatformServices || super.isPersistent();
+    }
+
+    /** Centre of the shell supported by a stationary or dipping supply platform. */
+    protected final int mountedY(int otherwise) {
+        return tryServices() instanceof PlatformServices room ? room.mount.applyAsInt(getX()) : otherwise;
+    }
+
+    protected final com.openggf.physics.TerrainCheckResult floorBelowMonitor(int y, int radius) {
+        if (tryServices() instanceof PlatformServices room) {
+            return new com.openggf.physics.TerrainCheckResult(room.mount.applyAsInt(getX()) - y, (byte) 0, -1);
+        }
+        return com.openggf.physics.ObjectTerrainUtils.checkFloorDist(getX(), y, radius);
     }
 
     /**

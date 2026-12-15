@@ -35,7 +35,19 @@ abstract class AbstractS3kCutsceneButtonInstance extends AbstractObjectInstance
     protected abstract TargetPosition targetPosition();
     protected abstract void onPressed(PlayableEntity player);
 
+    /** A zone that installed its own deletion last pass retires before the shared dispatch. */
+    protected boolean retiredBeforeDispatch() { return false; }
+    /** A zone's retirement check after the shared dispatch, given the press latch it started with. */
+    protected void afterDispatch(boolean wasPressed) { }
+
     @Override public final void update(int vIntRunCount, PlayableEntity player) {
+        if (retiredBeforeDispatch()) return;
+        boolean wasPressed = pressed;
+        dispatch(player);
+        afterDispatch(wasPressed);
+    }
+
+    private void dispatch(PlayableEntity player) {
         if (suppressUpdate() || pressed) return;
         TargetPosition target = targetPosition();
         if (target == null) return;

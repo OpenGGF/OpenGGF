@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.AbstractS3kFloatingEndEggCapsuleInstance;
 import com.openggf.level.WaterSystem;
@@ -39,7 +40,7 @@ public final class LbzFinalBoss2EggCapsuleInstance
 
     @Override
     protected boolean applyPostOpenRouteMovement() {
-        int threshold = (services().camera().getX() + LOCK_THRESHOLD_OFFSET) & 0xFFFF;
+        int threshold = (NativeViewportFraming.nativeX(services().camera()) + LOCK_THRESHOLD_OFFSET) & 0xFFFF;
         if (Integer.compareUnsigned(capsuleX(), threshold) > 0) {
             setCapsuleX(capsuleX() - 2);
             return true;

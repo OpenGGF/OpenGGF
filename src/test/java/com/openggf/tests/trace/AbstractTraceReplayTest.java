@@ -1,8 +1,6 @@
 package com.openggf.tests.trace;
 
 import com.openggf.Engine;
-import com.openggf.GameLoop;
-import com.openggf.control.InputHandler;
 import com.openggf.debug.DebugOverlayToggle;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -68,6 +66,8 @@ import com.openggf.trace.live.LiveTraceComparator;
 import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.trace.replay.TraceSegmentCarriedState;
+import com.openggf.trace.timing.InitializationTimingReplayPort;
+import com.openggf.trace.timing.InitializationTimingStreamLoader;
 import com.openggf.trace.DivergenceReport.CarriedEntryDiagnostics;
 import com.openggf.trace.replay.TraceReplayEngineSnapshot;
 import com.openggf.tests.trace.s3k.S3kRequiredCheckpointGuard;
@@ -449,7 +449,7 @@ public abstract class AbstractTraceReplayTest {
             // snap/camera reset first so any bonus-entry object injection
             // survives it, matching production's load-then-inject order.
             carriedEntry = TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(
-                    trace, fixture, () -> new GameLoop(new InputHandler()));
+                    trace, fixture);
             boolean preparedNativeEntry = carriedEntry != null;
             if (!preparedNativeEntry) {
                 carriedEntry = TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
@@ -503,8 +503,17 @@ public abstract class AbstractTraceReplayTest {
 
             FrontierReplayStopper frontierStopper = FrontierReplayStopper.fromSystemProperties(verificationScope);
             if ("s3k".equals(meta.game())) {
-                hardwareTimingReplayClosed = replayS3kTrace(
-                        trace, meta, fixture, binder, replayStart, frontierStopper);
+                var schedule = InitializationTimingStreamLoader.load(traceDir, meta);
+                var initialization = schedule.hasRecordedInput()
+                        ? new InitializationTimingReplayPort(schedule)
+                        : null;
+                if (initialization != null) fixture.installInitializationTimingReplay(initialization);
+                try {
+                    hardwareTimingReplayClosed = replayS3kTrace(
+                            trace, meta, fixture, binder, replayStart, frontierStopper, initialization);
+                } finally {
+                    if (initialization != null) fixture.clearInitializationTimingReplay();
+                }
             } else {
                 replayGeneralTrace(
                         trace, meta, fixture, binder, replayStart, frontierStopper);
@@ -819,13 +828,15 @@ public abstract class AbstractTraceReplayTest {
     private boolean replayS3kTrace(TraceData trace, TraceMetadata meta,
                                 HeadlessTestFixture fixture, TraceBinder binder,
                                 TraceReplayBootstrap.ReplayStartState replayStart,
-                                FrontierReplayStopper frontierStopper) {
+                                FrontierReplayStopper frontierStopper,
+                                InitializationTimingReplayPort initialization) {
         int driveTraceIndex = replayStart.startingTraceIndex();
         TraceFrame previousDriveFrame = driveTraceIndex > 0
                 ? trace.getFrame(driveTraceIndex - 1) : null;
         S3kReplayCheckpointDetector detector = new S3kReplayCheckpointDetector();
         S3kRequiredCheckpointGuard checkpointGuard = new S3kRequiredCheckpointGuard();
         Integer semanticTimingPrefixLastRawFrame = semanticTimingPrefixLastRawFrame(trace);
+        int destinationSourceRow = -1;
 
         if (driveTraceIndex > 0) {
             // Seed only the diagnostic checkpoint detector for trace prefix
@@ -872,6 +883,21 @@ public abstract class AbstractTraceReplayTest {
                 driveTraceIndex < trace.frameCount() ? trace.getFrame(driveTraceIndex) : null);
         while (driveTraceIndex < trace.frameCount()) {
             TraceFrame driveFrame = trace.getFrame(driveTraceIndex);
+            if (initialization != null) {
+                var unbegun = initialization.unbegunLoadBefore(driveFrame.frame());
+                if (unbegun != null) {
+                    // The engine never reached the ROM's Level entry (loc_6000,
+                    // sonic3k.asm:7531-7573), as with an unmatched hardware
+                    // completion. Report it on its row so an earlier divergence
+                    // stays first, then detach: no phase was ever admitted.
+                    binder.compareUnbegunInitializationLoad(unbegun.rawFrame(), unbegun.toString());
+                    initialization.abort();
+                    fixture.clearInitializationTimingReplay();
+                    initialization = null;
+                } else {
+                    initialization.beginRawFrame(driveFrame.frame());
+                }
+            }
             fixture.beginTraceRow(driveTraceIndex, driveFrame.frame());
             TraceExecutionPhase phase =
                     TraceReplayBootstrap.phaseForReplay(trace, previousDriveFrame, driveFrame);
@@ -881,6 +907,7 @@ public abstract class AbstractTraceReplayTest {
                     driveFrame,
                     driveTraceIndex + 1 < trace.frameCount()
                             ? trace.getFrame(driveTraceIndex + 1) : null);
+            boolean alreadyDrivingDestination = initialization != null && fixture.drivesProductionDestination();
             int validationTraceIndex = driveTraceIndex;
             int bk2Input = TraceReplayFrameClosureDriver.driveS3k(
                     phase,
@@ -909,6 +936,10 @@ public abstract class AbstractTraceReplayTest {
                                     validationTraceIndex, driveFrame, phase);
                         }
                     });
+
+            if (initialization != null && !alreadyDrivingDestination && fixture.drivesProductionDestination()) {
+                destinationSourceRow = driveFrame.frame();
+            }
 
             if (phase == TraceExecutionPhase.VBLANK_ONLY
                     && driveTraceIndex == replayStart.startingTraceIndex()
@@ -958,10 +989,18 @@ public abstract class AbstractTraceReplayTest {
                 String secondaryCharacterLabel = meta.recordedSidekicks().isEmpty()
                         ? "sidekick"
                         : meta.recordedSidekicks().getFirst();
+                TraceFrame completedPass = trace.completedObjectPassFrame(driveFrame.frame());
+                int sidekickSample = completedPass == null ? driveFrame.frame() : completedPass.frame();
                 TraceEvent.CpuState expectedSidekickCpu =
-                        trace.cpuStateForFrame(driveFrame.frame(), secondaryCharacterLabel);
+                        trace.cpuStateForFrame(sidekickSample, secondaryCharacterLabel);
+                // The normal-step hook reports execution, so keep an event
+                // already observed before the interrupted object pass resumed.
                 TraceEvent.TailsCpuNormalStep expectedSidekickNormalStep =
                         trace.tailsCpuNormalStepForFrame(driveFrame.frame(), secondaryCharacterLabel);
+                if (expectedSidekickNormalStep == null && completedPass != null) {
+                    expectedSidekickNormalStep =
+                            trace.tailsCpuNormalStepForFrame(sidekickSample, secondaryCharacterLabel);
+                }
                 EngineSidekickCpuState actualSidekickCpu = captureFirstSidekickCpuState();
                 binder.compareFrame(comparisonExpected,
                         actualPrimary.x(), actualPrimary.y(),
@@ -1002,15 +1041,30 @@ public abstract class AbstractTraceReplayTest {
             if (semanticTimingPrefixLastRawFrame != null) {
                 if (validateSemanticTimingPrefix(
                         driveFrame.frame(), semanticTimingPrefixLastRawFrame)) {
+                    if (initialization != null) initialization.verifyRunComplete();
                     fixture.closeHardwareTimingReplayPrefix(semanticTimingPrefixLastRawFrame);
                     return true;
                 }
             } else if (replayTerminalReached()) {
+                if (initialization != null) initialization.verifyRunComplete();
                 return false;
             }
 
             driveTraceIndex++;
             previousDriveFrame = driveFrame;
+        }
+        var unbegunAtEnd = initialization == null ? null
+                : initialization.unbegunLoadBefore(meta.traceFrameCount());
+        if (unbegunAtEnd != null) {
+            binder.compareUnbegunInitializationLoad(unbegunAtEnd.rawFrame(), unbegunAtEnd.toString());
+            initialization.abort();
+            fixture.clearInitializationTimingReplay();
+        } else if (initialization != null) {
+            if (destinationSourceRow >= 0 && fixture.drivesProductionDestination()) {
+                initialization.verifyStandaloneLeafComplete(destinationSourceRow, meta.traceFrameCount() - 1);
+            } else {
+                initialization.verifyRunComplete();
+            }
         }
         return false;
     }

@@ -20,6 +20,7 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -266,8 +267,14 @@ public class MCZRotPformsObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public int getBalanceWidthPixels() {
-        return 0x20; // Obj6A MTZ init width_pixels, s2.asm:53686-53702
+    public int getOnScreenHalfWidth() {
+        // Obj6A_Init (s2.asm:54165-54181) sets width_pixels for both forms.
+        return 0x20;
+    }
+
+    @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
     @Override
@@ -336,6 +343,14 @@ public class MCZRotPformsObjectInstance extends AbstractObjectInstance
         }
 
         updateDynamicSpawn(x, y);
+
+        // loc_27C3E (s2.asm:54271-54282) and loc_27C7A (s2.asm:54296-54307)
+        // gate the entire post-move SolidObject call on the preceding
+        // BuildSprites bit. A skipped call leaves the standing bits and
+        // rider position alone. The checkpoint retains the entry X for d4.
+        if (isWithinSolidContactBounds()) {
+            checkpointAll();
+        }
     }
 
     /**

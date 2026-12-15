@@ -24,7 +24,12 @@ class TestCompetitionRoomSettings {
 
     @Test void modeEligibilityAndArenaIdentity() {
         assertTrue(TimeAttackTrackCatalog.eligibleFor("s1", COMPETITION).isEmpty());
-        assertEquals(TimeAttackTrackCatalog.eligibleFor("s2"), TimeAttackTrackCatalog.eligibleFor("s2", COMPETITION));
+        // Exit-finish acts (Sky Chase, Wing Fortress, Death Egg) race solo only (117f1102c2):
+        // every other Time Attack act stays competition-eligible.
+        var s2 = TimeAttackTrackCatalog.eligibleFor("s2");
+        assertTrue(s2.stream().anyMatch(track -> track.finish() == TimeAttackTrackCatalog.Finish.EXIT));
+        assertEquals(s2.stream().filter(track -> track.finish() != TimeAttackTrackCatalog.Finish.EXIT).toList(),
+                TimeAttackTrackCatalog.eligibleFor("s2", COMPETITION));
         var arenas = TimeAttackTrackCatalog.arenas();
         assertEquals(List.of("AZURE LAKE", "BALLOON PARK", "CHROME GADGET", "DESERT PALACE", "ENDLESS MINE"),
                 arenas.stream().map(TimeAttackTrackCatalog.Track::label).toList());

@@ -68,15 +68,14 @@ final class ModSceneLauncher {
     /** Startup scenes bypass title/level initialization, so attach their base ROM audio here. */
     static void prepareSceneAudio(GameModule module) {
         if (GameModuleRouting.isStandalone(module)) return;
-        GameServices.audio().setAudioProfile(module.getAudioProfile());
+        GameServices.audio().setAudio(module.getAudioProfile(), module.getPolicies().audio());
         var source = com.openggf.game.session.SessionManager.getCurrentWorldSession().getDataSource();
         if (source.rom().isPresent()) GameServices.audio().setRom(source.rom().orElseThrow());
     }
 
     /**
-     * Opens a mod's master-title entry scene. No game is loaded, so the scene has no ROM art;
-     * {@code gameplay} lets it launch stock runs, after which it is resumed. Both exits return
-     * to the master title.
+     * A master-title entry has no running game. Named cartridge art is opened on demand
+     * by the scene host for games offered by {@code gameplay}. Both exits return to the master title.
      */
     static void openTitleEntryScene(GameLoop gameLoop, com.openggf.platform.HostWindow window, GraphicsManager graphics,
             int logicalWidth, int logicalHeight, com.openggf.mods.code.OwnedTitleEntry entry,

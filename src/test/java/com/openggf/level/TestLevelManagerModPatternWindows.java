@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -58,7 +59,7 @@ class TestLevelManagerModPatternWindows {
             return ((Integer) invocation.getArgument(1)) + 1;
         });
         GameModule module = mock(GameModule.class);
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.getObjectArtProvider()).thenReturn(provider);
         when(module.rngFlavour()).thenReturn(GameRng.Flavour.S1_S2);
         WorldSession world = new WorldSession(module);

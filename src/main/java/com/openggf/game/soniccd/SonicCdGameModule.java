@@ -75,7 +75,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     private static final com.openggf.game.internal.SpawnerBeforeObjectPass SPAWNER_FIRST =
             new com.openggf.game.internal.SpawnerBeforeObjectPass() { };
     private static final com.openggf.game.internal.StoredOrderObjectLayout STORED_LAYOUT =
-            new com.openggf.game.internal.StoredOrderObjectLayout() { };
+            () -> true;
     private static final com.openggf.game.internal.UntrackedEntriesSpawnWhileLive UNTRACKED_COPIES =
             new com.openggf.game.internal.UntrackedEntriesSpawnWhileLive() { };
     private static final com.openggf.game.internal.FailedSpawnUnmarksEntry FAILED_SPAWN_UNMARKS =
@@ -123,6 +123,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     private final com.openggf.game.soniccd.audio.SonicCdAudioProfile audioProfile =
             new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> this.disc());
     private final ZoneFeatureProvider zoneFeatures = new com.openggf.game.soniccd.zones.CdZoneFeatures(playerStage);
+    private final CdModZoneAdapter modZoneAdapter = new CdModZoneAdapter(this::disc);
+    private final CdModLevelSettingsProvider modLevelSettingsProvider = new CdModLevelSettingsProvider(this::disc);
     private ObjectRegistry objectRegistry;
     private SonicCdGame game;
     private final com.openggf.game.soniccd.zones.CdZoneWater zoneWater =
@@ -196,10 +198,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         return world != null && world.getDataSource() instanceof CdDiscDataSource source ? source : null;
     }
 
-    @Override public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return new CdModZoneAdapter(this::disc); }
+    @Override public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return modZoneAdapter; }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new CdModLevelSettingsProvider(this::disc);
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -370,9 +372,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         if (type == com.openggf.game.internal.HostAnimationSource.class) return type.cast(
                 new com.openggf.game.internal.HostAnimationSource() {
                     public java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> families() {
-                        // Ani_Sonic's first $1F entries retain S1's semantic order. Extended
-                        // CD-only drawings have no cartridge counterpart and retain donor poses.
-                        return com.openggf.game.AnimationFamilies.load("/animation-families/s1.json");
+                        // Full Sonic CD Ani_Sonic family table ($00-$3B).
+                        return com.openggf.game.AnimationFamilies.load("/animation-families/cd.json");
                     }
                     public com.openggf.sprites.art.SpriteArtSet load(String character) throws java.io.IOException {
                         if (game == null) throw new java.io.IOException("Host stage media is not prepared");
@@ -453,6 +454,9 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         }
         // Title exits to programs other than stages run in the OPTIONS host (docs/architecture/plans/2026-11-12-sonic-cd-programs.md).
         if (type == com.openggf.game.nativemenu.NativeTitleModeProvider.class) return type.cast(programHost);
+        if (type == com.openggf.game.internal.NativeTimedRun.class) {
+            return type.cast((com.openggf.game.internal.NativeTimedRun) scenes::timeAttackMode);
+        }
         if (type == com.openggf.game.soniccd.program.CdSceneCoordinator.class) {
             getSpecialStageProvider(); // binds the flow's special-stage entry and exit
             return type.cast(scenes);
@@ -539,7 +543,8 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     @Override public PhysicsProvider getPhysicsProvider() { return physicsProvider; }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
-            new com.openggf.game.rules.GamePolicies(com.openggf.game.soniccd.player.SonicCdRules.RULES);
+            new com.openggf.game.rules.GamePolicies(
+                    com.openggf.game.soniccd.player.SonicCdRules.RULES, com.openggf.game.soniccd.audio.SonicCdAudioRules.RULES);
 
     @Override public com.openggf.game.rules.GamePolicies getPolicies() { return POLICIES; }
 
@@ -583,9 +588,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     private static com.openggf.game.timing.LoadTimeProfile manifest(String resource,
                                                                    java.util.function.Consumer<String> warningSink) {
-        try (var input = SonicCdGameModule.class.getResourceAsStream(resource)) {
-            if (input == null) throw new IllegalStateException("missing Sonic CD load-time manifest " + resource);
-            return com.openggf.game.timing.ProfiledLoadTimeManifest.load(input, warningSink);
+        var url = SonicCdGameModule.class.getResource(resource);
+        if (url == null) throw new IllegalStateException("missing Sonic CD load-time manifest " + resource);
+        try {
+            return com.openggf.game.timing.ProfiledLoadTimeManifest.loadResource(url, warningSink);
         } catch (java.io.IOException e) {
             throw new IllegalStateException("failed to load Sonic CD load-time manifest " + resource, e);
         }
@@ -596,6 +602,15 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     @Override
     public void applyPlaneSwitching(com.openggf.sprites.playable.AbstractPlayableSprite player) {
         playerStage.applySpecialChunks(player);
+    }
+
+    /**
+     * The disc host's native player vocabulary. Creator sheets bind to it exactly as they do on the
+     * cartridge hosts; without it they kept their unbound first WAIT frame.
+     */
+    @Override
+    public com.openggf.game.DonorCapabilities getDonorCapabilities() {
+        return CdGameDonor.HOST_CAPABILITIES;
     }
 
     /** CD native IDs resolve directly ({@link CdAnimationIds}). */

@@ -5,9 +5,16 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.internal.NativeFreshLevelLoadProfile;
+import com.openggf.game.internal.NativeLevelLoadPlan;
+import com.openggf.game.internal.TitleCardVintPublication;
+import com.openggf.game.sonic2.titlecard.TitleCardManager;
+import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.timing.Sonic2LevelMusicScheduler;
@@ -16,6 +23,10 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.resources.SkippedPresentationPlcLifecycle;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.data.RetailRomRevision;
+import com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.List;
 import java.io.IOException;
@@ -39,7 +50,7 @@ import java.util.logging.Logger;
  * @see <a href="docs/plans/2026-02-27-rom-driven-init-profiles-design.md">
  *      Design doc: Sonic 2 Level Init Profile (57 steps)</a>
  */
-public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements com.openggf.game.internal.LevelMotionPresentation {
+public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
     private static final Logger LOGGER = Logger.getLogger(
             Sonic2LevelInitProfile.class.getName());
     private static final int LEVEL_ENTRY_FADE_OUT_REQUEST = 0xF9;
@@ -64,6 +75,7 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
     private final Sonic2PlayerArtModeAuthority playerArtModeAuthority;
     private final Sonic2LevelMusicScheduler levelMusicScheduler;
     private boolean priorWaterFlag;
+    private Sonic2NativeTitleStart nativeTitleStart;
 
     public Sonic2LevelInitProfile(Sonic2LevelEventManager levelEventManager) {
         this(levelEventManager, () -> Sonic2PlayerArtModeAuthority.onePlayer(
@@ -83,6 +95,127 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
         this.levelEventManager = levelEventManager;
         this.playerArtModeAuthority = playerArtModeAuthority;
         this.levelMusicScheduler = levelMusicScheduler;
+    }
+
+    @Override
+    public NativeLevelLoadPlan freshLevelLoadPlan(LevelLoadContext context) {
+        var manager = GameServices.level();
+        if (!NativeLevelLoadAccess.hasPhaseAdmission(manager) || !context.permitsInitialProcessSpritesRequest()
+                || !context.isShowTitleCard() || !(manager.getGame() instanceof Sonic2 game)
+                || !(GameServices.module().getTitleCardProvider() instanceof TitleCardManager title)
+                || !GameServices.sprites().getSidekicks().isEmpty()
+                || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(context.getLevelIndex()) != null) {
+            return freshDisplayOnlyPlan(context);
+        }
+        try {
+            var program = game.nativeLevelProgram();
+            if (program == null) return null;
+            context.setTitleCardRequiredInHeadlessMode(true);
+            if (!NativeLevelLoadAccess.retainsTitlePresentation(manager, context)) return null;
+            var start = new Sonic2NativeTitleStart(manager, context, program, title);
+            nativeTitleStart = start;
+            return start.plan(levelLoadSteps(context), () -> {
+                start.close();
+                if (nativeTitleStart == start) nativeTitleStart = null;
+            });
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
+    private NativeLevelLoadPlan freshDisplayOnlyPlan(LevelLoadContext ctx) {
+        var manager = GameServices.level();
+        if (!NativeLevelLoadAccess.hasPhaseAdmission(manager)
+                || !ctx.permitsInitialProcessSpritesRequest()
+                || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(ctx.getLevelIndex()) != null) {
+            return null;
+        }
+        var rom = manager.getWorldSession().getDataSource().rom().orElse(null);
+        if (rom == null) return null;
+        try {
+            var reader = RomByteReader.fromRom(rom);
+            if (RetailRomRevision.detect(reader) != RetailRomRevision.S2_REV01) return null;
+            var inputs = Sonic2LevelDisplayLoad.select(reader, ctx.getLevelIndex());
+            var title = (TitleCardManager) GameServices.module().getTitleCardProvider();
+            boolean callerOwnsTitle = manager.getTransitions().isResultsReturnCardOwnedByCaller();
+            // The restart and results callers scope their title policy to the
+            // load request. Select it before either can return from a HOLD.
+            var selectedTitleRequest = NativeLevelLoadAccess.selectTitleRequest(manager, ctx);
+            var steps = levelLoadSteps(ctx);
+            var prefix = new java.util.ArrayList<InitStep>();
+            var suffix = new java.util.ArrayList<InitStep>();
+            boolean beforeDisplay = true;
+            for (var step : steps) {
+                if (step.name().equals("LoadLevelData")) beforeDisplay = false;
+                if (step.name().equals("InitObjectSystem")) {
+                    suffix.add(new InitStep(step.name(), step.romRoutine(), () -> {
+                        var source = manager.getObjectManager();
+                        int clock = source.getVblaCounter();
+                        int phase = source.getVIntRunCounterPhaseOffset();
+                        step.execute();
+                        var destination = manager.getObjectManager();
+                        destination.initVblaCounter(clock);
+                        destination.initVIntRunCounterPhaseOffset(phase);
+                    }));
+                } else if (step.name().equals("RequestTitleCard")) {
+                    suffix.add(new InitStep(step.name(), step.romRoutine(), selectedTitleRequest));
+                } else {
+                    (beforeDisplay ? prefix : suffix).add(step);
+                }
+            }
+            suffix.add(new InitStep("PublishLevelDisplayCompletion",
+                    "Level_TtlCard (s2.asm:4913-4924) starts the prepared title loop",
+                    () -> {
+                        if (callerOwnsTitle) manager.consumeTitleCardRequest();
+                        NativeLevelLoadAccess.playerAssemblyReady(manager);
+                        NativeLevelLoadAccess.titlePrefixPrepared(manager);
+                    }));
+            return new NativeLevelLoadPlan(List.of(
+                    NativeLevelLoadPlan.Section.steps(prefix),
+                    new NativeLevelLoadPlan.Section(Phase.DISPLAY_CLEAR, () -> inputs, () -> true,
+                            List.of(new InitStep("ClearLevelDisplaySprites",
+                                    "ClearScreen (s2.asm:1458-1484) clears the display's sprite table",
+                                    () -> NativeLevelLoadAccess.clearLevelDisplaySprites(manager))),
+                            List.of(new InitStep("PrepareLevelTitleArt",
+                                    "LoadTitleCard (s2.asm:29221-29250) prepares the destination title art",
+                                    () -> title.prepareLevelDisplayArt(manager.getCurrentZone())))),
+                    NativeLevelLoadPlan.Section.steps(suffix)));
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
+    @Override
+    public boolean resumesPendingLoadBeforeGameplay() {
+        return nativeTitleStart == null || nativeTitleStart.preTitleDisplayPending();
+    }
+
+    @Override
+    public boolean nativeCompletionConsumesTitleRow() {
+        return nativeTitleStart != null;
+    }
+
+    @Override
+    public void serviceLoadZeroRoutineVInt() {
+        var level = GameServices.level();
+        if (nativeTitleStart == null || nativeTitleStart.preTitleDisplayPending()) {
+            NativeLevelLoadAccess.serviceZeroRoutineInitializationVInt(level);
+            return;
+        }
+        var water = GameServices.waterOrNull();
+        int zone = level.getFeatureZoneId();
+        int act = level.getFeatureActId();
+        if (water != null && water.isLiveWaterFlagSet(zone, act)) {
+            // Vint_Lag (s2.asm:529-584) publishes the palette and retains the
+            // previous sprite table. Neither branch drains player or title DMA.
+            nativeTitleStart.publishWetZeroRoutinePalette(water, zone, act);
+        } else {
+            // Vint0_noWater (s2.asm:586-642), shipped fixBugs=0, uploads the
+            // preceding SAT even in single-player. The fixed branch limits it to 2P.
+            NativeLevelLoadAccess.publishInitialCpuSprites(level);
+            TitleCardVintPublication.publish(GameServices.module().getTitleCardProvider());
+        }
+        NativeLevelLoadAccess.serviceZeroRoutineInitializationVInt(level);
     }
 
     @Override
@@ -123,8 +256,18 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
                     }
                 }));
         if (ctx.isIncludePostLoadAssembly()) {
+            if (!isPreviewCapture(ctx)) {
+                steps.add(initialPlcIndex + 2, new InitStep("AssembleNativeSidekickRoster",
+                        "S2 Level_ClrRam / InitPlayers: resolve fixed player slots before art",
+                        () -> assembleNativeSidekickRoster(ctx)));
+            }
             for (InitStep step : postLoadAssemblySteps(ctx)) {
                 steps.add(step);
+                if (!isPreviewCapture(ctx) && step.name().equals("InitCamera")) {
+                    steps.add(new InitStep("ResetSkyChaseScroll",
+                            "S2 LevelSizeLoad / InitCam_SCZ / DeformBgLayer: reset and arm Sky Chase scroll",
+                            () -> resetSkyChaseScroll(ctx)));
+                }
                 if (!isPreviewCapture(ctx) && step.name().equals("SpawnSidekick")) {
                     steps.add(new InitStep("InitNativePlayerSpeedWords",
                             "S2 coalesced participant assembly: Obj01_Init / Obj02_Init",
@@ -132,7 +275,46 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
                 }
             }
         }
+        steps.add(new InitStep("InstallWaterSurfaceObjects",
+                "Level_ChkWater (s2.asm:4954-4959) fills the two reserved surface slots", () -> {
+                    var level = GameServices.level();
+                    if (level.getZoneFeatureProvider() instanceof Sonic2ZoneFeatureProvider features) {
+                        features.installWaterSurfaceObjects(level);
+                    }
+                }));
         return List.copyOf(steps);
+    }
+
+    private void assembleNativeSidekickRoster(LevelLoadContext ctx) {
+        var world = LevelLoadRuntimeAccess.requireWorld(ctx);
+        var sprites = LevelLoadRuntimeAccess.requireSprites(ctx);
+        // Level_ClrRam (s2.asm:4806-4809) clears both player slots. InitPlayers
+        // (s2.asm:5177-5196) leaves the second slot and its dust empty in
+        // Sky Chase, Wing Fortress and Death Egg while keeping the selected team.
+        if (world.getGameModule().isSidekickSuppressedForZone(world.getCurrentZone())) {
+            sprites.removeTemporarySidekicks();
+            SpriteManagerInternalAccess.retireAllSidekicksForRewind(sprites);
+        } else {
+            SpriteManagerInternalAccess.restoreRetiredSidekicksForReturn(sprites);
+        }
+    }
+
+    private void resetSkyChaseScroll(LevelLoadContext ctx) {
+        if (ctx.getLevel().getZoneIndex() == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
+            // LevelSizeLoad (s2.asm:14665-14688) clears Dynamic_Resize_Routine,
+            // and InitCam_SCZ (s2.asm:15090-15093) zeros the background words.
+            // A death reload can keep the same zone/act key in the scroll owner.
+            GameServices.parallax().resetZoneState();
+            // The load's scroll call (s2.asm:4931-4932) follows LevelSizeLoad.
+            // In SCZ, DeformBgLayer (s2.asm:15116-15120,15174-15184) skips
+            // camera tracking but still reaches RunDynamicLevelEvents and then
+            // SwScrl_SCZ, so LevEvents_SCZ_Routine1 (s2.asm:21842-21847)
+            // arms Tornado_Velocity_X and the camera takes its first step
+            // before any title-card object pass moves ObjB2 (loc_36776).
+            var level = GameServices.level();
+            GameServices.parallax().advanceCameraDrivenScroll(
+                    level.getCurrentZone(), level.getCurrentAct(), GameServices.camera(), 0);
+        }
     }
 
     private void initializeParticipantSpeedWords(LevelLoadContext ctx) {
@@ -235,6 +417,10 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
     @Override
     public void cancelPendingLevelLoadWork() {
         levelMusicScheduler.cancel();
+        if (nativeTitleStart != null) {
+            nativeTitleStart.close();
+            nativeTitleStart = null;
+        }
     }
 
     @Override

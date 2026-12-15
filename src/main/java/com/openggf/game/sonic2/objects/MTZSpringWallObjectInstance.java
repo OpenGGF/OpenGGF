@@ -72,9 +72,15 @@ public class MTZSpringWallObjectInstance extends AbstractObjectInstance
 
     private int yRadius;
     private boolean xFlip;
+    private final boolean cancelsGlide;
 
     public MTZSpringWallObjectInstance(ObjectSpawn spawn, String name) {
+        this(spawn, name, false);
+    }
+
+    public MTZSpringWallObjectInstance(ObjectSpawn spawn, String name, boolean cancelsGlide) {
         super(spawn, name);
+        this.cancelsGlide = cancelsGlide;
 
         // From disassembly: lsr.b #4,d0 / andi.b #7,d0 / move.b d0,mapping_frame(a0)
         int frame = (spawn.subtype() >> 4) & 7;
@@ -88,7 +94,7 @@ public class MTZSpringWallObjectInstance extends AbstractObjectInstance
 
     @Override
     public MTZSpringWallObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        return new MTZSpringWallObjectInstance(ctx.spawn(), getName());
+        return new MTZSpringWallObjectInstance(ctx.spawn(), getName(), cancelsGlide);
     }
 
     @Override
@@ -304,6 +310,14 @@ public class MTZSpringWallObjectInstance extends AbstractObjectInstance
         services().objectManager().solidContacts()
                 .releaseObjectPushLatchForAllPlayers(this);
         player.setPushing(false);
+
+        // KiS2 loc_270DC (docs/kis2disasm/s2.asm:56675-56682) clears the
+        // ability before the next player pass, keeping its published mapping.
+        if (cancelsGlide && player.getDoubleJumpFlag() != 0) {
+            player.setDoubleJumpFlag(0);
+            player.setAbilityMappingFrameControl(false);
+            player.setForcedAnimationId(-1);
+        }
 
         // From disassembly: move.w #SndID_Spring,d0 / jmp (PlaySound).l
         try {

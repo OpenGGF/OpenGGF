@@ -64,7 +64,7 @@ public final class EndingSpriteRenderSupport {
         if (surface != null && EndingCharacterPresentation.draw(services, surface, frame, worldX, worldY,
                 flipX, flipY, highPriority, priorityBucket)) return;
         if (!(services.currentLevel() instanceof Sonic3kLevel level)) return;
-        if (!(services.levelManager().getGameModule().getObjectArtProvider()
+        if (!(Sonic3kObjectArtProvider.of(services.levelManager().getGameModule().getObjectArtProvider())
                 instanceof Sonic3kObjectArtProvider provider)) return;
         String sheetKey = key + ":" + mappingAddress + ":" + tileBase + ":" + paletteBase;
         Map<String, Binding> bindings = BINDINGS.computeIfAbsent(level, ignored -> new HashMap<>());

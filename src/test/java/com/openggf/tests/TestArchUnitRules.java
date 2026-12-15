@@ -77,9 +77,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * string literals stay in {@link TestArchitecturalReviewGuard}.
  */
 @AnalyzeClasses(
-        packages = "com.openggf",
-        cacheMode = CacheMode.FOREVER,
-        importOptions = ImportOption.DoNotIncludeTests.class)
+        locations = SharedArchUnitClasses.ProductionLocations.class,
+        cacheMode = CacheMode.FOREVER)
 class TestArchUnitRules {
     private static final String GAME_SERVICES = GameServices.class.getName();
     private static final String SESSION_MANAGER = SessionManager.class.getName();
@@ -868,8 +867,10 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayLiveWorld", Set.of("platform", "audio", "camera", "configuration", "control", "data", "debug", "game", "graphics", "level", "mods", "physics", "route", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayOfflinePreview", Set.of("platform", "audio", "data", "game", "mods")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayAudio", Set.of("audio", "data", "game", "io", "mods")),
-            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayGroundSurvey", Set.of("physics", "sprites")),
-            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayResources", Set.of("platform", "audio", "level", "mods", "game", "sprites", "physics")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayGroundSurvey", Set.of("level", "physics", "sprites")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.DirectedWorldPresenter", Set.of("camera", "game", "graphics", "level")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.TerrainRehearsal", Set.of("camera", "game", "level", "physics", "sprites")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayResources", Set.of("platform", "audio", "level", "mods", "io", "game", "sprites", "physics")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayAssets", Set.of("io")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayDialogueRenderer", Set.of("mods")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayRenderer", Set.of("mods")),

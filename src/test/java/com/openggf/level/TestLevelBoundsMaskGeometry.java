@@ -38,6 +38,28 @@ class TestLevelBoundsMaskGeometry {
         assertEquals(560, LevelScrollPresentation.captureArenaMask(level).right());
     }
 
+    @Test void rawWallsCoverOnlyTheColumnsExposedByShake() {
+        var config = defaultConfig();
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, 426);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        var level = mock(LevelManager.class);
+        var camera = level.camera = new Camera(config);
+        camera.setMinX((short) 1000);
+        camera.setMaxX((short) 1106);
+        camera.setX((short) 1000);
+        var transition = new LevelBoundsMaskTransition();
+        for (int dx : new int[]{-3, 0, 2, 0}) {
+            level.frameCounter++;
+            camera.setShakeOffsets(dx, 0);
+            LevelScrollPresentation.advanceArenaMask(level, transition);
+            var sample = transition.sample();
+            assertEquals(Math.max(0, -dx), sample.left());
+            assertEquals(426 - Math.max(0, dx), sample.right());
+            assertEquals(dx != 0, sample.visible(426));
+            assertEquals(1000, camera.getX());
+        }
+    }
+
     @Test void invertedCurrentDomainRemainsUnmasked() {
         var level = mock(LevelManager.class);
         var camera = spy(new Camera(defaultConfig()));

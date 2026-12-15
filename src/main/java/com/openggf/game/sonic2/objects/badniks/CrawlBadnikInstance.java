@@ -139,7 +139,8 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
     private enum State {
         WALKING,    // Routine 2 - normal walking
         PAUSING,    // Routine 4 - stopped, waiting to reverse
-        ATTACKING   // Routine 6 - bumper collision mode (when player approaches)
+        ATTACKING,  // Routine 6 - bumper collision mode (when player approaches)
+        INITIALIZING // Routine 0 - initialize, then return for this pass
     }
 
     // ========================================================================
@@ -160,7 +161,7 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
 
     public CrawlBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Crawl", Sonic2BadnikConfig.DESTRUCTION);
-        this.state = State.WALKING;
+        this.state = State.INITIALIZING;
         this.previousState = State.WALKING;
         this.walkTimer = WALK_DURATION;
         this.pauseTimer = 0;
@@ -190,6 +191,11 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
         // ROM: each routine handles its own state transitions; proximity check
         // (loc_3D416) follows walking movement and the nonnegative pause timer.
         switch (state) {
+            case INITIALIZING -> {
+                // ObjC8_Init (s2.asm:82476-82487) returns before loc_3D27C.
+                state = State.WALKING;
+                return;
+            }
             case WALKING -> updateWalking(player);
             case PAUSING -> updatePausing(player);
             case ATTACKING -> updateAttacking(player);
@@ -201,6 +207,7 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
 
         // Reset after step 3 so the guard is clear for the next frame's step 2.
         touchAppliedThisFrame = false;
+        advanceAnimation();
     }
 
     /**
@@ -456,8 +463,7 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
         services().playSfx(Sonic2Sfx.BUMPER.id);
     }
 
-    @Override
-    protected void updateAnimation(int vIntRunCount) {
+    private void advanceAnimation() {
         // If showing impact animation, keep that frame
         if (impactTimer > 0) {
             return; // animFrame already set by applyBounce

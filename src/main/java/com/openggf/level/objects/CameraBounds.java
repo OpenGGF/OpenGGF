@@ -126,13 +126,14 @@ public final class CameraBounds {
     }
 
     private boolean containsRenderSpriteY(int y, int margin) {
+        int window = Math.min(bottom - top, com.openggf.game.rules.CameraRules.NATIVE_SPRITE_WINDOW_HEIGHT);
         if (verticalWrapRange > 0) {
             int adjustedTop = top - margin;
-            int height = (bottom - top) + 2 * margin;
+            int height = window + 2 * margin;
             int diff = y - adjustedTop;
             diff = ((diff % verticalWrapRange) + verticalWrapRange) % verticalWrapRange;
             return diff < height;
         }
-        return y >= top - margin && y < bottom + margin;
+        return y >= top - margin && y < top + window + margin;
     }
 }

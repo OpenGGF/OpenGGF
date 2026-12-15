@@ -40,21 +40,19 @@ public class Sonic2MCZEvents extends Sonic2ZoneEvents {
         switch (eventRoutine) {
             case 0 -> {
                 // Routine 0 (s2.asm LevEvents_MCZ2_Routine1): Wait for camera X >= $2080
-                if (camera().getX() >= 0x2080) {
+                if (beginBossApproach(0x2080, 0x20F0, 0x20F0)) {
                     // ROM: Set minX to current camera X (prevents backtracking)
-                    camera().setMinX(camera().getX());
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     // ROM: Set maxY TARGET to $5D0
                     camera().setMaxYTarget((short) 0x5D0);
-                    setSidekickBounds((int) camera().getX(), null, 0x5D0);
+                    setSidekickBounds((int) cameraX, null, 0x5D0);
                     eventRoutine += 2;
                 }
             }
             case 2 -> {
-                // Routine 1 (s2.asm LevEvents_MCZ2_Routine2): Wait for camera X >= $20F0
-                if (camera().getX() >= 0x20F0) {
-                    // ROM: Lock camera X boundaries for boss arena
-                    camera().setMinX((short) 0x20F0);
-                    camera().setMaxX((short) 0x20F0);
+                // LevEvents_MCZ2_Routine2 (s2.asm:21445-21474).
+                if (enterBossArena(0x20F0, 0x20F0, 0x20F0)) {
                     setSidekickBounds(0x20F0, 0x20F0, null);
                     // Mark boss fight active
                     gameState().setCurrentBossId(Sonic2ObjectIds.MCZ_BOSS);
@@ -91,7 +89,7 @@ public class Sonic2MCZEvents extends Sonic2ZoneEvents {
                     }
                 }
                 // ROM: Update minX to camera X (prevent backtracking)
-                camera().setMinX(camera().getX());
+                camera().setMinX(bossWallX());
                 syncSidekickBoundsToCamera();
             }
             default -> {

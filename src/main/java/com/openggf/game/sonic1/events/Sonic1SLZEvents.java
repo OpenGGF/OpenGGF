@@ -72,7 +72,8 @@ class Sonic1SLZEvents extends Sonic1ZoneEvents {
      * f_lockscreen = 1, AddPLC plcid_Boss.
      */
     private void updateAct3Boss() {
-        int camX = camera().getX() & 0xFFFF;
+        // DLE_SLZ3_Boss (_inc/DynamicLevelEvents.asm:524-547).
+        int camX = bossApproachX(BOSS_SLZ_X);
 
         if (camX < BOSS_SLZ_X) {
             return; // locret_715C
@@ -106,6 +107,6 @@ class Sonic1SLZEvents extends Sonic1ZoneEvents {
      */
     private void updateAct3End() {
         // v_limitleft2 = v_screenposx
-        camera().setMinX(camera().getX());
+        camera().setMinX(bossWallX());
     }
 }

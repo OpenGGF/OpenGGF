@@ -433,7 +433,11 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
      * port, not a synthetic cutscene.
      */
     public void startPostTransitionCutscene() {
-        module().getTitleCardProvider().releaseInLevelPlayerControlLockOwnership();
+        publishPostTransitionMaxYTarget();
+        startPostTransitionCarriers();
+    }
+
+    public void publishPostTransitionMaxYTarget() {
         Level currentLevel = levelManager().getCurrentLevel();
         if (currentLevel != null) {
             // Change_Act2Sizes writes HCZ2's LevelSizes yend to
@@ -441,6 +445,10 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
             // boundary locked for the retained carrier sequence.
             camera().setMaxYTarget((short) currentLevel.getMaxY());
         }
+    }
+
+    public void startPostTransitionCarriers() {
+        module().getTitleCardProvider().releaseInLevelPlayerControlLockOwnership();
         List<AbstractPlayableSprite> participants = nativeCarrierParticipants();
         if (!participants.isEmpty()) {
             carrierP1Active = captureCarrier(participants.get(0), true);
@@ -529,13 +537,16 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
             carrierP2BoundsYOffset = boundsYOffset;
         }
         player.setControlLocked(false);
+        if (!p1 && player.getCpuController() != null) {
+            player.getCpuController().setController2SignedLocked(false);
+        }
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         player.setAir(true);
         player.setRolling(false);
         player.setSpindash(false);
         // loc_6A7C4 publishes anim=$0F after the player slot has already run.
         player.setAnimationId(Sonic3kAnimationIds.FLOAT2);
-        player.setForcedAnimationId(Sonic3kAnimationIds.FLOAT2.id());
+        player.setForcedAnimationId(Sonic3kAnimationIds.FLOAT2);
         // Engine sprites store top-left bounds while the ROM stores x_pos/y_pos.
         // FLOAT2 changes the rendered bounds immediately; preserve the native
         // centre words around that animation write just as move.b anim does.

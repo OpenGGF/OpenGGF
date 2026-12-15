@@ -18,10 +18,10 @@ For required per-zone/act breadth, rewind spots, execution lanes and the new-lev
 delivery checklist, follow the [zone and act testing standard](level-test-standard.md).
 Existing coverage is being audited through the [level backlog](../../status/level-test-coverage.md).
 
-For local check selection, use the [test category runner](../../../tools/testing/README.md#test-categories).
-It selects ordinary tests from the change against the integration base and runs structural
-guards separately. Focused categories do not replace affected trace fixtures or native tests;
-routine CI uses smoke and public release preparation uses the explicit full suite.
+For local check selection, use the [Linux `agent-run` test runner](../../../tools/testing/README.md#build-only-maven-execution-and-queued-tests)
+(`python3 tools/testing/maven_queue.py --suite main|guards|trace|i18n|all`).
+Routine CI compiles once and runs the non-ROM Main Suite under `surfaceless-egl`,
+`-Pguards`, and UI localization checks; public release preparation uses `-Pfull-suite`.
 
 
 `HeadlessTestRunner` (`com.openggf.tests.HeadlessTestRunner`) runs physics and collision

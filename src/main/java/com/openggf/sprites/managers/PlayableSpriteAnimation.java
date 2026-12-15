@@ -60,6 +60,12 @@ public class PlayableSpriteAnimation {
         lastAnimationId = nativePrevAnimId;
     }
 
+    void initializePreviousAnimationIdIfUnset() {
+        if (lastAnimationId < 0) {
+            lastAnimationId = 0;
+        }
+    }
+
     public PlayableSpriteAnimation(AbstractPlayableSprite sprite) {
         this.sprite = sprite;
     }
@@ -182,6 +188,24 @@ public class PlayableSpriteAnimation {
      */
     private int levelFrameCounterThisTick;
 
+    private java.util.function.Consumer<Runnable> initialDplcPreparation;
+
+    /** Run the real player pass, retaining only its prepared DPLC submission. */
+    Runnable prepareInitialNativeDplc(Runnable playerPass) {
+        if (initialDplcPreparation != null) throw new IllegalStateException("Initial DPLC preparation cannot nest");
+        Runnable[] pending = {null};
+        initialDplcPreparation = command -> {
+            if (pending[0] != null) throw new IllegalStateException("Player prepared DPLC twice in one initial pass");
+            pending[0] = command;
+        };
+        try {
+            playerPass.run();
+        } finally {
+            initialDplcPreparation = null;
+        }
+        return pending[0];
+    }
+
     public void update(int frameCounter) {
         levelFrameCounterThisTick = frameCounter;
         if (sprite != null && !sprite.isNativeSlotPresent()) {
@@ -196,6 +220,8 @@ public class PlayableSpriteAnimation {
         if (dynamicArtDecisionOwner != null) {
             if (bootstrapDynamicArtPrime) {
                 dynamicArtDecisionOwner.prime(sprite.getMappingFrame());
+            } else if (initialDplcPreparation != null) {
+                initialDplcPreparation.accept(dynamicArtDecisionOwner.prepareInitialSubmission(sprite.getMappingFrame()));
             } else {
                 dynamicArtDecisionOwner.observe(sprite.getMappingFrame());
             }
@@ -405,7 +431,7 @@ public class PlayableSpriteAnimation {
             return;
         }
 
-        if (!walkRunDelayLatchesRenderOrientation(script)) {
+        if (!scriptDelayLatchesRenderOrientation(script)) {
             applyDefaultFacingRenderFlips();
         }
 
@@ -439,7 +465,7 @@ public class PlayableSpriteAnimation {
         return script != null && (script.delay() & 0xFF) != 0xFF;
     }
 
-    private boolean walkRunDelayLatchesRenderOrientation(SpriteAnimationScript script) {
+    private boolean scriptDelayLatchesRenderOrientation(SpriteAnimationScript script) {
         PlayerAnimationRules rules = playerAnimationRulesOrNull();
         SpriteAnimationProfile profile = sprite.getAnimationProfile();
         // TAnim_WalkRunZoom decrements anim_frame_duration and returns before
@@ -450,10 +476,13 @@ public class PlayableSpriteAnimation {
         boolean timerGatePrecedesOrientation =
                 profile instanceof ScriptedVelocityAnimationProfile velocityProfile
                         && !velocityProfile.isWalkRunPublishesFrameBeforeTimerAdvance();
-        return (timerGatePrecedesOrientation
-                || (rules != null && rules.walkRunDelayLatchesRenderOrientation()))
-                && (script.delay() & 0xFF) == 0xFF
-                && sprite.getAnimationTick() > 0;
+        int flag = script.delay() & 0xFF;
+        // S1 Sonic_Animate's .walkrunroll (2254-2259) gates all three velocity
+        // scripts before they copy logical facing to the render flags.
+        boolean specialScriptDelay = rules != null && rules.walkRunDelayLatchesRenderOrientation()
+                && (flag == 0xFF || flag == 0xFE || flag == 0xFD);
+        return sprite.getAnimationTick() > 0
+                && ((flag == 0xFF && timerGatePrecedesOrientation) || specialScriptDelay);
     }
 
     private boolean walkRunPublishesFrameBeforeTimerAdvance(int delayOrFlag) {

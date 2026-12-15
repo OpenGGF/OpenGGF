@@ -4,7 +4,7 @@ Baseline: `e676eb5086b7069c5e8ffdd0dbd33990d5c2bf5f` (`develop`).
 Reviewed heads: `0e1e816c92`, then `5ca768471b1ac199e25ec29f17efae9bf66303f4`.
 Outcome: **PASS — 1792 focused/rewind/guard tests; all eleven replay JSON reports exactly baseline-identical.**
 Scope: MGZ; shared S3kScreenShake API unchanged. No categories/full-suite, merge or PR watch.
-[Original implementation history](https://github.com/OpenGGF/OpenGGF/blob/0e1e816c92a4b711cf670f4ddb03739135b9ebf5/docs/architecture/audits/2026-11-15-s3k-mgz-event-publication.md) and [first review history](https://github.com/OpenGGF/OpenGGF/blob/5ca768471b1ac199e25ec29f17efae9bf66303f4/docs/architecture/audits/2026-11-15-s3k-mgz-event-publication.md) retain all earlier commands/results.
+[Original implementation history](https://git.openggf.com/OpenGGF/OpenGGF/src/commit/0e1e816c92a4b711cf670f4ddb03739135b9ebf5/docs/architecture/audits/2026-11-15-s3k-mgz-event-publication.md) and [first review history](https://git.openggf.com/OpenGGF/OpenGGF/src/commit/5ca768471b1ac199e25ec29f17efae9bf66303f4/docs/architecture/audits/2026-11-15-s3k-mgz-event-publication.md) retain all earlier commands/results.
 
 ## Owners and ROM evidence
 

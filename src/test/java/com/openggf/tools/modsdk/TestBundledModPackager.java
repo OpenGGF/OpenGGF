@@ -131,8 +131,8 @@ class TestBundledModPackager {
         assertEquals(List.of("a", "b/c"), BundledModPackager.projects("a, b/c\n"));
     }
 
-    @Test void validatorWarningsFailTheBuildAndProjectsMustStayInsideTheCheckout() throws Exception {
-        Path project = temp.resolve("checkout/mods/leaky");
+    @Test void validatorWarningsFailUnlessTheExampleIsOnTheMigrationList() throws Exception {
+        Path project = temp.resolve("checkout/examples/leaky");
         Files.createDirectories(project.resolve("src/main/java/leaky"));
         Files.writeString(project.resolve("src/main/java/leaky/LeakyMod.java"), """
                 package leaky;
@@ -164,11 +164,19 @@ class TestBundledModPackager {
         ByteArrayOutputStream log = new ByteArrayOutputStream();
         IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
                 BundledModPackager.packageProjects(checkout, temp.resolve("out"), temp.resolve("m.json"),
-                        List.of("mods/leaky"), System.getProperty("java.class.path"),
+                        List.of("examples/leaky"), System.getProperty("java.class.path"),
                         new PrintStream(log, true, StandardCharsets.UTF_8)));
         assertTrue(failure.getMessage().contains("warnings are errors"), failure.getMessage());
         assertTrue(log.toString(StandardCharsets.UTF_8).contains("NON_API_ENGINE_REFERENCE"));
         assertFalse(Files.exists(temp.resolve("m.json")), "a failed build publishes no manifest");
+
+        Path migrationList = checkout.resolve("tools/modding/supported-consumption-pending.txt");
+        Files.createDirectories(migrationList.getParent());
+        Files.writeString(migrationList, "leaky\n");
+        BundledModManifest bundled = BundledModPackager.packageProjects(checkout,
+                temp.resolve("out"), temp.resolve("m.json"), List.of("examples/leaky"),
+                System.getProperty("java.class.path"), System.out);
+        assertEquals("leaky", bundled.mods().getFirst().id());
 
         assertThrows(IllegalArgumentException.class, () -> BundledModPackager.packageProjects(checkout,
                 temp.resolve("out"), temp.resolve("m.json"), List.of("../outside"),

@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -45,6 +46,25 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.*;
 
 class TestAudioManagerPresentationModes {
+
+    @Test
+    void deviceFreeRehearsalDispatchesRequestsWithoutPublishingToTheLiveOutput() {
+        var live = AudioManager.getInstance();
+        var before = live.captureLogicalSnapshot();
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        try {
+            assertTrue(audio.getBackend() instanceof NullAudioBackend);
+            boolean left = audio.captureLogicalSnapshot().ringLeft();
+            audio.beginGameplayAudioFrame(1);
+            audio.playSfx(GameSound.RING);
+            audio.presentFrame(PresentationMode.FORWARD);
+            assertEquals(!left, audio.captureLogicalSnapshot().ringLeft());
+            assertSame(live, AudioManager.getInstance());
+            AudioSnapshotAssertions.assertDeepSnapshotEquals(before, live.captureLogicalSnapshot());
+        } finally {
+            audio.destroy();
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"backend", "launch", "profile", "rom", "destroy"})
@@ -331,7 +351,7 @@ class TestAudioManagerPresentationModes {
         switch (path) {
             case "backend" -> audio.setBackend(new NullAudioBackend());
             case "launch" -> audio.setBackendForLaunch(new NullAudioBackend());
-            case "profile" -> audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(
+            case "profile" -> installAudio(audio, new AudioTestFixtures.StubAudioProfile(
                     new AudioTestFixtures.StubSmpsLoader()));
             case "rom" -> audio.setRom(new com.openggf.data.Rom());
             case "destroy" -> audio.destroy();
@@ -969,7 +989,7 @@ class TestAudioManagerPresentationModes {
             music.setId(musicId);
             loader.musicResults.put(musicId, music);
         }
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader) {
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader) {
             @Override
             public boolean isMusicOverride(int musicId) {
                 return musicId == 0x82;

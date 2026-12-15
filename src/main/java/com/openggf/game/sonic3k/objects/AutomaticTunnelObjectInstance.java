@@ -4,6 +4,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.audio.GameSound;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.LevelEventProvider;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
@@ -278,7 +279,6 @@ public class AutomaticTunnelObjectInstance extends AbstractObjectInstance implem
     private boolean reversePath;      // bit 7
     private boolean maintainVelocity; // bit 6
     private boolean lbz2Mode;         // bit 5
-    private int pathId;               // bits 0-4
 
     private final CharState p1State = new CharState();
     private final CharState p2State = new CharState();
@@ -291,7 +291,6 @@ public class AutomaticTunnelObjectInstance extends AbstractObjectInstance implem
         this.reversePath = (subtype & 0x80) != 0;
         this.maintainVelocity = (subtype & 0x40) != 0;
         this.lbz2Mode = (subtype & 0x20) != 0;
-        this.pathId = subtype & 0x1F;
     }
 
     @Override
@@ -472,17 +471,10 @@ public class AutomaticTunnelObjectInstance extends AbstractObjectInstance implem
     // =========================================================================
 
     private void setupPath(AbstractPlayableSprite player, CharState state) {
-        int id = pathId;
-
+        int id = resolvePathId(spawn.subtype(), services().levelEventProvider());
         if (reversePath) {
-            // ROM: negative subtype branch (line 57346)
             setupReversePath(player, state, id);
         } else {
-            // ROM: positive subtype branch (line 57364)
-            // Tails redirect: path 0x10 -> path 0 when playing as Tails alone
-            if (id == 0x10 && getPlayerCharacter() == PlayerCharacter.TAILS_ALONE) {
-                id = 0;
-            }
             setupForwardPath(player, state, id);
         }
     }
@@ -753,11 +745,16 @@ public class AutomaticTunnelObjectInstance extends AbstractObjectInstance implem
     // Helpers
     // =========================================================================
 
-    private PlayerCharacter getPlayerCharacter() {
-        if (services().levelEventProvider() instanceof Sonic3kLevelEventManager s3k) {
-            return s3k.getPlayerCharacter();
+    static int resolvePathId(int subtype, LevelEventProvider events) {
+        // AutoTunnel_GetPath (sonic3k.asm:57389-57427) tests the signed
+        // subtype first. The exact forward byte $10 takes path zero in
+        // Player_mode 2, before the common five-bit mask.
+        if ((subtype & 0xFF) == 0x10
+                && events instanceof Sonic3kLevelEventManager s3k
+                && s3k.getPlayerCharacter() == PlayerCharacter.TAILS_ALONE) {
+            return 0;
         }
-        return PlayerCharacter.SONIC_AND_TAILS;
+        return subtype & 0x1F;
     }
 
     private void playSfx(GameSound sound) {

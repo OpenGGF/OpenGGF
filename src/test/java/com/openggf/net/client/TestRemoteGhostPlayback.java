@@ -46,6 +46,22 @@ class TestRemoteGhostPlayback {
     }
 
     @Test
+    void streamingViewStopsAfterExtrapolationAndResumesAcrossARelevanceGap() {
+        var registry = new RemoteGhostRegistry();
+        registry.onRoomState(List.of(new ControlMessage.PlayerInfo(0, "fp", "A", "sonic")));
+        registry.onAggregate(new GhostPackets.Aggregate(0, List.of(entry(1, 0, 9))));
+        for (int i = 0; i < 9 + RemoteGhostPlayback.EXTRAPOLATE_MAX_FRAMES; i++) {
+            assertFalse(registry.advanceStreaming(-1).isEmpty());
+        }
+        assertTrue(registry.advanceStreaming(-1).isEmpty());
+        registry.onAggregate(new GhostPackets.Aggregate(1, List.of(entry(1, 30, 3))));
+        var resumed = registry.advanceStreaming(-1).getFirst().state();
+        assertEquals(30, resumed.frame().x());
+        assertTrue(resumed.snapped());
+        assertEquals(1f, resumed.opacityScale());
+    }
+
+    @Test
     void membershipMetadataChangesPreservePlaybackButIdentityReplacementAndLeaveClearIt() {
         var registry = new RemoteGhostRegistry();
         registry.onRoomState(List.of(new ControlMessage.PlayerInfo(0, "original", "A", "sonic")));

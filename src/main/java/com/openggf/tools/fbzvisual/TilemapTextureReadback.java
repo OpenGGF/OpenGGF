@@ -6,10 +6,14 @@ import java.nio.ByteBuffer;
 import static org.lwjgl.opengl.GL30.*;
 
 /** Desktop FBZ probe texture readback. */
-final class TilemapTextureReadback {
+public final class TilemapTextureReadback {
     private TilemapTextureReadback() {}
 
-    static byte[] read(int texture, boolean indexed) {
+    public static byte[] read(int texture, boolean indexed) {
+        return read(texture, indexed, 0, 0);
+    }
+
+    public static byte[] read(int texture, boolean indexed, int logicalWidth, int logicalHeight) {
         int previous = glGetInteger(GL_TEXTURE_BINDING_2D);
         int format = indexed ? GL_RED : GL_RGBA;
         int channels = indexed ? 1 : 4;
@@ -24,8 +28,18 @@ final class TilemapTextureReadback {
             buffer = MemoryUtil.memAlloc(size);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glGetTexImage(GL_TEXTURE_2D, 0, format, GL_UNSIGNED_BYTE, buffer);
-            byte[] bytes = new byte[size];
-            buffer.get(bytes);
+            // Diagnostic consumers address the logical layout, just like
+            // the shader. Omit any storage-only guard row and column.
+            if (logicalWidth == 0) logicalWidth = width;
+            if (logicalHeight == 0) logicalHeight = height;
+            if (logicalWidth > width || logicalHeight > height) {
+                throw new IllegalStateException("Descriptor plane is smaller than its layout");
+            }
+            int stride = logicalWidth * channels;
+            byte[] bytes = new byte[stride * logicalHeight];
+            for (int y = 0; y < logicalHeight; y++) {
+                buffer.get(y * width * channels, bytes, y * stride, stride);
+            }
             return bytes;
         } finally {
             if (buffer != null) MemoryUtil.memFree(buffer);

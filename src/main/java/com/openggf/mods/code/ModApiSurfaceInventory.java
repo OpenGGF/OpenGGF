@@ -9,6 +9,8 @@ import java.util.List;
 public final class ModApiSurfaceInventory {
     private static final List<String> TYPE_NAMES = List.of(
             "com.openggf.mods.assets.PresentationImages",
+            // Character and scene code names the enclosing type of namespaced playback references.
+            "com.openggf.audio.StreamedMusicPort",
             "com.openggf.sprites.playable.HomingAttack",
             "com.openggf.net.protocol.TrackKey",
             "com.openggf.level.objects.authored.AuthoredObjectProperties",
@@ -83,6 +85,10 @@ public final class ModApiSurfaceInventory {
             "com.openggf.game.sonic3k.difficulty.GumballSpringPolicy",
             "com.openggf.level.DelegatingLevel",
             "com.openggf.level.LevelPatch",
+            // The Typing of the Hedgehog art loader uses these ROM compression identifiers.
+            "com.openggf.level.resources.CompressionType",
+            // Creator rewind fields use this annotation directly.
+            "com.openggf.game.rewind.RewindTransient",
             "com.openggf.mods.state.SnapshotRandom",
             "com.openggf.mods.state.CapturedPool",
             "com.openggf.mods.state.VersionedSettings",
@@ -95,6 +101,9 @@ public final class ModApiSurfaceInventory {
             "com.openggf.control.MenuInput",
             "com.openggf.control.ButtonPrompts",
             "com.openggf.physics.GroundSensor",
+            "com.openggf.physics.TrigLookupTable",
+            "com.openggf.graphics.RenderPriority",
+            "com.openggf.level.objects.ObjectArtKeys",
             "com.openggf.level.objects.SubpixelMotion",
             "com.openggf.level.objects.PatrolMovementHelper",
             "com.openggf.level.objects.PlatformBobHelper",
@@ -102,7 +111,15 @@ public final class ModApiSurfaceInventory {
             "com.openggf.sprites.NativePositionOps",
             "com.openggf.level.objects.SolidObjectParams",
             "com.openggf.level.objects.SolidObjectProvider",
+            "com.openggf.level.objects.MultiBucketRenderable",
             "com.openggf.level.objects.DestructionEffects",
+            "com.openggf.level.objects.mod.ModTouchPolicy",
+            "com.openggf.level.objects.mod.NativeSprings",
+            "com.openggf.mods.title.StockTitleArtwork",
+            "com.openggf.mods.title.StockTitleBackground",
+            "com.openggf.stageplay.runtime.DirectedWorldPresenter",
+            "com.openggf.mods.world.DetachedSectionArtBank",
+            "com.openggf.stageplay.runtime.TerrainRehearsal",
             // Explicitly required transitive creator contracts.
             "com.openggf.game.GameModule",
             "com.openggf.game.LevelInputOverlay",
@@ -116,9 +133,6 @@ public final class ModApiSurfaceInventory {
             "com.openggf.level.objects.RewindRecreatable",
             "com.openggf.level.objects.ModRewindRecreatable",
             "com.openggf.level.spawn.SpawnPoint",
-            // Deliberate creator diagnostics, independent of engine orchestration exposure.
-            "com.openggf.trace.TraceEvent$CnzSlotMachineState",
-            "com.openggf.trace.TraceEvent$S2TornadoState",
             // Scene constant holders: mods use their constants, which no signature names.
             "com.openggf.mods.scene.SceneButtons",
             "com.openggf.mods.scene.SceneKeys",
@@ -136,6 +150,7 @@ public final class ModApiSurfaceInventory {
             "com.openggf.mods.ui.TextLayout",
             "com.openggf.mods.ui.UiPrimitives",
             "com.openggf.mods.ui.MenuTheme",
+            "com.openggf.mods.ui.MenuSounds",
             "com.openggf.mods.ui.SceneMenuChrome",
             "com.openggf.mods.objects.AuxiliaryObjectCollection",
             "com.openggf.mods.ui.FocusRegions",
@@ -175,11 +190,9 @@ public final class ModApiSurfaceInventory {
             "com.openggf.net.hub.ViolationSink",
             "com.openggf.net.identity.PlayerIdentity",
             "com.openggf.net.identity.DisplayNames",
-            "com.openggf.net.protocol.ControlJsonCodec",
             "com.openggf.net.protocol.ControlMessage",
             "com.openggf.net.protocol.GhostPackets",
             "com.openggf.net.protocol.Protocol",
-            "com.openggf.net.protocol.ProtocolViolationException",
             "com.openggf.net.protocol.ReadyRules",
             "com.openggf.net.protocol.RoomInviteCode",
             // ROM-qualified art recipes and optional scene utilities.

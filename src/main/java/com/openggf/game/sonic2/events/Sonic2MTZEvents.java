@@ -57,23 +57,19 @@ public class Sonic2MTZEvents extends Sonic2ZoneEvents {
             case 2 -> {
                 // Routine 2 (s2.asm:20508-20519): Wait for camera X >= $2980
                 // ROM: Lock minX to prevent backtracking, lower max Y target
-                if (camera().getX() >= 0x2980) {
+                if (beginBossApproach(0x2980, 0x2AB0, 0x2AB0)) {
                     // ROM: move.w (Camera_X_pos).w,(Camera_Min_X_pos).w
-                    camera().setMinX(camera().getX());
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     // ROM: move.w #$400,(Camera_Max_Y_pos_target).w
                     camera().setMaxYTarget((short) 0x400);
-                    setSidekickBounds((int) camera().getX(), null, 0x400);
+                    setSidekickBounds((int) cameraX, null, 0x400);
                     eventRoutine += 2;
                 }
             }
             case 4 -> {
-                // Routine 4 (s2.asm:20522-20540): Wait for camera X >= $2A80
-                // ROM: Lock camera horizontally at $2AB0 for boss arena
-                if (camera().getX() >= 0x2A80) {
-                    // ROM: move.w #$2AB0,(Camera_Min_X_pos).w
-                    //      move.w #$2AB0,(Camera_Max_X_pos).w
-                    camera().setMinX((short) 0x2AB0);
-                    camera().setMaxX((short) 0x2AB0);
+                // LevEvents_MTZ3_Routine3 (s2.asm:20536-20553).
+                if (enterBossArena(0x2A80, 0x2AB0, 0x2AB0)) {
                     setSidekickBounds(0x2AB0, 0x2AB0, null);
                     eventRoutine += 2;
                     // ROM: move.w #$E2,d0 / jsr (PlayMusic).l  (MusID_FadeOut)
@@ -117,7 +113,7 @@ public class Sonic2MTZEvents extends Sonic2ZoneEvents {
                 // There is no guard (min-X may follow the camera back) and no Tails
                 // bound write in this routine. During the boss the camera is pinned at
                 // $2AB0 (locked in Routine2), so in real play this is effectively a no-op.
-                camera().setMinX(camera().getX());
+                camera().setMinX(bossWallX());
             }
             default -> {
                 // No more routines

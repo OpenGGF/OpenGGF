@@ -18,12 +18,14 @@ import com.openggf.game.solid.PlayerStandingState;
 import com.openggf.game.solid.PostContactState;
 import com.openggf.game.solid.PreContactState;
 import com.openggf.game.solid.SolidCheckpointBatch;
+import com.openggf.game.solid.SolidContactResultMap;
 import com.openggf.physics.CollisionTrace;
 import com.openggf.physics.NoOpCollisionTrace;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Tails;
@@ -40,16 +42,9 @@ import java.util.logging.Logger;
 
 /** Applies solid-contact rules and player writes; {@link SolidContactMemory} owns contact memory. */
 public final class ObjectSolidContactController {
-    /**
-     * Expected entry count for the per-player maps built in the solid path:
-     * a leader plus its sidekicks. {@code IdentityHashMap}'s no-arg constructor
-     * expects 21 entries and sizes a 64-slot backing table accordingly, which is
-     * an order of magnitude more than these maps ever hold — and they are built
-     * for every solid object every frame. Exceeding the hint is merely a resize,
-     * never a correctness problem.
-     */
-    private static final int TEAM_SIZE_HINT = 4;
     private static final Runnable NO_DISPATCH_GUARD = () -> { };
+    private static final ObjectCallbackRouter.BoundCallback<SolidContactMemory, ObjectInstance>
+            EVICT_LATCH = (contacts, object, ignored) -> contacts.evictLatchForDestroyedInstance(object);
 
     private static final Logger LOGGER = Logger.getLogger(ObjectSolidContactController.class.getName());
     private static final int OBJ85_ID = 0x85;
@@ -288,15 +283,15 @@ public final class ObjectSolidContactController {
         var callbacks = objectManager.objectCallbacks;
         // Non-solid children can carry their parent's spawn as provenance only.
         if (!(instance instanceof SolidObjectProvider)) {
-            callbacks.run(instance, () -> contactState.evictLatchForDestroyedInstance(instance));
+            callbacks.run(instance, contactState, instance, 0, EVICT_LATCH);
             return;
         }
-        Object key = callbacks.call(instance, () -> contactState.resolvedOwnerKey(instance));
+        Object key = callbacks.contactOwner(instance, contactState);
         if (key instanceof ObjectSpawn) {
             for (ObjectInstance other : objectManager.contactRetirementCandidates()) {
                 if (other == instance || !(other instanceof SolidObjectProvider)) continue;
-                if (callbacks.call(other, other::isDestroyed)) continue;
-                Object otherKey = callbacks.call(other, () -> contactState.resolvedOwnerKey(other));
+                if (callbacks.isDestroyed(other)) continue;
+                Object otherKey = callbacks.contactOwner(other, contactState);
                 if (java.util.Objects.equals(key, otherKey)
                         && objectManager.containsContactRetirementCandidate(other)) return;
             }
@@ -343,6 +338,7 @@ public final class ObjectSolidContactController {
     private int multiPieceEarlierPiecesResolvedUpTo = -1;
     private ObjectInstance multiPieceEarlierPiecesInstance;
     private boolean multiPieceEarlierPiecesPushing;
+    private boolean multiPieceEarlierPiecesPreservePushLatch;
 
     private record ProjectedPreMovementX(int centerX, int subpixel) {}
 
@@ -434,7 +430,7 @@ public final class ObjectSolidContactController {
         for (Collection<ObjectInstance> group : List.of(placed, dynamic)) {
             for (ObjectInstance candidate : group) {
                 if (candidate instanceof AbstractObjectInstance aoi
-                        && callbacks.call(candidate, aoi::getSlotIndex) == slotIndex) {
+                        && callbacks.slotIndex(aoi) == slotIndex) {
                     return candidate;
                 }
             }
@@ -639,7 +635,8 @@ public final class ObjectSolidContactController {
         contactState.clearRidingObject(player);
     }
 
-    void setPushLatch(PlayableEntity player, ObjectInstance instance) {
+    /** Sets one player's object-side pushing bit without changing player state. */
+    public void setPushLatch(PlayableEntity player, ObjectInstance instance) {
         contactState.setObjectPushingBit(player, instance);
     }
 
@@ -787,36 +784,40 @@ public final class ObjectSolidContactController {
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         if (ObjectDirectionAccess.suspended(objectManager, instance))
             return new SolidCheckpointBatch(instance, java.util.Map.of());
-        return objectManager.callObjectCallback(instance,
-                () -> resolveCheckpointBatchInternal(instance, player, sidekicks,
-                        postMovement, compatibilityCallbacks, registers));
+        return objectManager.objectCallbacks().resolveCheckpoint(this, instance, player, sidekicks,
+                postMovement, compatibilityCallbacks, registers);
     }
 
-    private SolidCheckpointBatch resolveCheckpointBatchInternal(ObjectInstance instance, PlayableEntity player,
+    SolidCheckpointBatch resolveCheckpointBatchInternal(ObjectInstance instance, PlayableEntity player,
             List<? extends PlayableEntity> sidekicks, boolean postMovement,
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         this.postMovement = postMovement;
-        // Sized for a team, not IdentityHashMap's default expectation of 21
-        // entries: the default allocates a 64-slot backing table for a map
-        // that holds a leader plus its sidekicks, and this is built for every
-        // solid object every frame.
-        IdentityHashMap<PlayableEntity, PlayerSolidContactResult> perPlayer =
-                new IdentityHashMap<>(TEAM_SIZE_HINT);
+        // Built for every solid object every frame: the compact identity map
+        // keeps a leader and one sidekick in fields, and the batch seals it in
+        // place instead of copying it into a second table.
+        SolidContactResultMap perPlayer = new SolidContactResultMap();
         CollisionTrace trace = collisionTrace();
         trace.onSolidCheckpointStart(instance.getClass().getSimpleName(), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getX()), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getY()));
         // One call's registers for every participant: the helper resolves P1,
         // then P2 and the extension sidekicks, from the same d1-d4.
         resolveCheckpointForPlayer(instance, player, perPlayer, compatibilityCallbacks, registers);
-        for (PlayableEntity sidekick : sidekicks) {
-            resolveCheckpointForPlayer(instance, sidekick, perPlayer, compatibilityCallbacks, registers);
+        if (sidekicks instanceof java.util.RandomAccess) {
+            // Indexed: no iterator for every solid object every frame.
+            for (int i = 0, n = sidekicks.size(); i < n; i++) {
+                resolveCheckpointForPlayer(instance, sidekicks.get(i), perPlayer, compatibilityCallbacks, registers);
+            }
+        } else {
+            for (PlayableEntity sidekick : sidekicks) {
+                resolveCheckpointForPlayer(instance, sidekick, perPlayer, compatibilityCallbacks, registers);
+            }
         }
         SolidCheckpointBatch batch = new SolidCheckpointBatch(instance, perPlayer);
         return batch;
     }
 
     private void resolveCheckpointForPlayer(ObjectInstance instance, PlayableEntity player,
-            IdentityHashMap<PlayableEntity, PlayerSolidContactResult> perPlayer,
+            SolidContactResultMap perPlayer,
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         if (player == null) {
@@ -1011,7 +1012,7 @@ public final class ObjectSolidContactController {
                     : null;
         }
         if (player.getDead()) {
-            clearDyingPlayerNativeSolidPush(player, instance);
+            clearDyingPlayerNativeSolidPush(player, instance, registers);
             if (!clearDeadPlayerStaleStandingBit(player, instance)) {
                 clearDeadPlayerOffscreenPush(player, instance);
             }
@@ -1035,6 +1036,7 @@ public final class ObjectSolidContactController {
         multiPieceEarlierPiecesResolvedUpTo = -1;
         multiPieceEarlierPiecesInstance = null;
         multiPieceEarlierPiecesPushing = false;
+        multiPieceEarlierPiecesPreservePushLatch = false;
 
         Ride state = contactState.rideFor(player);
         ObjectInstance ridingObject = state != null ? state.object() : null;
@@ -1165,7 +1167,10 @@ public final class ObjectSolidContactController {
                     provider.setPlayerPushing(player, true);
                     InitialObjectDispatchController.requireCurrent(initialDispatch);
                 }
-            } else if (contactState.clearObjectPushingBit(player, instance)) {
+            } else if (!result.preservesPushLatch()
+                    && !(instance == multiPieceEarlierPiecesInstance
+                         && multiPieceEarlierPiecesPreservePushLatch)
+                    && contactState.clearObjectPushingBit(player, instance)) {
                 boolean foldedSiblingNoCollisionRelease = result.standing()
                         && result.aggregateContact() != null
                         && !result.aggregateContact().touchSide();
@@ -1236,6 +1241,9 @@ public final class ObjectSolidContactController {
         boolean useStickyBuffer = solidProfile.stickyContactBuffer();
         boolean wasAirborne = player.getAir();
         boolean wasRidingObject = useStickyBuffer && isRidingCurrentPlayerObject(instance);
+        // loc_1E45A snaps with the live y_radius before Player_TouchFloor runs.
+        int preContactYRadius = player.getYRadius();
+        boolean preContactRolling = player.getRolling();
 
         // ROM parity: SolidObject_cont (s2.asm:35341-35346 SolidObject_OnScreenTest,
         // sonic3k.asm:41430-41432 loc_1DF88, s1disasm/_incObj/sub SolidObject.asm:124-126
@@ -1359,7 +1367,8 @@ public final class ObjectSolidContactController {
             return null;
         }
         applyNonUnifiedTopSolidLandingHeightOverride(
-                player, contact, instance, solidProfile, wasAirborne, wasRidingObject, anchorY, params);
+                player, contact, instance, solidProfile, wasAirborne, wasRidingObject, anchorY, params,
+                preContactYRadius, preContactRolling);
         if ((contact.standing() || contact.touchTop())
                 && InitialObjectDispatchController.afterCallback(initialDispatch, instance.getSpawn()) != null
                 && player instanceof AbstractPlayableSprite sprite) {
@@ -1742,7 +1751,8 @@ public final class ObjectSolidContactController {
             boolean pushing,
             int pieceIndex,
             SolidContact aggregateContact,
-            int overridePieceIndex) {}
+            int overridePieceIndex,
+            boolean preservesPushLatch) {}
 
     /**
      * Resolve the side/push contact of the sibling pieces allocated before the
@@ -1760,6 +1770,7 @@ public final class ObjectSolidContactController {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         boolean anyPushing = false;
         SolidRoutineProfile solidProfile = InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.getSolidRoutineProfile());
+        boolean pieceScoped = InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.usesPieceScopedStandingBits());
         for (int i = 0; i < ridingPieceIndex && i < InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.getPieceCount()); i++) {
             boolean standingBitWasSetAtEntry = contactState.hasObjectStandingBit(player, instance, i)
                     || contactState.wasObjectStandingBitSetThisFrame(player, instance, i);
@@ -1773,6 +1784,7 @@ public final class ObjectSolidContactController {
                 slopedAdapter = InitialObjectDispatchController.afterCallback(initialDispatch, SlopedSolidRoutineProfile.adapt(sloped));
                 slopeData = InitialObjectDispatchController.afterCallback(initialDispatch, slopedAdapter.getSlopeData());
             }
+            lastContactMissPreservesPushLatch = false;
             SolidContact contact;
             if (slopeData != null && shouldUseSlopeForContact(instance, slopedAdapter)) {
                 SolidContact probe = resolveSlopedContact(player, anchorX, anchorY, params.halfWidth(),
@@ -1784,6 +1796,9 @@ public final class ObjectSolidContactController {
             } else {
                 contact = resolveContact(player, anchorX, anchorY, params.halfWidth(), halfHeight,
                         solidProfile, useStickyBuffer, instance, i, true);
+            }
+            if (pieceScoped) {
+                multiPieceEarlierPiecesPreservePushLatch |= rememberMultiPiecePush(player, instance, i, contact);
             }
             if (contact != null) {
                 if (contact.pushing()) {
@@ -1807,6 +1822,7 @@ public final class ObjectSolidContactController {
         boolean anyTouchTop = false;
         boolean anyTouchBottom = false;
         boolean anyTouchSide = false;
+        boolean preservesPushLatch = false;
 
         int standingPieceIndex = -1;
         // ROM Solid_ResetFloor takeover: while the player rides one piece (held by
@@ -1903,6 +1919,7 @@ public final class ObjectSolidContactController {
                 slopeData = InitialObjectDispatchController.afterCallback(initialDispatch, slopedAdapter.getSlopeData());
             }
 
+            lastContactMissPreservesPushLatch = false;
             SolidContact contact;
             if (slopeData != null && shouldUseSlopeForContact(instance, slopedAdapter)) {
                 contact = resolveSlopedContact(player, anchorX, anchorY, params.halfWidth(),
@@ -1948,6 +1965,9 @@ public final class ObjectSolidContactController {
                 // Pass piece index so sticky buffer only applies to the piece being ridden
                 contact = resolveContact(player, anchorX, anchorY, params.halfWidth(), halfHeight,
                         solidProfile, useStickyBuffer, instance, i, true);
+            }
+            if (pieceScopedStanding) {
+                preservesPushLatch |= rememberMultiPiecePush(player, instance, i, contact);
             }
             if (contact == null) {
                 continue;
@@ -2025,7 +2045,15 @@ public final class ObjectSolidContactController {
         return new MultiPieceContactResult(
                 anyStanding, anyPushing,
                 standingPieceIndex, aggregateContact,
-                overridePieceIndex);
+                overridePieceIndex, preservesPushLatch);
+    }
+
+    private boolean rememberMultiPiecePush(PlayableEntity player, ObjectInstance instance,
+            int pieceIndex, SolidContact contact) {
+        // loc_1E198 (sonic3k.asm:41680-41681) returns without clearing this
+        // native slot's latch. A folded sibling cannot retain it for the owner.
+        return contactState.updatePiecePushingBit(player, instance, pieceIndex,
+                contact != null && contact.pushing(), contact == null && lastContactMissPreservesPushLatch);
     }
 
     /**
@@ -2319,7 +2347,8 @@ public final class ObjectSolidContactController {
 
     private void applyNonUnifiedTopSolidLandingHeightOverride(PlayableEntity player,
             SolidContact contact, ObjectInstance instance, SolidRoutineProfile solidProfile,
-            boolean wasAirborne, boolean wasRidingObject, int anchorY, SolidObjectParams params) {
+            boolean wasAirborne, boolean wasRidingObject, int anchorY, SolidObjectParams params,
+            int preContactYRadius, boolean preContactRolling) {
         if (contact != SolidContact.STANDING
                 || !solidProfile.topSolidOnly()
                 || !wasAirborne
@@ -2341,9 +2370,16 @@ public final class ObjectSolidContactController {
         // plus the live radius (SUB.W d1,d2; SUBQ.W #4,d2). It is not the
         // same +/-3 lift used by SolidObjectFull. This final height override
         // must preserve that asymmetry after Player_TouchFloor restores radii.
+        // loc_1E45A (sonic3k.asm:42044-42062) and loc_1E4D6 (42093-42112) use the
+        // live y_radius. Player_TouchFloor/Tails_TouchFloor/Knux_TouchFloor
+        // (24375-24405, 29173-29198, 32869-32894) then restore the default
+        // radius but move y_pos by the difference only under Status_Roll, so a
+        // rolling lander ends on the default radius while a non-rolling one
+        // (Knuckles still on the $A glide/climb radius) keeps the live one.
+        int snapRadius = preContactRolling ? player.getYRadius() : preContactYRadius;
         int targetCentreY = isReverseGravityActive(player)
-                ? anchorY + params.groundHalfHeight() + player.getYRadius()
-                : anchorY - params.groundHalfHeight() - player.getYRadius() - 1;
+                ? anchorY + params.groundHalfHeight() + snapRadius
+                : anchorY - params.groundHalfHeight() - snapRadius - 1;
         if (player instanceof AbstractPlayableSprite sprite) {
             NativePositionOps.writeYPosPreserveSubpixel(sprite, targetCentreY);
             return;
@@ -3055,10 +3091,6 @@ public final class ObjectSolidContactController {
                     !topSolidOnly
                             && topBranchAlwaysLiftsOnUpwardVelocity(player)
                             && !objectStandingBitWasSet;
-            if (upwardVelocity && !s3kAlwaysLifts) {
-                return null;
-            }
-
             // fixBugs (s2.asm:27 `fixBugs = 0`): the upward-velocity rejection below is
             // unconditional on the shipped ROM -- `tst.w y_vel(a1) / bmi.s ..._Miss` in
             // SolidObject_Landed (s2.asm:35615-35616) and the same test in
@@ -3128,8 +3160,21 @@ public final class ObjectSolidContactController {
                 // ROM loc_1E154 branches to loc_1E198 here. Unlike the ordinary
                 // no-overlap path at loc_1E0A2, this does not call sub_1E0C2, so
                 // a previously set native pushing bit remains authoritative.
-                lastContactMissPreservesPushLatch = true;
+                if (apply) {
+                    lastContactMissPreservesPushLatch = true;
+                }
                 return null;
+            }
+            if (upwardVelocity && !s3kAlwaysLifts) {
+                // A full top contact that reaches SolidObject_Landed and fails
+                // its velocity test returns through SolidObject_Miss, preserving
+                // the object's push latch (s2.asm:35615-35616,35630-35632;
+                // _incObj/sub SolidObject.asm:327-340). The earlier overlap and
+                // top-depth rejections still go through the push-clear tail.
+                if (apply && !sticky && !topSolidOnly) {
+                    lastContactMissPreservesPushLatch = true;
+                }
+                return null; // SolidObject_Miss
             }
 
             if (apply) {
@@ -3140,10 +3185,12 @@ public final class ObjectSolidContactController {
                 // the same landing, taken against the object's other face. The asymmetry
                 // between +3 and -3 is the ROM's own — the upright path's extra
                 // `subq.w #1` is what makes the constant 3 rather than 4.
-                int landingSnap = distY - 3 + getTopLandingSnapAdjustment(instance, player);
-                int newCenterY = isReverseGravityActive(player)
-                        ? playerCenterY + landingSnap
-                        : playerCenterY - landingSnap;
+                boolean reverseGravity = isReverseGravityActive(player);
+                // Flat SolidObjectTop uses loc_1E4D6 (sonic3k.asm:42093-42114) under
+                // reverse gravity. Its two 4-pixel offsets cancel on a new landing.
+                int snapBias = reverseGravity && topSolidOnly && !(instance instanceof SlopedSolidProvider) ? 4 : 3;
+                int landingSnap = distY - snapBias + getTopLandingSnapAdjustment(instance, player);
+                int newCenterY = reverseGravity ? playerCenterY + landingSnap : playerCenterY - landingSnap;
                 int newY = newCenterY - (player.getHeight() / 2);
                 player.setY((short) newY);
                 if (upwardVelocity) {
@@ -3155,7 +3202,10 @@ public final class ObjectSolidContactController {
                     // ground_mode untouched.  Reflect this with a "no
                     // contact" return so the SolidContact pipeline (push
                     // bookkeeping, riding state, latched solid object)
-                    // matches ROM's d4=0 outcome.
+                    // matches ROM's d4=0 outcome. loc_1E198 (sonic3k.asm:41680-41681)
+                    // does not reach loc_1E0A2 / sub_1E0C2 (sonic3k.asm:41557-41577),
+                    // so this object's pushing bit and the anim word survive the lift.
+                    lastContactMissPreservesPushLatch = true;
                     return null;
                 }
                 // ROM: Solid_ResetFloor / PlatformObject loc_74DC unconditionally
@@ -3419,13 +3469,14 @@ public final class ObjectSolidContactController {
         }
     }
 
-    private void clearDyingPlayerNativeSolidPush(PlayableEntity player, ObjectInstance instance) {
+    private void clearDyingPlayerNativeSolidPush(PlayableEntity player, ObjectInstance instance,
+            SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         var services = objectManager.services();
         var module = services == null ? null : services.gameModule();
         var policy = module == null ? null : module.getGameService(
                 com.openggf.game.internal.DyingSolidPushPolicy.class);
-        if (policy == null || !policy.clearsPushOnDyingSolidPass()
+        if (policy == null || !contactState.hasObjectPushingBit(player, instance)
                 || !(instance instanceof SolidObjectProvider provider)) return;
         var profile = InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidRoutineProfile());
         if (profile.topSolidOnly() || profile.monitorSolidity()
@@ -3434,9 +3485,16 @@ public final class ObjectSolidContactController {
                 || !InitialObjectDispatchController.afterCallback(initialDispatch, provider.isSolidFor(player))
                 || suppressesSolidPassThisFrame(instance, player)
                 || shouldSkipOffscreenSidekickFullSolid(player, instance, profile)) return;
+        if (!policy.clearsPushOnDyingSolidPass()
+                && !(policy.checksFullSolidBoundsBeforeDyingRejection()
+                    && missesDyingFullSolidBounds(player, instance, provider, profile, registers))) {
+            return;
+        }
         // S1 Solid_Collision takes Solid_NoCollision in REV00, even on-screen;
         // REV01 takes Solid_Debug and leaves the push latch untouched
         // (_incObj/sub SolidObject.asm:185-190,253-263; FixBugs=0).
+        // S3K Full2's bounds miss branches to the same kind of release, at
+        // loc_1E0A2 (sonic3k.asm:41557-41568).
         if (contactState.clearObjectPushingBit(player, instance)) {
             publishSolidPushReleaseAnimationWord(player, instance);
             player.setPushing(false);
@@ -3445,6 +3503,50 @@ public final class ObjectSolidContactController {
                 InitialObjectDispatchController.requireCurrent(initialDispatch);
             }
         }
+    }
+
+    private boolean missesDyingFullSolidBounds(PlayableEntity player, ObjectInstance instance,
+            SolidObjectProvider provider, SolidRoutineProfile profile, SolidEntryRegisters registers) {
+        // SolidObjectFull_1P and SolidObjectFull2_1P test their standing bit
+        // first (sonic3k.asm:41053-41082,41110-41129).
+        if (!profile.inclusiveRightEdge()
+                || provider instanceof MultiPieceSolidProvider
+                || contactState.hasObjectStandingBit(player, instance)
+                || contactState.isPlayerRiding(player, instance)) {
+            return false;
+        }
+        var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
+        // loc_1DF88 takes its own offscreen push-release path before the
+        // shared SolidObject_cont bounds (sonic3k.asm:41429-41443).
+        if (!profile.bypassesOffscreenSolidGate() && isSolidObjectOffscreenGateEnabled(player)
+                && !InitialObjectDispatchController.afterCallback(initialDispatch, instance.isWithinSolidContactBounds())) {
+            return false;
+        }
+        SolidObjectParams params = registers.params(
+                InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidParams()));
+        if (params == null) {
+            return false;
+        }
+        boolean retainedPosition = InitialObjectDispatchController.afterCallback(initialDispatch,
+                provider.usesPreUpdatePositionForSolidContact(player));
+        int anchorX = InitialObjectDispatchController.afterCallback(initialDispatch,
+                retainedPosition ? instance.getPreUpdateX() : instance.getX()) + params.offsetX();
+        int anchorY = InitialObjectDispatchController.afterCallback(initialDispatch,
+                retainedPosition ? instance.getPreUpdateY() : instance.getY()) + params.offsetY();
+
+        // SolidObject_cont tests its word X and masked Y before the dying
+        // routine check at loc_1DFFE (sonic3k.asm:41439-41487).
+        int halfWidth = params.halfWidth();
+        if (((player.getCentreX() - anchorX + halfWidth) & 0xFFFF) > 2 * halfWidth) {
+            return true;
+        }
+        int deltaY = player.getCentreY() - anchorY;
+        if (isReverseGravityActive(player)) {
+            deltaY = -deltaY;
+        }
+        int top = params.airHalfHeight() + player.getYRadius();
+        int bottom = params.airHalfHeight() + getSolidTopYRadius(player);
+        return ((deltaY + 4 + top) & 0xFFF) >= top + bottom;
     }
 
     private void clearDeadPlayerOffscreenPush(PlayableEntity player, ObjectInstance instance) {
@@ -3737,6 +3839,12 @@ public final class ObjectSolidContactController {
                 int centreY = sprite.getCentreY();
                 sprite.setRolling(false);
                 int delta = oldYRadius - sprite.getStandYRadius();
+                // Player_TouchFloor / Tails_TouchFloor negate this word under
+                // Reverse_gravity_flag (sonic3k.asm:24388-24392, 29181-29185).
+                // RideObject_SetRide has already written angle 0 (sonic3k.asm:42075),
+                // so the angle-quadrant negation that follows never applies here.
+                delta = com.openggf.physics.ReverseGravity.mirrorYDelta(
+                        isReverseGravityActive(sprite), delta);
                 NativePositionOps.writeYPosPreserveSubpixel(sprite, centreY + delta);
             } else {
                 player.setRolling(false);
@@ -3807,11 +3915,12 @@ public final class ObjectSolidContactController {
     private void applyObjectLandingState(PlayableEntity player, ObjectInstance instance) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         AbstractPlayableSprite playableSprite = player instanceof AbstractPlayableSprite sprite ? sprite : null;
+        boolean wasAirborne = player.getAir();
         // RideObject_SetRide (s2.asm:36016-36030) calls ResetOnFloor_Part2
         // only on airborne arrival; ordinary standing maintenance does not.
         // Object-specific pose retention does not bypass that native word write.
-        if (playableSprite != null && player.getAir())
-            com.openggf.sprites.playable.PlayableNativeFloorReset.resetChain(playableSprite);
+        if (playableSprite != null && wasAirborne)
+            PlayableNativeFloorReset.resetChain(playableSprite);
         boolean wasHurt = playableSprite != null && playableSprite.isHurt();
         int savedDoubleJumpFlag = player.getDoubleJumpFlag();
 
@@ -3842,11 +3951,10 @@ public final class ObjectSolidContactController {
                 // Sonic_ResetOnFloor_Part3 clears the full tumble state after
                 // ordinary platform landings. RideObject-only captures opt out
                 // through landingPreservesRolling because they never call it.
-                playableSprite.setFlipAngle(0);
-                playableSprite.setFlipType(0);
-                playableSprite.setFlipTurned(false);
-                playableSprite.setFlipsRemaining(0);
-                playableSprite.setLookDelayCounter((short) 0);
+                PlayableNativeFloorReset.clearTumbleOnLanding(playableSprite);
+                if (wasAirborne) {
+                    PlayableNativeFloorReset.applyLandingAnimation(playableSprite);
+                }
                 // loc_17B6A (sonic3k.asm:32894-32907), Knux_TouchFloor's
                 // non-rolling tail, also runs for ordinary object landings.
                 // Clear the raw glide animation after the player animation pass;

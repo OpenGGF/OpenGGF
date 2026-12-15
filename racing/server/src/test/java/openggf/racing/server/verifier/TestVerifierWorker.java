@@ -99,6 +99,23 @@ class TestVerifierWorker {
     }
 
     @Test
+    void arenaRecordingMustRaceTheRoomsLapTotal() throws Exception {
+        for (int recordedLaps : new int[]{3, 5}) {
+            var recording=new AttemptInputRecording(new AttemptStartDescriptor("s3k",0,0,"sonic","fp",
+                    com.openggf.mods.run.TrackKind.ARENA,openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION,
+                    com.openggf.game.arena.MonitorRule.OFF,
+                    com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT,false,
+                    new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE,recordedLaps)));
+            recording.appendFrame(8,false);
+            var job=new VerificationJobQueue.Job("laps"+recordedLaps,"r",0,"player","attempt","fp","s3k:arena:0","sonic",100,1,101,
+                    HexFormat.of().formatHex(recording.sha256()),"gg",false,0,List.of(),List.of(),List.of(),
+                    new VerificationJobQueue.LaunchPolicy("COMPETITION","OFF",false,3));
+            if (recordedLaps == 3) assertDecision(job,recording.encode(),passReplay(),VerdictCodec.RESULT_PASS,true);
+            else assertDecision(job,recording.encode(),passReplay(),VerdictCodec.RESULT_FAIL_TRACK_MISMATCH,false);
+        }
+    }
+
+    @Test
     void absentFrozenHostPolicyCannotTrustTheClientDescriptor() throws Exception {
         var recording=recording("s3k",0,0,"sonic","fp");
         var old=matchingJob(recording,"gg");

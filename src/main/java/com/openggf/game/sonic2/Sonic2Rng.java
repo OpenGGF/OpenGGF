@@ -90,10 +90,6 @@ public final class Sonic2Rng {
         return (int) rng.getSeed() & mask;
     }
 
-    public static int nextAnimalArtVariant(GameRng rng) {
-        return rng.nextBits(1);
-    }
-
     public static BossExplosionOffset nextBossExplosionOffset(GameRng rng) {
         int random = rng.nextWord();
         int xOffset = ((random & 0xFF) >>> 2) - 0x20;

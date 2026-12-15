@@ -443,15 +443,18 @@ public final class TraceCaptureTool {
         // the first collision (e.g. AIZ x diverges ~400px by trace 2800). For
         // pre-level-intro-prefix traces applyStartPositionAndGroundSnap below
         // is a no-op, so this is the only place these run.
-        TraceReplaySessionBootstrap.applyPostLoadLevelInit(trace);
-
-        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
-        // Bonus-stage segments enter their provider/runtime after the load and
-        // camera reset, exactly as AbstractS3kBonusStageTraceReplayTest does;
-        // without it a Slot/Gumball/Pachinko capture is a plain level load.
-        TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
-        TraceReplaySessionBootstrap.BootstrapResult bootResult =
-                TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        boolean preparedNativeEntry =
+                TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture) != null;
+        TraceReplaySessionBootstrap.BootstrapResult bootResult;
+        if (preparedNativeEntry) {
+            bootResult = TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
+        } else {
+            TraceReplaySessionBootstrap.applyPostLoadLevelInit(trace);
+            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            // Bonus-stage entry uses the loaded level and its reset camera.
+            TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
+            bootResult = TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        }
         TraceReplayBootstrap.ReplayStartState replayStart = bootResult.replayStart();
 
         int startIndex = replayStart.startingTraceIndex();

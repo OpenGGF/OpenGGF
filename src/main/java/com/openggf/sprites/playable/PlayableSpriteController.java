@@ -14,7 +14,6 @@ import com.openggf.sprites.managers.SpindashDustController;
 import com.openggf.sprites.managers.TailsFlightController;
 import com.openggf.sprites.managers.TailsTailsController;
 
-@com.openggf.game.ModApi
 public class PlayableSpriteController {
     private final AbstractPlayableSprite sprite;
     private final PlayableSpriteMovement movement;
@@ -32,6 +31,7 @@ public class PlayableSpriteController {
     /** Narrow ownership seam for the MGZ top-platform carry's solid feedback. */
     @RewindDeferred(reason = "active carried solid contact needs stable object identity snapshot")
     private ObjectInstance objectControlledSolidContactOwner;
+    private boolean controllerCopyLocked;
     private boolean springHandoffPending;
     private int springHandoffXVelocity;
     private int springHandoffYVelocity;
@@ -43,6 +43,14 @@ public class PlayableSpriteController {
         this.drowning = new DrowningController(sprite);
         this.tailsFlight = new TailsFlightController(sprite);
         this.tailsCarry = new TailsCarryController(sprite);
+    }
+
+    boolean retainsLockedControllerInput() {
+        return controllerCopyLocked;
+    }
+
+    void restoreControllerCopyLock(boolean retainsInput) {
+        controllerCopyLocked = retainsInput;
     }
 
     public PlayableSpriteMovement getMovement() {

@@ -601,3 +601,14 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Master Emerald glow rewind after the ship departs (2026-12-03)
+
+`TestS3kHpzGraphRewind` uses the Master Emerald's regular glow allocation
+and snapshots the object graph before and after the ship's deletion.
+Restoring the first snapshot reconnects the glow to the recreated master.
+Restoring the second keeps the same glow slot with an absent parent.
+The native solo Tails HPZ222 recording keeps the glow in its slot after
+the master's deletion at f3143. The broader shield trial reaches the
+full replay gate with the rewind repair. The remaining ring mismatches
+are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12-03--hidden-palace-master-emerald-glow-rewind).

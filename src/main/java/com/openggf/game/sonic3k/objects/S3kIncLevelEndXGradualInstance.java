@@ -17,11 +17,13 @@ public final class S3kIncLevelEndXGradualInstance extends AbstractObjectInstance
     private int accumulator;
 
     public S3kIncLevelEndXGradualInstance(int x, int y) {
-        super(new ObjectSpawn(x, y, 0, 0, 0, false, y), "S3kIncLevelEndXGradual");
+        this(new ObjectSpawn(x, y, 0, 0, 0, false, y));
     }
 
     public S3kIncLevelEndXGradualInstance(ObjectSpawn spawn) {
         super(spawn, "S3kIncLevelEndXGradual");
+        // Obj_IncLevEndXGradual (sonic3k.asm:178250-178267) never sets render_flags bit 2.
+        setRomWorldPositioned(false);
     }
 
     @Override public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {

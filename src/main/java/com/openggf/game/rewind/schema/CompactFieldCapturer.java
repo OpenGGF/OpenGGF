@@ -19,6 +19,8 @@ public final class CompactFieldCapturer {
         }
     }
 
+    private static final Object[] EMPTY_OPAQUE = new Object[0];
+    private static final RewindCodec.OpaqueIndex EMPTY_OPAQUE_INDEX = new RewindCodec.OpaqueIndex();
     private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
 
     public static RewindObjectStateBlob capture(Object target) {
@@ -91,9 +93,11 @@ public final class CompactFieldCapturer {
             }
             // toByteArray()/toArray() hand back fresh arrays, so ownership
             // transfers to the blob without the constructor's defensive copy.
+            Object[] opaque = scratch.opaqueValues.isEmpty()
+                    ? EMPTY_OPAQUE : scratch.opaqueValues.toArray();
             return RewindObjectStateBlob.owned(
                     schema.schemaId(), schema.type(),
-                    scratch.scalarData.toByteArray(), scratch.opaqueValues.toArray());
+                    scratch.scalarData.toByteArray(), opaque);
         } finally {
             scratch.reset();
         }
@@ -191,7 +195,8 @@ public final class CompactFieldCapturer {
 
         RewindStateBuffer.Reader scalarData = blob.scalarReader();
         Object[] opaqueValues = blob.opaqueValuesShared();
-        RewindCodec.OpaqueIndex opaqueIndex = new RewindCodec.OpaqueIndex();
+        RewindCodec.OpaqueIndex opaqueIndex = opaqueValues.length == 0
+                ? EMPTY_OPAQUE_INDEX : new RewindCodec.OpaqueIndex();
         for (RewindFieldPlan field : schema.capturedFields()) {
             if (field.hasPrimitiveFastPath()) {
                 field.restorePrimitive(target, scalarData);

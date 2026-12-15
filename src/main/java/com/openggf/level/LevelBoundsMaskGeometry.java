@@ -10,6 +10,14 @@ final class LevelBoundsMaskGeometry {
     }
 
     static Bounds select(LevelManager level, int currentMaxX) {
+        // A wrapping strip covers the viewport even when the camera is one
+        // step from wrapping. Its endpoint is not a physical arena wall.
+        if (LevelFrameRuntimeAccess.onRunwayStrip(level)) return Bounds.UNMASKED;
+        // An exit bank can already be visible while the native escape
+        // still limits the camera. The bank already covers the extra width.
+        if (level.runway != null && level.runway.extendingExit()) {
+            return new Bounds(level.camera.getMinX(), Bounds.UNMASKED.maxX());
+        }
         if (level.getZoneFeatureProvider() instanceof
                 com.openggf.game.internal.NativeArenaCameraFraming framing) {
             var origin = framing.presentationNativeHorizontalOrigin();

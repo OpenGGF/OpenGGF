@@ -3,12 +3,14 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlaceholderObjectInstance;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -23,7 +25,8 @@ import java.util.List;
  * ROM reference: sonic3k.asm lines 60239-60412
  */
 public class StillSpriteInstance extends AbstractObjectInstance
-        implements RewindRecreatable, com.openggf.level.objects.RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements RewindRecreatable, RomWorldPositionedObject,
+        com.openggf.level.objects.RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // The ROM table selects static decorative mapping geometry; placement flips do not create a logical facing owner.
 
@@ -48,6 +51,7 @@ public class StillSpriteInstance extends AbstractObjectInstance
 
     private final SubtypeInfo info;
     private PlaceholderObjectInstance placeholder;
+    private boolean deleteOnNextDispatch;
 
     public StillSpriteInstance(ObjectSpawn spawn) {
         super(spawn, "StillSprite");
@@ -84,8 +88,21 @@ public class StillSpriteInstance extends AbstractObjectInstance
         return info != null && info.highPriority;
     }
 
+    public void deleteOnNextDispatch() {
+        deleteOnNextDispatch = true;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
+
     @Override
     public void update(int vIntRunCount, com.openggf.game.PlayableEntity player) {
+        if (deleteOnNextDispatch) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
         // ROM Obj_StillSprite loops in Sprite_OnScreen_Test (sonic3k.asm:
         // 37262-37277): delete only when the chunk-aligned X leaves the coarse
         // (Camera_X_pos_coarse_back .. +$280) window, not the exact screen.

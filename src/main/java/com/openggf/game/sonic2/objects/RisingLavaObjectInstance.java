@@ -318,6 +318,15 @@ public class RisingLavaObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Obj30_Main (s2.asm:49573-49585) skips MarkObjGone3 while
+        // Screen_Shaking_Flag_HTZ is set. The default custom predicate keeps
+        // the slot live on those passes. Clearing the flag restores normal
+        // MarkObjGone3 range retirement.
+        return routeEnabled && isHtzEarthquakeActive();
+    }
+
+    @Override
     public boolean isTopSolidOnly() {
         return false;
     }

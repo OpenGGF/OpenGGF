@@ -10,13 +10,14 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import java.util.List;
 
 /** SKL $4A, Obj_DEZFloatingPlatform / loc_25A7E (sonic3k.asm:51234-51278). */
 public final class S3kDezFloatingPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // Native travel and reverse-gravity transforms move pad/platform geometry without logical horizontal facing.
     private int anchorX;
@@ -33,6 +34,14 @@ public final class S3kDezFloatingPlatformObjectInstance extends AbstractObjectIn
         anchorX = currentX = spawn.x();
         anchorY = currentY = spawn.y();
     }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        anchorX = centreX;
+        currentX = centreX;
+        updateDynamicSpawn(currentX, currentY);
+    }
+
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         // word_25AB8 points to the same nine ROM movers as LRZ's off_258BC.
         // The high subtype nibble does not select art or dimensions in DEZ.

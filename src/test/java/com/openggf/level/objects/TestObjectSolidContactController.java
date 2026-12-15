@@ -83,6 +83,29 @@ class TestObjectSolidContactController {
         }
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"0x14, 0", "0x10, 0x10"})
+    void sonic2ObjectLandingClearsHang2WithoutRepublishingTheMapping(int animation, int expected) {
+        TestEnvironment.configureGameModuleFixture(new com.openggf.game.sonic2.Sonic2GameModule());
+        var owner = new PieceSolid(spawn(), false, true);
+        var manager = boundaryEnabledManager(owner);
+        owner.snapshotPreUpdatePosition();
+        var player = new Sonic("sonic-contact", (short) 0, (short) 0);
+        player.setCentreX((short) owner.getPieceX(0));
+        int top = owner.getPieceParams(0).groundHalfHeight() + player.getYRadius();
+        player.setCentreY((short) (owner.getPieceY(0) - 4 - top + 8));
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        player.setAnimationId(animation);
+        player.setMappingFrame(0x6C);
+
+        SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player);
+
+        assertSame(owner, manager.getRidingObject(player));
+        assertFalse(player.getAir());
+        assertEquals(expected, player.getAnimationId());
+        assertEquals(0x6C, player.getMappingFrame());
+    }
 
     @Test
     void compatibilitySolidListenerRunsInsideCreatorFaultBoundary() {

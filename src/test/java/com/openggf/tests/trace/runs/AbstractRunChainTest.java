@@ -723,11 +723,8 @@ abstract class AbstractRunChainTest {
             }
             RunPlaybackObservation current = observation(mode, true, 0, false);
             RunPlaybackObservation production = coordinator.phase()
-                            != TraceRunPlaybackCoordinator.Phase.SOURCE_LOAD_TAIL
-                    && productionOwnerSegmentIndex == source
-                    && productionOwnerObservation != null
-                    ? withProductionOwner(current, productionOwnerObservation)
-                    : current;
+                    == TraceRunPlaybackCoordinator.Phase.SOURCE_LOAD_TAIL
+                    ? current : sourcePublicationOwner(current);
             List<TraceRunPlaybackCoordinator.Action> emitted =
                     coordinator.afterProduction(production);
             actions.addAll(emitted);
@@ -738,6 +735,20 @@ abstract class AbstractRunChainTest {
                 throw new AssertionError(
                         "coordinator did not close represented segment " + source);
             }
+        }
+
+        private void beginBonusLoadTail(GameMode mode, BoundaryObservation boundary) {
+            coordinator.observeBoundary(new RunBoundarySignal.BonusRequest(
+                    boundary.observedBk2Frame(), boundary.bonusType()));
+            actions.addAll(coordinator.beginSourceLoadTail(
+                    sourcePublicationOwner(observation(mode, true, 0, false))));
+        }
+
+        private RunPlaybackObservation sourcePublicationOwner(RunPlaybackObservation current) {
+            return productionOwnerSegmentIndex == coordinator.currentSegmentIndex()
+                    && productionOwnerObservation != null
+                    ? withProductionOwner(current, productionOwnerObservation)
+                    : current;
         }
 
         private void beforeProduction(GameMode mode) {
@@ -951,6 +962,10 @@ abstract class AbstractRunChainTest {
         private RunLevelLoadTracker.Receipt latestLoadReceipt() {
             return levelLoads.latest().orElseThrow(() -> new AssertionError(
                     "production did not publish a level-load receipt"));
+        }
+
+        private java.util.Optional<RunLevelLoadTracker.Receipt> latestLoadReceiptAfter(long sourceGeneration) {
+            return levelLoads.latest().filter(receipt -> receipt.identity().loadGeneration() > sourceGeneration);
         }
 
         private DestinationAdmissionReceipt requireAdmission(
@@ -1186,7 +1201,7 @@ abstract class AbstractRunChainTest {
                     t.specialBonusEntryFlag(), t.savedXPos(), t.savedYPos(),
                     t.lastStarPostHit(), t.ringsBefore(), t.ringsAfter(),
                     t.emeraldsBefore(), t.emeraldsAfter(),
-                    t.gapAdmissionRuns()));
+                    t.gapAdmissionRuns(), t.gapUnservicedVintRuns()));
         }
         List<DynamicArtTransfer.GapTransition> gaps =
                 run.dynamicArtGapTransitions();
@@ -1330,6 +1345,8 @@ abstract class AbstractRunChainTest {
                         com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
                                 runDir, run, movie.getFrameCount()),
                         com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
+                                runDir, run, movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
                                 runDir, run, movie.getFrameCount()));
         activeHardwareTiming = hardwareTiming;
         GameplayModeContext gameplayMode =
@@ -1425,6 +1442,7 @@ abstract class AbstractRunChainTest {
             activeReplaySegmentIndex = i;
             TraceRunSegmentDescriptor seg = descriptors.get(i);
             Object levelAtSegmentStart = GameServices.level().getCurrentLevel();
+            long sourceLoadGeneration = GameServices.level().getCompletedProductionLoadGeneration();
             TraceRunManifest.Transition exit = seg.exitBoundary();
             boolean last = (i == descriptors.size() - 1);
 
@@ -1849,7 +1867,10 @@ abstract class AbstractRunChainTest {
                 i++;
             } else if (entryMode == BoundaryEntryMode.LEVEL_LOAD) {
                 TraceRunSegmentDescriptor next = descriptors.get(i + 1);
-                RunLevelLoadTracker.Receipt[] observedLoad = {null};
+                record ObservedDestination(RunLevelLoadTracker.Receipt receipt, boolean ownsTitleArt) { }
+                ObservedDestination[] observedLoad = {null};
+                record PreparedDestination(Object level, int movieRow, boolean ownsTitleArt) { }
+                PreparedDestination[] preparedDestination = {null};
                 // The source comparison segment closes when the run movie clock
                 // LEAVES the source segment's manifest-declared recorded coverage
                 // (bk2_frame_offset + trace_frame_count) -- exactly the predicate
@@ -1919,28 +1940,57 @@ abstract class AbstractRunChainTest {
                                     GameServices.level().getObjectManager();
                             int fadeVblank = fadeObjects.getVblaCounter();
                             boolean loadOwnedRow = com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level());
+                            boolean timedGapRow = sourceArtWindowClosed[0]
+                                    && activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming();
+                            if (timedGapRow) {
+                                // The closed source no longer latches input through its comparator.
+                                // The fade return can prepare a load on this very physical row.
+                                activeHardwareTiming.beginGapFrame(rowBeingPlayed);
+                            }
                             stepEngineFrame(loop);
                             if (fadeVblankRow) {
                                 // Every one of Pal_FadeToBlack's passes is a
                                 // V-int that reaches VintRet; see
                                 // serviceSuppressedRowVint.
                                 serviceSuppressedRowVint(
-                                        fadeObjects, fadeVblank, loadOwnedRow);
-                                playback.onLevelFrameAdvanced();
+                                        fadeObjects, fadeVblank, loadOwnedRow, false);
+                            }
+                            if (fadeVblankRow || (timedGapRow && loadOwnedRow)) {
+                                PhysicalMovieRowDrive.advanceIfPending(playback, rowBeingPlayed);
                             }
                             latchSourceTailVblank(seg.segment(), rowBeingPlayed);
                             closeSourceArtWindow.run();
-                            if (isNewActiveLevelSegment(
-                                    next, levelAtSegmentStart)) {
-                                RunLevelLoadTracker.Receipt receipt =
-                                        runCoordinator.latestLoadReceipt();
-                                observedLoad[0] = receipt;
-                                probe.observeSignal(
-                                        new RunBoundarySignal.LevelLoaded(
-                                                playback.getCursorFrame(),
-                                                receipt.cause(),
-                                                receipt.identity()));
+                            if (isNewActiveLevelSegment(next, levelAtSegmentStart)) {
+                                var level = GameServices.level();
+                                Object destination = level.getCurrentLevel();
+                                if (timedGapRow && preparedDestination[0] == null
+                                        && com.openggf.level.NativeLevelLoadAccess.isPending(level)
+                                        && TraceRunReplayWalker.withinBoundaryWindow(
+                                                rowBeingPlayed, exit.modeChangeBk2Frame())) {
+                                    preparedDestination[0] = new PreparedDestination(
+                                            destination, rowBeingPlayed, pendingLoadOwnsTitleArt());
+                                }
+                                runCoordinator.latestLoadReceiptAfter(sourceLoadGeneration).ifPresent(receipt -> {
+                                    var prepared = preparedDestination[0];
+                                    // The boundary's ROM edge begins the load. Release its observation
+                                    // only when that same destination has a completed production receipt.
+                                    boolean completedPreparedLoad = prepared != null
+                                            && prepared.level() == destination
+                                            && receipt.identity().loadGeneration() == sourceLoadGeneration + 1;
+                                    int boundaryFrame = completedPreparedLoad
+                                            ? prepared.movieRow() : playback.getCursorFrame();
+                                    observedLoad[0] = new ObservedDestination(
+                                            receipt, completedPreparedLoad && prepared.ownsTitleArt());
+                                    probe.observeSignal(new RunBoundarySignal.LevelLoaded(
+                                            boundaryFrame, receipt.cause(), receipt.identity()));
+                                });
                             }
+                        }, currentFrame -> {
+                            var prepared = preparedDestination[0];
+                            var level = GameServices.level();
+                            return prepared != null && prepared.level() == level.getCurrentLevel()
+                                    && currentFrame < next.segment().bk2FrameOffset()
+                                    && com.openggf.level.NativeLevelLoadAccess.isPending(level);
                         });
                 // Normally already closed inside the boundary wait, the moment
                 // recorded coverage was exhausted; this covers a source whose
@@ -1972,12 +2022,11 @@ abstract class AbstractRunChainTest {
                 anchorInterLevelVblankBeforeGapWalk(
                         seg, next, prepared, semanticSourceTailVblank,
                         playback.getCursorFrame());
+                var destination = Objects.requireNonNull(observedLoad[0],
+                        "production level-load receipt was not observed");
                 int rowsConsumed = admitLevelWhenReady(
                         gameplayMode, loop, playback, runCoordinator, exit, obs, next,
-                        prepared, stepCap,
-                        Objects.requireNonNull(observedLoad[0],
-                                "production level-load receipt was not observed"),
-                        i, runDir);
+                        prepared, stepCap, destination.receipt(), destination.ownsTitleArt(), i, runDir);
                 // The admission wait above runs engine frames the manifest
                 // budget has already accounted for. Reconcile once more, on the
                 // same source anchor and with the rows the destination really
@@ -2015,6 +2064,13 @@ abstract class AbstractRunChainTest {
                 completeSourceTailReportingOnFailure(
                         run.runId(), i, loop, activeComparator, seg, stepCap,
                         activeSegmentInitialCursor, levelAtSegmentStart);
+                if (obs.bonusType() != null) {
+                    // V5 keeps the destination's Level: load rows in the source
+                    // file until the first interior gameplay row. Declare the
+                    // tail before driving those rows; on release the live bonus
+                    // identity, rather than the last source step, closes it.
+                    runCoordinator.beginBonusLoadTail(loop.getCurrentGameMode(), obs);
+                }
                 // The source's recorded rows after its reload are the ROM's own
                 // Level: entry for the interior. Drive them as represented rows,
                 // so the recorded readiness of the work the load submits stays
@@ -2031,7 +2087,9 @@ abstract class AbstractRunChainTest {
                 // this segment's comparator will ever get if the assert throws.
                 activeComparator.finalizeTerminalDynamicArtComparison();
                 requireComparatorComplete(seg, activeComparator);
-                retainSourceBonusLoadTail(loop, playback, probe, seg, obs, fixture);
+                if (obs.bonusType() != null) {
+                    sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
+                }
                 dynamicArtSegments.enterGap();
                 // Observed after the window actually closes: the close is what
                 // records the state the gap opens on, so reading the snapshot
@@ -2571,7 +2629,8 @@ abstract class AbstractRunChainTest {
             boolean[] gapLag = expandGapAdmissionCensus(segment.exitBoundary());
             physicalRows = uncomparedInteriorPhysicalRows(
                     segment.segment().bk2FrameOffset(), specialRows.rowCount(),
-                    destinationOffset, gapLag);
+                    destinationOffset, gapLag,
+                    expandGapUnservicedVintCensus(segment.exitBoundary(), gapLag));
             // The same CONTRACT 1 ordering as admitLevelWhenReady: the return's
             // Level: load creates the playables at InitPlayers
             // (docs/s2disasm/s2.asm:4946), at the end of its synchronous load.
@@ -2732,13 +2791,20 @@ abstract class AbstractRunChainTest {
                 // publishes and carries no recorded value.
                 holdPlayerArtForLevelEntryLoad(levelEntryLoadCompletionIndex >= 0);
                 levelEntryPlayerArtHoldArmed = true;
+            } else if (pendingLoadOwnsTitleArt()) {
+                // The prepared title pass owns playable DPLC publication.
+                // A census-based hold would move it from before an in-pass V-int
+                // to the row where the entire load returns.
+                releasePlayerArtForLevelEntryLoad();
             }
             int gapIndex = physicalRow.movieRow() - destinationOffset
                     + interstitialRowCount();
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, physicalRow.movieRow(),
                     physicalRow.lagGapRow(),
-                    gapIndex == levelEntryLoadCompletionIndex);
+                    gapIndex == levelEntryLoadCompletionIndex,
+                    GapVint.of(gapVintCensusObserved(segment.exitBoundary()),
+                            physicalRow.unservicedVintGapRow()));
         }
 
         private int interstitialRowCount() {
@@ -2887,7 +2953,7 @@ abstract class AbstractRunChainTest {
                         public void runProductionLifecycle(
                                 TraceRunFrameDriver.Step step) {
                             hostStepRan[0] = specialRows.admission(localRow)
-                                    .executeGameplay();
+                                    .executeGameplay() || ownsSpecialStageStartup(loop);
                             driveSpecial.accept(localRow);
                         }
 
@@ -3529,78 +3595,6 @@ abstract class AbstractRunChainTest {
         }
     }
 
-    /**
-     * Hands off from a level segment INTO an interior (bonus/special). Detaches
-     * the comparator across the uncompared fade/title-card transition, waits for
-     * the interior's expected mode, re-seeks the BK2 cursor to the interior's
-     * offset, then attaches the interior comparator (or leaves it detached for a
-     * special stage -- see {@link #attachInteriorComparator}).
-     *
-     * <p>The comparator's initial cursor for each interior kind (compared-bonus
-     * ENTRY = 0, special = uncompared) follows the COMPARATOR FRAME BASE contract
-     * on {@link #attachReturnedLevelSegment}.
-     */
-    private void retainSourceBonusLoadTail(
-            GameLoop loop, PlaybackDebugManager playback, BoundaryProbe probe,
-            TraceRunSegmentDescriptor source, BoundaryObservation boundary,
-            LiveEngineFixture fixture) {
-        if (boundary.bonusType() == null) {
-            return;
-        }
-        var adapter = activeRunCoordinator;
-        adapter.coordinator.observeBoundary(new RunBoundarySignal.BonusRequest(
-                boundary.observedBk2Frame(), boundary.bonusType()));
-        var actions = adapter.coordinator.beginSourceLoadTail(
-                adapter.observation(loop.getCurrentGameMode(), true, 0, false));
-        adapter.actions.addAll(actions);
-        if (actions.isEmpty()) {
-            // The production adapter may already have compared the full tail.
-            // Observe the same retained source schedule before its handoff.
-            sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
-            return;
-        }
-        // Comparison has ended, but its payload, timing schedule and art
-        // window remain owned until production releases or coverage runs out.
-        probe.detachDelegate();
-        productionComparator = null;
-        int end = Math.addExact(source.segment().bk2FrameOffset(), source.rowCount());
-        var gameplay = SessionManager.getCurrentGameplayMode();
-        var driver = new TraceRunFrameDriver();
-        gameplay.installTraceRunFrameDriver(driver);
-        try {
-            while (loop.getCurrentGameMode() != GameMode.BONUS_STAGE
-                    && playback.getCursorFrame() < end) {
-                driver.execute(new TraceRunFrameDriver.Step(
-                                TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW,
-                                playback.getCursorFrame(), false),
-                        new TraceRunFrameDriver.Hooks<Void>() {
-                            public void preparePhysicalRow(TraceRunFrameDriver.Step row) {
-                                playback.prepareCurrentFrame();
-                            }
-                            public void prepareHardwareTiming(TraceRunFrameDriver.Step row) { }
-                            public Void captureBefore(TraceRunFrameDriver.Step row) { return null; }
-                            public void runProductionLifecycle(TraceRunFrameDriver.Step row) {
-                                stepEngineFrame(loop);
-                            }
-                            public void advancePhysicalRow(TraceRunFrameDriver.Step row) {
-                                playback.onLevelFrameAdvanced();
-                            }
-                            public Void captureAfter(TraceRunFrameDriver.Step row) { return null; }
-                            public void compare(TraceRunFrameDriver.Step row, Void before, Void after) { }
-                            public void afterStep(TraceRunFrameDriver.Step row) { }
-                        });
-            }
-        } finally {
-            gameplay.clearTraceRunFrameDriver(driver);
-        }
-        sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
-        if (playback.getCursorFrame() < end) {
-            System.out.println("Source load released with "
-                    + (end - playback.getCursorFrame())
-                    + " unrepresented synchronous-load source rows in " + source.segment().dir());
-        }
-    }
-
     private int prepareIntoInterior(
             GameLoop loop, PlaybackDebugManager playback, BoundaryProbe probe,
             Bk2Movie movie, TraceRunSegmentDescriptor interior, int stepCap,
@@ -3628,7 +3622,6 @@ abstract class AbstractRunChainTest {
             }
             com.openggf.level.NativeLevelLoadAccess.requireComplete(GameServices.level());
             playback.startSession(movie, offset);
-            primeInteriorEntryRngFromMetadata(interior);
             return 0;
         }
         if (!TraceRunReplayWalker.isUncomparedInterior(interior.segment())) {
@@ -3637,7 +3630,6 @@ abstract class AbstractRunChainTest {
             // gameplay tick, so neither input nor comparison may skip row zero.
             playback.startSession(movie, offset);
             waitForMode(loop, target, stepCap);
-            primeInteriorEntryRngFromMetadata(interior);
             return 0;
         }
         // UNCOMPARED interior (special stage): the SS is driven separately by
@@ -3645,7 +3637,6 @@ abstract class AbstractRunChainTest {
         // keep the simple seek-after-mode handoff.
         waitForMode(loop, target, stepCap);
         playback.startSession(movie, offset);
-        primeInteriorEntryRngFromMetadata(interior);
         return 0;
     }
 
@@ -3673,53 +3664,6 @@ abstract class AbstractRunChainTest {
         return attachHeadlessComparator(
                 probe, comparator, activeTrace(interior), segmentIndex,
                 () -> declareHardwareTimingSegment(segmentIndex));
-    }
-
-    /**
-     * Primes the interior segment's entry-time RNG state from its OWN recorded
-     * {@code metadata.rng_seed}, at the interior boundary -- the SAME
-     * comparison-bootstrap seam the standalone bonus/special fixtures already run
-     * once per replay (TraceReplaySessionBootstrap.performTraceReplayBootstrap ->
-     * applyInitialRngSeedForReplay, TraceReplaySessionBootstrap.java:375).
-     *
-     * <p>Why the chain needs this and the standalone gets it for free: the ROM's
-     * S3K bonus machines seed their RNG from the free-running hardware
-     * {@code V_int_run_count} at machine init -- the gumball does
-     * {@code move.l (V_int_run_count).w,(RNG_seed).w} (sonic3k.asm:127466), folding
-     * power-on run history (menu time, prior acts) into the ball-subtype roll
-     * (sub_612A8, sonic3k.asm:128042-128062). A standalone bonus trace boots
-     * directly into the interior and its bootstrap applies the recorded frame-0
-     * {@code rng_seed} (== that run's {@code V_int_run_count} at entry, e.g.
-     * 0x1598 for gumball #1) before the first interior frame. The chain instead
-     * reaches the interior ORGANICALLY from the preceding level replay, so the
-     * shared engine RNG carries whatever state the preceding level left it in --
-     * which is NOT the recorded run's entry seed: the engine carries a power-on
-     * {@code V_int_run_count} ({@code VIntRunCounter}), but a chain started from a
-     * segment boundary cannot rebuild the recorded pre-trace history that seeded
-     * {@code RNG_seed}. Without this
-     * prime the gumball's ball series diverges mid-interior (f442) and dispenses a
-     * different reward ball, so the on-return ring carry-over is off by one ball's
-     * award (59 vs the recorded 69). Re-establishing the recorded entry seed at
-     * the boundary reproduces the recorded ball series.
-     *
-     * <p>Comparison-only and NOT a carve-out: it reads one frame-0 bootstrap
-     * datum ({@code metadata.rng_seed}) and applies it exactly once at the segment
-     * boundary via the established {@code applyInitialRngSeedForReplay} helper --
-     * identical to loading a save-state at the interior's BK2 start. No per-frame
-     * trace field is ever hydrated into engine state, and it keys purely on
-     * manifest metadata, never on zone/route/segment identity (the helper is a
-     * no-op for any interior whose metadata lacks {@code rng_seed}). Slots needs no
-     * counterpart: it reads the live object clock, which the replay bootstrap seeds
-     * once from row zero's recorded {@code vblank_counter}.
-     */
-    private void primeInteriorEntryRngFromMetadata(
-            TraceRunSegmentDescriptor interior) {
-        // A represented native continuation has performed its real seed read.
-        // Reapplying metadata here would hide a missing load interrupt and erase
-        // any RNG use performed by the initial object pass.
-        if (activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming()) return;
-        TraceReplaySessionBootstrap.applyInitialRngSeedForReplay(
-                interior.metadata());
     }
 
     /**
@@ -3902,6 +3846,7 @@ abstract class AbstractRunChainTest {
             int preparedRowsConsumed,
             int stepCap,
             RunLevelLoadTracker.Receipt observedLoad,
+            boolean nativeTitleOwnsArt,
             int segmentIndex,
             Path runDir) {
         int destinationOffset = next.segment().bk2FrameOffset();
@@ -3917,6 +3862,7 @@ abstract class AbstractRunChainTest {
         // the gap length and its origin is derivable without carrying any
         // recorded row index -- the destination offset minus that sum.
         boolean[] gapLag = expandGapAdmissionCensus(exit);
+        boolean[] gapUnservicedVint = expandGapUnservicedVintCensus(exit, gapLag);
         int gapOrigin = destinationOffset - gapLag.length;
         // CONTRACT 1, ordering. The ROM's level-entry load creates the
         // playables at its very END: Level: reaches InitPlayers
@@ -3932,7 +3878,10 @@ abstract class AbstractRunChainTest {
         // decision while the ROM was still loading; holding that decision
         // until this row moves only WHEN engine-created work becomes visible.
         int loadCompletionIndex = lastNonAdmittedRow(gapLag);
-        holdPlayerArtForLevelEntryLoad(loadCompletionIndex >= 0);
+        // The completed prepared load handed off to the real locked title
+        // loop. Its RunObjects work can queue new DPLC before the next title
+        // V-int drains it (Level_FromCheckpoint, s2.asm:5060-5066).
+        holdPlayerArtForLevelEntryLoad(loadCompletionIndex >= 0 && !nativeTitleOwnsArt);
         for (int step = 0; step <= stepCap; step++) {
             int cursor = playback.getCursorFrame();
             int rowsConsumed = step == 0
@@ -3961,9 +3910,12 @@ abstract class AbstractRunChainTest {
             int gapIndex = cursor - gapOrigin;
             boolean lagRow = gapIndex >= 0 && gapIndex < gapLag.length
                     && gapLag[gapIndex];
+            boolean inGap = gapIndex >= 0 && gapIndex < gapLag.length;
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, playback.getCursorFrame(),
-                    lagRow, gapIndex == loadCompletionIndex);
+                    lagRow, gapIndex == loadCompletionIndex,
+                    inGap ? GapVint.of(gapVintCensusObserved(exit), gapUnservicedVint[gapIndex])
+                            : GapVint.UNOBSERVED);
         }
         releasePlayerArtForLevelEntryLoad();
         throw new AssertionError(
@@ -4266,15 +4218,8 @@ abstract class AbstractRunChainTest {
         assertNotNull(sprite,
                 "Focused sprite missing on special-stage return for " + runDir);
         TraceRunBoundaryComparator.ExpectedBoundary expected =
-                new TraceRunBoundaryComparator.ExpectedBoundary(
-                        entry,
-                        exit,
-                        preEntry.segment(),
-                        returnLevel.segment(),
-                        returnLevel.openingFrame(),
-                        resolvedReturnZone,
-                        returnLevel.metadata().startX() & 0xFFFF,
-                        returnLevel.metadata().startY() & 0xFFFF);
+                TraceRunBoundaryComparator.ExpectedBoundary.fromDescriptors(
+                        entry, exit, preEntry, returnLevel, resolvedReturnZone);
         TraceRunBoundaryComparator.ActualBoundary actual =
                 new TraceRunBoundaryComparator.ActualBoundary(
                         (int) sprite.getCentreX(),
@@ -4289,7 +4234,7 @@ abstract class AbstractRunChainTest {
                         GameServices.playbackDebug().getCursorFrame()
                                 - returnLevel.segment().bk2FrameOffset());
         FrameComparison comparison = TraceRunBoundaryComparator.compare(
-                exit.modeChangeBk2Frame(), expected, actual);
+                exit.modeChangeBk2Frame(), expected, actual, interior);
         List<com.openggf.trace.FieldComparison> errors =
                 comparison.divergentFields().stream()
                         .filter(field -> field.severity()
@@ -4653,10 +4598,11 @@ abstract class AbstractRunChainTest {
             // it submits, land outside the compared window entirely. Same rule
             // as S2SpecialStageReplayHarness.stepPasses / observationPhase.
             boolean ownsCompletedPass = !observationPasses.isEmpty();
-            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass;
+            boolean startupOwned = ownsSpecialStageStartup(loop);
+            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass || startupOwned;
             var beforeManager = GameServices.level().getObjectManager();
             int beforeVblank = beforeManager.getVblaCounter();
-            if (!ownsCompletedPass) {
+            if (!ownsCompletedPass && !startupOwned) {
                 admission.syntheticPlcPhase().ifPresent(
                         AbstractRunChainTest::stepUncomparedInteriorLifecycleRow);
             }
@@ -4695,11 +4641,18 @@ abstract class AbstractRunChainTest {
                 }
             }
             var afterManager = GameServices.level().getObjectManager();
-            if (admission.advancePreservedVblankIfUnchanged()
+            if (!startupOwned && admission.advancePreservedVblankIfUnchanged()
                     && afterManager.getVblaCounter() == beforeVblank) {
                 afterManager.advanceVblaCounter();
             }
         };
+    }
+
+    private static boolean ownsSpecialStageStartup(GameLoop loop) {
+        return loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE
+                && loop.getActiveSpecialStageProvider()
+                instanceof com.openggf.game.internal.NativeSpecialStageStartup startup
+                && startup.startupPhase() != com.openggf.game.internal.NativeSpecialStageStartup.Phase.NONE;
     }
 
     /**
@@ -5094,13 +5047,64 @@ abstract class AbstractRunChainTest {
         return flags;
     }
 
+    /**
+     * Expands the transition's optional V-int census over the same gap rows
+     * as {@code gapLag}: {@code true} where the row's interrupt never reached
+     * {@code VInt_Done} (sonic3k.asm:558-561), as under the
+     * {@code move #$2700,sr} around {@code j_LevelSetup} in
+     * {@code SpecialStage_Results} (sonic3k.asm:63224-63226). Such a row is
+     * necessarily non-admitted. An absent census leaves every row serviced,
+     * which is how the walk behaved before the recorder observed it.
+     */
+    static boolean[] expandGapUnservicedVintCensus(
+            TraceRunManifest.Transition transition, boolean[] gapLag) {
+        if (transition == null || transition.gapUnservicedVintRuns().isEmpty()) {
+            return new boolean[gapLag.length];
+        }
+        List<Integer> runs = transition.gapUnservicedVintRuns();
+        boolean[] flags = new boolean[gapLag.length];
+        int cursor = 0;
+        for (int index = 0; index < runs.size(); index++) {
+            int run = runs.get(index);
+            if (run < 0 || cursor + run > flags.length) {
+                throw new AssertionError(
+                        "V-int census must cover exactly the admission census rows");
+            }
+            for (int i = 0; i < run; i++) {
+                boolean unserviced = (index & 1) == 1;
+                if (unserviced && !gapLag[cursor]) {
+                    throw new AssertionError("gap row " + cursor
+                            + " admitted the main loop without a V-int");
+                }
+                flags[cursor++] = unserviced;
+            }
+        }
+        if (cursor != flags.length) {
+            throw new AssertionError(
+                    "V-int census must cover exactly the admission census rows");
+        }
+        return flags;
+    }
+
     record UncomparedInteriorPhysicalRow(
-            int movieRow, boolean representedSpecialRow, boolean lagGapRow) {
+            int movieRow, boolean representedSpecialRow, boolean lagGapRow,
+            boolean unservicedVintGapRow) {
+        UncomparedInteriorPhysicalRow(
+                int movieRow, boolean representedSpecialRow, boolean lagGapRow) {
+            this(movieRow, representedSpecialRow, lagGapRow, false);
+        }
     }
 
     static List<UncomparedInteriorPhysicalRow> uncomparedInteriorPhysicalRows(
             int specialOffset, int representedRowCount, int destinationOffset,
             boolean[] gapLag) {
+        return uncomparedInteriorPhysicalRows(specialOffset, representedRowCount,
+                destinationOffset, gapLag, new boolean[gapLag.length]);
+    }
+
+    static List<UncomparedInteriorPhysicalRow> uncomparedInteriorPhysicalRows(
+            int specialOffset, int representedRowCount, int destinationOffset,
+            boolean[] gapLag, boolean[] gapUnservicedVint) {
         if (specialOffset < 0 || representedRowCount < 0
                 || destinationOffset < specialOffset + representedRowCount) {
             throw new IllegalArgumentException(
@@ -5112,6 +5116,10 @@ abstract class AbstractRunChainTest {
             throw new IllegalArgumentException(
                     "gap admission census must cover every interstitial row");
         }
+        if (gapUnservicedVint.length != gapLag.length) {
+            throw new IllegalArgumentException(
+                    "V-int census must cover exactly the admission census rows");
+        }
         List<UncomparedInteriorPhysicalRow> rows = new ArrayList<>(
                 representedRowCount + gapRows);
         for (int row = specialOffset; row < specialExclusiveEnd; row++) {
@@ -5120,7 +5128,8 @@ abstract class AbstractRunChainTest {
         for (int index = 0; index < gapRows; index++) {
             rows.add(new UncomparedInteriorPhysicalRow(
                     specialExclusiveEnd + index, false,
-                    gapLag.length != 0 && gapLag[index]));
+                    gapLag.length != 0 && gapLag[index],
+                    gapUnservicedVint.length != 0 && gapUnservicedVint[index]));
         }
         return List.copyOf(rows);
     }
@@ -5256,7 +5265,8 @@ abstract class AbstractRunChainTest {
      * counter on that row is intentional rather than an unserviced gap tick.
      */
     private static void serviceSuppressedRowVint(
-            Object objectManagerBefore, int counterBefore, boolean nativeLoadPendingBefore) {
+            Object objectManagerBefore, int counterBefore, boolean nativeLoadPendingBefore,
+            boolean vintObserved) {
         // A native HOLD may mask the interrupt. Its phase port owns whether this
         // row ticks, including the rows that start or complete the load.
         if (nativeLoadPendingBefore
@@ -5265,7 +5275,8 @@ abstract class AbstractRunChainTest {
         if (suppressedRowOwesVint(
                 objectManager == objectManagerBefore,
                 counterBefore,
-                objectManager.getVblaCounter())) {
+                objectManager.getVblaCounter(),
+                vintObserved)) {
             objectManager.advanceVblaCounter();
         }
     }
@@ -5286,9 +5297,24 @@ abstract class AbstractRunChainTest {
      */
     static boolean suppressedRowOwesVint(
             boolean sameObjectManager, int counterBefore, int counterAfter) {
-        // A row on which the destination level's load replaced the object
-        // manager re-seeded the counter; that V-int belongs to the load.
-        return sameObjectManager && counterAfter == counterBefore;
+        return suppressedRowOwesVint(sameObjectManager, counterBefore, counterAfter, false);
+    }
+
+    /**
+     * {@code vintObserved}: the transition's recorded census says the hardware
+     * took this row's V-int. Without it, a row on which a load replaced the
+     * object manager is assumed to have re-seeded the counter, and its V-int
+     * belongs to the load. With it, a cartridge reload that carries the
+     * counter unchanged still owes the row's tick. The S3K Super Emerald
+     * results row is such a row: {@code loc_2E0C4} takes its
+     * {@code VInt_ID_1E} wait before the drained queues let it fall through
+     * (sonic3k.asm:63143-63152), and {@code VInt_Done} counts it
+     * (sonic3k.asm:558-561). The engine rebuilds the sanctuary backdrop on
+     * that row, and the reload carries the counter through unchanged.
+     */
+    static boolean suppressedRowOwesVint(boolean sameObjectManager, int counterBefore,
+            int counterAfter, boolean vintObserved) {
+        return (sameObjectManager || vintObserved) && counterAfter == counterBefore;
     }
 
     private void stepEngineFrameInTransitionGap(
@@ -5423,6 +5449,7 @@ abstract class AbstractRunChainTest {
             LiveEngineFixture fixture, GameplayModeContext gameplayMode,
             GameLoop loop, PlaybackDebugManager playback) {
         boolean[] gap = expandGapAdmissionCensus(exit);
+        boolean[] gapUnservicedVint = expandGapUnservicedVintCensus(exit, gap);
         if (gap.length == 0
                 || playback.getCursorFrame() != destinationOffset - gap.length) {
             return;
@@ -5435,7 +5462,9 @@ abstract class AbstractRunChainTest {
         fixture.enterHardwareTimingGap();
         for (int row = 0; row < gap.length; row++) {
             stepEngineFrameInTransitionGap(
-                    gameplayMode, loop, playback, playback.getCursorFrame(), true);
+                    gameplayMode, loop, playback, playback.getCursorFrame(),
+                    true, false,
+                    GapVint.of(gapVintCensusObserved(exit), gapUnservicedVint[row]));
         }
     }
 
@@ -5452,7 +5481,8 @@ abstract class AbstractRunChainTest {
         for (RecordedTailRow row : rows) {
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, playback.getCursorFrame(),
-                    true, false, row.vintServiced());
+                    true, false,
+                    row.vintServiced() ? GapVint.UNOBSERVED : GapVint.MASKED);
         }
     }
 
@@ -5491,6 +5521,13 @@ abstract class AbstractRunChainTest {
         return -1;
     }
 
+    private static boolean pendingLoadOwnsTitleArt() {
+        return com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level())
+                && GameServices.module().getLevelInitProfile()
+                        instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner
+                && owner.nativeCompletionConsumesTitleRow();
+    }
+
     private static void holdPlayerArtForLevelEntryLoad(boolean arm) {
         var lifecycle = GameServices.dynamicArtLifecycleOrNull();
         if (!arm || lifecycle == null || !lifecycle.isRunActive()) {
@@ -5512,18 +5549,34 @@ abstract class AbstractRunChainTest {
             PlaybackDebugManager playback, int movieRow, boolean lag,
             boolean levelEntryLoadCompletes) {
         stepEngineFrameInTransitionGap(gameplayMode, loop, playback, movieRow,
-                lag, levelEntryLoadCompletes, true);
+                lag, levelEntryLoadCompletes, GapVint.UNOBSERVED);
     }
 
     /**
-     * {@code lagVint} is false only for a non-admitted row on which no V-int
-     * ran at all (interrupts masked across its whole V-blank): it services
-     * nothing and only consumes its physical movie row.
+     * What the transition's recorded V-int census says about one gap row.
+     * {@code MASKED}: no V-int reached {@code VInt_Done} on the row, so it
+     * services nothing and only consumes its physical movie row.
+     * {@code SERVICED}: the hardware took the row's V-int, so the row ends one
+     * tick ahead even when a synchronous reload swapped the object manager
+     * (see {@link #suppressedRowOwesVint}). {@code UNOBSERVED}: no census.
      */
+    enum GapVint {
+        UNOBSERVED, SERVICED, MASKED;
+
+        static GapVint of(boolean censusObserved, boolean unserviced) {
+            if (unserviced) return MASKED;
+            return censusObserved ? SERVICED : UNOBSERVED;
+        }
+    }
+
+    static boolean gapVintCensusObserved(TraceRunManifest.Transition transition) {
+        return transition != null && !transition.gapUnservicedVintRuns().isEmpty();
+    }
+
     private void stepEngineFrameInTransitionGap(
             GameplayModeContext gameplayMode, GameLoop loop,
             PlaybackDebugManager playback, int movieRow, boolean lag,
-            boolean levelEntryLoadCompletes, boolean lagVint) {
+            boolean levelEntryLoadCompletes, GapVint vint) {
         TraceRunFrameDriver gapRows = new TraceRunFrameDriver();
         gameplayMode.installTraceRunFrameDriver(gapRows);
         try {
@@ -5550,7 +5603,7 @@ abstract class AbstractRunChainTest {
                         @Override
                         public void runProductionLifecycle(TraceRunFrameDriver.Step step) {
                             if (lag && !com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level())) {
-                                if (lagVint) {
+                                if (vint != GapVint.MASKED) {
                                     serviceLagRowVint();
                                 }
                                 if (levelEntryLoadCompletes) {
@@ -5574,7 +5627,8 @@ abstract class AbstractRunChainTest {
                             // TRANSITION_GAP suppresses the source level body,
                             // so a non-lag gap row can end without the ROM's
                             // VintRet tick; see serviceSuppressedRowVint.
-                            serviceSuppressedRowVint(gapObjects, gapVblank, loadOwnedRow);
+                            serviceSuppressedRowVint(gapObjects, gapVblank, loadOwnedRow,
+                                    vint == GapVint.SERVICED);
                             if (levelEntryLoadCompletes) {
                                 releasePlayerArtForLevelEntryLoad();
                             }

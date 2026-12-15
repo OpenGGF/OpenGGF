@@ -27,6 +27,10 @@ public final class CnzMinibossCoilInstance extends AbstractObjectInstance
     private CnzMinibossInstance boss;
     private int parentOffsetX;
     private int parentOffsetY;
+    private boolean open;
+    private boolean publishesTouch;
+    private boolean hitPending;
+    private int hitRestoreTimer = -1;
 
     public CnzMinibossCoilInstance(ObjectSpawn spawn) {
         super(spawn, "CNZMinibossCoil");
@@ -46,7 +50,35 @@ public final class CnzMinibossCoilInstance extends AbstractObjectInstance
             setDestroyed(true);
             return;
         }
+        boolean parentOpen = boss != null && boss.isOpenForTopHit();
+        // The coil publishes only from its active closed/open routine. The
+        // transition to $A9 and the closed setup both return without publishing
+        // (sonic3k.asm:145294-145300,145328-145345).
+        publishesTouch = false;
+        if (open && !parentOpen) {
+            open = false;
+            hitPending = false;
+            hitRestoreTimer = -1;
+            return;
+        }
+        if (!open && parentOpen) {
+            open = true;
+            return;
+        }
         refreshChildPosition();
+        if (!open && hitPending) {
+            if (hitRestoreTimer < 0) {
+                hitRestoreTimer = 0x10;
+                if (boss != null) {
+                    boss.transferClosedCoilHit();
+                }
+            }
+            if (--hitRestoreTimer >= 0) {
+                return;
+            }
+            hitPending = false;
+        }
+        publishesTouch = true;
     }
 
     private void refreshChildPosition() {
@@ -58,15 +90,20 @@ public final class CnzMinibossCoilInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        if (isDestroyed()) {
+        if (isDestroyed() || (!open && hitPending)) {
             return 0;
         }
-        return boss != null && boss.isOpenForTopHit() ? OPEN_COLLISION_FLAGS : CLOSED_COLLISION_FLAGS;
+        return open ? OPEN_COLLISION_FLAGS : CLOSED_COLLISION_FLAGS;
     }
 
     @Override
     public int getCollisionProperty() {
-        return boss != null && boss.isOpenForTopHit() ? 0 : CLOSED_COLLISION_PROPERTY;
+        return open ? 0 : CLOSED_COLLISION_PROPERTY;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return publishesTouch;
     }
 
     @Override
@@ -74,16 +111,18 @@ public final class CnzMinibossCoilInstance extends AbstractObjectInstance
         // Both coil routines refresh the child position before tail-calling
         // Add_SpriteToCollisionResponseList. The next player-slot Touch_Loop
         // dereferences that live SST position, not the snapshot from before the
-        // preceding object pass (sonic3k.asm:145352-145405).
+        // preceding object pass (sonic3k.asm:145303-145345).
         return true;
     }
 
     @Override
     public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
-        if (boss == null || boss.isDefeatedForChild()) {
+        if (open || isDestroyed()) {
             return;
         }
-        boss.onPlayerAttack(player, result);
+        // Touch_Enemy (sonic3k.asm:20949-20958) clears the touched coil
+        // slot. Obj_CNZMinibossCoilClose relays the hit in its own dispatch.
+        hitPending = true;
     }
 
     @Override

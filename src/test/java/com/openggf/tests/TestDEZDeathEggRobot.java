@@ -320,6 +320,23 @@ public class TestDEZDeathEggRobot {
     }
 
     @Test
+    public void headCollisionIsAdmittedByTheBodyAfterTheRise() {
+        TouchResponseProvider headProvider = (TouchResponseProvider) boss.getHead();
+        boss.setEggmanBoarded();
+
+        for (int frame = 1; frame <= 400 && boss.getCollisionFlags() == 0; frame++) {
+            boss.update(frame, null);
+            if (boss.getCollisionFlags() == 0) {
+                assertEquals(0, headProvider.getCollisionFlags(),
+                        "The head cannot admit contact before ObjC7_InitCollision");
+            }
+        }
+
+        assertEquals(0x16, boss.getCollisionFlags());
+        assertEquals(0x2A, headProvider.getCollisionFlags());
+    }
+
+    @Test
     public void headCollisionPropertyReturnsNegativeOne() {
         // ROM: move.b #-1,collision_property(a0) â€” head always returns -1
         // HP tracking is handled by the parent body's onHeadHit(), not collision_property
@@ -687,7 +704,7 @@ public class TestDEZDeathEggRobot {
 
         verify(renderManager).getBossExplosionRenderer();
         verify(renderManager, never()).getRenderer(com.openggf.game.sonic2.Sonic2ObjectArtKeys.DEZ_BOSS);
-        verify(bossExplosionRenderer).drawFrameIndex(3, 0x700, 0x120, false, false);
+        verify(bossExplosionRenderer).drawFrameIndexForcedPriority(3, 0x700, 0x120, false, false, -1, false);
     }
 
     // ========================================================================

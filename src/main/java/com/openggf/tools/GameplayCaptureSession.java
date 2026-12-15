@@ -14,6 +14,7 @@ import com.openggf.game.LevelBackdropResultsScreen;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.WidescreenAspect;
@@ -23,6 +24,8 @@ import com.openggf.graphics.shaderlib.RewindVhsEffectPass;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.PictureSelection;
+import com.openggf.route.PadRow;
+import com.openggf.route.PhysicalButton;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -61,21 +64,30 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     private final HeadlessGameBoot boot;
     private final int width;
+    private final int outputWidth;
     private GameLoop loop;
     private final RewindVhsEffectPass rewindEffect = new RewindVhsEffectPass();
     private AbstractPlayableSprite player;
     private Bk2FrameInput previousInput;
     private boolean closed;
+    private long lastLevelSubmissionNanos;
 
     public GameplayCaptureSession(Settings settings) {
+        this(settings, settings.width());
+    }
+
+    /** Exercise an actual GL output viewport independently of the native tile grid. */
+    public GameplayCaptureSession(Settings settings, int outputWidth) {
         Objects.requireNonNull(settings, "settings");
+        if (outputWidth < 1) throw new IllegalArgumentException("Invalid output viewport");
+        this.outputWidth = outputWidth;
         this.width = settings.width();
         WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
                 .filter(candidate -> candidate.pixelWidth() == settings.width())
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unsupported capture width "
                         + settings.width() + "; supported: " + Arrays.toString(WidescreenAspect.values())));
-        this.boot = new HeadlessGameBoot(settings.width(), HEIGHT * 2, settings.width(), HEIGHT);
+        this.boot = new HeadlessGameBoot(outputWidth, HEIGHT * 2, settings.width(), HEIGHT);
         SonicConfigurationService config = GameServices.configuration();
         config.clearSessionOverrides();
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
@@ -302,9 +314,16 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (startAtTitle && settings.endOfLevel()) {
             throw new IllegalArgumentException("--end-of-level requires direct-level capture, not --title-screen");
         }
+        boolean positionedWithoutTitle = !settings.showTitleCard() && !startAtTitle
+                && (settings.startX() != null || settings.startY() != null);
+        if (positionedWithoutTitle) {
+            // The S3K load profile uses this provenance to install the
+            // loc_62B6 title owner before the first Load_Sprites.
+            declareNativeLevelStart();
+        }
         loop = loopBoot.boot();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, width, HEIGHT);
-        GameServices.graphics().setViewport(0, 0, width, HEIGHT);
+        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, HEIGHT);
+        GameServices.graphics().setViewport(0, 0, outputWidth, HEIGHT);
         if (GameServices.configuration().getBoolean(SonicConfiguration.LIVE_REWIND_VHS_EFFECT)) {
             rewindEffect.prewarm(width, HEIGHT, width, HEIGHT);
         }
@@ -427,9 +446,13 @@ public final class GameplayCaptureSession implements AutoCloseable {
         // increments Level_frame_counter. Positioned logs begin after seed
         // and setup. Legacy unpositioned logs include a pre-arm setup row
         // that also establishes their previous held buttons.
-        if (!showTitleCard && !startAtTitle && (settings.startX() != null || settings.startY() != null)
-                && level.consumePendingInitialProcessSpritesPass()) {
+        if (positionedWithoutTitle && level.consumePendingInitialProcessSpritesPass()) {
             com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
+            // loc_64DC (sonic3k.asm:7906-7914) seeds $7F00 on both pads.
+            // Poll_Controller (sonic3k.asm:1310-1329) replaces the held byte
+            // and uses its prior value to mask press edges on the first poll.
+            int nonStartButtons = 0xFF ^ PhysicalButton.START.bit();
+            previousInput = new PadRow(nonStartButtons, nonStartButtons).toEngine(-1);
         }
     }
 
@@ -621,7 +644,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         requireBooted();
         if (!interpolation) throw new IllegalStateException("enableInterpolation() before the first step");
         LevelMotionAccess.present(GameServices.level(), selection, () -> drawFrame(true));
-        return ScreenshotCapture.captureFramebuffer(width, presentationHeight());
+        return ScreenshotCapture.captureFramebuffer(outputWidth, presentationHeight());
     }
 
     /** What the production path did with the last phased picture (BLENDED, SNAPPED, PRIMING, ...); diagnostics only. */
@@ -632,7 +655,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     /** Renders with or without the sprite pass; the tiles-only image is a baseline for pixel checks. */
     public RgbaImage render(boolean includeSprites) {
         drawFrame(includeSprites);
-        return ScreenshotCapture.captureFramebuffer(width, presentationHeight());
+        return ScreenshotCapture.captureFramebuffer(outputWidth, presentationHeight());
     }
 
     /**
@@ -643,6 +666,10 @@ public final class GameplayCaptureSession implements AutoCloseable {
     public void renderFrame() {
         drawFrame(true);
     }
+
+    /** For paced capture diagnostics. Level commands have been issued at
+     * this point. The return from renderFrame also includes the GL wait. */
+    public long lastLevelSubmissionNanos() { return lastLevelSubmissionNanos; }
 
     /**
      * The gameplay pass ({@code drawWithSpritePriority}'s options), without the game HUD when the capture leaves it
@@ -665,8 +692,8 @@ public final class GameplayCaptureSession implements AutoCloseable {
         requireBooted();
         GraphicsManager graphics = GameServices.graphics();
         LevelManager level = GameServices.level();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, width, presentationHeight());
-        graphics.setViewport(0, 0, width, presentationHeight());
+        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, presentationHeight());
+        graphics.setViewport(0, 0, outputWidth, presentationHeight());
         graphics.runPendingRenderThreadTasks();
         if (loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE_RESULTS) {
             renderSpecialStageResults(graphics, level);
@@ -679,7 +706,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (loop.getCurrentGameMode() == GameMode.TITLE_SCREEN && !loop.isTitleEntryShowingLevel()) {
             var title = loop.getTitleScreenProvider();
             title.setClearColor(); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            title.draw();
+            title.draw(graphics);
             title.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(graphics,
                     graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx()));
             graphics.flushScreenSpace();
@@ -719,7 +746,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         var titleCard = shown != null && (loop.getCurrentGameMode() == GameMode.TITLE_CARD
                 || nativeTitle || shown.isOverlayActive()) ? shown : null;
         boolean titleCardDrawn = false;
-        if (nativeTitle || controller == null || !controller.drawScene()) {
+        if (nativeTitle || controller == null || !controller.drawScene(graphics, GameServices.camera(), level)) {
             Runnable levelDraw = () -> level.drawWithRenderOptions(GameServices.sprites(), renderOptions(includeSprites));
             if (com.openggf.game.internal.TitleCardBeneathLevelHud.appliesTo(titleCard)) {
                 // Engine.drawLevelWithTitleCard: the card sits beneath the level HUD.
@@ -733,10 +760,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 levelDraw.run();
             }
         }
-        graphics.flush();
+        if (loop.getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphics);
+        else graphics.flush();
         if (controller != null && !nativeTitle) {
             graphics.resetForFixedFunction();
-            controller.drawOverlay();
+            controller.drawOverlay(graphics, GameServices.camera(), level);
             graphics.flushScreenSpace();
         }
         if (titleCard != null && !titleCardDrawn) {
@@ -754,6 +782,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         }
         drawLiveRewindPresentation(graphics);
         loop.renderHostedRunOverlay();
+        lastLevelSubmissionNanos = System.nanoTime();
         glFinish();
     }
 

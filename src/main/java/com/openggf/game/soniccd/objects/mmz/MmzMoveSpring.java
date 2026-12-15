@@ -56,8 +56,10 @@ public final class MmzMoveSpring extends MmzObject implements ObjectVisualFacing
         ObjectSpawn topSpawn = new ObjectSpawn(x, y - 0x10, 0x0A, topSubtype, 0, false, 0);
         // jsr SpawnObjectAfter, else jmp DeleteObject (:31-33): the spring takes the first free slot after
         // this one, so it runs after its moving spring in every pass. Sideways and diagonal springs are unattached.
-        var top = (topSubtype & 0xC) == 0 ? new MmzAttachedSpring(topSpawn, this, 0, -0x10) : new CdSpring(topSpawn);
-        if (!findNextObjSlot(top)) setDestroyed(true);
+        // The parent link (oVar34, :43) makes the spring this object's child, so a rewind restore rebuilds it.
+        var top = spawnChildAfterSlot(getSlotIndex(), () -> (topSubtype & 0xC) == 0
+                ? new MmzAttachedSpring(topSpawn, this, 0, -0x10) : new CdSpring(topSpawn));
+        if (top == null || top.isDestroyed()) setDestroyed(true);
     }
 
     /** MoveSpringFall (objects/r8/move_spring.asm:52-68): one pixel down until the floor, then onto it. */

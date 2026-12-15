@@ -111,11 +111,20 @@ public record TraceMetadata(
      * load ({@code level_entry_ram}): the {@code Saved_*} and {@code Saved2_*}
      * restore blocks and the carried run counters, keyed by their wire names.
      * {@code null} when not recorded. The live counters are sampled before the
-     * level's own initialisation runs; only the segment-entry import reads this.
+     * level's own initialisation runs and are comparison data.
      * Signed or unsigned 32-bit wire integers retain their bits in Java ints.
      */
     public java.util.Map<String, Integer> levelEntryRam() {
         return levelEntryRam;
+    }
+
+    /**
+     * Whether First PreLevel observed the Act 3 branch that skips title assembly.
+     * This classifies the entry and never supplies the predecessor's counter bank.
+     */
+    boolean observedTitlelessAct3Entry() {
+        Integer flag = levelEntryRam == null ? null : levelEntryRam.get("act3_flag");
+        return "s3k".equals(game) && flag != null && flag > 0 && flag <= 0xFF;
     }
 
     /** Whether the fixture includes frame-zero native-prelude evidence. */
@@ -232,6 +241,16 @@ public record TraceMetadata(
     }
 
     /**
+     * Whether the trace's aux_state.jsonl emits S3K {@code ring_consumed}
+     * events, one per layout ring taken on a row. A row with no taken ring
+     * has none, so absence of events is not a stale advertisement.
+     */
+    public boolean hasPerFrameRingConsumed() {
+        return auxSchemaExtras != null
+                && auxSchemaExtras.contains("ring_consumed_per_frame");
+    }
+
+    /**
      * Whether the trace's aux_state.jsonl emits per-frame {@code cage_execution}
      * events (the v6.3+ S3K recorder extension that captures each CNZ wire
      * cage routine branch the M68K CPU entered along with register state).
@@ -318,6 +337,11 @@ public record TraceMetadata(
     public boolean hasPerFrameLoadQueueState() {
         return auxSchemaExtras != null
                 && auxSchemaExtras.contains("load_queue_state_per_frame");
+    }
+
+    /** Whether the recorder observed any partial object passes in this level segment. */
+    public boolean hasPartialObjectPassObservations() {
+        return auxSchemaExtras != null && auxSchemaExtras.contains("partial_object_pass");
     }
 
     /** Whether every stored row must carry a player-art transfer heartbeat. */

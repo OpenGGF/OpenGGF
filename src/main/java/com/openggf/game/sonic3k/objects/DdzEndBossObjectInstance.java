@@ -47,7 +47,14 @@ import java.util.Objects;
  * {@code loc_81CA4} saves and starts {@code $D01}.
  */
 public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
-        implements DdzCreateBossExplosionObjectInstance.ExplosionStopFlag, ObjectVisualFacing.Source {
+        implements DdzCreateBossExplosionObjectInstance.ExplosionStopFlag, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_81BF2 through loc_81CA4 (sonic3k.asm:173849-173912) end the explosion phase on white.
+    @Override
+    public boolean playingDefeat() {
+        return exitMode && routine != 6;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native frontal robot and fixed rear/ship/turret roles have no horizontal-facing state; flight/push velocity does not rotate the performer.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -461,6 +468,9 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
     private void beginExit(DdzZoneRuntimeState ddz) {
         // HUD_AddToScore d0 = 100.
         services().gameState().addScore(100);
+        if (com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+        }
         exitMode = true;
         routine = 0;
         statusDestroyed = true;
@@ -561,7 +571,10 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
                     return;
                 }
                 S3kFullSaveGame.complete(services());
-                services().requestZoneAndAct(0x0D, 1, true);
+                // loc_81CA4 (sonic3k.asm:173905-173911): StartNewLevel $D01 is Doomsday's exit to
+                // the ending; an isolated act completes here instead.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                        () -> services().requestZoneAndAct(0x0D, 1, true));
                 deleteNow();
             }
             default -> throw new IllegalStateException("DDZ end boss exit routine " + routine);

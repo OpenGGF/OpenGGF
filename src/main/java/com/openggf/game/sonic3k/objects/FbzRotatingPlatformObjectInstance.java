@@ -62,6 +62,13 @@ public final class FbzRotatingPlatformObjectInstance extends AbstractObjectInsta
     }
     // loc_3B802 writes width_pixels=$C for every native member.
     @Override public int getBalanceWidthPixels(){return 0x0C;}
+
+    @Override
+    public boolean suppressesObjectEdgeBalance() {
+        // loc_3B802 (sonic3k.asm:79349-79365) sets status bit 7 on every member.
+        return true;
+    }
+
     @Override public int getOnScreenHalfWidth(){return 0x0C;}
     @Override public int getOnScreenHalfHeight(){return 0x0C;}
     @Override public int getPriorityBucket(){return 5;}

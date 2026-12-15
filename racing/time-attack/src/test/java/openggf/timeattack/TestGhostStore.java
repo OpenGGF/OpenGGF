@@ -13,11 +13,85 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestGhostStore {
-    @org.junit.jupiter.api.Test void arenaPathsDoNotCollideWithActs(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+    @Test void arenaPathsDoNotCollideWithActsOrOtherArenaRules(@TempDir Path dir) throws Exception {
         var store = new GhostStore(dir);
-        assertNotEquals(store.pathFor(com.openggf.net.protocol.TrackKey.parse("s3k:arena:1"), "sonic"),
-                store.pathFor(com.openggf.net.protocol.TrackKey.parse("s3k:1:0"), "sonic"));
-        assertEquals("arena-1-sonic.ggfghost", store.pathFor(com.openggf.net.protocol.TrackKey.parse("s3k:arena:1"), "sonic").getFileName().toString());
+        var arena = GhostStore.RecordKey.arena("s3k", 1, "sonic", 5, com.openggf.game.arena.MonitorRule.OFF);
+        assertNotEquals(store.pathFor(arena), store.pathFor(GhostStore.RecordKey.act("s3k", 1, 0, "sonic")));
+        assertEquals("arena-1-5laps-noitems-sonic.ggfghost", store.pathFor(arena).getFileName().toString());
+        assertNotEquals(store.pathFor(arena), store.pathFor(GhostStore.RecordKey.arena("s3k", 1, "sonic", 3,
+                com.openggf.game.arena.MonitorRule.OFF)));
+        assertNotEquals(store.pathFor(arena), store.pathFor(GhostStore.RecordKey.arena("s3k", 1, "sonic", 5,
+                com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS)));
+        assertThrows(IllegalArgumentException.class, () -> GhostStore.RecordKey.arena("s3k", 1, "sonic", 10,
+                com.openggf.game.arena.MonitorRule.OFF));
+        assertThrows(IllegalArgumentException.class, () -> GhostStore.RecordKey.arena("s3k", 1, "sonic", 5,
+                com.openggf.game.arena.MonitorRule.NORMAL));
+    }
+
+    /** A solo arena attempt's input recording: native mode follows items, laps the chosen total. */
+    private static AttemptInputRecording arenaInputs(int laps, boolean items) {
+        var recording = new AttemptInputRecording(new AttemptStartDescriptor("s3k", 2, 0, "tails", "fp",
+                com.openggf.mods.run.TrackKind.ARENA, CompetitionRoomSettings.Mode.TIME_ATTACK,
+                items ? com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS : com.openggf.game.arena.MonitorRule.OFF,
+                com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT, false,
+                new com.openggf.game.arena.ArenaOptions(items ? com.openggf.game.arena.ArenaMode.MATCH_RACE
+                        : com.openggf.game.arena.ArenaMode.TIME_ATTACK, laps)));
+        recording.appendFrame(1, false);
+        return recording;
+    }
+
+    private static GhostRecording arenaGhost(AttemptInputRecording inputs, int lapFrames) {
+        var start = inputs.start();
+        int laps = start.arenaOptions().laps();
+        int[] lapTimes = new int[laps];
+        java.util.Arrays.fill(lapTimes, lapFrames);
+        return new GhostRecording(new GhostHeader(GhostFileCodec.FORMAT_VERSION, "s3k", start.zone(), 0,
+                start.character(), "me", 200, 200 + laps * lapFrames, new int[0], inputs.sha256(),
+                com.openggf.mods.run.TrackKind.ARENA, CompetitionRoomSettings.Mode.TIME_ATTACK, start.monitors(),
+                lapTimes), new byte[7]);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1,false", "1,true", "5,false", "5,true", "9,false", "9,true"})
+    void soloArenaBestsRoundTripPerLapTotalAndItems(int laps, boolean items, @TempDir Path root) throws IOException {
+        GhostStore store = new GhostStore(root);
+        var inputs = arenaInputs(laps, items);
+        var key = GhostStore.RecordKey.arena("s3k", 2, "tails", laps,
+                items ? com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS : com.openggf.game.arena.MonitorRule.OFF);
+        assertTrue(store.saveBest(arenaGhost(inputs, 1200), inputs).saved());
+        var loaded = store.loadBest(key).orElseThrow();
+        assertEquals(laps, loaded.header().lapFrames().length);
+        assertEquals(laps * 1200, loaded.header().finalTimeFrames());
+        assertFalse(store.saveBest(arenaGhost(inputs, 1300), inputs).saved(), "slower runs keep the record");
+        assertTrue(store.saveBest(arenaGhost(inputs, 1100), inputs).saved());
+        assertEquals(laps * 1100, store.loadBest(key).orElseThrow().header().finalTimeFrames());
+        // Another lap total or items setting is another record; the act at the same index is untouched.
+        int other = laps == 9 ? 8 : laps + 1;
+        assertTrue(store.loadBest(GhostStore.RecordKey.arena("s3k", 2, "tails", other, key.monitors())).isEmpty());
+        assertTrue(store.loadBest(GhostStore.RecordKey.arena("s3k", 2, "tails", laps, items
+                ? com.openggf.game.arena.MonitorRule.OFF : com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS)).isEmpty());
+        assertTrue(store.loadBest("s3k", 2, 0, "tails").isEmpty());
+    }
+
+    @Test void competitionArenaRunsNeverPublishSoloBests(@TempDir Path root) {
+        var inputs = arenaInputs(5, true);
+        var solo = arenaGhost(inputs, 1000).header();
+        var room = new GhostRecording(new GhostHeader(solo.formatVersion(), "s3k", 2, 0, "tails", "me",
+                solo.firstInputFrame(), solo.finishFrame(), new int[0], inputs.sha256(),
+                com.openggf.mods.run.TrackKind.ARENA, CompetitionRoomSettings.Mode.COMPETITION, solo.monitors(),
+                solo.lapFrames()), new byte[7]);
+        assertEquals(GhostStore.SaveStatus.FAILED, new GhostStore(root).saveBest(room, inputs).status());
+    }
+
+    @Test void arenaGhostWhoseLapsDifferFromItsRecordingIsRefused(@TempDir Path root) {
+        var five = arenaInputs(5, false);
+        var three = arenaInputs(3, false);
+        var ghost = arenaGhost(three, 1000);
+        var mismatched = new GhostRecording(new GhostHeader(ghost.header().formatVersion(), "s3k", 2, 0, "tails", "me",
+                ghost.header().firstInputFrame(), ghost.header().finishFrame(), new int[0], five.sha256(),
+                com.openggf.mods.run.TrackKind.ARENA, CompetitionRoomSettings.Mode.TIME_ATTACK,
+                ghost.header().monitors(), ghost.header().lapFrames()), new byte[7]);
+        assertEquals(GhostStore.SaveStatus.FAILED, new GhostStore(root).saveBest(mismatched, five).status());
     }
 
     @Test

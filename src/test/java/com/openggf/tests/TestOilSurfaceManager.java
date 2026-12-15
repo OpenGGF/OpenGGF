@@ -38,22 +38,36 @@ public class TestOilSurfaceManager {
     }
 
     @Test
-    public void keepsOilSupportWhenAirFlagTemporarilySet() {
+    public void airborneRiderReleasesOilSupportWithZeroVerticalSpeed() {
         landOnOilSurface();
         assertTrue(manager.isStandingOnOil());
 
-        // Simulate movement step clearing support before oil update.
-        sprite.setAir(true);
         sprite.setOnObject(false);
-        sprite.setYSpeed((short) 0x20);
+        sprite.setAir(true);
+        int centreY = sprite.getCentreY();
         int before = manager.getSubmersion();
 
-        manager.update(sprite);
+        manager.updateSurface(sprite);
+
+        assertFalse(manager.isStandingOnOil());
+        assertTrue(sprite.getAir());
+        assertFalse(sprite.isOnObject());
+        assertEquals(centreY, sprite.getCentreY());
+        assertEquals(before - 1, manager.getSubmersion());
+    }
+
+    @Test
+    void continuedOilCarryPreservesThePlayersClearedOnObjectBit() {
+        landOnOilSurface();
+        sprite.setOnObject(false);
+
+        manager.updateSurface(sprite);
 
         assertTrue(manager.isStandingOnOil());
         assertFalse(sprite.getAir());
-        assertTrue(sprite.isOnObject());
-        assertEquals(before - 1, manager.getSubmersion());
+        assertFalse(sprite.isOnObject());
+        assertEquals(Sonic2Constants.OIL_SURFACE_Y - manager.getSubmersion() - sprite.getYRadius(),
+                sprite.getCentreY());
     }
 
     @Test
@@ -68,6 +82,24 @@ public class TestOilSurfaceManager {
         assertEquals(Sonic2AnimationIds.WALK.id(), sprite.getAnimationId());
         assertEquals(0x3F, sprite.getMappingFrame(),
                 "Obj07 lands after Animate and only publishes the raw Walk byte this frame");
+    }
+
+    @Test
+    void oilLandingClearsTumbleWithoutRepublishingTheMapping() {
+        sprite.setFlipAngle(0x80);
+        sprite.setFlipTurned(true);
+        sprite.setFlipsRemaining(7);
+        sprite.setLookDelayCounter((short) 8);
+        sprite.setMappingFrame(0x65);
+
+        landOnOilSurface();
+
+        assertTrue(manager.isStandingOnOil());
+        assertEquals(0, sprite.getFlipAngle());
+        assertFalse(sprite.isFlipTurned());
+        assertEquals(0, sprite.getFlipsRemaining());
+        assertEquals(0, sprite.getLookDelayCounter());
+        assertEquals(0x65, sprite.getMappingFrame());
     }
 
     @Test
@@ -226,6 +258,18 @@ public class TestOilSurfaceManager {
         assertEquals(0x0299, sprite.getCentreY() & 0xFFFF,
                 "PlatformObject_ChkYRange skips routine >= 6 before snapping y_pos");
         assertEquals(0x0620, sprite.getYSpeed() & 0xFFFF);
+    }
+
+    @Test
+    void unrolledOilLandingRetainsTheSlideAnimation() {
+        sprite.setAnimationId(Sonic2AnimationIds.SLIDE);
+        sprite.setMappingFrame(0x8C);
+
+        landOnOilSurface();
+
+        assertTrue(sprite.isOnObject());
+        assertEquals(Sonic2AnimationIds.SLIDE.id(), sprite.getAnimationId());
+        assertEquals(0x8C, sprite.getMappingFrame());
     }
 
     private void landOnOilSurface() {

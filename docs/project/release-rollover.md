@@ -45,6 +45,13 @@ and examples, keep the leader's `targetBranch`, and name the follower in
 `candidateBranchAliases`. A release promotion to master must always clear aliases
 and use its own destination.
 
+## 0.8 promotion
+
+Use the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md) alongside
+the engine rollover below. The `0.7.0` candidate is retired at promotion.
+Master freezes `0.8.0`, while the separate `develop` and `next` lines carry
+that published pin and start the compatible `0.9.0` candidate.
+
 ## Rollover steps
 
 The September 12 rollover preserves `release/0.6.20260911` at the published

@@ -1,5 +1,6 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.ModApi;
 
@@ -91,9 +92,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         @RewindTransient(reason = "character physics and sensor specification is immutable structural state")
         private final CharacterPhysicsSpec characterPhysicsSpec;
 
+        @EngineOnly
         @RewindTransient(reason = "playable controller is structural; mutable controller state is captured explicitly")
         protected final PlayableSpriteController controller;
 
+        @EngineOnly
         protected GroundMode runningMode = GroundMode.GROUND;
 
         /**
@@ -101,17 +104,21 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Calculations will be performed against this and 'angle' to calculate new
          * x/y values for each step.
          */
+        @EngineOnly
         protected short gSpeed = 0;
 
         /**
          * Current angle of the terrain this sprite is on.
          */
+        @EngineOnly
         protected byte angle;
 
         /**
          * Chunk entry solidity bit indices (REV01 defaults).
          */
+        @EngineOnly
         protected byte topSolidBit = 0x0C;
+        @EngineOnly
         protected byte lrbSolidBit = 0x0D;
         /** ROM status_tertiary bit-field, mirrored so objects can coordinate across frames. */
         private byte statusTertiary = 0;
@@ -121,14 +128,18 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * and collision uses alternate block data (block index + 1) for loop tiles.
          * Toggled by Sonic1LoopManager based on position within 256x256 blocks and ground angle.
          */
+        @EngineOnly
         protected boolean loopLowPlane = false;
 
         /**
          * Speed (in subpixels) at which this sprite walks
          */
+        @EngineOnly
         protected short jump = 0;
 
+        @EngineOnly
         protected short xSpeed = 0;
+        @EngineOnly
         protected short ySpeed = 0;
 
         // ROM: Sonic_Pos_Record_Buf is $100 bytes (256 bytes / 4 bytes per entry = 64 entries)
@@ -158,13 +169,21 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         public static final int INPUT_JUMP  = 0x10;
 
         // Status flag constants (matching ROM status byte)
+        @EngineOnly
         public static final byte STATUS_FACING_LEFT          = 0x01;
+        @EngineOnly
         public static final byte STATUS_IN_AIR               = 0x02;
+        @EngineOnly
         public static final byte STATUS_ROLLING              = 0x04;
+        @EngineOnly
         public static final byte STATUS_ON_OBJECT            = 0x08;
+        @EngineOnly
         public static final byte STATUS_ROLLING_JUMP         = 0x10;
+        @EngineOnly
         public static final byte STATUS_PUSHING              = 0x20;
+        @EngineOnly
         public static final byte STATUS_UNDERWATER           = 0x40;
+        @EngineOnly
         public static final byte STATUS_PREVENT_TAILS_RESPAWN = (byte) 0x80;
 
         // ROM: Sonic_Pos_Record_Index - wraps at 256 (64 entries * 4 bytes)
@@ -180,6 +199,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Whether or not this sprite is rolling
          */
+        @EngineOnly
         protected boolean rolling = false;
 
         /**
@@ -189,6 +209,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * spin tubes, S-curves, and other "must roll" areas.
          * See s2.asm lines 36712, 37745 for usage in rolling/landing logic.
          */
+        @EngineOnly
         protected boolean pinballMode = false;
 
         /**
@@ -200,6 +221,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Set by AutoSpin objects when subtype bit 7 is active. Distinct from
          * {@link #pinballMode} which only prevents uncurling at low speed.
          */
+        @EngineOnly
         protected boolean pinballSpeedLock = false;
 
         /**
@@ -208,6 +230,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * movement while airborne. Set by the owning object and consumed by
          * {@code PlayableSpriteMovement.resetOnFloor()}.
          */
+        @EngineOnly
         protected boolean preserveRollingOnNextLanding = false;
 
         /**
@@ -215,6 +238,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * at zero ground speed without enabling pinball-mode's forced speed boost.
          * Set by the owning object and consumed by roll-stop handling.
          */
+        @EngineOnly
         protected boolean preserveRollingOnNextRollStop = false;
 
         /**
@@ -222,6 +246,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * an object-preserved zero-speed roll seeds the stopper-chamber boost so
          * the next roll-speed tick applies natural friction only.
          */
+        @EngineOnly
         protected boolean objectPreservedRollBoostFollowup = false;
 
         /**
@@ -229,12 +254,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * boost. Used by S2 Obj85 stopper chambers where the ROM reaches the
          * chamber wall one frame after the zero-speed keep-rolling push.
          */
+        @EngineOnly
         protected boolean objectPreservedRollWallProbe = false;
 
         /**
          * Object-scoped velocity carry after a preserved zero-speed roll is
          * converted into a solid-wall push by the owning object.
          */
+        @EngineOnly
         protected boolean objectPreservedRollVelocityCarry = false;
 
         /**
@@ -242,6 +269,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Suppresses the S2-derived ground wall check which falsely detects
          * narrow tunnel walls. Set by Sonic1LoopManager each frame on tunnel tiles.
          */
+        @EngineOnly
         protected boolean tunnelMode = false;
 
         /**
@@ -249,11 +277,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * In Sonic 1, 2, 3 & K, air control is locked when jumping while rolling.
          * Reset to false when landing.
          */
+        @EngineOnly
         protected boolean rollingJump = false;
 
         /**
          * Whether or not this sprite is in the air
          */
+        @EngineOnly
         protected boolean air = false;
 
         /**
@@ -268,18 +298,26 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * {@code ySpeed} as ROM would have read them at the start of
          * {@code Tails_Control}/{@code Sonic_Control} dispatch.
          */
+        @EngineOnly
         protected boolean prePhysicsAir = false;
+        @EngineOnly
         protected byte prePhysicsAngle = 0;
+        @EngineOnly
         protected short prePhysicsGSpeed = 0;
+        @EngineOnly
         protected short prePhysicsXSpeed = 0;
+        @EngineOnly
         protected short prePhysicsYSpeed = 0;
+        @EngineOnly
         protected short prePhysicsCentreX = 0;
+        @EngineOnly
         protected short prePhysicsCentreY = 0;
 
         /** Per-frame ground-wall collision response (pre-control inertia snapshot for the
          * wall probe, deferred velocity, terrain push provenance). All fields are
          * recomputed/cleared each frame, so this holder is
          * not persisted by the explicit rewind snapshot. */
+        @EngineOnly
         @RewindTransient(reason = "ground-wall response state is recomputed from terrain collision each frame")
         protected final GroundWallResponseState groundWallResponse = new GroundWallResponseState();
 
@@ -289,6 +327,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * (e.g., walked off an edge, hit by enemy, launched by spring).
          * Set when jump starts, cleared on landing.
          */
+        @EngineOnly
         protected boolean jumping = false;
 
         /**
@@ -297,6 +336,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * 3=sliding on ground, 4=wall climbing, 5=climbing ledge.
          * Reset on landing and on damage.
          */
+        @EngineOnly
         protected int doubleJumpFlag = 0;
 
         /**
@@ -304,12 +344,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * glide direction. 0x00 = facing right, 0x80 (-128) = facing left.
          * Updated per-frame based on left/right input during glide.
          */
+        @EngineOnly
         protected byte doubleJumpProperty = 0;
 
         /**
          * X position when Knuckles grabbed a wall during glide (ROM: x_pos+2).
          * Used by wall climb to maintain horizontal position against the wall.
          */
+        @EngineOnly
         protected short wallClimbX = 0;
 
         /**
@@ -317,6 +359,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: status.player.on_object
          * When true, AnglePos skips terrain collision - the object handles positioning.
          */
+        @EngineOnly
         protected boolean onObject = false;
 
         /**
@@ -324,6 +367,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Mirrors the object id resolved from the player's SST {@code interact} slot,
          * which persists even after {@code status.on_object} is cleared.
          */
+        @EngineOnly
         protected int latchedSolidObjectId = 0;
         /** Released-contact provenance survives rewind even after the SST slot is reused. */
         boolean latchedSolidObjectReleased;
@@ -345,6 +389,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * "no slot recorded yet" (sprite has never stood on an object). This
          * field is ROM-universal (S2 and S3K sidekicks both have it).
          */
+        @EngineOnly
         protected int interactSlotIndex = -1;
 
         /**
@@ -352,6 +397,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * code instead of live {@code ObjectInstance}s. The latched object id
          * remains the ROM id byte that CPU despawn logic re-dereferences.
          */
+        @EngineOnly
         public static final int SYNTHETIC_INTERACT_SLOT = -2;
 
         /**
@@ -363,6 +409,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * "stale terrain probe spuriously set air, restore the on-object
          * status".
          */
+        @EngineOnly
         protected boolean slopeRepelJustSlipped = false;
 
         /**
@@ -370,35 +417,42 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: stick_to_convex status bit
          * When true, prevents slope repel/detachment on convex terrain.
          */
+        @EngineOnly
         protected boolean stickToConvex = false;
 
         /**
          * Whether this sprite is on an oil slide in OOZ.
          * ROM: status_secondary.sliding
          */
+        @EngineOnly
         protected boolean sliding = false;
 
         /**
          * Whether or not this sprite is pushing a solid object.
          */
+        @EngineOnly
         protected boolean pushing = false;
 
         /**
          * Whether or not this sprite is currently skidding (braking).
          * ROM: Set when pressing opposite direction from movement at speed >= 0x400.
          */
+        @EngineOnly
         protected boolean skidding = false;
 
         /**
          * Timer for skid dust spawning. ROM spawns dust every 4 frames while skidding.
          * Decrements each frame; when < 0, spawn dust and reset to 3.
          */
+        @EngineOnly
         protected int skidDustTimer = 0;
+        @EngineOnly
         protected boolean fixedSkidDustActive = false;
 
         /**
          * Frames remaining for post-hit invulnerability.
          */
+        @EngineOnly
         protected int invulnerableFrames = 0;
         boolean suppressNextInvulnerabilityDecrement = false;
         boolean invulnerabilityDisplayTimerTickedThisFrame = false;
@@ -409,21 +463,25 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Frames remaining for invincibility power-up.
          */
+        @EngineOnly
         protected int invincibleFrames = 0;
 
         /**
          * Whether or not this sprite is in the spring animation state.
          */
+        @EngineOnly
         protected boolean springing = false;
 
         /**
          * Frames remaining for springing state.
          */
+        @EngineOnly
         protected int springingFrames = 0;
 
         /**
          * Whether or not this sprite is dead.
          */
+        @EngineOnly
         protected boolean dead = false;
 
         /**
@@ -432,18 +490,21 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * and the drown animation (0x17) plays. After 120 frames, transitions to dead=true.
          * ROM ref: s2.asm:41729-41768, s1disasm/0A Drowning Countdown.asm:229-264
          */
+        @EngineOnly
         protected boolean drowningDeath = false;
 
         /**
          * Timer for the drowning pre-death phase. Counts down from 120 frames.
          * When it reaches 0, the player transitions to the dead state.
          */
+        @EngineOnly
         protected int drownPreDeathTimer = 0;
 
         /**
          * Whether or not this sprite is in the hurt/knockback state.
          * Mirrors ROM routine=4 check. Invulnerability is set when landing from hurt.
          */
+        @EngineOnly
         protected boolean hurt = false;
 
         /**
@@ -459,6 +520,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * object code is running there. Null (the default) preserves the existing
          * hurt/dead-derived heuristic for ordinary player control.
          */
+        @EngineOnly
         protected Integer objectRoutineOverride = null;
 
         /**
@@ -466,21 +528,26 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Set to 60 when player falls off screen, decrements each frame.
          * When it reaches 0, triggers level reload.
          */
+        @EngineOnly
         protected int deathCountdown = 0;
+        @EngineOnly
         protected boolean deathRestartRoutineActive = false;
 
         /**
          * Whether or not this sprite is preparing for a spindash.
          */
+        @EngineOnly
         protected boolean spindash = false;
         /**
          * Whether or not this sprite is crouching.
          */
+        @EngineOnly
         protected boolean crouching = false;
 
         /**
          * Whether or not this sprite is looking up (holding up while standing still).
          */
+        @EngineOnly
         protected boolean lookingUp = false;
 
         /**
@@ -492,6 +559,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * 4 = BALANCE4 (0x1E) - closer to edge, facing away from edge
          * See s2.asm:36246-36373 for the balance detection logic.
          */
+        @EngineOnly
         protected int balanceState = 0;
 
         /**
@@ -499,6 +567,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Range: 0x000 to 0x800 (0 to 2048).
          * Speed table is indexed by counter >> 8 (gives 0-8).
          */
+        @EngineOnly
         protected short spindashCounter = 0;
 
         /**
@@ -507,12 +576,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * up/down is held. Camera only starts panning after this reaches 0x78 (120 frames).
          * Reset to 0 when neither up nor down is pressed.
          */
+        @EngineOnly
         protected short lookDelayCounter = 0;
 
         /**
          * ROM: player byte at $41(a0), used by Player_WalkVertR as a short-lived
          * countdown after deep right-wall penetration in zone/act 0.
          */
+        @EngineOnly
         protected int rightWallPenetrationTimer = 0;
 
         private PlayerSpriteRenderer spriteRenderer;
@@ -544,6 +615,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         private boolean highPriority = false;
         int priorityBucket = RenderPriority.PLAYER_DEFAULT;
 
+        @EngineOnly
         protected boolean shield = false;
         ShieldType shieldType = null;
         PowerUpObject shieldObject;
@@ -551,11 +623,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         private boolean instaShieldRegistered = false;
         PowerUpObject invincibilityObject;
         private PowerUpSpawner powerUpSpawner;
+        @EngineOnly
         protected boolean speedShoes = false;
         /**
          * Super Sonic state flag.
          * Exposed for object scripts that branch on Super Sonic (e.g. ObjB2 jump timing).
          */
+        @EngineOnly
         protected boolean superSonic = false;
 
         // Physics provider fields — populated from GameModule when available
@@ -583,22 +657,30 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Used for end-of-act walk-off sequences (Control_Locked + button_right_mask in
          * ROM).
          */
+        @EngineOnly
         protected boolean forceInputRight = false;
         /**
          * ROM-style forced logical input bits set by object scripts.
          */
+        @EngineOnly
         protected int forcedInputMask = 0;
+        /** Pressed byte of the forced logical word; owned by {@link PlayableForcedInput}. */
+        int forcedPressedMask = 0;
         /**
          * When true, BK2 playback detected a new action button press edge (A/B/C cycling).
          */
+        @EngineOnly
         protected boolean forcedJumpPress = false;
+        @EngineOnly
         protected boolean suppressNextJumpPress = false;
+        @EngineOnly
         protected boolean deferredObjectControlRelease = false;
         private boolean suppressNextGravityStep = false;
         private int suppressedObjectMoveAndFallAxes = 0;
         /**
          * When true, user inputs are ignored (Control_Locked in ROM).
          */
+        @EngineOnly
         protected boolean controlLocked = false;
         private boolean hasQueuedControlLockedState = false;
         private boolean queuedControlLocked = false;
@@ -609,12 +691,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * and the player cannot move. Decremented each frame.
          * Used by: air bubble collection (35 frames), springs, hurt state, etc.
          */
+        @EngineOnly
         protected int moveLockTimer = 0;
         /**
          * When true, an object has full control of the player and normal physics
          * (gravity, movement, collision) are skipped. This matches the ROM's
          * obj_control = $81 behavior used by spin tubes, corkscrews, etc.
          */
+        @EngineOnly
         protected boolean objectControlled = false;
         /**
          * Companion flag to {@link #objectControlled}: when {@code true} the
@@ -625,6 +709,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * (flight / despawn / super state / debug) callers. Cleared whenever
          * {@link #setObjectControlled(boolean)} is set to {@code false}.
          */
+        @EngineOnly
         protected boolean objectControlAllowsCpu = false;
         /**
          * ROM {@code object_control} bit 0 equivalent. S3K uses this bit to skip
@@ -632,8 +717,10 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * and touch-response gates. Defaulting this to true when object control is
          * asserted preserves existing engine semantics for legacy callers.
          */
+        @EngineOnly
         protected boolean objectControlSuppressesMovement = false;
         /** Monotonic discriminator for object-control acquisition/replacement. */
+        @EngineOnly
         protected int objectControlGeneration = 0;
         /**
          * When true, airborne terrain collision is suppressed for this frame.
@@ -641,12 +728,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * prevent false collision contacts from stalling the player.  Cleared
          * each frame by the zone handler that sets it.
          */
+        @EngineOnly
         protected boolean suppressAirCollision = false;
         /**
          * ROM object_control bit 6 for objects that own curved/loop movement
          * while still letting normal player movement run. Sonic_WalkSpeed skips
          * CalcRoomInFront when this bit is set.
          */
+        @EngineOnly
         protected boolean suppressGroundWallCollision = false;
         /**
          * When true, the airborne floor check in quadrants 0x40/0xC0 runs even
@@ -655,53 +744,63 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * HCZ horizontal water tunnels) so pipe walls constrain the player
          * vertically even when the tunnel pushes upward.
          */
+        @EngineOnly
         protected boolean forceFloorCheck = false;
         /**
          * When true, the sprite is not rendered. Used by the Giant Ring flash
          * to make Sonic invisible during the special stage entry sequence.
          * ROM: move.b #id_Null,(v_player+obAnim).w
          */
+        @EngineOnly
         protected boolean hidden = false;
         private boolean nativeSlotPresent = true;
         /**
          * Frame number when the player was last released from object control.
          * Used to prevent immediate re-capture by nearby objects (e.g., spin tubes).
          */
+        @EngineOnly
         protected int objectControlReleasedFrame = Integer.MIN_VALUE;
         /**
          * Tracks whether the jump button is currently pressed this frame.
          * Set by movement manager, used by objects (like flippers) to detect jump
          * input.
          */
+        @EngineOnly
         protected boolean jumpInputPressed = false;
         /**
          * Tracks whether jump transitioned from not-pressed to pressed this frame,
          * including forced/demo input, matching the ROM's logical-pad low-byte checks.
          */
+        @EngineOnly
         protected boolean jumpInputJustPressed = false;
         /**
          * Previous frame combined jump state (player input OR forced input).
          */
+        @EngineOnly
         protected boolean jumpInputPressedPreviousFrame = false;
         /**
          * Tracks whether the up button is currently pressed this frame.
          * Set by SpriteManager, used by objects (like VineSwitch) to detect directional input.
          */
+        @EngineOnly
         protected boolean upInputPressed = false;
         /**
          * Tracks whether the down button is currently pressed this frame.
          * Set by SpriteManager, used by objects (like VineSwitch) to detect directional input.
          */
+        @EngineOnly
         protected boolean downInputPressed = false;
         /**
          * Tracks whether the left button is currently pressed this frame.
          * Set by SpriteManager, used by objects (like Grabber) to detect directional input.
          */
+        @EngineOnly
         protected boolean leftInputPressed = false;
         /**
          * Tracks whether the right button is currently pressed this frame.
          * Set by SpriteManager, used by objects (like Grabber) to detect directional input.
          */
+        @EngineOnly
         protected boolean rightInputPressed = false;
         /**
          * Tracks whether the player is actively pressing a movement direction this frame,
@@ -710,6 +809,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: Walking animation is set in Sonic_MoveLeft/MoveRight, which are only called
          * when directional input passes control lock checks.
          */
+        @EngineOnly
         protected boolean movementInputActive = false;
         private int spiralActiveFrame = Integer.MIN_VALUE;
         byte flipAngle = 0;
@@ -722,6 +822,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Whether this sprite is currently underwater.
          * Affects physics constants and triggers entry/exit speed changes.
          */
+        @EngineOnly
         protected boolean inWater = false;
         /**
          * Tracks the ROM speed-constant block independently from Status_Underwater.
@@ -729,6 +830,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * the water-exit routine that restores max speed, acceleration, and
          * deceleration.
          */
+        @EngineOnly
         protected boolean waterPhysicsActive = false;
         @RewindTransient(reason = "structural native bit binding; the competition state adapter captures its value once")
         PlayableSpriteInternalAccess.SecondaryInvincibility nativeSecondaryInvincibility;
@@ -754,16 +856,19 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         final NativePlayerSpeedWords nativeSpeedWords = new NativePlayerSpeedWords();
+        @EngineOnly
         protected boolean preventTailsRespawn = false;
         /**
          * Previous frame's water state, used for detecting transitions.
          */
+        @EngineOnly
         protected boolean wasInWater = false;
         /**
          * When true, the player is running across the water surface (HCZ skim).
          * Prevents onEnterWater() from triggering while feet are at water level.
          * Set by {@link com.openggf.game.sonic3k.features.HCZWaterSkimHandler}.
          */
+        @EngineOnly
         protected boolean waterSkimActive = false;
         /**
          * Manages drowning mechanics while underwater (air countdown, bubbles, etc.).
@@ -774,6 +879,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * and insta-shield objects. Injected by {@code LevelManager} during player
          * initialization so the sprite does not need to know the concrete object types.
          */
+        @EngineOnly
         public void setPowerUpSpawner(PowerUpSpawner spawner) {
                 this.powerUpSpawner = spawner;
                 ensurePersistentInstaShieldObject();
@@ -782,6 +888,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Returns the current power-up spawner, or {@code null} if not yet injected.
          */
+        @EngineOnly
         public PowerUpSpawner getPowerUpSpawner() {
                 return powerUpSpawner;
         }
@@ -790,6 +897,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Clears all active power-ups (shield, invincibility, speed shoes).
          * Called when entering special stage to remove power-up effects.
          */
+        @EngineOnly
         public void clearPowerUps() {
                 // Clear shield
                 this.shield = false;
@@ -901,8 +1009,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.priorityBucket = RenderPriority.PLAYER_DEFAULT;
                 this.forceInputRight = false;
                 this.forcedInputMask = 0;
+                this.forcedPressedMask = 0;
                 this.forcedAnimationId = -1;
-                this.controlLocked = false;
+                writeControlLocked(false, false);
                 this.hasQueuedControlLockedState = false;
                 this.queuedControlLocked = false;
                 this.hasQueuedForceInputRightState = false;
@@ -970,8 +1079,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         // Rewind state capture / restore
         // -----------------------------------------------------------------------
 
-        // These engine-only bridges serve unregistered trace ghosts. Direct scalar
-        // copies deliberately bypass player setters, controller restore, timers,
+        // These engine-only writes serve unregistered animation bodies, including
+        // trace ghosts. Scalar copies bypass player setters, controller restore, timers,
         // game-state callbacks and subclass hooks. Do not reuse full player rewind
         // here: an unregistered sprite still resolves live services by default.
         final PlayableSpriteInternalAccess.GhostPresentationState captureGhostPresentation() {
@@ -1074,7 +1183,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         doubleJumpFlag, doubleJumpProperty,
                         shield, shieldType, instaShieldRegistered,
                         speedShoes, currentSpeedShoesRemainingTicks(), superSonic,
-                        forceInputRight, forcedInputMask,
+                        forceInputRight, PlayableForcedInput.pack(this),
                         forcedJumpPress, suppressNextJumpPress,
                         deferredObjectControlRelease,
                         controlLocked, hasQueuedControlLockedState, queuedControlLocked,
@@ -1250,7 +1359,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 restoreSpeedShoesTimer(extra.speedShoesRemainingTicks());
                 this.superSonic = extra.superSonic();
                 this.forceInputRight = extra.forceInputRight();
-                this.forcedInputMask = extra.forcedInputMask();
+                PlayableForcedInput.unpack(this, extra.forcedInputMask());
                 this.forcedJumpPress = extra.forcedJumpPress();
                 this.suppressNextJumpPress = extra.suppressNextJumpPress();
                 this.deferredObjectControlRelease = extra.deferredObjectControlRelease();
@@ -1323,7 +1432,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // subclasses without a captured payload): see restoreSubclassRewindState()
                 // Javadoc for the null contract subclasses must honor.
                 restoreSubclassRewindState(extra.subclassExtra());
-                PlayableEngineRewindExtra.restoreMovement(this, s.objectSubclassExtra());
+                PlayableEngineRewindExtra.restore(this, s.objectSubclassExtra());
                 instaShieldObject = PendingInstaShieldRewindExtra.restore(PlayableEngineRewindExtra.pending(s.objectSubclassExtra()),
                         instaShieldObject, instaShieldRegistered, powerUpSpawner != null
                                 ? () -> instaShieldObject = powerUpSpawner.createInstaShield(this) : null);
@@ -1406,6 +1515,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * object manager restores after sprites, so visual rebinding must be
          * deferred until the registry's post-restore phase.
          */
+        @EngineOnly
         public void refreshPowerUpObjectsAfterRewindRestore() {
                 if (nativeSecondaryInvincibility() != null) {
                         // Obj38_Shield (s2.asm:42403-42408) returns under invincibility before testing shield status.
@@ -1464,6 +1574,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Restores the persistent insta-shield graph immediately after a manager rebuild. */
+        @EngineOnly
         public void refreshPersistentInstaShieldRegistration() {
                 refreshPersistentInstaShieldRegistration(true);
         }
@@ -1557,6 +1668,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void giveShield(ShieldType type) {
+                grantShield(type, true);
+        }
+
+        /** {@code replenishAir} false moves a bubble shield without the pickup's air refill (Heroes mode). */
+        void grantShield(ShieldType type, boolean replenishAir) {
                 if (type == ShieldType.BASIC && nativeSecondaryInvincibility() != null) {
                         // shield_monitor (s2.asm:25953-25967) writes the recipient's fixed ID/parent, without clearing animation.
                         shield = true;
@@ -1567,17 +1683,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
                 // Monitor shield rewards set shield status even while transformed (S2 and S3K).
                 // Remove existing shield before granting new one
-                if (hasShield()) {
-                        if (shieldObject != null) {
-                                shieldObject.destroy();
-                                shieldObject = null;
-                        }
+                if (hasShield() && shieldObject != null) {
+                        shieldObject.destroy();
+                        shieldObject = null;
                 }
                 this.shield = true;
                 this.shieldType = type;
-                LOGGER.fine("DEBUG: Shield flag set to true, type=" + type);
                 // Bubble shield replenishes air (s3.asm:34932 Player_ResetAirTimer)
-                if (type == ShieldType.BUBBLE && controller != null && controller.getDrowning() != null) {
+                if (replenishAir && type == ShieldType.BUBBLE && controller != null && controller.getDrowning() != null) {
                         controller.getDrowning().replenishAir();
                 }
                 try {
@@ -1613,14 +1726,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
         }
 
+        @EngineOnly
         public PowerUpObject getShieldObject() {
                 return shieldObject;
         }
 
+        @EngineOnly
         public InstaShieldHandle getInstaShieldObject() {
                 return instaShieldObject;
         }
 
+        @EngineOnly
         public void setInstaShieldObject(InstaShieldHandle obj) {
                 this.instaShieldObject = obj;
         }
@@ -1630,10 +1746,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Must be called after seamless transitions that rebuild the ObjectManager,
          * since the old manager (which held the dynamic object) is replaced.
          */
+        @EngineOnly
         public void markInstaShieldForReregistration() {
                 this.instaShieldRegistered = false;
         }
 
+        @EngineOnly
         public PowerUpObject getInvincibilityObject() {
                 return invincibilityObject;
         }
@@ -1661,6 +1779,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Deactivates speed shoes and resets physics values.
          * ROM: sets absolute canonical values ($600/$C/$80 normal, $A00/$30/$100 Super Sonic).
          */
+        @EngineOnly
         public void deactivateSpeedShoes() {
                 if (speedShoes) PlayableSpriteInternalAccess.expireNativeSpeedShoes(this);
                 clearInitOverride();
@@ -1729,12 +1848,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Shows or hides the shield object without removing the shield power-up.
          * Used by Super Sonic (hides shield while active, re-shows on revert).
          */
+        @EngineOnly
         public void setShieldVisible(boolean visible) {
                 if (shieldObject != null) {
                         shieldObject.setVisible(visible);
                 }
         }
 
+        @EngineOnly
         public boolean hasSpeedShoes() {
                 return speedShoes;
         }
@@ -1755,9 +1876,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public final Camera currentCamera() { return PlayableSpriteRuntimeServices.camera(this); }
+        @EngineOnly
         public final LevelManager currentLevelManager() { return PlayableSpriteRuntimeServices.level(this); }
+        @EngineOnly
         public final LevelManager currentLevelManagerIfAvailable() { return PlayableSpriteRuntimeServices.levelOrNull(this); }
         public final GameModule currentGameModule() { return PlayableSpriteRuntimeServices.currentOrBootstrapGameModule(this); }
+        @EngineOnly
         public final CrossGameFeatureProvider currentCrossGameFeatures() { return PlayableSpriteRuntimeServices.crossGameFeatures(this); }
 
         public final int resolveAnimationId(CanonicalAnimation animation) {
@@ -1765,14 +1889,21 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return PlayableSpriteRuntimeServices.resolveAnimationId(this, animation);
         }
 
+        @EngineOnly
         public final LevelState currentLevelState() { return PlayableSpriteRuntimeServices.levelState(this); }
+        @EngineOnly
         public final TimerManager currentTimerManager() { return PlayableSpriteRuntimeServices.timers(this); }
         public final GameStateManager currentGameState() { return PlayableSpriteRuntimeServices.gameState(this); }
+        @EngineOnly
         public final GameStateManager currentGameStateOrNull() { return PlayableSpriteRuntimeServices.gameStateOrNull(this); }
+        @EngineOnly
         public final CollisionSystem currentCollisionSystem() { return PlayableSpriteRuntimeServices.collision(this); }
+        @EngineOnly
         public final CollisionSystem currentCollisionSystemOrNull() { return PlayableSpriteRuntimeServices.collisionOrNull(this); }
         public final AudioManager currentAudioManager() { return PlayableSpriteRuntimeServices.audio(this); }
+        @EngineOnly
         public final com.openggf.game.GameRng currentRng() { return PlayableSpriteRuntimeServices.rng(this); }
+        @EngineOnly
         public final com.openggf.game.GameRng currentRngOrNull() { return PlayableSpriteRuntimeServices.rngOrNull(this); }
 
         public final DrowningController getDrowningController() { return controller != null ? controller.getDrowning() : null; }
@@ -1782,10 +1913,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         public final TailsCarryController getTailsCarryController() {
                 return controller != null ? controller.getTailsCarry() : null;
         }
+        @EngineOnly
         public final WaterSystem currentWaterSystem() { return PlayableSpriteRuntimeServices.water(this); }
+        @EngineOnly
         public final com.openggf.sprites.managers.SpriteManager currentSpriteManagerOrNull() {
                 return PlayableSpriteRuntimeServices.spritesOrNull(this);
         }
+        @EngineOnly
         public final int currentGameplayFrameCounter() { return PlayableSpriteRuntimeServices.gameplayFrameCounter(this); }
 
         /**
@@ -1798,6 +1932,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** ROM dispatch hook for Tails' distinct rolling-speed routine. */
+        @EngineOnly
         public boolean usesTailsRollSpeedRoutine() {
                 return PlayableArchetype.isTails(this);
         }
@@ -1837,6 +1972,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         () -> onAbilityActivate(up, down, left, right));
         }
 
+        @EngineOnly
         public void setSuperSonic(boolean superSonic) {
                 this.superSonic = superSonic;
         }
@@ -1864,6 +2000,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return spriteRenderer;
         }
 
+        @EngineOnly
         public void setSpriteRenderer(PlayerSpriteRenderer spriteRenderer) {
                 this.spriteRenderer = spriteRenderer;
         }
@@ -1898,18 +2035,22 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM parity helper for BuildSprites / render_flags.on_screen culling.
          * Sonic 2 Obj01/Obj02 init both set width_pixels(a0) = $18.
          */
+        @EngineOnly
         public int getRenderFlagWidthPixels() {
                 return renderFlagWidthPixels;
         }
 
+        @EngineOnly
         public void setRenderFlagWidthPixels(int renderFlagWidthPixels) {
                 this.renderFlagWidthPixels = Math.max(0, renderFlagWidthPixels);
         }
 
+        @EngineOnly
         public boolean isRenderFlagOnScreen() {
                 return renderFlagOnScreen;
         }
 
+        @EngineOnly
         public boolean shouldRefreshRenderFlagThisFrame() {
                 if (isHidden()) {
                         return false;
@@ -1922,9 +2063,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Clears HurtStop's one-frame direct-display ownership after BuildSprites. */
+        @EngineOnly
         public void clearHurtRoutineOwnedDisplayLatch() {
                 hurtRoutineOwnedDisplayThisFrame = false;
         }
+        @EngineOnly
         public boolean hasRenderFlagOnScreenState() {
                 return renderFlagOnScreenValid;
         }
@@ -1938,6 +2081,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return animationFrameCount;
         }
 
+        @EngineOnly
         public void setAnimationFrameCount(int animationFrameCount) {
                 this.animationFrameCount = Math.max(0, animationFrameCount);
         }
@@ -1954,6 +2098,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return animationSet;
         }
 
+        @EngineOnly
         public void setAnimationSet(SpriteAnimationSet animationSet) {
                 this.animationSet = animationSet;
         }
@@ -1971,6 +2116,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Publishes the ROM's {@code prev_anim=Run} sentinel. */
+        @EngineOnly
         public void publishRunAsPreviousAnimation() { controller.publishRunAsPreviousAnimation(); }
 
         public void setAnimationId(int animationId) {
@@ -1982,10 +2128,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setAnimationId(AnimationId animationId) {
-                var donation = currentCrossGameFeatures();
-                int resolved = donation != null && donation.isActive() && animationId.toCanonical() != null
-                        ? resolveAnimationId(animationId.toCanonical()) : -1;
-                setAnimationId(resolved >= 0 ? resolved : animationId.id());
+                setAnimationId(PlayableSpriteRuntimeServices.translateAnimationId(this, animationId));
         }
 
         public int getForcedAnimationId() {
@@ -1997,7 +2140,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setForcedAnimationId(AnimationId animationId) {
-                this.forcedAnimationId = animationId.id();
+                this.forcedAnimationId = PlayableSpriteRuntimeServices.translateAnimationId(this, animationId);
         }
 
         /** Legacy raw-frame query: either owner suppresses ordinary scripted mappings. */
@@ -2018,11 +2161,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * still honours bit 1. Keeping these owners distinct lets a grabbing
          * object retain its pose when the old glide state is cleared.
          */
+        @EngineOnly
         public void setAbilityMappingFrameControl(boolean controlled) {
                 this.abilityMappingFrameControl = controlled;
                 if (controlled) this.objectMappingFrameControl = false;
         }
 
+        @EngineOnly
         public int getAnimationFrameIndex() {
                 return animationFrameIndex;
         }
@@ -2031,6 +2176,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.animationFrameIndex = Math.max(0, animationFrameIndex);
         }
 
+        @EngineOnly
         public int getAnimationTick() {
                 return animationTick;
         }
@@ -2039,18 +2185,22 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.animationTick = Math.max(0, animationTick);
         }
 
+        @EngineOnly
         public SpindashDustController getSpindashDustController() {
                 return controller.getSpindashDust();
         }
 
+        @EngineOnly
         public void setSpindashDustController(SpindashDustController spindashDustController) {
                 controller.setSpindashDust(spindashDustController);
         }
 
+        @EngineOnly
         public TailsTailsController getTailsTailsController() {
                 return controller.getTailsTails();
         }
 
+        @EngineOnly
         public void setTailsTailsController(TailsTailsController tailsTailsController) {
                 controller.setTailsTails(tailsTailsController);
         }
@@ -2059,6 +2209,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return controller.getSuperState();
         }
 
+        @EngineOnly
         public void setSuperStateController(SuperStateController superStateController) {
                 controller.setSuperState(superStateController);
         }
@@ -2088,6 +2239,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return priorityBucket;
         }
 
+        @EngineOnly
         public void setPriorityBucket(int bucket) {
                 this.priorityBucket = RenderPriority.clamp(bucket);
         }
@@ -2122,6 +2274,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * run {@code Sonic_ResetOnFloor}, reset the item-bonus chain, or claim
          * a landing animation transition.
          */
+        @EngineOnly
         public void clearAirForNativeControlRestore() {
                 boolean changed = this.air;
                 this.air = false;
@@ -2134,6 +2287,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * still in routine 4. ROM then runs Sonic_HurtStop on the next player
          * update and only there clears routine 4 plus velocities.
          */
+        @EngineOnly
         public void setAirAfterObjectHurtLanding() {
                 boolean landed = this.air;
                 if (this.air) {
@@ -2174,6 +2328,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         () -> { callback.run(); return null; });
         }
 
+        @EngineOnly
         public void completeHurtLandingRecovery() {
                 hurt = false;
                 forcedAnimationId = -1;
@@ -2183,6 +2338,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayableHurtRecovery.stop(this);
         }
 
+        @EngineOnly
         public boolean isJumping() {
                 return jumping;
         }
@@ -2205,10 +2361,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return doubleJumpFlag;
         }
 
+        @EngineOnly
         public void setDoubleJumpFlag(int doubleJumpFlag) {
                 this.doubleJumpFlag = doubleJumpFlag;
         }
 
+        @EngineOnly
         public byte getDoubleJumpProperty() {
                 return doubleJumpProperty;
         }
@@ -2217,10 +2375,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.doubleJumpProperty = doubleJumpProperty;
         }
 
+        @EngineOnly
         public short getWallClimbX() {
                 return wallClimbX;
         }
 
+        @EngineOnly
         public void setWallClimbX(short wallClimbX) {
                 this.wallClimbX = wallClimbX;
         }
@@ -2238,31 +2398,38 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * {@code SpriteManager.beginPlayableFrame} before any playable's
          * per-frame tick runs.
          */
+        @EngineOnly
         public void captureOnObjectAtFrameStart() {
                 controller.captureFrameStartState();
                 this.invulnerabilityDisplayTimerDecrementedThisFrame = false;
         }
 
+        @EngineOnly
         public boolean getPushingAtFrameStart() {
                 return controller.isPushingAtFrameStart();
         }
 
+        @EngineOnly
         public boolean getAirAtFrameStart() {
                 return controller.isAirAtFrameStart();
         }
 
+        @EngineOnly
         public boolean getHurtAtFrameStart() {
                 return controller.isHurtAtFrameStart();
         }
 
+        @EngineOnly
         public boolean getHurtRecoveryCompletedThisFrame() {
                 return controller.isHurtRecoveryCompletedThisFrame();
         }
 
+        @EngineOnly
         public int getLatchedSolidObjectId() {
                 return latchedSolidObjectId;
         }
 
+        @EngineOnly
         public void setLatchedSolidObjectId(int latchedSolidObjectId) {
                 LatchedSolidContactSupport.setId(this, latchedSolidObjectId);
         }
@@ -2281,6 +2448,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * detection. The reference is cleared when the controller despawns,
          * inits, or the engine clears latched state.
          */
+        @EngineOnly
         @com.openggf.game.rewind.RewindDeferred(reason = "latched solid contact needs stable object identity snapshot")
         protected com.openggf.level.objects.ObjectInstance latchedSolidObjectInstance;
 
@@ -2289,11 +2457,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Whether the last solid contact was released, including a restored deleted owner. */
+        @EngineOnly
         public boolean isLatchedSolidObjectReleased() {
                 return LatchedSolidContactSupport.isReleased(this, latchedSolidObjectReleased);
         }
 
         /** Whether rewind must relink an actual contact, including a zero-ID dynamic object. */
+        @EngineOnly
         public boolean hasLatchedSolidObjectBinding() {
                 return latchedSolidObjectBound;
         }
@@ -2306,6 +2476,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 latchedSolidObjectReleased = false;
         }
 
+        @EngineOnly
         public void setLatchedSolidObjectInstance(com.openggf.level.objects.ObjectInstance instance) {
                 LatchedSolidContactSupport.setInstance(this, instance);
         }
@@ -2316,6 +2487,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * {@link com.openggf.level.objects.ObjectManager} that resolve a
          * standing/touching contact and bind the sprite to the live instance.
          */
+        @EngineOnly
         public void setLatchedSolidObject(int latchedSolidObjectId,
                         com.openggf.level.objects.ObjectInstance instance) {
                 LatchedSolidContactSupport.bind(this, latchedSolidObjectId, instance);
@@ -2328,6 +2500,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * the live dereference should read this ROM object id, while the
          * specific SST slot is intentionally synthetic.
          */
+        @EngineOnly
         public void setSyntheticLatchedSolidObject(int latchedSolidObjectId) {
                 LatchedSolidContactSupport.bind(this, latchedSolidObjectId, null);
                 this.interactSlotIndex = SYNTHETIC_INTERACT_SLOT;
@@ -2338,6 +2511,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * slot of the last object this sprite stood on, never cleared on
          * dismount. {@code -1} if the sprite has never stood on an object.
          */
+        @EngineOnly
         public int getInteractSlotIndex() {
                 return interactSlotIndex;
         }
@@ -2347,16 +2521,19 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * restore and the sidekick controller's bootstrap; gameplay normally
          * routes through {@link #setLatchedSolidObject}.
          */
+        @EngineOnly
         public void setInteractSlotIndex(int slot) {
                 this.interactSlotIndex = slot;
         }
 
         /** True when {@code Player_SlopeRepel} slipped the player into air on
          * the current physics tick. Cleared at the start of each tick. */
+        @EngineOnly
         public boolean isSlopeRepelJustSlipped() {
                 return slopeRepelJustSlipped;
         }
 
+        @EngineOnly
         public void setSlopeRepelJustSlipped(boolean value) {
                 this.slopeRepelJustSlipped = value;
         }
@@ -2369,6 +2546,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * snapshots to make ROM-correct decisions based on the state ROM
          * would have observed before player physics ran in slot order.
          */
+        @EngineOnly
         public void capturePrePhysicsSnapshot() {
                 this.prePhysicsAir = this.air;
                 this.prePhysicsAngle = this.angle;
@@ -2380,62 +2558,78 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Pre-physics air state from {@link #capturePrePhysicsSnapshot()}. */
+        @EngineOnly
         public boolean wasPrePhysicsAir() {
                 return prePhysicsAir;
         }
 
         /** Pre-physics angle from {@link #capturePrePhysicsSnapshot()}. */
+        @EngineOnly
         public byte getPrePhysicsAngle() {
                 return prePhysicsAngle;
         }
 
         /** Pre-physics ground velocity from {@link #capturePrePhysicsSnapshot()}. */
+        @EngineOnly
         public short getPrePhysicsGSpeed() {
                 return prePhysicsGSpeed;
         }
 
         /** Pre-physics X velocity from {@link #capturePrePhysicsSnapshot()}. */
+        @EngineOnly
         public short getPrePhysicsXSpeed() {
                 return prePhysicsXSpeed;
         }
 
         /** Pre-physics Y velocity from {@link #capturePrePhysicsSnapshot()}. */
+        @EngineOnly
         public short getPrePhysicsYSpeed() {
                 return prePhysicsYSpeed;
         }
 
         /** Pre-physics centre X from {@link #capturePrePhysicsSnapshot()}. */
+        @EngineOnly
         public short getPrePhysicsCentreX() {
                 return prePhysicsCentreX;
         }
 
         /** Pre-physics centre Y from {@link #capturePrePhysicsSnapshot()}. */
+        @EngineOnly
         public short getPrePhysicsCentreY() {
                 return prePhysicsCentreY;
         }
 
+        @EngineOnly
         public void deferGroundWallVelocityResponse(int mode, int distance) { groundWallResponse.defer(mode, distance); }
 
+        @EngineOnly
         public boolean hasDeferredGroundWallVelocityResponse() { return groundWallResponse.hasDeferred(); }
 
+        @EngineOnly
         public int getDeferredGroundWallVelocityMode() { return groundWallResponse.mode(); }
 
+        @EngineOnly
         public int getDeferredGroundWallVelocityDistance() { return groundWallResponse.distance(); }
 
+        @EngineOnly
         public void clearDeferredGroundWallVelocityResponse() { groundWallResponse.clearDeferred(); }
 
+        @EngineOnly
         public boolean isSliding() {
                 return sliding;
         }
 
+        @EngineOnly
         public void setSliding(boolean sliding) {
                 this.sliding = sliding;
         }
 
+        @EngineOnly
         public boolean isStickToConvex() {
                 return stickToConvex;
         }
 
+        @EngineOnly
         public void setStickToConvex(boolean stickToConvex) {
                 this.stickToConvex = stickToConvex;
         }
@@ -2445,6 +2639,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * This affects the visual rotation of the sprite during air time.
          * Call this once per frame while airborne.
          */
+        @EngineOnly
         public void returnAngleToZero() {
                 int currentAngle = angle & 0xFF;
                 if (currentAngle == 0) {
@@ -2474,6 +2669,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         // through the host policy, captured once independently of actor snapshots.
         int badnikChainCounter = 0;
 
+        @EngineOnly
         public void resetBadnikChain() {
                 badnikChainCounter = 0;
                 PlayableNativeFloorReset.resetChain(this);
@@ -2505,6 +2701,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return incrementBadnikChain();
         }
 
+        @EngineOnly
         public byte getTopSolidBit() {
                 return topSolidBit;
         }
@@ -2516,6 +2713,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.topSolidBit = topSolidBit;
         }
 
+        @EngineOnly
         public byte getLrbSolidBit() {
                 return lrbSolidBit;
         }
@@ -2535,24 +2733,29 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         private static final int WALL_CLING_SIDE_BIT = 1 << 6;
         private static final int WALL_CLING_TOP_BIT = 1 << 5;
 
+        @EngineOnly
         public boolean isWallCling() {
                 return (statusTertiary & WALL_CLING_BIT) != 0;
         }
 
+        @EngineOnly
         public void setWallCling(boolean active) {
                 statusTertiary = (byte) ((statusTertiary & ~WALL_CLING_BIT)
                         | (active ? WALL_CLING_BIT : 0));
         }
 
+        @EngineOnly
         public boolean hasWallClingSideContact() {
                 return (statusTertiary & WALL_CLING_SIDE_BIT) != 0;
         }
 
+        @EngineOnly
         public void setWallClingSideContact(boolean active) {
                 statusTertiary = (byte) ((statusTertiary & ~WALL_CLING_SIDE_BIT)
                         | (active ? WALL_CLING_SIDE_BIT : 0));
         }
 
+        @EngineOnly
         public boolean consumeWallClingSideContact() {
                 boolean set = hasWallClingSideContact();
                 if (set) {
@@ -2561,15 +2764,18 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return set;
         }
 
+        @EngineOnly
         public boolean hasWallClingTopContact() {
                 return (statusTertiary & WALL_CLING_TOP_BIT) != 0;
         }
 
+        @EngineOnly
         public void setWallClingTopContact(boolean active) {
                 statusTertiary = (byte) ((statusTertiary & ~WALL_CLING_TOP_BIT)
                         | (active ? WALL_CLING_TOP_BIT : 0));
         }
 
+        @EngineOnly
         public boolean consumeWallClingTopContact() {
                 boolean set = hasWallClingTopContact();
                 if (set) {
@@ -2578,18 +2784,22 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return set;
         }
 
+        @EngineOnly
         public void clearWallClingState() {
                 statusTertiary = 0;
         }
 
+        @EngineOnly
         public boolean isLoopLowPlane() {
                 return loopLowPlane;
         }
 
+        @EngineOnly
         public void setLoopLowPlane(boolean loopLowPlane) {
                 this.loopLowPlane = loopLowPlane;
         }
 
+        @EngineOnly
         public short getJump() {
                 if (physicsModifiers != null) {
                         return physicsModifiers.effectiveJump(jump, PlayerFluidContextAccess.movementUnderwater(this));
@@ -2605,6 +2815,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return spindash;
         }
 
+        @EngineOnly
         public void setSpindash(boolean spindash) {
                 this.spindash = spindash;
         }
@@ -2617,26 +2828,32 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.crouching = crouching;
         }
 
+        @EngineOnly
         public boolean getLookingUp() {
                 return lookingUp;
         }
 
+        @EngineOnly
         public void setLookingUp(boolean lookingUp) {
                 this.lookingUp = lookingUp;
         }
 
+        @EngineOnly
         public int getBalanceState() {
                 return balanceState;
         }
 
+        @EngineOnly
         public void setBalanceState(int balanceState) {
                 this.balanceState = balanceState;
         }
 
+        @EngineOnly
         public boolean isBalancing() {
                 return balanceState > 0;
         }
 
+        @EngineOnly
         public boolean getPushing() {
                 return pushing;
         }
@@ -2645,10 +2862,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.pushing = pushing;
         }
 
+        @EngineOnly
         public boolean getSkidding() {
                 return skidding;
         }
 
+        @EngineOnly
         public void setSkidding(boolean skidding) {
                 this.skidding = skidding;
                 if (!skidding
@@ -2660,18 +2879,22 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
         }
 
+        @EngineOnly
         public int getSkidDustTimer() {
                 return skidDustTimer;
         }
 
+        @EngineOnly
         public void setSkidDustTimer(int timer) {
                 this.skidDustTimer = timer;
         }
 
+        @EngineOnly
         public boolean isFixedSkidDustActive() {
                 return fixedSkidDustActive;
         }
 
+        @EngineOnly
         public void setFixedSkidDustActive(boolean active) {
                 this.fixedSkidDustActive = active;
         }
@@ -2685,11 +2908,19 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setInvulnerableFrames(int frames) {
+                // Sonic_Display / Tails_Display choose this frame's draw when they tick the
+                // timer: lsr.b #3,d0 / bcc skips Draw_Sprite unless bit 2 of the pre-decrement
+                // value is set (sonic3k.asm:26318-26324). A later write of 0 in the same frame,
+                // such as loc_48DF6 closing the DEZ teleporter's window (:95127-95135), cannot
+                // undo that skip. The draw test reads timer + decremented, so after a 0 write the
+                // flag carries the tick's own decision.
+                boolean tickSkippedDraw = invulnerabilityDisplayTimerDecrementedThisFrame
+                                && ((invulnerableFrames + 1) & 0x04) == 0;
                 invulnerableFrames = Math.max(0, frames);
                 if (invulnerableFrames == 0) {
                         suppressNextInvulnerabilityDecrement = false;
                         invulnerabilityDisplayTimerTickedThisFrame = false;
-                        invulnerabilityDisplayTimerDecrementedThisFrame = false;
+                        invulnerabilityDisplayTimerDecrementedThisFrame = tickSkippedDraw;
                 }
         }
 
@@ -2709,6 +2940,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return dead;
         }
 
+        @EngineOnly
         public void setDead(boolean dead) {
                 this.dead = dead;
                 controller.clearTailsFlightIf(dead && getSecondaryAbility() == SecondaryAbility.FLY);
@@ -2717,6 +2949,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Whether the player is in the drowning pre-death phase (120-frame sink before death).
          */
+        @EngineOnly
         public boolean isDrowningPreDeath() {
                 return !dead && drowningDeath && drownPreDeathTimer > 0;
         }
@@ -2725,10 +2958,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Whether this death is a drowning death (used for animation selection).
          * True during both the pre-death sink phase and the subsequent dead fall.
          */
+        @EngineOnly
         public boolean isDrowningDeath() {
                 return drowningDeath;
         }
 
+        @EngineOnly
         public void clearDrowningDeathState() {
                 drowningDeath = false;
                 drownPreDeathTimer = 0;
@@ -2737,6 +2972,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Ticks the drown pre-death timer. Returns true when the timer expires (transition to dead).
          */
+        @EngineOnly
         public boolean tickDrownPreDeath() {
                 if (drownPreDeathTimer > 0) {
                         drownPreDeathTimer--;
@@ -2749,6 +2985,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return hurt;
         }
 
+        @EngineOnly
         public void setHurt(boolean hurt) {
                 if (!hurt && this.hurt) {
                         forcedAnimationId = -1;
@@ -2759,6 +2996,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * See {@link #objectRoutineOverride}.
          */
+        @EngineOnly
         public Integer getObjectRoutineOverride() {
                 return objectRoutineOverride;
         }
@@ -2767,14 +3005,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * See {@link #objectRoutineOverride}. Pass {@code null} to restore the default
          * hurt/dead-derived routine heuristic.
          */
+        @EngineOnly
         public void setObjectRoutineOverride(Integer objectRoutineOverride) {
                 this.objectRoutineOverride = objectRoutineOverride;
         }
 
+        @EngineOnly
         public int getDeathCountdown() {
                 return deathCountdown;
         }
 
+        @EngineOnly
         public void setDeathCountdown(int frames) {
                 this.deathCountdown = Math.max(0, frames);
                 if (frames <= 0) {
@@ -2782,6 +3023,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
         }
 
+        @EngineOnly
         public void enterDeathRestartRoutine(int restartDelayFrames) {
                 if (!dead || deathRestartRoutineActive) {
                         return;
@@ -2790,6 +3032,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 deathCountdown = Math.max(0, restartDelayFrames);
         }
 
+        @EngineOnly
         public boolean isInDeathRestartRoutine() {
                 return dead && deathRestartRoutineActive;
         }
@@ -2798,6 +3041,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Starts the death sequence countdown (60 frames).
          * Called when player falls below the level boundaries.
          */
+        @EngineOnly
         public void startDeathCountdown() {
                 if (deathCountdown == 0 && dead) {
                         deathCountdown = 60;
@@ -2807,6 +3051,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Decrements death countdown and returns true if level should reload.
          */
+        @EngineOnly
         public boolean tickDeathCountdown() {
                 if (deathCountdown > 0) {
                         deathCountdown--;
@@ -2827,6 +3072,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 springingFrames = frames;
         }
 
+        @EngineOnly
         public void tickInvulnerabilityDisplayTimerBeforeTouchResponse() {
                 tickInvulnerabilityDisplayTimer();
         }
@@ -2840,13 +3086,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayableNativeActorState.tickInvincibilityDisplayTimer(this);
         }
 
-        public void tickStatus() {
+        @EngineOnly
+        public void tickStatus() { tickStatus(null); }
+
+        void tickStatus(com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
                 refreshRuntimeBoundStateIfNeeded();
                 tickInvulnerabilityDisplayTimer();
-                if (!(getSuperStateController() instanceof
-                        com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
-                        tickInvincibilityDisplayTimer();
-                }
+                if (ordinarySuperControl == null && !(getSuperStateController() instanceof
+                        com.openggf.game.internal.NativeSuperStateBeforeAnimation)) tickInvincibilityDisplayTimer();
                 if (springingFrames > 0) {
                         springingFrames--;
                         if (springingFrames == 0) {
@@ -2857,7 +3104,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // SpriteManager at the ROM Sonic_Display point.
 
                 // Update Super Sonic state (ring drain, palette cycling, transformation)
-                if (controller != null && controller.getSuperState() != null
+                if (ordinarySuperControl != null) {
+                        ordinarySuperControl.updateAfterControl();
+                } else if (controller != null && controller.getSuperState() != null
                         && !(controller.getSuperState() instanceof
                                 com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
                         controller.getSuperState().update();
@@ -2966,12 +3215,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
                 if (shield) {
                         LOGGER.fine("DEBUG: applyHurt called. removing shield.");
-                        shield = false;
-                        shieldType = null;
-                        if (shieldObject != null) {
-                                shieldObject.destroy();
-                                shieldObject = null;
-                        }
+                        removeShield();
                         // Shield loss sound overrides generic hurt sound if desired, but often it's
                         // just HURT.
                         // However, we MUST prevent death logic if we had no rings.
@@ -2979,62 +3223,34 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 } else {
                         LOGGER.fine("DEBUG: applyHurt called. No shield.");
                 }
+                PlayableHurtMotion.apply(this, sourceX, true);
+                return publishHurt(cause);
+        }
 
-                hurt = true;
-                doubleJumpFlag = 0;
-                doubleJumpProperty = 0;
-                objectMappingFrameControl = false;
-                abilityMappingFrameControl = false;
-                forcedAnimationId = -1;
-                setInvulnerableFrames(0x78); // Set invulnerability immediately (ROM: s2.asm line 84954)
-                setSpringing(0);
-                SpinDashState.cancelCharge(this);
 
-                // ROM: Sonic_ResetOnFloor adjusts Y when transitioning from rolling to standing.
-                // s1.asm: "subq.w #5,obY(a0)" — subtracts radius diff from y_pos word only,
-                // preserving the subpixel fraction. This keeps feet at the same position when
-                // yRadius changes from 14 (rolling) to 19 (standing).
-                //
-                // Use setY() (not setCentreY) to modify only yPixel and preserve ySubpixel,
-                // matching the ROM's word-only modification. getRollHeightAdjustment() returns
-                // the full height difference (e.g. 10 for Sonic), which when subtracted from
-                // yPixel produces the same centreY shift as the ROM's radius-based subtraction.
-                // S3K HurtCharacter calls Player_TouchFloor, whose Tails branch
-                // restores default radii before testing Status_Roll. S2's 1P sidekick
-                // hurt path instead branches to Hurt_Sidekick and preserves a split
-                // status/radius state (observed by the HTZ2 trace). Keep that ROM
-                // distinction in the movement profile rather than a game-name branch.
-                PlayableHurtRadiusTransition.apply(this);
-
-                setCrouching(false);
-                // HurtCharacter calls the reset-on-floor tail before setting InAir;
-                // that reset clears Status_Push, Status_RollJump, and jumping
-                // while leaving Status_OnObj to solids (S1 Sonic ReactToItem.asm:390-392;
-                // S2 s2.asm:85468-85471, 41033-41037; S3K sonic3k.asm:21126-21129,
-                // 24365-24369).
-                setPushing(false);
-                setRollingJump(false);
-                setJumping(false);
-                setAir(true);
-                setGSpeed((short) 0);
-                int dir = (getCentreX() >= sourceX) ? 1 : -1;
-                // ROM s2.asm lines 84936-84941: knockback is halved underwater
-                if (inWater) {
-                        setXSpeed((short) (0x100 * dir));
-                        setYSpeed((short) -0x200);
-                } else {
-                        setXSpeed((short) (0x200 * dir));
-                        setYSpeed((short) -0x400);
+        /**
+         * Applies motion-only hurt knockback for a {@code ModTouchPolicy} {@code SURVIVE}
+         * replacement hit whose ring, shield, and recovery edits were already applied.
+         * Never re-checks invulnerability, modifies rings/shields, or triggers death.
+         */
+        @EngineOnly
+        public boolean applyMotionOnlyHurtKnockback(int sourceX, DamageCause cause) {
+                if (dead || com.openggf.game.LevelDebugPlacement.isActiveFor(this)) {
+                        return false;
                 }
-                // HurtCharacter runs from the touch-response tail after the
-                // normal animation pass, then writes anim=$1A immediately. The
-                // raw animation byte therefore changes on the damage frame while
-                // the already-selected mapping remains displayed until next tick
-                // (S1 Sonic ReactToItem.asm:390-410; S2 s2.asm:85497-85519;
-                // S3K sonic3k.asm:21126-21146).
-                controller.publishRawAnimation(CanonicalAnimation.HURT);
-                currentAudioManager().playSfx(resolveDamageSound(cause));
-                return true;
+                PlayerStageHooks.beforeHurt(this);
+                PlayableHurtMotion.apply(this, sourceX, false);
+                return publishHurt(cause);
+        }
+
+        /**
+         * Unconditionally kills the player for a {@code ModTouchPolicy} {@code DIE}
+         * replacement hit, clearing any existing shield first so it cannot spare a lethal hit.
+         */
+        @EngineOnly
+        public boolean applyForcedDeath(DamageCause cause) {
+                removeShield();
+                return applyDeath(cause);
         }
 
         public boolean applyHurtOrDeath(int sourceX, boolean spikeHit, boolean hadRings) {
@@ -3056,11 +3272,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * This still respects debug invulnerability and invincibility power-up.
          * Intended for Sonic 1 spike behavior.
          */
+        @EngineOnly
         public boolean applyHurtOrDeathIgnoringIFrames(int sourceX, boolean spikeHit, boolean hadRings) {
                 DamageCause cause = spikeHit ? DamageCause.SPIKE : DamageCause.NORMAL;
                 return applyHurtOrDeath(sourceX, cause, hadRings, true);
         }
 
+        @EngineOnly
         public boolean applyHurtOrDeathIgnoringIFrames(int sourceX, DamageCause cause, boolean hadRings) {
                 return applyHurtOrDeath(sourceX, cause, hadRings, true);
         }
@@ -3089,6 +3307,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * - Drowning animation (0x17) plays throughout
          * - After 120 frames, transitions to dead (no upward bounce)
          */
+        @EngineOnly
         public boolean applyDrownDeath() {
                 if (dead || drownPreDeathTimer > 0) {
                         return false;
@@ -3131,10 +3350,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: JmpTo3_KillCharacter (s2.asm:49694) - standard instant kill, NOT the
          * water drowning pre-death sequence. Uses DROWN sound.
          */
+        @EngineOnly
         public boolean applyOilSuffocateDeath() {
                 return applyDeath(DamageCause.DROWN);
         }
 
+        @EngineOnly
         public boolean applyPitDeath() {
                 return applyDeath(DamageCause.PIT);
         }
@@ -3157,9 +3378,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // routine 4 (hurt) with routine 6 (dead). These are exclusive
                 // dispatch states, so hurt gravity must not survive the kill.
                 setHurt(false);
-                // Lock camera when dying - prevent following the falling corpse
-                // Only freeze camera for the main player, not for CPU sidekick
-                if (!cpuControlled) {
+                // Some player routines lock scrolling only when dispatching the corpse.
+                if (!cpuControlled && !PlayerStageHooks.locksCameraOnDeadPlayerDispatch(this)) {
                         currentCamera().setFrozen(true);
                 }
                 // The kill routine preserves the post-hit invulnerability timer;
@@ -3191,6 +3411,18 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return true;
         }
 
+        private boolean publishHurt(DamageCause cause) {
+                // HurtCharacter runs from the touch-response tail after the
+                // normal animation pass, then writes anim=$1A immediately. The
+                // raw animation byte therefore changes on the damage frame while
+                // the already-selected mapping remains displayed until next tick
+                // (S1 Sonic ReactToItem.asm:390-410; S2 s2.asm:85497-85519;
+                // S3K sonic3k.asm:21126-21146).
+                controller.publishRawAnimation(CanonicalAnimation.HURT);
+                currentAudioManager().playSfx(resolveDamageSound(cause));
+                return true;
+        }
+
         private GameSound resolveDamageSound(DamageCause cause) {
                 return switch (cause) {
                         case SPIKE -> GameSound.HURT_SPIKE;
@@ -3214,6 +3446,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Set the spindash counter (ROM: spindash_counter).
          * @param spindashCounter Value 0x000 to 0x800
          */
+        @EngineOnly
         public void setSpindashCounter(short spindashCounter) {
                 this.spindashCounter = spindashCounter;
         }
@@ -3222,6 +3455,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Get the look delay counter (ROM: Sonic_Look_delay_counter).
          * Camera panning starts when this reaches 0x78 (120 frames).
          */
+        @EngineOnly
         public short getLookDelayCounter() {
                 return lookDelayCounter;
         }
@@ -3230,22 +3464,27 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Set the look delay counter (ROM: Sonic_Look_delay_counter).
          * @param lookDelayCounter Counter value (capped at 0x78)
          */
+        @EngineOnly
         public void setLookDelayCounter(short lookDelayCounter) {
                 this.lookDelayCounter = lookDelayCounter;
         }
 
+        @EngineOnly
         public int getRightWallPenetrationTimer() {
                 return rightWallPenetrationTimer;
         }
 
+        @EngineOnly
         public void setRightWallPenetrationTimer(int rightWallPenetrationTimer) {
                 this.rightWallPenetrationTimer = Math.max(0, rightWallPenetrationTimer);
         }
 
+        @EngineOnly
         public boolean isForceInputRight() {
                 return forceInputRight;
         }
 
+        @EngineOnly
         public void setForceInputRight(boolean forceInputRight) {
                 this.forceInputRight = forceInputRight;
                 if (forceInputRight) {
@@ -3255,41 +3494,50 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
         }
 
+        @EngineOnly
         public int getForcedInputMask() {
                 return forcedInputMask;
         }
 
+        /**
+         * Forces a logical word whose pressed byte equals its held byte, as a
+         * script that writes {@code (mask<<8)|mask} and then locks the copy does
+         * (for example loc_6E7E4, sonic3k.asm:146152-146160). Scripts that write
+         * different held and pressed bytes use {@link PlayableSpriteInternalAccess#setForcedInputMasks}.
+         */
+        @EngineOnly
         public void setForcedInputMask(int forcedInputMask) {
-                this.forcedInputMask = forcedInputMask & (INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT | INPUT_JUMP);
-                this.forceInputRight = (this.forcedInputMask & INPUT_RIGHT) != 0;
+                PlayableForcedInput.write(this, forcedInputMask, forcedInputMask);
         }
 
+        @EngineOnly
         public void clearForcedInputMask() {
-                this.forcedInputMask = 0;
-                this.forceInputRight = false;
-                this.forcedJumpPress = false;
-                this.suppressNextJumpPress = false;
-                this.deferredObjectControlRelease = false;
+                PlayableForcedInput.clear(this);
         }
 
+        @EngineOnly
         public void setForcedJumpPress(boolean forcedJumpPress) {
                 this.forcedJumpPress = forcedJumpPress;
         }
 
+        @EngineOnly
         public boolean isForcedJumpPress() {
                 return forcedJumpPress;
         }
 
+        @EngineOnly
         public void suppressNextJumpPress() {
                 this.suppressNextJumpPress = true;
         }
 
+        @EngineOnly
         public boolean consumeSuppressNextJumpPress() {
                 boolean suppress = suppressNextJumpPress;
                 suppressNextJumpPress = false;
                 return suppress;
         }
 
+        @EngineOnly
         public boolean isForcedInputActive(int inputBit) {
                 return (forcedInputMask & inputBit) != 0;
         }
@@ -3298,15 +3546,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return controlLocked;
         }
 
-        public void setControlLocked(boolean controlLocked) {
-                this.controlLocked = controlLocked;
-        }
+        /** The sprite owns its lock; only {@code copyLocked} freezes the native hardware-to-logical copy. */
+        void writeControlLocked(boolean locked, boolean copyLocked) { controlLocked = locked; controller.restoreControllerCopyLock(copyLocked); }
+
+        public void setControlLocked(boolean controlLocked) { writeControlLocked(controlLocked, false); }
 
         /**
          * Queues a Control_Locked state change for the next playable frame.
          * Use this for ROM globals written by later SST slots after Sonic's
          * own control routine has already run this frame.
          */
+        @EngineOnly
         public void queueControlLockedForNextFrame(boolean controlLocked) {
                 this.hasQueuedControlLockedState = true;
                 this.queuedControlLocked = controlLocked;
@@ -3317,6 +3567,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * This mirrors scripts that overwrite Ctrl_1_Logical after Sonic has
          * already consumed input for the current frame.
          */
+        @EngineOnly
         public void queueForceInputRightForNextFrame(boolean forceInputRight) {
                 this.hasQueuedForceInputRightState = true;
                 this.queuedForceInputRight = forceInputRight;
@@ -3326,9 +3577,10 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Applies any queued control/input latch changes at the start of the
          * current playable frame.
          */
+        @EngineOnly
         public void applyQueuedControlStateForFrameStart() {
                 if (hasQueuedControlLockedState) {
-                        this.controlLocked = queuedControlLocked;
+                        writeControlLocked(queuedControlLocked, false);
                         hasQueuedControlLockedState = false;
                 }
                 if (hasQueuedForceInputRightState) {
@@ -3337,6 +3589,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
         }
 
+        @EngineOnly
         public void clearQueuedControlState() {
                 hasQueuedControlLockedState = false;
                 queuedControlLocked = false;
@@ -3348,6 +3601,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Gets the movement lock timer (ROM: move_lock).
          * When > 0, player input is ignored.
          */
+        @EngineOnly
         public int getMoveLockTimer() {
                 return moveLockTimer;
         }
@@ -3356,14 +3610,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Sets the movement lock timer (ROM: move_lock).
          * The timer is decremented each frame by the movement manager.
          */
+        @EngineOnly
         public void setMoveLockTimer(int moveLockTimer) {
                 this.moveLockTimer = Math.max(0, moveLockTimer);
         }
 
         public boolean isHidden() { return hidden; }
 
+        @EngineOnly
         public boolean isNativeSlotPresent() { return nativeSlotPresent; }
 
+        @EngineOnly
         public void setNativeSlotPresent(boolean nativeSlotPresent) {
                 this.nativeSlotPresent = nativeSlotPresent;
         }
@@ -3396,6 +3653,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Identifies the most recent object-control acquisition or replacement. */
+        @EngineOnly
         public int getObjectControlGeneration() { return objectControlGeneration; }
 
         /**
@@ -3414,6 +3672,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         public boolean isObjectControlAllowsCpu() { return objectControlAllowsCpu; }
 
+        @EngineOnly
         public void setObjectControlAllowsCpu(boolean objectControlAllowsCpu) { this.objectControlAllowsCpu = objectControlAllowsCpu; }
 
         /**
@@ -3424,8 +3683,10 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         public boolean isObjectControlSuppressesMovement() { return objectControlSuppressesMovement; }
 
+        @EngineOnly
         public void setObjectControlSuppressesMovement(boolean objectControlSuppressesMovement) { this.objectControlSuppressesMovement = objectControlSuppressesMovement; }
 
+        @EngineOnly
         public void applyObjectControlState(ObjectControlState state) {
                 Objects.requireNonNull(state, "state");
                 setObjectControlled(state.objectControlled());
@@ -3459,10 +3720,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * object-controlled. This is an explicit MGZ top-platform carry seam, not a
          * generic wall-cling rule.
          */
+        @EngineOnly
         public boolean allowsSolidContactsWhileObjectControlled(ObjectInstance candidate) {
                 return controller.allowsObjectControlledSolidContact(candidate);
         }
 
+        @EngineOnly
         public void notifyObjectControlledSolidContact(ObjectInstance candidate, SolidContact contact) {
                 controller.notifyObjectControlledSolidContact(candidate, contact);
         }
@@ -3471,39 +3734,48 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return controller.projectedObjectControlledSolidContactXSpeed(candidate);
         }
 
+        @EngineOnly
         public void notifyObjectControlledSolidContactInvalidated(ObjectInstance candidate) {
                 controller.notifyObjectControlledSolidContactInvalidated(candidate);
         }
 
+        @EngineOnly
         public void setObjectControlledSolidContactObject(ObjectInstance instance) {
                 controller.setObjectControlledSolidContactOwner(instance);
         }
 
         /** Legacy MGZ name retained for source compatibility. */
+        @EngineOnly
         public void setMgzTopPlatformCarrySolidContactObject(ObjectInstance instance) {
                 setObjectControlledSolidContactObject(instance);
         }
 
+        @EngineOnly
         public boolean isMgzTopPlatformCarryOwnedBy(ObjectInstance instance) {
                 return controller.isObjectControlledSolidContactOwnedBy(instance);
         }
 
+        @EngineOnly
         public void recordMgzTopPlatformSpringHandoff(int xVel, int yVel) {
                 controller.recordSpringHandoff(xVel, yVel);
         }
 
+        @EngineOnly
         public boolean hasMgzTopPlatformSpringHandoffPending() {
                 return controller.isSpringHandoffPending();
         }
 
+        @EngineOnly
         public int getMgzTopPlatformSpringHandoffXVel() {
                 return controller.getSpringHandoffXVelocity();
         }
 
+        @EngineOnly
         public int getMgzTopPlatformSpringHandoffYVel() {
                 return controller.getSpringHandoffYVelocity();
         }
 
+        @EngineOnly
         public void clearMgzTopPlatformSpringHandoff() {
                 controller.clearSpringHandoff();
         }
@@ -3514,30 +3786,37 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * the explicit MGZ ownership seam instead of the generic wall-cling bit so
          * future status_tertiary users do not inherit the exception accidentally.
          */
+        @EngineOnly
         public boolean suppressesLostRingSpawnOnHurt() {
                 return isWallCling() && controller.hasObjectControlledSolidContactOwner();
         }
 
+        @EngineOnly
         public boolean isSuppressAirCollision() {
                 return suppressAirCollision;
         }
 
+        @EngineOnly
         public void setSuppressAirCollision(boolean suppress) {
                 this.suppressAirCollision = suppress;
         }
 
+        @EngineOnly
         public boolean isSuppressGroundWallCollision() {
                 return suppressGroundWallCollision;
         }
 
+        @EngineOnly
         public void setSuppressGroundWallCollision(boolean suppress) {
                 this.suppressGroundWallCollision = suppress;
         }
 
+        @EngineOnly
         public boolean isForceFloorCheck() {
                 return forceFloorCheck;
         }
 
+        @EngineOnly
         public void setForceFloorCheck(boolean force) {
                 this.forceFloorCheck = force;
         }
@@ -3546,14 +3825,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Suppresses the next generic {@code ObjectMoveAndFall} step after an external
          * ROM routine has already applied its own position displacement.
          */
+        @EngineOnly
         public void suppressNextObjectMoveAndFall() {
                 this.suppressedObjectMoveAndFallAxes = 0x3;
         }
 
+        @EngineOnly
         public void suppressNextObjectMoveAndFallY() {
                 this.suppressedObjectMoveAndFallAxes |= 0x2;
         }
 
+        @EngineOnly
         public int consumeSuppressedObjectMoveAndFallAxes() {
                 int axes = suppressedObjectMoveAndFallAxes;
                 suppressedObjectMoveAndFallAxes = 0;
@@ -3572,15 +3854,18 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ground walkoff branch when no floor is found
          * (docs/skdisasm/sonic3k.asm:18764, 18875-18878).
          */
+        @EngineOnly
         public void deferObjectControlRelease() {
                 this.deferredObjectControlRelease = true;
                 this.objectControlSuppressesMovement = false;
         }
 
+        @EngineOnly
         public void suppressNextGravityStep() {
                 this.suppressNextGravityStep = true;
         }
 
+        @EngineOnly
         public boolean consumeSuppressNextGravityStep() {
                 boolean suppress = suppressNextGravityStep;
                 suppressNextGravityStep = false;
@@ -3592,6 +3877,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Use this instead of setObjectControlled(false) when exiting a controlling object
          * to enable the cooldown period that prevents immediate re-capture.
          */
+        @EngineOnly
         public void releaseFromObjectControl(int frameCounter) {
                 this.objectControlled = false;
                 this.objectControlAllowsCpu = false;
@@ -3606,6 +3892,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * @param frameCounter Current frame number
          * @param cooldownFrames Number of frames to wait before allowing re-capture
          */
+        @EngineOnly
         public boolean wasRecentlyObjectControlled(int frameCounter, int cooldownFrames) {
                 if (objectControlReleasedFrame == Integer.MIN_VALUE) {
                         return false;
@@ -3648,6 +3935,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * For a CPU-controlled sidekick this returns the raw second-controller
          * press (the manual P2 override), NOT the synthesized follow-steering jump.
          */
+        @EngineOnly
         public boolean isRawControllerJumpJustPressed() {
                 if (isCpuControlled() && cpuController != null) {
                         return cpuController.isRawController2JumpJustPressed();
@@ -3662,6 +3950,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Ctrl_1_logical/Ctrl_2_logical from ROM routines should use this edge
          * bit.
          */
+        @EngineOnly
         public boolean isLogicalJumpPressActive() {
                 return logicalJumpPressState;
         }
@@ -3670,6 +3959,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Sets the jump input state for this frame.
          * Called by movement manager each frame with the current jump button state.
          */
+        @EngineOnly
         public void setJumpInputPressed(boolean pressed) {
                 setJumpInputPressed(pressed,
                         (pressed || isForcedInputActive(INPUT_JUMP)) && !jumpInputPressedPreviousFrame);
@@ -3680,6 +3970,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM object routines read Ctrl_1_pressed before movement has consumed
          * the controller state, even while movement control is locked.
          */
+        @EngineOnly
         public void setJumpInputPressed(boolean pressed, boolean justPressed) {
                 this.jumpInputPressed = pressed;
                 boolean combinedJumpPressed = pressed || isForcedInputActive(INPUT_JUMP);
@@ -3732,6 +4023,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Sets the directional input state for this frame.
          * Called by SpriteManager each frame with the current button states.
          */
+        @EngineOnly
         public void setDirectionalInputPressed(boolean up, boolean down, boolean left, boolean right) {
                 this.upInputPressed = up;
                 this.downInputPressed = down;
@@ -3771,6 +4063,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * {@code true} requires re-validating those call sites and the
          * EHZ trace baseline.
          */
+        @EngineOnly
         public void setLogicalInputState(boolean up, boolean down, boolean left, boolean right, boolean jump) {
                 setLogicalInputState(up, down, left, right, jump, isJumpJustPressed());
         }
@@ -3778,6 +4071,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Publishes the logical pad state plus the low-byte jump press bit.
          */
+        @EngineOnly
         public void setLogicalInputState(boolean up, boolean down, boolean left, boolean right, boolean jump,
                         boolean jumpPress) {
                 // Latch logical input during ROM control locks unless an explicit forced
@@ -3785,8 +4079,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayerMovementRules movementRules = playerMovementRulesOrNull();
                 if (isControlLocked()
                                 && getForcedInputMask() == 0
-                                && movementRules != null
-                                && movementRules.controlLockLatchesLogicalInput()) {
+                                && (controller.retainsLockedControllerInput()
+                                    || movementRules != null && movementRules.controlLockLatchesLogicalInput())) {
                         return;
                 }
                 if (hurt
@@ -3809,16 +4103,19 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 logicalJumpPressState = jumpPress;
         }
 
+        @EngineOnly
         public void clearLogicalInputState() {
                 this.logicalInputState = 0;
                 this.logicalJumpPressState = false;
         }
 
+        @EngineOnly
         public int getLogicalInputState() {
                 return logicalInputState & 0xFFFF;
         }
 
         /** Mirrors a late ROM logical-input write into the current follower-history slot. */
+        @EngineOnly
         public void writeLogicalInputAndCurrentFollowerHistory(int inputMask, boolean jumpPress) {
                 logicalInputState = (short) inputMask;
                 logicalJumpPressState = jumpPress;
@@ -3830,6 +4127,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Returns whether the player is actively pressing a movement direction this frame,
          * after all control lock filtering. Used by animation to match ROM behavior.
          */
+        @EngineOnly
         public boolean isMovementInputActive() {
                 return movementInputActive;
         }
@@ -3842,58 +4140,72 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.movementInputActive = active;
         }
 
+        @EngineOnly
         public void markSpiralActive(int frameCounter) {
                 spiralActiveFrame = frameCounter;
         }
 
+        @EngineOnly
         public boolean wasSpiralActive(int frameCounter) {
                 return spiralActiveFrame == frameCounter || spiralActiveFrame == frameCounter - 1;
         }
 
+        @EngineOnly
         public boolean isSpiralActiveThisFrame(int frameCounter) {
                 return spiralActiveFrame == frameCounter;
         }
 
+        @EngineOnly
         public void clearSpiralActive() {
                 spiralActiveFrame = Integer.MIN_VALUE;
         }
 
+        @EngineOnly
         public int getFlipAngle() {
                 return flipAngle & 0xFF;
         }
 
+        @EngineOnly
         public void setFlipAngle(int value) {
                 this.flipAngle = (byte) (value & 0xFF);
         }
 
+        @EngineOnly
         public int getFlipType() {
                 return flipType & 0xFF;
         }
 
+        @EngineOnly
         public void setFlipType(int value) {
                 this.flipType = (byte) (value & 0xFF);
         }
 
+        @EngineOnly
         public int getFlipSpeed() {
                 return flipSpeed & 0xFF;
         }
 
+        @EngineOnly
         public void setFlipSpeed(int value) {
                 this.flipSpeed = (byte) (value & 0xFF);
         }
 
+        @EngineOnly
         public int getFlipsRemaining() {
                 return flipsRemaining & 0xFF;
         }
 
+        @EngineOnly
         public void setFlipsRemaining(int value) {
                 this.flipsRemaining = (byte) (value & 0xFF);
         }
 
+        @EngineOnly
         public boolean isFlipTurned() {
                 return flipTurned;
         }
 
+        @EngineOnly
         public void setFlipTurned(boolean flipTurned) {
                 this.flipTurned = flipTurned;
         }
@@ -3918,86 +4230,108 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * The amount this sprite's speed is effected by when running down/up a
          * slope.
          */
+        @EngineOnly
         protected short slopeRunning;
         /**
          * The amount this sprite's speed is effected by when rolling up a slope.
          */
+        @EngineOnly
         protected short slopeRollingUp;
         /**
          * The amount this sprite's speed is effected by when rolling down a slope.
          */
+        @EngineOnly
         protected short slopeRollingDown;
         /**
          * The speed at which this sprite accelerates when running.
          */
 
+        @EngineOnly
         protected short runAccel;
         /**
          * The speed at which this sprite decelerates when the opposite direction is
          * pressed.
          */
+        @EngineOnly
         protected short runDecel;
         /**
          * The speed at which this sprite slows down while running with no
          * directional keys pressed.
          */
+        @EngineOnly
         protected short friction;
         /**
          * Maximum rolling speed of this Sprite per step.
          */
+        @EngineOnly
         protected short maxRoll;
         /**
          * Maximum running speed of this Sprite per step.
          */
+        @EngineOnly
         protected short max;
 
         /**
          * The speed at which this sprite slows down while rolling with no
          * directional keys pressed.
          */
+        @EngineOnly
         protected short rollDecel;
 
         /**
          * Minimum speed required to start rolling.
          */
+        @EngineOnly
         protected short minStartRollSpeed;
 
         /**
          * Speed at which to stop rolling
          */
+        @EngineOnly
         protected short minRollSpeed;
 
         /**
          * Height when rolling
          */
+        @EngineOnly
         protected short rollHeight;
 
         /**
          * Height when running
          */
+        @EngineOnly
         protected short runHeight;
 
         /**
          * Collision radii (standing/rolling) used for sensor placement.
          */
+        @EngineOnly
         protected short standXRadius = 9;
+        @EngineOnly
         protected short standYRadius = 19;
+        @EngineOnly
         protected short rollXRadius = 7;
+        @EngineOnly
         protected short rollYRadius = 14;
 
+        @EngineOnly
         protected short xRadius = standXRadius;
+        @EngineOnly
         protected short yRadius = standYRadius;
 
         /**
          * Visual render offsets (do not affect collision).
          */
+        @EngineOnly
         protected short renderXOffset = 0;
+        @EngineOnly
         protected short renderYOffset = 0;
 
         /**
          * When true, debug movement mode is active.
          * Player can fly freely with direction keys, ignores collision/damage.
          */
+        @EngineOnly
         protected boolean debugMode = false;
 
         protected AbstractPlayableSprite(String code, short x, short y) {
@@ -4178,6 +4512,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * none has been bound yet (early bootstrap before
          * {@link #resolvePhysicsProfile(GameModule)}).
          */
+        @EngineOnly
         public PhysicsProfile getPhysicsProfile() {
                 return physicsProfile;
         }
@@ -4187,6 +4522,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Used by SuperStateController to swap between normal and Super physics.
          * Also clears the S3K init override since Super transitions reset constants.
          */
+        @EngineOnly
         public void applyExternalPhysicsProfile(PhysicsProfile profile) {
                 nativeSpeedWords.forget();
                 applyNativePhysicsProfile(profile);
@@ -4249,11 +4585,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Package-private for testing. */
+        @EngineOnly
         protected void setGameRulesForTest(GameRules rules) {
                 this.gameRules = rules;
         }
 
         /** Sets shield state directly without spawning a shield object. For testing only. */
+        @EngineOnly
         protected void setShieldState(boolean hasShield, ShieldType type) {
                 this.shield = hasShield;
                 this.shieldType = type;
@@ -4263,6 +4601,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Returns the physics modifiers (water/speed shoes rules) for the current game.
          * May be null if no GameModule provider is active.
          */
+        @EngineOnly
         public PhysicsModifiers getPhysicsModifiers() {
                 return physicsModifiers;
         }
@@ -4278,11 +4617,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Toggles debug movement mode on/off.
          * Resets interaction states to prevent getting stuck in object-controlled states.
          */
+        @EngineOnly
         public void toggleDebugMode() {
                 debugMode = !debugMode;
                 // Reset ALL interaction states when entering or leaving debug mode
                 // This prevents getting stuck on LauncherSprings or in other locked states
-                controlLocked = false;
+                writeControlLocked(false, false);
                 pinballMode = false;
                 pinballSpeedLock = false;
                 objectControlled = false;
@@ -4299,6 +4639,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Sets debug movement mode.
          */
+        @EngineOnly
         public void setDebugMode(boolean debugMode) {
                 this.debugMode = debugMode;
         }
@@ -4311,26 +4652,32 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.gSpeed = gSpeed;
         }
 
+        @EngineOnly
         public short getRunAccel() {
                 return PlayablePhysicsValueResolver.runAcceleration(this, physicsModifiers);
         }
 
+        @EngineOnly
         public short getRunDecel() {
                 return PlayablePhysicsValueResolver.runDeceleration(this, physicsModifiers);
         }
 
+        @EngineOnly
         public short getSlopeRunning() {
                 return slopeRunning;
         }
 
+        @EngineOnly
         public short getSlopeRollingUp() {
                 return slopeRollingUp;
         }
 
+        @EngineOnly
         public short getSlopeRollingDown() {
                 return slopeRollingDown;
         }
 
+        @EngineOnly
         public short getFriction() {
                 boolean effectiveShoes = hasSpeedShoes() && !isSuperSonic();
                 if (physicsModifiers != null) {
@@ -4346,6 +4693,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return friction;
         }
 
+        @EngineOnly
         public short getMax() {
                 return PlayablePhysicsValueResolver.maximumSpeed(this, physicsModifiers);
         }
@@ -4371,6 +4719,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          *
          * @see docs/s2disasm/s2.asm lines 29950 (ObjectMoveAndFall), 36170 (normal underwater), 37799-37802 (hurt + underwater)
          */
+        @EngineOnly
         @Override
         public float getGravity() {
                 if (hurt) {
@@ -4387,10 +4736,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.angle = angle;
         }
 
+        @EngineOnly
+        public void shiftPrePhysicsX(int delta) {
+                prePhysicsCentreX += (short) delta;
+        }
+
+        @EngineOnly
         public short[] getXHistory() {
                 return xHistory;
         }
 
+        @EngineOnly
         public short[] getYHistory() {
                 return yHistory;
         }
@@ -4403,6 +4759,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * accessor is kept for focused unit diagnostics and must not be wired
          * into committed trace replay bootstrap or per-frame replay loops.
          */
+        @EngineOnly
         public void hydrateRecordedHistory(short[] xHistory, short[] yHistory,
                                     short[] inputHistory, byte[] statusHistory,
                                     int historyPos) {
@@ -4431,26 +4788,32 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * trace replay bootstrap comparator (frame-0 assertion). Returns
          * defensive copies so the caller cannot mutate engine state.
          */
+        @EngineOnly
         public short[] copyXHistory() {
                 return xHistory.clone();
         }
 
+        @EngineOnly
         public short[] copyYHistory() {
                 return yHistory.clone();
         }
 
+        @EngineOnly
         public short[] copyInputHistory() {
                 return inputHistory.clone();
         }
 
+        @EngineOnly
         public byte[] copyStatusHistory() {
                 return statusHistory.clone();
         }
 
+        @EngineOnly
         public byte[] copyArtTileAttributeHistory() {
                 return artTileAttributeHistory.clone();
         }
 
+        @EngineOnly
         public int historyPos() {
                 return historyPos & 0xFF;
         }
@@ -4459,14 +4822,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return cpuControlled;
         }
 
+        @EngineOnly
         public void setCpuControlled(boolean cpuControlled) {
                 this.cpuControlled = cpuControlled;
         }
 
+        @EngineOnly
         public SidekickCpuController getCpuController() {
                 return cpuController;
         }
 
+        @EngineOnly
         public void setCpuController(SidekickCpuController cpuController) {
                 this.cpuController = cpuController;
         }
@@ -4555,6 +4921,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Clears only the status rolling bit for ROM paths that write the
          * status byte directly without touching collision radii or dimensions.
          */
+        @EngineOnly
         public void clearRollingFlagPreserveRadii() {
                 this.rolling = false;
         }
@@ -4563,6 +4930,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Writes only the status rolling bit for ROM paths that already updated
          * radii/dimensions explicitly and must not apply the generic box change.
          */
+        @EngineOnly
         public void setRollingFlagPreserveRadii(boolean rolling) {
                 this.rolling = rolling;
                 if (rolling) {
@@ -4570,10 +4938,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
         }
 
+        @EngineOnly
         public boolean getRollingJump() {
                 return rollingJump;
         }
 
+        @EngineOnly
         public void setRollingJump(boolean rollingJump) {
                 this.rollingJump = rollingJump;
                 if (rollingJump) {
@@ -4595,42 +4965,51 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Sets pinball mode. When true, the player must continue rolling -
          * rolling won't be cleared on landing and if speed reaches 0, a boost is given.
          */
+        @EngineOnly
         public void setPinballMode(boolean pinballMode) {
                 this.pinballMode = pinballMode;
         }
 
+        @EngineOnly
         public boolean getPinballSpeedLock() {
                 return pinballSpeedLock;
         }
 
+        @EngineOnly
         public void setPinballSpeedLock(boolean pinballSpeedLock) {
                 this.pinballSpeedLock = pinballSpeedLock;
         }
 
+        @EngineOnly
         public void preserveRollingOnNextLanding() {
                 this.preserveRollingOnNextLanding = true;
         }
 
+        @EngineOnly
         public boolean consumePreserveRollingOnNextLanding() {
                 boolean preserve = preserveRollingOnNextLanding;
                 preserveRollingOnNextLanding = false;
                 return preserve;
         }
 
+        @EngineOnly
         public void preserveRollingOnNextRollStop() {
                 this.preserveRollingOnNextRollStop = true;
         }
 
+        @EngineOnly
         public boolean consumePreserveRollingOnNextRollStop() {
                 boolean preserve = preserveRollingOnNextRollStop;
                 preserveRollingOnNextRollStop = false;
                 return preserve;
         }
 
+        @EngineOnly
         public boolean shouldPreserveRollingOnNextRollStop() {
                 return preserveRollingOnNextRollStop;
         }
 
+        @EngineOnly
         public void clearObjectPreservedRollingHandoff() {
                 preserveRollingOnNextRollStop = false;
                 objectPreservedRollBoostFollowup = false;
@@ -4638,67 +5017,82 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 objectPreservedRollVelocityCarry = false;
         }
 
+        @EngineOnly
         public void markObjectPreservedRollBoostFollowup() {
                 this.objectPreservedRollBoostFollowup = true;
         }
 
+        @EngineOnly
         public boolean consumeObjectPreservedRollBoostFollowup() {
                 boolean followup = objectPreservedRollBoostFollowup;
                 objectPreservedRollBoostFollowup = false;
                 return followup;
         }
 
+        @EngineOnly
         public void markObjectPreservedRollWallProbe() {
                 this.objectPreservedRollWallProbe = true;
         }
 
+        @EngineOnly
         public boolean shouldApplyObjectPreservedRollWallProbe() {
                 return objectPreservedRollWallProbe;
         }
 
+        @EngineOnly
         public boolean consumeObjectPreservedRollWallProbe() {
                 boolean probe = objectPreservedRollWallProbe;
                 objectPreservedRollWallProbe = false;
                 return probe;
         }
 
+        @EngineOnly
         public void markObjectPreservedRollVelocityCarry() {
                 this.objectPreservedRollVelocityCarry = true;
         }
 
+        @EngineOnly
         public boolean shouldApplyObjectPreservedRollVelocityCarry() {
                 return objectPreservedRollVelocityCarry;
         }
 
+        @EngineOnly
         public void clearObjectPreservedRollVelocityCarry() {
                 this.objectPreservedRollVelocityCarry = false;
         }
 
+        @EngineOnly
         public boolean isTunnelMode() {
                 return tunnelMode;
         }
 
+        @EngineOnly
         public void setTunnelMode(boolean tunnelMode) {
                 this.tunnelMode = tunnelMode;
         }
 
+        @EngineOnly
         @Override
         public void setHeight(int height) {
                 super.setHeight(height);
         }
 
+        @EngineOnly
         public short getRollDecel() {
                 return rollDecel;
         }
 
+        @EngineOnly
         public short getMaxRoll() {
                 return maxRoll;
         }
 
+        @EngineOnly
         public short getMinStartRollSpeed() {
                 return minStartRollSpeed;
         }
 
+        @EngineOnly
         public short getMinRollSpeed() {
                 return minRollSpeed;
         }
@@ -4715,6 +5109,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return standYRadius;
         }
 
+        @EngineOnly
         public short getStandXRadius() {
                 return standXRadius;
         }
@@ -4728,6 +5123,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: Used when unrolling or landing.
          * @param adjustY If true, adjust Y position for height change (not used - always pass false)
          */
+        @EngineOnly
         public void applyStandingRadii(boolean adjustY) {
                 setCollisionRadii(standXRadius, standYRadius, adjustY);
         }
@@ -4737,6 +5133,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: Used when starting roll, spindash release, or jumping.
          * @param adjustY If true, adjust Y position for height change (not used - always pass false)
          */
+        @EngineOnly
         public void applyRollingRadii(boolean adjustY) {
                 setCollisionRadii(rollXRadius, rollYRadius, adjustY);
         }
@@ -4745,6 +5142,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Apply custom collision radii (e.g., Knuckles glide: 10x10).
          * ROM: Knux_Test_For_Glide sets y_radius=x_radius=$0A.
          */
+        @EngineOnly
         public void applyCustomRadii(int newXRadius, int newYRadius) {
                 setCollisionRadii((short) newXRadius, (short) newYRadius, false);
         }
@@ -4753,6 +5151,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Restore standing collision radii (default_y_radius, default_x_radius).
          * ROM: Knuckles uses this when exiting glide/climb states.
          */
+        @EngineOnly
         public void restoreDefaultRadii() {
                 setCollisionRadii(standXRadius, standYRadius, false);
         }
@@ -4772,10 +5171,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * SPG: Push sensors shift down by +8 on flat ground so low steps are pushed
          * against instead of being stepped onto. In air or on slopes, Y offset is 0.
          */
+        @EngineOnly
         public void updatePushSensorYOffset() {
                 PlayableSpriteGeometry.updatePushSensorYOffset(this, pushSensors, characterPhysicsSpec);
         }
 
+        @EngineOnly
         public SpriteMovementManager getMovementManager() {
                 return controller.getMovement();
         }
@@ -4822,6 +5223,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
         }
 
+        @EngineOnly
         protected void updateSpriteShapeForRunningMode(GroundMode newRunningMode, GroundMode oldRunningMode) {
                 PlayableSpriteGeometry.updateShapeForRunningMode(this, newRunningMode, oldRunningMode);
         }
@@ -4853,6 +5255,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM `Reset_Player_Position_Array` semantics (Pos_table refill +
          * Stat_table clear).
          */
+        @EngineOnly
         public void resetPositionHistory() {
                 short currentX = getCentreX();
                 short currentY = getCentreY();
@@ -4881,6 +5284,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * stale LEFT input drove Tails CPU to a -0x18 x_speed where ROM
          * holds 0x0000 (sonic3k.asm:26723-26745,26795-26825).
          */
+        @EngineOnly
         public void resetPositionAndStatTableHistory() {
                 short currentX = getCentreX();
                 short currentY = getCentreY();
@@ -4918,6 +5322,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * wraparound leaves it back at 0 so the first live Sonic_RecordPos
          * write goes to slot 0.
          */
+        @EngineOnly
         public void prefillPositionHistoryWithOffset(int xOffset, int yOffset) {
                 prefillPositionHistoryWithCentre(
                                 (short) (getCentreX() + xOffset),
@@ -4973,6 +5378,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 followerHistoryRecordedThisTick = false;
         }
 
+        @EngineOnly
         public void prefillPositionHistoryWithCentre(short prefillX, short prefillY) {
                 for (int i = 0; i < xHistory.length; i++) {
                         xHistory[i] = prefillX;
@@ -4994,6 +5400,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * which only ticks sidekicks but still needs Sonic_RecordPos parity)
          * call it explicitly so the next prelude frame can record again.
          */
+        @EngineOnly
         public void clearFollowerHistoryRecordedFlag() {
                 followerHistoryRecordedThisTick = false;
         }
@@ -5007,6 +5414,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: Reads from Sonic_Stat_Record_Buf for Tails CPU input replay.
          * Use INPUT_UP/DOWN/LEFT/RIGHT/JUMP constants to test individual bits.
          */
+        @EngineOnly
         public final short getInputHistory(int framesBehind) {
                 int desired = historyPos - framesBehind;
                 if (desired < 0) {
@@ -5020,6 +5428,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * press bit. ROM Tails CPU consumes the low byte of Ctrl_1_Logical
          * together with the delayed held buttons when copying to Ctrl_2_logical.
          */
+        @EngineOnly
         public final boolean getJumpPressHistory(int framesBehind) {
                 int desired = historyPos - framesBehind;
                 if (desired < 0) {
@@ -5033,6 +5442,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Diagnostic-only: replay reports use this to compare engine history
          * selection against ROM Stat_table/Pos_table evidence.
          */
+        @EngineOnly
         public final int getHistorySlotIndex(int framesBehind) {
                 int desired = historyPos - framesBehind;
                 if (desired < 0) {
@@ -5046,6 +5456,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * ROM: Reads from Sonic_Stat_Record_Buf for Tails CPU input replay.
          * Use STATUS_FACING_LEFT/IN_AIR/ROLLING/PUSHING constants to test individual bits.
          */
+        @EngineOnly
         public final byte getStatusHistory(int framesBehind) {
                 int desired = historyPos - framesBehind;
                 if (desired < 0) {
@@ -5055,6 +5466,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** Delayed ROM Stat_table byte copied into art_tile's high byte. */
+        @EngineOnly
         public final byte getArtTileAttributeHistory(int framesBehind) {
                 int desired = historyPos - framesBehind;
                 if (desired < 0) {
@@ -5071,6 +5483,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayerSensorActivation.update(this, groundSensors, ceilingSensors, pushSensors);
         }
 
+        @EngineOnly
         public Sensor[] getAllSensors() {
                 Sensor[] sensors = new Sensor[6];
                 sensors[0] = groundSensors[0];
@@ -5083,6 +5496,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return sensors;
         }
 
+        @EngineOnly
         public void moveForGroundModeAndDirection(byte distance, Direction direction) {
                 SensorConfiguration sensorConfiguration = SpriteManager
                                 .getSensorConfigurationForGroundModeAndDirection(getGroundMode(), direction);
@@ -5108,6 +5522,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * touch response, and later object-side rewrites have not. Sidekick CPU
          * reads this table later in the same Process_Sprites pass.
          */
+        @EngineOnly
         public void recordFollowerHistoryForTick() {
                 if (followerHistoryRecordedThisTick) {
                         return;
@@ -5143,6 +5558,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Completes per-frame cleanup. If a path did not reach the normal
          * Sonic_RecordPos-equivalent point, record history here as a fallback.
          */
+        @EngineOnly
         public void endOfTick() {
                 if (deferredObjectControlRelease) {
                         objectControlled = false;
@@ -5162,14 +5578,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 invulnerabilityDisplayTimerTickedThisFrame = false;
         }
 
+        @EngineOnly
         public short getRenderCentreX() {
                 return (short) (getCentreX() + renderXOffset);
         }
 
+        @EngineOnly
         public short getRenderCentreY() {
                 return (short) (getCentreY() + renderYOffset);
         }
 
+        @EngineOnly
         public void setRenderOffsets(short xOffset, short yOffset) {
                 this.renderXOffset = xOffset;
                 this.renderYOffset = yOffset;
@@ -5182,6 +5601,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          *
          * @param waterLevelY Water surface Y position in world coordinates (pixels)
          */
+        @EngineOnly
         public void updateWaterState(int waterLevelY) {
                 if (PlayerStageHooks.skipsWaterCheck(this)) return;
                 wasInWater = inWater;
@@ -5244,12 +5664,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * and CPU routine is not 4, it returns before the velocity quarter/double
          * paths (sonic3k.asm:27456-27510).
          */
+        @EngineOnly
         public boolean waterVelocityChangeGatedByObjectControl() {
                 PlayerMovementRules movementRules = playerMovementRulesOrNull();
                 return movementRules != null
                                 && movementRules.waterVelocityChangeGatedByObjectControl();
         }
 
+        @EngineOnly
         public void updateWaterStateObjectControlled(int waterLevelY) {
                 wasInWater = inWater;
 
@@ -5428,6 +5850,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Returns true if the player is currently skimming across the water surface (HCZ).
          */
+        @EngineOnly
         public boolean isWaterSkimActive() {
                 return waterSkimActive;
         }
@@ -5436,14 +5859,17 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Set by HCZWaterSkimHandler when the player enters/exits the skim state.
          * When active, updateWaterState() will not trigger water entry.
          */
+        @EngineOnly
         public void setWaterSkimActive(boolean waterSkimActive) {
                 this.waterSkimActive = waterSkimActive;
         }
 
+        @EngineOnly
         public boolean isPreventTailsRespawn() {
                 return preventTailsRespawn;
         }
 
+        @EngineOnly
         public void setPreventTailsRespawn(boolean preventTailsRespawn) {
                 this.preventTailsRespawn = preventTailsRespawn;
         }
@@ -5469,6 +5895,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * playable object other than {@code Obj_Sonic}, even though it restores
          * that character's standing radii.
          */
+        @EngineOnly
         public void replenishAirPreservingRollingStatus() {
                 replenishAir(true);
         }
@@ -5517,6 +5944,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Sets water state directly (for loading checkpoints, testing, etc.).
          */
+        @EngineOnly
         public void setInWater(boolean inWater) {
                 this.inWater = inWater;
                 this.wasInWater = inWater;
@@ -5530,6 +5958,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * {@code Tails_Water} call sees Status_Underwater already clear and
          * does not restore the speed constants.
          */
+        @EngineOnly
         public void clearUnderwaterStatusPreserveWaterPhysics() {
                 this.inWater = false;
                 this.wasInWater = false;
@@ -5545,6 +5974,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Underwater: halved
          * Speed shoes: doubled
          */
+        @EngineOnly
         public short getEffectiveRunAccel() {
                 return PlayablePhysicsValueResolver.effectiveRunAcceleration(this);
         }
@@ -5552,6 +5982,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Returns effective run deceleration, accounting for modifiers.
          */
+        @EngineOnly
         public short getEffectiveRunDecel() {
                 return PlayablePhysicsValueResolver.effectiveRunDeceleration(this);
         }
@@ -5559,6 +5990,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Returns effective friction, accounting for modifiers.
          */
+        @EngineOnly
         public short getEffectiveFriction() {
                 return PlayablePhysicsValueResolver.friction(
                                 friction, PlayerFluidContextAccess.speedConstantsUnderwater(this, waterPhysicsActive), speedShoes);
@@ -5567,6 +5999,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /**
          * Returns effective max speed, accounting for modifiers.
          */
+        @EngineOnly
         public short getEffectiveMax() {
                 return PlayablePhysicsValueResolver.effectiveMaximumSpeed(this);
         }
@@ -5575,6 +6008,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Returns effective jump force, accounting for underwater modifier.
          * ROM s2.asm line 37019: Underwater = 0x380 (896), Normal = 0x680 (1664)
          */
+        @EngineOnly
         public short getEffectiveJump() {
                 return PlayablePhysicsValueResolver.jumpForce(jump, PlayerFluidContextAccess.movementUnderwater(this));
         }
@@ -5584,6 +6018,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Normal: 0x38 (56 subpixels)
          * Underwater: 0x10 (16 subpixels)
          */
+        @EngineOnly
         public short getEffectiveGravity() {
                 return PlayablePhysicsValueResolver.gravity(PlayerFluidContextAccess.movementUnderwater(this));
         }
@@ -5593,6 +6028,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Normal: -0x400
          * Underwater: -0x200
          */
+        @EngineOnly
         public short getEffectiveAirDragThreshold() {
                 return PlayablePhysicsValueResolver.airDragThreshold(PlayerFluidContextAccess.movementUnderwater(this));
         }

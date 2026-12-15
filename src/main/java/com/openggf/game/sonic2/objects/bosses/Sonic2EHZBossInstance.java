@@ -27,7 +27,7 @@ import java.util.function.Supplier;
 
 /**
  * EHZ Act 2 Boss (Object 0x56) - Drill car boss with 6 child components.
- * ROM Reference: s2.asm:62743 (Obj56_Init)
+ * ROM Reference: Obj56_Init (s2.asm:63372-63384).
  *
  * State Machine (routine_secondary):
  * - SUB0: Diagonal approach to X=0x29D0
@@ -42,6 +42,12 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // This routine owns bit 0: its target/turn and escape code set it for logical right.
         return (state.renderFlags & 1) != 0 ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
+    }
+
+    @Override
+    public int getOnScreenHalfWidth() {
+        // Obj56_Init (s2.asm:63372-63379) sets width_pixels on the body.
+        return 0x20;
     }
 
     // State machine constants
@@ -148,13 +154,15 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
     }
 
     private void spawnChildComponents() {
+        // Obj56_Init (s2.asm:63372-63441) calls loc_2F098 to allocate wheels
+        // and the spike before returning to allocate the propeller.
         spawnBossChild(() -> new EHZBossVehicleTop(this));
         spawnBossChild(() -> new EHZBossGroundVehicle(this));
-        spawnBossChild(() -> new EHZBossPropeller(this));
-        spawnBossChild(() -> new EHZBossWheel(this, 0, 0x1C, 3));  // Front wheel: +28 (near side - in front of body)
-        spawnBossChild(() -> new EHZBossWheel(this, 1, -0x0C, 3)); // Front wheel: -12 (near side - in front of body)
-        spawnBossChild(() -> new EHZBossWheel(this, 2, -0x2C, 5)); // Rear wheel: -44 (far side - behind body)
+        spawnBossChild(() -> new EHZBossWheel(this, 0, 0x1C, 2));  // Front wheel: +28 (near side - in front of body)
+        spawnBossChild(() -> new EHZBossWheel(this, 1, -0x0C, 2)); // Front wheel: -12 (near side - in front of body)
+        spawnBossChild(() -> new EHZBossWheel(this, 2, -0x2C, 3)); // Rear wheel: -44 (far side - behind body)
         spawnBossChild(() -> new EHZBossSpike(this));
+        spawnBossChild(() -> new EHZBossPropeller(this));
     }
 
     private <T extends AbstractBossChild> T spawnBossChild(Supplier<T> factory) {
@@ -355,7 +363,7 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
                 Camera camera = services().camera();
                 if (camera.getMaxX() < CAMERA_MAX_X_TARGET) {
-                    // ROM: s2.asm:63596-63599 (loc_2F460) -
+                    // loc_2F460 (s2.asm:63712-63716)
                     //   cmpi.w #$2AB0,(Camera_Max_X_pos).w / bhs.s loc_2F46E
                     //   addq.w #2,(Camera_Max_X_pos).w
                     // The ROM adds 2 to the boundary word ITSELF from inside the boss's own
@@ -366,9 +374,11 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
                     // camera_x - a permanent one-step (2px) behind the ROM for the whole flee.
                     // Write the boundary immediately, exactly as the ROM does.
                     camera.setMaxX((short) (camera.getMaxX() + 2));
-                } else if (!isOnScreen()) {
-                    // ROM: s2.asm:63094-63100 (loc_2F46E) - once the camera has eased to
-                    // its target max-X and the flying body is off-screen, the ROM calls
+                } else if (!isWithinSolidContactBounds()) {
+                    // loc_2F46E (s2.asm:63719-63725) reads the previous
+                    // BuildSprites_ObjLoop (s2.asm:30542-30578) visibility bit.
+                    // The centre can be outside while the pod is still visible.
+                    // Once the whole body is clear, the ROM calls
                     // DeleteObject on the main body (and its top part). Destroying the body
                     // cascades to the flying children (top, propeller, and the separated
                     // spike, which the ROM likewise self-deletes once its parent slot is no
@@ -537,7 +547,7 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     @Override
     public int getPriorityBucket() {
-        return 5;  // Behind ground vehicle (4) and Sonic (2)
+        return 4;  // Obj56_Init (s2.asm:63381): flying vehicle bottom
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -48,7 +49,15 @@ import static com.openggf.game.sonic3k.objects.HpzKnucklesCutsceneSupport.*;
  * {@code collision_property} points. The fight ends in {@code loc_64310}.
  */
 public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
-        implements RewindRecreatable, ObjectVisualFacing.Source {
+        implements RewindRecreatable, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_64310 (sonic3k.asm:131851-131858) through the ceiling explosions at loc_643A4
+    // (sonic3k.asm:131898-131924).
+    @Override
+    public boolean playingDefeat() {
+        return routine >= 0x18 && routine <= 0x1C;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // Native Knuckles render bit 0 is logical left; animation-specific look-backs keep their art.
         return flipX ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
@@ -238,7 +247,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             return;
         }
         var camera = services().camera();
-        int cameraX = camera.getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
         int cameraY = camera.getY() & 0xFFFF;
         // Check_CameraInRange: outside the window the object stays in Delete_Sprite_If_Not_In_Range.
         if (cameraY < CAMERA_MIN_Y || cameraY > CAMERA_MAX_Y
@@ -259,9 +268,12 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             events.setBossActive(true);
         }
         services().fadeOutMusic();
+        // loc_63D1A (sonic3k.asm:131334-131339).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         timer = 2 * 60;
         hpz.storeCameraBounds(camera.getMinX(), camera.getMaxX(), camera.getMinY(),
                 camera.getMaxYTarget());
+        NativeViewportFraming.approachArena(camera, LOCK_X, LOCK_X);
         // Check_CameraInRange stores $27 bits 7 (camera below $380) and 6 (right of $10E0).
         spawnDynamicObjectLowestFreeSlot(new HpzKnucklesBossMusicObjectInstance(
                 cameraY > LOCK_Y, cameraX > LOCK_X));
@@ -642,7 +654,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             return;
         }
         y = (y + d1) & 0xFFFF;
-        int d0 = (short) (((services().camera().getX() & 0xFFFF) + 0xA0 - x) & 0xFFFF);
+        int d0 = (short) (((NativeViewportFraming.nativeX(services().camera()) & 0xFFFF) + 0xA0 - x) & 0xFFFF);
         if (d0 < 0) {
             d0 = -d0;
         }
@@ -691,6 +703,8 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     /** {@code loc_64310}: defeat. */
     private void loc64310() {
         routine = 0x18;
+        // loc_64310 (sonic3k.asm:131851-131858).
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         // clr.b (Update_HUD_timer).w
         if (services().levelGamestate() != null) {
             services().levelGamestate().pauseTimer();
@@ -767,7 +781,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             xVel = d0;
         }
         moveSprite2();
-        if (((services().camera().getX() + 0x180) & 0xFFFF) < x) {
+        if (((NativeViewportFraming.nativeX(services().camera()) + 0x180) & 0xFFFF) < x) {
             loc64472(hpz);
         }
     }
@@ -1420,7 +1434,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         if (xVel == 0) {
             return;
         }
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         if ((short) xVel > 0) {
             if (((cameraX + 0x130) & 0xFFFF) <= x) {
                 xVel = 0;

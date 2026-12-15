@@ -8,6 +8,36 @@ import static org.junit.jupiter.api.Assertions.*;
 public class TestPatternAtlasSlotReclamation {
 
     @Test
+    void preparedLevelInheritsAliasesAndUnwrittenSamplesAcrossPages() {
+        var source = new PatternAtlas(16, 16);
+        var old = new Pattern();
+        old.setPixel(2, 1, (byte) 7);
+        int released = PatternAtlasRange.OBJECTS.base();
+        var hole = source.cachePatternHeadless(old, released);
+        for (int id = 0; id < 4; id++) source.cachePatternHeadless(old, id);
+        int alias = PatternAtlasRange.SIDEKICK_BANKS.base();
+        assertTrue(source.aliasEntry(alias, 3));
+        var slots = source.sessionSlots();
+        var destination = new PatternAtlas(16, 16);
+        destination.beginLevelBuild(slots);
+        var fresh = new Pattern();
+        fresh.setPixel(2, 1, (byte) 5);
+        destination.cachePatternHeadless(fresh, 1);
+        assertEquals(hole.slot(), destination.cachePatternHeadless(fresh, released + 1).slot());
+        assertNull(destination.getEntry(released));
+        assertFalse(destination.stageSessionPatterns(slots, source, 1));
+        assertTrue(destination.stageSessionPatterns(slots, source, slots.length));
+        destination.finishLevelBuild();
+        assertEquals(source.scenePatternSample(3), destination.scenePatternSample(3));
+        assertNotNull(destination.scenePatternSample(3));
+        assertNotEquals(source.scenePatternSample(1), destination.scenePatternSample(1));
+        assertEquals(source.getEntry(3), destination.getEntry(3));
+        assertEquals(source.getEntry(alias), destination.getEntry(alias));
+        assertTrue(destination.removeEntry(alias));
+        assertNotEquals(destination.getEntry(3).slot(), destination.cachePatternHeadless(old, 4).slot());
+    }
+
+    @Test
     public void reclaimedSlotsAreReused() {
         PatternAtlas atlas = new PatternAtlas(256, 256);
 
@@ -26,6 +56,22 @@ public class TestPatternAtlasSlotReclamation {
         // New entry reuses the freed slot
         assertEquals(e1.tileX(), e2.tileX());
         assertEquals(e1.tileY(), e2.tileY());
+    }
+
+    @Test
+    void firstFitReusesPageZeroWhenBothPagesHaveCapacity() {
+        PatternAtlas atlas = new PatternAtlas(16, 16);
+        for (int id = 0; id < 5; id++) {
+            atlas.cachePatternHeadless(null, id);
+        }
+        assertEquals(1, atlas.getEntry(4).atlasIndex());
+
+        Entry freed = atlas.getEntry(1);
+        assertTrue(atlas.removeEntry(1));
+        Entry replacement = atlas.cachePatternHeadless(null, 5);
+        assertEquals(0, replacement.atlasIndex());
+        assertEquals(freed.slot(), replacement.slot());
+        assertEquals(1, atlas.cachePatternHeadless(null, 6).atlasIndex());
     }
 
     @Test

@@ -22,7 +22,14 @@ import java.util.logging.Logger;
 /** Locked-on object {@code $AB}, {@code Obj_FBZ2Subboss} (sonic3k.asm:148033-148695). */
 public final class Fbz2SubbossInstance extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable,
-        SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source {
+        SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_6FF34 (sonic3k.asm:148293-148303) releases the laser corridor.
+    @Override
+    public boolean playingDefeat() {
+        return defeated && phaseOrdinal != Phase.RELEASE_CULL.ordinal();
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal machine and its radial laser parts do not own a horizontal-facing direction.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -74,6 +81,7 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private boolean initialized;
     private boolean sideTableAttempted;
     private boolean defeated;
+    private boolean bodyTouchPublished = true;
     private boolean nativeDeletePending;
     private int defeatArtQueuedCount;
     private long defeatCloudArtOrdinal = -1;
@@ -102,6 +110,11 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
             destroyRespawnableIfPastNativeCameraWindow();
             return;
         }
+        // loc_6FE6E (sonic3k.asm:148222-148227) selects Wait_Draw
+        // (sonic3k.asm:179742-179744) for the next dispatch. The active
+        // Obj_FBZ2Subboss (sonic3k.asm:148098-148106) still completes
+        // its hit-flash and touch tail on the transition dispatch.
+        bodyTouchPublished = !defeated;
         switch (phase()) {
             case RANGE_INIT -> { }
             case WAIT_P1 -> {
@@ -136,7 +149,9 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
                 }
             }
         }
-        updateHitFlash();
+        if (bodyTouchPublished) {
+            updateHitFlash();
+        }
     }
 
     private void initialize() {
@@ -224,6 +239,12 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private void startDefeat() {
         if (defeated) return;
         defeated = true;
+        // loc_6FE28 (sonic3k.asm:148191-148193) exhausts the laser cycles.
+        // loc_6FE6E (sonic3k.asm:148222-148228) starts the automatic escape.
+        if (tryServices() != null && services().gameState() != null) {
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+            services().gameState().setHostedBossArena(false);
+        }
         statusBits |= 1 << STATUS_CHARACTER_DEFEAT;
         controlBits |= 1 << CONTROL_DELETE_MASK;
         phaseOrdinal = Phase.DEFEAT_QUEUE_WAIT.ordinal(); timer = 0x5F;
@@ -362,7 +383,7 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
 
     private void loadArtAndPalette() {
         if (tryServices() == null) return;
-        if (services().renderManager() != null && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider p) {
+        if (services().renderManager() != null && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider p) {
             p.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ2_SUBBOSS);
             p.ensureStandaloneArtLoaded(Fbz2SubbossCharacterChild.standArtKey(character));
             p.ensureStandaloneArtLoaded(Fbz2SubbossCharacterChild.runArtKey(character));
@@ -396,7 +417,8 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
         if (!defeated && collisionFlags != 0) collisionFlags = 0;
     }
     public void onPlayerAttack(PlayableEntity player) { onPlayerAttack(player, null); }
-    @Override public int getCollisionFlags() { return collisionFlags; }
+    @Override public int getCollisionFlags() { return bodyTouchPublished ? collisionFlags : 0; }
+    @Override public boolean publishesTouchResponseListEntryThisFrame() { return bodyTouchPublished; }
     @Override public int getCollisionProperty() { return collisionProperty; }
     @Override public boolean requiresContinuousTouchCallbacks() { return true; }
     @Override public TouchResponseProfile getTouchResponseProfile() {

@@ -10,7 +10,14 @@ import com.openggf.game.PhysicsProvider;
  * Spindash is enabled with standard speed table.
  */
 public class Sonic2PhysicsProvider implements PhysicsProvider,
-        com.openggf.game.internal.NativePlayerSpeedPolicy {
+        com.openggf.game.internal.NativePlayerSpeedPolicy, com.openggf.game.internal.PlayerStageRoutines {
+
+    @Override
+    public boolean locksCameraOnDeadPlayerDispatch() {
+        // CheckGameOver (s2.asm:38255-38276) writes Scroll_lock during Obj01_Dead.
+        // Obj02_CheckGameOver (s2.asm:41131-41145) calls it for Tails Alone.
+        return true;
+    }
 
     @Override
     public boolean supports(com.openggf.sprites.playable.AbstractPlayableSprite player,

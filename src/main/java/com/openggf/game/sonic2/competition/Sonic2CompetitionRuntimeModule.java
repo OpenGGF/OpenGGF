@@ -273,6 +273,8 @@ public final class Sonic2CompetitionRuntimeModule extends DelegatingGameModule {
     void bindNativeArtPlayers() { if (runtimeArt != null) runtimeArt.bindPlayers(host.session()); }
 
     @Override public <T> T getGameService(Class<T> type) {
+        // RunObjects (s2.asm:29818-29822) bypasses the death branch in two-player mode.
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) return null;
         if(type==com.openggf.level.objects.ObjectDrawInternalAccess.NativeDisplayOwner.class)
             return type.cast((com.openggf.level.objects.ObjectDrawInternalAccess.NativeDisplayOwner)
                     Sonic2CompetitionObjectDisplay::adopted);

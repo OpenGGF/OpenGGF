@@ -317,6 +317,38 @@ public final class CourseControl {
         return !context.controlledPresentation().hasPendingWork(context)
                 && !context.getFadeManager().isActive() && (title == null || !title.isOverlayActive());
     }
+    /** True when the active session configuration skips act intros (e.g. S3K_SKIP_INTROS). */
+    public boolean skipsActIntros() {
+        return GameServices.configuration().getBoolean(SonicConfiguration.S3K_SKIP_INTROS);
+    }
+    /** True when directed entry presentation is ready to enter a held world state. */
+    public boolean isReadyForDirectedHold() {
+        requireFrame();
+        return com.openggf.game.internal.DirectedEntryPresentation.readyForHold();
+    }
+    /**
+     * Checks whether the main player is in an established native flight custody state
+     * ({@code "ESCORT"} for Sonic 2 Sky Chase Tornado prelude, {@code "FINALE"} for S3K Doomsday Zone).
+     */
+    public boolean isNativeFlightReady(String mode, String game, int zone, int act) {
+        requireFrame();
+        var p = player();
+        var module = context.getWorldSession().getGameModule();
+        if (p.getDead() || p.isHurt() || !"sonic".equals(p.getCode())
+                || !java.util.Objects.equals(game, module.getGameCode())) {
+            return false;
+        }
+        return module.isNativeFlightReady(mode, zone, act, p, context.getLevelManager().getObjectManager());
+    }
+    /** Result of a downward terrain floor distance probe. */
+    @ModApi
+    public record FloorDistance(int distance, int angle, boolean found) { }
+    /** Probes the downward floor distance from {@code (x, y)} against native foreground terrain. */
+    public FloorDistance checkFloorDistance(int x, int y) {
+        requireFrame();
+        var result = com.openggf.physics.ObjectTerrainUtils.checkFloorDist(x, y);
+        return new FloorDistance(result.distance(), result.angle() & 0xFF, result.foundSurface());
+    }
     public String engineIdentity() { return com.openggf.version.AppVersion.get(); }
     public String apiIdentity() { return com.openggf.ModSubsystem.current().apiIdentity(); }
     /** Engine-frozen content identities of every enabled mod, in deterministic activation order. */

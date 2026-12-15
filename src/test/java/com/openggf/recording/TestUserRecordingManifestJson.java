@@ -44,6 +44,23 @@ class TestUserRecordingManifestJson {
     }
 
     @Test
+    void manifestRetainsResolvedObjectCapacityAndDefaultsOlderRecordingsToRom() throws Exception {
+        var original = sampleManifest();
+        var context = original.launchContext();
+        var extended = new RecordingLaunchContext(context.gameId(), context.zone(), context.act(),
+                context.mainCharacter(), context.sidekickCharacters(), context.debugToolsEnabled(),
+                context.launchRoute(), context.hostedMediaIdentity(), "EXTENDED");
+        var manifest = new UserRecordingManifest(original.schemaVersion(), original.movieName(),
+                original.engineIdentity(), extended, original.sidecar(), original.determinism(),
+                original.jumpActionButton(), original.frameCount(), original.stopReason(), original.createdAt());
+
+        assertEquals("EXTENDED", UserRecordingJson.readManifest(UserRecordingJson.writeManifest(manifest))
+                .launchContext().objectSlotCapacity());
+        assertEquals("ROM", UserRecordingJson.readManifest(UserRecordingJson.writeManifest(original))
+                .launchContext().objectSlotCapacity());
+    }
+
+    @Test
     void manifestJsonRoundtripsNullableDeterminismMetadata() throws Exception {
         UserRecordingManifest sample = sampleManifest();
         UserRecordingManifest manifest = new UserRecordingManifest(

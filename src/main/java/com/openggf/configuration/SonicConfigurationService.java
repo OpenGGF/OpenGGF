@@ -43,6 +43,11 @@ public class SonicConfigurationService {
 	private final Path configDirectoryOverride;
 	private final ConfigFileReader yamlReader;
 	private final Map<String, Object> sessionOverrides = new HashMap<>();
+	/**
+	 * Engine-internal provenance of the session team overrides: the owner that last wrote them,
+	 * or null. Any other write or clear of those overrides voids it.
+	 */
+	private Object sessionTeamOwner;
 	private final DisplaySettingsTrial displaySettingsTrial = new DisplaySettingsTrial(this);
 
 	DisplaySettingsTrial displaySettingsTrial() { return displaySettingsTrial; }
@@ -533,12 +538,33 @@ public class SonicConfigurationService {
 
 	public void setSessionOverride(SonicConfiguration key, Object value) {
 		sessionOverrides.put(key.name(), value);
+		if (key == SonicConfiguration.MAIN_CHARACTER_CODE || key == SonicConfiguration.SIDEKICK_CHARACTER_CODE) {
+			sessionTeamOwner = null;
+		}
+		invalidateResolvedCaches();
+	}
+
+	@com.openggf.game.EngineOnly
+	public void clearSessionOverride(SonicConfiguration key) {
+		sessionOverrides.remove(key.name());
+		if (key == SonicConfiguration.MAIN_CHARACTER_CODE || key == SonicConfiguration.SIDEKICK_CHARACTER_CODE) {
+			sessionTeamOwner = null;
+		}
 		invalidateResolvedCaches();
 	}
 
 	public void clearSessionOverrides() {
 		sessionOverrides.clear();
+		sessionTeamOwner = null;
 		invalidateResolvedCaches();
+	}
+
+	void claimSessionTeam(Object owner) {
+		sessionTeamOwner = owner;
+	}
+
+	Object sessionTeamOwner() {
+		return sessionTeamOwner;
 	}
 
 	public boolean hasSessionOverride(SonicConfiguration key) {
@@ -753,6 +779,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
 		putDefault(SonicConfiguration.WIDESCREEN_DEADZONE_MODE, "PROPORTIONAL");
 		putDefault(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+		putDefault(SonicConfiguration.OBJECT_SLOT_CAPACITY, "AUTO");
 		putDefault(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "NORMAL");
 		putDefault(SonicConfiguration.DISPLAY_HUD_ANCHOR, "DEFAULT");
 		putDefault(SonicConfiguration.DISPLAY_HUD_TIME_HUNDREDTHS, false);
@@ -789,6 +816,7 @@ public class SonicConfigurationService {
         putDefault(SonicConfiguration.HUB_CONTINUE_S3K_ACT, 0);
 		putDefault(SonicConfiguration.AUDIO_INTERNAL_RATE_OUTPUT, false);
 		putDefault(SonicConfiguration.AUDIO_FM_CORE, "fast");
+		putDefault(SonicConfiguration.AUDIO_FM_CORE_TOGGLE_KEY, "");
 		putDefault(SonicConfiguration.REGION, "NTSC");
 		putDefaultKey(SonicConfiguration.UP, GLFW_KEY_UP);
 		putDefaultKey(SonicConfiguration.DOWN, GLFW_KEY_DOWN);
@@ -883,6 +911,9 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
 		putDefault(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
 		putDefault(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+		putDefault(SonicConfiguration.HEROES_MODE, false);
+		putDefaultKey(SonicConfiguration.HEROES_SWITCH_BACK_KEY, GLFW_KEY_A);
+		putDefaultKey(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY, GLFW_KEY_S);
 		putDefault(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS, "");
 		putDefault(SonicConfiguration.SONIC_1_ROM, "s1.gen");
 		putDefault(SonicConfiguration.SONIC_2_ROM, "s2.gen");
@@ -941,7 +972,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
 		putDefault(SonicConfiguration.TEST_MODE_ENABLED, false);
 		putDefault(SonicConfiguration.TRACE_CATALOG_DIR, "src/test/resources/traces");
-		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, false);
+		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE, true);
 		return defaultInsertedSinceLastApply;

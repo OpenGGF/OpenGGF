@@ -19,10 +19,15 @@ class TestSemanticVersionAndRange {
     }
 
     @Test
-    void currentApiVersionIsZeroSeven() {
-        assertEquals(new SemanticVersion(0, 7, 0), ModApiVersion.CURRENT);
-        assertTrue(VersionRange.parse(">=0.7.0 <0.8.0").contains(ModApiVersion.CURRENT));
-        assertFalse(VersionRange.parse(">=0.6.0 <0.7.0").contains(ModApiVersion.CURRENT));
+    void firstPublicationRejectsTheUnpublishedCandidateRangeAndRolloverRetainsThePublishedRange() {
+        SemanticVersion published = SemanticVersion.parse("0.8.0");
+        SemanticVersion candidate = SemanticVersion.parse("0.9.0");
+        VersionRange oldRange = VersionRange.parse(">=0.7.0 <0.8.0");
+        VersionRange publishedRange = VersionRange.parse(">=0.8.0 <0.9.0");
+        assertFalse(ModApiVersion.supports(oldRange, List.of(published)));
+        assertTrue(ModApiVersion.supports(publishedRange, List.of(published)));
+        assertTrue(ModApiVersion.supports(publishedRange, List.of(published, candidate)));
+        assertFalse(ModApiVersion.supports(publishedRange, List.of(candidate)));
     }
 
     @Test

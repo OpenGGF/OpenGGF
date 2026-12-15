@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -67,7 +68,7 @@ class TestShadowAudioPresentationRouting {
     @Test
     void repeatedBaseSmpsMusicLoadsAndFreezesOncePerGeneration() {
         CountingMusicLoader loader = new CountingMusicLoader();
-        audio.setAudioProfile(new CountingMusicProfile(loader));
+        installAudio(audio, new CountingMusicProfile(loader));
         audio.setRom(new Rom());
 
         audio.playMusic(0x81);
@@ -130,7 +131,7 @@ class TestShadowAudioPresentationRouting {
     void nullBaseSmpsProbeRetainsFallbackWavRouting() {
         CountingMusicLoader loader = new CountingMusicLoader();
         loader.returnNull = true;
-        audio.setAudioProfile(new CountingMusicProfile(loader));
+        installAudio(audio, new CountingMusicProfile(loader));
         audio.setRom(new Rom());
 
         audio.playMusic(0x82);
@@ -220,7 +221,7 @@ class TestShadowAudioPresentationRouting {
         byte[] pcm = {1, 2, 3, 4};
         when(rom.readBytes(10, pcm.length)).thenReturn(pcm);
         audio.setBackend(backend);
-        audio.setAudioProfile(new PcmProfile(
+        installAudio(audio, new PcmProfile(
                 new SegaPcmSpec(10, pcm.length, 8_000)));
         audio.setRom(rom);
 

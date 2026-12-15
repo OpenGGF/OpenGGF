@@ -112,6 +112,14 @@
   "@settings.key.widescreen_draw_mode.help": {
     "description": "Settings help for stable configuration key WIDESCREEN_DRAW_MODE. Technical YAML documentation remains separate."
   },
+  "settings.key.object_slot_capacity.label": "Object slot limit",
+  "@settings.key.object_slot_capacity.label": {
+    "description": "Settings label for OBJECT_SLOT_CAPACITY (objects.slotCapacity)."
+  },
+  "settings.key.object_slot_capacity.help": "Auto adds room for objects in Edge widescreen or when a mutator needs it. Applies at the next fresh level load.",
+  "@settings.key.object_slot_capacity.help": {
+    "description": "Settings help for the object slot limit."
+  },
   "settings.key.widescreen_dormant_style.label": "Sleeping objects",
   "@settings.key.widescreen_dormant_style.label": {
     "description": "Settings label for stable configuration key WIDESCREEN_DORMANT_STYLE (display.widescreenDormantStyle)."
@@ -575,6 +583,38 @@
   "settings.key.sidekick_character_code.help": "The computer-controlled partners in a direct launch, in follow order; none plays alone.",
   "@settings.key.sidekick_character_code.help": {
     "description": "Settings help for stable configuration key SIDEKICK_CHARACTER_CODE. Technical YAML documentation remains separate."
+  },
+  "settings.key.heroes_mode.label": "Heroes mode",
+  "@settings.key.heroes_mode.label": {
+    "description": "Settings label for stable configuration key HEROES_MODE (characters.heroesMode). Heroes mode lets the player take control of another member of the character team."
+  },
+  "settings.key.heroes_mode.help": "With a sidekick team, the switch shortcuts or a pad's triggers hand control to another team member.",
+  "@settings.key.heroes_mode.help": {
+    "description": "Settings help for stable configuration key HEROES_MODE. Technical YAML documentation remains separate."
+  },
+  "settings.key.heroes_switch_back_key.label": "Heroes: previous character",
+  "@settings.key.heroes_switch_back_key.label": {
+    "description": "Settings label for stable configuration key HEROES_SWITCH_BACK_KEY (characters.heroesSwitchBackKey)."
+  },
+  "settings.key.heroes_switch_back_key.help": "In Heroes mode, take control of the previous team member; a pad's left trigger also does.",
+  "@settings.key.heroes_switch_back_key.help": {
+    "description": "Settings help for stable configuration key HEROES_SWITCH_BACK_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.key.heroes_switch_forward_key.label": "Heroes: next character",
+  "@settings.key.heroes_switch_forward_key.label": {
+    "description": "Settings label for stable configuration key HEROES_SWITCH_FORWARD_KEY (characters.heroesSwitchForwardKey)."
+  },
+  "settings.key.heroes_switch_forward_key.help": "In Heroes mode, take control of the next team member; a pad's right trigger also does.",
+  "@settings.key.heroes_switch_forward_key.help": {
+    "description": "Settings help for stable configuration key HEROES_SWITCH_FORWARD_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.heroes.needs_a_sidekick": "Needs a sidekick: this game has none. Borrow from another game in Game Setup, or use a mod that adds characters.",
+  "@settings.heroes.needs_a_sidekick": {
+    "description": "Settings help in place of the Heroes mode description when the current game cannot field a sidekick team. Borrow from names the Game Setup row for cross-game donation."
+  },
+  "settings.heroes.unavailable_flash": "Needs a sidekick",
+  "@settings.heroes.unavailable_flash": {
+    "description": "Short footer status flashed when the player tries to change the greyed-out Heroes mode setting; keep it under about 16 characters."
   },
   "settings.key.data_select_extra_player_combos.label": "Extra character teams",
   "@settings.key.data_select_extra_player_combos.label": {
@@ -1176,6 +1216,14 @@
   "@settings.key.debug_last_checkpoint_key.help": {
     "description": "Settings help for stable configuration key DEBUG_LAST_CHECKPOINT_KEY. Technical YAML documentation remains separate."
   },
+  "settings.key.audio_fm_core_toggle_key.label": "FM sound chip toggle shortcut",
+  "@settings.key.audio_fm_core_toggle_key.label": {
+    "description": "Settings label for stable configuration key AUDIO_FM_CORE_TOGGLE_KEY (debug.keys.fmCoreToggle)."
+  },
+  "settings.key.audio_fm_core_toggle_key.help": "Optional debug shortcut to switch between the fast and accurate FM sound chips live (unbound by default)",
+  "@settings.key.audio_fm_core_toggle_key.help": {
+    "description": "Settings help for stable configuration key AUDIO_FM_CORE_TOGGLE_KEY. Technical YAML documentation remains separate."
+  },
   "settings.key.level_select_key.label": "Level select shortcut",
   "@settings.key.level_select_key.label": {
     "description": "Settings label for stable configuration key LEVEL_SELECT_KEY (debug.keys.levelSelect)."
@@ -1560,6 +1608,10 @@
   "@settings.value.on": {
     "description": "OpenGGF host UI: settings.value.on. Translate the complete message; preserve named arguments."
   },
+  "settings.value.unavailable": "Unavailable",
+  "@settings.value.unavailable": {
+    "description": "Value shown on a settings row that cannot be used with the current game, such as Heroes mode without sidekicks."
+  },
   "settings.value.FINAL": "FINAL",
   "@settings.value.FINAL": {
     "description": "OpenGGF host UI: settings.value.FINAL. Translate the complete message; preserve named arguments."
@@ -1611,6 +1663,14 @@
   "settings.value.NATIVE": "Native",
   "@settings.value.NATIVE": {
     "description": "OpenGGF host UI: settings.value.NATIVE. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.ROM": "ROM limit",
+  "@settings.value.ROM": {
+    "description": "Option that uses the original game's object slot limit."
+  },
+  "settings.value.EXTENDED": "Extended",
+  "@settings.value.EXTENDED": {
+    "description": "Option that allows extra object slots after the original table fills."
   },
   "settings.value.GREYSCALE": "Greyscale",
   "@settings.value.GREYSCALE": {

@@ -1,11 +1,15 @@
 package com.openggf;
 
+import com.openggf.debug.PerformanceProfiler;
+import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.EndingProvider;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameModule;
 import com.openggf.game.TitleCardProvider;
 import com.openggf.game.internal.FreshLevelTitleBoundaryPublication;
 import com.openggf.game.internal.LevelEntryPresentation;
 import com.openggf.game.internal.LevelPaletteFadeOwner;
+import com.openggf.game.internal.NativeSpecialStageStartup;
 import com.openggf.game.internal.NativeTitleOnlyVBlankWait;
 import com.openggf.game.internal.WorldTitleCardUpdate;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
@@ -14,6 +18,7 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.graphics.FadeManager;
 import com.openggf.level.LevelManager;
+import com.openggf.timer.TimerManager;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -63,12 +68,27 @@ final class GameLoopPlcLifecycle {
                 && GameLoopPlcLifecycle.updateTitleCardProvider(
                         frameContext, frame, titleCard, gameplayMode,
                         () -> { if (nativeTitleClockOwned) levelManager.advanceTitleCardVblankOnly(); });
-        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) return new TitleLoadScan(true, false, false, false, null);
+        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) {
+            return new TitleLoadScan(true, preparedByFrameStep, nativeTitleClockOwned, titleOnlyWaitServiced, frameContext);
+        }
 
         return new TitleLoadScan(false, preparedByFrameStep, nativeTitleClockOwned, titleOnlyWaitServiced, frameContext);
     }
 
     private GameLoopPlcLifecycle() {
+    }
+
+    /** Updates world timers when the native frame owns an ordinary timer tick. */
+    static void updateLevelTimers(TimerManager timers, LevelManager level, GameMode mode,
+            PlaybackDebugManager playback, GameLoopSpecialStageLifecycle specialStage, PerformanceProfiler profiler) {
+        // A menu opened from the master title can run before world timers exist.
+        if (timers == null || playback.isCurrentGameplayTickSuppressed()) return;
+        if (mode == GameMode.SPECIAL_STAGE
+                && specialStage.provider() instanceof NativeSpecialStageStartup startup
+                && startup.startupPhase() == NativeSpecialStageStartup.Phase.MASKED_SETUP) return;
+        profiler.beginSection("timers");
+        LevelFrameStep.updateTimers(timers, level);
+        profiler.endSection("timers");
     }
 
     /** Palette-fade rows publish VBlank work before the fade and iteration body. */
@@ -128,9 +148,20 @@ final class GameLoopPlcLifecycle {
         completeMenu.run();
     }
 
-    static boolean resumeNativeInitialization(LevelManager level,
+    static boolean isPreTitleDisplayPending(LevelManager level) {
+        return level != null && com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(level);
+    }
+
+    /** The resumed display wait finished in Level mode and consumed the pending title request. */
+    static boolean releasedPreTitleDisplay(LevelManager level, boolean displayWasPending, GameMode mode) {
+        return displayWasPending && !isPreTitleDisplayPending(level)
+                && mode == GameMode.LEVEL && level.consumeTitleCardRequest();
+    }
+
+    static boolean resumeNativeInitialization(LevelManager level, boolean beforeTitleMode,
             Supplier<GameplayModeContext> context, PlcLifecycleFrame frame) {
         return level != null && (com.openggf.level.NativeLevelLoadAccess.resumeScreenInitialization(level)
+                || (beforeTitleMode && com.openggf.level.NativeLevelLoadAccess.resumeFreshTitleDisplayClear(level))
                 || com.openggf.level.NativeLevelLoadAccess.resumeBeforeGameplay(level)
                 || com.openggf.level.NativeLevelLoadAccess.resumeTitleless(level, context.get(), frame));
     }

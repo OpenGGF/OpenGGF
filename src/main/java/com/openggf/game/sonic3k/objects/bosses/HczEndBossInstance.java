@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.CharacterKey;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -346,7 +347,7 @@ public class HczEndBossInstance extends AbstractBossInstance
             state.hitCount = 0;
             state.defeated = true;
             services().gameState().addScore(1000);
-            onDefeatStarted();
+            beginDefeat();
             // The player touch pass precedes this boss slot. ROM loc_6BC1C
             // installs Wait_FadeToLevelMusic/BossDefeated at the tail of the
             // already-running loc_6AF0C dispatch, so its $3F wait cannot tick
@@ -410,8 +411,11 @@ public class HczEndBossInstance extends AbstractBossInstance
         // gate so the boss owns the slot the ROM load pass observes.
         services().objectManager().reallocateToFirstFreeDynamicSlot(this);
 
-        // Set Boss_flag on HCZ events
+        // HCZEndBoss_CheckCameraRange (sonic3k.asm:140854-140858) calls
+        // sub_85D6A (sonic3k.asm:180647-180660) before the wait, so start
+        // the split here even though the moving ship gets its ID later.
         setBossFlag(true);
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
 
         // Fade out current music
         services().fadeOutMusic();
@@ -424,7 +428,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         state.yVel = 0;
         state.xVel = 0;
 
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services().camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         targetLockYTop,
@@ -454,7 +458,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         if (cameraGate.isComplete()) {
             return;
         }
-        boolean complete = cameraGate.update(services().camera(), () -> {
+        boolean complete = cameraGate.updateArena(services().camera(), () -> {
             services().playMusic(Sonic3kMusic.BOSS.id);
             services().gameState().setCurrentBossId(Sonic3kObjectIds.HCZ_END_BOSS);
         });
@@ -760,7 +764,15 @@ public class HczEndBossInstance extends AbstractBossInstance
 
         // AllocateObject scans from the beginning, independently of the camera
         // helper's after-current allocation. Failure does not retry the capsule.
-        var main = services().playerQuery().mainPlayerOrNull();
+        // cmpi.b #2,(Player_1+character_id).w (sonic3k.asm:141033-141034) reads the body,
+        // not Player_mode. Heroes mode: the body the session made Player 1, not the switched
+        // leader. The capsule must land in the arena the camera locked for Player 1's
+        // character at fight start (KN_/ST_LOCK above), and a switch never moves that arena;
+        // with no switch this is the main playable, exactly as before.
+        var sprites = services().spriteManager();
+        var main = com.openggf.sprites.managers.SpriteManagerInternalAccess.controlledLeaderOverride(sprites) != null
+                ? com.openggf.sprites.managers.SpriteManagerInternalAccess.builtInMainBody(sprites)
+                : services().playerQuery().mainPlayerOrNull();
         boolean isKnuckles = main instanceof AbstractPlayableSprite sprite
                 && CharacterKey.KNUCKLES.equals(sprite.characterKey());
         int capsuleX = isKnuckles ? K_CAPSULE_X : ST_CAPSULE_X;
@@ -774,7 +786,7 @@ public class HczEndBossInstance extends AbstractBossInstance
 
     private void updateCapsuleWait() {
         var camera = services().camera();
-        camera.setMinX((short) camera.getX());
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         if (services().gameState().isEndOfLevelActive()) return;
 
         var players = services().playerQuery();
@@ -1004,7 +1016,7 @@ public class HczEndBossInstance extends AbstractBossInstance
      */
     private boolean isCameraInRange() {
         var camera = services().camera();
-        int cameraX = camera.getX();
+        int cameraX = NativeViewportFraming.nativeX(camera);
         int cameraY = camera.getY();
 
         boolean isKnuckles = (getPlayerCharacter() == PlayerCharacter.KNUCKLES);
@@ -1159,5 +1171,10 @@ public class HczEndBossInstance extends AbstractBossInstance
                     facingRight, false);
         }
         // Robotnik ship is now rendered by HczEndBossRobotnikShip child object
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.routine == ROUTINE_DEFEATED || state.routine == ROUTINE_FLEE;
     }
 }

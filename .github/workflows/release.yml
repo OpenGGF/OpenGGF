@@ -1,7 +1,6 @@
 name: Release
 
-# Full CI for master: every master push is validated, packaged on all three
-# platforms and published. Pull requests (including those into master) get bounded
+# Full CI for master: every master push is validated, packaged and published. Pull requests (including those into master) get bounded
 # smoke CI from ci.yml, without native packaging. A manual release-preparation
 # run validates and packages the chosen ref without publishing, and adds ROM-fixture validation only
 # when validate_roms is ticked. TestBuildToolingGuard pins these triggers.
@@ -29,7 +28,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -52,18 +51,23 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LUA_BIN: lua5.4
+      MAVEN_OPTS: -XX:G1PeriodicGCInterval=5000
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'
           cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
 
       - name: Install Lua 5.4
         run: sudo apt-get update && sudo apt-get install --yes lua5.4
@@ -82,11 +86,11 @@ jobs:
 
       - name: Run tests (push)
         if: github.event_name == 'push'
-        run: mvn -Dmse=off -Pfull-suite test -B -DmodApi.destinationBranch="${{ github.ref_name }}"
+        run: mvn -Dmse=off -Pfull-suite test -B -Dopenggf.headless.gl=surfaceless-egl -DmodApi.destinationBranch="${{ github.ref_name }}"
 
       - name: Run tests (manual)
         if: github.event_name == 'workflow_dispatch'
-        run: mvn -Dmse=off -Pfull-suite test -B
+        run: mvn -Dmse=off -Pfull-suite test -B -Dopenggf.headless.gl=surfaceless-egl
 
       - name: Assert cloud test coverage
         run: |
@@ -105,7 +109,7 @@ jobs:
 
       - name: Preserve ordinary test evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cloud-test-evidence
           path: target/surefire-reports/
@@ -115,7 +119,7 @@ jobs:
 
       - name: Preserve guard evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cloud-guard-evidence
           path: target/guard-reports/
@@ -133,17 +137,20 @@ jobs:
       LUA_BIN: lua5.4
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'
           cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
 
       - name: Verify Lua 5.4
         shell: bash
@@ -225,6 +232,7 @@ jobs:
             # incomplete runs; comparison decides whether known debt is unchanged.
             set +e
             mvn -Dmse=off test -Ptrace-replay -B \
+              -Dopenggf.headless.gl=surfaceless-egl \
               -Dsonic1.rom.path="${SONIC1_ROM_PATH}" \
               -Dsonic2.rom.path="${SONIC2_ROM_PATH}" \
               -Ds3k.rom.path="${S3K_ROM_PATH}" > target/release-evidence/trace.log 2>&1
@@ -256,7 +264,7 @@ jobs:
 
       - name: Upload release validation evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-validation-evidence
           path: |
@@ -277,23 +285,20 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-          # Standard Apple Silicon runner. The 0.7 code-mod image does not fit its 7 GiB:
-          # the builder pages and stalls (docs/project/release-publishing.md). The leg runs
-          # but cannot block publication; the release attaches its package only if it built.
-          - os: macos-15
-            platform: macos
           - os: ubuntu-latest
             platform: linux
+          - os: macos-15
+            platform: macos
 
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.platform == 'macos' }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python for native build tooling
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -304,6 +309,11 @@ jobs:
       - name: Set up GraalVM Community 25.4.4.1.1+1.1
         shell: bash
         run: python tools/native-image/toolchain.py --output "$RUNNER_TEMP/openggf-graalvm"
+
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
 
       # End Maven before starting native-image, so their heaps do not overlap.
       # The upstream test job owns suite execution; packaging need not compile tests again.
@@ -525,7 +535,7 @@ jobs:
           PY
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: openggf-${{ matrix.platform }}
           path: |
@@ -537,19 +547,26 @@ jobs:
   universal-jar:
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        edition: [standard, all-mods]
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: 'temurin'
           cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -557,12 +574,37 @@ jobs:
         run: python -m pip install Pillow==13.0.0
 
       - name: Build universal JVM jar
+        if: matrix.edition == 'standard'
         shell: bash
-        run: mvn -Dmse=off package -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+
+      - name: Assemble creator kit for a published API
+        id: creator-kit
+        if: matrix.edition == 'standard'
+        shell: bash
+        run: |
+          if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
+            python3 tools/modding/build_creator_kit.py --out target/OpenGGF-creator-kit.zip
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload release creator kit
+        if: steps.creator-kit.outputs.published == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: openggf-creator-kit
+          path: target/OpenGGF-creator-kit.zip
+          if-no-files-found: error
+
+      - name: Build universal JVM jar with all first-party mods
+        if: matrix.edition == 'all-mods'
+        shell: bash
+        run: mvn -Dmse=off package -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
 
       - name: Smoke validate universal JVM jar
         shell: bash
         env:
+          EDITION: ${{ matrix.edition }}
           ARTIFACT_ROOT: target
           DISTRIBUTION_ROOT: target
         run: |
@@ -640,19 +682,36 @@ jobs:
           unexpected = sorted(embedded - set(listed))
           if unexpected:
               fail(f"{jar} embeds bundled jars missing from its manifest: {', '.join(unexpected)}")
+          all_mods = os.environ["EDITION"] == "all-mods"
+          expected_ids = {"boss-rush", "mica-and-talon", "time-attack"}
+          if all_mods:
+              for descriptor in Path("examples").glob("*/src/main/resources/META-INF/openggf-mod.yaml"):
+                  mod_id = re.search(r"^id: (\S+)$", descriptor.read_text(encoding="utf-8"), re.MULTILINE)
+                  if not mod_id:
+                      fail(f"Could not read mod ID from {descriptor}")
+                  expected_ids.add(mod_id.group(1))
+          actual_ids = set(listed.values())
+          if actual_ids != expected_ids or len(listed) != len(expected_ids):
+              fail(f"{jar} bundled mod IDs differ from the {os.environ['EDITION']} catalog: "
+                   f"missing {sorted(expected_ids - actual_ids)}, unexpected {sorted(actual_ids - expected_ids)}")
+          for mod in manifest_data["mods"]:
+              if mod["enabledByDefault"] != (mod["id"] in {"boss-rush", "time-attack"}):
+                  fail(f"{jar} has the wrong startup default for {mod['id']}")
           print(f"Universal JVM jar carries {len(listed)} bundled mod(s): {', '.join(sorted(listed.values())) or 'none'}")
 
           distribution_root.mkdir(parents=True, exist_ok=True)
-          stable_jar = distribution_root / "OpenGGF-universal.jar"
+          stable_name = "OpenGGF-universal-all-mods.jar" if all_mods else "OpenGGF-universal.jar"
+          stable_jar = distribution_root / stable_name
           stable_jar.write_bytes(jar.read_bytes())
           print(f"Smoke validated universal JVM jar for version {version}: {stable_jar}")
           PY
 
       - name: Upload universal JVM jar
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: openggf-universal-jar
-          path: target/OpenGGF-universal.jar
+          name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
+          path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
+          if-no-files-found: error
           retention-days: 30
 
   release:
@@ -666,7 +725,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Get version from pom.xml
         id: version
@@ -683,7 +742,7 @@ jobs:
           fi
 
       - name: Download Windows distribution
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-windows
           path: artifacts/openggf-windows
@@ -692,22 +751,43 @@ jobs:
       - name: Download macOS distribution
         id: macos
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-macos
           path: artifacts/openggf-macos
 
       - name: Download Linux distribution
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-linux
           path: artifacts/openggf-linux
 
       - name: Download universal JVM jar
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: openggf-universal-jar
           path: artifacts/openggf-universal-jar
+
+      - name: Download universal JVM jar with all first-party mods
+        uses: actions/download-artifact@v8
+        with:
+          name: openggf-universal-jar-all-mods
+          path: artifacts/openggf-universal-jar-all-mods
+
+      - name: Determine whether the release carries a published Mod API
+        id: mod-api
+        shell: bash
+        run: |
+          if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release creator kit
+        if: steps.mod-api.outputs.published == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: openggf-creator-kit
+          path: artifacts/openggf-creator-kit
 
       - name: Display artifacts
         run: ls -R artifacts
@@ -715,6 +795,8 @@ jobs:
       - name: Select release files
         id: files
         shell: bash
+        env:
+          PUBLISHED_MOD_API: ${{ steps.mod-api.outputs.published }}
         run: |
           macos=artifacts/openggf-macos/OpenGGF-macos.zip
           if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
@@ -727,11 +809,15 @@ jobs:
             [[ -n "$macos" ]] && echo "$macos"
             echo artifacts/openggf-linux/OpenGGF-linux.tar.gz
             echo artifacts/openggf-universal-jar/OpenGGF-universal.jar
+            echo artifacts/openggf-universal-jar-all-mods/OpenGGF-universal-all-mods.jar
+            if [[ "$PUBLISHED_MOD_API" == true ]]; then
+              echo artifacts/openggf-creator-kit/OpenGGF-creator-kit.zip
+            fi
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           target_commitish: ${{ github.sha }}

@@ -4,6 +4,7 @@ import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.GameModule;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.RespawnState;
 import com.openggf.level.objects.PersistentRespawnState;
@@ -47,6 +48,27 @@ final class LevelCheckpointCoordinator {
         clear();
         levelManager.restartCurrentLevelAfterDeath();
         levelManager.skipPendingInitialTitleCardPresentation();
+    }
+
+    /** Resolves an identified native checkpoint from the current act's authored objects. */
+    void snapshotForLoad(LevelLoadContext context, Integer post) {
+        if (post == null || (checkpointState != null && checkpointState.isActive()
+                && checkpointState.getLastCheckpointIndex() == post)) {
+            context.snapshotCheckpoint(checkpointState);
+            return;
+        }
+        GameModule module = levelManager.activeGameModule();
+        Level level = levelManager.getCurrentLevel();
+        var posts = level.getObjects().stream()
+                .filter(spawn -> spawn.objectId() == module.getCheckpointObjectId() && spawn.subtype() == post)
+                .toList();
+        if (posts.size() != 1) {
+            throw new IllegalArgumentException("Expected one authored checkpoint with ID " + post);
+        }
+        var spawn = posts.getFirst();
+        // Obj79_SaveData (s2.asm:44734-44739) saves the post centre.
+        // LevelSizeLoad (s2.asm:14774-14814) derives the restart camera from it.
+        LevelLoadRuntimeAccess.snapshotAuthoredCheckpoint(context, spawn.x(), spawn.y(), post);
     }
 
     RespawnState state() {

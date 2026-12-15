@@ -720,7 +720,7 @@ public class LevelDebugRenderer {
             debugObjectCommands.clear();
             debugSwitcherLineCommands.clear();
             debugSwitcherAreaCommands.clear();
-            Sprite player = spriteManager.getSprite(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService));
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, ActiveGameplayTeamResolver.resolveMainCharacterCode(configService));
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite
                     ? (AbstractPlayableSprite) player
                     : null;
@@ -874,7 +874,7 @@ public class LevelDebugRenderer {
         }
 
         if (overlayEnabled) {
-            Sprite player = spriteManager.getSprite(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService));
+            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, ActiveGameplayTeamResolver.resolveMainCharacterCode(configService));
             if (player instanceof AbstractPlayableSprite playable) {
                 if (ctx.overlayManager().isEnabled(DebugOverlayToggle.CAMERA_BOUNDS)) {
                     drawCameraBounds();

@@ -4,7 +4,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.audio.GameSound;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.PostContactState;
 import com.openggf.game.solid.PreContactState;
@@ -32,17 +31,13 @@ import java.util.List;
  * Based on Sonic 2 disassembly s2.asm lines 51757-51971.
  * <p>
  * Launch sequence (ROM):
- * 1. SlopedSolid sets p1_standing_bit on initial contact
+ * 1. SlopedSolid sets a player's standing bit when they land
  * 2. loc_2641E checks standing bit + high side -> starts COMPRESSED anim
  * 3. Standing bit persists via fast-path (X range check only, no side/standing re-eval)
  * 4. When anim==1 AND mapping_frame==0, player is launched
  * <p>
- * Engine implementation:
- * The ROM uses a standing bit that persists without re-evaluating standing vs side
- * contact. Our SolidContacts re-resolves contact type each frame, which can produce
- * SIDE contacts on sloped surfaces near edges. To match ROM behavior, the launch
- * sequence is driven from update() using the riding state (equivalent to the ROM's
- * standing bit) rather than relying on onSolidContact() receiving STANDING every frame.
+ * The per-player solid checkpoint supplies the live standing bit after
+ * the contact, which can persist while the player stays on the board.
  */
 public class SpringboardObjectInstance extends BoxObjectInstance
         implements SolidObjectProvider, SlopedSolidProvider, RewindRecreatable, ObjectVisualFacing.Source {
@@ -396,39 +391,14 @@ public class SpringboardObjectInstance extends BoxObjectInstance
             return;
         }
 
-        // launchContactNow: true when the checkpoint reports actual contact
-        // with this springboard. Only use per-object contact fields (standingNow,
-        // kind) — do NOT include postContact.onObject() here because that
-        // reflects the player's global on-object state (e.g. riding a nearby
-        // swinging platform), not contact with this specific springboard.
-        // The ySpeed>0 restriction was removed: SlopedSolid_cont sets the
-        // standing bit on any successful contact (top/side), and the ROM's
-        // fast-path keeps the bit set within X range regardless of contact type.
-        boolean launchContactNow = result.kind() != ContactKind.NONE;
-        if (launchContactNow && isPlayerOnHighSide(player)) {
-            launchSequenceActive = true;
-            launchPlayer = player;
-        } else {
-            // ROM SlopedSolid_SingleCharacter fast path: the standing bit is
-            // cleared when there is no contact (Y out of range via
-            // SolidObject_TestClearPush, or player went airborne/left X range
-            // via loc_1980A). Once the standing bit is cleared, loc_2641E is
-            // not reached and the launch sequence does not advance.
-            // In the engine we clear launchSequenceActive whenever the
-            // checkpoint returns no contact, which is the same condition.
-            // The previous "persist within X range" logic caused a stale
-            // launchSequenceActive to fire the launch when Sonic was riding
-            // a nearby swinging platform within X range but at a completely
-            // different Y (MCZ2 trace f1487).
+        // Obj40_Main (s2.asm:52298-52313) tests the player's standing bit
+        // immediately after SlopedSolid_SingleCharacter before loc_2641E.
+        if (!result.standingNow() || !isPlayerOnHighSide(player)) {
             clearLaunchSequence();
             return;
         }
-
-        if (!isPlayerOnHighSide(player)) {
-            // Player moved to low side - clear launch but keep standing
-            clearLaunchSequence();
-            return;
-        }
+        launchSequenceActive = true;
+        launchPlayer = player;
 
         // ROM: loc_26446 - Check animation state
         // cmpi.b #1,anim(a0) / beq.s loc_26456 - if already compressed, check frame

@@ -392,7 +392,7 @@ public final class GameServices {
     //â”€â”€ Engine globals (stay as direct singleton calls) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public static RomManager rom() {
-        return EngineServices.current().roms();
+        return SessionManager.currentRoms();
     }
 
     public static DebugOverlayManager debugOverlay() {

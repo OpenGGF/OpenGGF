@@ -5,9 +5,11 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
+import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -20,6 +22,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseAttackable;
@@ -28,6 +31,8 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
@@ -81,7 +86,7 @@ import java.util.List;
  *   <li>{@code loc_90338} (:197274-197280): {@code bset #7,status(a0)} on the frame {@code $2E}
  *       reaches {@code $40} -- the flicker the pieces read -- {@code MoveSprite2}, then
  *       {@code Obj_Wait}; {@code loc_90352} re-arms the wait for {@code $BF} frames and
- *       {@code loc_90368} (:197287-197296) requeues the two badnik art modules, restores
+ *       {@code loc_90368} (:197296-197305) requeues the two badnik art modules, restores
  *       {@code Pal_LRZ1} and deletes the crusher.</li>
  * </ol>
  *
@@ -92,7 +97,8 @@ import java.util.List;
  * is 0 and this class reproduces the ROM's inert read by not modelling bit 6 at all.
  */
 public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements TouchResponseProvider, TouchResponseAttackable, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional,
+        SpritePassSubmission {
 
     // Obj_LRZRockCrusher and its rock pieces/explosions form a vertical crushing assembly without horizontal facing.
 
@@ -154,6 +160,8 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
     private transient boolean paletteLoaded;
     /** sub_905A8's $20 timer; Touch_Enemy clears collision until it expires. */
     private int hitFlashTimer;
+    /** Whether this dispatch ran {@code loc_901D0}, the only routine that lists the SST. */
+    private boolean mainRoutineDispatched;
     private boolean hitCollisionDisabled;
     private transient S3kBossExplosionController explosionController;
     // Child6_CreateBossExplosion survives its parent's falling phase in the ROM.
@@ -199,11 +207,19 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (!initialised) {
+            mainRoutineDispatched = false;
             if (!cameraInRange()) {
                 return;
             }
             initialise();
+            // Obj_LRZRockCrusher ends in CreateChild1_Normal. loc_901D0 starts
+            // routine 0 on the next object pass (sonic3k.asm:197151-197170).
+            return;
         }
+        // Later passes skip the hit flash and the draw/touch tail of loc_901D0
+        // (sonic3k.asm:197153-197159): loc_90352 (sonic3k.asm:197289-197293)
+        // installs the bare wait as the code pointer.
+        mainRoutineDispatched = !cleanupPhase;
         art.service(services());
         switch (routine) {
             case 0 -> waitForCameraLimits();
@@ -213,7 +229,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
             default -> explodeAndClean();
         }
         updateDynamicSpawn(motion.x, motion.y);
-        if (hitCollisionDisabled && !isDestroyed()) {
+        if (mainRoutineDispatched && hitCollisionDisabled && !isDestroyed()) {
             hitFlashTimer = advanceHitFlash(services(), hitFlashTimer);
             if (hitFlashTimer == 0) hitCollisionDisabled = false;
         }
@@ -265,10 +281,11 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         // loc_90188 submits the crusher archive and explosion PLC before palette/children.
         art.submit(services());
         loadPalette();
-        // ChildObjDat_9067A: one Obj_SpriteMask, positioned by subtype (:197125-197137).
+        // loc_90154 (sonic3k.asm:197125-197137) calls CreateChild6_Simple.
+        // That allocator starts after the crusher (177210-177220).
         final int maskX = subtype == 0 ? MASK_X_SUBTYPE_ZERO : MASK_X_OTHER;
         final int maskY = subtype == 0 ? MASK_Y_SUBTYPE_ZERO : MASK_Y_OTHER;
-        spawnFreeChild(() -> new SozSpriteMaskObjectInstance(
+        spawnChild(() -> new SozSpriteMaskObjectInstance(
                 new ObjectSpawn(maskX, maskY, 0x8B, 0x8B, 0, false, 0)));
         // CreateChild1_Normal returns the pieces already wired to their parent.
         // ChildObjDat_90626: eight pieces, subtype = index * 2 (:197138, :197040-197054).
@@ -429,13 +446,20 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         }
     }
 
-    /**
-     * {@code loc_90368} (sonic3k.asm:197287-197296). The two badnik art modules it requeues belong
-     * to {@code Obj_Fireworm} and {@code Obj_Iwamodoki}. Their standalone sheets remain intact,
-     * but restoring the native shared tile bank is still an unimplemented cleanup obligation.
-     * This currently restores the palette and deletes.
-     */
+    /** ROM {@code loc_90368} (sonic3k.asm:197296-197305). */
     private void cleanUp() {
+        var services = services();
+        if (services.currentLevel() instanceof Sonic3kLevel && services.kosinskiModuleQueue() != null) {
+            try {
+                // The global FIFO keeps accepted work after this slot deletes.
+                S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                        Sonic3kConstants.ART_KOSM_FIREWORM_SEGMENTS_ADDR, 0xA240);
+                S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                        Sonic3kConstants.ART_KOSM_IWAMODOKI_ADDR, 0xA600);
+            } catch (IOException failure) {
+                throw new UncheckedIOException("Unable to restore LRZ crusher enemy art", failure);
+            }
+        }
         restorePalette();
         ObjectLifetimeOps.expireDynamic(this);
     }
@@ -615,6 +639,26 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         return hitCollisionDisabled ? 0 : COLLISION_FLAGS;
     }
 
+    /**
+     * Only {@code loc_901D0} ends in {@code Draw_And_Touch_Sprite}. Waiting in
+     * {@code Check_CameraInRange}, the init pass that installs loc_901D0 and the
+     * bare {@code Obj_Wait} pass all return without listing the SST
+     * (sonic3k.asm:197095-197159,197289-197293).
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return mainRoutineDispatched;
+    }
+
+    /**
+     * The bare {@code Obj_Wait} pass queues no sprite, so {@code render_flags}
+     * keeps the bit of the last loc_901D0 pass.
+     */
+    @Override
+    public boolean submitsToSpritePass() {
+        return !initialised || mainRoutineDispatched;
+    }
+
     @Override
     public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
         // Touch_Enemy saves/clears collision_flags before sub_905A8 sees the hit.
@@ -666,7 +710,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.LRZ_ROCK_CRUSHER);
-        if (renderer == null) {
+        if (renderer == null || !submitsToSpritePass()) {
             return;
         }
         renderer.drawFrameIndex(0, getX(), getY(), false, false);

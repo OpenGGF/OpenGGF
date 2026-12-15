@@ -1,11 +1,11 @@
 package com.openggf.game.sonic3k.events;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.DeadzoneGeometry;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.difficulty.SkySanctuaryMetropolisRecipe;
 import com.openggf.game.sonic3k.objects.bosses.SszGhzBossObjectInstance;
 import com.openggf.game.sonic3k.objects.bosses.SszMtzBossObjectInstance;
-import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.camera.DeadzoneGeometry;
 import com.openggf.game.sonic3k.objects.SszArrivalControllerObjectInstance;
 import com.openggf.game.sonic3k.objects.SszCloudOscillatorObjectInstance;
 import com.openggf.game.sonic3k.objects.SszRoamingCloudObjectInstance;
@@ -180,6 +180,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             services.camera().setY((short) 0); services.camera().setYCopy((short) 0);
             services.camera().setX((short) 0);
             state.setCenterNativeArenaCamera(false); // arena projection ends with native plane/camera reset
+            NativeViewportFraming.leaveArena(services.camera());
             // loc_58B7C (sonic3k.asm:117873-117885) has no branch after its addq.w #4: the
             // finishing pass falls into loc_58B9E and calls sub_5B18E in the same frame.
             state.setForegroundRoutine(0x10);
@@ -299,13 +300,22 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
      */
     private void applyScreenInit(int act, SszZoneRuntimeState state) {
         Camera camera = camera();
+        boolean afterArrival = com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(
+                levelManager());
         if (act == 1) {
-            applyAct2ScreenInit(state);
+            if (afterArrival) {
+                // SSZ2_ScreenInit (sonic3k.asm:117770-117804) normally raises
+                // the team from below the map. A placed runner already has ground.
+                camera.setMinY(camera.getMaxY());
+                state.setCloudOffsetFixed(0);
+            } else {
+                applyAct2ScreenInit(state);
+            }
             return;
         }
         // Levels_1000_High: SSZ1 wraps vertically over $1000 and the dynamic bounds reach -$100.
         camera.setVerticalWrapEnabled(true, LEVEL_MAX_Y);
-        if (!startsAtStarPost()) {
+        if (!afterArrival && !startsAtStarPost()) {
             int controllerX = act == 0 ? ACT1_CONTROLLER_X : ACT2_CONTROLLER_X;
             int riseFrames = act == 0 ? ACT1_CONTROLLER_RISE_FRAMES : ACT2_CONTROLLER_RISE_FRAMES;
             spawnObject(() -> new SszArrivalControllerObjectInstance(

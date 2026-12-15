@@ -70,6 +70,8 @@ public final class CdEndingProgram implements CdVideoProgram {
     private int dmaTile, dmaSource, dmaWords;          // the queued transfer: first tile, bank offset, words
     private Phase phase = Phase.LOOP;
     private boolean waitingSwap;
+    private final java.util.function.BooleanSupplier admitFirstBank;
+    private boolean firstBankHeld;
     private int exitDelay;
     private long frames;
     private final CdEndingImage image;
@@ -78,6 +80,16 @@ public final class CdEndingProgram implements CdVideoProgram {
      * @param goodEnding {@code endingID} = $7F ({@code GoodEnding}, IPX.asm:320-321), else 0
      */
     public CdEndingProgram(CdFmvAssets assets, CdFmvStreamer streamer, boolean goodEnding) {
+        this(assets, streamer, goodEnding, () -> true);
+    }
+
+    /**
+     * @param admitFirstBank asked once Start's first {@code Ending_WaitWordRamSwap} has a whole bank resident; a
+     *                       recorded run holds the prepared step until the stream's readiness completes
+     */
+    public CdEndingProgram(CdFmvAssets assets, CdFmvStreamer streamer, boolean goodEnding,
+                           java.util.function.BooleanSupplier admitFirstBank) {
+        this.admitFirstBank = Objects.requireNonNull(admitFirstBank, "admitFirstBank");
         this.assets = Objects.requireNonNull(assets, "assets");
         this.streamer = Objects.requireNonNull(streamer, "streamer");
         this.goodEnding = goodEnding;
@@ -122,13 +134,25 @@ public final class CdEndingProgram implements CdVideoProgram {
     /** One V-int and the main program's work until its next VSync. */
     @Override
     public void frame(int pad) {
-        frames++;
-        if (phase == Phase.IMAGE) {
-            image.vInterrupt(pad);
+        if (firstBankHeld) {
+            if (!admitFirstBank.getAsBoolean()) return;
+            firstBankHeld = false;
         } else {
-            vInterrupt(pad);
+            frames++;
+            if (phase == Phase.IMAGE) {
+                image.vInterrupt(pad);
+            } else {
+                vInterrupt(pad);
+            }
+            streamer.advanceVint();
+            // Start waits for a whole bank before Ending_MainStateLoop (FMV/Main (Ending).asm:52-64). Finish this
+            // already prepared step on release so held rows cannot accrue later packet time.
+            if (phase == Phase.LOOP && waitingSwap && streamer.banksTaken() == 0 && streamer.bankReady()
+                    && !admitFirstBank.getAsBoolean()) {
+                firstBankHeld = true;
+                return;
+            }
         }
-        streamer.advanceVint();
         switch (phase) {
             case LOOP -> loop();
             case EXIT_DELAY -> exitDelay();

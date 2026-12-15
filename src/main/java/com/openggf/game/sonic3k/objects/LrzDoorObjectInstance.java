@@ -210,6 +210,13 @@ public final class LrzDoorObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // loc_429A6 (sonic3k.asm:88094-88109) changes y_pos before the solid call.
+        // loc_1E0A2 (sonic3k.asm:41557-41565) tests the same door's push bit on a miss.
+        return true;
+    }
+
+    @Override
     public int getPriorityBucket() {
         return PRIORITY_BUCKET;
     }

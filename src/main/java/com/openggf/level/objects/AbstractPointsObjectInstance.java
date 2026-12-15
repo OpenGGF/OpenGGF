@@ -18,7 +18,7 @@ import java.util.List;
  * Subclasses provide game-specific score-to-frame mapping via {@link #getFrameForScore(int)}.
  */
 public abstract class AbstractPointsObjectInstance extends AbstractObjectInstance
-        implements SpawnServicesDefaultArgsRewindRecreatable {
+        implements SpawnServicesDefaultArgsRewindRecreatable, RomWorldPositionedObject {
     /** ROM: move.w #-$300,y_vel(a0) */
     protected static final int INITIAL_Y_VEL = -0x300;
     /** ROM: addi.w #$18,y_vel(a0) */
@@ -72,6 +72,15 @@ public abstract class AbstractPointsObjectInstance extends AbstractObjectInstanc
             return;
         }
         renderer.drawFrameIndex(scoreFrame, currentX, ySubpixel >> 8, false, false);
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_EnemyScore (sonic3k.asm:61420-61428) sets render_flags bit 2.
+        currentX = (currentX + offsetX) & 0xFFFF;
+        int nextY = ((ySubpixel >> 8) + offsetY) & 0xFFFF;
+        ySubpixel = (nextY << 8) | (ySubpixel & 0xFF);
+        updateDynamicSpawn(currentX, nextY);
     }
 
     public int getX() {

@@ -37,26 +37,46 @@ public final class HPZMasterEmeraldGlowObjectInstance
         return new HPZMasterEmeraldGlowObjectInstance(ctx.spawn());
     }
 
-    @Override public void update(int vIntRunCount, PlayableEntity player) {}
-    @Override public int getX() { return parentRef == null ? 0x1640 : parentRef.getX(); }
-    @Override public int getY() { return parentRef == null ? 0x340 : parentRef.getY(); }
+    @Override
+    public void update(int vIntRunCount, PlayableEntity player) {
+        parentRef = liveParent();
+    }
+
+    private HPZMasterEmeraldObjectInstance liveParent() {
+        // loc_65000 (sonic3k.asm:132913-132921) clears the Master Emerald's
+        // slot. loc_90744 (sonic3k.asm:197642-197650) still runs in the
+        // glow's slot and reads zero coordinates from the cleared parent.
+        return parentRef != null && !parentRef.isDestroyed() && parentRef.getSlotIndex() >= 0
+                ? parentRef : null;
+    }
+
+    @Override public int getX() {
+        var parent = liveParent();
+        return parent == null ? 0 : parent.getX();
+    }
+
+    @Override public int getY() {
+        var parent = liveParent();
+        return parent == null ? 0 : parent.getY();
+    }
     @Override public int getOutOfRangeReferenceX() { return getX(); }
     @Override public int getPriorityBucket() { return 3; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (parentRef == null) return;
+        var parent = liveParent();
+        if (parent == null) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HPZ_MASTER_EMERALD);
         if (renderer != null) {
-            renderer.drawFrameIndex(parentRef.glowFrameForTest(),
-                    getX(), getY(), false, false, 2);
+            renderer.drawFrameIndex(parent.glowFrameForTest(),
+                    parent.getX(), parent.getY(), false, false, 2);
         }
     }
 
     @Override
     public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
         ObjectRefId parentId = context.identityTable()
-                .map(table -> table.encodeObject(parentRef)).orElse(null);
+                .map(table -> table.encodeObject(liveParent())).orElse(null);
         return super.captureRewindState(context).withObjectSubclassExtra(
                 new RewindExtra(parentId));
     }
@@ -65,10 +85,10 @@ public final class HPZMasterEmeraldGlowObjectInstance
     public void restoreRewindState(
             PerObjectRewindSnapshot snapshot, RewindCaptureContext context) {
         super.restoreRewindState(snapshot, context);
-        if (snapshot.objectSubclassExtra() instanceof RewindExtra extra
-                && extra.parentId() != null) {
-            parentRef = (HPZMasterEmeraldObjectInstance) context.requireIdentityTable()
-                    .resolveObject(extra.parentId(), true);
+        if (snapshot.objectSubclassExtra() instanceof RewindExtra extra) {
+            parentRef = extra.parentId() == null ? null
+                    : (HPZMasterEmeraldObjectInstance) context.requireIdentityTable()
+                            .resolveObject(extra.parentId(), true);
         }
     }
 }

@@ -15,12 +15,15 @@ import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
@@ -31,6 +34,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -66,9 +70,12 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     private static final int PRESS_START_ACCEL = 0x10;
     private static final int PLAYER_LAUNCH_Y_VEL = -0x1000;
     private static final int LIGHT_GRAVITY = 0x20;
-    private static final int PRESS_START_ANIMATION = 0x05;
-    private static final int PRESSED_ANIMATION = 0x14;
-    private static final int LIFT_ANIMATION = 0x0F;
+    private static final com.openggf.game.sonic3k.constants.Sonic3kAnimationIds PRESS_START_ANIMATION =
+            com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.WAIT;
+    private static final com.openggf.game.sonic3k.constants.Sonic3kAnimationIds PRESSED_ANIMATION =
+            com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HANG2;
+    private static final com.openggf.game.sonic3k.constants.Sonic3kAnimationIds LIFT_ANIMATION =
+            com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.FLOAT2;
     private static final int POST_CUTSCENE_CHECKPOINT_INDEX = 7;
     private static final int POST_CUTSCENE_RESTART_X = 0x052A;
     private static final int POST_CUTSCENE_RESTART_Y = 0x05AC;
@@ -114,6 +121,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     private boolean wasOnScreen;
     private byte[] savedPaletteLine2;
     private boolean switchChildSpawned;
+    private boolean deleteOnNextDispatch;
 
     public CutsceneKnucklesMhz2Instance(ObjectSpawn spawn) {
         super(spawn, "CutsceneKnuxMHZ2");
@@ -143,6 +151,10 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (deleteOnNextDispatch) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
         if (!initialized && isKnucklesPlayer()) {
             spawnSwitchChildOnce();
             setDestroyed(true);
@@ -402,6 +414,8 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     }
 
     private void routineLaunchPlayers() {
+        // loc_63280 (sonic3k.asm:130477-130488) reserves the carriers.
+        // loc_6338E (:130565-130582) publishes the pose on their first dispatch.
         if (!liftChildrenSpawned) {
             liftChildrenSpawned = true;
             List<AbstractPlayableSprite> participants = players();
@@ -410,8 +424,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
                 if (i == 0 || playerTwoRenderFlagsOnScreenForLift(player)) {
                     Mhz2KnucklesLiftChild child = spawnFreeChild(
                             () -> new Mhz2KnucklesLiftChild(player));
-                    if (child != null) directedControlPlayers.remove(player);
-                    if (child != null) child.initializeLaunch(services().camera());
+                    if (child != null && !child.isDestroyed()) directedControlPlayers.remove(player);
                 }
             }
         }
@@ -423,7 +436,10 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             // The ROM reloads PLC_Monitors over shared VRAM here. Our monitor
             // renderer owns a separate ROM-backed sheet, unaffected by press DPLC.
             spawnFreeChild(() -> SongFadeTransitionInstance.createNativeLevelMusicFade(Sonic3kMusic.MHZ2.id));
-            setDestroyed(true);
+            // loc_62422 tail-calls Go_Delete_Sprite. The parent still owns its
+            // SST with status bit 7 set until its next dispatch
+            // (sonic3k.asm:129218-129235, 179227-179230).
+            deleteOnNextDispatch = true;
             return;
         }
         updateLeafSpawnTimer();
@@ -459,7 +475,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
         }
     }
 
-    private void setNativePlayerAnimation(int animationId) {
+    private void setNativePlayerAnimation(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds animationId) {
         for (AbstractPlayableSprite player : players()) {
             player.setAnimationId(animationId);
         }
@@ -562,6 +578,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (deleteOnNextDispatch) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_PRESS);
         if (renderer == null || !renderer.isReady()) {
             return;
@@ -658,7 +675,6 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             implements SpawnRewindRecreatable {
         private AbstractPlayableSprite player;
         private boolean initialized;
-        private boolean initializationDispatchPending;
         private int carrierYFixed;
         private int carrierYVelocity;
 
@@ -702,12 +718,6 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             }
             if (!initialized) {
                 initializeLaunch(services().camera());
-                return;
-            }
-            if (initializationDispatchPending) {
-                // loc_6338E is the newly allocated object's first dispatch;
-                // movement begins at loc_633D6 on its following dispatch.
-                initializationDispatchPending = false;
                 return;
             }
             services().playSfx(Sonic3kSfx.LEAF_BLOWER.id);
@@ -773,7 +783,6 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
                 return;
             }
             initialized = true;
-            initializationDispatchPending = true;
             carrierYFixed = (player.getCentreY() & 0xFFFF) << 16;
             carrierYVelocity = PLAYER_LAUNCH_Y_VEL;
             player.setControlLocked(true);
@@ -798,6 +807,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     private static final class Mhz2KnucklesRouteSwitchChild extends AbstractObjectInstance
             implements RewindRecreatable {
         private CutsceneKnucklesMhz2Instance parent;
+        private boolean initialized;
         // Non-final so the generic rewind field capturer can reapply the captured
         // value after the recreate hook rebuilds this child (the ctor recomputes it from
         // the parent, but the capturer restores the exact captured value).
@@ -856,6 +866,21 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
+            if (!initialized) {
+                // loc_632CA / loc_632F8 (sonic3k.asm:130502-130516) submit on
+                // this child's init pass, then return to the object walk.
+                try {
+                    if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                            Sonic3kConstants.ART_KOSM_MHZ_KNUX_SWITCH_ADDR,
+                            Sonic3kConstants.ART_TILE_MHZ_KNUX_SWITCH * 32)) {
+                        throw new IllegalStateException("MHZ leaf-blower switch art was rejected");
+                    }
+                } catch (IOException ex) {
+                    throw new IllegalStateException("Unable to submit MHZ leaf-blower switch art", ex);
+                }
+                initialized = true;
+                return;
+            }
             if (!knucklesRoute && (parent == null || parent.isDestroyed())) {
                 setDestroyed(true);
                 return;
@@ -864,18 +889,23 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
                 setDestroyed(true);
                 return;
             }
+            // loc_6331E tail-calls Child_Draw_Sprite, which marks this slot
+            // when its parent's status bit 7 is set (sonic3k.asm:130526-130527,
+            // 178137-178142). No later routine reads the parent link.
+            if (!knucklesRoute && parent.deleteOnNextDispatch) {
+                parent = null;
+            }
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) return;
+            if (isDestroyed() || (!knucklesRoute && parent == null)) return;
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_SWITCH);
             if (renderer == null || !renderer.isReady()) {
                 return;
             }
             // Knuckles never enters loc_63308: ObjDat3_66456's frame0 is
             // independent of the erased parent. The ordinary branch reads it live.
-            if (!knucklesRoute && parent == null) return;
             int childFrame = !knucklesRoute && parent.mappingFrame == 2 ? 1 : 0;
             if (knucklesRoute) {
                 renderer.drawFrameIndex(childFrame, getX(), getY(), false, false,

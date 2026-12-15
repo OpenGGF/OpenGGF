@@ -15,6 +15,7 @@ import static com.openggf.platform.gl.GL.*;
  */
 final class NativeSpriteScratch {
     private Object defaultStencilOwner;
+    private int defaultStencilBits = -1;
     private int renderbuffer;
     private int framebuffer;
     private int format;
@@ -25,6 +26,15 @@ final class NativeSpriteScratch {
 
     void allowDefaultStencilReuse() {
         defaultStencilOwner = GL.getCapabilities();
+        defaultStencilBits = -1;
+    }
+
+    /** The default framebuffer's format is fixed for the opted-in context. */
+    int defaultStencilBits() {
+        if (defaultStencilBits < 0) {
+            defaultStencilBits = NativeSpriteOwnership.stencilBits(0);
+        }
+        return defaultStencilBits;
     }
 
     boolean ownsDefaultStencil() {

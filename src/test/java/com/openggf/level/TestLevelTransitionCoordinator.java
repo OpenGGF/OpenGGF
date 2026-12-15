@@ -70,4 +70,22 @@ class TestLevelTransitionCoordinator {
         assertEquals(0, transitions.getRequestedAct());
         assertEquals(0x05, transitions.getRequestedMusicId());
     }
+
+    @Test
+    void namedAdvanceRetainsItsCauseThroughRewindAndOrdinaryRequestsReplaceIt() {
+        LevelTransitionCoordinator transitions = new LevelTransitionCoordinator();
+        transitions.requestNamedLevelAdvance(9, 0);
+        var beforeFade = transitions.captureSanctuaryRewindState();
+
+        transitions.requestZoneAndAct(4, 1, true);
+        assertFalse(transitions.isRequestedLevelAdvance());
+
+        transitions.restoreSanctuaryRewindState(beforeFade);
+        assertTrue(transitions.consumeZoneActRequest());
+        assertTrue(transitions.isRequestedLevelAdvance());
+        assertTrue(transitions.isLevelInactiveForTransition());
+        assertEquals(9, transitions.getRequestedZone());
+        assertEquals(0, transitions.getRequestedAct());
+        assertFalse(transitions.consumeZoneActRequest());
+    }
 }

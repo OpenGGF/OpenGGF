@@ -139,10 +139,8 @@ public final class S3kPostCreditsObjectInstance extends AbstractObjectInstance i
             // sub_5FF1C: loc_5F20A's subtype selects its word_5F260 position.
             screenX=S3kPostCreditsData.bannerX(rom,dispatch); screenY=S3kPostCreditsData.bannerY(rom,dispatch);
             fadeAddress=S3kEndingResources.PAL_S3K_LOGO;
-            ending().art().queueModule(services(), S3kEndingResources.S3_BANNER, 0x415);
             S3kEndingPalette.targetLine(services(),1,fadeAddress); S3kEndingPalette.blackLine(services(),1);
             if (dispatch.knucklesPose()) {
-                ending().art().loadRaw(services(),S3kEndingResources.KNUCKLES_POSE,0x2C1);
                 S3kEndingPalette.loadLine(services(),0,S3kEndingResources.PAL_KNUCKLES_POSE);
                 S3kRawAnimation.set(animation, 0x602CA);
                 // loc_5F480 (sonic3k.asm:125993): tst.b (_unkFA88).w; beq/bmi skip, so only
@@ -269,7 +267,6 @@ public final class S3kPostCreditsObjectInstance extends AbstractObjectInstance i
     private void initializeS3Eyecatch() {
         phase=6; screenX=0x120; screenY=0xF0; timer=0x4AF; childStage=0; childFrame=1;
         ending().clearFlag(2);
-        ending().art().loadRaw(services(),S3kEndingResources.S3_ENDING_GRAPHICS,0x45D);
         // sub_5FF1C blacks line 1 before loc_5F294 loads its target; loc_5F31C and loc_5F410
         // load Target_palette lines 0 and 2. None of them touches Palette_rotation_disable.
         S3kEndingPalette.blackLine(services(),1);

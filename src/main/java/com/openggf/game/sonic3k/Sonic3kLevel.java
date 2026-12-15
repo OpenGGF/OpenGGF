@@ -114,6 +114,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
     private final boolean publishGraphicsOnLoad;
     /** Level-art sheets built alongside a prepared load, consumed once by the art provider. */
     private Sonic3kObjectArtProvider.PreparedLevelArt preparedLevelArt;
+    private Sonic3kObjectArtProvider.PreparedStandaloneArt preparedStandaloneArt;
     private int fgLayoutWidthBlocks = Sonic3kConstants.MAP_WIDTH;
     private int fgLayoutHeightBlocks = Sonic3kConstants.MAP_HEIGHT;
     private int bgLayoutWidthBlocks = Sonic3kConstants.MAP_WIDTH;
@@ -824,6 +825,22 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         return art;
     }
 
+    /** Attaches standalone object/boss art sheets built alongside a prepared load. */
+    public void attachPreparedStandaloneArt(Sonic3kObjectArtProvider.PreparedStandaloneArt art) {
+        this.preparedStandaloneArt = art;
+    }
+
+    boolean hasPreparedStandaloneArt() {
+        return preparedStandaloneArt != null;
+    }
+
+    /** Removes and returns prepared standalone art sheets, or {@code null} when none were attached. */
+    public Sonic3kObjectArtProvider.PreparedStandaloneArt takePreparedStandaloneArt() {
+        Sonic3kObjectArtProvider.PreparedStandaloneArt art = preparedStandaloneArt;
+        preparedStandaloneArt = null;
+        return art;
+    }
+
     // ===== Level interface overrides =====
 
     @Override
@@ -1509,6 +1526,10 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
                 : collisionLayout.newMap(this, snapshot.mapData());
         fgLayoutWidthBlocks=snapshot.fgWidth(); fgLayoutHeightBlocks=snapshot.fgHeight();
         bgLayoutWidthBlocks=snapshot.bgWidth(); bgLayoutHeightBlocks=snapshot.bgHeight();
+        System.arraycopy(snapshot.backgroundRows(), 0, backgroundCollisionRows, 0, backgroundCollisionRows.length);
+    }
+
+    void restoreBackgroundCollisionRows(SceneLayoutSnapshot snapshot) {
         System.arraycopy(snapshot.backgroundRows(), 0, backgroundCollisionRows, 0, backgroundCollisionRows.length);
     }
 

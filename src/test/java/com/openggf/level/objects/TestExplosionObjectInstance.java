@@ -1,8 +1,11 @@
 package com.openggf.level.objects;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.GameId;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.Sonic1GameModule;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -40,6 +43,34 @@ public class TestExplosionObjectInstance {
         explosion.update(36, (PlayableEntity) null);
         assertTrue(explosion.isDestroyed(),
                 "explosion must self-delete 35 game frames after spawn (ROM-exact)");
+    }
+
+    @Test
+    void offscreenExplosionKeepsItsSlotUntilTheAnimationDeletesIt() {
+        short[] cameraX = {0x1B00};
+        Camera camera = new Camera() {
+            @Override public short getX() { return cameraX[0]; }
+            @Override public short getWidth() { return 320; }
+            @Override public short getHeight() { return 224; }
+        };
+        var services = new TestObjectServices().withCamera(camera).withGameModule(new Sonic2GameModule());
+        var manager = new ObjectManager(List.of(), new Sonic2ObjectRegistry(), 0,
+                null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.enableExecThenLoadPlacement();
+        manager.reset(cameraX[0]);
+        var explosion = manager.createDynamicObject(() -> new ExplosionObjectInstance(0x27, 0x1AF0, 0x05A0, null));
+        int slot = explosion.getSlotIndex();
+        manager.update(cameraX[0], null, List.of(), 1, false);
+        cameraX[0] = 0x1B87;
+        for (int step = 2; step <= 35; step++) {
+            manager.update(cameraX[0], null, List.of(), step, false);
+        }
+
+        assertEquals(0x27, manager.objectIdInSlot(slot),
+                "camera movement must keep the live explosion slot occupied");
+        manager.update(cameraX[0], null, List.of(), 36, false);
+        assertEquals(-1, manager.objectIdInSlot(slot), "animation frame 5 frees the slot");
     }
 
     /**

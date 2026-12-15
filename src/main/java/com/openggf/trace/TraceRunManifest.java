@@ -50,7 +50,7 @@ public record TraceRunManifest(
     public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage", "special_stage_results", "title_screen");
     public static final Set<String> ENTRY_KINDS =
         Set.of("giant_ring", "starpost_special", "starpost_bonus", "stage_exit",
-            "death_restart", "level_advance", "time_warp", "special_results", "new_game", "opening_return");
+            "death_restart", "level_advance", "time_warp", "special_results", "new_game", "opening_return", "demo_entry", "demo_return", "ending_return");
 
     public TraceRunManifest {
         terminalAdmissionRuns = terminalAdmissionRuns == null ? null : List.copyOf(terminalAdmissionRuns);
@@ -217,12 +217,49 @@ public record TraceRunManifest(
         @JsonProperty("rings_after") Integer ringsAfter,
         @JsonProperty("emeralds_before") Integer emeraldsBefore,
         @JsonProperty("emeralds_after") Integer emeraldsAfter,
-        @JsonProperty("gap_admission_runs") List<Integer> gapAdmissionRuns
+        @JsonProperty("gap_admission_runs") List<Integer> gapAdmissionRuns,
+        @JsonProperty("gap_unserviced_vint_runs") List<Integer> gapUnservicedVintRuns
     ) {
 
         public Transition {
             gapAdmissionRuns = gapAdmissionRuns == null
                     ? null : List.copyOf(gapAdmissionRuns);
+            gapUnservicedVintRuns = gapUnservicedVintRuns == null
+                    ? null : List.copyOf(gapUnservicedVintRuns);
+        }
+
+        /** Shape without the V-int companion census. */
+        public Transition(
+                int fromSegment, int toSegment, String entryKind,
+                int modeChangeBk2Frame, Integer specialBonusEntryFlag,
+                Integer savedXPos, Integer savedYPos, Integer lastStarPostHit,
+                Integer ringsBefore, Integer ringsAfter,
+                Integer emeraldsBefore, Integer emeraldsAfter,
+                List<Integer> gapAdmissionRuns) {
+            this(fromSegment, toSegment, entryKind, modeChangeBk2Frame,
+                    specialBonusEntryFlag, savedXPos, savedYPos,
+                    lastStarPostHit, ringsBefore, ringsAfter, emeraldsBefore,
+                    emeraldsAfter, gapAdmissionRuns, null);
+        }
+
+        /**
+         * Companion census over the same gap rows as
+         * {@link #gapAdmissionRuns()}: whether the frame's V-int reached the
+         * ROM's run counter, run-length encoded and alternating from serviced
+         * (even index) to unserviced (odd index). S3K's {@code VInt_Done}
+         * increments {@code V_int_run_count} on every completed dispatch
+         * (sonic3k.asm:558-561); a row without one had its interrupt masked
+         * across the whole V-blank, as around {@code j_LevelSetup} in
+         * {@code SpecialStage_Results} (sonic3k.asm:63224-63226).
+         *
+         * <p>One bit per physical frame, counts only: no counter value,
+         * position, speed or object state.
+         *
+         * @return the census, or an empty list when the recorder did not
+         *         observe one, in which case every unadmitted row is serviced
+         */
+        public List<Integer> gapUnservicedVintRuns() {
+            return gapUnservicedVintRuns == null ? List.of() : gapUnservicedVintRuns;
         }
 
         /**
@@ -441,7 +478,7 @@ public record TraceRunManifest(
             for (int i = 0; i < transitions.size(); i++) {
                 Transition t = transitions.get(i);
                 if (!ENTRY_KINDS.contains(t.entryKind())
-                        || Set.of("time_warp", "special_results", "new_game", "opening_return").contains(t.entryKind()) && !"scd".equals(game)) {
+                        || Set.of("time_warp", "special_results", "new_game", "opening_return", "demo_entry", "demo_return", "ending_return").contains(t.entryKind()) && !"scd".equals(game)) {
                     throw new IllegalStateException(
                         "Transition " + i + " has unknown entry_kind '" + t.entryKind() + "'");
                 }
@@ -460,6 +497,7 @@ public record TraceRunManifest(
                                     + " does not preserve unique segment adjacency");
                 }
                 previousFrom = t.fromSegment();
+                validateGapVintCensus(i, t);
             }
         }
         if ("scd".equals(game)) {
@@ -467,9 +505,82 @@ public record TraceRunManifest(
         }
     }
 
+    /**
+     * The V-int companion must describe exactly the admission census's rows,
+     * and an unserviced row must be one the main loop did not run on.
+     */
+    private static void validateGapVintCensus(int index, Transition t) {
+        if (t.gapUnservicedVintRuns == null) {
+            return;
+        }
+        if (t.gapAdmissionRuns == null) {
+            throw new IllegalStateException("Transition " + index
+                    + " has a V-int census without an admission census");
+        }
+        long admissionTotal = sumNonNegativeRuns(t.gapAdmissionRuns);
+        long unservicedTotal = sumNonNegativeRuns(t.gapUnservicedVintRuns);
+        if (admissionTotal < 0 || unservicedTotal < 0 || admissionTotal != unservicedTotal) {
+            throw new IllegalStateException("Transition " + index
+                    + " V-int census does not cover its admission census rows");
+        }
+        // Stream both alternating run lists in O(runs) time and O(1) memory without
+        // expanding to boolean[] (prevents unbounded allocation on malformed manifests).
+        int admIdx = 0;
+        int vintIdx = 0;
+        int admRem = 0;
+        int vintRem = 0;
+        long row = 0;
+        while (row < admissionTotal) {
+            while (admRem == 0) {
+                admRem = t.gapAdmissionRuns.get(admIdx++);
+            }
+            while (vintRem == 0) {
+                vintRem = t.gapUnservicedVintRuns.get(vintIdx++);
+            }
+            boolean lag = ((admIdx - 1) & 1) == 1;
+            boolean unserviced = ((vintIdx - 1) & 1) == 1;
+            if (unserviced && !lag) {
+                throw new IllegalStateException("Transition " + index
+                        + " gap row " + row + " admitted the main loop without a V-int");
+            }
+            int step = Math.min(admRem, vintRem);
+            admRem -= step;
+            vintRem -= step;
+            row += step;
+        }
+    }
+
+    private static long sumNonNegativeRuns(List<Integer> runs) {
+        long total = 0;
+        for (Integer run : runs) {
+            if (run == null || run < 0) return -1;
+            try {
+                total = Math.addExact(total, (long) run);
+            } catch (ArithmeticException overflow) {
+                return -1;
+            }
+        }
+        return total;
+    }
+
     public boolean isCdOpeningReturn() {
         return "scd".equals(game) && transitions != null && transitions.size() == 1
                 && "opening_return".equals(transitions.getFirst().entryKind());
+    }
+
+    public boolean isCdAttractDemo() {
+        return "scd".equals(game) && transitions != null
+                && transitions.stream().map(Transition::entryKind).toList()
+                        .equals(List.of("opening_return", "demo_entry", "demo_return"));
+    }
+
+    /**
+     * A Metallic Madness act 3 visit that ends in one naturally returning TITLEM: {@code ending_return} is the
+     * run's final transition, and the run has no opening return.
+     */
+    public boolean isCdEndingReturn() {
+        return "scd".equals(game) && transitions != null && !transitions.isEmpty()
+                && "ending_return".equals(transitions.getLast().entryKind());
     }
 
     private void validateCdStageRun() {
@@ -478,15 +589,22 @@ public record TraceRunManifest(
                 || expectedMovieEndMode != ExpectedMovieEndMode.UNSPECIFIED) {
             throw new IllegalStateException("Sonic CD stage run requires only adjacent stage transitions");
         }
-        boolean openingReturn = isCdOpeningReturn();
+        boolean openingReturn = isCdOpeningReturn() || isCdAttractDemo();
+        boolean endingReturn = isCdEndingReturn();
+        List<String> entryKinds = transitions.stream().map(Transition::entryKind).toList();
+        if (entryKinds.subList(0, entryKinds.size() - 1).contains("ending_return")
+                || endingReturn && entryKinds.contains("opening_return")) {
+            throw new IllegalStateException("Sonic CD ending_return must be the run's only return and final transition");
+        }
         if (!Set.of("level", "title_screen").contains(segments.getFirst().kind())
-                || !openingReturn && !"level".equals(segments.getLast().kind())) {
+                || !openingReturn && !(endingReturn ? "title_screen" : "level").equals(segments.getLast().kind())) {
             throw new IllegalStateException("Invalid Sonic CD program endpoints");
         }
         for (int i = 0; i < segments.size(); i++) {
             Segment segment = segments.get(i);
             boolean validIdentity = switch (segment.kind()) {
-                case "title_screen" -> (i == 0 || openingReturn) && "scd_title".equals(segment.traceProfile())
+                case "title_screen" -> (i == 0 || openingReturn || endingReturn && i == segments.size() - 1)
+                        && "scd_title".equals(segment.traceProfile())
                         && segment.stageFile() == null && segment.zoneId() == null && segment.act() == null
                         && segment.specialStageIndex() == null;
                 case "level" -> "scd_stage".equals(segment.traceProfile()) && segment.stageFile() != null
@@ -509,6 +627,14 @@ public record TraceRunManifest(
                 case "opening_return" -> "title_screen".equals(segment.kind()) && "title_screen".equals(destination.kind());
                 case "new_game" -> "title_screen".equals(segment.kind()) && "level".equals(destination.kind())
                         && "R11A".equals(destination.stageFile());
+                case "demo_entry" -> isCdAttractDemo() && "title_screen".equals(segment.kind())
+                        && "level".equals(destination.kind()) && "DEMO11A".equals(destination.stageFile());
+                // GameDone follows only RunR8's act 3 (IPX.asm:283-326); the returning title is the run's last member.
+                case "ending_return" -> "level".equals(segment.kind())
+                        && Set.of("R83C", "R83D").contains(segment.stageFile())
+                        && "title_screen".equals(destination.kind()) && i + 1 == segments.size() - 1;
+                case "demo_return" -> isCdAttractDemo() && "level".equals(segment.kind())
+                        && "DEMO11A".equals(segment.stageFile()) && "title_screen".equals(destination.kind());
                 case "level_advance", "time_warp" -> "level".equals(segment.kind()) && "level".equals(destination.kind());
                 case "giant_ring" -> "level".equals(segment.kind()) && "special_stage".equals(destination.kind());
                 case "special_results" -> "special_stage".equals(segment.kind())
@@ -519,7 +645,7 @@ public record TraceRunManifest(
             };
             if (!validEdge || edge.fromSegment() != i || edge.modeChangeBk2Frame()
                     != segment.bk2FrameOffset() + segment.traceFrameCount()
-                    || edge.gapAdmissionRuns != null
+                    || edge.gapAdmissionRuns != null || edge.gapUnservicedVintRuns != null
                     || edge.specialBonusEntryFlag() != null || edge.savedXPos() != null || edge.savedYPos() != null
                     || edge.lastStarPostHit() != null || edge.ringsBefore() != null || edge.ringsAfter() != null
                     || edge.emeraldsBefore() != null || edge.emeraldsAfter() != null) {
@@ -543,8 +669,7 @@ public record TraceRunManifest(
         List<DynamicArtTransfer.Descriptor> terminal;
         try {
             terminal = DynamicArtTransfer.validateGaps(
-                    dynamicArtGapTransitions, openingLedger, game,
-                    identity);
+                    dynamicArtGapTransitions, openingLedger, game, romChecksum, identity);
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(
                     "Invalid dynamic-art gap lifecycle", e);
@@ -718,7 +843,7 @@ public record TraceRunManifest(
         List<DynamicArtTransfer.Descriptor> terminal;
         try {
             terminal = DynamicArtTransfer.validateGaps(
-                    transitions, opening, game, identity);
+                    transitions, opening, game, romChecksum, identity);
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(
                     "Invalid dynamic-art run lifecycle", e);

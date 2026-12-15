@@ -5,6 +5,9 @@ import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.LevelState;
 import com.openggf.game.ModApi;
 import com.openggf.game.PhysicsProfile;
+import com.openggf.game.internal.NativeSuperReversionPolicy;
+import com.openggf.game.internal.NativeSuperStateBeforeAnimation;
+import com.openggf.game.internal.OrdinarySuperControl;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
@@ -23,6 +26,12 @@ public abstract class SuperStateController {
     private int ringDrainCounter;
     private SpriteAnimationProfile normalAnimProfile;
     private boolean romDataPreLoaded;
+    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team drain owner; re-derived at every level frame boundary from the team's forms")
+    private boolean teamDrainSuppressed;
+    @com.openggf.game.rewind.RewindTransient(reason = "Heroes mode team membership; re-derived at every level frame boundary before movement")
+    private boolean teamFormMember;
+    @com.openggf.game.rewind.RewindTransient(reason = "level-load art binding; the art initializer rebinds it at every level load and art refresh")
+    private RenderContext ownPaletteContext;
 
     protected SuperStateController(AbstractPlayableSprite player) {
         this.player = player;
@@ -55,27 +64,32 @@ public abstract class SuperStateController {
     }
 
     public void update() {
-        SuperState stateAtEntry = state;
-        switch (state) {
-            case NORMAL -> {} // the trigger runs pre-move; see checkTransformationBeforeMove
-            case TRANSFORMING -> updateTransformation();
-            case SUPER -> updateSuper();
-            default -> {} // REVERTING not used (revert is instant in ROM)
+        updateStatusAfterMovement(false);
+    }
+
+    void updateStatusAfterMovement(boolean controlAlreadyRan) {
+        if (state == SuperState.TRANSFORMING) {
+            updateTransformation();
         }
-        // Sonic_Super is gated on Super_Sonic_flag (s2.asm:37506), which
-        // Sonic_CheckGoSuper writes on the transformation frame (:37478), and
-        // Obj01_Control calls it behind the movement dispatch on that same frame
-        // (:36249). So it runs on the transformation frame itself and through
-        // the transformation animation, not only once the animation finishes.
-        // updateSuper is the SUPER-state entry into the same body, so this
-        // covers only the frames it does not -- including the one on which the
-        // animation completes and the state becomes SUPER.
-        if (stateAtEntry != SuperState.SUPER
-                && (state == SuperState.TRANSFORMING || state == SuperState.SUPER)) {
-            runSuperFrameWork();
+        // The powered flag is already live through the transformation sequence.
+        if (state == SuperState.SUPER || state == SuperState.TRANSFORMING) {
+            if (controlAlreadyRan) {
+                updateSuperPalette();
+            } else {
+                runSuperFrameWork(true, false);
+            }
         }
-        // Post-revert effects (e.g. palette fade-out) run every frame regardless of state
         updatePostRevertEffects();
+    }
+
+    /** Runs ordinary ring/reversion control while leaving presentation on its existing clock. */
+    OrdinarySuperControl advanceOrdinaryControlBeforeAnimation() {
+        if (!isSuper() || !(this instanceof OrdinarySuperControl ordinary) || !ordinary.runsBeforeAnimation()) {
+            return null;
+        }
+        player.tickInvincibilityDisplayTimer();
+        runSuperFrameWork(false, false);
+        return ordinary;
     }
 
     public SuperState getState() { return state; }
@@ -131,7 +145,7 @@ public abstract class SuperStateController {
      */
     public boolean activateFromMonitor() {
         if (!transformationSupported() || state != SuperState.NORMAL || player.isSuperSonic()
-                || player.getDead() || player.isHurt() || player.isDebugMode()) {
+                || player.getDead() || player.isHurt() || player.isDebugMode() || cpuTeamFollower()) {
             return false;
         }
         startTransformation();
@@ -250,10 +264,21 @@ public abstract class SuperStateController {
      * affects the palette the sprite actually renders from (GPU line 4+).
      * In normal mode, uses the level's palette at the given logical line.
      *
+     * <p>A sidekick body that renders through its own palette context (the art initializer
+     * binds it) writes that context instead: line 0 belongs to the main character, as in the
+     * ROM, and a sidekick's form must recolour the sidekick. A sidekick that shares line 0
+     * (a duplicate of the main character) has no context of its own and shares the cycle.
+     *
      * @param logicalLine logical palette line (e.g., 0 for Sonic's palette)
      * @return the palette and GPU line to write to, or null if unavailable
      */
     protected PaletteTarget resolvePaletteTarget(int logicalLine) {
+        if (ownPaletteContext != null) {
+            Palette own = ownPaletteContext.getPalette(logicalLine);
+            if (own != null) {
+                return new PaletteTarget(own, ownPaletteContext.getEffectivePaletteLine(logicalLine));
+            }
+        }
         if (CrossGameFeatureProvider.isActive()) {
             CrossGameFeatureProvider crossGame = player.currentCrossGameFeatures();
             RenderContext donor = crossGame.getDonorRenderContext();
@@ -282,6 +307,10 @@ public abstract class SuperStateController {
     protected abstract void onSuperActivated();
     protected abstract void updateSuperPalette();
     protected abstract void onRevertStarted();
+
+    private boolean preservesActiveObjectControlOnRevert() {
+        return this instanceof NativeSuperReversionPolicy policy && policy.preservesActiveObjectControl();
+    }
 
     /** S2 transforms automatically during a jump; S3K overrides for explicit re-press activation. */
     protected boolean usesAutomaticJumpTrigger() {
@@ -380,13 +409,16 @@ public abstract class SuperStateController {
 
     private boolean canTransform() {
         if (!transformationSupported()) return false;
+        if (cpuTeamFollower()) return false;
         if (player.isSuperSonic()) return false;
         if (!hasTransformationEmeralds()) return false;
         if (player.getRingCount() < getMinRingsToTransform()) return false;
         if (player.getDead() || player.isHurt() || player.isDebugMode()) return false;
         if (player.isObjectControlled()) return false;
         LevelState levelState = player.currentLevelState();
-        if (levelState != null && levelState.isTimerPaused()) return false;
+        if (levelState != null && levelState.isTimerPaused()
+                && !(this instanceof NativeSuperStateBeforeAnimation nativeSuper
+                && nativeSuper.allowsTransformationWhileHudTimerStopped())) return false;
         if (!passesGameSpecificTransformGates()) return false;
         return true;
     }
@@ -423,10 +455,27 @@ public abstract class SuperStateController {
         ringDrainCounter = getInitialRingDrainCounter();
     }
 
+    private boolean usesPlayerSlotTransformationLock() {
+        return this instanceof OrdinarySuperControl ordinary
+                && ordinary.usesPlayerSlotTransformationLock();
+    }
+
+    void publishTransformationLockBeforeAnimation() {
+        if (state == SuperState.TRANSFORMING && usesPlayerSlotTransformationLock()) {
+            applyTransformationMovementLock();
+        }
+    }
+
+    private void applyTransformationMovementLock() {
+        if (!usesPlayerSlotTransformationLock()
+                || !player.isTouchResponseSuppressedByObjectControl()
+                || !player.isObjectControlSuppressesMovement()) {
+            ObjectControlState.nativeBit7FullControl().applyTo(player);
+        }
+    }
+
     private void updateTransformation() {
-        // The frame after the write, which is where Obj01's dispatch reads it.
-        // Idempotent: TRANSFORMING is entered once per transformation.
-        ObjectControlState.nativeBit7FullControl().applyTo(player);
+        applyTransformationMovementLock();
         if (updateTransformationAnimation()) {
             finishTransformation();
         }
@@ -438,7 +487,7 @@ public abstract class SuperStateController {
             ObjectControlState.nativeBit7FullControl().applyTo(player);
         }
         if (state == SuperState.TRANSFORMING || state == SuperState.SUPER) {
-            runSuperFrameWork(false);
+            runSuperFrameWork(false, state == SuperState.TRANSFORMING);
         }
     }
 
@@ -464,26 +513,18 @@ public abstract class SuperStateController {
         player.setForcedAnimationId(-1);
     }
 
-    private void updateSuper() {
-        runSuperFrameWork();
-    }
-
     /**
      * The ROM's {@code Sonic_Super} (s2.asm:37505-37525), which runs on every
      * frame {@code Super_Sonic_flag} is set.
      */
-    private void runSuperFrameWork() {
-        runSuperFrameWork(true);
-    }
-
-    private void runSuperFrameWork(boolean advancePalette) {
+    private void runSuperFrameWork(boolean advancePalette, boolean retainTransformationPoseOnRevert) {
         // ROM: Sonic_Super checks Update_HUD_timer == 0 every frame.
         // When the signpost/egg prison clears the timer, Super Sonic reverts.
         // Do NOT use player.isObjectControlled() - many objects (CPZ pipes, grabbers)
         // set that flag temporarily, causing false detransformation.
         LevelState levelState = player.currentLevelState();
         if (levelState != null && levelState.isTimerPaused()) {
-            revertToNormal();
+            revertToNormal(retainTransformationPoseOnRevert);
             return;
         }
         if (advancePalette) updateSuperPalette();
@@ -493,21 +534,96 @@ public abstract class SuperStateController {
         // already zero -- a reload of 60 therefore yields 61 frames between
         // drains, which is the cadence the complete-emerald recording shows
         // (ARZ1 drains at rows 4019, 4080, 4141).
+        // Heroes mode: a Super team drains the shared rings once per frame, through one member.
+        if (teamDrainSuppressed) return;
         ringDrainCounter--;
         if (ringDrainCounter < 0) {
             ringDrainCounter = getRingDrainInterval();
             player.addRings(-1);
             if (player.getRingCount() <= 0) {
-                revertToNormal();
+                revertToNormal(retainTransformationPoseOnRevert);
                 return;
             }
         }
     }
 
+    /**
+     * Heroes mode: joins the team's Super form. The body's own emerald and form rules apply
+     * (a body the game would not let transform returns false); the jump/ring trigger does not.
+     */
+    boolean startTeamTransformation() {
+        if (state != SuperState.NORMAL || !transformationSupported() || !hasTransformationEmeralds()
+                || !passesGameSpecificTransformGates() || player.getDead() || player.isDebugMode()) {
+            return false;
+        }
+        startTransformation();
+        return true;
+    }
+
+    /** Heroes mode: the team leaves its Super form together. */
+    void revertWithTeam() {
+        if (state != SuperState.NORMAL) revertToNormal();
+    }
+
+    /** Heroes mode: whether ring drain is currently suppressed because another team member drains. */
+    boolean isTeamDrainSuppressed() {
+        return teamDrainSuppressed;
+    }
+
+    /** Heroes mode: reads the ring-drain frame countdown so the team shares one cadence across handovers. */
+    int getTeamRingDrainCounter() {
+        return ringDrainCounter;
+    }
+
+    /** Heroes mode: synchronizes the ring-drain frame countdown across transformed team members. */
+    void setTeamRingDrainCounter(int counter) {
+        this.ringDrainCounter = counter;
+    }
+
+    void setTeamDrainSuppressed(boolean suppressed) {
+        teamDrainSuppressed = suppressed;
+    }
+
+    void setTeamFormMember(boolean member) {
+        teamFormMember = member;
+    }
+
+    boolean isTeamFormMember() {
+        return teamFormMember;
+    }
+
+    /**
+     * Heroes mode: the team transforms when its controlled leader does, so a CPU-driven follower's
+     * own triggers (jump, air ability, Super monitor) do not start a form; it joins through
+     * {@link #startTeamTransformation}. Always false outside Heroes mode.
+     */
+    private boolean cpuTeamFollower() {
+        return teamFormMember && player.isCpuControlled();
+    }
+
+    void bindOwnPaletteContext(RenderContext context) {
+        ownPaletteContext = context;
+    }
+
+    boolean hasOwnPaletteContext() {
+        return ownPaletteContext != null;
+    }
+
     private void revertToNormal() {
+        revertToNormal(false);
+    }
+
+    private void revertToNormal(boolean retainTransformationPose) {
         player.setSuperSonic(false);
-        // Clear transformation freeze in case revert happens during transformation
-        ObjectControlState.none().applyTo(player);
+        if (retainTransformationPose) {
+            // Sonic_RevertToNormal (s2.asm:37529-37545) leaves obj_control and anim
+            // live. Let the native script run from that byte and reach its $FD
+            // transition (SupSonAni_Transform, s2.asm:38819).
+            int animationId = player.getForcedAnimationId();
+            if (animationId >= 0) player.setAnimationId(animationId);
+        } else if (state != SuperState.SUPER || !preservesActiveObjectControlOnRevert()) {
+            ObjectControlState.none().applyTo(player);
+        }
         player.setForcedAnimationId(-1);
         PlayableSpriteInternalAccess.installSuperPhysicsProfile(player, this, getNormalProfile());
         restoreNormalAnimProfile();

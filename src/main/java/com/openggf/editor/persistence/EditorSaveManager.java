@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.platform.HexBytes;
 import com.openggf.game.GameId;
-import com.openggf.game.ModApi;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.MutableLevel;
@@ -35,7 +34,6 @@ import java.util.logging.Logger;
 
 import static java.security.MessageDigest.getInstance;
 
-@com.openggf.game.ModApi
 public final class EditorSaveManager {
     private static final Logger LOG = Logger.getLogger(EditorSaveManager.class.getName());
     private static final int VERSION = 3;
@@ -530,11 +528,9 @@ public final class EditorSaveManager {
         }
     }
 
-    @com.openggf.game.ModApi
     public record SaveResult(boolean ok, Path file, String hash, ApplyResult persistenceStatus) {
     }
 
-    @ModApi
     public record EditorApplyFinding(String code, String message, int skippedCount) {}
 
     private record SpawnReplacement(List<ObjectSpawn> objects,
@@ -542,7 +538,6 @@ public final class EditorSaveManager {
                                     Map<ObjectSpawn, List<RingSpawn>> mapping) {
     }
 
-    @com.openggf.game.ModApi
     public enum ApplyResult {
         NONE,
         APPLIED,

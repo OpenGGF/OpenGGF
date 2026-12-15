@@ -50,7 +50,7 @@ public final class ReelCharacterPresentation {
         if (definition == null || definition.key().isBuiltin() || definition.presentationSupplier() == null) return;
         try {
             var presentation = definition.presentationSupplier().load(definition.key().persisted(), switch (host) {
-                case S1 -> GameId.S1; case S2 -> GameId.S2; case S3K -> GameId.S3K;
+                case S1 -> GameId.S1; case S2 -> GameId.S2; case S3K -> GameId.S3K; case SCD -> GameId.SCD;
             });
             var face = presentation == null ? null : presentation.reelFaces().get(host);
             if (face == null) return;

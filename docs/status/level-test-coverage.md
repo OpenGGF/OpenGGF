@@ -1,5 +1,41 @@
 # Level test coverage backlog
 
+The [Boss Rush encounter matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#sonic-1-and-sonic-2-encounter-matrix)
+tracks seven Sonic 1 and eleven Sonic 2 approaches, including the shared
+Death Egg retry. The [continuous track checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#continuous-track-results-13-december)
+also cover the change of cartridge. The [Angel Island and Flying Battery
+matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#angel-island-to-launch-base-and-flying-battery)
+covers both reloaded maps, Knuckles' route and the linked Launch Base
+and Flying Battery fights. The [later approaches](../architecture/designs/2026-12-12-boss-rush-cartridges.md#later-approaches)
+add the three endings, both Death Egg exits and extended waits.
+The [native runway checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#native-runway-banks)
+cover the level artwork above and below each exit, floor contacts
+across the repeat, the short room extensions and both output widths.
+The [exit and monitor checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#native-monitor-and-defeat-timing)
+exercise the escape with Right held through the last visible ship
+frame, centred Green Hill, Emerald Hill and Angel Island arenas,
+the final Angel Island destruction, three cartridge-specific underside
+contacts and the delayed reward on running and held approaches.
+The [wide arena checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#wide-boss-arenas)
+cover camera and player walls in ordinary Green Hill, Chemical Plant,
+Emerald Hill and IceCap fights and on the hosted routes.
+`TestOrdinaryBossCamera` covers the Sandopolis escape, Launch Base
+pan and launch, Marble Garden camera step and ship across rewind,
+and the Flying Battery lock at 640 pixels, including a resize during
+the lift. Full fights and comparisons with native play remain on each
+act's matrix.
+
+The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
+run all 49 Sonic fights and 41 Tails fights from setup through the
+last split, including the three forward changes of cartridge across
+the different game selections. These checks cover positioned entries,
+scripted last contacts, special resolutions and transfers at 320 and
+426 pixels. Full fights, the Labyrinth climb, other teams and native
+comparisons stay with each act's existing matrix.
+The [240-line checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#240-line-approaches)
+run the Marble Garden rescue and compare the Sky Sanctuary arena
+margins before and after the HUD in Sonic's and Knuckles' routes.
+
 S3K character events have focused ROM-backed checks for the
 [MGZ2 lift entrances, movement and redraw](../architecture/validation/levels/s3k-mgz-act2.md#obligations),
 [ICZ1 Tails intro](../architecture/validation/levels/s3k-icz-act1.md#obligations),
@@ -13,6 +49,102 @@ The wider viewport, roster, donor and native presentation obligations remain ope
 Focused checks cover the
 [Launch Base tunnel exit](../architecture/validation/levels/s3k-lbz-act2.md#automatic-tunnel-exit-2026-12-01)
 and [Flying Battery transformation landing](../architecture/validation/levels/s3k-fbz-act1.md#super-transformation-on-a-landing-2026-12-01).
+Hydrocity Knuckles animation has a fresh-entry witness for the first
+`Animate_Knuckles` dispatch and a slide-detach witness using the native
+animation profile. The [strict replay checks](trace-frontier-log.md#2026-12-02--hydrocity-knuckles-animation)
+cover the opening and slide passages in the Mega and Knuckles Super Emerald
+routes. Full campaign playback, native pixels and other team configurations
+remain open.
+
+Hydrocity Act 1's [intro spring handoff](../architecture/validation/levels/s3k-hcz1-sonic.md#intro-spring-animation-handoff-2026-12-03)
+has a focused contact and animation witness and strict solo-Tails campaign coverage.
+
+Mushroom Hill miniboss and press lifecycles (2026-12-02): the
+[Act 1](../architecture/validation/levels/s3k-mhz-act1.md) and
+[Act 2](../architecture/validation/levels/s3k-mhz-act2.md) matrices track
+leaf admission and motion, the boss-to-signpost slot transfer, and the press
+switch's deferred retirement in both slot orders. The Sonic/Tails controller
+route reaches Act 2 and passes its rewind checks. Both recorded MHZ frontiers
+advance. Other configuration and native presentation obligations remain open.
+
+The Mushroom Hill [miniboss seed](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-interrupt-seed--2026-12-03),
+[leaf-blower Switch and carriers](../architecture/validation/levels/s3k-mhz-act2.md#leaf-blower-switch-and-lift-dispatch--2026-12-03),
+and [ship escape](../architecture/validation/levels/s3k-mhz-act2.md#ship-escape-facing--2026-12-03)
+have focused first-dispatch and rewind checks. The
+[ship redraw](../architecture/validation/levels/s3k-mhz-act2.md#ship-foreground-redraw--2026-12-03)
+checks intermediate state, propeller art admission, and the launch gate. ZoneSlice and MHZ9 reach
+later comparison frontiers. The wider route and presentation obligations
+remain open.
+
+The Mushroom Hill [signpost dispatch](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-signpost-results-dispatch--2026-12-03)
+has a focused defeat-to-results witness covering the landed countdown and
+the grounded victory pose on allocation. ZoneSlice covers the signed Tails
+lock and results art on the following object passes.
+
+The Mushroom Hill [Knuckles entry check](../architecture/validation/levels/s3k-mhz-act1.md#knuckles-falling-intro--2026-12-03)
+covers the falling pose during setup and gravity on the first gameplay pass.
+
+The Mushroom Hill Act 2 [slope-repel check](../architecture/validation/levels/s3k-mhz-act2.md#walking-pose-at-slope-repel--2026-12-03)
+covers the directional pose on the first locked pass and its animation
+through the lock in ZoneSlice.
+
+The Mushroom Hill [cap phase check](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-phase-at-the-act-2-handoff--2026-12-03)
+covers the Act 2 counter reset, its first ordinary animation tick,
+and the rider height on the resulting cap motion in ZoneSlice.
+The [arena helper check](../architecture/validation/levels/s3k-mhz-act2.md#arena-helper-positions-before-player-contact--2026-12-03)
+covers live X publication before the next player touch scan.
+The [post-ship walkoff check](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-during-post-ship-walkoff--2026-12-03)
+covers the scripted jump press when Sonic pushes against the capsule.
+The [swing-vine return check](../architecture/validation/levels/s3k-mhz-act2.md#swing-vine-return-through-rest--2026-12-04)
+covers the released vine's zero crossing and the next grab in the solo
+Tails MHZ4 segment.
+
+The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
+cover the two camera-gated KosM submissions for each native player mode and
+the resident Pillar pattern upload. The
+[arena layout and pollen check](../architecture/validation/levels/s3k-mhz-act2.md#arena-layout-and-pollen-retirement--2026-12-03)
+covers the removed foreground row, layout rewind, and the results slot after
+pollen retirement.
+
+The Mushroom Hill [Act 1 jump](../architecture/validation/levels/s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
+and [Act 2 relaunch](../architecture/validation/levels/s3k-mhz-act2.md#mushmeanie-relaunch--2026-12-02)
+checks cover Mushmeanie's terminal animation and shell rewind. Both r7
+Knuckles traces advance. Their later combat and entry mismatches remain open.
+
+Launch Base Act 2 has focused checks for [linked boss platform carry](../architecture/validation/levels/s3k-lbz-act2.md#bobbing-boss-platform-carry-2026-12-01)
+and [spike-ball launch and finale rewind](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launch-and-finale-rewind-2026-12-01).
+
+Additional focused checks cover [Flying Battery powered balance](../architecture/validation/levels/s3k-fbz-act1.md#powered-edge-balance-2026-12-01)
+and [IceCap swing landings and Star Pointer activation](../architecture/validation/levels/s3k-icz-act1.md#fresh-swing-landings-and-star-pointer-activation-2026-12-01).
+Replay and component checks also cover
+[Launch Base turret explosions and spilled rings](../architecture/validation/levels/s3k-lbz-act2.md#turret-explosion-timing-and-spilled-rings-2026-12-01)
+and [IceCap push state at the landing edge](../architecture/validation/levels/s3k-icz-act1.md#swing-platform-push-at-the-landing-edge-2026-12-01).
+Focused checks also cover [Launch Base defeat explosions and launch sequencing](../architecture/validation/levels/s3k-lbz-act2.md#defeat-explosions-and-launch-sequencer-2026-12-01)
+and [Flying Battery's spindash drop-off beside spikes](../architecture/validation/levels/s3k-fbz-act1.md#spindash-release-at-a-drop-off-2026-12-01).
+Replay and component checks exercise the [Launch Base trigger bridge](../architecture/validation/levels/s3k-lbz-act1.md#trigger-bridge-retained-visibility-2026-12-02),
+[Marathon Hill camera handoff](../architecture/validation/levels/s3k-lbz-act2.md#fresh-camera-at-the-marathon-hill-handoff-2026-12-02),
+[Flying Battery vertical cage](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-secondary-rider-2026-12-02),
+[IceCap slide timing](../architecture/validation/levels/s3k-icz-act1.md#ice-slide-after-camera-sampling-2026-12-02),
+and [IceCap frost capture and puff retirement](../architecture/validation/levels/s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02).
+Additional checks cover the [IceCap platform input gate](../architecture/validation/levels/s3k-icz-act1.md#path-follow-platform-input-gate-2026-12-02),
+[Super ring drain during cup ejection](../architecture/validation/levels/s3k-lbz-act1.md#super-ring-clock-during-cup-ejection-2026-12-02),
+and [wire cage horizontal lifetime](../architecture/validation/levels/s3k-fbz-act1.md#wire-cage-horizontal-lifetime-2026-12-02).
+The [Penguinator touch check](../architecture/validation/levels/s3k-icz-act1.md#penguinator-touch-activation-2026-12-02)
+covers contact before and after patrol initialization.
+The [Launch Base setup check](../architecture/validation/levels/s3k-lbz-act1.md#orbinaut-setup-and-rolling-drum-handoff-2026-12-02)
+covers Orbinaut allocation and the rolling-drum handoff.
+
+The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
+cover the two camera-gated KosM submissions for each native player mode and
+the resident Pillar pattern upload. The
+[arena layout and pollen check](../architecture/validation/levels/s3k-mhz-act2.md#arena-layout-and-pollen-retirement--2026-12-03)
+covers the removed foreground row, layout rewind, and the results slot after
+pollen retirement.
+
+The Mushroom Hill [Act 1 jump](../architecture/validation/levels/s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
+and [Act 2 relaunch](../architecture/validation/levels/s3k-mhz-act2.md#mushmeanie-relaunch--2026-12-02)
+checks cover Mushmeanie's terminal animation and shell rewind. Both r7
+Knuckles traces advance. Their later combat and entry mismatches remain open.
 
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
@@ -34,6 +166,34 @@ six-pattern VBlank against the existing animal and explosion mappings with EGL.
 The positioned propeller and early thruster are controlled witnesses. In both
 stock WFZ traces the thruster child arrives after its cue drains. The tests
 leave full-route pixel parity and other preloaded sprite sheets open.
+
+S2 checkpoint and contact maintenance uses the stock EHZ1 return, both EHZ2
+boss-to-results routes, both Sky Chase campaign segments and the Wing Fortress
+level-select control. Focused fixtures cover the boss child slots, dormant
+capsule checker rewind, landing lift and hit-flash collision restore. The
+[frontier log](trace-frontier-log.md#2026-12-01---s2-checkpoint-rings-sky-chase-contacts-and-boss-slot-order)
+records the remaining campaign comparisons. Continuous run-chain replay,
+whole-route rewind and additional viewport and team combinations remain open.
+
+S2 Emerald Hill Act 2 defeat rendering uses the stock Sonic and Tails
+complete-emeralds recording. Trace row 2849 and the BizHawk 2.11 image at
+BK2 row 59,881 show the same sprite-table publication. The comparison covers
+the blast's grass overlap, the first-display delay and the chassis and far
+wheel at the native scanline limits. Shared-art PLC rendering checks
+also verified the VDP priority of all seven Obj58 frames after art publication.
+The shared-art check does not cover full defeat routes for other bosses,
+additional viewports and teams, or a rewind through the defeat sequence.
+
+Sky Chase ride transfers and Wing Fortress arena initialization add focused
+checks for the Tornado's post-jump vertical tick, the case trigger boundaries,
+and the platform and spike slot dispatches. Both stock level-select fixtures
+serve as controls for the corresponding campaign segments. The
+[frontier log](trace-frontier-log.md#2026-12-01---sky-chase-ride-transfers-and-wing-fortress-platform-release)
+records the remaining route comparisons.
+The focused Sonic 2 death-pass checks cover the transition frame, continued
+reserved-slot execution, previous-frame visibility, and rewind of the
+display-only submissions. They exercise the same ordinary-level dispatch
+used by the Sky Chase Seg25 death tail.
 
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover
@@ -134,8 +294,7 @@ frame 556. The R12A native full-act movie passes the placed door at
 regions at trace rows 3165 and 3166. The placement masks select no active door
 in R11B. Passage and frame-by-frame picture evidence cover R12A.
 
-S2 Mystic Cave rotating crates ($6A): the
-[slot and rewind checks](../../src/test/java/com/openggf/game/sonic2/objects/TestS2MczRotPformsGraphRewind.java)
+S2 Mystic Cave rotating crates ($6A): slot and rewind checks
 cover each crate's final movement at both native-width horizontal unload
 boundaries and the 528-pixel right-hand range limit. Exhausted, partial and full
 admission exercise graph restoration, one-shot initialization and camera-return
@@ -145,19 +304,91 @@ and the x-flipped parent's block unloads. Natural slot exhaustion, player
 contact on the retirement frame and
 broader character, donor and viewport coverage remain open.
 
-S2 Mystic Cave Act 2 drawbridge ($81) has a
-[focused balance-flag regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
-and a standing-rider comparison in the
-[standalone complete-emerald replay](../../src/test/java/com/openggf/tests/trace/s2/completeemeralds/TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay.java).
-The balance policy is derived from the object type and adds no rewind state.
+S2 Mystic Cave Act 2 drawbridge ($81) has
+focused balance-flag and hinge-retirement coverage
+and standing-rider and later monitor comparisons in the
+[complete-emerald run chain](../../src/test/java/com/openggf/tests/trace/runs/TestS2CompleteEmeraldRunChain.java).
+Both checks use the existing bridge state.
 Drawbridge-specific rewind, viewport, donor and character breadth remain open.
 
-S2 swinging platforms ($15) have a
-[focused contact-height regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+The platform landing after the MCZ2 vine drop also has a
+[raw animation and mapping check](../../src/test/java/com/openggf/level/objects/TestObjectSolidContactController.java)
+for the Sonic 2 floor-reset tail.
+
+S2 spikes ($36) have subtype-width coverage
+and a stopped rider comparison in the MCZ2 complete-emerald replay.
+Balance coverage for other orientations and characters remains open.
+
+S2 swinging platforms ($15) have focused contact-height coverage
 and a Tails landing comparison in the Mystic Cave Act 2 complete-emerald
 replay. The height is derived from the existing platform configuration and
 adds no rewind state. Rewind during rider contact and route checks in other
 acts remain open.
+
+S2 Oil Ocean oil ($07) and sliding spikes ($43) have focused checks for
+[airborne release and continued carry](../../src/test/java/com/openggf/tests/TestOilSurfaceManager.java)
+and paired retirement.
+The complete-emerald act replays exercise Tails crossing from the oil into
+air, Sonic clearing the fan tumble when he lands on oil, and the later
+horizontal fan pass. A
+[ground movement check](../../src/test/java/com/openggf/sprites/managers/TestPlayableSpriteMovement.java)
+preserves the previous animation when a slide consumes directional movement.
+Donor, viewport and contact rewind coverage remain open.
+
+S2 Oil Ocean has focused checks for a
+[popping lid's grounded edge push](../../src/test/java/com/openggf/level/objects/TestSolidObjectManager.java)
+and [touch suppression during Tails' deferred death fall](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuDespawnParity.java).
+The Act 1 complete-emerald replay passes through the lid's tail artwork and
+the airborne jump past a monitor after an oil launcher. Monitor contact checks
+cover the missed contact and the floor reset on a landing. The Act 2 replay
+compares the death fall and Tails' later rebound from the boss. Boss phase checks
+exercise initial dispatch, spike-chain hitbox sampling, the retained timer
+through weapon changes, and the killing-hit handoff to the defeat routine.
+Other routes, viewport and donor combinations, and rewind through an active
+hit countdown remain open.
+
+S2 Metropolis rotating platforms ($6E) have balance width coverage
+and a stopped rider comparison in the Metropolis Act 3 complete-emerald
+replay. Other subtype, route and rider rewind checks remain open.
+
+S2 Metropolis spin tubes ($67) have capture input and unload coverage.
+The complete-emerald Act 2 replay compares the delayed logical pad during
+Tails' push response. Other teams, tube exits and mid-tube rewind remain open.
+
+S2 Metropolis block spikes ($68) and Shellcracker ($9F) have focused
+range anchor and target selection coverage.
+The standalone Act 2 replay compares the later conveyor contact with the
+resulting object slot allocation. More player configurations and rewind at
+the range boundary remain open.
+
+The S2 Death Egg Robot ($C7) has an
+[initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
+and complete-emerald campaign replay coverage for the ordinary fight route
+(stock and KiS2). Mid-fight rewind and other teams remain open.
+
+S2 Sky Chase Nebula bombs have slot-order and fall coverage.
+The KiS2 restart and stock level-select replays compare the first eligible
+touch. Bomb rewind and additional player configurations remain open.
+
+Hill Top seesaw landing speed and the lock-on Wing Fortress propeller have
+complete comparisons on the affected campaign routes. The
+[ring and object touch order check](../../src/test/java/com/openggf/game/sonic2/bumpers/TestNativeCompetitionTouchResponseOrder.java)
+covers stock single-player and native competition. The lock-on Sky Chase
+restart covers simultaneous placed-ring pickup and damage. Alternate
+approaches, rewind on the collision row and continuous-run entry remain open.
+
+Hill Top's Rexon rewind coverage exercises lowest-free head allocation and family links. The KiS2 Hill Top 1
+replay compares the downstream monitor award and Super glide at the
+signpost. Wing Fortress's catapult checks cover the jump pass, the next
+pass after contact clears, and the stored standing mask after rewind.
+Other approach timings and continuous-run entry remain open.
+
+Wing Fortress exercises the laser case opening script and restart through
+both stock WFZ replays and the KiS2 replay covering the boss fight. The KiS2
+Tornado checks cover the airborne input lock, the scripted jump and profile
+restoration through rewind. The campaign compares the exit through the
+grabber hold and Super ring exhaustion. The missing f2 pilot transfer
+remains a recording coverage gap.
 
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
@@ -188,6 +419,53 @@ exercised Mystic Cave 1 from the two-player menu through level entry,
 movement, pause and shelf resume. Drawing the menu now preserves the player
 camera. The route, picture and act obligations above remain open.
 
+The [LRZ1 powered-form record](../architecture/validation/levels/s3k-lrz-act1.md#powered-release-and-run-animation--2026-12-01)
+covers the Super Tails release and powered Knuckles landing route comparisons,
+including the component movement and rewind witnesses.
+
+The [Lava Reef falling spike record](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-landing-width)
+covers the separate solid and landing widths and the Sonic + Tails edge landing.
+The [dispatch check](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-solid-dispatch)
+covers damage clearing on touchdown and side contact on the following pass.
+
+The [Lava Reef miniboss hand-shot check](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-hand-shot-contact-geometry)
+covers touch at the projectile's native centre, including the miss just above it.
+
+The [Lava Reef wall ride record](../architecture/validation/levels/s3k-lrz-act1.md#wall-ride-capture-state)
+covers the rolling approach, capture state and unchanged rider position.
+
+LRZ1 slab and crusher maintenance (2026-12-01): the
+[Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
+records the collapse-pass rider, final release and crusher art submission
+checks. Broader cold routes, viewport, donor and native presentation
+obligations remain open.
+
+The [Lava Reef Act 1 dispatch record](../architecture/validation/levels/s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
+covers Toxomister cloud allocation, fireball launcher visibility and
+Fireworm initialization. The [puff-slot witness](../architecture/validation/levels/s3k-lrz-act1.md#toxomister-puff-slots)
+checks that the cloud leaves lower slots free for later allocations.
+The [Act 2 matrix](../architecture/validation/levels/s3k-lrz-act2.md#shared-hazard-dispatch-2026-12-02)
+records the coverage and remaining breadth for the shared implementations.
+The [sinking-rock transfer record](../architecture/validation/levels/s3k-lrz-act1.md#sinking-rock-rider-transfer-2026-12-02)
+covers the rock-to-spring handoff and the adjacent jump-off and rewind checks.
+The [miniboss drop and slam checks](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-drop-and-slam-contact)
+cover collision-list publication and the first solid dispatch. The complete
+Lava Reef replay retains its earlier ring mismatch.
+The [powered rock contact checks](../architecture/validation/levels/s3k-lrz-act1.md#super-tails-rock-side-contact)
+cover the shared Angel Island and Lava Reef rock's side-break speed for
+Super Tails and the powered Sonic shortcut. Broader cold-route, viewport
+and donor checks remain open.
+cover collision-list publication, the first solid dispatch, fractional height
+across successive slams and the hit-flash push release. The complete Lava Reef
+replay reaches its next ring mismatch. The standalone Sonic + Tails replay keeps
+Tails's hurt animation through the rising top lift and the cartridge's
+boss-defeat countdown. A moving platform's side push now ends when Tails
+steps off its edge. Tails's first balance after a hurt landing faces the
+cartridge's edge. An off-screen Iwamodoki restarts Tails's walk when he
+returns. Swinging platforms stay loaded while their anchor is in range, and
+the replay now first differs at row 38840, as the act hands over to the next
+zone.
+
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
 [Act2](../architecture/validation/levels/s3k-lrz-act2.md) matrices record the native
@@ -203,6 +481,14 @@ player slots from constructed engine state before the initial sprite scan.
 The executed rejection is missing phase admission; titleless terrain-load
 continuation and native initialization observations remain a shared load/timing
 owner obligation. No runtime fix or wider route qualification is claimed.
+
+The [ICZ2 end-boss dispatch record](../architecture/validation/levels/s3k-icz-act2.md#end-boss-camera-and-platform-dispatch--2026-12-01)
+covers the first arena camera gate pass and the moving bottom child's
+contact surface, with focused boss and graph rewind controls.
+
+The [ICZ2 tension-platform landing record](../architecture/validation/levels/s3k-icz-act2.md#tension-platform-landing-height--2026-12-01)
+covers the focused sidekick landing and continuing-ride checks plus the
+completed comparison of the two native contacts.
 
 ICZ2 rider-order maintenance (2026-11-05): the
 [Act2 matrix](../architecture/validation/levels/s3k-icz-act2.md#native-rider-impulse-order--2026-11-05)
@@ -248,6 +534,27 @@ or the broader configuration matrix; see the
 
 MGZ swinging-platform arithmetic (2026-11-03): the [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#swinging-platform-fractional-input--2026-11-03) records native fractional input ownership, spring timer/read and rewind bindings, and the unchanged wider route/configuration/presentation obligations.
 
+MGZ Lightning Shield attraction (2026-12-03): the [MGZ1 edge and replay checks](../architecture/validation/levels/s3k-mgz-act1.md#lightning-shield-attraction-across-coordinate-boundaries)
+cover admission on either side of the unsigned coordinate edge and
+the original Knuckles movie's ring order. The matrix retains its wider
+route and configuration obligations.
+
+MGZ standard breakable walls (2026-12-03): the [MGZ1 contact checks](../architecture/validation/levels/s3k-mgz-act1.md#standard-breakable-wall-contact)
+cover underside and side contact, with paired Knuckles and Mega replays.
+
+MGZ Tunnelbot trigger (2026-12-03): the [MGZ1 platform checks](../architecture/validation/levels/s3k-mgz-act1.md#tunnelbot-trigger-and-platform-contact)
+cover the first step of each vertical platform and the following
+side contact in the Knuckles replay.
+
+The [MGZ1 Push-release checks](../architecture/validation/levels/s3k-mgz-act1.md#trigger-platform-push-release)
+cover contact and a bounds miss while the platform moves, with the
+following walk animation checked in the Knuckles replay. The
+[dash-trigger checks](../architecture/validation/levels/s3k-mgz-act1.md#dash-trigger-and-slow-platform-contact)
+cover the slow platform's first step and the ensuing Mega side contact.
+
+The [HCZ1 signpost rebound checks](../architecture/validation/levels/s3k-hcz1-sonic.md#falling-signpost-terrain-rebound)
+cover both directions and the original Knuckles replay's landing timing.
+
 HCZ water walls: the [HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission)
 cover placement deletion and readmission, render-bit transitions, cleanup
 art and spray admission through rewind. The dispatch tests cover the native
@@ -261,6 +568,15 @@ HCZ slice parity (2026-11-03): the [HCZ2 matrix](../architecture/validation/leve
 HCZ2 boss setup (2026-11-03): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-setup-and-platform-animation--2026-11-03) records callback/init/movement and raw-animation controls, unchanged sibling trace results and the remaining pending-initialization restore obligation. Broader route/configuration gaps remain inherited.
 
 HCZ2 end-boss platform landing (2026-11-22): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-platform-allocation-and-rolling-tails-landing) covers same-pass turbine allocation, rolling P2 placement, fractional position, continued riding, and the passing boss graph rewind selection.
+
+HCZ2 end-boss capture (2026-12-01): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-water-column-and-hurt-timer) covers admission with a hurt timer and an invincibility power, super capture in the continuous Sonic+Tails run, and the focused boss rewind and terminal checks.
+
+HCZ2 spinning-column animation (2026-12-02): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#spinning-column-animation-handoff-2026-12-02) records cursor and timer preservation at capture, jump release, and a green composed Sonic and Tails replay. Other roster and viewport products remain open.
+
+HCZ2 final platform release (2026-12-03) covers the last supported
+zero-timer dispatch, the underflow release, and deletion on the following
+dispatch. The [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#final-end-boss-platform-release)
+records the green Mega HCZ6 route and the focused control and rewind scope.
 
 S3K shake/visibility maintenance (2026-11-03; contributor cleanup 2026-11-07): the
 [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md) records pending shake
@@ -280,7 +596,69 @@ replay. Broader character, viewport, donor and team obligations remain open.
 The December 1 reveal and bomb checks in the same matrix cover the first
 rebound and later Tails hurt sequence in two Sonic+Tails movies. Both compare
 through the AIZ2 exit with zero mismatches. The full campaign remains open at
-the Hydrocity to Marble Garden transition.
+the Marble Garden to Carnival Night transition.
+
+HCZ saved returns and the MGZ results-to-title transition (2026-12-01)
+have focused slot and lifetime checks in the
+[HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#saved-return-object-order-2026-12-01)
+and [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#retained-act-2-title-and-camera-expansion-2026-12-01).
+Both standalone replays advance with their remaining wider route and
+configuration gaps still open.
+
+The [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#miniboss-results-control-and-title-handoff-2026-12-01)
+also records the retained miniboss results owners, their rewind witness
+and the Sonic+Tails title handoff. The standalone and continuous
+comparisons still have later differences.
+
+The [HCZ2 cutscene exit](../architecture/validation/levels/s3k-hcz2.md#knuckles-cutscene-exit-camera-bounds-2026-12-01)
+and [MGZ2 launcher contact](../architecture/validation/levels/s3k-mgz-act2.md#passive-top-launcher-contact-2026-12-01)
+have focused object-pass witnesses and later standalone frontiers. The continuous
+Sonic+Tails route still diverges in Marble Garden before Carnival Night.
+
+The [MGZ2 switch reset](../architecture/validation/levels/s3k-mgz-act2.md#switch-reset-at-the-seamless-act-2-reload-2026-12-02)
+covers the preparation and reload edges. The continuous Sonic+Tails run now
+admits Carnival Night and reaches the later IceCap admission boundary.
+
+The [HCZ2 solid contacts](../architecture/validation/levels/s3k-hcz2.md#dying-player-and-water-platform-contacts-2026-12-02)
+and [MGZ2 collapse-carrier edge pose](../architecture/validation/levels/s3k-mgz-act2.md#collapse-carrier-edge-pose-2026-12-02)
+have focused object tests and standalone Sonic+Tails replay comparisons.
+
+The [MGZ2 floating capsule and results](../architecture/validation/levels/s3k-mgz-act2.md#floating-capsule-and-results-2026-12-02)
+have focused dispatch witnesses. The two maintained replays and the
+Sonic+Tails standalone segment reach their full comparison gates.
+
+The [CNZ1 completion matrix](../architecture/validation/levels/s3k-cnz-act1.md#re-authored-miniboss-completion-inputs--2026-12-03)
+records both seeded 320 px BizHawk replays and all five engine products
+through the Act 2 control handoff. All 14 completion and rewind cases pass
+with the replacement inputs.
+
+The [CNZ1 end-sign allocation check](../architecture/validation/levels/s3k-cnz-act1.md#end-sign-allocation-frame--2026-12-04)
+pins the post-boss refresh fall-through and the full landing countdown.
+The solo Tails CNZ segment's first mismatch moves from f13088 to f26317,
+and the [off-screen Sparkle check](../architecture/validation/levels/s3k-cnz-act2.md#off-screen-sparkle-projectiles--2026-12-04)
+moves it to f31765. The [hurt-rider cylinder check](../architecture/validation/levels/s3k-cnz-act2.md#hurt-players-ride-cylinders--2026-12-04)
+moves it to f32005. The [overlapping-press check](../architecture/validation/levels/s3k-cnz-act2.md#overlapping-jump-button-presses--2026-12-05)
+moves it to f36570. The [flying-Tails attack-angle check](../architecture/validation/levels/s3k-cnz-act2.md#flying-tails-attack-angle-on-the-end-boss--2026-12-05)
+leaves one mismatch, at f40177 in the ICZ handoff tail, and the
+[ICZ1 solo Tails start-height check](../architecture/validation/levels/s3k-cnz-act2.md#ice-cap-act-1-solo-tails-start-height--2026-12-05)
+clears it: the segment passes.
+
+The [CNZ2 capsule results checks](../architecture/validation/levels/s3k-cnz-act2.md#capsule-results-camera-minimum--2026-12-03)
+cover the retained boss's live camera minimum, player release and cannon
+dispatch. The strict standalone first mismatch moves to f35910, and the
+release and slice comparisons remain green.
+
+The [capsule allocation follow-up](../architecture/validation/levels/s3k-cnz-act2.md#capsule-allocation-before-player-release--2026-12-03)
+verifies the lower slot and the solid check before player release. The
+standalone comparison clears f35910 and first differs at f35911.
+
+The [post-release camera check](../architecture/validation/levels/s3k-cnz-act2.md#camera-minimum-after-capsule-release--2026-12-03)
+verifies that the live minimum holds through the walk to the cannon.
+The standalone Sonic and Tails replay clears its final camera differences
+and passes at the complete all-field gate.
+
+The [HCZ2 animation restarts](../architecture/validation/levels/s3k-hcz2.md#dying-full-bounds-and-spindash-release-2026-12-02)
+cover the affected object and animation passes in the standalone movies.
 
 ## Shared act-reload shield ownership
 
@@ -352,6 +730,18 @@ This shared AIZ2/MGZ2 owner correction does not certify route completion;
 pixel/audio captures, allocation exhaustion and broader route/lifecycle coverage
 remain inherited gaps.
 
+Death Egg gravity tube handoff (2026-12-02). The [Act 1 trace](trace-frontier-log.md#death-egg-act-1-gravity-tube-handoff-2026-12-02)
+crosses the same-pass handoff between horizontal tubes. Component tests
+cover the airborne reset and grounded mount. The later map-frame
+divergence and broader route coverage remain open.
+
+Death Egg turbine and Sky Sanctuary carrier (2026-12-02). The
+[trace follow-up](trace-frontier-log.md#death-egg-turbine-and-sky-sanctuary-swinging-carrier-2026-12-02)
+covers controlled tumble, the rotating arm's fractional X position, and
+seated rider support and release. The [balance and recovery follow-up](trace-frontier-log.md#death-egg-arm-balance-and-sky-sanctuary-cloud-recovery-2026-12-02)
+covers the miniboss arm's native width and the off-screen carrier-to-cloud
+handoff. Broader route qualification remains open.
+
 DEZ original-input bumper slot order (2026-10-30): the [Act1 handoff](../architecture/validation/levels/s3k-dez-act1.md#original-input-bumper-slot-order-boundary--2026-10-30)
 records native bumper slot13 after turbine12 versus engine bumper11 before
 movement. Strict engine parity ends at row13730; row13731 stays red. This leaf
@@ -382,6 +772,13 @@ observer reaches its next mismatch at13251. The gravity-puzzle landing width,
 Act2 boundary and wider route/configuration/lifecycle products remain open.
 
 AIZ1 saved-return entry (2026-12-01): the [Act 1 matrix](../architecture/validation/levels/s3k-aiz1-sonic.md#saved-return-bootstrap--2026-12-01) covers a declared Sonic-and-Tails return with intros enabled. The replay continues to the retained rock placement boundary. Full return-world coverage remains open.
+
+The same matrix covers the [AIZ1 star-post death return](../architecture/validation/levels/s3k-aiz1-sonic.md#star-post-death-return) with intros enabled and checks the post-intro load block after checkpoint activation.
+
+The [Act 1 scroll-lock witness](../architecture/validation/levels/s3k-aiz1-sonic.md#scroll-lock-on-the-dead-player-dispatch)
+covers the fatal-hit camera pass and the first dead routine for all three
+S3K characters. The Knuckles campaign still stops at the fade-to-reload
+handoff after the spike death.
 
 AIZ foreground plant visibility (2026-10-29): the [Act 1 maintenance matrix](../architecture/validation/levels/s3k-aiz1-sonic.md#foreground-plant-visibility-2026-10-29) adds projected whole-object culling, partial visibility and variant/viewport edges, with a reproduced baseline Sonic+Tails sprite dropout. The three culling cases and 192 feature/API cases pass with no skips; the corrected positioned capture restores the sprite with unchanged recorded state. Final focused/guard runs retain only the matched pre-existing HCZ fan-reference coverage failure described in the linked record. The optional shared scanline budget is a presentation preference; native pixel parity, broader routes/donors/teams and fresh whole-world rewind coverage remain open.
 
@@ -555,8 +952,29 @@ Pachinko vertical orb lifetime (2026-12-01): the [focused bonus evidence](../arc
 covers the vertical streaming boundary for the item and magnet orbs.
 The [flipper rider checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-rider-transitions--2026-12-01)
 cover landing from a magnet release, the first-lock offset, and a single
-rider detaching while the other remains locked. The remaining paired replay
-frontiers start at row 180 in Pachinko 1 and row 1477 in Pachinko 2.
+rider detaching while the other remains locked. The [retained ring touch check](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-retained-ring-touch-order--2026-12-01)
+covers an item orb taking precedence over an attracted ring. The [flipper and
+triangle checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01)
+cover offscreen catch-up, the delayed launch press and offscreen bumper contact.
+The [reward deletion check](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-reward-contact-during-deletion--2026-12-03)
+covers the final touch of an already-paid orb and its removal on its own
+next dispatch.
+The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
+cover the trap's slot and lifetime in all three Sonic and Tails Pachinko replays.
+The broader standalone shield carry is deferred while the earlier ring
+placements depend on live predecessor state. The Sonic and Tails
+Pachinko f122 comparison stays strict.
+clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
+The placed-ring window check covers vertical admission, ROM record order,
+and restoration of the retained window. Solo Tails Pachinko 2 and Knuckles
+Super Pachinko 3 and 4 reach zero errors in their selected segments.
+[Placed-ring window evidence](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-placed-ring-window--2026-12-03)
+
+Breakable-rock special-stage return (2026-12-02): the
+[AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
+covers a rock's in-place break, slot retirement, and rewind. It distinguishes
+the live fragment at the Tails campaign return from the already-retired
+rocks in the parked Sonic+Tails standalone entries.
 
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual
@@ -617,6 +1035,26 @@ The [2026-10-22 S2 presentation matrix](../architecture/validation/2026-10-22-s2
 records bounded MTZ3, SCZ and DEZ palette-cycle coverage and the seeded native
 DEZ boss-to-ending/NTSC-PAL credits boundaries. Continuous routes and the wider
 character, donor, team and viewport matrix remain explicit inherited gaps.
+
+[Metropolis cog side-stop checks](trace-frontier-log.md#2026-12-02--metropolis-cog-left-face-stop)
+exercise a penetrating left-face contact and an exact-edge contact in the
+object's solid pass. Composed stock campaign and level-select replays cover
+all three acts.
+
+[Metropolis steam piston contact checks](trace-frontier-log.md#2026-12-02--metropolis-steam-piston-push-latch)
+cover releasing a push after a height change and retaining Knuckles' animation
+cursor through the following tumble.
+
+[Metropolis boss decoy facing checks](trace-frontier-log.md#2026-12-02--metropolis-boss-decoy-facing)
+cover the loose orb's settled animation frame and its first horizontal bounce
+step. The [laser pause check](trace-frontier-log.md#2026-12-02--metropolis-boss-laser-pause)
+exercises the last paused update and preserves the boss body position and hover
+phase. The composed KiS2 Metropolis campaign segments pass in all three acts.
+
+[Explosion slot lifetime checks](trace-frontier-log.md#2026-12-02--explosion-slot-lifetime)
+exercise camera range retirement through the Sonic 2 object manager and verify
+that the last animation step releases the slot. The KiS2 Metropolis Act 2
+segment covers the resulting conveyor birth and landing order.
 
 Assertion/allocation follow-up (2026-10-22): [bounded evidence](../architecture/validation/2026-10-22-native-gap-assertions.md) distinguishes the repaired HTZ1/CNZ1 local assertions, direct DEZ2 cold-entry contract and shared S2 capsule allocation/dispatch checks from whole-act completion. The per-act capsule table records inherited production contact/route, width/donor/team, lifecycle, rewind and native presentation gaps. The old DEZ comparison matched zero rows; its historical seeded diagnostic is not cold-route evidence.
 
@@ -753,8 +1191,7 @@ remain open. These bounded checks expand the previous delivery's evidence;
 composed validation, integration/push and broader parity/products are pending.
 
 AIZ1/HCZ1 executable pilot (2026-10-15, candidate):
-[`check_route_obligations.py`](../../tools/testing/check_route_obligations.py)
-joins an explicit [26-case inventory](../../tools/testing/aiz-hcz-route-obligations.json)
+the retired `check_route_obligations.py` pilot joined a 26-case inventory
 to exact Surefire identities for six independent native Sonic + CPU Tails route,
 rewind and act-reload classes. Its explicit `--run` mode verifies the original
 S3&K SHA-1 and required fixtures before queued execution, rejects missing,
@@ -811,8 +1248,8 @@ Starpost Valley P1 (2026-10-09): the [real valley matrix](../architecture/design
 
 Mutator Lab expansion (2026-10-08): the [all-game affected-mechanic matrix](../architecture/validation/levels/mutator-lab-native-games.md) records native S1/S2/S3K focused cells and remaining composed capture/domain/broad obligations. Complete act, team, donor and viewport breadth remains unqualified.
 
-Stock S2 Emerald Hill 1 (2026-11-20): [the positioned loop regression](../../src/test/java/com/openggf/tools/TestSonic2WideLoopCapture.java)
-checks solo Sonic's motion through the loop at 320 and 800 EDGE. Complete act,
+Stock S2 Emerald Hill 1 (2026-11-20): positioned loop capture checks verified
+solo Sonic's motion through the loop at 320 and 800 EDGE. Complete act,
 checkpoint, team, donor and rewind coverage remain inherited gaps.
 
 Mutator Lab (2026-10-07): the [S2 EHZ1 prototype matrix](../architecture/validation/levels/mutator-lab-s2-ehz1.md)
@@ -904,6 +1341,27 @@ The existing encounter and rewind test covers the ordinary queue and child
 graph. The powered Knuckles SOZ replay reaches the full comparison gate with
 an earlier ring and queue discrepancy. Broader route products and presentation
 coverage remain open. See the [trace frontier log](trace-frontier-log.md#2026-12-01--sandopolis-miniboss-kosm-admission).
+
+The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01) covers Sonic's ride and velocity at the edge of the native top surface.
+
+The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.md#bridge-collapse-rider-release-2026-12-01) covers retained standing on the conversion frame and release on the following collapse-wave dispatch.
+
+The SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
+
+The SOZ2 [rappel rider ring check](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02) covers Tails collecting a placed ring while the wire owns movement and permits his touch scan.
+
+The SOZ1 [Hyper attack check](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01) covers a placed Skorp's same-slot explosion, repeat contact and rewind recreation.
+
+The SOZ1 [invisible block check](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02) covers the block's underside edge and the later Rockn shell ride.
+
+The SOZ1 [leftward air ceiling check](../architecture/validation/levels/s3k-soz-act1.md#leftward-air-ceiling-overlap-2026-12-02) covers right-wall separation at the `$14` depth boundary after Sonic leaves the shell.
+
+The SOZ1 [Rockn shell left-side check](../architecture/validation/levels/s3k-soz-act1.md#rockn-shell-left-side-stop-2026-12-02) covers retained ground speed on the exact edge and the speed clear on a three-pixel overlap.
+
+The SOZ1 [Sandworm retirement check](../architecture/validation/levels/s3k-soz-act1.md#sandworm-slot-retirement-2026-12-02) covers parent and body slot ownership, the live delete marker and its next dispatch after rewind.
+
+The SOZ2 [seamless fade release check](../architecture/validation/levels/s3k-soz-act2.md#seamless-fade-release-clock--2026-12-02)
+covers the retained clock and the frame that releases the controller locks.
 
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the
 [Act 1 matrix](../architecture/validation/levels/s3k-soz-act1.md#natural-knuckles-glowing-sphere-release-2026-10-21)
@@ -1043,6 +1501,8 @@ It does not reinstate historical Act2 windows or certify later route/campaign br
 
 The [current-physics Knuckles LRZ1 miniboss leaf](../architecture/validation/levels/s3k-lrz-act1.md#knuckles-current-physics-miniboss-arrival-2026-10-21) has20500 ordinary inputs, all70 original plus14 added full-registry45-input replay windows, real cloud escape and initialized six-health/gate admission. The exact first method passes1T/0F/0E/0S. That first-method result remains separate; the fight/handoff follow-up above qualifies only the second method. The other three methods and unpropagated longer controllers retain inherited current input5027 negatives.
 
+The [LRZ1 door contact check](../architecture/validation/levels/s3k-lrz-act1.md#opening-door-push-release) exercises a real push followed by the door crossing the native vertical contact limit. Broader route and configuration coverage remains open.
+
 Knuckles LRZ1: the [cloud escape follow-up](../architecture/validation/levels/s3k-lrz-act1.md#knuckles-cloud-escape-follow-up-2026-09-25) corrects glide-landing animation ownership, with production movement/rewind checks in both gravity directions and a fresh cold encounter capture. Full Knuckles completion remains open.
 
 LRZ1 cloud-contact follow-up: the [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#cloud-special-contact-and-revised-late-ascent-2026-09-24) records the real-controller regression, deferred contact rewind and reauthored cold ascent. The [cold miniboss arrival](../architecture/validation/levels/s3k-lrz-act1.md#cold-miniboss-arrival-and-final-lower-route-door-2026-09-24) extends this to thirteen routes and159 replay spots, with the final door and native priority marker asserted. The [hand-shot response check](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-hand-shot-shield-response-2026-09-24) covers shield deflection and harmless-flight recreation. The [ordinary cold clear](../architecture/validation/levels/s3k-lrz-act1.md#ordinary-cold-miniboss-clear-and-act2-handoff-2026-09-24) now extends this to fourteen routes and 185 replay spots, including defeat/results/playable Act2 with zero deaths. It also fixes retired crusher-piece lifetime and pending arena-gate restoration. The [Act2 title camera release](../architecture/validation/levels/s3k-lrz-act2.md#act-title-vertical-camera-release-2026-09-24) now covers the missing vertical boundary workers and keeps the cold climb visible. The [drill replacement check](../architecture/validation/levels/s3k-lrz-act1.md#native-drill-replacement-and-detached-debris-2026-09-24) additionally verifies slot retirement and independent debris priority/recreation. The [cold Act2 climb and pipe passage](../architecture/validation/levels/s3k-lrz-act2.md#cold-climb-door-eight-and-pipe-passage-2026-09-24) now has36204 preserved inputs and31 Act2 replay spots. Full Act2 completion and other route products/breadth remain open.
@@ -1094,6 +1554,12 @@ completion record for commands, commit limits and unexecuted obligations.
 | LTS-08 | Auxiliary arenas, scenes, competition/bonus/special-stage dispositions | Pending | Applicable contracts and timeline policies, including paths outside registries |
 | LTS-09 | Backlog closure and new-act/dimension drift detection | Pending | No unmapped implemented act or missing required evidence |
 
+The S2-family Chemical Plant 2 and Aquatic Ruin water-surface obligation
+covers the two reserved Obj04 slots, their order before the layout objects,
+rewind recreation, and a single staged surface draw. The Chemical Plant
+title-start witness uses the real prepared object pass. Complete act and
+team coverage, including native pause presentation, remains open.
+
 ## Initial registry inventory
 
 The [real configured frontend inlet control](../architecture/validation/levels/s3k-aiz1-sonic.md#configured-frontend-backend-retention--2026-10-21)
@@ -1135,7 +1601,7 @@ matrices; never collapse skipped or unrun into pass.
 | --- | --- | --- |
 | S1 | `S1_GREEN_HILL_1` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-1--deliveredplayable-cohort); matrix pending |
 | S1 | `S1_GREEN_HILL_2` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-1--deliveredplayable-cohort); matrix pending |
-| S1 | `S1_GREEN_HILL_3` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-1--deliveredplayable-cohort); matrix pending |
+| S1 | `S1_GREEN_HILL_3` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-1--deliveredplayable-cohort) and [native boss-to-capsule sprite audit](../architecture/audits/2026-12-03-s1-ghz3-boss-visual-parity.md) for 540 matched 320×224 rows. The full act matrix remains pending. |
 | S1 | `S1_MARBLE_1` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-1--deliveredplayable-cohort); matrix pending. Burning-platform flame retirement has bounded registered graph restore and immediate slot-release coverage; standalone MZ1 trace covers native-width Sonic. Viewport, donor, team, load/respawn and full act rewind breadth remain open. |
 | S1 | `S1_MARBLE_2` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-1--deliveredplayable-cohort); matrix pending |
 | S1 | `S1_MARBLE_3` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-1--deliveredplayable-cohort); matrix pending |
@@ -1167,8 +1633,8 @@ matrices; never collapse skipped or unrun into pass.
 | S2 | `HILL_TOP_2` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
 | S2 | `MYSTIC_CAVE_1` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
 | S2 | `MYSTIC_CAVE_2` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
-| S2 | `OIL_OCEAN_1` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
-| S2 | `OIL_OCEAN_2` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
+| S2 | `OIL_OCEAN_1` | [Aquis allocation and rewind](trace-frontier-log.md#s2-oil-ocean-aquis-allocation-and-launcher-order) covers the unsigned shot check and an occupied wing slot across rewind. [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
+| S2 | `OIL_OCEAN_2` | [Aquis allocation and rewind](trace-frontier-log.md#s2-oil-ocean-aquis-allocation-and-launcher-order) covers the unsigned shot check and an occupied wing slot across rewind. [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
 | S2 | `METROPOLIS_1` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
 | S2 | `METROPOLIS_2` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
 | S2 | `METROPOLIS_3` | [Source inventory](../architecture/audits/2026-09-13-level-test-coverage-inventory.md#sonic-2--deliveredplayable-cohort); matrix pending |
@@ -1178,11 +1644,13 @@ matrices; never collapse skipped or unrun into pass.
 | S3K | `S3K_ANGEL_ISLAND_1` | [Second Strike hard-mode prototype matrix (incomplete)](../architecture/validation/levels/s3k-second-strike-aiz.md), including bounded lookout slot-retirement/recreation checks; [Partial Sonic-route matrix](../architecture/validation/levels/s3k-aiz1-sonic.md); [bounded Knuckles first-return pose/rewind evidence](../architecture/audits/trace/2026-10-29-knuckles-return-animation.md); other main routes and full conformance pending |
 | S3K | `S3K_ANGEL_ISLAND_2` | [Second Strike hard-mode obligations (incomplete)](../architecture/validation/levels/s3k-second-strike-aiz.md); [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); the act is not certified. [R11 synchronous retained16](../architecture/validation/levels/s3k-icz-act1.md#r11-synchronous-known16-handoff-repair--2026-10-17) qualifies the known559/unknown30 handoff and queued589 publication with twice-restored world replay (77 construction epoch +4 opaque-restore repair cases, no skips). Route, interaction, lifecycle and native presentation breadth remain open |
 | S3K | `S3K_HYDROCITY_1` | [Sonic-route matrix](../architecture/validation/levels/s3k-hcz1-sonic.md); [local boss obligations and inherited gaps](../architecture/audits/2026-09-13-hcz1-miniboss-parity.md#hcz1-affected-route-matrix). Other main routes and full conformance remain open |
-| S3K | `S3K_HYDROCITY_2` | [Act 2 matrix](../architecture/validation/levels/s3k-hcz2.md), including [snake coarse-cull/re-entry component coverage](../architecture/validation/levels/s3k-hcz2.md#snake-block-respawn-lifecycle--2026-10-22) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
+| S3K | `S3K_HYDROCITY_2` | [Act 2 matrix](../architecture/validation/levels/s3k-hcz2.md), including the [water-column throw and landing pose](../architecture/validation/levels/s3k-hcz2.md#water-column-throw-and-landing-pose-2026-12-02) and [snake coarse-cull/re-entry component coverage](../architecture/validation/levels/s3k-hcz2.md#snake-block-respawn-lifecycle--2026-10-22) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
 | S3K | `S3K_MARBLE_GARDEN_1` | [Act 1 matrix](../architecture/validation/levels/s3k-mgz-act1.md) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); physical post 1 activation → hazard death → real post respawn with two-cycle world replay qualified for native320 Sonic, the native pair and the 30 supported solo preset/main/donor rows (2026-10-17; multi-participant rows open); two native320 Sonic+CPU Tails lightning-ring movie intervals with SST admission and registered restore/forward are bounded in the [ring qualification](../architecture/validation/levels/s3k-mgz-act1.md#native-attracted-ring-intervals-2026-10-22); [collected-shield rewind ownership](../architecture/validation/levels/s3k-mgz-act1.md#collected-shield-rewind-ownership--2026-11-03) adds exact dormant/elemental identity and dispatch checks; the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
-| S3K | `S3K_MARBLE_GARDEN_2` | [Act 2 matrix](../architecture/validation/levels/s3k-mgz-act2.md) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction). The [packed warning-art correction](../architecture/validation/levels/s3k-mgz-act2.md#packed-byte-warning-art-correction--2026-10-20) adds literal native byte/tail/layout controls and states its scene/timing limits; the [update-owned blink candidate](../architecture/validation/levels/s3k-mgz-act2.md#update-owned-blink-candidate--2026-10-30) adds repeated/omitted-picture and object restore controls for both the base and Knuckles boss variants; the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
-| S3K | `S3K_CARNIVAL_NIGHT_1` | [Act 1 matrix](../architecture/validation/levels/s3k-cnz-act1.md) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); five native/off positioned-inlet miniboss→released-CNZ2 products (Sonic solo/pair at320/800, Knuckles solo at800) now qualify nine complete-world spots with two forward replays each (2026-10-17); [Act 2 reload camera bounds](../architecture/validation/levels/s3k-cnz-act1.md#act-2-reload-camera-bounds--2026-12-01) have a focused ROM regression and two improved trace frontiers; cold/physical-post/native320-Knuckles and remaining axes stay open. The act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
-| S3K | `S3K_CARNIVAL_NIGHT_2` | [Act 2 matrix](../architecture/validation/levels/s3k-cnz-act2.md) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); the [native320 Knuckles capsule handoff](../architecture/validation/levels/s3k-cnz-act2.md#knuckles-capsule-results-and-camera-opening--2026-10-20) locally qualifies real results, allocation retry, P1 control and gradual camera opening with two complete-world replay cycles. The [native beam and actual ICZ handoff](../architecture/validation/levels/s3k-cnz-act2.md#knuckles-hide-camera-rise-and-icz-handoff--2026-10-20) now qualify charge/lift, hide `$18`, camera rise, real fade/load and released ICZ with two full-world replay cycles from the positioned pre-results button inlet (affected 250/0F/0E/0S composition). The [native P1 vertical-bound operand](../architecture/validation/levels/s3k-cnz-act2.md#native-p1-vertical-bound-operand--2026-10-21) has separate declared registered-P2-focus component controls; stock cold-route impact is unproven. Cold traversal, broader products and native physical presentation remain open; the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
+| S3K | `S3K_MARBLE_GARDEN_2` | [Act 2 matrix](../architecture/validation/levels/s3k-mgz-act2.md), including [both trigger-platform contact orders](../architecture/validation/levels/s3k-mgz-act2.md#adjacent-trigger-platform-contact-order-2026-12-02) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction). The [packed warning-art correction](../architecture/validation/levels/s3k-mgz-act2.md#packed-byte-warning-art-correction--2026-10-20) adds literal native byte/tail/layout controls and states its scene/timing limits; the [update-owned blink candidate](../architecture/validation/levels/s3k-mgz-act2.md#update-owned-blink-candidate--2026-10-30) adds repeated/omitted-picture and object restore controls for both the base and Knuckles boss variants; the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
+| S3K | `S3K_CARNIVAL_NIGHT_1` | [Act 1 matrix](../architecture/validation/levels/s3k-cnz-act1.md) and [spiral tube pad-lock ownership](../architecture/validation/levels/s3k-cnz-act1.md#spiral-tube-pad-lock-ownership-2026-12-02) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); five native/off positioned-inlet miniboss→released-CNZ2 products (Sonic solo/pair at320/800, Knuckles solo at800) now qualify nine complete-world spots with two forward replays each (2026-10-17); [Act 2 reload camera bounds](../architecture/validation/levels/s3k-cnz-act1.md#act-2-reload-camera-bounds--2026-12-01) have a focused ROM regression and two improved trace frontiers; cold/physical-post/native320-Knuckles and remaining axes stay open. The act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
+| S3K | `S3K_CARNIVAL_NIGHT_2` | [Act 2 matrix](../architecture/validation/levels/s3k-cnz-act2.md), including the [first Knuckles cutscene release and rewind](../architecture/validation/levels/s3k-cnz-act2.md#first-knuckles-cutscene-camera-release-2026-12-01) and [cutscene button range and slot lifetime](../architecture/validation/levels/s3k-cnz-act2.md#cutscene-button-range-and-slot-lifetime-2026-12-01) and [cylinder retirement](../architecture/validation/levels/s3k-cnz-act2.md#cylinder-retirement-with-a-captured-rider-2026-12-02), [post-title camera minimum](../architecture/validation/levels/s3k-cnz-act2.md#post-title-camera-minimum--2026-12-02), [cylinder rider contact](../architecture/validation/levels/s3k-cnz-act2.md#cylinder-rider-contact-with-the-invisible-block--2026-12-02) and [end-boss magnetic fields](../architecture/validation/levels/s3k-cnz-act2.md#end-boss-magnetic-fields--2026-12-02) and [end-boss timer stop](../architecture/validation/levels/s3k-cnz-act2.md#end-boss-timer-stop--2026-12-02) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); the [native320 Knuckles capsule handoff](../architecture/validation/levels/s3k-cnz-act2.md#knuckles-capsule-results-and-camera-opening--2026-10-20) locally qualifies real results, allocation retry, P1 control and gradual camera opening with two complete-world replay cycles. The [native beam and actual ICZ handoff](../architecture/validation/levels/s3k-cnz-act2.md#knuckles-hide-camera-rise-and-icz-handoff--2026-10-20) now qualify charge/lift, hide `$18`, camera rise, real fade/load and released ICZ with two full-world replay cycles from the positioned pre-results button inlet (affected 250/0F/0E/0S composition). The [native P1 vertical-bound operand](../architecture/validation/levels/s3k-cnz-act2.md#native-p1-vertical-bound-operand--2026-10-21) has separate declared registered-P2-focus component controls; stock cold-route impact is unproven. Cold traversal, broader products and native physical presentation remain open; the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
+| S3K | `S3K_CARNIVAL_NIGHT_1` | [Act 1 matrix](../architecture/validation/levels/s3k-cnz-act1.md) and [spiral tube pad-lock ownership](../architecture/validation/levels/s3k-cnz-act1.md#spiral-tube-pad-lock-ownership-2026-12-02) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); five native/off positioned-inlet miniboss→released-CNZ2 products (Sonic solo/pair at320/800, Knuckles solo at800) now qualify nine complete-world spots with two forward replays each (2026-10-17); [Act 2 reload camera bounds](../architecture/validation/levels/s3k-cnz-act1.md#act-2-reload-camera-bounds--2026-12-01) have a focused ROM regression and two improved trace frontiers; cold/physical-post/native320-Knuckles and remaining axes stay open. [Fan-to-balloon ordering](../architecture/validation/levels/s3k-cnz-act1.md#balloon-contact-after-the-hover-fan) has a green strict Knuckles replay and a pending-contact rewind witness. The act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
+| S3K | `S3K_CARNIVAL_NIGHT_2` | [Act 2 matrix](../architecture/validation/levels/s3k-cnz-act2.md), including the [first Knuckles cutscene release and rewind](../architecture/validation/levels/s3k-cnz-act2.md#first-knuckles-cutscene-camera-release-2026-12-01) and [cutscene button range and slot lifetime](../architecture/validation/levels/s3k-cnz-act2.md#cutscene-button-range-and-slot-lifetime-2026-12-01) and [cylinder retirement](../architecture/validation/levels/s3k-cnz-act2.md#cylinder-retirement-with-a-captured-rider-2026-12-02), [post-title camera minimum](../architecture/validation/levels/s3k-cnz-act2.md#post-title-camera-minimum--2026-12-02), [cylinder rider contact](../architecture/validation/levels/s3k-cnz-act2.md#cylinder-rider-contact-with-the-invisible-block--2026-12-02) and [end-boss magnetic fields](../architecture/validation/levels/s3k-cnz-act2.md#end-boss-magnetic-fields--2026-12-02) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); the [native320 Knuckles capsule handoff](../architecture/validation/levels/s3k-cnz-act2.md#knuckles-capsule-results-and-camera-opening--2026-10-20) locally qualifies real results, allocation retry, P1 control and gradual camera opening with two complete-world replay cycles. The [native beam and actual ICZ handoff](../architecture/validation/levels/s3k-cnz-act2.md#knuckles-hide-camera-rise-and-icz-handoff--2026-10-20) now qualify charge/lift, hide `$18`, camera rise, real fade/load and released ICZ with two full-world replay cycles from the positioned pre-results button inlet (affected 250/0F/0E/0S composition). The [native P1 vertical-bound operand](../architecture/validation/levels/s3k-cnz-act2.md#native-p1-vertical-bound-operand--2026-10-21) has separate declared registered-P2-focus component controls; stock cold-route impact is unproven. Cold traversal, broader products and native physical presentation remain open; the act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
 | S3K | `S3K_FLYING_BATTERY_1` | [Act 1 coverage matrix](../architecture/validation/levels/s3k-fbz-act1.md) — partial; execution/route/visual gaps remain |
 | S3K | `S3K_FLYING_BATTERY_2` | [Act 2 coverage matrix](../architecture/validation/levels/s3k-fbz-act2.md) — native Sonic/Tails/Knuckles and donor completion routes pass; broader rewind/visual certification remains partial |
 | S3K | `S3K_ICECAP_1` | [Act 1 matrix](../architecture/validation/levels/s3k-icz-act1.md) — bounded normal-entry/restart and object-graph floor qualified (1120 finite restart products across eight acts, `d13585237`; its normal-entry replay held Down, not Right, until the 2026-10-17 input correction); three historical native320 solo Sonic physical-post1 authoring candidates reached post contact/ring-loss hits but ended alive at the final 4594-input zero-ring endpoint; [R8 ground-aware continuation](../architecture/validation/levels/s3k-icz-act1.md#r8-ground-aware-post1-continuation--2026-10-17) (2026-10-17) reproduced that endpoint and regained platform support, then capped at 5794 after 1200 additional inputs/10 jump starts alive with zero rings, so natural death/respawn/rewind remains open; a [native Knuckles teleporter arrival candidate](../architecture/validation/levels/s3k-icz-act1.md#knuckles-native-teleporter-arrival-candidate--2026-10-20) locally qualifies the missing ScreenInit/swing/beam owner, real pool-refusal/retry and two-cycle world restoration, with ten Arrival cases and 140 entry products passing in the affected 250-case composition. The [snow-free camera-event component](../architecture/validation/levels/s3k-icz-act1.md#knuckles-snow-free-camera-event-progression--2026-10-21) also qualifies both native Knuckles camera thresholds and complete-world replay, using explicit camera words rather than ordinary traversal. Cold traversal, other route products and native physical presentation remain open. The act is not certified. Route, interaction, lifecycle and native presentation breadth remain open |
@@ -1204,8 +1672,8 @@ The `loc_7C9BA` collision child now has ROM-table, real-hurt and rewind checks; 
 checkpoint recording through the destination load. Selected cold-route transition-history
 isolation is qualified; the cold native320 Sonic+Tails and Tails-alone campaigns from LRZ1 now cross SSZ1 to the DEZ1 release in one replay each (2026-10-15, see the matrix); exhausted slots, other handover configurations and native parity remain open. Both recreations now emit defeat explosions and have defeat-graph recreation/forward-replay checks; a refreshed Metropolis checkpoint recording shows the bursts. Replacement-slot stop-byte fidelity remains open. Both recreations' entry and defeat intervals are compared against the `hpz` segment's aux rows; their orbits, flashes and laser cadence are not, and the Metropolis fight is now filmed end to end (clips 20-22) with `GameplayCaptureTool --rings` |
 | S3K | `S3K_SKY_SANCTUARY_2` | [Act 2 matrix](../architecture/validation/levels/s3k-ssz-act2.md) — native/wide arrival/crane and encounter components are implemented and replay-qualified. The maintained actual two-fight input 0 fixture reaches final defeat and continues through flight, both credits and terminal/title at 320/800 for incomplete/Chaos/Super progress, with six full-registry lifecycle cases in the [ending matrix](../architecture/validation/levels/s3k-ending.md). Direct HPZ arrival/crane replay is separate. A complete cold native320 Knuckles campaign LRZ1→LRZ2→HPZ→SSZ2 fights→ending→title now replays uninterrupted from the declared LRZ1 boot (72384 inputs, 2026-10-15, see the matrix). Remaining supported lifecycle products, emerald/width breadth of the cold campaign and whole-scene native presentation remain open |
-| S3K | `S3K_DEATH_EGG_1` | [Act 1 matrix](../architecture/validation/levels/s3k-dez-act1.md) — cold Sonic+Tails320 now clears all six turbine panels, both miniboss phases and the actual Act2 load in14,231frames, with40 shorter-route and22 late-route replay spots plus load-boundary isolation. v2 bring-up started. Level load, music, intro run, shared objects, the `$5A` gravity tube, the `$5F` turbine corridor, the `$61` gravity puzzle inside it, the `$A4` Spikebonkers, the `$55` energy bridges and the `$A5` Chainspikes and `$60` bumper walls and `$6D` shock blocks and `$52` lightning and `$50` conveyor belts and `$4D` torpedo launchers and `$4F` staircases and `$5E` hover machines and `$4C` hanging carriers and `$56` curved energy bridge and `$4B` tilting bridges and `$53` conveyor pads and `$4E` lift pads and `$57` light tunnels (365 of 365 objects concrete). Slice 3 is complete and slice 4 is in progress. The corridor now keeps its controller alive, bounces carried players on the puzzle/walls and passes a positioned six-panel-to-exit route at 320 px, including a contact rewind/forward check. Cold act traversal and native comparison remain open. The registered miniboss has two-phase, contact, allocation-prefix and recreated-graph checks, with connected results/reload/transport/control-release regressions from three finishing positions and solo Hyper recordings at 320/800. Cold route, native comparison and remaining roster/donor breadth remain open |
-| S3K | `S3K_DEATH_EGG_2` | [Act 2 matrix](../architecture/validation/levels/s3k-dez-act2.md) — implemented main-act route with native 320px Sonic+Tails and solo 800px cold completion, gravity-boss/real final-stage handoff and recorded whole-world replay/history isolation. Current final/ending continuations are linked from the matrix; broader supported configuration/lifecycle and native conformance remain open. The following earlier bring-up milestones retain their historical scope. Reverse gravity is implemented for the player, shields, rings, solid objects, springs and the sidekick (112 of 116 ROM references covered, four not applicable; whole-route and presentation obligations remain in [s3k-known-bugs](s3k-known-bugs.md)), the five gravity families implemented so far are concrete (`$5B`, `$58`, `$59`, `$5A`, `$5C`), and slice 4 has added the `$A4` Spikebonkers, `$5D` retracting springs, `$55` energy bridges `$A5` Chainspikes and `$6D` shock blocks and `$52` lightning and `$50` conveyor belts and `$4D` torpedo launchers and `$4F` staircases and `$4C` hanging carriers and `$4A` floating platforms and `$4B` tilting bridges and `$53` conveyor pads and `$57` light tunnels — 494 of 494 objects, including the registered gravity boss. Act 2 had a **1256-frame historical strict replay frontier** from the first frame of free play, exact in player position, camera and rings and ratcheted in `TestS3kDezColdRoutes` (390 → 472 → 527 → 616 → 1256 as those four landed); the recorded first divergence was a one-pixel `x` lag on a shared `$08` platform ride, not a Death Egg object. That strict replay frontier predates the now-implemented Act2 entrance; this playable-route completion does not remeasure it. Both fixed backgrounds now have 320/352/400/528/800 composition checks and inspected captures; native centre pixels remain unchanged. The seamless act change and entrance transport now have connected regressions and 320/800 solo Hyper recordings; the cold trace has not been remeasured. The gravity boss now has connected entry/fight/defeat/exit checks, allocation-prefix and rewind coverage, plus 320/800 solo Hyper recordings. Ordinary cold DEZ1→DEZ2 Sonic+Tails now reaches the lower staircase and second gravity tube in17921frames, zero deaths, with17 Act2 full-registry rewind/replay spots; a second preserved18931-frame route adds the energy-bridge ascent, gravity switch and middle corridor, with14 additional spots. A third19810-frame cold route clears both transporters and the upper spring, with14 further replay spots; it exposed and repairs Chainspike parent identity/retirement on rewind. A fourth23190-frame route completes the upper gravity route, carrier and countdown launch, adding28 replay spots (73 across the four Act2 routes). A fifth23893-frame route clears the inverted spring shaft and corridor step, adding14 replay spots (87 total). A sixth25263-frame route crosses the lower gravity switch, staircase and tilting bridge without a shield, adding26 replay spots (113 total). A seventh28413-frame route covers the upper transport chains and east hub descent with32 further replay spots (145 total), exposing and repairing a completed trail reference retained by its controller. Knuckles inverted glide/slide ceiling contacts are implemented with a focused real-terrain replay check; reversed climbing branches and real-terrain probes are covered, while complete Knuckles traversal remains open. Cold native 320px Sonic+Tails now completes Act2 and loads final DEZ in40316frames from DEZ1, zero deaths or transformation, with59 further replay spots (204 across eight Act2 routes) and full-load history isolation. Width/roster/lifecycle breadth remains open. Native boss parity and remaining route breadth are open |
+| S3K | `S3K_DEATH_EGG_1` | [Act 1 matrix](../architecture/validation/levels/s3k-dez-act1.md) — cold Sonic+Tails320 now clears all six turbine panels, both miniboss phases and the actual Act2 load in14,231frames, with40 shorter-route and22 late-route replay spots plus load-boundary isolation. v2 bring-up started. Level load, music, intro run, shared objects, the `$5A` gravity tube, the `$5F` turbine corridor, the `$61` gravity puzzle inside it, the `$A4` Spikebonkers, the `$55` energy bridges and the `$A5` Chainspikes and `$60` bumper walls and `$6D` shock blocks and `$52` lightning and `$50` conveyor belts and `$4D` torpedo launchers and `$4F` staircases and `$5E` hover machines and `$4C` hanging carriers and `$56` curved energy bridge and `$4B` tilting bridges and `$53` conveyor pads and `$4E` lift pads and `$57` light tunnels (365 of 365 objects concrete). Slice 3 is complete and slice 4 is in progress. The corridor now keeps its controller alive, bounces carried players on the puzzle/walls and passes a positioned six-panel-to-exit route at 320 px, including a contact rewind/forward check. Cold act traversal and native comparison remain open. The registered miniboss has two-phase, contact, allocation-prefix and recreated-graph checks, with connected results/reload/transport/control-release regressions from three finishing positions and solo Hyper recordings at 320/800. Cold route, native comparison and remaining roster/donor breadth remain open Spikebonker has focused native child-slot, range retirement and rewind checks. Conveyor pad underside escape has focused side-contact and push-release coverage. Chainspike child range and parent-retirement coverage is recorded in the Act 1 matrix. |
+| S3K | `S3K_DEATH_EGG_2` | [Act 2 matrix](../architecture/validation/levels/s3k-dez-act2.md) — implemented main-act route with native 320px Sonic+Tails and solo 800px cold completion, gravity-boss/real final-stage handoff and recorded whole-world replay/history isolation. Current final/ending continuations are linked from the matrix; broader supported configuration/lifecycle and native conformance remain open. The following earlier bring-up milestones retain their historical scope. Reverse gravity is implemented for the player, shields, rings, solid objects, springs and the sidekick (112 of 116 ROM references covered, four not applicable; whole-route and presentation obligations remain in [s3k-known-bugs](s3k-known-bugs.md)), the five gravity families implemented so far are concrete (`$5B`, `$58`, `$59`, `$5A`, `$5C`), and slice 4 has added the `$A4` Spikebonkers, `$5D` retracting springs, `$55` energy bridges `$A5` Chainspikes and `$6D` shock blocks and `$52` lightning and `$50` conveyor belts and `$4D` torpedo launchers and `$4F` staircases and `$4C` hanging carriers and `$4A` floating platforms and `$4B` tilting bridges and `$53` conveyor pads and `$57` light tunnels — 494 of 494 objects, including the registered gravity boss. Act 2 had a **1256-frame historical strict replay frontier** from the first frame of free play, exact in player position, camera and rings and ratcheted in `TestS3kDezColdRoutes` (390 → 472 → 527 → 616 → 1256 as those four landed); the recorded first divergence was a one-pixel `x` lag on a shared `$08` platform ride, not a Death Egg object. That strict replay frontier predates the now-implemented Act2 entrance; this playable-route completion does not remeasure it. Both fixed backgrounds now have 320/352/400/528/800 composition checks and inspected captures; native centre pixels remain unchanged. The seamless act change and entrance transport now have connected regressions and 320/800 solo Hyper recordings; the cold trace has not been remeasured. The gravity boss now has connected entry/fight/defeat/exit checks, allocation-prefix and rewind coverage, plus 320/800 solo Hyper recordings. Ordinary cold DEZ1→DEZ2 Sonic+Tails now reaches the lower staircase and second gravity tube in17921frames, zero deaths, with17 Act2 full-registry rewind/replay spots; a second preserved18931-frame route adds the energy-bridge ascent, gravity switch and middle corridor, with14 additional spots. A third19810-frame cold route clears both transporters and the upper spring, with14 further replay spots; it exposed and repairs Chainspike parent identity/retirement on rewind. A fourth23190-frame route completes the upper gravity route, carrier and countdown launch, adding28 replay spots (73 across the four Act2 routes). A fifth23893-frame route clears the inverted spring shaft and corridor step, adding14 replay spots (87 total). A sixth25263-frame route crosses the lower gravity switch, staircase and tilting bridge without a shield, adding26 replay spots (113 total). A seventh28413-frame route covers the upper transport chains and east hub descent with32 further replay spots (145 total), exposing and repairing a completed trail reference retained by its controller. Knuckles inverted glide/slide ceiling contacts are implemented with a focused real-terrain replay check; reversed climbing branches and real-terrain probes are covered, while complete Knuckles traversal remains open. Cold native 320px Sonic+Tails now completes Act2 and loads final DEZ in40316frames from DEZ1, zero deaths or transformation, with59 further replay spots (204 across eight Act2 routes) and full-load history isolation. Width/roster/lifecycle breadth remains open. Native boss parity and remaining route breadth are open Spikebonker has focused native child-slot, range retirement and rewind checks. Conveyor pad underside escape has focused side-contact and push-release coverage. Gravity hub launch animation has focused and original-input replay coverage. |
 | S3K | `S3K_DOOMSDAY` | [Zone matrix](../architecture/validation/levels/s3k-ddz.md) — in progress; seeded Sonic route matches native; fresh Super routes complete320/800 with fight/wrap/exit replay; death/restart and live timeline reset covered at320/800; Hyper-star display-list/art-queue phase, retained HUD redraw and recording exit freeze corrected; R13 palette/stars component fixtures declare native fresh entry and preserve explicit unowned-terrain refusal; the cold native320 emerald-team movie has a59722-input prefix from DEZ1 through both acts, final fight and DDZ, with emeralds declared only at boot; positioned320/800 incoming movie prefixes have27122/27224 inputs. All three continue through actual native D01 rescue, credits, post-credits and controller Start/title, retaining fight/wrap replay and live load/history isolation. These prefix lengths are not terminal totals; remaining supported viewport/donor/team, lifecycle and native-pixel breadth stays open; [R9 flight-controller inlet](../architecture/validation/levels/s3k-ddz.md#r9-flight-controller-component-inlet--2026-10-17) repairs two synthetic component boots and retains the unknown-definition negative; no new campaign breadth |
 | S3K | `S3K_DOOMSDAY_2` | Audit pending |
 | S3K | `S3K_AIZ_INTRO` | Audit pending |
@@ -1228,7 +1696,7 @@ isolation is qualified; the cold native320 Sonic+Tails and Tails-alone campaigns
 | S3K | `S3K_SLOT_MACHINE_2` | Audit pending |
 | S3K | `S3K_LRZ_BOSS` | [Boss-act matrix](../architecture/validation/levels/s3k-lrz-boss.md) —35 placements resolve,52 live rings; carry, checkpoint, flash, autoscroll, platforms/lava, boss, capsule/results and HPZ exit implemented. Ordinary native320 Sonic+Tails now completes the entire cold LRZ chain in53047 inputs, zero deaths, with a real fire-shield pickup and no encounter hurt. The earlier declared-shield standalone completion retains separate bonus-return evidence. Widescreen generator activation now preserves the native timing window; matched320/800 checkpoint movement agrees through2634 inputs. See the matrix for the separate centered-presentation checks. Native capsule pose/slots, timing/pixels and remaining route-product/lifecycle obligations remain open; [R9 short terrain-owner check](../architecture/validation/levels/s3k-lrz-boss.md#r9-current-terrain-owner-after-restoration--2026-10-17) rebinds the current encoded/decoded map after two forced world replays; no runtime or new route-product qualification |
 | S3K | `S3K_HIDDEN_PALACE` | [Act matrix](../architecture/validation/levels/s3k-hpz-act.md) — entry/events, Knuckles fight/theft/collapse and both SSZ exits are implemented with positioned and fresh direct-HPZ route evidence. Cold LRZ chains reach released HPZ for Sonic+Tails at 320px, Sonic+Tails at 800px, Tails at 320px and Knuckles at 320px with their recorded replay windows. Joined cold chains continue through HPZ to SSZ arrival for native320 Sonic+Tails (LRZ1→LRZ3→HPZ→SSZ1 control release) and Knuckles (LRZ1→LRZ2→HPZ→SSZ2 crane release), qualified at `e49ee9126` and requalified on `ef61a560f` after the native single-fade retiming (2/0/0/0, 2026-10-15); the Knuckles chain now continues through both SSZ2 fights, the ending and the title (2026-10-15, SSZ2 matrix); the ordinary title→data select→LOAD_SLOT entry into LRZ1 and the native SaveGame next-level resume at the LRZ/HPZ save sites are covered by `TestS3kLrzHpzSszColdCampaign`. The LRZ2 giant ring s9 gateway (no emeralds: Blue Sphere fail and the Saved2 LRZ2 return) is covered (LRZ2 matrix). The pair campaign continues through SSZ1's replicas, Mecha Sonic, the results SaveGame and the DEZ1 load to its intro release (85544 inputs, 2026-10-15, SSZ1 matrix). Tails alone now crosses the same chain: HPZ's Knuckles fight and altar, SSZ1 and DEZ1's release in one replay (86090 inputs, 2026-10-15, SSZ1 matrix). Sonic alone now crosses the same chain from the declared LRZ1 boot, taking LRZ3's placed fire shield before the end boss (52271 inputs, 2026-10-16, SSZ1 matrix). The separate seven-Chaos `$1701` gateway route and its declared native twin are implemented (LRZ2 matrix); authentic native cold ingress and broader products remain open. Legacy-width, configured roster/lifecycle and native whole-scene breadth remain separate |
-| S3K | `S3K_DEZ_BOSS` | [Final boss matrix](../architecture/validation/levels/s3k-dez-final-boss.md) — final-floor contact corrected against native support:164 focused checks plus five repaired full-route cases pass; current solo/team endings60920/49448 inputs, cold emerald team through DDZ59722, positioned320/800 through DDZ27122/27224; prior lengths below are historical; v2 bring-up started; `$1700` now allocates its floor supports and final boss on the first production frame; forced entry and replay after rewind have focused coverage. Floor/collapse, scroll, laser-upload, retained-plane, hand/finger, vulnerable-core, mouth/beam, fireball, emerald, escape-scenery and ship-decoration and escape-ship and main-controller components now have focused checks and a distinct rewind runtime owner; production input destroys the fingers, defeats the core and reaches the escape-ship chase; retained-plane rendering and floor redraws are connected, with five-width entry/replay checks. Positioned incoming DEZ2→final→DDZ routes pass320/800; selected cold ordinary native320 Sonic+Tails, solo Sonic and solo Tails, plus800 solo Sonic, continue from their actual final fights through native D01 rescue, both credit parts, post-credits and controller Start/title. The ordinary team/native320 Sonic/800 Sonic movie prefixes contain49448/60920/60298 inputs respectively; these are not terminal totals. The team retains31 final-phase full-registry replay spots, and actual outgoing load/history retirement is preserved. Remaining supported viewport/donor/team, lifecycle and native-pixel breadth stays open |
+| S3K | `S3K_DEZ_BOSS` | [Final boss matrix](../architecture/validation/levels/s3k-dez-final-boss.md) — final-floor contact corrected against native support:164 focused checks plus five repaired full-route cases pass; current solo/team endings60920/49448 inputs, cold emerald team through DDZ59722, positioned320/800 through DDZ27122/27224; prior lengths below are historical; v2 bring-up started; `$1700` reads the cartridge start table and dispatches its floor supports and final boss during [fresh assembly](../architecture/validation/levels/s3k-dez-final-boss.md#fresh-final-arena-assembly-2026-12-01); positioned fresh entry and replay after rewind have focused coverage. The Sonic+Tails standalone segment reaches its comparison gate with one remaining animation span. Floor/collapse, scroll, laser-upload, retained-plane, hand/finger, vulnerable-core, mouth/beam, fireball, emerald, escape-scenery and ship-decoration and escape-ship and main-controller components now have focused checks and a distinct rewind runtime owner; production input destroys the fingers, defeats the core and reaches the escape-ship chase; retained-plane rendering and floor redraws are connected, with five-width entry/replay checks. Positioned incoming DEZ2→final→DDZ routes pass320/800; selected cold ordinary native320 Sonic+Tails, solo Sonic and solo Tails, plus800 solo Sonic, continue from their actual final fights through native D01 rescue, both credit parts, post-credits and controller Start/title. The ordinary team/native320 Sonic/800 Sonic movie prefixes contain49448/60920/60298 inputs respectively; these are not terminal totals. The team retains31 final-phase full-registry replay spots, and actual outgoing load/history retirement is preserved. Remaining supported viewport/donor/team, lifecycle and native-pixel breadth stays open |
 | S3K | `S3K_SPECIAL_STAGE_ARENA` | [Sanctuary matrix](../architecture/validation/levels/s3k-hpz-sanctuary.md) — partial; results-return reveal missing |
 
 Initial inventory: S1: 21 slots, S2: 20 slots, S3K: 48 slots; 89 total. These are inventory counts, not coverage percentages.
@@ -1257,6 +1725,118 @@ non-attacking ability states, the active boss-hit glide exit, and its multi-spri
 and S3K exceptions. The chain now compares all EHZ2 and CPZ1 rows, with remaining
 art/queue and CPZ1 movement differences recorded in that investigation.
 These checks do not certify full-act or special-stage gameplay rewind.
+
+Standalone CNZ2 now covers Crawl's initialization-to-walk boundary before
+hurt contact. The electrical overlap regression exercises the ordinary boss
+body scan in the same pass. Stock CNZ2 and MCZ2 level-select replays also
+cover the shared scanner. See the
+[Casino Night boss verification](trace-frontier-log.md#2026-12-02--casino-night-boss-electrical-and-body-contacts).
+The first-hit witness also covers the retained timer, silent first hit,
+collision reactivation and ordinary later-hit feedback. See the
+[timer comparison](trace-frontier-log.md#2026-12-02--casino-night-boss-first-hit-timer).
+The KiS2 CNZ2 capsule now matches the results-art window. The
+allocation witness covers animals on both sides of the capsule slot.
+See the [capsule animal verification](trace-frontier-log.md#2026-12-02--casino-night-capsule-animal-dispatch).
+
+OOZ1 covers the vertical fan's return from glide to normal
+movement, including the angle-word reset shared with S3K. OOZ2 covers wall
+collision during a fall from glide. MTZ1 covers the ring spill affected by
+Asteron spike retirement. Tests for the shared Obj98 lifetime rule cover
+all seven badnik projectile variants, including Asteron's retained visibility.
+These are focused object and
+movement contracts with native standalone comparisons through each original
+frontier. Track remaining mismatches in the
+[frontier log](trace-frontier-log.md#2026-12-01--kis2-crawl-dispatch-oil-ocean-glide-and-metropolis-ring-spill).
+Full-act lifecycle, viewport, donor, team and rewind coverage remain open.
+
+The follow-up checks the MTZ1 spring-wall glide exit through the stock and
+lock-on registries, the OOZ1 parent-to-fragment solid checkpoint, and the CNZ2
+fallback target through the KiS2 ROM and zone provider. Local composition
+with the S2 object-lifetime checkpoint also exercises the OOZ2 monitor and
+the MTZ3 balance boundary. See the
+[follow-up verification](trace-frontier-log.md#2026-12-01--kis2-spring-wall-glide-release-collapse-dispatch-and-reel-targets)
+for remaining mismatches and composition limits.
+
+The Metropolis twin-stomper checks cover placement before the first
+movement, the repeated extension and the KiS2 MTZ2 glide contact. Stock
+MTZ3 matches its full level-select replay. The KiS2 MTZ2 comparison reaches
+the later Super activation and leaves the remaining route open. See the
+[Metropolis verification](trace-frontier-log.md#2026-12-01--metropolis-twin-stomper-first-dispatch-and-cycle).
+The continuing-rider witness observes the retraction and live seat
+in stock MTZ1. Stock and KiS2 standalone replays cover all three acts.
+See the [live rider Y comparison](trace-frontier-log.md#2026-12-02--metropolis-twin-stomper-continued-ride-uses-live-y)
+for the selected routes and remaining KiS2 frontiers.
+
+The Casino Night flipper checks cover the exact mirrored right edge in
+both stock and lock-on data, flipper roll ownership, and graph rewind.
+The KiS2 CNZ2 comparison reaches the later Super activation. See the
+[flipper verification](trace-frontier-log.md#2026-12-01--kis2-casino-night-flipper-slope-table-address).
+
+The static bumper checks cover the jump latch after an accepted bounce and
+the rejected triangle's preserved state. Both stock and KiS2 CNZ1
+standalone comparisons pass. See the
+[bumper verification](trace-frontier-log.md#2026-12-01--casino-night-bumper-jump-latch).
+
+Oil Ocean Act 1 oil-surface checks cover landing from Roll, unrolled Slide,
+and post-player tumble reset while retaining the current mapping. The
+stock standalone comparison passes. KiS2 advances to the Octus contact.
+See the
+[oil-landing verification](trace-frontier-log.md#2026-12-01--oil-ocean-oil-surface-landing-animation).
+
+Octus checks exercise the fractional fall and rise, the hover expiry,
+and both exact horizontal detection edges. Stock OOZ1 and OOZ2 and
+composed KiS2 OOZ2 match their standalone traces. KiS2 OOZ1 reaches the
+Obj3D-to-Obj48 capture. See the
+[Octus verification](trace-frontier-log.md#2026-12-01--oil-ocean-octus-floor-fraction-and-rise-timing).
+
+The launcher handoff checks both orders of the Obj3D and Obj48 slots. Both
+KiS2 Oil Ocean standalone acts and the stock level-select replays match
+across their full comparison gates. The stock campaign controls still
+carry their earlier route discrepancies in this composition. See the
+[launcher verification](trace-frontier-log.md#2026-12-02--oil-ocean-launcher-slot-handoff).
+
+Oil Ocean Act 2 boss coverage exercises the fixed-point phase transitions
+and the laser contact snapshot through a movement pass. The stock
+level-select and locally composed KiS2 standalone replays complete their
+full comparisons. Separate laser initialization and parent-coordinate
+differences remain open. See the
+[Oil Ocean verification](trace-frontier-log.md#2026-12-01--oil-ocean-boss-phase-fraction-and-laser-collision-position).
+
+The S2 title-clock follow-up (2026-12-02) covers an unchanged HUD timer
+through the locked title and one tick on the first gameplay pass. The
+composed KiS2 campaign now passes CPZ1 and the first CPZ2 comparison and
+restores the live CPZ2 path and ARZ2 ring banks. CPZ2's second segment retains
+an art mismatch and the campaign stops at the ARZ2 death-restart admission.
+See the [trace record](trace-frontier-log.md#2026-12-02--s2-hud-clock-during-locked-title-card-passes).
+
+The Obj6B contact follow-up compares all 5,510 rows of the CPZ2 segment
+after the seventh special stage with zero differences. The moving-platform
+witness exercises release of a retained push when the platform moves
+out of contact. The [trace record](trace-frontier-log.md#2026-12-02--kis2-cpz2-moving-platform-contact)
+records the composed dependencies and title and level-start checks.
+
+The ARZ2 death-restart follow-up compares all 5,183 Seg14 rows without
+gameplay differences and checks that the published movie cursor advances
+once per pre-load fade pass. Restart art-publication timestamps remain
+open in the continuous comparison.
+See the [trace record](trace-frontier-log.md#2026-12-02--kis2-arz2-death-restart-movie-row-ownership).
+
+The KiS2 Hill Top forced-spin replay exercises a glide interrupted by Obj84.
+Focused checks cover the airborne-roll dispatch and the replacement of its
+glide pose. Wing Fortress exercises a rejected wall grab where the ledge probe
+uses the top solidity bit. Other layouts and wall-grab rewind remain open.
+
+The [KiS2 object contact and carry follow-up](trace-frontier-log.md#2026-12-01--kis2-object-contact-and-carry)
+adds focused checks for the Mystic Cave Act 2 drawbridge landing width,
+Chemical Plant Act 2 Grabber ascent, Aquatic Ruin Act 1 glide monitor break,
+and Aquatic Ruin Act 2 full-solid rising top miss. The corresponding
+standalone replay segments exercise the original route witnesses. Full-act
+rewind, continuous chain, viewport, donor and team coverage remain open.
+
+The KiS2 results slide has a stock and lock-on duration control. In the
+continuous route, CNZ1 matches all 8,294 rows and CNZ2 matches the reel
+seed and cage release. The CNZ2 boss encounter remains open, and the
+run still waits for HTZ1. See the [trace record](trace-frontier-log.md#2026-12-02--kis2-act-results-slide-and-casino-night-reel-seed).
 
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 
@@ -1923,6 +2503,18 @@ SSZ arrival presentation (2026-09-30): the [Act1 matrix](../architecture/validat
 adds 320/800 title-entry camera-lock checks, ROM swing/landing camera checks, and
 an independent beam draw/flicker regression. Existing arrival rewind breadth
 remains covered; whole-scene visual and donor products remain open.
+
+The [small Death Egg art check](trace-frontier-log.md#2026-12-02--sky-sanctuary-arrival-art)
+in `TestS3kSszArrivalHeadless` covers the beam-release handoff. It checks
+the physical archive and its paired timing job on the release update and
+checks for duplicate submission on the fall update.
+The [teleporter balance check](trace-frontier-log.md#2026-12-02--sky-sanctuary-teleporter-balance)
+in `TestS3kSszTeleporterPads` covers the cartridge's rider balance width and
+its wider collision extent on a ROM-placed pad.
+
+The [legacy complete-run entry checks](trace-frontier-log.md#2026-12-02--legacy-s3k-complete-run-entry-branches)
+verify the LRZ3, Death Egg 1 and Death Egg boss start branches and record their
+remaining standalone replay frontiers.
 
 SSZ presentation fixes (2026-09-30): the [Act1 matrix](../architecture/validation/levels/s3k-ssz-act1.md#ssz-presentation-fixes-2026-09-30)
 tracks the seven requested local corrections and focused validation. The opening
@@ -3056,6 +3648,9 @@ subtype $02. Existing team, width, donor and route obligations still apply.
 The Sonic+Tails regression covers the assembly pass at
 [Death Egg act 1](../architecture/validation/levels/s3k-dez-act1.md#standalone-entry-assembly-2026-12-01)
 and [the ending](../architecture/validation/levels/s3k-ending.md#standalone-entry-assembly-2026-12-01).
+It also checks that the same lava surface stays active at the
+[Lava Reef boss approach](../architecture/validation/levels/s3k-lrz-boss.md#autoscroll-controller-and-lava-placement-2026-12-01)
+through startup.
 The measurements cover native viewport startup. Route parity and the rest of
 each act's character, viewport and lifecycle matrix remain tracked separately.
 
@@ -3081,3 +3676,187 @@ nearest-player throw targeting and scalar rewind with focused tests. The
 cover the recovered HTZ1 contact and the unchanged HTZ2 comparison. Inherited
 gaps include the later campaign transformations, route completion and the
 wider team, donor and viewport matrix.
+
+S2 Aquatic Ruin Act 2 and Hill Top Act 2 coverage now includes an Egg Prison
+body render-edge check at native width and a boss ascent-to-hover trajectory
+check alongside the existing object graph rewind cases. The
+[standalone segment comparisons](trace-frontier-log.md#2026-12-01--s2-panic-despawn-capsule-visibility-and-htz-hover)
+measure the observed Sonic and Tails route. Wider viewport, donor, team and
+continuous campaign coverage remain open.
+
+The [Hill Top Act 1 matrix](../architecture/validation/levels/s2-htz1-sonic.md)
+records the rising-lava range and contact checks. The
+[Hill Top replays](trace-frontier-log.md#2026-12-01--s2-stopped-timer-transformation-and-rising-lava-lifetime)
+also cover the Act 2 capsule's interrupted Super transformation. The
+focused Super test exercises the retained control lock through the
+native animation script's transition to Walk.
+
+The [Mystic Cave Act 1 continuous replay](trace-frontier-log.md#2026-12-01--s2-monitor-balance-in-the-continuous-mystic-cave-route)
+and the focused Super Sonic monitor test cover the original monitor edge
+threshold. The focused test checks both sides of that threshold through
+ordinary player dispatch. The MCZ2 transition and the wider viewport, donor
+and team matrix remain open.
+
+The [Mystic Cave crate carry check](trace-frontier-log.md#2026-12-01--s2-obj6a-render-bit-and-rider-carry)
+covers skipped and resumed carry at the lower screen boundary. The focused
+run includes the crate graph rewind, native display and MTZ object profile
+checks. The MCZ2 transition and the broader viewport, donor and team matrix
+remain open.
+
+The [Mystic Cave monitor break check](trace-frontier-log.md#2026-12-01--s2-monitor-break-reads-live-contact)
+covers active and departed standing and pushing contacts in the real object
+manager, native Player 2 contact release, and monitor rewind. That checkpoint
+verified the continuous comparison through MCZ1 and entry into MCZ2.
+
+The [Mystic Cave Act 2 boss dispatch check](trace-frontier-log.md#2026-12-02--s2-obj57-initial-dispatch-in-the-continuous-mystic-cave-route)
+covers the allocated and initialized phases, rewind on both sides of the
+first dispatch, and the first fractional descent step. The continuous
+Sonic and Tails route now reaches Oil Ocean Act 1 using the published
+spike and drawbridge fixes. The follow-up
+[drill and body checks](trace-frontier-log.md#2026-12-02--s2-obj57-drill-checks-return-to-the-body-check)
+cover the body hit and the next-slot scan after a drill-only overlap.
+With the published oil-landing and monitor changes, the same continuous
+run matches Mystic Cave Act 2 and Oil Ocean Act 1 through the load into
+Oil Ocean Act 2. The Act 2 exit and the wider viewport, donor and team
+matrix remain open.
+
+S2 Hill Top Act 2's boss hover coverage includes the initialization pass and
+the paused cosine during the flamethrower allocation attempt. The
+[stock level-select and complete-emerald replay checks](trace-frontier-log.md#2026-12-02--s2-hill-top-boss-hover-dispatch)
+exercise distinct contact timings. The existing boss graph rewind tests
+cover the parent and hazard links. Broader viewport, team and donor
+coverage remains open.
+
+ARZ2 springboard standing (2026-12-02): the side-contact regression prevents
+Obj40 from arming on contact with its side. The standing-order sentinel
+exercises sequential native P1 and P2 contacts from above the slope.
+[Trace record](trace-frontier-log.md#2026-12-02--kis2-springboard-standing-and-native-checkpoint-path).
+
+ARZ2 death camera (2026-12-02): the stock Sonic and Tails witnesses cover
+scrolling on the kill pass and the lock on the first dead player dispatch.
+KiS2 Seg13 ARZ2 passes its full 1,998-row comparison. The cold Seg14 ring
+frontier and broader route obligations remain open.
+[Trace record](trace-frontier-log.md#2026-12-02--s2-death-camera-dispatch-and-kis2-standalone-follow-up).
+
+MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
+test distinguishes the vine switch's positive control from the bit-7 veto.
+Stock level select remains green, and the KiS2 route advances past underside
+contact when composed with the L6 spike-width and airborne landing fixes.
+The [Sky Chase and Wing Fortress advance checks](trace-frontier-log.md#2026-12-02--s2-tornado-advances-into-wing-fortress-and-death-egg)
+cover named Tornado exits through the production fade and title, an
+ordinary warp control, and the pending request after rewind. The
+Wing Fortress hold witness checks position and both velocities without
+discarding the player's horizontal fraction. Other teams and viewports
+and the strict late dynamic-art edges remain open.
+The [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#capsule-ride-during-the-victory-pose-2026-12-02)
+records the capsule's retained body ride during its ending pose and the
+Sonic+Tails replay that reaches the handoff.
+HCZ2 repeat fan cycle (2026-12-02): the [boss matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-turbine-after-the-first-attack-cycle)
+now covers the spin-down callback and retained timer on the next attack cycle.
+Two independent Knuckles replays reach later capsule and platform frontiers
+after the spray starts on the native pass. The Sonic+Tails and solo Tails
+controls retain their prior strict results. Whole-route and alternate
+viewport, donor and team coverage remain open.
+
+The 2026-12-02 Sonic+Tails segment checks cover the
+[FBZ1 elevator stop](../architecture/validation/levels/s3k-fbz-act1.md#elevator-left-side-stop-2026-12-02),
+[LBZ1 powered shoe award](../architecture/validation/levels/s3k-lbz-act1.md#speed-shoes-during-super-2026-12-02)
+and [ICZ1 trigger bridge retirement](../architecture/validation/levels/s3k-icz-act1.md#triggered-bridge-placement-retirement-2026-12-02).
+The act matrices retain the other route and configuration obligations.
+
+The Sonic+Tails segment follow-up adds checks for
+[FBZ1 upright spike damage](../architecture/validation/levels/s3k-fbz-act1.md#upright-spike-damage-after-the-offscreen-solid-skip-2026-12-02)
+and [ICZ1 placed freezer bounds](../architecture/validation/levels/s3k-icz-act1.md#placed-freezer-capture-extents-2026-12-02).
+The level matrices retain the remaining configuration and route obligations.
+
+Lava Reef boss approach and Sky Sanctuary arena follow-up (2026-12-01).
+Focused regressions check the [autoscroll controller and lava surface](../architecture/validation/levels/s3k-lrz-boss.md#autoscroll-controller-and-lava-placement-2026-12-01)
+and the [eased Tails death plane](../architecture/validation/levels/s3k-ssz-act1.md#final-arena-sidekick-death-plane-2026-12-01).
+All three affected standalone replays advance. The remaining Tails movement,
+deferred-art and wider route obligations stay recorded in their matrices.
+
+Death Egg final-arena roll reversion (2026-12-01). The boss-arena regression
+checks the first ordinary roll frame after the HUD timer stops. The
+[Sonic+Tails final-arena segment](../architecture/validation/levels/s3k-dez-final-boss.md)
+has zero divergences across 5,105 compared rows.
+The Sonic+Tails segment checks also cover the
+[LBZ1 tube exit](../architecture/validation/levels/s3k-lbz-act1.md#tube-elevator-release-seat-2026-12-02),
+[FBZ1 airborne cage capture](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-airborne-capture-2026-12-02)
+and [ICZ1 stopped swinging platform](../architecture/validation/levels/s3k-icz-act1.md#detached-swinging-platform-stops-sliding-2026-12-02).
+The matrices retain their existing route and configuration gaps.
+
+Lava Reef's third act (2026-12-03). The
+[solo Tails HPZ22 segment](trace-frontier-log.md#2026-12-03--super-tails-flicky-art-in-lava-reefs-third-act)
+stops at the restart module FIFO. The candidate that reaches the full
+comparison gate still needs the native Flicky contact-order change.
+
+The [canonical HPZ boss replay](trace-frontier-log.md#2026-12-03--powered-sonic-touch-bounds-in-canonical-hpz)
+covers powered Sonic's ordinary touch bounds and the
+[Hyper screen attack visibility check](trace-frontier-log.md#2026-12-03--hyper-screen-attack-visibility-in-canonical-hpz).
+The [Sky Sanctuary boss art checks](trace-frontier-log.md#2026-12-03--sky-sanctuary-boss-art-through-the-native-queue)
+cover all three submissions in the Green Hill and Metropolis recreations.
+The next strict mismatch is Sonic's Y position at row 7252.
+
+The [solo Tails HPZ22 results-pose check](trace-frontier-log.md#2026-12-03--lava-reef-results-pose-retains-the-lava-ride)
+covers the flat lava surface's retained ride. With the deferred art startup
+change, the replay's next strict difference occurs in Tails's animation at
+row 8249.
+
+The later standalone checks cover the
+[ICZ1 miniboss vertical camera target](../architecture/validation/levels/s3k-icz-act1.md#miniboss-camera-target-timing-2026-12-02),
+[LBZ1 coasting rider with Down held](../architecture/validation/levels/s3k-lbz-act1.md#coasting-on-a-platform-with-down-held-2026-12-02),
+and [FBZ1 wall contact after Tails despawns](../architecture/validation/levels/s3k-fbz-act1.md#wall-checks-after-tails-despawns-from-a-cage-2026-12-02).
+
+The 2026-12-03 Sonic+Tails segment checks cover
+[LBZ1 cup release](../architecture/validation/levels/s3k-lbz-act1.md#cup-elevator-release-standing-bit-2026-12-03),
+[FBZ2 subboss touch retirement](../architecture/validation/levels/s3k-fbz-act2.md#subboss-body-touch-ends-at-the-draw-wait-dispatch-2026-12-03)
+and [ICZ2 monitor support during results](../architecture/validation/levels/s3k-icz-act2.md#results-control-while-standing-on-a-monitor-2026-12-03).
+The matrices retain the remaining route, configuration and presentation obligations.
+
+The 2026-12-03 follow-up covers
+[LBZ1's post-collapse camera worker](../architecture/validation/levels/s3k-lbz-act1.md#robotniks-post-collapse-camera-worker-2026-12-03)
+and the FBZ2 capsule's [first edge contact](../architecture/validation/levels/s3k-fbz-act2.md#final-capsules-first-edge-contact-2026-12-03)
+and [boss platform support during the victory pose](../architecture/validation/levels/s3k-fbz-act2.md#boss-platform-support-during-the-victory-pose-2026-12-03).
+
+The December 3 focused replay checks cover the
+[Sky Sanctuary results release](../architecture/validation/levels/s3k-ssz-act1.md#results-release-2026-12-03),
+the [scripted launch pad](../architecture/validation/levels/s3k-ssz-act1.md#native-logical-pad-during-the-launch-2026-12-03),
+and the
+[Death Egg inverted energy-bridge transfer](../architecture/validation/levels/s3k-dez-act2.md#grounded-transfer-onto-an-inverted-energy-bridge-2026-12-03).
+The replay frontier log records the remaining standalone mismatches.
+The [Lava Reef crusher rebound record](../architecture/validation/levels/s3k-lrz-act2.md#crusher-piece-rebound-and-collision-list-order--2026-12-03)
+covers the solo Tails incoming route and the complete and Sonic+Tails controls,
+with component checks for early and late collision-list readers.
+now reaches its full comparison gate across the restart. A focused test
+covers the single first-dispatch Flicky art request and the initialization
+wait. Strict restart physics remain open from row 7682.
+covers the flat lava surface's retained ride. The
+[results-art queue check](trace-frontier-log.md#2026-12-03--lava-reef-boss-results-name-art)
+covers the Act 2 name-art destination and restores the results release.
+The next strict difference occurs in Tails's Y position at the
+destination load on row 8702.
+
+The [Toxomister offscreen retirement check](../architecture/validation/levels/s3k-lrz-act1.md#toxomister-offscreen-retirement)
+covers the last cloud slowdown, deferred body and cloud deletion, and rewind
+across that boundary in Lava Reef Act 1.
+The IceCap Sonic+Tails segment checks the
+[Act 2 title card HUD reset](../architecture/validation/levels/s3k-icz-act1.md#act-2-title-card-hud-reset-2026-12-03)
+and the subsequent camera release.
+
+The IceCap Act 2 portion checks the
+[sinking platform's fractional rebound and camera dispatch](../architecture/validation/levels/s3k-icz-act2.md#sinking-platform-rebound-and-camera-dispatch-2026-12-03).
+
+The Launch Base Sonic+Tails segment checks the
+[Act 1 miniboss tracking step on a hit](../architecture/validation/levels/s3k-lbz-act1.md#miniboss-tracking-on-the-hit-frame-2026-12-03)
+and the following contact at the lower edge of the body hitbox.
+In Act 2 it checks the [offscreen spin launcher contact](../architecture/validation/levels/s3k-lbz-act2.md#offscreen-spin-launcher-contact-2026-12-03).
+The same replay covers a [rolling drum catch with standing radii](../architecture/validation/levels/s3k-lbz-act2.md#rolling-drum-catch-with-standing-radii-2026-12-03).
+It also observes [Super Sonic regaining control after a second transformation](../architecture/validation/levels/s3k-lbz-act2.md#super-sonics-second-transformation-2026-12-03).
+At the launcher arena it checks [the first camera gate dispatch](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launchers-first-camera-gate-2026-12-03).
+The launcher defeat checks [the final platform carry and release](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launcher-platform-release-2026-12-03).
+
+The [Lava Reef boss stream platform witness](../architecture/validation/levels/s3k-lrz-boss.md#stream-platform-standing-ownership-2026-12-03)
+covers the rider on a separate slot while another platform from the same
+spawn breaks against the boss.
+The [arena wall witness](../architecture/validation/levels/s3k-lrz-boss.md#hurt-recovery-at-the-arena-wall-2026-12-03)
+covers the boundary check after hurt recovery on a solid support.

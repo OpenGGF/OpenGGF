@@ -150,7 +150,7 @@ public record PhysicsProfile(
 
     // S3K Knuckles (lower jump than Sonic: $600 vs $680)
     // ROM: Knux_Jump (sonic3k.asm:32494) move.w #$600,d2
-    // All other values identical to Sonic's canonical profile.
+    // Knux_InputAcceleration_Path (sonic3k.asm:31837-31925) uses one balance script.
     public static final PhysicsProfile SONIC_3K_KNUCKLES = new PhysicsProfile(
             (short) 12,    // runAccel (0x0C)
             (short) 128,   // runDecel (0x80)
@@ -170,7 +170,7 @@ public record PhysicsProfile(
             (short) 19,    // standYRadius (0x13)
             (short) 7,     // rollXRadius
             (short) 14,    // rollYRadius
-            false,          // singleFacingBalance
+            true,          // singleFacingBalance
             (short) 2      // onObjectBalanceShift (sonic3k.asm:31850)
     );
 
@@ -194,7 +194,7 @@ public record PhysicsProfile(
             (short) 19,    // standYRadius
             (short) 7,     // rollXRadius
             (short) 14,    // rollYRadius
-            false,          // singleFacingBalance
+            true,           // SuperSonic_Balance (sonic3k.asm:22512-22517), loc_1126E (sonic3k.asm:22645-22647)
             (short) 2      // onObjectBalanceShift (SuperSonic_Balance shares Sonic shift)
     );
 
@@ -293,7 +293,7 @@ public record PhysicsProfile(
             (short) 19,    // standYRadius
             (short) 7,     // rollXRadius
             (short) 14,    // rollYRadius
-            false,         // singleFacingBalance
+            true,          // singleFacingBalance (same Knux_InputAcceleration_Path)
             (short) 2      // onObjectBalanceShift
     );
 

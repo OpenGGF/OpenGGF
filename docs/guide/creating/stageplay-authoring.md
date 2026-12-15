@@ -509,8 +509,9 @@ These details matter when you investigate a problem or write tools.
   parallax and deformation at the directed view, and deliberately stationary
   backgrounds (such as Death Egg's) stay still. Views taller than the game
   screen repeat the bottom row of background tiles instead of another sky.
-  Fractional zoom filters only the finished world picture; text is drawn
-  separately and stays sharp.
+  At 1×, the final camera origin rounds to the nearest native pixel after
+  easing and shake. Zoomed shots filter only the finished world picture.
+  Text is drawn separately and stays sharp.
 - **Films.** Films hide the gameplay HUD and debug overlays, and show new
   terrain at once instead of the level's load fade. Authored transitions
   control the reveal.

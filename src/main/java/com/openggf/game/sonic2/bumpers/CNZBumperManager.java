@@ -146,20 +146,23 @@ public class CNZBumperManager {
         }
 
         switch (type) {
-            case DIAGONAL_DOWN_RIGHT -> applyDiagonalDownRightBounce(player, bumper);
-            case DIAGONAL_DOWN_LEFT -> applyDiagonalDownLeftBounce(player, bumper);
+            case DIAGONAL_DOWN_RIGHT -> {
+                if (!applyDiagonalDownRightBounce(player, bumper)) return;
+            }
+            case DIAGONAL_DOWN_LEFT -> {
+                if (!applyDiagonalDownLeftBounce(player, bumper)) return;
+            }
             case NARROW_TOP -> applyNarrowTopBounce(player, bumper);
             case NARROW_BOTTOM -> applyNarrowBottomBounce(player, bumper);
             case NARROW_LEFT -> applyNarrowLeftBounce(player, bumper);
             case NARROW_RIGHT -> applyNarrowRightBounce(player, bumper);
         }
 
-        // Common state changes after bounce
-        // ROM Reference: loc_177FA at s2.asm lines 32647-32657
+        // loc_177FA (s2.asm:32869-32878) publishes the bounce state.
         player.setAir(true);
+        player.setRollingJump(false);
         player.setPushing(false);
-        // Clear jumping flag (ROM: clr.b jumping(a0))
-        // Note: AbstractPlayableSprite may not have setJumping, using setAir handles airborne state
+        player.setJumping(false);
 
         // Play sound
         audioManager.playSfx(GameSound.LARGE_BUMPER);
@@ -173,7 +176,7 @@ public class CNZBumperManager {
      * Hitting from below bounces down, from right bounces right,
      * hitting the slope bounces at angle $20 (up-left direction).
      */
-    private void applyDiagonalDownRightBounce(AbstractPlayableSprite player, CNZBumperSpawn bumper) {
+    private boolean applyDiagonalDownRightBounce(AbstractPlayableSprite player, CNZBumperSpawn bumper) {
         int playerX = player.getCentreX();
         int playerY = player.getCentreY();
 
@@ -184,7 +187,7 @@ public class CNZBumperManager {
         // ROM: cmpi.w #$20,d0 / blt.s loc_175A0 / move.w #$A00,y_vel
         if (dy >= DIAGONAL_THRESHOLD) {
             player.setYSpeed((short) BOUNCE_VELOCITY);
-            return;
+            return true;
         }
 
         // ROM: d0 = bumper_x - player_x; neg d0 → d0 = player_x - bumper_x
@@ -194,7 +197,7 @@ public class CNZBumperManager {
         // ROM: cmpi.w #$20,d0 / blt.s loc_175BA / move.w #$A00,x_vel
         if (dx >= DIAGONAL_THRESHOLD) {
             player.setXSpeed((short) BOUNCE_VELOCITY);
-            return;
+            return true;
         }
 
         // Complex diagonal check at loc_175BA:
@@ -216,11 +219,12 @@ public class CNZBumperManager {
         // ROM: sub.w d1,d0 / bcc.s return_175E8
         // If diagonalY - playerBottom >= 0 (diagonal above player bottom), no collision
         if (diagonalY >= playerBottom) {
-            return;
+            return false;
         }
 
         // Apply angle bounce toward $20 (up-left direction from down-right surface)
         applyAngleBounce(player, 0x20);
+        return true;
     }
 
     /**
@@ -231,7 +235,7 @@ public class CNZBumperManager {
      * Hitting from below bounces down, from left bounces left,
      * hitting the slope bounces at angle $60 (up-right direction).
      */
-    private void applyDiagonalDownLeftBounce(AbstractPlayableSprite player, CNZBumperSpawn bumper) {
+    private boolean applyDiagonalDownLeftBounce(AbstractPlayableSprite player, CNZBumperSpawn bumper) {
         int playerY = player.getCentreY();
         int playerX = player.getCentreX();
 
@@ -241,7 +245,7 @@ public class CNZBumperManager {
         // If player is sufficiently below bumper center, simple downward bounce
         if (dy >= DIAGONAL_THRESHOLD) {
             player.setYSpeed((short) BOUNCE_VELOCITY);
-            return;
+            return true;
         }
 
         // ROM at loc_17652: d0 = bumper_x - player_x (NO neg - different from type 0!)
@@ -251,7 +255,7 @@ public class CNZBumperManager {
         // ROM: cmpi.w #$20,d0 / blt.s loc_1766A / move.w #-$A00,x_vel
         if (dx >= DIAGONAL_THRESHOLD) {
             player.setXSpeed((short) -BOUNCE_VELOCITY);
-            return;
+            return true;
         }
 
         // Complex diagonal check at loc_1766A:
@@ -271,11 +275,12 @@ public class CNZBumperManager {
 
         // ROM: sub.w d1,d0 / bcc.s return_1769C
         if (diagonalY >= playerBottom) {
-            return;
+            return false;
         }
 
         // Apply angle bounce toward $60 (up-right direction from down-left surface)
         applyAngleBounce(player, 0x60);
+        return true;
     }
 
     /**

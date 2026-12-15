@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestAudioManagerRewindSuppression {
@@ -38,8 +39,8 @@ class TestAudioManagerRewindSuppression {
         loader.musicResults.put(1, new AudioTestFixtures.StubSmpsData("music"));
         loader.sfxResults.put(2, new AudioTestFixtures.StubSmpsData("sfx"));
         loader.namedSfxResults.put("JUMP", new AudioTestFixtures.StubSmpsData("jump"));
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(
-                loader, 0xF0, 0xF1, GameAudioProfile.SpeedMode.FRAME_MULTIPLY));
+        audio.setAudio(new AudioTestFixtures.StubAudioProfile(loader, 0xF0, 0xF1),
+                com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES);
         audio.setRom(new Rom());
         audio.setSoundMap(new EnumMap<>(GameSound.class));
 
@@ -116,7 +117,7 @@ class TestAudioManagerRewindSuppression {
         loader.sfxResults.put(0x90, new AudioTestFixtures.StubSmpsData("jump"));
 
         try (AudioReplayScope ignored = audio.beginRewindReplay(3, 1, AudioReplayReason.SEEK)) {
-            audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader));
+            installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader));
             audio.setRom(new Rom());
             EnumMap<GameSound, Integer> map = new EnumMap<>(GameSound.class);
             map.put(GameSound.JUMP, 0x90);

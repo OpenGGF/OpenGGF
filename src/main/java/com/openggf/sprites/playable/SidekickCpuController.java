@@ -546,6 +546,13 @@ public class SidekickCpuController {
         nativeEndingPosePending = false;
     }
 
+    void lockController2WithScriptedLogicalInput(int heldMask, int pressedMask) {
+        controller2SignedLocked = true;
+        diagnosticCtrl2HeldLatch = heldMask & 0xFF;
+        diagnosticCtrl2PressedLatch = pressedMask & 0xFF;
+        consumePublishedController2LogicalInput();
+    }
+
     public void clearController2LogicalLatch() {
         // ROM objects that write Ctrl_2_locked often also clear Ctrl_2_logical
         // at the same site. Keep this separate from setController2SignedLocked:
@@ -1914,9 +1921,19 @@ public class SidekickCpuController {
         }
         diagnosticCtrl2HeldLatch = controller2Held & MANUAL_HELD_MASK;
         diagnosticCtrl2PressedLatch = controller2Logical & MANUAL_HELD_MASK;
-        refreshPanicDiagnosticInputBeforeDespawn();
+        boolean usesSpawningMarker = respawnStrategy instanceof TailsRespawnStrategy
+                && !usesS3kCatchUpMarker();
+        if (!usesSpawningMarker) {
+            refreshPanicDiagnosticInputBeforeDespawn();
+        }
         if (checkDespawn()) {
-            return;
+            if (!usesSpawningMarker) {
+                return;
+            }
+            // TailsCPU_Panic resumes after TailsCPU_CheckDespawn (s2.asm:39458-39482).
+            // TailsCPU_Despawn has already written the marker position and Fly
+            // animation (s2.asm:39397-39405), so use them for the panic input.
+            sidekick.setAnimationId(flyAnimId);
         }
         if (controlCounter != 0) {
             applyManualControl();
@@ -2122,7 +2139,7 @@ public class SidekickCpuController {
             // Sonic. The engine prepares the release before carrier movement,
             // so restore that pre-body logical input after update() cleared its
             // transient booleans.
-            restorePreCarryBodyLogicalInput();
+            consumePublishedController2LogicalInput();
             carryController().setParentagePending(false);
             performJumpRelease();
             return;
@@ -2445,7 +2462,7 @@ public class SidekickCpuController {
      * ROM {@code Tails_Catch_Up_Flying} (sonic3k.asm:26514). Entered when
      * {@code Tails_CPU_routine == 2}. Waits on either (a) the sidekick's Ctrl_2
      * A/B/C/START press, or (b) a 64-frame gate firing while Sonic's
-     * object_control sign bit is clear and Sonic is not super. On trigger, teleports Tails to
+     * object_control sign bit and prevent-respawn status bit are clear. On trigger, teleports Tails to
      * (Sonic.x, Sonic.y - 0xC0), sets routine = 4, and enters flight AI.
      */
     private void updateCatchUpFlight() {
@@ -2464,11 +2481,11 @@ public class SidekickCpuController {
         if ((controller2Logical & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
             trigger = true;
         } else {
-            // ROM checks Sonic's object_control with `bmi`, so only bit 7 suppresses
-            // the 64-frame catch-up warp (sonic3k.asm:26518-26528).
+            // Tails_Catch_Up_Flying (sonic3k.asm:26514-26528) checks bit 7
+            // of both object_control and the leader's status byte.
             if ((catchUpFrameCounter & 0x3F) == 0
                     && (!leader.isObjectControlled() || leader.isObjectControlAllowsCpu())
-                    && !leader.isSuperSonic()) {
+                    && !leader.isPreventTailsRespawn()) {
                 trigger = true;
             }
         }
@@ -2491,7 +2508,12 @@ public class SidekickCpuController {
         int catchUpYOffset = rules != null
                 ? rules.sidekickCatchUpYOffset()
                 : GameRules.SONIC_3K.sidekickCpu().sidekickCatchUpYOffset();
-        sidekick.setCentreYPreserveSubpixel((short) (targetY - catchUpYOffset));
+        // subi.w #$C0,d0, then addi.w #2*$C0,d0 under Reverse_gravity_flag
+        // (loc_13B50, sonic3k.asm:26534-26537): the flag mirrors the offset.
+        var gameState = sidekick.currentGameStateOrNull();
+        int yOffset = com.openggf.physics.ReverseGravity.mirrorYDelta(
+                gameState != null && gameState.isReverseGravityActive(), -catchUpYOffset);
+        sidekick.setCentreYPreserveSubpixel((short) (targetY + yOffset));
         sidekick.setXSpeed((short) 0);
         sidekick.setYSpeed((short) 0);
         sidekick.setGSpeed((short) 0);
@@ -2875,7 +2897,7 @@ public class SidekickCpuController {
                 : carryTrigger.carryJumpReleaseCooldownFrames());
     }
 
-    private void restorePreCarryBodyLogicalInput() {
+    private void consumePublishedController2LogicalInput() {
         int held = diagnosticCtrl2HeldLatch & MANUAL_HELD_MASK;
         inputUp = (held & AbstractPlayableSprite.INPUT_UP) != 0;
         inputDown = (held & AbstractPlayableSprite.INPUT_DOWN) != 0;
@@ -3658,6 +3680,9 @@ public class SidekickCpuController {
         if (s3kCatchUpMarker) {
             flightTimer = 0;
             sidekick.setDoubleJumpFlag(0);
+            // sub_13ECA (sonic3k.asm:26840-26849) overwrites object_control
+            // with $81, clearing the previous controller's bit-6 wall gate.
+            sidekick.setSuppressGroundWallCollision(false);
         }
         normalFrameCount = 0;
         sidekick.setHurt(false);
@@ -3927,6 +3952,35 @@ public class SidekickCpuController {
         this.catchUpTargetX = targetX & 0xFFFF;
         this.catchUpTargetY = targetY & 0xFFFF;
         clearInputs();
+    }
+
+    /** The body this controller steers. */
+    AbstractPlayableSprite ownerBody() {
+        return sidekick;
+    }
+
+    /**
+     * Heroes mode: installs this controller on a body that just gave up the controlled-leader
+     * role. Engine feature, not ROM behaviour: no ROM routine hands Player 1 to the follower AI.
+     * Starts directly in NORMAL follow (Tails_CPU_routine 6 clean-start fields,
+     * s2.asm:39260-39271 / sonic3k.asm:26656-26666) so INIT never teleports or prefills history.
+     * Unlike {@link #reset()} it never releases the main player through the carry owner.
+     */
+    void adoptFollowerRole(AbstractPlayableSprite newLeader, int chainLength) {
+        this.leader = newLeader;
+        this.sidekickCount = Math.max(1, chainLength);
+        int forcedAnimation = sidekick.getForcedAnimationId();
+        boolean controlLocked = sidekick.isControlLocked();
+        boolean objectControlled = sidekick.isObjectControlled();
+        carryController().clearState();
+        resetCpuState();
+        // resetCpuState models Tails_Init; a live body keeps its own object/lock state.
+        sidekick.setForcedAnimationId(forcedAnimation);
+        if (controlLocked) sidekick.setControlLocked(true);
+        if (objectControlled) ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
+        levelStartLeaderHistoryPrefillPending = false;
+        state = State.NORMAL;
+        normalFrameCount = ROM_FOLLOW_DELAY_FRAMES;
     }
 
     /**

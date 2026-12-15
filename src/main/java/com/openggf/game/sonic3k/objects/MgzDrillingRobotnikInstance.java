@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.AbstractLevelEventManager;
@@ -365,6 +366,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     private int escapeTimer;
     /** Hit reported by touch processing, published after the current ROM routine. */
     private boolean pendingMiniHit;
+    private boolean pendingEndBossDefeat;
     private int airAttackPhase;
     private int airAttackPatternCounter;
     private int airAttackPatternOffset;
@@ -447,6 +449,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         bossMusicPlayed = false;
         hit = false;
         pendingMiniHit = false;
+        pendingEndBossDefeat = false;
         floorImpactTriggered = false;
         renderTick = 0;
         swingHalfCyclesRemaining = SWING_HALF_CYCLES;
@@ -575,6 +578,13 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
         if (endBossMode) {
             updateEndBossRoutine(playerEntity);
+            // Obj_MGZEndBoss dispatches the active routine before
+            // MGZ2_SpecialCheckHit installs the defeat wait
+            // (sonic3k.asm:142785-142791,144439-144447,144476-144479).
+            if (pendingEndBossDefeat) {
+                pendingEndBossDefeat = false;
+                startEndBossDefeat();
+            }
         } else {
             switch (state.routine) {
                 case ROUTINE_START_DROP -> updateStartDrop();
@@ -732,7 +742,12 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                 }
             }
             case ROUTINE_END_AIR_APPROACH -> {
+                // loc_6C5C4 opens with a full MoveSprite2: x_vel and y_vel
+                // (sonic3k.asm:143005, 36093-36102). While the player is
+                // still left of the ship it swings and calls MoveSprite2 again,
+                // so the swing velocity reaches y_pos twice per pass.
                 applyXVelocity();
+                applyYVelocity();
                 // ROM loc_6C5C4 checks status bit 6 (hit flash) before the player-X gate.
                 if (state.invulnerable
                         || (playerEntity != null && (playerEntity.getCentreX() & 0xFFFF) >= state.x)) {
@@ -872,7 +887,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         // The engine's S3K object-art provider keeps the egg capsule as a
         // standalone sheet, so the observable handoff is the same object spawn.
         spawnFreeChild(() -> Mgz2EndEggCapsuleInstance.createForCamera(
-                services().camera().getX(), services().camera().getY()));
+                NativeViewportFraming.nativeX(services().camera()), services().camera().getY()));
         endBossDefeatPhase = END_DEFEAT_WAIT_RESULTS_FLAG;
     }
 
@@ -884,7 +899,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         // republished after that child runs rather than left solely to the
         // fixed-slot boss-transition event.
         Camera camera = services().camera();
-        camera.setMinX(camera.getX());
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         if (services().gameState() == null || !services().gameState().isEndOfLevelFlag()) {
             return;
         }
@@ -956,12 +971,9 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     private void advanceAirAttackWait() {
         if (airAttackPhase == 0) {
-            // loc_6C646 configures the parent with a literal $1F Obj_Wait,
-            // then the native drill graph's later SST phase publishes the
-            // refreshed child positions before the next player touch scan.
-            // The engine folds those children into this parent, so retain the
-            // observable publication phase alongside the parent wait.
-            waitTimer = 0x20;
+            // loc_6C646 (sonic3k.asm:143040-143043) installs a literal $1F wait;
+            // Obj_Wait calls back on the 32nd pass (sonic3k.asm:178040-178046).
+            waitTimer = 0x1F;
             airAttackPhase = 1;
             configureAirAttackFromCamera();
             return;
@@ -1042,12 +1054,13 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     private void configureAirAttackFromCamera() {
         Camera camera = services().camera();
-        int cameraX = camera != null ? camera.getX() & 0xFFFF : 0;
+        int cameraX = camera != null ? NativeViewportFraming.nativeX(camera) & 0xFFFF : 0;
         int cameraY = camera != null ? camera.getY() & 0xFFFF : 0;
         int[] pattern = airAttackPattern();
         state.x = (cameraX + pattern[0]) & 0xFFFF;
         state.y = (cameraY + pattern[1]) & 0xFFFF;
-        // loc_6D710 writes the x_pos/y_pos words only. Their fractional words
+        // loc_6D710 (sonic3k.asm:144581-144592) adds the attack offsets
+        // to the native camera and writes the x_pos/y_pos words only. Their fractional words
         // retain the approach/sweep phase and therefore affect the first
         // collision-list position published by the configured attack.
         xVel = pattern[2];
@@ -1357,7 +1370,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         if (renderManager == null) {
             return;
         }
-        if (renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider s3kProvider) {
+        if (Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider s3kProvider) {
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_ENDBOSS);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MGZ_ENDBOSS_SCALED);
             s3kProvider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
@@ -1416,20 +1429,25 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
      */
     @Override
     public void onPlayerAttack(PlayableEntity playerEntity, TouchResponseResult result) {
-        if (state.invulnerable || pendingMiniHit || state.defeated || isInitialHiddenWait()) {
+        if (state.invulnerable || pendingMiniHit || pendingEndBossDefeat
+                || state.defeated || isInitialHiddenWait()) {
             return;
         }
         if (endBossMode) {
             state.hitCount = endBossCanBeKilled()
                     ? Math.max(0, state.hitCount - 1)
                     : Math.max(1, state.hitCount - 1);
-            hit = true;
-            state.invulnerable = true;
-            state.invulnerabilityTimer = INVULNERABILITY_TIME;
-            services().playSfx(Sonic3kSfx.BOSS_HIT.id);
-            if (state.hitCount == 0 && endBossCanBeKilled()) {
-                startEndBossDefeat();
+            if (state.hitCount == 0) {
+                pendingEndBossDefeat = true;
+                return;
             }
+            // Touch_Enemy only clears collision_flags and spends
+            // collision_property here. Status bit 6 is set by
+            // MGZ2_SpecialCheckHit (loc_6D5D6, sonic3k.asm:144456-144457),
+            // which Obj_MGZEndBoss calls after the routine dispatch
+            // (sonic3k.asm:142785-142791). loc_6C5C4's btst #6 therefore
+            // sees the hit one pass later (sonic3k.asm:143004-143007).
+            pendingMiniHit = true;
             return;
         }
         pendingMiniHit = true;
@@ -1442,7 +1460,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
      * routine has completed instead of exposing it to {@link #updateHang()}.
      */
     private void publishPendingMiniHit() {
-        if (endBossMode || !pendingMiniHit) {
+        if (!pendingMiniHit) {
             return;
         }
         pendingMiniHit = false;
@@ -1469,6 +1487,8 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         services().playSfx(Sonic3kSfx.EXPLODE.id);
         spawnFreeChild(() -> new S3kBossExplosionChild(state.x, state.y));
         if (services().gameState() != null) {
+            // loc_6D60A (sonic3k.asm:144476-144479) confirms the defeat before the music wait.
+            services().gameState().setBossDefeatConfirmedThisStep(true);
             services().gameState().addScore(1000);
         }
         // BossDefeated_StopTimer (sonic3k.asm:180905-180907) stops the level clock.
@@ -1513,14 +1533,19 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     @Override
     public int getCollisionFlags() {
+        // Routines $16/$18 (loc_6C1D4, loc_6C2B2) still return through
+        // MGZ2_SpecialCheckHit and Draw_And_Touch_Sprite
+        // (sonic3k.asm:142484-142490), and the flash restores $25 once
+        // $20 expires because the mini-event body keeps mapping_frame 0
+        // (sonic3k.asm:144465-144470), so the escaping ship stays hittable.
         if (isInitialHiddenWait()
-                || state.routine == ROUTINE_CEILING_ESCAPE
-                || state.routine == ROUTINE_ESCAPE_WAIT
                 || pendingMiniHit
+                || pendingEndBossDefeat
                 || state.defeated
                 || state.invulnerable) {
-            // No collision while waiting to emerge, during the palette-flash
-            // i-frames, or once the ship has begun escaping into the ceiling.
+            // Touch_Enemy clears the hitbox (sonic3k.asm:20945-20958).
+            // MGZ2_SpecialCheckHit consumes that clear in the boss's
+            // dispatch (sonic3k.asm:144439-144447).
             return 0;
         }
         return BODY_COLLISION_FLAGS;
@@ -1537,12 +1562,17 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         DrillPart drillHead = drillHeadPart();
         DrillPart firstFlame = thrusterFlamePart(0);
         DrillPart secondFlame = thrusterFlamePart(1);
-        int childAnchorX = foldedChildTouchAnchorX();
-        int childAnchorY = foldedChildTouchAnchorY();
+        // Collision_response_list holds SST addresses; Touch_Loop reads each
+        // listed object's live x_pos/y_pos (sonic3k.asm:20696-20731). Players
+        // run before Obj_MGZEndBoss and its drill children, whose
+        // Refresh_ChildPositionAdjusted follows the parent's MoveSprite2, so
+        // every region sits at the boss's previous-pass position.
+        int childAnchorX = state.x;
+        int childAnchorY = state.y;
         int flameFlags = shouldDrawThrusterFlames() ? THRUSTER_FLAME_COLLISION_FLAGS : 0;
         return new TouchResponseProvider.TouchRegion[] {
                 new TouchResponseProvider.TouchRegion(
-                        foldedBodyTouchAnchorX(), foldedBodyTouchAnchorY(), getCollisionFlags()),
+                        state.x, state.y, getCollisionFlags()),
                 new TouchResponseProvider.TouchRegion(
                         childAnchorX + renderOffsetX(drillHead.offX()),
                         childAnchorY + drillHead.offY(),
@@ -1853,49 +1883,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         return flipX ? -offX : offX;
     }
 
-    /**
-     * The ROM's drill children occupy later SST slots than Obj_MGZEndBoss. During
-     * the moving diagonal air attacks they refresh from the parent's
-     * post-MoveSprite2 position before adding themselves to
-     * Collision_response_list. Pattern zero's horizontal sweep already enters
-     * the retained collision list at that post-move phase; the later diagonal
-     * configurations enter from the folded parent's preceding phase and need
-     * the child-slot projection.
-     */
-    private int foldedChildTouchAnchorX() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset == 0) {
-            return state.x;
-        }
-        return (((state.x << 8) | (xSubpixel & 0xFF)) + xVel) >> 8;
-    }
-
-    private int foldedChildTouchAnchorY() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset == 0) {
-            return state.y;
-        }
-        return (((state.y << 8) | (ySubpixel & 0xFF)) + yVel) >> 8;
-    }
-
-    /**
-     * The native parent publishes its collision-list pointer before the player
-     * touch pass, then advances through the remaining object/V-int phases. The
-     * folded provider is queried from the earlier retained parent phase, so its
-     * body region must expose the position the live native pointer observes.
-     */
-    private int foldedBodyTouchAnchorX() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset != 0) {
-            return state.x;
-        }
-        return (((state.x << 8) | (xSubpixel & 0xFF)) + (xVel * 2)) >> 8;
-    }
-
-    private int foldedBodyTouchAnchorY() {
-        if (state.routine != ROUTINE_END_ATTACK_MOVE || airAttackPatternOffset != 0) {
-            return state.y;
-        }
-        return (((state.y << 8) | (ySubpixel & 0xFF)) + (yVel * 2)) >> 8;
-    }
-
     private DrillPart angledDrillPiece() {
         return partFromTable(ANGLED_DRILL_PIECE_POSES, endBossAngleIndex());
     }
@@ -2064,5 +2051,10 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     @Override
     protected int getBossExplosionSfxId() {
         return Sonic3kSfx.EXPLODE.id;
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && endBossDefeatPhase < END_DEFEAT_WAIT_RESULTS_FLAG;
     }
 }

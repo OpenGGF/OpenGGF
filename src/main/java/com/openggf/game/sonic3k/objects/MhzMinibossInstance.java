@@ -14,8 +14,11 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.level.objects.boss.AbstractBossInstance;
@@ -34,7 +37,7 @@ import java.util.List;
  * routine table, hit handling, defeat explosion controller, and act-end
  * signpost handoff while reusing the engine's shared boss touch-response path.
  */
-public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal machine and its tree/axe attack geometry have no native horizontal-facing state.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -54,7 +57,6 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     private static final int RENDER_HEIGHT_PIXELS = 0x40;
     private static final int FIRST_SWING_Y_VELOCITY = 0x80;
     private static final int FIRST_SWING_ACCELERATION = 0x10;
-    private static final int LEVEL_MUSIC_FADE_TIME = 2 * 60;
     private static final int CHOPPING_CALLBACK_COMMAND = 0xF4;
     // loc_845E4: re-point the script base by a signed relative offset, then fall through to $FC.
     private static final int SCRIPT_JUMP_COMMAND = 0xF8;
@@ -165,6 +167,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     // origin (0), but the $F8 command re-points it, and that re-point persists across calls
     // until the next Set_Raw_Animation-equivalent reset (a fresh script switch).
     private int scriptBase;
+    private boolean defeatDispatchPending;
     private boolean defeatHandoffQueued;
     private static final int[] DAMAGE_FLASH_INDICES = {7, 11, 13, 14};
     private static final int[] DAMAGE_FLASH_NORMAL = {0x224, 0x222, 0xA64, 0x642};
@@ -190,6 +193,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         animFrameTimer = 0;
         scriptBase = 0;
         paletteLoaded = false;
+        defeatDispatchPending = false;
         defeatHandoffQueued = false;
         setCustomFlag(SCRATCH_2E, INIT_TIMER);
         setCustomFlag(SCRATCH_42, 5);
@@ -198,13 +202,22 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity player) {
-        if (state.defeated) {
+        if (state.defeated && !defeatDispatchPending) {
             updateDefeatHandoff();
             return;
         }
-        if (applyPendingCameraInit()) {
-            return;
+        boolean appliedCameraInit = applyPendingCameraInit(vIntRunCount);
+        if (!appliedCameraInit) {
+            updateEncounterRoutine();
         }
+        if (defeatDispatchPending) {
+            installDefeatWait();
+        } else if (!appliedCameraInit) {
+            updateDamageFlash();
+        }
+    }
+
+    private void updateEncounterRoutine() {
         if (state.routine == ROUTINE_WAIT_AND_FALL) {
             updateWaitAndFall();
         } else if (state.routine == ROUTINE_FIRST_SWING) {
@@ -252,7 +265,6 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         } else if (state.routine == ROUTINE_FINAL_ESCAPE_RETURN_WAIT) {
             updateFinalEscapeReturnWait();
         }
-        updateDamageFlash();
     }
 
     @Override
@@ -332,16 +344,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // still a retained boss-frame and the callback runs on the 64th
         // decrement (sonic3k.asm:156778-156806,179747-179765,180910-180917).
         setCustomFlag(SCRATCH_2E, 0x3F);
-        defeatHandoffQueued = false;
-        // loc_75DCC allocates an independent CreateBossExp10 controller.
-        // Its 31 bursts continue beyond this body's 64-update fade waiter.
-        if (tryServices() != null) {
-            spawnChild(() -> new MhzMinibossExplosionController(state.x, state.y));
-        }
-        ObjectServices svc = tryServices();
-        if (svc != null && svc.levelGamestate() != null) {
-            svc.levelGamestate().pauseTimer();
-        }
+        defeatDispatchPending = true;
     }
 
     @Override
@@ -356,6 +359,11 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     public void applyLevelRepeatOffset(int offsetX, int offsetY) {
+        offsetNativePositionWordsPreserveSubpixel(offsetX, offsetY);
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
         state.x = (state.x + offsetX) & 0xFFFF;
         state.y = (state.y + offsetY) & 0xFFFF;
         state.xFixed += offsetX << 16;
@@ -395,7 +403,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         return mappingFrame;
     }
 
-    private boolean applyPendingCameraInit() {
+    private boolean applyPendingCameraInit(int vIntRunCount) {
         if (!cameraInitPending) {
             return false;
         }
@@ -414,6 +422,11 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         state.yVel = INIT_Y_VELOCITY;
         setCustomFlag(SCRATCH_2E, INIT_TIMER);
         setCustomFlag(SCRATCH_42, 5);
+        // loc_75220 copies the full V_int_run_count long before creating its flames
+        // (sonic3k.asm:155713-155725).
+        svc.rng().setSeed(Integer.toUnsignedLong(vIntRunCount));
+        // loc_75220 (sonic3k.asm:155713-155717).
+        if (svc.gameState() != null) svc.gameState().setHostedBossArena(true);
         if (svc.levelEventProvider() instanceof Sonic3kLevelEventManager manager) {
             manager.setBossFlag(true);
         }
@@ -429,7 +442,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // loc_7529E loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
         // Use the existing ROM-backed shared sheet path, also used by MHZ2.
         if (svc.renderManager() != null
-                && svc.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider artProvider) {
+                && Sonic3kObjectArtProvider.of(svc.renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider artProvider) {
             artProvider.ensureBossExplosionArtLoaded();
         }
         loadBossPalette();
@@ -996,6 +1009,15 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         }
     }
 
+    private void installDefeatWait() {
+        // loc_751E2 enters loc_75DCC after the current encounter routine,
+        // and installs Wait_FadeToLevelMusic without decrementing $2E
+        // (sonic3k.asm:155663-155675, 156797-156806).
+        defeatDispatchPending = false;
+        spawnChild(() -> new MhzMinibossExplosionController(state.x, state.y));
+        services().levelGamestate().pauseTimer();
+    }
+
     private void updateDefeatHandoff() {
         if (defeatHandoffQueued) {
             return;
@@ -1008,25 +1030,26 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         }
 
         state.renderFlags &= ~0x80;
-        setCustomFlag(SCRATCH_2E, LEVEL_MUSIC_FADE_TIME - 1);
-        ObjectServices svc = tryServices();
-        if (svc != null) {
-            int levelMusicId = svc.getCurrentLevelMusicId();
-            if (levelMusicId > 0) {
-                spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(levelMusicId));
-            }
-            // Wait_FadeToLevelMusic replaces the boss owner with the shared
-            // EndSignControl chain. In this SST ordering the first signpost
-            // results-timer entry has already elapsed, and Obj_LevelResults
-            // mutates to Obj_TitleCard as soon as the final child retires; no
-            // carried-child render entries remain (sonic3k.asm:156778-156806,
-            // 176198-176238, 62708-62720).
-            spawnChild(() -> new S3kBossDefeatSignpostFlow(
-                    state.x, svc.currentAct(), S3kBossDefeatSignpostFlow.CleanupAction.NONE,
-                    0, 1, 0, 0, false, true, true));
+        ObjectServices svc = services();
+        int levelMusicId = svc.getCurrentLevelMusicId();
+        if (levelMusicId > 0) {
+            spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(levelMusicId));
         }
+        // loc_757BA tail-calls Obj_EndSignControl in the boss's own SST.
+        // Allocate the sign relative to that slot and install $77 now
+        // (sonic3k.asm:156156-156157, 179747-179765, 180464-180497).
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        // loc_838AA starts the full $40 landing countdown (sonic3k.asm:176282-176285).
+        // Obj_EndSignResults applies the grounded pose on the allocation pass
+        // (sonic3k.asm:176326-176334). Process_Sprites dispatches the results
+        // child according to its allocated slot (sonic3k.asm:36005-36034).
+        var flow = ObjectConstructionContext.construct(svc, () -> new S3kBossDefeatSignpostFlow(
+                state.x, svc.currentAct(), S3kBossDefeatSignpostFlow.CleanupAction.NONE,
+                0, 0, 0, 0, true, true, true));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(svc.objectManager(), flow, slot);
+        flow.beginNativeReplacement(slot);
         defeatHandoffQueued = true;
-        setDestroyed(true);
+        ObjectLifetimeOps.deleteNoRespawn(this);
     }
 
     private static int nativeCameraX(ObjectServices services) {

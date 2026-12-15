@@ -1,16 +1,15 @@
 package com.openggf.graphics;
 
+import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL13.*;
 import static org.lwjgl.opengl.GL20.*;
@@ -19,27 +18,17 @@ import static org.lwjgl.opengl.GL20.*;
 class TestShaderPixelCentreSampling {
     @Test
     void pixelCentresSurviveNativeIntegerAndFractionalScalingWithViewportOffsets() throws Exception {
-        boolean nativeDisplay = Boolean.getBoolean("openggf.test.gl.native");
-        long window = 0;
-        boolean initialized = false;
+        try (var context = PresentationOffscreenTestContext.openConfigured(1024, 768, CORE_41)) {
+            exerciseViewportSizes();
+        }
+    }
+
+    private void exerciseViewportSizes() throws Exception {
         TilemapGpuRenderer tilemap = null;
         ShaderProgram background = null;
         QuadRenderer quad = null;
         List<Integer> textures = new ArrayList<>();
         try {
-            glfwInitHint(GLFW_PLATFORM, nativeDisplay ? GLFW_ANY_PLATFORM : GLFW_PLATFORM_NULL);
-            initialized = glfwInit();
-            assumeTrue(initialized, "GLFW context provider unavailable");
-            glfwDefaultWindowHints();
-            glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-            if (!nativeDisplay) glfwWindowHint(GLFW_CONTEXT_CREATION_API, GLFW_EGL_CONTEXT_API);
-            window = glfwCreateWindow(1024, 768, "pixel centre regression", 0, 0);
-            assumeTrue(window != 0, "OpenGL 4.1 unavailable");
-            glfwMakeContextCurrent(window);
-            GL.createCapabilities();
             glDisable(GL_DITHER);
             glDisable(GL_BLEND);
             tilemap = new TilemapGpuRenderer();
@@ -74,7 +63,7 @@ class TestShaderPixelCentreSampling {
             glBindTexture(GL_TEXTURE_2D, dummy);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
             for (boolean isBackground : new boolean[]{false, true}) {
-                for (int[] size : new int[][]{{320, 224}, {640, 448}, {960, 672}, {528, 370}}) {
+                for (int[] size : new int[][]{{320, 224}, {640, 448}, {960, 672}, {528, 370}, {426, 240}}) {
                     int width = size[0], height = size[1], ox = 19, oy = 13;
                     glViewport(0, 0, 1024, 768);
                     glClearColor(0, 0, 0, 1);
@@ -106,7 +95,7 @@ class TestShaderPixelCentreSampling {
                     ByteBuffer pixels = MemoryUtil.memAlloc(width * height * 4);
                     try {
                         glReadPixels(ox, oy, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-                        for (int y = 0; y < height; y++) for (int x : new int[]{0, width / 3, width / 2, width - 1}) {
+                        for (int y = 0; y < height; y++) for (int x : new int[]{0, width / 4, width / 3, width / 2, 3 * width / 4, width - 1}) {
                             int gameX = (int) Math.floor((x + .5) * 320 / width);
                             int gameY = (int) Math.floor((height - y - .5) * 224 / height);
                             assertEquals(expectedRed(gameX, gameY), pixels.get((y * width + x) * 4) & 255,
@@ -123,9 +112,6 @@ class TestShaderPixelCentreSampling {
             if (background != null) background.cleanup();
             if (quad != null) quad.cleanup();
             for (int texture : textures) glDeleteTextures(texture);
-            if (window != 0) { GL.setCapabilities(null); glfwDestroyWindow(window); }
-            if (initialized) glfwTerminate();
-            glfwInitHint(GLFW_PLATFORM, GLFW_ANY_PLATFORM);
         }
     }
 

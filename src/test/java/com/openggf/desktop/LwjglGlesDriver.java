@@ -87,6 +87,18 @@ public final class LwjglGlesDriver implements GlDriver {
         GLES20.glBufferSubData(target, offset, data);
     }
 
+    @Override public void glBufferSubData(int target, long offset, FloatBuffer data) {
+        GLES20.glBufferSubData(target, offset, data);
+    }
+
+    @Override public void glCopyTexImage2D(int target, int level, int internalformat, int x, int y, int width, int height, int border) {
+        GLES20.glCopyTexImage2D(target, level, internalformat, x, y, width, height, border);
+    }
+
+    @Override public void glCopyTexSubImage2D(int target, int level, int xoffset, int yoffset, int x, int y, int width, int height) {
+        GLES20.glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+    }
+
     @Override public int glCheckFramebufferStatus(int target) {
         return GLES20.glCheckFramebufferStatus(target);
     }
@@ -201,6 +213,10 @@ public final class LwjglGlesDriver implements GlDriver {
 
     @Override public void glFinish() {
         GLES20.glFinish();
+    }
+
+    @Override public void glFlush() {
+        GLES20.glFlush();
     }
 
     @Override public void glFramebufferRenderbuffer(int target, int attachment, int renderbuffertarget, int renderbuffer) {
@@ -433,6 +449,14 @@ public final class LwjglGlesDriver implements GlDriver {
 
     @Override public void glUniform4f(int location, float v0, float v1, float v2, float v3) {
         GLES20.glUniform4f(location, v0, v1, v2, v3);
+    }
+
+    @Override public void glUniform4i(int location, int v0, int v1, int v2, int v3) {
+        GLES20.glUniform4i(location, v0, v1, v2, v3);
+    }
+
+    @Override public void glUniform1fv(int location, float[] value) {
+        GLES20.glUniform1fv(location, value);
     }
 
     @Override public void glUniformMatrix4fv(int location, boolean transpose, float[] value) {

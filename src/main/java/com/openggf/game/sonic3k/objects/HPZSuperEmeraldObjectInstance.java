@@ -201,8 +201,14 @@ public final class HPZSuperEmeraldObjectInstance extends AbstractObjectInstance
             requestPublished = true;
             com.openggf.game.mutators.LevelMutatorPolicyAccess.publish(services(),
                     com.openggf.game.mutators.StageEntryKind.SPECIAL, stageEntryPermit,
-                    () -> services().requestSpecialStageEntry(
-                            new SpecialStageEntryRequest(subtype, EmeraldRewardKind.SUPER_EMERALD)));
+                    () -> {
+                        // loc_90926: move.b (Player_1+status_secondary).w,
+                        // (Saved2_status_secondary).w (sonic3k.asm:197843).
+                        com.openggf.game.sonic3k.Sonic3kLevelInitProfile.saveSaved2StatusSecondary(
+                                services().levelManager().getTransitions(), services().playerQuery().mainPlayerOrNull());
+                        services().requestSpecialStageEntry(
+                                new SpecialStageEntryRequest(subtype, EmeraldRewardKind.SUPER_EMERALD));
+                    });
         }
     }
 

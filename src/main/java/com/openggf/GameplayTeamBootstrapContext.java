@@ -188,6 +188,7 @@ final class GameplayTeamBootstrapContext {
         configuration.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                 String.join(",", context.sidekickCharacters()));
         configuration.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        configuration.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, context.objectSlotCapacity());
         configuration.resolveDisplayAspect();
     }
 
@@ -206,7 +207,7 @@ final class GameplayTeamBootstrapContext {
 
         GameModule module = DeterministicPatchLaunches.forRecording(
                 engineServices.moduleResolutionService(), rootModule, context);
-        engineServices.audio().setAudioProfile(module.getAudioProfile());
+        engineServices.audio().setAudio(module.getAudioProfile(), module.getPolicies().audio());
         engineServices.audio().setRom(rom);
         loop.resetModuleScopedProviders();
 
@@ -267,7 +268,7 @@ final class GameplayTeamBootstrapContext {
 
         var gameplay = SessionManager.openOwnedGameplaySession(root, module, launch.disc);
         launch.worldOwnsDisc = true;
-        engineServices.audio().setAudioProfile(module.getAudioProfile());
+        engineServices.audio().setAudio(module.getAudioProfile(), module.getPolicies().audio());
         bootstrapAndLoad(gameplay, module, engineServices, engineServices.configuration(), zone, act,
                 loop::publishNativeGameplayMode, null, null, () -> load.run(gameplay));
         launch.loaded = true;

@@ -135,6 +135,7 @@ public abstract class AbstractSmpsAudioBackend implements AudioBackend {
     private int speedMultiplier = 1;
     private int musicTempoPercent = 100;
     private GameAudioProfile audioProfile;
+    private AudioRules audioRules = AudioRules.DEFAULT;
     private SmpsSequencerConfig smpsConfig;
     private final Object streamedPortTransitionLock = new Object();
     private sealed interface StreamedTransition { }
@@ -284,8 +285,9 @@ public abstract class AbstractSmpsAudioBackend implements AudioBackend {
     // ------------------------------------------------------------------
 
     @Override
-    public void setAudioProfile(GameAudioProfile profile) {
+    public void setAudio(GameAudioProfile profile, AudioRules rules) {
         this.audioProfile = profile;
+        this.audioRules = Objects.requireNonNull(rules, "rules");
         this.smpsConfig = profile != null ? profile.getSequencerConfig() : null;
     }
 
@@ -922,7 +924,7 @@ public abstract class AbstractSmpsAudioBackend implements AudioBackend {
             if (sfxBlocked) {
                 streamedMusicPort.fadeIn(requireSmpsConfig().getFadeInSteps(),
                         requireSmpsConfig().getFadeInDelay());
-                if (audioProfile != null && !audioProfile.blocksSfxDuringMusicRestoreFadeIn()) {
+                if (!audioRules.sfxBlockedDuringRestoreFadeIn()) {
                     sfxBlocked = false;
                 } else {
                     streamedRestoreFadeUnblocksSfx = true;
@@ -956,7 +958,7 @@ public abstract class AbstractSmpsAudioBackend implements AudioBackend {
             // blocked through FadeInFlag; S3K clears zFadeToPrevFlag when
             // zFadeInToPrevious starts and allows new SFX on the next driver cycle.
             if (sfxBlocked) {
-                if (audioProfile == null || audioProfile.blocksSfxDuringMusicRestoreFadeIn()) {
+                if (audioRules.sfxBlockedDuringRestoreFadeIn()) {
                     currentSmps.setOnFadeComplete(() -> sfxBlocked = false);
                 } else {
                     sfxBlocked = false;

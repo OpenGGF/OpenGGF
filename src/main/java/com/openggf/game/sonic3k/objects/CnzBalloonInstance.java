@@ -8,8 +8,9 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.RomObjectSnapshot;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -71,7 +72,7 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
     private int frameOffset;
     private int lastLaunchFrame = Integer.MIN_VALUE;
     private int lastObjectDispatchCounter = Integer.MIN_VALUE;
-    private boolean pendingUnderwaterBubblerSpawn;
+    private final PlayerControlOwners pendingLaunches = new PlayerControlOwners();
 
     public CnzBalloonInstance(ObjectSpawn spawn) {
         super(spawn, "CNZBalloon");
@@ -124,15 +125,22 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
                 && objectServices != null && objectServices.objectManager() != null
                 ? objectServices.objectManager().getFrameCounter()
                 : vIntRunCount;
-        if (pendingUnderwaterBubblerSpawn) {
-            pendingUnderwaterBubblerSpawn = false;
-            spawnUnderwaterBubblerChildren();
+        if (!initialized) {
+            initializeFromRomRoutine();
+            lastObjectDispatchCounter = dispatchCounter - 1;
         }
-        synchronizeRoutineState(dispatchCounter, true);
-
-        // ROM Obj_CNZBalloon reacts only when Touch_Process sets
-        // collision_property; the shared touch-response pass invokes
-        // onTouchResponse with the Touch_Sizes hitbox.
+        // loc_103FA (sonic3k.asm:21222-21230) publishes the contact.
+        // loc_31754 (sonic3k.asm:66809-66824) consumes it in the balloon's
+        // slot before Animate_Sprite.
+        if (!pendingLaunches.isEmpty()) {
+            var players = pendingLaunches.players();
+            pendingLaunches.clear();
+            if (lastLaunchFrame != dispatchCounter) {
+                lastLaunchFrame = dispatchCounter;
+                for (var player : players) launchPlayer(player);
+            }
+        }
+        synchronizeRoutineState(dispatchCounter);
     }
 
     @Override
@@ -142,7 +150,7 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
             // A retained balloon can remain in the live touch list after the
             // seamless transition rebuilds execution slots. Catch its local
             // routine up to the manager's Process_Sprites count before Touch_Loop.
-            synchronizeRoutineState(objectServices.objectManager().getFrameCounter(), false);
+            synchronizeRoutineState(objectServices.objectManager().getFrameCounter());
         }
         super.snapshotTouchResponseState();
     }
@@ -155,7 +163,7 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
             // calling snapshotTouchResponseState() for every object. Its live
             // SST pointer still dereferences the current balloon, so catch the
             // retained counter epoch up at the first touch-state read as well.
-            synchronizeRoutineState(objectServices.objectManager().getFrameCounter(), false);
+            synchronizeRoutineState(objectServices.objectManager().getFrameCounter());
         }
         if (movedOffscreen) {
             return 0;
@@ -189,10 +197,9 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
 
     @Override
     public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
-        if (movedOffscreen) {
-            return;
+        if (!movedOffscreen && player instanceof AbstractPlayableSprite sprite) {
+            pendingLaunches.add(sprite);
         }
-        launchPlayer(player, frameCounter);
     }
 
     @Override
@@ -225,24 +232,14 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
         return FRAME_BY_COLOR[color] + frameOffset;
     }
 
-    private void launchPlayer(PlayableEntity playerEntity, int frameCounter) {
-        if (movedOffscreen || playerEntity == null || lastLaunchFrame == frameCounter) {
-            return;
-        }
-        lastLaunchFrame = frameCounter;
-
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+    private void launchPlayer(AbstractPlayableSprite player) {
         boolean firstPop = !popped;
         if ((subtype & 0x80) != 0) {
             player.setYSpeed((short) -0x380);
             if (firstPop && levelHasWater()) {
-                // Touch_Process only sets collision_property in the player slot.
-                // Obj_CNZBalloon consumes it later in its own ExecuteObjects slot,
-                // where sub_3181E allocates the four Bubbler children. Deferring
-                // allocation until update() keeps those children out of an
-                // already-built pre-object execution order and preserves native
-                // first-update/RNG timing.
-                pendingUnderwaterBubblerSpawn = true;
+                // sub_317AE (sonic3k.asm:66849-66870) calls sub_3181E
+                // (66887-66904) four times in this same object dispatch.
+                spawnUnderwaterBubblerChildren();
             }
         } else {
             player.setYSpeed((short) -ROM_BOUNCE_Y_SPEED);
@@ -260,8 +257,7 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
         // Retail sub_317AE appears to intend an underwater subtype-$80 snap,
         // but the four sub_3181E calls clobber a1 with Obj_Bubbler children
         // before the x_pos/y_pos writes. In normal play the player keeps their
-        // position while only y_vel/status/control are changed (sonic3k.asm:
-        // 66797-66808, 66842-66856).
+        // position while only y_vel/status/control are changed (sonic3k.asm:66849-66870).
         if (firstPop) {
             popped = true;
             // The later balloon SST slot owns Animate_Sprite initialization.
@@ -387,15 +383,7 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
         angle = services().rng().nextByte();
     }
 
-    private void synchronizeRoutineState(int dispatchCounter, boolean initializeIfNeeded) {
-        if (!initialized) {
-            if (!initializeIfNeeded) {
-                return;
-            }
-            initializeFromRomRoutine();
-            lastObjectDispatchCounter = dispatchCounter - 1;
-        }
-
+    private void synchronizeRoutineState(int dispatchCounter) {
         if (lastObjectDispatchCounter == Integer.MIN_VALUE) {
             lastObjectDispatchCounter = dispatchCounter - 1;
         }

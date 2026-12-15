@@ -35,16 +35,15 @@ final class LevelHudArtPatterns {
                 graphicsManager.cachePatternTexture(hudDigits[i], hudBaseIndex + i);
             }
             hudRenderManager.setDigitPatternIndex(hudBaseIndex);
-            HudProfileAccess.measureTimeSeparators(hudRenderManager, hudDigits);
             // Mutator presentation art sits at the top of the HUD range, clear of every ROM set below.
             HudProfileAccess.installHungerDial(hudRenderManager, graphicsManager, hudDigits, provider.getHudStaticArt(),
                     paletteLine(level, provider.getHudTextPaletteLine()),
                     paletteLine(level, provider.getHudFlashPaletteLine()), hudBaseIndex + HUNGER_DIAL_OFFSET);
 
             int nextHudIndex = hudBaseIndex + hudDigits.length;
-            com.openggf.level.objects.HudProfileAccess.installSatLayout(hudRenderManager,
-                    provider instanceof com.openggf.game.internal.HudSatLayoutSource nativeHud
-                            ? nativeHud.getHudSatLayout() : null);
+            var layout = provider instanceof com.openggf.game.internal.HudSatLayoutSource nativeHud
+                    ? nativeHud.getHudSatLayout() : null;
+            HudProfileAccess.installSatLayout(hudRenderManager, layout);
             HudStaticArt staticHudArt = provider.getHudStaticArt();
             if (staticHudArt != null && staticHudArt.patterns() != null) {
                 LOGGER.info("Cached " + staticHudArt.patterns().length
@@ -76,7 +75,9 @@ final class LevelHudArtPatterns {
                     graphicsManager.cachePatternTexture(hudHexDigits[i], nextHudIndex + i);
                 }
                 hudRenderManager.setHexDigitsPatternIndex(nextHudIndex);
+                nextHudIndex += hudHexDigits.length;
             }
+            HudProfileAccess.installTimeSeparators(hudRenderManager, graphicsManager, hudDigits, nextHudIndex);
         }
     }
 }

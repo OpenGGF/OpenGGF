@@ -86,6 +86,29 @@ class TestCreatorUi {
         assertThrows(IllegalArgumentException.class,()->face.width("A",0));
         assertThrows(ArithmeticException.class,()->face.glyphs("AA",Integer.MAX_VALUE,0,1,(x,y,w,h)->{}));
     }
+    @Test void aJoinSpanningBothWallsClipsOnlyAlreadyOpaqueColumns() {
+        withHeadlessGraphics(graphics -> {
+            float[] row = new float[400];
+            java.util.Arrays.fill(row, 0, 40, 1f);
+            java.util.Arrays.fill(row, 360, 400, 1f);
+            row[40] = row[359] = 22f / 23f;
+            var mask = new com.openggf.graphics.ArenaMaskState(41, 359, 30, row);
+            var join = LevelOverlayCanvasAccess.forJoin(graphics, 400, 224, mask);
+            var clear = LevelOverlayCanvasAccess.forJoin(graphics, 400, 224, null);
+            var picture = com.openggf.level.render.SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+                join.fill(10, 1, 20, 10, -1);
+                join.fill(6, 8, 36, 12, -1);
+                join.fill(358, 8, 36, 12, -1);
+                clear.fill(6, 8, 36, 12, -1);
+            });
+            var vertices = picture.primitives().stream()
+                    .flatMap(p -> com.openggf.graphics.SpritePresentation.geometry(p).vertices().stream()).toList();
+            assertEquals(List.of(new com.openggf.graphics.SpritePresentation.Vertex(40, 8, 42, 20, -1),
+                    new com.openggf.graphics.SpritePresentation.Vertex(358, 8, 360, 20, -1),
+                    new com.openggf.graphics.SpritePresentation.Vertex(6, 8, 42, 20, -1)), vertices);
+        });
+    }
+
     @Test void overlayClipsBeforeQueuingAndUsesImmutableScreenCoordinates() {
         withHeadlessGraphics(graphics -> {
             var canvas = new LevelOverlayCanvas(graphics, 320, 224);

@@ -2,6 +2,7 @@ package com.openggf.level.objects;
 
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot;
+import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.AttractedRingTouchEntry;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,9 +10,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 
 final class ObjectCollisionResponseList {
-    private static final int S3K_MAX_ENTRIES = 0x7E / 2;
+    private final int maxEntries;
+
+    ObjectCollisionResponseList() {
+        this(ObjectSlotCapacityPolicy.NATIVE_TOUCH_ENTRIES);
+    }
+
+    ObjectCollisionResponseList(int maxEntries) {
+        this.maxEntries = maxEntries;
+    }
+
+    private void checkCapacity(int objects, int rings) {
+        if (objects + rings > maxEntries) {
+            throw new IllegalArgumentException("Collision response pointer list exceeds level capacity");
+        }
+    }
 
     private final List<ObjectInstance> previousObjects = new ArrayList<>();
     private final List<ObjectInstance> currentObjects = new ArrayList<>();
@@ -19,10 +35,16 @@ final class ObjectCollisionResponseList {
     // owner's slot. Empty addresses still occupy native list capacity.
     private final List<Integer> previousSlots = new ArrayList<>();
     private final List<Integer> currentSlots = new ArrayList<>();
+    private final List<AttractedRingTouchEntry> previousRings = new ArrayList<>();
+    private final List<AttractedRingTouchEntry> currentRings = new ArrayList<>();
     private IntFunction<ObjectInstance> nativePointerResolver;
+    // Every entry is an SST address: an eligible publisher must own a slot.
+    private boolean slotAddressedEntries;
     private boolean nativeSlotsAuthoritative;
     private final List<ObjectRefId> restoredPreviousOrder = new ArrayList<>();
     private final List<ObjectRefId> restoredCurrentOrder = new ArrayList<>();
+    private List<AttractedRingTouchEntry> restoredPreviousRings = List.of();
+    private List<AttractedRingTouchEntry> restoredCurrentRings = List.of();
     private final Map<ObjectRefId, ObjectInstance> restoredObjects = new HashMap<>();
     private boolean usePrevious;
     private int currentBuildCursor;
@@ -51,7 +73,9 @@ final class ObjectCollisionResponseList {
     void resetCurrentBuild() {
         currentObjects.clear();
         currentSlots.clear();
+        currentRings.clear();
         restoredCurrentOrder.clear();
+        restoredCurrentRings = List.of();
         currentBuildCursor = 0;
         buildStage = ObjectManagerSnapshot.CollisionBuildStage.CURRENT_BUILD_RESET;
     }
@@ -71,13 +95,40 @@ final class ObjectCollisionResponseList {
     }
 
     void addToCurrentBuild(ObjectInstance instance, ObjectCallbackRouter callbacks) {
-        if (isEligible(instance, callbacks) && currentSlots.size() < S3K_MAX_ENTRIES) {
-            int slot = physicalSlot(instance, callbacks);
+        if (isEligible(instance, callbacks) && currentSlots.size() + currentRings.size() < maxEntries) {
+            int slot = addressOf(instance, callbacks);
             currentObjects.add(instance);
             currentSlots.add(slot);
-            currentBuildCursor++;
-            buildStage = ObjectManagerSnapshot.CollisionBuildStage.CURRENT_BUILDING;
+            advanceBuildCursor();
         }
+    }
+
+    /**
+     * A routine that replaced its own SST's code mid-dispatch still reaches its
+     * original tail, which adds the SST whatever now runs in it; the
+     * replacement's own publication rule does not apply to that word.
+     */
+    void addRetypedSstToCurrentBuild(ObjectInstance replacement, ObjectCallbackRouter callbacks) {
+        if (replacement instanceof TouchResponseProvider
+                && currentSlots.size() + currentRings.size() < maxEntries) {
+            currentObjects.add(replacement);
+            currentSlots.add(addressOf(replacement, callbacks));
+            advanceBuildCursor();
+        }
+    }
+
+    void addAttractedRingToCurrentBuild(int slot) {
+        // Add_SpriteToCollisionResponseList (sonic3k.asm:21236-21246) gives
+        // the ring pointer the same capacity and order as ordinary objects.
+        if (currentSlots.size() + currentRings.size() < maxEntries) {
+            currentRings.add(new AttractedRingTouchEntry(slot, currentSlots.size()));
+            advanceBuildCursor();
+        }
+    }
+
+    private void advanceBuildCursor() {
+        currentBuildCursor++;
+        buildStage = ObjectManagerSnapshot.CollisionBuildStage.CURRENT_BUILDING;
     }
 
     void captureCompletedBuild() {
@@ -87,8 +138,12 @@ final class ObjectCollisionResponseList {
         nativeSlotsAuthoritative = nativePointerResolver != null;
         previousObjects.clear();
         previousObjects.addAll(currentObjects);
+        previousRings.clear();
+        previousRings.addAll(currentRings);
         restoredPreviousOrder.clear();
         restoredCurrentOrder.clear();
+        restoredPreviousRings = List.of();
+        restoredCurrentRings = List.of();
         restoredObjects.clear();
         usePrevious = true;
         buildStage = ObjectManagerSnapshot.CollisionBuildStage.COMPLETED;
@@ -102,19 +157,40 @@ final class ObjectCollisionResponseList {
         captureCompletedBuild();
     }
 
-    /** Explicit transient admission before the player slot, retaining native capacity and existing relative order. */
+    /** Explicit transient admission before the player slot, preserving the relative order of existing entries. */
     boolean admitBeforePlayer(ObjectInstance instance) {
         return admitBeforePlayer(instance, eligibilityCallbacks);
     }
 
     boolean admitBeforePlayer(ObjectInstance instance, ObjectCallbackRouter callbacks) {
-        if (!isEligible(instance, callbacks) || previousSlots.size() >= S3K_MAX_ENTRIES) return false;
+        if (!isEligible(instance, callbacks)
+                || previousSlots.size() + previousRings.size() >= maxEntries) return false;
         if (!playerReadView().contains(instance)) {
-            int slot = physicalSlot(instance, callbacks);
+            int slot = addressOf(instance, callbacks);
             previousObjects.addFirst(instance);
             previousSlots.addFirst(slot);
+            previousRings.replaceAll(entry ->
+                    new AttractedRingTouchEntry(entry.slot(), entry.precedingObjects() + 1));
         }
         return true;
+    }
+
+    void rebindRetainedAddress(int slot, ObjectInstance replacement) {
+        // Touch_Loop (sonic3k.asm:20694-20699) dereferences the same SST after
+        // its routine changes. Keep each entry's position relative to rings.
+        if (nativePointerResolver == null) {
+            replaceAtSlot(previousSlots, previousObjects, slot, replacement);
+            replaceAtSlot(currentSlots, currentObjects, slot, replacement);
+        }
+    }
+
+    private static void replaceAtSlot(List<Integer> slots, List<ObjectInstance> objects,
+                                      int slot, ObjectInstance replacement) {
+        for (int i = 0; i < slots.size(); i++) {
+            if (slots.get(i) == slot) {
+                objects.set(i, replacement);
+            }
+        }
     }
 
     List<ObjectInstance> playerReadView() {
@@ -127,15 +203,52 @@ final class ObjectCollisionResponseList {
         return currentObjects;
     }
 
+    /**
+     * The list being built, in native entry order, as the SST slot each pointer
+     * word names; an attracted ring's entry is {@code -1}. Unlike
+     * {@link #currentBuildView()}, an entry whose SST was cleared later in the
+     * pass stays: the ROM's word still counts toward the list's byte count
+     * (Add_SpriteToCollisionResponseList, sonic3k.asm:21236-21246).
+     */
+    List<Integer> currentBuildEntrySlots() {
+        List<Integer> entries = new ArrayList<>(currentSlots.size() + currentRings.size());
+        int ring = 0;
+        for (int object = 0; object <= currentSlots.size(); object++) {
+            while (ring < currentRings.size() && currentRings.get(ring).precedingObjects() == object) {
+                entries.add(-1);
+                ring++;
+            }
+            if (object < currentSlots.size()) {
+                entries.add(currentSlots.get(object));
+            }
+        }
+        return entries;
+    }
+
+    List<AttractedRingTouchEntry> playerRingReadView() {
+        return projectRingOrder(previousSlots, previousRings);
+    }
+
     ObjectManagerSnapshot.CollisionResponseState captureRewindState(
             Function<ObjectInstance, ObjectRefId> encoder) {
+        if (slotAddressedEntries) {
+            // The list holds SST words (Add_SpriteToCollisionResponseList,
+            // sonic3k.asm:21236-21246), so a word whose SST was deleted after
+            // listing (Sprite_OnScreen_Test, sonic3k.asm:37302-37318) is still
+            // an entry. Store the addresses; restore resolves them by slot.
+            return new ObjectManagerSnapshot.CollisionResponseState(
+                    List.of(), List.of(), usePrevious, currentBuildCursor, buildStage,
+                    previousRings, currentRings, previousSlots, currentSlots, true);
+        }
         refreshNativePointerOwners();
         return new ObjectManagerSnapshot.CollisionResponseState(
                 encode(previousObjects, encoder),
                 encode(currentObjects, encoder),
                 usePrevious,
                 currentBuildCursor,
-                buildStage);
+                buildStage,
+                playerRingReadView(),
+                projectRingOrder(currentSlots, currentRings));
     }
 
     void restoreRewindState(
@@ -145,9 +258,13 @@ final class ObjectCollisionResponseList {
         currentObjects.clear();
         previousSlots.clear();
         currentSlots.clear();
+        previousRings.clear();
+        currentRings.clear();
         nativeSlotsAuthoritative = false;
         restoredPreviousOrder.clear();
         restoredCurrentOrder.clear();
+        restoredPreviousRings = List.of();
+        restoredCurrentRings = List.of();
         restoredObjects.clear();
         if (state == null) {
             usePrevious = false;
@@ -155,8 +272,27 @@ final class ObjectCollisionResponseList {
             buildStage = ObjectManagerSnapshot.CollisionBuildStage.IDLE;
             return;
         }
+        if (state.slotAddressed()) {
+            if (!slotAddressedEntries) {
+                throw new IllegalStateException("slot-addressed collision list restored without slot resolution");
+            }
+            checkCapacity(state.previousCollisionSlots().size(), state.previousAttractedRingEntries().size());
+            checkCapacity(state.currentCollisionSlots().size(), state.currentAttractedRingEntries().size());
+            previousSlots.addAll(state.previousCollisionSlots());
+            currentSlots.addAll(state.currentCollisionSlots());
+            previousRings.addAll(state.previousAttractedRingEntries());
+            currentRings.addAll(state.currentAttractedRingEntries());
+            nativeSlotsAuthoritative = true;
+            refreshNativePointerOwners();
+            usePrevious = state.usePreviousCollisionList();
+            currentBuildCursor = state.currentCollisionBuildCursor();
+            buildStage = state.collisionBuildStage();
+            return;
+        }
         restoredPreviousOrder.addAll(state.previousCollisionObjectIds());
         restoredCurrentOrder.addAll(state.currentCollisionBuildObjectIds());
+        restoredPreviousRings = state.previousAttractedRingEntries();
+        restoredCurrentRings = state.currentAttractedRingEntries();
         resolveKnown(restoredPreviousOrder, resolver);
         resolveKnown(restoredCurrentOrder, resolver);
         rebuildRestoredLists();
@@ -189,11 +325,32 @@ final class ObjectCollisionResponseList {
      */
     void captureForNextFrame(List<ObjectInstance> currentObjects,
             ObjectCallbackRouter callbacks) {
+        captureForNextFrame(currentObjects, List.of(), callbacks);
+    }
+
+    void captureForNextFrame(List<ObjectInstance> objects, List<Integer> ringSlots,
+            ObjectCallbackRouter callbacks) {
         boolean selectedReadView = usePrevious;
         ObjectCallbackRouter previousRouter = eligibilityCallbacks;
         eligibilityCallbacks = callbacks;
         try {
-            captureCompletedBuild(currentObjects);
+            resetCurrentBuild();
+            int ringIndex = 0;
+            for (ObjectInstance instance : objects) {
+                if (ringIndex < ringSlots.size()) {
+                    int slot = instance instanceof AbstractObjectInstance
+                            ? physicalSlot(instance, callbacks) : Integer.MAX_VALUE;
+                    while (ringIndex < ringSlots.size()
+                            && ringSlots.get(ringIndex) < slot) {
+                        addAttractedRingToCurrentBuild(ringSlots.get(ringIndex++));
+                    }
+                }
+                addToCurrentBuild(instance);
+            }
+            while (ringIndex < ringSlots.size()) {
+                addAttractedRingToCurrentBuild(ringSlots.get(ringIndex++));
+            }
+            captureCompletedBuild();
         } finally {
             eligibilityCallbacks = previousRouter;
         }
@@ -202,6 +359,26 @@ final class ObjectCollisionResponseList {
 
     void configureNativePointerProjection(IntFunction<ObjectInstance> resolver) {
         nativePointerResolver = java.util.Objects.requireNonNull(resolver, "native pointer resolver");
+    }
+
+    /**
+     * Makes every entry the SST address its word names, resolved to the slot's
+     * occupant whenever the list is read, as Touch_Loop dereferences each word
+     * (sonic3k.asm:20694-20699): a slot freed after listing resolves to nothing,
+     * and a reused slot to its new occupant.
+     */
+    void configureSlotAddressedEntries(IntFunction<ObjectInstance> slotOccupant) {
+        configureNativePointerProjection(slotOccupant);
+        slotAddressedEntries = true;
+    }
+
+    private int addressOf(ObjectInstance instance, ObjectCallbackRouter callbacks) {
+        int slot = physicalSlot(instance, callbacks);
+        if (slotAddressedEntries && slot < 0) {
+            throw new IllegalStateException("collision response publisher has no SST slot: "
+                    + instance.getClass().getName());
+        }
+        return slot;
     }
 
     void refreshNativePointerOwners() {
@@ -219,17 +396,41 @@ final class ObjectCollisionResponseList {
         }
     }
 
+    private List<AttractedRingTouchEntry> projectRingOrder(
+            List<Integer> slots, List<AttractedRingTouchEntry> rings) {
+        if (nativePointerResolver == null || rings.isEmpty()) return rings;
+        return reindexRingEntries(rings, slots.size(),
+                index -> slots.get(index) >= 0 && nativePointerResolver.apply(slots.get(index)) != null);
+    }
+
+    private static List<AttractedRingTouchEntry> reindexRingEntries(
+            List<AttractedRingTouchEntry> entries, int objectCount,
+            IntPredicate hasResolvedOwner) {
+        if (entries.isEmpty()) return entries;
+        List<AttractedRingTouchEntry> resolved = new ArrayList<>(entries.size());
+        int index = 0;
+        int preceding = 0;
+        for (AttractedRingTouchEntry entry : entries) {
+            while (index < Math.min(objectCount, entry.precedingObjects())) {
+                if (hasResolvedOwner.test(index++)) preceding++;
+            }
+            resolved.add(new AttractedRingTouchEntry(entry.slot(), preceding));
+        }
+        return resolved;
+    }
+
     private int physicalSlot(ObjectInstance instance) {
         return physicalSlot(instance, eligibilityCallbacks);
     }
 
     private int physicalSlot(ObjectInstance instance, ObjectCallbackRouter callbacks) {
         if (!(instance instanceof AbstractObjectInstance object)) return -1;
-        return callbacks != null ? callbacks.call(instance, object::getSlotIndex) : object.getSlotIndex();
+        return callbacks != null ? callbacks.slotIndex(object) : object.getSlotIndex();
     }
 
     Object captureNativePointers() {
-        return new State(toArray(previousSlots), toArray(currentSlots));
+        return new State(toArray(previousSlots), toArray(currentSlots),
+                previousRings, currentRings);
     }
 
     void restoreNativePointers(Object snapshot) {
@@ -239,15 +440,23 @@ final class ObjectCollisionResponseList {
         if (nativePointerResolver == null) {
             throw new IllegalStateException("Native collision pointer projection is not configured");
         }
+        checkCapacity(state.previousSlots.length, state.previousRings.size());
+        checkCapacity(state.currentSlots.length, state.currentRings.size());
         previousSlots.clear();
         for (int slot : state.previousSlots) previousSlots.add(slot);
         currentSlots.clear();
         for (int slot : state.currentSlots) currentSlots.add(slot);
+        previousRings.clear();
+        previousRings.addAll(state.previousRings);
+        currentRings.clear();
+        currentRings.addAll(state.currentRings);
         // All addresses, including unresolved/empty SSTs, are now authoritative.
         // Later player-bound owner registration resolves by address, not old ids.
         nativeSlotsAuthoritative = true;
         restoredPreviousOrder.clear();
         restoredCurrentOrder.clear();
+        restoredPreviousRings = List.of();
+        restoredCurrentRings = List.of();
         restoredObjects.clear();
         refreshNativePointerOwners();
     }
@@ -256,16 +465,16 @@ final class ObjectCollisionResponseList {
         return slots.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    private record State(int[] previousSlots, int[] currentSlots) {
+    private record State(int[] previousSlots, int[] currentSlots,
+            List<AttractedRingTouchEntry> previousRings, List<AttractedRingTouchEntry> currentRings) {
         private State {
             previousSlots = checkedCopy(previousSlots);
             currentSlots = checkedCopy(currentSlots);
+            previousRings = List.copyOf(previousRings);
+            currentRings = List.copyOf(currentRings);
         }
         private static int[] checkedCopy(int[] slots) {
             java.util.Objects.requireNonNull(slots, "native collision addresses");
-            if (slots.length > S3K_MAX_ENTRIES) {
-                throw new IllegalArgumentException("Native collision pointer list exceeds capacity");
-            }
             for (int slot : slots) {
                 if (slot < -1 || slot > 0xFFFF) {
                     throw new IllegalArgumentException("Invalid native collision SST address");
@@ -282,7 +491,7 @@ final class ObjectCollisionResponseList {
     private boolean isEligible(ObjectInstance instance, ObjectCallbackRouter callbacks) {
         // Add_SpriteToCollisionResponseList has no camera-range gate; the
         // object routine decides whether to publish, and this helper only
-        // enforces the native $7E-byte list capacity
+        // enforces the level's list capacity (native $7E bytes in ROM mode)
         // (docs/skdisasm/sonic3k.asm:21236-21246).
         if (!(instance instanceof TouchResponseProvider)) {
             return false;
@@ -291,8 +500,8 @@ final class ObjectCollisionResponseList {
             return !instance.isDestroyed()
                     && instance.publishesTouchResponseListEntryThisFrame();
         }
-        return !callbacks.call(instance, instance::isDestroyed)
-                && callbacks.call(instance, instance::publishesTouchResponseListEntryThisFrame);
+        return !callbacks.isDestroyed(instance)
+                && callbacks.publishesTouchResponse(instance);
     }
 
     private static List<ObjectRefId> encode(
@@ -329,6 +538,12 @@ final class ObjectCollisionResponseList {
         currentSlots.clear();
         appendResolved(restoredPreviousOrder, previousObjects, previousSlots);
         appendResolved(restoredCurrentOrder, currentObjects, currentSlots);
+        previousRings.clear();
+        currentRings.clear();
+        previousRings.addAll(reindexRingEntries(restoredPreviousRings, restoredPreviousOrder.size(),
+                index -> restoredObjects.containsKey(restoredPreviousOrder.get(index))));
+        currentRings.addAll(reindexRingEntries(restoredCurrentRings, restoredCurrentOrder.size(),
+                index -> restoredObjects.containsKey(restoredCurrentOrder.get(index))));
     }
 
     private void appendResolved(List<ObjectRefId> order, List<ObjectInstance> target, List<Integer> slots) {

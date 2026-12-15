@@ -1,10 +1,18 @@
 package com.openggf.level;
 
+import com.openggf.game.Game;
+import com.openggf.game.GameDataSource;
+import com.openggf.game.GameModule;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.ZoneKey;
+import com.openggf.level.resources.DeferredLevelResourceLoader;
 import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
+import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
+import com.openggf.level.spawn.SpawnPoint;
 
 /**
  * {@link LevelManager}'s level builds prepared ahead of their install on the shared
@@ -14,6 +22,139 @@ import com.openggf.level.resources.PreparedLevelBuild;
  */
 final class LevelPreparedLoads {
     final LevelLoadPreparer preparer = new LevelLoadPreparer();
+    private final LevelLoadPreparer hosted = new LevelLoadPreparer();
+    private int hostedInstalls;
+    private HostedGameHandoff.Entry entry;
+    private boolean entryInstalled;
+    private int hostedJoinX;
+    private int hostedEntranceX;
+
+    /**
+     * Filter the unreachable part of the approach before the initial object pass.
+     * Resyncing placed objects afterwards can orphan their dynamic children.
+     */
+    <S extends SpawnPoint> List<S> approachSpawns(List<S> layout) {
+        return entry == null ? layout : layout.stream().filter(spawn -> spawn.x() >= hostedEntranceX).toList();
+    }
+
+    /** Admit the first placements at the leading edge, before any boss is in range. */
+    void positionApproachCamera(LevelManager manager) {
+        if (entry == null) return;
+        var camera = manager.camera;
+        int left = RunwayApproach.left(hostedJoinX, manager.cachedScreenWidth);
+        camera.setX((short) (left + com.openggf.camera.CameraPresentationAccess.centredInset(camera)));
+        camera.setXCopy(camera.getX());
+    }
+
+    boolean assemblingHostedEntry() { return entry != null; }
+
+    /** Fresh world assembly consumes this exact build once. It may never decode a fallback. */
+    void assembleHostedEntry(LevelManager manager, HostedGameHandoff.Entry prepared, LevelRunway.Encounter arrival) {
+        if (manager.level != null || manager.activeGameModule() != prepared.module() || entry != null) {
+            throw new IllegalStateException("Cartridge entry requires its own fresh world");
+        }
+        // Screen events can run after the build has been consumed and
+        // before the first retry spawn is armed. Cover both load phases.
+        LevelFrameRuntimeAccess.armEncounterEntry(manager);
+        entry = prepared;
+        hostedJoinX = arrival.joinX();
+        hostedEntranceX = arrival.entranceX();
+        try {
+            manager.setSuppressNextMusicChange(true);
+            LevelSceneActAccess.prepareSpawn(manager, java.util.OptionalInt.of(arrival.centreX()),
+                    java.util.OptionalInt.of(arrival.centreY()));
+            manager.writeCurrentZone(arrival.zone());
+            manager.writeCurrentAct(arrival.act());
+            manager.writeApparentAct(arrival.act());
+            manager.loadCurrentLevel(false, com.openggf.game.LevelLoadMode.FULL, false, false, false,
+                    com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF, null);
+            if (!entryInstalled) throw new IllegalStateException("Unconsumed hosted level");
+        } finally {
+            entry = null;
+            entryInstalled = false;
+        }
+    }
+
+    /** Bind global cartridge state and present the graphics prepared by the private world. */
+    static void publishHostedEntry(LevelManager manager, com.openggf.graphics.PreparedLevelGraphics art) {
+        manager.gameModule.onLevelLoad();
+        manager.resizeBackgroundColumns();
+        manager.initBackgroundRenderer();
+        if (manager.graphicsManager.getUiRenderPipeline() != null) {
+            manager.graphicsManager.getUiRenderPipeline().setHudRenderManager(manager.hudRenderManager);
+        }
+        art.install(() -> {
+            manager.tilemapManager.uploadForegroundTilemap();
+            manager.tilemapManager.uploadBackgroundTilemap();
+        });
+    }
+
+    Game hostedGame(GameModule module, GameDataSource source) {
+        if (entry == null || entry.module() != module || entry.source() != source) {
+            throw new IllegalStateException("No prepared game matches the hosted world");
+        }
+        return entry.game();
+    }
+
+    record EncounterTarget(int zone, int act, int levelIndex, PreparableLevelLoader loader) { }
+    record EncounterBuild(EncounterTarget target, PreparedLevelBuild build) { }
+    record ActData(Level level, PreparedLevelBuild prepared) { }
+
+    EncounterTarget prepareHostedEncounter(LevelManager manager, int zone, int act, boolean preview) {
+        if (!(manager.game instanceof PreparableLevelLoader loader) || !loader.isActTransitionBuildReadyOnly()) {
+            return null;
+        }
+        int levelIndex = stockLevelIndex(manager, zone, act);
+        var task = levelIndex < 0 ? null : loader.prepareHostedEncounter(levelIndex, preview);
+        if (task == null || !hosted.prepareHostedEncounter(loader, levelIndex, task)) return null;
+        return new EncounterTarget(zone, act, levelIndex, loader);
+    }
+
+    EncounterBuild readyHostedEncounter(LevelManager manager, EncounterTarget target) {
+        if (target == null || manager.game != target.loader()) return null;
+        var build = hosted.readyHostedEncounter(target.loader(), target.levelIndex());
+        return build != null && build.levelIndex() == target.levelIndex()
+                && target.loader().transitionInputsStillMatch(build, DeferredLevelResourceTracker.none())
+                ? new EncounterBuild(target, build) : null;
+    }
+
+    void retireHostedEncounter() { hosted.retireHostedEncounter(); }
+
+    void discard() {
+        preparer.discard();
+        hosted.discard();
+    }
+
+    int installedCount() { return preparer.installedFromPreparedCount() + hostedInstalls; }
+
+    ActData loadActData(LevelManager manager, int levelIndex, String mutationKey,
+                       DeferredLevelResourceTracker resources, EncounterBuild encounter) throws IOException {
+        if (encounter != null) {
+            var target = encounter.target();
+            if (manager.game != target.loader() || levelIndex != target.levelIndex()) {
+                throw new IllegalStateException("Reserved encounter build does not match the destination");
+            }
+            Level installed = Objects.requireNonNull(target.loader().installPreparedLevel(encounter.build()));
+            hostedInstalls++;
+            return new ActData(installed, encounter.build());
+        }
+        Level override = manager.gameModule != null ? manager.gameModule.loadLevelOverride(levelIndex) : null;
+        if (override != null) {
+            discard();
+            return new ActData(override, null);
+        }
+        var prepared = takeActTransition(manager, levelIndex, mutationKey, resources);
+        if (prepared != null) {
+            return new ActData(((PreparableLevelLoader) manager.game).installPreparedLevel(prepared), prepared);
+        }
+        if (resources.hasExplicitPolicy() && manager.game instanceof DeferredLevelResourceLoader loader) {
+            return new ActData(loader.loadLevelWithDeferredResources(levelIndex, resources), null);
+        }
+        if (!resources.isEmpty()) {
+            throw new IllegalStateException(manager.game.getIdentifier() + " does not support deferred level resources");
+        }
+        return new ActData(manager.game.loadLevel(levelIndex), null);
+    }
 
     /** See {@link LevelManager#prepareActTransitionLevelLoad}. */
     boolean prepareActTransition(LevelManager manager, int zone, int act, String mutationKey) {
@@ -26,7 +167,12 @@ final class LevelPreparedLoads {
         }
         // Resolve gameplay configuration on the frame thread. The submitted task
         // owns its ROM and immutable load inputs, never a live feature provider.
-        preparer.prepare(loader, levelIndex, mutationKey, loader.prepareLevelBuildTask(levelIndex, mutationKey));
+        var task = loader.prepareLevelBuildTask(levelIndex, mutationKey);
+        if (task == null) {
+            return false;
+        }
+        preparer.prepare(loader, LevelLoadPreparer.Purpose.ACT_TRANSITION, levelIndex, mutationKey,
+                task, loader.isActTransitionBuildReadyOnly());
         return true;
     }
 
@@ -80,6 +226,14 @@ final class LevelPreparedLoads {
 
     /** A prepared full load of {@code levelIndex} whose inputs still match the synchronous load. */
     PreparedLevelBuild takeReload(LevelManager manager, int levelIndex) {
+        if (entry != null) {
+            if (entryInstalled || entry.game() != manager.game || entry.level().levelIndex() != levelIndex) {
+                throw new IllegalStateException("Unexpected cartridge reload");
+            }
+            entryInstalled = true;
+            hostedInstalls++;
+            return entry.level();
+        }
         if (!(manager.game instanceof PreparableLevelLoader loader) || manager.gameModule == null) {
             return null;
         }

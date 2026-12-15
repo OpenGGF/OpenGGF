@@ -406,7 +406,7 @@ class TestRaceSession {
                 List.of("s2:0:1", "s2:7:2", "s2:9:0")), FP);
         assertEquals(RaceSession.State.IDLE, session.state());
         assertNull(session.hostServer(), "no room is started for a refused pool");
-        assertEquals("Cannot host: Vote track s2:9:0 is not an act Time Attack can finish",
+        assertEquals("Cannot host: WING FORTRESS races solo only",
                 session.consumeNotice());
     }
 
@@ -691,6 +691,20 @@ class TestRaceSession {
         assertNull(session.coordinator());
         assertEquals(RaceSession.State.IDLE, session.state());
         assertEquals("Invalid room launch", session.consumeNotice());
+    }
+
+    @Test
+    void aGuestNeverLaunchesASoloOnlyExitAct() {
+        Launches launches = new Launches();
+        RaceSession session = session("guest", settings(27888), new MemoryModStorage(), launches, () -> 0);
+        FakeConnection connection = new FakeConnection();
+        session.enterLobbyForTest(connection, false, ROUND, "sonic");
+        // A direct host sends a Doomsday round: no room mode races it, so the guest stays put.
+        connection.control(start(new ControlMessage.RoundConfig("s3k", 12, 0, 60, "OPEN", null), 1, "sonic",
+                1_000, 100_000));
+        session.poll();
+        assertTrue(launches.specs.isEmpty());
+        assertEquals("This round could not be started here", session.consumeNotice());
     }
 
     @Test

@@ -27,6 +27,41 @@ public final class GhostStore {
     public record SaveResult(SaveStatus status,String notice) {
         public boolean saved() { return status==SaveStatus.SAVED; }
     }
+    /**
+     * One record: an act per game, zone, act and character, or a solo arena per arena, character, lap
+     * total and items setting (design D19, Time Attack v2). A different lap total or items setting
+     * is a different record. Acts ignore laps and monitors (solo acts always race normal monitors).
+     */
+    public record RecordKey(String gameId, com.openggf.mods.run.TrackKind kind, int zone, int act, String character,
+                            int laps, com.openggf.game.arena.MonitorRule monitors) {
+        public RecordKey {
+            Objects.requireNonNull(gameId,"gameId");Objects.requireNonNull(kind,"kind");
+            Objects.requireNonNull(character,"character");Objects.requireNonNull(monitors,"monitors");
+            if(kind==com.openggf.mods.run.TrackKind.ARENA) {
+                if(act!=0 || laps<com.openggf.game.arena.ArenaOptions.MIN_LAPS || laps>com.openggf.game.arena.ArenaOptions.MAX_LAPS
+                        || monitors!=com.openggf.game.arena.MonitorRule.OFF && monitors!=com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS)
+                    throw new IllegalArgumentException("Invalid arena record");
+            } else if(laps!=0 || monitors!=com.openggf.game.arena.MonitorRule.NORMAL) throw new IllegalArgumentException("Acts have no arena rules");
+        }
+        public static RecordKey act(String gameId,int zone,int act,String character) {
+            return new RecordKey(gameId,com.openggf.mods.run.TrackKind.ACT,zone,act,character,0,com.openggf.game.arena.MonitorRule.NORMAL);
+        }
+        public static RecordKey arena(String gameId,int arenaIndex,String character,int laps,com.openggf.game.arena.MonitorRule monitors) {
+            return new RecordKey(gameId,com.openggf.mods.run.TrackKind.ARENA,arenaIndex,0,character,laps,monitors);
+        }
+        /** The record a ghost belongs to: an arena ghost's lap total is its lap count. */
+        public static RecordKey of(GhostHeader h) {
+            return h.trackKind()==com.openggf.mods.run.TrackKind.ARENA
+                    ? arena(h.gameId(),h.zone(),h.character(),h.lapFrames().length,h.monitors())
+                    : act(h.gameId(),h.zone(),h.act(),h.character());
+        }
+        /** True when {@code h} is a ghost of this record. */
+        public boolean matches(GhostHeader h) {
+            try { return equals(of(h)); }
+            catch(IllegalArgumentException invalid) { return false; }
+        }
+        public boolean arena() { return kind==com.openggf.mods.run.TrackKind.ARENA; }
+    }
     @FunctionalInterface interface Publisher { void move(Path from,Path to) throws IOException; }
     private final Path root;
     private final Publisher publisher;
@@ -34,11 +69,15 @@ public final class GhostStore {
     GhostStore(Path root,Publisher publisher) { this.root=Objects.requireNonNull(root).toAbsolutePath().normalize();this.publisher=Objects.requireNonNull(publisher); }
 
     public Optional<GhostRecording> loadBest(String gameId,int zone,int act,String character) throws IOException {
-        Path best=bestPath(gameId,zone,act,character);
+        return loadBest(RecordKey.act(gameId,zone,act,character));
+    }
+
+    public Optional<GhostRecording> loadBest(RecordKey key) throws IOException {
+        Path best=bestPath(key);
         IOException rejected=null;
         for(Path path:List.of(best,stemSuffix(best,"-prev1"),stemSuffix(best,"-prev2"))) {
             if(!Files.exists(path))continue;
-            try { return Optional.of(readMatching(path,gameId,zone,act,character)); }
+            try { return Optional.of(readMatching(path,key)); }
             catch(IOException invalid) { if(rejected==null)rejected=invalid; }
         }
         if(rejected!=null)throw rejected;
@@ -59,20 +98,23 @@ public final class GhostStore {
     private synchronized SaveResult saveChecked(GhostRecording candidate,AttemptInputRecording inputs) throws IOException {
         Objects.requireNonNull(candidate,"candidate");Objects.requireNonNull(inputs,"inputs");
         GhostHeader h=candidate.header();
-        if (h.mode() == CompetitionRoomSettings.Mode.COMPETITION || h.trackKind() == com.openggf.mods.run.TrackKind.ARENA)
+        if (h.mode() == CompetitionRoomSettings.Mode.COMPETITION)
             throw new IllegalArgumentException("Competition runs do not publish solo bests");
-        Path best=bestPath(h.gameId(),h.zone(),h.act(),h.character());
+        RecordKey key;
+        try { key=RecordKey.of(h); }
+        catch(IllegalArgumentException invalid) { throw new IllegalArgumentException("ghost names no solo record",invalid); }
+        Path best=bestPath(key);
         if(inputs.frameCount()>AttemptInputRecording.MAX_FRAMES)throw new IOException("Attempt recording exceeds frame limit");
         byte[] encoded=inputs.encode();
         AttemptInputRecording checked=AttemptInputRecording.decodeChecked(encoded);
         if(!Arrays.equals(h.inputRecordingHash(),checked.sha256()))throw new IllegalArgumentException("ghost header inputRecordingHash does not match the supplied input recording");
-        if(!sameRoute(h,checked.start().gameId(),checked.start().zone(),checked.start().act(),checked.start().character()))
+        if(!sameRoute(h,checked.start()))
             throw new IllegalArgumentException("ghost and input recording routes differ");
         GhostRecording existing=null;
         if(Files.exists(best)) {
-            try { existing=readMatching(best,h.gameId(),h.zone(),h.act(),h.character()); }
+            try { existing=readMatching(best,key); }
             catch(IOException rejected) { throw new RejectedPrimary(rejected); }
-        } else existing=loadBest(h.gameId(),h.zone(),h.act(),h.character()).orElse(null);
+        } else existing=loadBest(key).orElse(null);
         if(existing!=null && existing.header().finalTimeFrames()<=h.finalTimeFrames())return new SaveResult(SaveStatus.NOT_BEST,"");
         Files.createDirectories(best.getParent());
         Path staged=Files.createTempFile(best.getParent(),".ghost-",".tmp");
@@ -150,27 +192,34 @@ public final class GhostStore {
         } catch(UncheckedIOException failure) { throw failure.getCause(); }
     }
 
-    public Path pathFor(com.openggf.net.protocol.TrackKey track, String character) throws IOException {
-        GhostFileCodec.validateRoute(track.gameId(), track.zone(), track.act(), character);
-        String safe = java.net.URLEncoder.encode(character, java.nio.charset.StandardCharsets.UTF_8);
-        return root.resolve(track.gameId()).resolve(track.kind().equals("ARENA")
-                ? "arena-" + track.zone() + "-" + safe + ".ggfghost"
-                : track.zone() + "-" + track.act() + "-" + safe + ".ggfghost");
+    /** Where {@code key}'s best is saved. */
+    public Path pathFor(RecordKey key) throws IOException {
+        return bestPath(key);
     }
 
-    private Path bestPath(String gameId,int zone,int act,String character) throws IOException {
-        GhostFileCodec.validateRoute(gameId,zone,act,character);
+    private Path bestPath(RecordKey key) throws IOException {
+        GhostFileCodec.validateRoute(key.gameId(),key.zone(),key.act(),key.character());
         // Built-in filenames remain compatible; canonical mod identities need filename escaping.
-        String safe=java.net.URLEncoder.encode(character,java.nio.charset.StandardCharsets.UTF_8);
-        return root.resolve(gameId).resolve(zone+"-"+act+"-"+safe+".ggfghost");
+        String safe=java.net.URLEncoder.encode(key.character(),java.nio.charset.StandardCharsets.UTF_8);
+        // An arena's menu index shares the zone field with acts: arena records get their own names,
+        // one per lap total and items setting.
+        return root.resolve(key.gameId()).resolve(key.arena()
+                ? "arena-"+key.zone()+"-"+key.laps()+"laps-"
+                        +(key.monitors()==com.openggf.game.arena.MonitorRule.COMPETITION_ITEMS ? "items" : "noitems")
+                        +"-"+safe+".ggfghost"
+                : key.zone()+"-"+key.act()+"-"+safe+".ggfghost");
     }
-    private GhostRecording readMatching(Path file,String game,int zone,int act,String character) throws IOException {
+    private GhostRecording readMatching(Path file,RecordKey key) throws IOException {
         GhostRecording recording=GhostFileCodec.read(file);
-        if(!sameRoute(recording.header(),game,zone,act,character))throw new IOException("Ghost route does not match its saved identity");
+        if(!key.matches(recording.header()))throw new IOException("Ghost route does not match its saved identity");
         return recording;
     }
-    private static boolean sameRoute(GhostHeader h,String game,int zone,int act,String character) {
-        return h.gameId().equals(game) && h.zone()==zone && h.act()==act && h.character().equals(character);
+    /** The ghost and its input recording describe the same start: route, track kind and arena rules. */
+    private static boolean sameRoute(GhostHeader h,AttemptStartDescriptor start) {
+        return h.gameId().equals(start.gameId()) && h.zone()==start.zone() && h.act()==start.act()
+                && h.character().equals(start.character()) && h.trackKind()==start.trackKind()
+                && h.monitors()==start.monitors() && h.mode()==start.mode()
+                && (h.trackKind()!=com.openggf.mods.run.TrackKind.ARENA || h.lapFrames().length==start.arenaOptions().laps());
     }
     private Path inputDirectory(Path best) { return best.resolveSibling(stem(best)+".recordings"); }
     private Path inputPath(Path best,GhostHeader h) { return inputDirectory(best).resolve(HexFormat.of().formatHex(h.inputRecordingHash())+".ggfinputs"); }

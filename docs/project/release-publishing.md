@@ -26,15 +26,15 @@ Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinne
 distribution. The macOS leg is tolerated: since 0.7 its code-mod image needs about 5 GiB of live
 compiler heap, more than the free 7 GiB `macos-15` runner keeps resident, so the build pages and
 stalls. Its compile step stops after 45 minutes, and the release then publishes without
-`OpenGGF-macos.zip`. Windows, Linux and the universal JAR remain required. The Java 25 migration does not enable preview APIs or optional VM
-tuning. A manual dispatch on a candidate branch with `validate_roms=false`
+`OpenGGF-macos.zip`. Windows, Linux and both universal JARs remain required. The Java 25 migration does not enable
+preview APIs or optional VM tuning. A manual dispatch on a candidate branch with `validate_roms=false`
 checks hosted-platform packaging without publishing; it does not replace required
 ROM/trace validation.
 
-`develop` and `next` currently share the 0.7 development line through an explicit
-candidate alias in the release-policy descriptor. That alias is not a publication
-permission: clear `candidateBranchAliases` and select `targetBranch=master` when
-preparing the release. See [release rollover](release-rollover.md).
+The release-policy descriptor selects the destination independently of the
+engine version. Clear any `candidateBranchAliases` and set
+`targetBranch=master` in the promotion. For the first immutable Mod API
+release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md).
 
 ## Prepare and publish
 
@@ -80,7 +80,9 @@ preparing the release. See [release rollover](release-rollover.md).
    ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and universal-JAR downloads, plus macOS when its tolerated leg built:
+   with Windows, Linux, and both universal-JAR downloads, plus macOS when its
+   tolerated leg built. A release carrying a published Mod API also attaches
+   `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
    gh release view v<version> --json tagName,isDraft,isPrerelease,url,assets
@@ -188,9 +190,9 @@ remain procedural: this local tool is not a GitHub status or publication gate.
 
 JVM and native distributions carry the first-party mods listed in the `openggf.bundled.mods`
 property of `pom.xml` (comma-separated project directories in the `examples/` layout;
-currently `racing/time-attack`). During `package`, `BundledModPackager` compiles each project against
-the engine build, packages it with `ggfmod package` treating validator warnings as
-errors, writes the jars to `target/bundled/`, and pins their id, version, file, size and
+currently `racing/time-attack` and `examples/mica-and-talon`). During `package`, `BundledModPackager` compiles each project against
+the engine build, packages it with the `ggfmod` validator, and rejects warnings except internal API
+references in examples on the supported-consumption migration list. It writes the jars to `target/bundled/`, and pins their id, version, file, size and
 SHA-256 in `META-INF/openggf/bundled-mods.json` inside the engine classes. The
 `universal-jar` profile embeds the jars as `openggf-bundled/<file>`. The `native`
 profile embeds the manifest and packages the same jars in `bundled/` beside the
@@ -198,8 +200,13 @@ executable (inside `Contents/MacOS` on macOS). The
 [shared native recipe](../../tools/native-image/README.md) owns API/service retention,
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
+The release workflow also builds `OpenGGF-universal-all-mods.jar` with
+`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack and the top-level
+projects under `examples/`. Add new top-level mods to its project list. Time Attack
+starts enabled, and the other mods are available to enable in the Mod Manager.
+
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash, and nothing unlisted. The native packaging smoke check
+with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
 macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
@@ -216,10 +223,10 @@ for why only the pinned hash is trusted by default.
 
 After `release` succeeds, the separate `notify-website` job sends an
 `engine-release` repository dispatch to `OpenGGF/OpenGGF-WebZone`. That site's
-refresh workflow updates its release cache and pushes a commit when it changes;
-Cloudflare Pages then rebuilds the static site. The notification is part of the
-publishing workflow because a release created with `GITHUB_TOKEN` does not
-trigger another workflow listening for `release: published`.
+refresh workflow updates its release cache from GitHub Releases and pushes a
+commit when it changes; Cloudflare Pages then rebuilds the static site. The
+notification is part of the publishing workflow because a release created with
+`GITHUB_TOKEN` does not trigger another workflow listening for `release: published`.
 
 Configure the **engine repository's** Actions secret `WEBZONE_DISPATCH_PAT`
 with a fine-grained token whose resource owner is `OpenGGF`, repository access
@@ -240,6 +247,23 @@ gh workflow run refresh-on-release.yml --repo OpenGGF/OpenGGF-WebZone
 The website also has a daily scheduled refresh as a backstop. Confirm the cache
 refresh run, its Cloudflare Pages check, and the version/download links served
 at [openggf.com](https://openggf.com) before reporting that the website updated.
+
+## Manual macOS package
+
+If the tolerated `macos-15` leg did not complete, build on Apple Silicon from
+the exact published release tag in a clean tree. Follow the
+[native build recipe](../../tools/native-image/README.md) with the pinned macOS
+ARM64 toolchain and run the native audit. Use the `Package (macOS)` step in
+[release.yml](../../.github/workflows/release.yml) for the ZIP layout, then
+check the archive contains the app, configuration, bundled mods and notices.
+Upload `OpenGGF-macos.zip` to the existing GitHub release for that tag:
+
+```bash
+gh release upload v<version> OpenGGF-macos.zip
+```
+
+Download the uploaded asset from GitHub Releases and verify its checksum before
+reporting the macOS package published, then refresh the website cache if needed.
 
 ## When `release` is skipped
 

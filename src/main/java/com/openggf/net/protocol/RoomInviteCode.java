@@ -1,10 +1,14 @@
 package com.openggf.net.protocol;
 
+import com.openggf.game.EngineOnly;
+
 /** Six-symbol base32 locator. It does not grant room admission. */
 @com.openggf.game.ModApi
 public final class RoomInviteCode {
+    @EngineOnly
     public static final String ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
     public static final int LENGTH = 6;
+    @EngineOnly
     public static final int MAX_RAW_LENGTH = 32;
     private final String canonical;
 

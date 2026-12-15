@@ -91,6 +91,13 @@ public final class PenguinatorBadnikInstance extends AbstractS3kBadnikInstance i
     @Override protected boolean independentPresentationBody() { return true; }
 
     @Override
+    public int getCollisionFlags() {
+        // Obj_WaitOffscreen (sonic3k.asm:180362-180393) installs only a draw
+        // placeholder. Penguinator_Init (sonic3k.asm:190553-190557) sets touch.
+        return state == State.INIT ? 0 : super.getCollisionFlags();
+    }
+
+    @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity player) {
         if (isDestroyed()) {
             return;

@@ -107,4 +107,31 @@ public final class SolidRoutineProfileInterner<T> {
         flags |= 1L << 31; // tag bit: keeps the key non-zero for the all-false profile
         return flags | ((long) monitorVerticalOffset << 32);
     }
+
+    /**
+     * The calling thread's interner, with a single-slot owner check in front
+     * of the {@link ThreadLocal}. The solid path asks for an interner per solid
+     * object per player per frame, almost always from one thread, so the
+     * ThreadLocal map probe is skipped whenever the last caller asks again.
+     * The cached interner is returned only to the thread that owns it, so the
+     * cache stays thread-confined; another thread merely repopulates the slot.
+     */
+    public static final class PerThread<T> {
+        private record Owned<T>(Thread owner, SolidRoutineProfileInterner<T> interner) { }
+
+        private final ThreadLocal<SolidRoutineProfileInterner<T>> local =
+                ThreadLocal.withInitial(SolidRoutineProfileInterner::new);
+        private volatile Owned<T> last;
+
+        public SolidRoutineProfileInterner<T> get() {
+            Thread current = Thread.currentThread();
+            Owned<T> cached = last;
+            if (cached != null && cached.owner() == current) {
+                return cached.interner();
+            }
+            SolidRoutineProfileInterner<T> interner = local.get();
+            last = new Owned<>(current, interner);
+            return interner;
+        }
+    }
 }

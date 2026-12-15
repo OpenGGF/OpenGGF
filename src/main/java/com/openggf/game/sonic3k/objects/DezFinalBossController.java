@@ -14,7 +14,14 @@ import com.openggf.sprites.playable.ObjectControlState;
 
 /** Obj_DEZ3_Boss: background-plane owner, not a player-damage target. */
 public final class DezFinalBossController extends DezFinalBossSprite
-        implements RewindRecreatable, DezFinalHand.Owner {
+        implements RewindRecreatable, DezFinalHand.Owner,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_8011E (sonic3k.asm:171379-171394) hands off to the chase as the Giant sinks.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x80102 && !pendingDelete;
+    }
+
     // Player-only native control tail; directing must not advance this controller's
     // routine, timers, world flags, camera or level transition.
     private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
@@ -50,6 +57,10 @@ public final class DezFinalBossController extends DezFinalBossSprite
             case 0 -> initialize();
             case 2 -> {
                 int x=walkPlayers();
+                if (approaching() && (short) cameraX() < 0x80) {
+                    advanceApproachCamera();
+                    return;
+                }
                 if(x>=((cameraX()+0x98)&0xFFFF)) {
                     routine=4; services().camera().setScrollLocked(false);
                     spawnFreeChild(()->SongFadeTransitionInstance.transitionTo(Sonic3kMusic.FINAL_BOSS.id));
@@ -60,6 +71,8 @@ public final class DezFinalBossController extends DezFinalBossSprite
             }
             case 6 -> {
                 if((state().bossSignals()&2)!=0) {
+                    // loc_7FE96 (sonic3k.asm:171134-171146) returns control after the walk.
+                    if (services().gameState() != null) services().gameState().setHostedBossArena(true);
                     routine=8; timer=0xBF; yVelocity=-0x80; release(p1()); release(p2());
                     spawnFreeChild(DezFinalArenaSignal::quake);
                     state().art().loadRaw(services(),0xD73CE,0x500);
@@ -117,10 +130,26 @@ public final class DezFinalBossController extends DezFinalBossSprite
         spawnFreeChild(()->DezFinalEntrySprite.cover(this));
         positionPlayer(p1(),0x30); positionPlayer(p2(),0x10);
     }
+    private void advanceApproachCamera() {
+        var camera = services().camera();
+        int remaining = 0x80 - (short) cameraX();
+        camera.setX((short) (camera.getX() + Math.min(6, remaining)));
+        int offset = camera.getY() - 0x20;
+        int steps = Math.ceilDiv(remaining, 6);
+        camera.setY((short) (camera.getY() - Math.ceilDiv(offset, steps)));
+    }
+    private boolean approaching() {
+        return com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(services().levelManager());
+    }
     private void positionPlayer(AbstractPlayableSprite player,int x) {
         if(player==null) return;
-        NativePositionOps.writeXPosPreserveSubpixel(player,x);
-        NativePositionOps.writeYPosPreserveSubpixel(player,0xCD+(CharacterKey.TAILS.equals(player.characterKey())?4:0));
+        // A prepared runner is already walking onto the entry support.
+        if (!approaching()) {
+            NativePositionOps.writeXPosPreserveSubpixel(player,x);
+            NativePositionOps.writeYPosPreserveSubpixel(player,0xCD+(CharacterKey.TAILS.equals(player.characterKey())?4:0));
+        } else {
+            NativePositionOps.writeXPosPreserveSubpixel(player,player.getCentreX()+6);
+        }
         // Native object_control=$81: full script ownership suppresses CPU and physics.
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player));
         player.setAnimationId(0); player.setXSpeed((short)0x600); player.setGSpeed((short)0x600);
@@ -169,6 +198,8 @@ public final class DezFinalBossController extends DezFinalBossSprite
     }
     private boolean fatal() {
         if((status&0x80)==0) return false;
+        // sub_80F3A (sonic3k.asm:172702-172713) accepts the core's final hit.
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         codePointer=0x80102; xVelocity=yVelocity=0x80; control&=~0x20;
         spawnFreeChild(DezFinalArenaSignal::quake);
         // sub_80F3A's CreateChild6_Simple keeps parent3 through the sinking sweep.

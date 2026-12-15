@@ -7,6 +7,7 @@ import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -168,15 +169,20 @@ public class RexonBadnikInstance extends AbstractBadnikInstance
             facingLeft = !xFlipFlag;
         }
 
-        // Spawn 5 head segments with indices 0, 2, 4, 6, 8
-        for (int i = 0; i < 5; i++) {
-            int headIndex = i * 2;  // 0, 2, 4, 6, 8
-            RexonHeadObjectInstance head = spawnChild(() -> new RexonHeadObjectInstance(
+        // Obj94_CreateHead / loc_375CE (s2.asm:74641-74667) fills the lowest
+        // free slot for each segment and stops at the first allocation failure.
+        ObjectManager manager = services().objectManager();
+        for (int headIndex = 0; headIndex < 10; headIndex += 2) {
+            if (manager != null && !manager.hasFreeDynamicSlot()) {
+                break;
+            }
+            int index = headIndex;
+            RexonHeadObjectInstance head = spawnFreeChild(() -> new RexonHeadObjectInstance(
                     spawn,
                     this,
                     currentX,
                     currentY,
-                    headIndex,
+                    index,
                     xFlipFlag
             ));
             heads.add(head);

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
@@ -412,7 +413,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     private void handleAct1Entry() {
         switch (bossBackgroundMode) {
             case NORMAL -> {
-                int camX = camera().getX();
+                int camX = NativeViewportFraming.nativeX(camera());
                 if (camX > Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_X) {
                     // Camera already past the arena's right wall — the
                     // miniboss object would not be live here. Skip the
@@ -454,7 +455,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      * the new left boundary on the following frame.
      */
     public void enterMinibossArenaFromObjectSlot() {
-        int cameraX = camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera()) & 0xFFFF;
         if (minibossArenaLocked
                 || cameraX < Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_X) {
             return;
@@ -485,6 +486,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
 
         camera.setMinX((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_X);
         camera.setMaxX((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_X);
+        NativeViewportFraming.frameArena(camera);
         camera.setMinY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_Y);
         camera.setMaxY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_Y);
         camera.setMaxYTarget((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_Y);
@@ -492,17 +494,16 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         bossBackgroundMode = BossBackgroundMode.ACT1_MINIBOSS_PATH;
         bgRoutine = BG_BOSS_START;
         wallGrabSuppressed = true;
-        // ROM sonic3k.asm:144908 — `move.b #1,(Boss_flag).w`. Setting the
-        // mirrored event-state bit lets CnzMinibossInstance and downstream
-        // CNZ scripts observe the lock without a separate global flag.
+        // Obj_CNZMiniboss (sonic3k.asm:144893-144917) fades the music and
+        // locks the arena here. The two-second wait belongs to the fight.
         bossFlag = true;
+        if (gameState() != null) gameState().setHostedBossArena(true);
         bossFlagPrev = true;
         minibossArenaLocked = true;
         minibossStartReleased = false;
         minibossStartReleaseTimer = MINIBOSS_START_RELEASE_DELAY;
         minibossScrollControlSpawned = false;
 
-        // ROM sonic3k.asm:144906 — `moveq #cmd_FadeOut,d0; jsr Play_Music`.
         // Mirror the music fade through the engine's helper. The miniboss
         // theme starts from updateMinibossStartRelease after the ROM wait.
         if (audio() != null) {
@@ -665,6 +666,11 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      * {@code Draw_delayed_rowcount} below zero. Until then it keeps the
      * background collision plane live (sonic3k.asm:103482-103498,
      * 107527-107539).
+     *
+     * <p>loc_51DAE (sonic3k.asm:107593-107625) rearms
+     * {@code Draw_delayed_rowcount} and falls straight through into
+     * {@code CNZ1BGE_FGRefresh2} (107627-107636) in the same frame, so the
+     * second pass draws its first row on the completion frame of the first.
      */
     private void advanceRefreshStageToSecondPass() {
         if (!consumePostBossRefreshRow(BG_FG_REFRESH)) {
@@ -675,6 +681,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         remapPostBossTunnelToForeground();
         postBossFgRefresh2RowsRemaining = POST_BOSS_REFRESH_FRAME_ENTRY_REMAINDER;
         bgRoutine = BG_FG_REFRESH_2;
+        advanceRefreshStageToTransitionGate();
     }
 
     /**
@@ -924,6 +931,12 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         if (levelManager() != null) {
             levelManager().invalidateAllTilemaps();
         }
+    }
+
+    /** CNZ2_ScreenEvent (sonic3k.asm:107935-107943) stops writing the minimum
+     * beyond the exit. A direct late entry inherits the intervening release. */
+    public void prepareLateApproach(int x) {
+        if (x >= ACT2_Y_START_SKIP_X) camera().setMinY((short) 0);
     }
 
     private void updateAct2YStartLock() {

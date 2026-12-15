@@ -1,0 +1,60 @@
+name: Discord issue notifications
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.server_url == 'https://github.com' && github.repository == 'OpenGGF/OpenGGF'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Post the new issue to Feedback and Bugs
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_FEEDBACK_WEBHOOK_URL }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlsplit
+          from urllib.request import Request, urlopen
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          if event["action"] != "opened":
+              raise SystemExit(0)
+
+          webhook = os.environ["DISCORD_WEBHOOK_URL"]
+          endpoint = urlsplit(webhook)
+          if (endpoint.scheme != "https" or endpoint.netloc != "discord.com"
+                  or not endpoint.path.startswith("/api/webhooks/")):
+              raise SystemExit("Set DISCORD_FEEDBACK_WEBHOOK_URL to the Discord channel webhook URL.")
+
+          issue = event["issue"]
+          number = int(issue["number"])
+          title = f"#{number} {issue['title']}"[:256]
+          payload = {
+              "username": "OpenGGF",
+              "allowed_mentions": {"parse": []},
+              "embeds": [{
+                  "title": title,
+                  "url": f"https://github.com/OpenGGF/OpenGGF/issues/{number}",
+              }],
+          }
+          request = Request(
+              webhook,
+              data=json.dumps(payload).encode(),
+              headers={"Content-Type": "application/json", "User-Agent": "OpenGGF issue notifier"},
+          )
+          try:
+              with urlopen(request, timeout=15):
+                  pass
+          except HTTPError as error:
+              raise SystemExit(f"Discord rejected the notification (HTTP {error.code}).")
+          except (URLError, TimeoutError):
+              raise SystemExit("Could not deliver the Discord notification.")
+          PY

@@ -92,69 +92,76 @@ public final class CdStampGraphics {
         CdStampRenderRequest request = state.request();
         int trace = state.traceByteCursor();
         long image = state.imageNibbleCursor();
-        for (int line = 0; line < lines; line++) {
-            int x = word(wordRam, trace) << 8;
-            int y = word(wordRam, trace + 2) << 8;
-            int dx = (short) word(wordRam, trace + 4);
-            int dy = (short) word(wordRam, trace + 6);
-            drawLine(wordRam, request, image, x, y, dx, dy);
-            trace = (trace + 8) & (WORD_RAM_BYTES - 1);
-            image = (image + 8) & 0xFFFF_FFFFL;
+        CdStampRenderRequest.Priority priority = request.priority();
+        int width = request.widthPixels();
+        if (priority == CdStampRenderRequest.Priority.PRESERVE || width == 0) {
+            trace = (trace + lines * 8) & (WORD_RAM_BYTES - 1);
+            image = (image + lines * 8L) & 0xFFFF_FFFFL;
+        } else {
+            int edge = request.stampSize().pixels();
+            int edgeShift = Integer.numberOfTrailingZeros(edge);
+            int mapEdge = request.mapSize().pixels();
+            int mapMask = mapEdge - 1;
+            int mapBase = request.mapByteAddress();
+            int rowShift = Integer.numberOfTrailingZeros(mapEdge) - edgeShift;
+            int coordinateMask = request.repeat() ? mapMask : POSITION_MASK >>> 11;
+            int columnNibbles = request.imageColumnStrideCells() * 64;
+            boolean underwrite = priority == CdStampRenderRequest.Priority.UNDERWRITE;
+            boolean overwrite = priority == CdStampRenderRequest.Priority.OVERWRITE;
+            for (int line = 0; line < lines; line++) {
+                int x = word(wordRam, trace) << 8;
+                int y = word(wordRam, trace + 2) << 8;
+                int dx = (short) word(wordRam, trace + 4);
+                int dy = (short) word(wordRam, trace + 6);
+                drawLine(wordRam, mapBase, edge, edgeShift, rowShift, mapMask, coordinateMask,
+                        (int) image, x, y, dx, dy, width, columnNibbles, underwrite, overwrite);
+                trace = (trace + 8) & (WORD_RAM_BYTES - 1);
+                image = (image + 8) & 0xFFFF_FFFFL;
+            }
         }
         return new CdStampRenderState(request, trace, image, state.completedLines() + lines,
                 state.remainingLines() - lines);
     }
 
-    private static void drawLine(byte[] ram, CdStampRenderRequest request, long cursor,
-                                 int x, int y, int dx, int dy) {
-        long lineBase = cursor & ~7L;
-        int phase = (int) (cursor & 7);
-        long columnNibbles = request.imageColumnStrideCells() * 64L;
-        for (int dot = 0; dot < request.widthPixels(); dot++) {
-            int colour = sample(ram, request, x >>> 11, y >>> 11);
+    private static void drawLine(byte[] ram, int mapBase, int edge, int edgeShift, int rowShift,
+                                 int mapMask, int coordinateMask, int cursor, int x, int y, int dx, int dy,
+                                 int width, int columnNibbles, boolean underwrite, boolean overwrite) {
+        int lineBase = cursor & ~7;
+        int phase = cursor & 7;
+        int edgeMask = edge - 1;
+        for (int column = phase; column < width + phase; column++) {
+            int nibble = (lineBase + (column >>> 3) * columnNibbles + (column & 7)) & NIBBLE_MASK;
+            int index = nibble >>> 1;
+            int shift = ((nibble & 1) ^ 1) << 2;
+            int pair = ram[index];
+            int mask = 0x0F << shift;
+            if (!underwrite || (pair & mask) == 0) {
+                int px = (x >>> 11) & coordinateMask;
+                int py = (y >>> 11) & coordinateMask;
+                int colour = sample(ram, px, py, mapBase, mapMask, edge, edgeShift, edgeMask, rowShift);
+                if (!overwrite || colour != 0) {
+                    ram[index] = (byte) ((pair & ~mask) | (colour << shift));
+                }
+            }
             x = (x + dx) & POSITION_MASK;
             y = (y + dy) & POSITION_MASK;
-            int column = dot + phase;
-            int nibble = (int) ((lineBase + (column >>> 3) * columnNibbles + (column & 7)) & NIBBLE_MASK);
-            write(ram, request.priority(), nibble, colour);
         }
     }
 
-    /** Colour of map pixel {@code (px, py)}, each 0-8191. */
-    private static int sample(byte[] ram, CdStampRenderRequest request, int px, int py) {
-        int mapEdge = request.mapSize().pixels();
-        if (request.repeat()) {
-            px &= mapEdge - 1;
-            py &= mapEdge - 1;
-        } else if (px >= mapEdge || py >= mapEdge) {
+    private static int sample(byte[] ram, int px, int py, int mapBase, int mapMask, int edge, int edgeShift,
+                              int edgeMask, int rowShift) {
+        if ((px | py) > mapMask) {
             return 0;
         }
-        int edge = request.stampSize().pixels();
-        int stampsPerRow = mapEdge / edge;
-        int entry = word(ram, request.mapByteAddress() + 2 * ((py / edge) * stampsPerRow + px / edge));
+        int entry = word(ram, mapBase + 2 * (((py >>> edgeShift) << rowShift) + (px >>> edgeShift)));
         int number = CdStampGeometry.stampNumber(entry, edge);
         if (number == 0) {
             return 0;
         }
-        int nibble = ((number << 8) + CdStampGeometry.artNibble(edge, entry >>> 13, px & (edge - 1), py & (edge - 1)))
+        int nibble = ((number << 8) + CdStampGeometry.artNibble(edge, entry >>> 13, px & edgeMask, py & edgeMask))
                 & NIBBLE_MASK;
         int pair = ram[nibble >>> 1] & 0xFF;
         return (nibble & 1) == 0 ? pair >>> 4 : pair & 0x0F;
-    }
-
-    private static void write(byte[] ram, CdStampRenderRequest.Priority priority, int nibble, int colour) {
-        int index = nibble >>> 1;
-        int shift = (nibble & 1) == 0 ? 4 : 0;
-        int existing = (ram[index] >>> shift) & 0x0F;
-        boolean store = switch (priority) {
-            case NORMAL -> true;
-            case UNDERWRITE -> existing == 0;
-            case OVERWRITE -> colour != 0;
-            case PRESERVE -> false;
-        };
-        if (store) {
-            ram[index] = (byte) ((ram[index] & ~(0x0F << shift)) | (colour << shift));
-        }
     }
 
     private static int word(byte[] ram, int address) {

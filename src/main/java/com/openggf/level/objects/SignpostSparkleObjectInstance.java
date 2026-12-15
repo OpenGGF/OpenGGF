@@ -13,7 +13,7 @@ import java.util.List;
  * Self-destructs after animation completes.
  */
 public class SignpostSparkleObjectInstance extends AbstractObjectInstance
-        implements ZeroScalarArgsRewindRecreatable {
+        implements ZeroScalarArgsRewindRecreatable, RomWorldPositionedObject {
 
     /**
      * The {@code Ani_Ring} sparkle script's duration byte, which is 5 in both games
@@ -128,5 +128,16 @@ public class SignpostSparkleObjectInstance extends AbstractObjectInstance
     @Override
     public int getY() {
         return worldY;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_SignpostSparkle (sonic3k.asm:176382-176384) sets render_flags bit 2
+        // via SetUp_ObjAttributes (sonic3k.asm:176992-177005).
+        worldX = (worldX + offsetX) & 0xFFFF;
+        worldY = (worldY + offsetY) & 0xFFFF;
+        if (spawn != null) {
+            updateDynamicSpawn(worldX, worldY);
+        }
     }
 }

@@ -1,5 +1,7 @@
 package com.openggf.trace.replay.runs;
 
+import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
+import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants;
 import com.openggf.trace.FieldComparison;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.Severity;
@@ -22,6 +24,9 @@ public final class TraceRunBoundaryComparator {
     private TraceRunBoundaryComparator() {
     }
 
+    /** The native Super Emerald bank sampled on either side of a sanctuary stage. */
+    public record RecordedSuperEmeraldReward(int before, int after) { }
+
     /** Manifest and return-frame facts that define one interior return. */
     public record ExpectedBoundary(
             TraceRunManifest.Transition entry,
@@ -31,13 +36,35 @@ public final class TraceRunBoundaryComparator {
             TraceFrame returnFrameZero,
             Integer resolvedReturnZone,
             Integer returnArmFrameX,
-            Integer returnArmFrameY) {
+            Integer returnArmFrameY,
+            RecordedSuperEmeraldReward superEmeraldReward) {
         public ExpectedBoundary {
             Objects.requireNonNull(entry, "entry");
             Objects.requireNonNull(exit, "exit");
             Objects.requireNonNull(preEntryLevel, "preEntryLevel");
             Objects.requireNonNull(returnLevel, "returnLevel");
             Objects.requireNonNull(returnFrameZero, "returnFrameZero");
+        }
+
+        public static ExpectedBoundary fromDescriptors(
+                TraceRunManifest.Transition entry, TraceRunManifest.Transition exit,
+                TraceRunSegmentDescriptor preEntry, TraceRunSegmentDescriptor destination,
+                Integer resolvedReturnZone) {
+            var before = preEntry.metadata().levelEntryRam();
+            var after = destination.metadata().levelEntryRam();
+            RecordedSuperEmeraldReward reward = null;
+            // V5's S3K manifest transition count is Chaos only. The native
+            // loc_9CCE (sonic3k.asm:12684-12698) advances the bank selected by SK_special_stage_flag.
+            if (before != null && after != null && after.getOrDefault("sk_special_stage_flag", 0) != 0) {
+                Integer superBefore = before.get("super_emerald_count");
+                Integer superAfter = after.get("super_emerald_count");
+                if (superBefore != null && superAfter != null) {
+                    reward = new RecordedSuperEmeraldReward(superBefore, superAfter);
+                }
+            }
+            return new ExpectedBoundary(entry, exit, preEntry.segment(), destination.segment(),
+                    destination.openingFrame(), resolvedReturnZone,
+                    destination.metadata().startX() & 0xFFFF, destination.metadata().startY() & 0xFFFF, reward);
         }
     }
 
@@ -65,6 +92,13 @@ public final class TraceRunBoundaryComparator {
     /** Produces ordinary trace diagnostics for every assertion owned by the return policy. */
     public static FrameComparison compare(
             int frame, ExpectedBoundary expected, ActualBoundary actual) {
+        return compare(frame, expected, actual, null);
+    }
+
+    /** Uses the recorded interior outcome when the return carries one. */
+    public static FrameComparison compare(
+            int frame, ExpectedBoundary expected, ActualBoundary actual,
+            TraceRunSegmentDescriptor interior) {
         Objects.requireNonNull(expected, "expected");
         Objects.requireNonNull(actual, "actual");
         Map<String, FieldComparison> fields = new LinkedHashMap<>();
@@ -97,7 +131,7 @@ public final class TraceRunBoundaryComparator {
             put(fields, PREFIX + "rings", expected.exit().ringsAfter(),
                     actual.rings());
         }
-        compareEmeralds(fields, expected, actual);
+        compareEmeralds(fields, expected, actual, interior);
         return new FrameComparison(frame, fields);
     }
 
@@ -183,7 +217,8 @@ public final class TraceRunBoundaryComparator {
     private static void compareEmeralds(
             Map<String, FieldComparison> fields,
             ExpectedBoundary expected,
-            ActualBoundary actual) {
+            ActualBoundary actual,
+            TraceRunSegmentDescriptor interior) {
         if (actual.organicallyReproducedInterior()) {
             if (expected.exit().emeraldsAfter() != null) {
                 put(fields, PREFIX + "emeralds.live",
@@ -191,12 +226,32 @@ public final class TraceRunBoundaryComparator {
             }
             return;
         }
-        if (expected.entry().emeraldsBefore() != null
-                && expected.exit().emeraldsAfter() != null) {
-            put(fields, PREFIX + "emeralds.recorded_progression",
-                    expected.entry().emeraldsBefore() + 1,
-                    expected.exit().emeraldsAfter());
+        Integer before = expected.entry().emeraldsBefore();
+        Integer after = expected.exit().emeraldsAfter();
+        if (before == null || after == null) {
+            return;
         }
+        var superReward = expected.superEmeraldReward();
+        if (superReward != null) {
+            put(fields, PREFIX + "emeralds.recorded_progression", superReward.before() + 1, superReward.after());
+            put(fields, PREFIX + "emeralds.recorded_chaos_carry", before, after);
+            return;
+        }
+        if (interior != null && "s3k_special_stage".equals(interior.metadata().traceProfile())) {
+            Integer routine = S3kRunEmeraldLedger.finalClearRoutine(interior.segmentDirectory());
+            // sub_972E (sonic3k.asm:12124-12164) enters results on a red
+            // sphere at routine zero. loc_9C80 and loc_9CCE (12665-12703)
+            // award the chosen bank during the terminal clear approach.
+            if (routine == null || (routine != 0 && routine != 3 && routine != 4)) {
+                put(fields, PREFIX + "emeralds.recorded_outcome_available", true, false);
+                return;
+            }
+            boolean awardsChaos = routine != 0
+                    && before < Sonic3kSpecialStageConstants.EMERALD_COUNT;
+            put(fields, PREFIX + "emeralds.recorded_progression", before + (awardsChaos ? 1 : 0), after);
+            return;
+        }
+        put(fields, PREFIX + "emeralds.recorded_progression", before + 1, after);
     }
 
     private static int engineAct(int manifestAct) {

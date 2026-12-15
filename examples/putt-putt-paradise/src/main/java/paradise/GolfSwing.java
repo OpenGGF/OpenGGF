@@ -1,7 +1,6 @@
 package paradise;
 
 import com.openggf.audio.GameSound;
-import com.openggf.game.GameServices;
 import com.openggf.game.mode.CourseControl;
 import paradise.model.GolfRules;
 import paradise.model.GolfShot;
@@ -12,22 +11,23 @@ final class GolfSwing {
     private GolfSwing() { }
 
     static void launch(CourseControl course, GolfShot shot) {
-        var player = GameServices.camera().getFocusedSprite();
+        var services = course.objectServices();
+        var player = services.camera().getFocusedSprite();
         var velocity = GolfRules.launchVelocity(shot.direction(), shot.elevationDegrees(),
                 shot.speedFixed(), player.getAngle(), shot.spin());
         course.launchRolling(shot.direction(), velocity.x(), velocity.y(), velocity.ground(), !shot.isPutt());
-        GameServices.audio().playSfx(GameSound.SPINDASH_RELEASE);
+        services.audioManager().playSfx(GameSound.SPINDASH_RELEASE);
     }
 
-    static void chargeSound() {
+    static void chargeSound(CourseControl course) {
         // Native SMPS already supplies the increasing spindash pitch.
-        GameServices.audio().playSfx(GameSound.SPINDASH_CHARGE);
+        course.objectServices().audioManager().playSfx(GameSound.SPINDASH_CHARGE);
     }
 
-    static void resumeVerticalDrive(ShotMeter.State state) {
+    static void resumeVerticalDrive(CourseControl course, ShotMeter.State state) {
         if (state.stage() != ShotMeter.Stage.WATCH || state.shot() == null
                 || state.shot().elevationDegrees() != GolfRules.MAX_ELEVATION_DEGREES) return;
-        var player = GameServices.camera().getFocusedSprite();
+        var player = course.objectServices().camera().getFocusedSprite();
         if (player.getAir() && player.getYSpeed() < 0 && player.getXSpeed() == 0
                 && !player.getDead() && !player.isHurt() && !player.getSpringing()) {
             // Retry a wall-stopped forward bias while ascending. Native collision
@@ -38,7 +38,7 @@ final class GolfSwing {
     }
 
     static boolean applyLandingSpin(CourseControl course, GolfShot shot) {
-        var player = GameServices.camera().getFocusedSprite();
+        var player = course.objectServices().camera().getFocusedSprite();
         if (player.getAir() || !course.playerState().floorSupport() || player.getDead()
                 || player.isHurt() || player.getSpringing()) return false;
         int ground = GolfRules.landingSpeed(player.getGSpeed(), shot);

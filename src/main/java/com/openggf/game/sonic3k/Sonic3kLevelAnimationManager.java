@@ -102,10 +102,13 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
         return globalAnimationState.paletteFadeTimer() != 0;
     }
 
-    void resetFreshLevelRingAnimation() {
+    void resetFreshLevelRingAnimation(com.openggf.game.LevelLoadCause cause) {
         globalAnimationState.resetFreshLevelRingAnimation();
         // The same loc_60DE clears the shared AnPal bank; seamless reloads skip it.
         globalAnimationState.resetFreshLevelPaletteCycles();
+        // loc_64DC (sonic3k.asm:7906-7910) belongs to fresh Level entry.
+        // A hosted seamless entry has a new world but an already visible picture.
+        if (cause == com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF) return;
         globalAnimationState.armFreshLevelPaletteFade();
         // The same loc_64DC block ran Pal_FillBlack on lines 1-3, so the level
         // shows them black before LevelLoop's first Animate_Palette pass.
@@ -207,8 +210,8 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     }
 
     /**
-     * LevelLoop calls Animate_Palette (sonic3k.asm:7955) before DeformBgLayer and
-     * ScreenEvents (7929-7930), whose background events perform a seamless reload such as
+     * LevelLoop (sonic3k.asm:7916-7930) calls Animate_Palette before DeformBgLayer and
+     * ScreenEvents, whose background events perform a seamless reload such as
      * AIZ1BGE_Finish. That iteration's AnPal call therefore belongs to the outgoing act;
      * the incoming act's AnPal first runs on the next iteration.
      */
@@ -289,7 +292,7 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
      */
     @Override
     public void runInitialLevelAnimationPass() {
-        // Animate_Init precedes loc_6468 (sonic3k.asm:7798, 7887) with no deform between them.
+        // Animate_Init runs at line 7798, before loc_6468 (sonic3k.asm:7880-7887), with no intervening deform.
         patternAnimator.runAnimateInitTransfers();
         // MHZ's runtime constructor already represents its pre-loop cap counter;
         // retain that existing ownership while initializing ROM-backed pattern DMA.
@@ -317,6 +320,11 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     @Override
     public int aizVineAngleWord() {
         return globalAnimationState.aizVineAngleWord();
+    }
+
+    @Override
+    public void restoreAizVineAngleWord(int word) {
+        globalAnimationState.restoreAizVineAngleWord(word);
     }
 
     @Override

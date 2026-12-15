@@ -104,6 +104,9 @@ public class BlipDeltaBuffer {
     private int size;
     private int integL;
     private int integR;
+    // Until the first unequal delta, the left filter represents both channels.
+    // Keep right storage ready so panning never allocates in the render loop.
+    private boolean stereo;
 
     public BlipDeltaBuffer(double clockRate, double sampleRate) {
         setRates(clockRate, sampleRate);
@@ -132,6 +135,7 @@ public class BlipDeltaBuffer {
         offsetFp = factorFp / 2;
         integL = 0;
         integR = 0;
+        stereo = false;
     }
 
     public void ensureCapacity(int neededSamples) {
@@ -142,12 +146,24 @@ public class BlipDeltaBuffer {
         int[] newL = new int[needed];
         int[] newR = new int[needed];
         if (bufferL != null) {
-            System.arraycopy(bufferL, 0, newL, 0, Math.min(size, needed));
-            System.arraycopy(bufferR, 0, newR, 0, Math.min(size, needed));
+            System.arraycopy(bufferL, 0, newL, 0, size);
+            if (stereo) {
+                System.arraycopy(bufferR, 0, newR, 0, size);
+            }
         }
         bufferL = newL;
         bufferR = newR;
         size = needed;
+    }
+
+    private void splitIfNeeded(int deltaL, int deltaR) {
+        if (!stereo && deltaL != deltaR) {
+            // Copy before either deposit, including taps scheduled beyond this frame.
+            // Equal deltas later can still have different filter histories.
+            System.arraycopy(bufferL, 0, bufferR, 0, size);
+            integR = integL;
+            stereo = true;
+        }
     }
 
     /**
@@ -180,12 +196,17 @@ public class BlipDeltaBuffer {
         }
 
         // Simple 2-tap linear interpolation (matches GPGX blip_add_delta_fast)
-        int delta2L = deltaL * interp;
-        int delta2R = deltaR * interp;
-        bufferL[pos + 7] += deltaL * DELTA_UNIT - delta2L;
-        bufferL[pos + 8] += delta2L;
-        bufferR[pos + 7] += deltaR * DELTA_UNIT - delta2R;
-        bufferR[pos + 8] += delta2R;
+        splitIfNeeded(deltaL, deltaR);
+        if (deltaL != 0) {
+            int delta2L = deltaL * interp;
+            bufferL[pos + 7] += deltaL * DELTA_UNIT - delta2L;
+            bufferL[pos + 8] += delta2L;
+        }
+        if (stereo && deltaR != 0) {
+            int delta2R = deltaR * interp;
+            bufferR[pos + 7] += deltaR * DELTA_UNIT - delta2R;
+            bufferR[pos + 8] += delta2R;
+        }
     }
 
     /**
@@ -227,49 +248,25 @@ public class BlipDeltaBuffer {
             ensureCapacity(pos + HALF_WIDTH * 2 + 64);
         }
 
-        // Split delta for interpolation between current and next phase
-        int delta2L = (deltaL * interp) >> DELTA_BITS;
-        int dL = deltaL - delta2L;
-        int delta2R = (deltaR * interp) >> DELTA_BITS;
-        int dR = deltaR - delta2R;
+        splitIfNeeded(deltaL, deltaR);
+        if (deltaL != 0) {
+            addStep(bufferL, pos, inPtr, revPtr, interp, deltaL);
+        }
+        if (stereo && deltaR != 0) {
+            addStep(bufferR, pos, inPtr, revPtr, interp, deltaR);
+        }
+    }
 
-        // First 8 taps: in[i]*delta + in[i+8]*delta2 (next phase)
-        bufferL[pos+0] += BL_STEP[inPtr+0]*dL + BL_STEP[inPtr+8]*delta2L;
-        bufferL[pos+1] += BL_STEP[inPtr+1]*dL + BL_STEP[inPtr+9]*delta2L;
-        bufferL[pos+2] += BL_STEP[inPtr+2]*dL + BL_STEP[inPtr+10]*delta2L;
-        bufferL[pos+3] += BL_STEP[inPtr+3]*dL + BL_STEP[inPtr+11]*delta2L;
-        bufferL[pos+4] += BL_STEP[inPtr+4]*dL + BL_STEP[inPtr+12]*delta2L;
-        bufferL[pos+5] += BL_STEP[inPtr+5]*dL + BL_STEP[inPtr+13]*delta2L;
-        bufferL[pos+6] += BL_STEP[inPtr+6]*dL + BL_STEP[inPtr+14]*delta2L;
-        bufferL[pos+7] += BL_STEP[inPtr+7]*dL + BL_STEP[inPtr+15]*delta2L;
-
-        bufferR[pos+0] += BL_STEP[inPtr+0]*dR + BL_STEP[inPtr+8]*delta2R;
-        bufferR[pos+1] += BL_STEP[inPtr+1]*dR + BL_STEP[inPtr+9]*delta2R;
-        bufferR[pos+2] += BL_STEP[inPtr+2]*dR + BL_STEP[inPtr+10]*delta2R;
-        bufferR[pos+3] += BL_STEP[inPtr+3]*dR + BL_STEP[inPtr+11]*delta2R;
-        bufferR[pos+4] += BL_STEP[inPtr+4]*dR + BL_STEP[inPtr+12]*delta2R;
-        bufferR[pos+5] += BL_STEP[inPtr+5]*dR + BL_STEP[inPtr+13]*delta2R;
-        bufferR[pos+6] += BL_STEP[inPtr+6]*dR + BL_STEP[inPtr+14]*delta2R;
-        bufferR[pos+7] += BL_STEP[inPtr+7]*dR + BL_STEP[inPtr+15]*delta2R;
-
-        // Last 8 taps: rev[7-i]*delta + rev[7-i-8]*delta2 (previous phase)
-        bufferL[pos+8]  += BL_STEP[revPtr+7]*dL + BL_STEP[revPtr-1]*delta2L;
-        bufferL[pos+9]  += BL_STEP[revPtr+6]*dL + BL_STEP[revPtr-2]*delta2L;
-        bufferL[pos+10] += BL_STEP[revPtr+5]*dL + BL_STEP[revPtr-3]*delta2L;
-        bufferL[pos+11] += BL_STEP[revPtr+4]*dL + BL_STEP[revPtr-4]*delta2L;
-        bufferL[pos+12] += BL_STEP[revPtr+3]*dL + BL_STEP[revPtr-5]*delta2L;
-        bufferL[pos+13] += BL_STEP[revPtr+2]*dL + BL_STEP[revPtr-6]*delta2L;
-        bufferL[pos+14] += BL_STEP[revPtr+1]*dL + BL_STEP[revPtr-7]*delta2L;
-        bufferL[pos+15] += BL_STEP[revPtr+0]*dL + BL_STEP[revPtr-8]*delta2L;
-
-        bufferR[pos+8]  += BL_STEP[revPtr+7]*dR + BL_STEP[revPtr-1]*delta2R;
-        bufferR[pos+9]  += BL_STEP[revPtr+6]*dR + BL_STEP[revPtr-2]*delta2R;
-        bufferR[pos+10] += BL_STEP[revPtr+5]*dR + BL_STEP[revPtr-3]*delta2R;
-        bufferR[pos+11] += BL_STEP[revPtr+4]*dR + BL_STEP[revPtr-4]*delta2R;
-        bufferR[pos+12] += BL_STEP[revPtr+3]*dR + BL_STEP[revPtr-5]*delta2R;
-        bufferR[pos+13] += BL_STEP[revPtr+2]*dR + BL_STEP[revPtr-6]*delta2R;
-        bufferR[pos+14] += BL_STEP[revPtr+1]*dR + BL_STEP[revPtr-7]*delta2R;
-        bufferR[pos+15] += BL_STEP[revPtr+0]*dR + BL_STEP[revPtr-8]*delta2R;
+    private static void addStep(int[] buffer, int pos, int inPtr, int revPtr, int interp, int delta) {
+        int next = (delta * interp) >> DELTA_BITS;
+        int current = delta - next;
+        // Interpolate neighbouring phases, reflecting the second half of the kernel.
+        for (int i = 0; i < HALF_WIDTH; i++) {
+            int forward = inPtr + i;
+            int reverse = revPtr + HALF_WIDTH - 1 - i;
+            buffer[pos + i] += BL_STEP[forward] * current + BL_STEP[forward + HALF_WIDTH] * next;
+            buffer[pos + HALF_WIDTH + i] += BL_STEP[reverse] * current + BL_STEP[reverse - HALF_WIDTH] * next;
+        }
     }
 
     public void readSamples(int[] left, int[] right, int count) {
@@ -281,48 +278,31 @@ public class BlipDeltaBuffer {
             return;
         }
 
-        for (int i = 0; i < count; i++) {
-            // Extract sample (arithmetic right shift)
-            int sL = integL >> DELTA_BITS;
-            int sR = integR >> DELTA_BITS;
-
-            // Integrate
-            integL += bufferL[i];
-            integR += bufferR[i];
-            bufferL[i] = 0;
-            bufferR[i] = 0;
-
-            // Clamp to 16-bit
-            if (sL > 32767) sL = 32767;
-            else if (sL < -32768) sL = -32768;
-            if (sR > 32767) sR = 32767;
-            else if (sR < -32768) sR = -32768;
-
-            left[i] += sL;
-            right[i] += sR;
-
-            // High-pass filter: remove DC offset for crispness (GPGX style)
-            integL -= sL << (DELTA_BITS - BASS_SHIFT);
-            integR -= sR << (DELTA_BITS - BASS_SHIFT);
+        int remain = Math.min(size, available + BUF_EXTRA) - count;
+        integL = readChannel(bufferL, integL, left, stereo ? null : right, count, remain);
+        if (stereo) {
+            integR = readChannel(bufferR, integR, right, null, count, remain);
         }
-
-        // Shift buffer
-        int remain = available + BUF_EXTRA - count;
-        if (remain > 0 && count < size) {
-            // Ensure source range [count, count+remain) doesn't exceed buffer size
-            if (count + remain > size) {
-                remain = size - count;
-            }
-            if (remain > 0) {
-                System.arraycopy(bufferL, count, bufferL, 0, remain);
-                System.arraycopy(bufferR, count, bufferR, 0, remain);
-                int clearTo = Math.min(size, remain + count);
-                Arrays.fill(bufferL, remain, clearTo, 0);
-                Arrays.fill(bufferR, remain, clearTo, 0);
-            }
-        }
-
         offsetFp -= (long) count << (FRAC_BITS + FACTOR_FP_BITS);
+    }
+
+    private static int readChannel(int[] buffer, int integrator, int[] output, int[] mirror, int count, int remain) {
+        for (int i = 0; i < count; i++) {
+            // The high-pass filter feeds back the clipped sample from before this tap.
+            int sample = integrator >> DELTA_BITS;
+            integrator += buffer[i];
+            if (sample > Short.MAX_VALUE) sample = Short.MAX_VALUE;
+            else if (sample < Short.MIN_VALUE) sample = Short.MIN_VALUE;
+            integrator -= sample << (DELTA_BITS - BASS_SHIFT);
+            output[i] += sample;
+            if (mirror != null) {
+                mirror[i] += sample;
+            }
+        }
+        // Move the live tail and clear only the vacated range, preserving future deltas.
+        System.arraycopy(buffer, count, buffer, 0, remain);
+        Arrays.fill(buffer, remain, remain + count, 0);
+        return integrator;
     }
 
     /**
@@ -353,6 +333,7 @@ public class BlipDeltaBuffer {
         private int size;
         private int integL;
         private int integR;
+        private boolean stereo;
         private int[] left = new int[0], right = new int[0];
     }
 
@@ -362,12 +343,15 @@ public class BlipDeltaBuffer {
         backup.size = size;
         backup.integL = integL;
         backup.integR = integR;
+        backup.stereo = stereo;
         if (backup.left.length < size) {
             backup.left = new int[size];
             backup.right = new int[size];
         }
         System.arraycopy(bufferL, 0, backup.left, 0, size);
-        System.arraycopy(bufferR, 0, backup.right, 0, size);
+        if (stereo) {
+            System.arraycopy(bufferR, 0, backup.right, 0, size);
+        }
     }
 
     void restoreMutation(MutationBackup backup) {
@@ -376,12 +360,15 @@ public class BlipDeltaBuffer {
         size = backup.size;
         integL = backup.integL;
         integR = backup.integR;
+        stereo = backup.stereo;
         if (bufferL.length != size) {
             bufferL = new int[size];
             bufferR = new int[size];
         }
         System.arraycopy(backup.left, 0, bufferL, 0, size);
-        System.arraycopy(backup.right, 0, bufferR, 0, size);
+        if (stereo) {
+            System.arraycopy(backup.right, 0, bufferR, 0, size);
+        }
     }
 
     Snapshot captureSnapshot() {
@@ -391,10 +378,10 @@ public class BlipDeltaBuffer {
                 factorFp,
                 offsetFp,
                 bufferL,
-                bufferR,
+                stereo ? bufferR : bufferL,
                 size,
                 integL,
-                integR);
+                stereo ? integR : integL);
     }
 
     void restoreSnapshot(Snapshot snapshot) {
@@ -408,9 +395,12 @@ public class BlipDeltaBuffer {
             bufferR = new int[size];
         }
         System.arraycopy(srcL, 0, bufferL, 0, size);
-        System.arraycopy(srcR, 0, bufferR, 0, size);
         this.integL = snapshot.integL();
         this.integR = snapshot.integR();
+        stereo = integL != integR || !Arrays.equals(srcL, srcR);
+        if (stereo) {
+            System.arraycopy(srcR, 0, bufferR, 0, size);
+        }
     }
 
     public record Snapshot(

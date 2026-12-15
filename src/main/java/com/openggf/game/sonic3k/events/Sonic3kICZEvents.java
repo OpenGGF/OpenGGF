@@ -89,7 +89,6 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
     private static final int ICZ1_BIG_SNOW_RUMBLE_MASK = 0x000F;
     private static final int ICZ_SLIDE_EXIT_MOVE_LOCK = 5;
     private static final int ICZ_SLIDE_FRICTION = 4;
-    private static final int ICZ_SLIDE_ANIMATION = 0x19;
     private static final int[] ICZ1_SLIDE_BLOCKS = {
             0x2E, 0xC6, 0x33, 0xC5, 0x24, 0x2A, 0x44, 0x1F, 0x27, 0x2B
     };
@@ -438,11 +437,6 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
                 () -> new IczTailsIntroInstance(spawn), 5) != null;
     }
 
-    public void restoreTailsIntroAfterPlacementReset() {
-        introSpawned = false;
-        spawnTailsIntro();
-    }
-
     public boolean shouldEnterIntroSidekickDormantMarker(AbstractPlayableSprite sidekick) {
         return sidekick != null && activeAct == 0 && hasSonicSnowboardIntroPlayerMode();
     }
@@ -453,21 +447,12 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    public void restoreSnowboardIntroPostPreludeReset(AbstractPlayableSprite player) {
-        introSpawned = false;
-        snowboardIntro = null;
-        spawnSonicSnowboardIntro();
-    }
-
     /**
-     * ROM: {@code sub_714E -> loc_71D2 -> sub_71E4}. ICZ1 slide terrain runs
-     * as a level event after the current player slot has moved. It sets
-     * {@code status_secondary} bit 7 for the next frame's {@code Sonic_Move},
-     * which skips input/friction but leaves the just-finished friction frame
-     * intact.
+     * sub_71E4 (sonic3k.asm:9061-9096) selects the ICZ1 slide block and
+     * publishes the terrain status for the next player slot.
      */
-    public void updateSlideTerrainAfterPlayablePhysics(int act, AbstractPlayableSprite player) {
-        if (act != 0 || player == null || player.getDead() || player.isDebugMode()) {
+    public void updateSlideTerrain(AbstractPlayableSprite player) {
+        if (player == null || player.getDead() || player.isDebugMode()) {
             return;
         }
         LevelManager manager = levelManager();
@@ -520,14 +505,14 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         }
         player.setGSpeed((short) inertia);
         player.setDirection(inertiaHigh < 0 ? Direction.LEFT : Direction.RIGHT);
-        player.setAnimationId(ICZ_SLIDE_ANIMATION);
+        player.setAnimationId(Sonic3kAnimationIds.HURT_INTRO);
         player.setSliding(true);
     }
 
     private static void applyFrictionIczSlide(AbstractPlayableSprite player) {
         int inertia = player.getGSpeed();
         if ((player.getLogicalInputState() & AbstractPlayableSprite.INPUT_LEFT) != 0) {
-            player.setAnimationId(Sonic3kAnimationIds.WALK.id());
+            player.setAnimationId(Sonic3kAnimationIds.WALK);
             player.setDirection(Direction.LEFT);
             inertia -= ICZ_SLIDE_FRICTION;
             if (inertia < 0) {
@@ -535,7 +520,7 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
             }
         }
         if ((player.getLogicalInputState() & AbstractPlayableSprite.INPUT_RIGHT) != 0) {
-            player.setAnimationId(Sonic3kAnimationIds.WALK.id());
+            player.setAnimationId(Sonic3kAnimationIds.WALK);
             player.setDirection(Direction.RIGHT);
             inertia += ICZ_SLIDE_FRICTION;
             if (inertia >= 0) {

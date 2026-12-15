@@ -312,7 +312,7 @@ public PlatformerModule(String owner, Level level) {
             .supportsSidekick(false)
             .physics(PhysicsProvider.fixed(BoltCharacter.physicsSpec().profile(),
                     PhysicsModifiers.STANDARD))
-            .policies(new GamePolicies(GameRules.SONIC_2))
+            .policies(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT))
             .touchResponses((byte) 0, (byte) 0, (byte) 8, (byte) 8)
             .object(owner + ":zapbug", (spawn, registry) -> new ZapBug(spawn))
             .object(owner + ":springpad", (spawn, registry) -> new SpringPad(spawn)).build());
@@ -320,7 +320,8 @@ public PlatformerModule(String owner, Level level) {
 ```
 
 Physics supplies only tuning profiles and water/speed-shoes modifiers; the game-wide
-rules belong to the module through `.policies(...)` (Sonic 2's rules when omitted).
+rules and audio playback policy belong to the module through `.policies(...)`. Both
+use Sonic 2-compatible defaults when omitted.
 The spec supplies the zone registry, no-ROM game loader, level initialization,
 silent native audio profile and common slot-save provider. Streamed music still
 comes from the mod's audio manifest. A module can override a provider or supply
@@ -573,8 +574,8 @@ sfx:
 loops through decoded EOF — the simplest legal loop declaration (see
 [Music packs](../music-packs.md#audioaudio-manifestyaml) for the full loop-position
 rule). Encoding the OGG is the one non-hermetic step in this sample's asset
-pipeline: the offline generator
-([`SamplePlatformerAssetGenerator`](../../../src/test/java/com/openggf/tools/modsdk/SamplePlatformerAssetGenerator.java))
+pipeline: the sample's offline asset generator
+([sample-platformer source](../../../src/test/resources/mods/sample-platformer-src/README.md))
 writes a deterministic WAV chiptune arpeggio, and the checked-in
 `audio/zone-theme.ogg` was produced exactly once, by hand, with:
 

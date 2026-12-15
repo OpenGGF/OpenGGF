@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRules;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Optional;
 import java.util.HashMap;
@@ -561,7 +562,7 @@ public class TestGameLoop {
     private static GameModule neutralGameModule() {
         GameModule module = mock(GameModule.class);
         // Runtime fade binding reads the module's typed rules, including before a fade starts.
-        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2));
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.createRuntimeArtCoordinator(any())).thenReturn(RuntimeArtCoordinator.NONE);
         return module;
     }
@@ -738,13 +739,22 @@ public class TestGameLoop {
         String source = Files.readString(Path.of("src/main/java/com/openggf/GameLoop.java"));
         int classification = source.indexOf(
                 "TraceSessionLauncher.admitsRunLogicalGameplayInput(currentGameMode)");
-        int timers = source.indexOf("LevelFrameStep.updateTimers(timerManager, levelManager);", classification);
+        int timers = source.indexOf(
+                "GameLoopPlcLifecycle.updateLevelTimers(timerManager, levelManager, currentGameMode,",
+                classification);
         int skipDecision = source.indexOf("playbackDebugManager.shouldSkipCurrentGameplayTick()", classification);
 
         assertTrue(classification >= 0 && skipDecision > classification,
                 "run-mode suppression must use the shared LEVEL/BONUS_STAGE admission predicate");
         assertTrue(timers > skipDecision,
                 "trace suppression must be known before TimerManager advances");
+
+        String lifecycle = Files.readString(Path.of("src/main/java/com/openggf/GameLoopPlcLifecycle.java"));
+        int helper = lifecycle.indexOf("static void updateLevelTimers(");
+        int suppressed = lifecycle.indexOf("playback.isCurrentGameplayTickSuppressed()", helper);
+        int advance = lifecycle.indexOf("LevelFrameStep.updateTimers(timers, level);", helper);
+        assertTrue(helper >= 0 && suppressed > helper && advance > suppressed,
+                "a suppressed trace tick must leave TimerManager untouched");
     }
 
     @Test

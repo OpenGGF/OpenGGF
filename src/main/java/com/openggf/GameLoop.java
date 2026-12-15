@@ -52,17 +52,14 @@ import com.openggf.data.RomManager;
 import com.openggf.data.Rom;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
-import com.openggf.game.SpecialStageReturnSpawn;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.game.session.ScheduledPlaybackInputOps;
 import com.openggf.game.session.SessionManager;
-import com.openggf.integration.presence.PresenceFormatter;
+import com.openggf.integration.presence.DesktopPresence;
 import com.openggf.integration.presence.PresenceManager;
 import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
-import com.openggf.integration.presence.discord.DiscordIpcPresenceClient;
-import com.openggf.integration.presence.discord.DiscordIpcTransports;
 import com.openggf.game.recording.RecordingLaunchContext;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.recording.UserRecordingHud;
@@ -266,6 +263,10 @@ public class GameLoop {
     }
 
     public GameLoop(EngineContext engineServices) {
+        this(engineServices, false);
+    }
+
+    GameLoop(EngineContext engineServices, boolean desktopPresenceAllowed) {
         this.engineServices = Objects.requireNonNull(engineServices, "engineServices");
         EngineServices.configure(this.engineServices);
         this.modSceneActBridge = new ModSceneActBridge(this, engineServices,
@@ -291,7 +292,8 @@ public class GameLoop {
         this.liveRewindBoundaryReporter = new GameLoopRewindBoundaryReporter(
                 liveRewindManager, () -> TraceSessionLauncher.active() == null);
         this.levelIterationAdmission = new LevelIterationAdmissionController(context ->
-                liveRewindBoundaryReporter.initialAssemblyCompleted(context, resolveGameplayModeContext(), currentGameMode));
+                liveRewindBoundaryReporter.initialAssemblyCompleted(context, resolveGameplayModeContext(), currentGameMode),
+                com.openggf.audio.AudioNativePauseAccess.bind(audioManager));
         this.userRecordingSessionLauncher = new UserRecordingSessionLauncher(this);
         this.userRecordingControls = new UserRecordingRuntimeControls(
                 new LiveUserRecordingRuntime(configService, userRecordingSessionLauncher, playbackDebugManager,
@@ -328,15 +330,9 @@ public class GameLoop {
                 audioManager::fadeOutMusic, callback -> fadeManager.startFadeToBlack(callback));
         this.escapeToMasterTitleController = new EscapeToMasterTitleController(
                 () -> resolveFadeManager().isActive(), suspension::leave, suspension::modOwnsEscapeTap);
-        this.presenceManager = new PresenceManager(
-                com.openggf.platform.PlatformRuntime.capabilities().discord()
-                        && configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED),
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER),
-                configService.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE),
+        this.presenceManager = DesktopPresence.create(configService,
                 new RuntimePresenceSnapshotProvider(this, configService),
-                new PresenceFormatter(),
-                new DiscordIpcPresenceClient(DiscordIpcTransports.defaultFactory()),
-                System::currentTimeMillis);
+                desktopPresenceAllowed && com.openggf.platform.PlatformRuntime.capabilities().discord());
         refreshRuntimeBindings();
     }
 
@@ -484,19 +480,20 @@ public class GameLoop {
     /** Draws the hosted run's screen-space overlay above the level and stock HUD. */
     public void renderHostedRunOverlay() {
         var context = resolveGameplayModeContext();
-        var world=context==null?SessionManager.getCurrentWorldSession():context.getWorldSession();
-        if (!WorldSessionPolicyAccess.hasPolicies(world) && !hostedRuns.isActive()) return;
-        engineServices.graphics().resetForFixedFunction();
-        if(world!=null)WorldSessionPolicyAccess.drawOverlay(world,new com.openggf.mods.ui.LevelOverlayCanvas(engineServices.graphics(),
-                camera==null?engineServices.graphics().getProjectionWidth():camera.getWidth(),
-                camera==null?Math.max(1,(int)engineServices.graphics().getScreenHeight()):camera.getHeight()));
-        if (hostedRuns.isActive() && camera != null) {
-            hostedRuns.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(
-                    GameServices.graphics(), camera.getWidth(), camera.getHeight()));
-        }
+        var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
+        boolean drawPolicies = WorldSessionPolicyAccess.hasPolicies(world);
+        boolean drawHostedRun = hostedRuns.isActive() && camera != null;
+        if (!drawPolicies && !drawHostedRun) return;
+        var graphics = engineServices.graphics();
+        graphics.resetForFixedFunction();
+        // Native widescreen can draw a wider picture around the 320-pixel simulation camera.
+        var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
+                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
+        if (drawPolicies) WorldSessionPolicyAccess.drawOverlay(world, canvas);
+        if (drawHostedRun) hostedRuns.drawOverlay(canvas);
         // PixelCanvas queues rectangles. Complete them in this post-fade pass,
         // rather than letting the following frame draw them beneath its fade.
-        engineServices.graphics().flushScreenSpace();
+        graphics.flushScreenSpace();
     }
 
     public boolean shouldSuppressUserRecordingSceneRendering() {
@@ -916,6 +913,13 @@ public class GameLoop {
         return bonusFrames.dispatchPendingEntry(true);
     }
 
+    /** The source fade and the destination title are the pre-gameplay bonus entry. */
+    public boolean isEnteringRecordedBonusStage() {
+        return currentGameMode == GameMode.LEVEL && bonusSession.isTransitionPending()
+                || currentGameMode == GameMode.TITLE_CARD
+                        && titleCardLifecycle.destination() == PostTitleCardDestination.BONUS_STAGE;
+    }
+
     /** Drives a recorded bonus row, or returns null when the recorder owns the row. */
     public LevelFrameResult stepRecordedBonusFrame(LogicalInputSnapshot input, boolean gameplayRow,
             Runnable beforeGameplay, LevelFrameStep.StepWrapper stepWrapper) {
@@ -1132,7 +1136,19 @@ public class GameLoop {
         var mode = currentGameMode;
         try (var pass = com.openggf.control.InputHandlerInternalAccess.openInputPass(inputHandler)) {
             try {
+                var departing = currentGameMode == GameMode.LEVEL && hostedRuns.isActive()
+                        ? com.openggf.level.HostedGameHandoff.pending(levelManager) : null;
+                int frame = departing != null ? levelManager.getFrameCounter() : 0;
                 stepInternal();
+                // The switch has a real input, physics and audio tick. Finish that
+                // tick on the running ground before transferring the team.
+                if (departing != null && currentGameMode == GameMode.LEVEL && !isPaused()
+                        && departing == com.openggf.level.HostedGameHandoff.pending(levelManager)
+                        && levelManager.getFrameCounter() != frame
+                        && hostedRuns.installPreparedGame(this::publishNativeGameplayMode)) {
+                    resetModuleScopedProviders();
+                    levelIterationAdmission.reset();
+                }
             } finally {
                 // These are host observation boundaries, never new rewind snapshot owners.
                 var current = resolveGameplayModeContext();
@@ -1140,7 +1156,7 @@ public class GameLoop {
                         || mode != currentGameMode || context != current
                         || level != (levelManager == null ? null : levelManager.getCurrentLevel())
                         || currentGameMode == GameMode.LEVEL && current != null
-                        && current.getGameStateManager() != null && current.getGameStateManager().isGamePaused()) {
+                        && GameLoopPauseInput.discardsGameplayInput(current.getGameStateManager())) {
                     com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(inputHandler);
                 }
             }
@@ -1150,7 +1166,8 @@ public class GameLoop {
     private void updateInputPassUserPause(GameLoopPauseInput.Ownership ownership, boolean takeoverConsumedPausePress) {
         boolean specialStageOwnsStart = !userPaused && inputHandler.logical().player1().startPressed()
                 && specialStageLifecycle.ownsStartInput();
-        boolean nativeOwnsStart = specialStageOwnsStart || demoOwnsInput();
+        boolean nativeOwnsStart = specialStageOwnsStart || demoOwnsInput()
+                || GameLoopPauseInput.campaignOwnsStart(currentGameMode, gameplayMode, userPaused, playbackDebugManager, hostedRuns);
         // Once the catalogue owns the freeze, release host audio pause for menu feedback.
         boolean nextUserPaused = !(ownership.ownsPause()
                 && GameLoopPauseInput.mutatorsOwnPause(ownership.configurationOverlay()))
@@ -1353,7 +1370,7 @@ public class GameLoop {
             return;
         }
         if (!overlayOwnsPause && !titleOwnsEscape) escapeToMasterTitleController.update(currentGameMode, inputHandler);
-        if (currentGameMode == GameMode.LEVEL && !overlayOwnsPause && !demoOwnsInput()) {
+        if (GameLoopPauseInput.acceptsRecordingControls(currentGameMode, overlayOwnsPause || demoOwnsInput(), gameState)) {
             userRecordingControls.updateLevelControlInput(inputHandler);
         }
 
@@ -1393,13 +1410,8 @@ public class GameLoop {
             updateNonGameplayAudio(doFrameStep);
         }
 
-        // Master-title Extras can open a MOD_SCENE before the first gameplay
-        // session. Its menu has no world timers until a run actually loads.
-        if (timerManager != null && !playbackDebugManager.isCurrentGameplayTickSuppressed()) {
-            profiler.beginSection("timers");
-            LevelFrameStep.updateTimers(timerManager, levelManager);
-            profiler.endSection("timers");
-        }
+        GameLoopPlcLifecycle.updateLevelTimers(timerManager, levelManager, currentGameMode,
+                playbackDebugManager, specialStageLifecycle, profiler);
 
         profiler.beginSection("input");
         boolean debugShortcutsEnabled = debugShortcutsEnabled();
@@ -1494,7 +1506,7 @@ public class GameLoop {
             if (!updateLevelMode(doFrameStep)) {
                 return;
             }
-            if (GameLoopTitleEntryFade.beginAfterLevelPass(this, audioManager::stopMusic)) userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+            GameLoopTitleEntryFade.finishLevelPass(this, audioManager::stopMusic, userRecordingControls);
         } else if (currentGameMode == GameMode.BONUS_STAGE) {
             updateBonusStageMode(doFrameStep);
         }
@@ -1530,8 +1542,14 @@ public class GameLoop {
     }
 
     private boolean prepareAdmittedIteration(boolean doFrameStep, boolean overlayOwnsPause) {
-        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager,
+        boolean displayPending = GameLoopPlcLifecycle.isPreTitleDisplayPending(levelManager);
+        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager, currentGameMode == GameMode.LEVEL,
                 this::resolveGameplayModeContext, activePlcLifecycleFrame)) {
+            if (GameLoopPlcLifecycle.releasedPreTitleDisplay(levelManager, displayPending, currentGameMode)) {
+                // Level installs Obj34 before entering Level_TtlCard (s2.asm:4913-4915).
+                // Bind the production title now; its first V-int belongs to the next row.
+                enterTitleCard(levelManager.getTitleCardZone(), levelManager.getTitleCardAct());
+            }
             inputHandler.update();
             updateNonGameplayAudio(doFrameStep);
             return false;
@@ -1550,13 +1568,13 @@ public class GameLoop {
                 () -> LevelIterationAdmissionController
                         .prepareTraceRunAdmissionAndHardwareTiming(
                                 currentGameMode, this::syncPlaybackInputBridge),
-                LevelIterationAdmissionController
-                        ::deactivateTraceHardwareTimingForAdmission);
+                LevelIterationAdmissionController::deactivateTraceHardwareTimingForAdmission,
+                GameLoopPauseInput.campaignSample(inputHandler, configService, playbackDebugManager,
+                        hostedRuns, overlayOwnsPause || demoOwnsInput() || isNonRewindableTransitionPending()));
         if (admission == LevelFrameResult.PAUSED) {
-            hostedRuns.suspendInput();
-            LevelFrameStep.serviceVBlankOnly(LevelFrameContext.from(gameplayMode),
-                    activePlcLifecycleFrame, PlcLifecyclePhase.NORMAL_PAUSE);
-            inputHandler.update();
+            if (levelIterationAdmission.campaignPauseWait()) beginGameplayAudioFrameForTick();
+            levelIterationAdmission.servicePauseWait(gameplayMode, activePlcLifecycleFrame, inputHandler,
+                    hostedRuns, liveRewindManager);
             return false;
         }
         if (admission == LevelFrameResult.SETUP_ONLY) {
@@ -1740,7 +1758,8 @@ public class GameLoop {
             if (levelManager.consumeZoneActRequest()) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
                 startZoneActFade(levelManager.getRequestedZone(), levelManager.getRequestedAct(),
-                        levelManager.getRequestedMusicId());
+                        levelManager.getRequestedMusicId(),
+                        com.openggf.level.NativeLevelLoadAccess.isRequestedLevelAdvance(levelManager));
                 levelIterationAdmission.finishPlaybackBoundary(
                         false, playbackDebugManager, userRecordingControls);
                 updateNonGameplayAudio(doFrameStep);
@@ -1810,6 +1829,10 @@ public class GameLoop {
                         activePlcLifecycleFrame, this::executeLevelFrame);
                 if (frameResult == LevelFrameResult.GAMEPLAY_FRAME) {
                     playbackDebugManager.onCurrentGameplayTickExecuted();
+                    if (continueScreen.finishCampaignPauseExit(executedOwner)) {
+                        advanceGameplayAudioFrameForTick(doFrameStep);
+                        return true;
+                    }
                 }
                 if (frameResult == LevelFrameResult.SETUP_ONLY) {
                     return false;
@@ -1953,8 +1976,7 @@ public class GameLoop {
     private boolean routeHostedRunSeamlessTransitionBeforeApply(
             SeamlessLevelTransitionRequest request, boolean doFrameStep) {
         GameplayModeContext run = resolveGameplayModeContext();
-        if (run == null || !GameplayRunRouting.endsRunOnSeamlessTransition(run.getRunPolicy(),
-                run.getRunZone(), run.getRunAct(), request.type(), request.targetZone(), request.targetAct())) {
+        if (!GameplayRunRouting.endsRunOnSeamlessTransition(run, request)) {
             return false;
         }
         var handoffs = run.seamlessTransitionResourceHandoffs();
@@ -1988,13 +2010,7 @@ public class GameLoop {
      * playing under the fade as before.
      */
     private void requestHostedRunRetry(boolean actCompleted) {
-        RunSpec retrySpec = hostedRuns.spec();
-        levelManager.getCheckpointState().clear();
-        if (actCompleted) {
-            levelManager.getTransitions().requestZoneAndAct(retrySpec.zone(), retrySpec.act(), true);
-        } else {
-            levelManager.getTransitions().requestZoneAndAct(retrySpec.zone(), retrySpec.act());
-        }
+        hostedRuns.requestRetry(levelManager, resolveGameplayModeContext(), actCompleted);
     }
 
     /** Ends the session's hosted run and hands control back to its host. */
@@ -2215,15 +2231,7 @@ public class GameLoop {
      * ActiveGameplayTeamResolver path the rest of GameLoop uses.
      */
     AbstractPlayableSprite getMainPlayableSprite() {
-        if (spriteManager == null) {
-            return null;
-        }
-        String mainCode = resolveMainCharacterCode();
-        var sprite = spriteManager.getSprite(mainCode);
-        if (sprite instanceof AbstractPlayableSprite playable) {
-            return playable;
-        }
-        return null;
+        return spriteManager == null ? null : resolveMainPlayableSprite();
     }
 
     String resolveMainCharacterCode() {
@@ -2250,52 +2258,8 @@ public class GameLoop {
         if (currentGameMode != GameMode.SPECIAL_STAGE || !debugShortcutsEnabled()) {
             return;
         }
-
-        SpecialStageProvider ssProvider = getActiveSpecialStageProvider();
-        SpecialStageDebugCapabilities debugCapabilities =
-                SpecialStageDebugCapabilities.orNone(ssProvider.debugCapabilities());
-        int leftKey = configService.getInt(SonicConfiguration.LEFT);
-        int rightKey = configService.getInt(SonicConfiguration.RIGHT);
-        int upKey = configService.getInt(SonicConfiguration.UP);
-        int downKey = configService.getInt(SonicConfiguration.DOWN);
-
-        if (isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_KEY))
-                || (debugCapabilities.stageSelection()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_X))
-                || (debugCapabilities.layoutSelection()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_Z))
-                || isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_COMPLETE_KEY))
-                || isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_FAIL_KEY))
-                || (debugCapabilities.spriteViewer()
-                && isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_SPRITE_DEBUG_KEY)))
-                || (debugCapabilities.planeVisibility()
-                && isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_PLANE_DEBUG_KEY)))
-                || (debugCapabilities.gameplayMovement()
-                && isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.DEBUG_MODE_KEY)))
-                || (debugCapabilities.alignment()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_F4))
-                || (debugCapabilities.lagCompensation()
-                && isUnmodifiedDebugKeyPressed(GLFW_KEY_F1))) {
-            severSpecialStageRewindForLiveOnlyShortcut();
-            return;
-        }
-
-        if (debugCapabilities.spriteViewer() && ssProvider.isSpriteDebugMode()
-                && ssProvider.getDebugProvider() != null
-                && (isUnmodifiedDebugKeyPressed(leftKey)
-                || isUnmodifiedDebugKeyPressed(rightKey)
-                || isUnmodifiedDebugKeyPressed(upKey)
-                || isUnmodifiedDebugKeyPressed(downKey))) {
-            severSpecialStageRewindForLiveOnlyShortcut();
-            return;
-        }
-
-        if (debugCapabilities.alignment() && ssProvider.isAlignmentTestMode()
-                && (isUnmodifiedDebugKeyPressed(leftKey)
-                || isUnmodifiedDebugKeyPressed(rightKey)
-                || isUnmodifiedDebugKeyPressed(upKey)
-                || isUnmodifiedDebugKeyPressed(downKey)
-                || isUnmodifiedDebugKeyPressed(GLFW_KEY_SPACE))) {
+        if (GameLoopDebugShortcuts.isSpecialStageLiveOnlyShortcutPressed(
+                getActiveSpecialStageProvider(), configService, this::isUnmodifiedDebugKeyPressed)) {
             severSpecialStageRewindForLiveOnlyShortcut();
         }
     }
@@ -2317,7 +2281,6 @@ public class GameLoop {
 
     private LevelFrameResult executeLevelFrame() {
         spriteManager.publishHeldInputForLevelEvents(inputHandler);
-        // Native pause is reserved for recorded controller input.
         userRecordingControls.beforeLevelFrame(inputHandler);
         if (hostedRuns.isActive()) {
             hostedRuns.beforeStep(inputHandler);
@@ -2433,7 +2396,7 @@ public class GameLoop {
 
     AbstractPlayableSprite resolveMainPlayableSprite() {
         String mainCode = resolveMainCharacterCode();
-        var sprite = spriteManager.getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         return sprite instanceof AbstractPlayableSprite playable ? playable : null;
     }
 
@@ -2451,7 +2414,7 @@ public class GameLoop {
 
     private void restoreBigRingReturn(AbstractPlayableSprite playable) {
         SpecialStageTransitionSupport.restoreBigRingReturn(levelManager.getBigRingReturn(),
-                playable, camera, levelManager, waterSystem);
+                playable, camera, levelManager, waterSystem, configService);
     }
 
     /**
@@ -2925,7 +2888,7 @@ public class GameLoop {
             var gameModule = GameServices.module();
 
             // Initialize audio system with game module's audio profile
-            audioManager.setAudioProfile(gameModule.getAudioProfile());
+            audioManager.setAudio(gameModule.getAudioProfile(), gameModule.getPolicies().audio());
             audioManager.setRom(gameModule.getAudioProfile() instanceof com.openggf.audio.RomlessSmpsSource ? null : rom);
         } catch (IOException e) {
             throw new RuntimeException("Failed to load ROM for level select", e);
@@ -3105,6 +3068,10 @@ public class GameLoop {
      * Starts the fade-to-black transition for a specific zone/act.
      */
     private void startZoneActFade(int zone, int act, int postLoadMusicId) {
+        startZoneActFade(zone, act, postLoadMusicId, false);
+    }
+
+    private void startZoneActFade(int zone, int act, int postLoadMusicId, boolean levelAdvance) {
         boolean white = GameLoopPlcLifecycle.usesWhiteLevelEntry(GameServices.module(), zone, act);
         LOGGER.info("Starting fade-to-" + (white ? "white" : "black") + " for zone " + zone + " act " + act);
 
@@ -3122,13 +3089,13 @@ public class GameLoop {
 
         com.openggf.level.LevelReloadPreparationAccess.prepareZoneEntry(levelManager, zone, act);
         GameLoopPlcLifecycle.startToLevelEntry(resolveGameplayModeContext(), fadeManager, white,
-                () -> doZoneAct(zone, act, postLoadMusicId));
+                () -> doZoneAct(zone, act, postLoadMusicId, levelAdvance));
     }
 
     /**
      * Actually loads the specified zone/act after fade-to-black completes.
      */
-    private void doZoneAct(int zone, int act, int postLoadMusicId) {
+    private void doZoneAct(int zone, int act, int postLoadMusicId, boolean levelAdvance) {
         boolean restoreSanctuaryOrigin =
                 levelManager.isSanctuaryOriginRestorePending(zone, act);
         try (var caller = com.openggf.level.NativeLevelLoadAccess.beginModeSwitchLoad(levelManager, zone, act)) {
@@ -3150,7 +3117,13 @@ public class GameLoop {
             // Only a title owner that models the native fresh title/terrain loop
             // (S3K Level/loc_6310-loc_64DC) holds players behind the title card.
             // Other games place the destination players and reset counters now.
-            if (restoreSanctuaryOrigin
+            if (levelAdvance) {
+                TraceSessionLauncher.runLevelAdvanceLoad(
+                        () -> levelManager.loadZoneAndActWithTitleCard(zone, act));
+            } else if (restoreSanctuaryOrigin
+                    // A positioned run with no intro must spawn before the host restores
+                    // the entry loadout. No title owner will finish a deferred spawn.
+                    || (hostedRuns.isActive() && !hostedRuns.spec().policy().zoneIntros())
                     || !(getTitleCardProviderLazy()
                             instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication)) {
                 levelManager.loadZoneAndAct(zone, act);
@@ -3168,7 +3141,11 @@ public class GameLoop {
         } catch (IOException e) {
             throw new RuntimeException("Failed to load zone " + zone + " act " + act, e);
         }
-        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, false);
+        if (levelAdvance) {
+            // Level_LoadPal uses PalLoad_Now before Level_TtlCard (s2.asm:4879-4924).
+            fadeManager.clearOverlayForImmediatePaletteLoad();
+        }
+        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, levelAdvance);
     }
 
     private void finishZoneActPublication(int zone, int act, int postLoadMusicId,
@@ -3176,7 +3153,7 @@ public class GameLoop {
         activateScheduledPlaybackForLoadedLevel();
         if (postLoadMusicId >= 0) audioManager.playMusic(postLoadMusicId);
         if (restoreSanctuaryOrigin) {
-            var sprite = spriteManager.getSprite(resolveMainCharacterCode());
+            var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
             if (sprite instanceof AbstractPlayableSprite playable) restoreBigRingReturn(playable);
         }
         // An overlay already visible before spawn is as much an advantage as toggling

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.PlayableEntity;
@@ -32,7 +33,14 @@ import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 /** Locked-on S3KL object {@code $AA}, {@code Obj_FBZMiniboss}. */
 public final class FbzMinibossInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SpawnRewindRecreatable, RomWorldPositionedObject,
-        RomObjectCodePointerProvider, ObjectVisualFacing.Source {
+        RomObjectCodePointerProvider, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_6EF88 (sonic3k.asm:146924-146942) converts the cage to the sign controller.
+    @Override
+    public boolean playingDefeat() {
+        return phaseOrdinal == Phase.DEFEAT_WAIT.ordinal() || phaseOrdinal == Phase.END_SIGN_WAIT.ordinal();
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal plunger/cover machine and its left/right arm geometry have no logical facing.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -131,6 +139,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
                 storedCameraMaxX = Short.toUnsignedInt(services().camera().getMaxX());
                 storedCameraMaxY = Short.toUnsignedInt(services().camera().getMaxY());
                 services().camera().setMaxYTarget((short) 0x540);
+                NativeViewportFraming.approachArena(services().camera(), 0x2E20, 0x2EA0);
             }
             if (services().gameState() != null) {
                 services().gameState().setCurrentBossId(Sonic3kObjectIds.FBZ_MINIBOSS);
@@ -144,7 +153,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     }
 
     private boolean cameraInOuterBounds() {
-        int cx = Short.toUnsignedInt(services().camera().getX());
+        int cx = Short.toUnsignedInt(NativeViewportFraming.nativeX(services().camera()));
         int cy = Short.toUnsignedInt(services().camera().getY());
         return cx >= ACTIVATION_BOUNDS[2] && cx <= ACTIVATION_BOUNDS[3]
                 && cy >= ACTIVATION_BOUNDS[0] && cy <= ACTIVATION_BOUNDS[1];
@@ -155,7 +164,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
             phaseOrdinal = Phase.WAIT_PLUNGER.ordinal();
             return;
         }
-        int cameraX = Short.toUnsignedInt(services().camera().getX());
+        int cameraX = Short.toUnsignedInt(NativeViewportFraming.nativeX(services().camera()));
         services().camera().setMinX((short) cameraX);
         // loc_85C7E waits until the live lower boundary has reached the target;
         // it must not force minY or the horizontal arena lock while maxY is
@@ -222,6 +231,8 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
         if (tryServices() != null) {
             if (services().levelGamestate() != null) services().levelGamestate().pauseTimer();
             if (services().gameState() != null) {
+                // loc_6F9DE (sonic3k.asm:147988-147993) confirms the final spike strike.
+                services().gameState().setBossDefeatConfirmedThisStep(true);
                 services().gameState().setBossDefeatedFlag(true);
                 services().gameState().addScore(1000);
             }
@@ -397,7 +408,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     private void loadArtAndPalette() {
         if (tryServices() == null) return;
         if (services().renderManager() != null
-                && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ_MINIBOSS);
             provider.ensureBossExplosionArtLoaded();
         }

@@ -11,6 +11,11 @@ public interface NativeSuperStateBeforeAnimation {
     /** Global palette work follows the complete object pass, including hurt/death. */
     void updateNativeGlobalPaletteAfterObjects();
 
+    /** Whether the native transformation check can pass after the HUD timer stops. */
+    default boolean allowsTransformationWhileHudTimerStopped() {
+        return false;
+    }
+
     /** Native secondary invincibility can outlive the cleared monitor timer. */
     default boolean preserveExistingInvincibilityStars() {
         return false;

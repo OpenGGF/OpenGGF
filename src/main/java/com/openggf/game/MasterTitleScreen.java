@@ -110,6 +110,44 @@ public class MasterTitleScreen {
             }
             throw new IllegalArgumentException("Unknown game id: " + gameId);
         }
+
+        /** Localized full title from the UI catalog, keeping the field intact for non-UI callers. */
+        String localizedDisplayName() {
+            return switch (this) {
+                case SONIC_1 -> UiMessages.text("menu.menugameonboarding.sonic_the_hedgehog");
+                case SONIC_2 -> UiMessages.text("menu.menugameonboarding.sonic_the_hedgehog_2");
+                case SONIC_3K -> UiMessages.text("editor.editor_project_workspace.sonic_3_knuckles_138eayj");
+                case SONIC_CD -> UiMessages.text("settings.value.scd");
+            };
+        }
+
+        /** Localized short name from the UI catalog for hub hints, prompts and compact card labels. */
+        String localizedMenuLabel() {
+            return switch (this) {
+                case SONIC_1 -> UiMessages.text("settings.value.s1");
+                case SONIC_2 -> UiMessages.text("settings.value.s2");
+                case SONIC_3K -> UiMessages.text("launch.value.sonic_3_k");
+                case SONIC_CD -> UiMessages.text("settings.value.scd");
+            };
+        }
+    }
+
+    static String localizedDisplayName(MasterTitleEntry entry) {
+        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedDisplayName(suspended.game());
+        if (entry instanceof MasterTitleEntry.Stock stock) return stock.game().localizedDisplayName();
+        if (entry instanceof MasterTitleEntry.Hosted hosted && hosted.game() == GameId.SCD) {
+            return UiMessages.text("settings.value.scd");
+        }
+        return entry.displayName();
+    }
+
+    static String localizedMenuLabel(MasterTitleEntry entry) {
+        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedMenuLabel(suspended.game());
+        if (entry instanceof MasterTitleEntry.Stock stock) return stock.game().localizedMenuLabel();
+        if (entry instanceof MasterTitleEntry.Hosted hosted && hosted.game() == GameId.SCD) {
+            return UiMessages.text("settings.value.scd");
+        }
+        return entry.menuLabel();
     }
 
     public enum State {
@@ -177,6 +215,8 @@ public class MasterTitleScreen {
     private int frameCounter = 0;
     private String launchErrorTitle;
     private String launchErrorDetail;
+    /** A refused team's offer to trim it at its source; null on every other error page. */
+    private com.openggf.game.launch.TeamCapacityReduction.Offer teamReduction;
     /** The error page's heading: a failed start, or a hub action that could not open. */
     private String errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
     private boolean traceFailureAnnounced;
@@ -455,6 +495,20 @@ public class MasterTitleScreen {
         }
 
         if (state == State.ERROR_DISPLAY) {
+            var reduction = reducibleTeam();
+            if (reduction != null) {
+                // TEAM ART LIMIT offers the trim first; Back returns to the card unchanged.
+                boolean overReduce = errorPageLayout().locate().contains(pointer);
+                boolean overFooter = pointer != null && pointer.over(0, MenuChrome.FOOTER_Y, viewportWidth, MenuChrome.FOOTER_H);
+                if (navigation.accept() || clicked() && overReduce) {
+                    applyTeamReduction(reduction);
+                } else if (navigation.back() || backClicked() || clicked() && overFooter) {
+                    teamReduction = null;
+                    state = State.ACTIVE;
+                    playCancelSound();
+                }
+                return;
+            }
             MasterTitleEntry.Stock locatable = locatableMissingRom();
             if (locatable != null) {
                 // ROM NOT FOUND offers the Start locator first; Back returns to the same card.
@@ -1086,7 +1140,7 @@ public class MasterTitleScreen {
         errorPageTitle = action.equals(UiMessages.text("hub.ui.start_game")) ? UiMessages.text("hub.ui.unable_to_start_caps") : UiMessages.text("hub.ui.unable_to_open");
         if (selectedEntry() == null) { showUnavailableAction(UiMessages.text("hub.ui.no_games_are_available_check_mods_and_settings")); return; }
         if (selectedEntry() instanceof MasterTitleEntry.Suspended paused) {
-            showUnavailableAction(UiMessages.text("hub.action_other_card", java.util.Map.of("action", action, "game", paused.menuLabel())));
+            showUnavailableAction(UiMessages.text("hub.action_other_card", java.util.Map.of("action", action, "game", localizedMenuLabel(paused))));
         } else if (selectedEntry() instanceof MasterTitleEntry.Stock stock && !isEntryAvailable(stock)) {
             // A missing ROM has one fix whichever action found it: the same locator Start opens.
             openRomLocator(stock);
@@ -1105,6 +1159,26 @@ public class MasterTitleScreen {
     /** The selected card is a stock game whose ROM is missing (its actions open the locator). */
     private boolean missingStockRom() {
         return selectedEntry() instanceof MasterTitleEntry.Stock stock && !isEntryAvailable(stock);
+    }
+
+    /** The team-art refusal's trim, while the page still offers it. */
+    private com.openggf.game.launch.TeamCapacityReduction.Offer reducibleTeam() {
+        return teamReduction != null && teamReduction.reducible() ? teamReduction : null;
+    }
+
+    /** Writes the trimmed team where it was chosen and returns to the card to launch again. */
+    private void applyTeamReduction(com.openggf.game.launch.TeamCapacityReduction.Offer reduction) {
+        teamReduction = null;
+        try {
+            reduction.apply().run();
+        } catch (java.io.IOException failure) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Could not save the reduced team", failure);
+            launchErrorDetail = UiMessages.text("hub.team_art_capacity.reduce_failed");
+            playErrorSound();
+            return;
+        }
+        state = State.ACTIVE;
+        playConfirmSound();
     }
 
     /** The stock game whose missing ROM the error page can locate, or null for other errors. */
@@ -1135,7 +1209,8 @@ public class MasterTitleScreen {
         int pitch = Math.max(ERROR_DETAIL_PITCH, MenuChrome.compactLineHeight());
         int capacity = Math.max(1, Math.min(ERROR_DETAIL_ROWS, (MenuChrome.FOOTER_Y - ERROR_BODY_TOP
                 - 2 * ERROR_PAD - MenuChrome.labelLineHeight() - 5
-                - (locatableMissingRom() == null ? 0 : LOCATE_H + 13 + MenuChrome.compactLineHeight())) / pitch));
+                - (locatableMissingRom() != null ? LOCATE_H + 13 + MenuChrome.compactLineHeight()
+                        : reducibleTeam() != null ? LOCATE_H + 7 : 0)) / pitch));
         int count = Math.min(capacity, lines.size());
         int first = Math.floorMod(frameCounter / 120, Math.max(1, (lines.size()+capacity-1)/capacity))*capacity;
         lines = lines.subList(first, Math.min(lines.size(), first + capacity));
@@ -1150,6 +1225,10 @@ public class MasterTitleScreen {
             locateY = end + 7;
             noteY = locateY + LOCATE_H + 6;
             end = noteY + MenuChrome.compactLineHeight();
+        } else if (reducibleTeam() != null) {
+            // The reduce button sits where Locate ROM would, with no note under it.
+            locateY = end + 7;
+            end = locateY + LOCATE_H;
         }
         int height = end + ERROR_PAD;
         int top = ERROR_BODY_TOP + (MenuChrome.FOOTER_Y - ERROR_BODY_TOP - height) / 2;
@@ -1171,6 +1250,18 @@ public class MasterTitleScreen {
                         ? new MasterTitleEntry.Stock(GameEntry.fromGameId(hosted.gameId())) : null;
     }
 
+    /**
+     * Whether the game Settings is about can field a sidekick team: the suspended game as it runs,
+     * otherwise the selected card's stock game with its saved Game Setup. Standalone content
+     * declares its own team, so its card leaves Heroes mode available.
+     */
+    private boolean heroesSidekicksAvailable() {
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        if (suspended != null && world != null) return HeroesModeAvailability.runningGame(world.getGameModule());
+        MasterTitleEntry.Stock stock = stockOf(selectedEntry());
+        return stock == null || HeroesModeAvailability.hubLaunch(stock.game(), launchProfileStore.load(stock.game()));
+    }
+
     /** Settings say which saved changes reach the paused game on resume. */
     private void markPausedGame(EngineSettingsScreen screen) {
         if (suspended != null) {
@@ -1182,6 +1273,7 @@ public class MasterTitleScreen {
     private void openSettings() {
         settingsScreen = new EngineSettingsScreen(configService, font);
         markPausedGame(settingsScreen);
+        settingsScreen.setHeroesAvailability(() -> HeroesModeAvailability.unavailableReason(heroesSidekicksAvailable()));
         playConfirmSound();
         childInputPending = true;
     }
@@ -1266,13 +1358,14 @@ public class MasterTitleScreen {
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
         // The notice comes before ending a suspended game, so backing out of it loses nothing.
         if (isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) return;
-        if (isEntryAvailable(entry) && askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", entry.menuLabel())),
+        if (isEntryAvailable(entry) && askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", localizedMenuLabel(entry))),
                 this::startSelectedEntry)) return;
         if (!isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock) {
             openRomLocator(stock);
         } else if (!isEntryAvailable(entry)) {
             errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
             launchErrorTitle = null;
+            teamReduction = null;
             launchErrorDetail = entry instanceof MasterTitleEntry.Hosted hosted ? hostedAvailability(hosted).detail() : null;
             state = State.ERROR_DISPLAY;
             playErrorSound();
@@ -1292,7 +1385,7 @@ public class MasterTitleScreen {
                 () -> com.openggf.game.session.BuiltInPatches.launchNotice(request, () -> romCatalogue != null
                         ? romCatalogue : RomImageCatalogue.forCurrentWorkingDirectory(configService)));
         if (stage.isEmpty()) return false;
-        supportNotice = new GameSupportNoticeDialog(stock.displayName(), stage.get());
+        supportNotice = new GameSupportNoticeDialog(localizedDisplayName(stock), stage.get());
         supportNoticeEntry = stock;
         childInputPending = true;
         playConfirmSound();
@@ -1310,7 +1403,7 @@ public class MasterTitleScreen {
                 supportNotice = null;
                 supportNoticeEntry = null;
                 var launch = new MasterTitleEntry.Launch(stock, MasterTitleEntry.Action.NEW_GAME);
-                if (!askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", stock.menuLabel())),
+                if (!askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", localizedMenuLabel(stock))),
                         () -> confirmLaunch(launch, false))) {
                     confirmLaunch(launch, false);
                 }
@@ -1326,6 +1419,7 @@ public class MasterTitleScreen {
 
     private void showUnavailableAction(String detail) {
         launchErrorTitle = UiMessages.text("hub.ui.action_unavailable_caps");
+        teamReduction = null;
         launchErrorDetail = detail;
         state = State.ERROR_DISPLAY;
         playErrorSound();
@@ -1474,7 +1568,7 @@ public class MasterTitleScreen {
             return;
         }
         if (endPrompt) {
-            drawChoicePrompt(UiMessages.text("hub.end_game_question", java.util.Map.of("game", suspended.menuLabel())),
+            drawChoicePrompt(UiMessages.text("hub.end_game_question", java.util.Map.of("game", localizedMenuLabel(suspended))),
                     endPromptDetail, new String[] { UiMessages.text("hub.ui.keep_it_paused"), UiMessages.text("hub.ui.end_game") }, endSelected, UiMessages.text("hub.ui.back_caps"));
             return;
         }
@@ -1489,13 +1583,14 @@ public class MasterTitleScreen {
         if (state == State.ERROR_DISPLAY) {
             font.beginMegaBatch();
             MasterTitleEntry entry = selectedEntry();
-            MenuStyle.page(font, viewportWidth, errorPageTitle, entry == null ? UiMessages.text("hub.ui.no_game_selected") : entry.displayName());
+            MenuStyle.page(font, viewportWidth, errorPageTitle, entry == null ? UiMessages.text("hub.ui.no_game_selected") : localizedDisplayName(entry));
             ErrorPageLayout page = errorPageLayout();
             Rect panel = page.panel();
             MenuStyle.panel(font, panel.x(), panel.y(), panel.w(), panel.h());
             MenuStyle.label(font, hubPageLabel(launchErrorTitle == null ? UiMessages.text("hub.ui.rom_not_found_caps") : launchErrorTitle, viewportWidth - 2 * ERROR_TEXT_X),
                     ERROR_TEXT_X, page.headlineY(), viewportWidth - 2 * ERROR_TEXT_X, 1f, .35f, .35f);
-            boolean locatable = page.locate() != null;
+            var reduction = reducibleTeam();
+            boolean locatable = page.locate() != null && reduction == null;
             for (int row = 0; row < page.detail().size(); row++) {
                 MenuStyle.text(font, page.detail().get(row), ERROR_TEXT_X, page.detailY() + MenuChrome.compactMetrics().above() + row * Math.max(ERROR_DETAIL_PITCH, MenuChrome.compactLineHeight()),
                         viewportWidth - 2 * ERROR_TEXT_X, .85f, .9f, 1);
@@ -1506,8 +1601,15 @@ public class MasterTitleScreen {
                 MenuChrome.compact(font, hubPageCompact(UiMessages.text("hub.ui.or_set_its_path_in_settings_files"), viewportWidth - 2 * ERROR_TEXT_X),
                         ERROR_TEXT_X, page.noteY(), MenuChrome.MUTED);
             }
-            MenuChrome.footer(font, viewportWidth, null, locatable
-                    ? List.of(MenuChrome.hint(MenuChrome.confirmKey(menuInput), UiMessages.text("hub.action.locate_rom")), MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.back_to_games_caps")))
+            if (reduction != null) {
+                Rect reduce = page.locate();
+                MenuChrome.button(font, reduce.x(), reduce.y(), reduce.w(), reduce.h(), UiMessages.text("hub.team_art_capacity.reduce",
+                        java.util.Map.of("count", reduction.fittingSidekicks())), true, true, frameCounter);
+            }
+            String action = locatable ? UiMessages.text("hub.action.locate_rom")
+                    : reduction != null ? UiMessages.text("hub.action.reduce_team") : null;
+            MenuChrome.footer(font, viewportWidth, null, action != null
+                    ? List.of(MenuChrome.hint(MenuChrome.confirmKey(menuInput), action), MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.back_to_games_caps")))
                     : List.of(MenuChrome.hint(MenuChrome.confirmKey(menuInput), UiMessages.text("hub.ui.back_to_games_caps"))),
                     MenuChrome.controller(menuInput));
             font.endMegaBatch();
@@ -1836,7 +1938,7 @@ public class MasterTitleScreen {
             return;
         }
         if (standaloneActionOpen) {
-            drawChooser(UiMessages.text("hub.ui.start_game_caps"), selectedEntry().menuLabel(), standaloneActionsForTest().stream()
+            drawChooser(UiMessages.text("hub.ui.start_game_caps"), localizedMenuLabel(selectedEntry()), standaloneActionsForTest().stream()
                     .map(a -> a == MasterTitleEntry.Action.NEW_GAME ? UiMessages.text("hub.ui.new_game_caps") : UiMessages.text("hub.ui.continue_caps")).toList(),
                     standaloneActionIndex, UiMessages.text("hub.ui.start_caps"));
             return;
@@ -1932,7 +2034,7 @@ public class MasterTitleScreen {
             String title = UiMessages.text("hub.ui.rom_missing_caps");
             MenuChrome.icon(font, MenuChrome.Icon.WARNING, r.x() + (r.w() - MenuChrome.ICON_SIZE) / 2, top, MenuChrome.AMBER);
             MenuChrome.compact(font, title, r.x() + (r.w() - MenuChrome.compactWidth(title)) / 2, top + 12, MenuChrome.AMBER);
-            String file = stock.game().menuLabel;
+            String file = stock.game().localizedMenuLabel();
             MenuChrome.compact(font, file, r.x() + (r.w() - MenuChrome.compactWidth(file)) / 2, top + 22, MenuChrome.TEXT);
             String hint = UiMessages.text("hub.ui.locate_rom_below");
             MenuChrome.compact(font, hubPageCompact(hint, r.w() - 6),
@@ -1953,7 +2055,7 @@ public class MasterTitleScreen {
             MenuChrome.compact(font, badge, bx + 4, by + 2, MenuChrome.CYAN);
         } else if (entry instanceof MasterTitleEntry.Suspended) {
             if (suspendedImage == null) {
-                String name = entry.menuLabel();
+                String name = localizedMenuLabel(entry);
                 MenuChrome.label(font, hubPageLabel(name, r.w() - 8),
                         r.x() + Math.max(4, (r.w() - MenuChrome.labelWidth(name)) / 2), r.y() + r.h() / 2 - 12, MenuChrome.WHITE);
             }
@@ -1973,13 +2075,13 @@ public class MasterTitleScreen {
             String title = UiMessages.text("hub.ui.disc_missing_caps");
             MenuChrome.icon(font, MenuChrome.Icon.WARNING, r.x() + (r.w() - MenuChrome.ICON_SIZE) / 2, top, MenuChrome.AMBER);
             MenuChrome.compact(font, title, r.x() + (r.w() - MenuChrome.compactWidth(title)) / 2, top + 12, MenuChrome.AMBER);
-            String game = hosted.menuLabel();
+            String game = localizedMenuLabel(hosted);
             MenuChrome.compact(font, game, r.x() + (r.w() - MenuChrome.compactWidth(game)) / 2, top + 22, MenuChrome.TEXT);
             String hint = UiMessages.text("hub.ui.start_for_details");
             MenuChrome.compact(font, hubPageCompact(hint, r.w() - 6),
                     r.x() + Math.max(3, (r.w() - MenuChrome.compactWidth(hint)) / 2), top + 32, MenuChrome.DIM);
         } else if (preview == null && (entry instanceof MasterTitleEntry.Stock || entry instanceof MasterTitleEntry.Hosted)) {
-            String name = entry.menuLabel();
+            String name = localizedMenuLabel(entry);
             MenuChrome.label(font, hubPageLabel(name, r.w() - 8), r.x() + Math.max(4, (r.w() - MenuChrome.labelWidth(name)) / 2),
                     r.y() + r.h() / 2 - 5, MenuChrome.WHITE);
         }
@@ -2016,7 +2118,7 @@ public class MasterTitleScreen {
     private void drawHubDetails(int w, HubLayout layout) {
         MasterTitleEntry entry = selectedEntry();
         font.beginMegaBatch();
-        String name = entry == null ? UiMessages.text("hub.ui.no_games_available_caps") : entry.displayName().toUpperCase(java.util.Locale.ROOT);
+        String name = entry == null ? UiMessages.text("hub.ui.no_games_available_caps") : localizedDisplayName(entry).toUpperCase(java.util.Locale.ROOT);
         name = carouselName(name, w - 16);
         MenuChrome.label(font, name, (w - MenuChrome.labelWidth(name)) / 2, NAME_Y,
                 isEntryAvailable(entry) ? MenuChrome.WHITE : MenuChrome.DIM);
@@ -2030,10 +2132,10 @@ public class MasterTitleScreen {
             MenuChrome.chip(font, r.x(), r.y(), chip.label(), chip.thisGameOnly());
         }
         if (chips.isEmpty() && entry instanceof MasterTitleEntry.Stock stock && !isEntryAvailable(stock)) {
-            String help = hubPageCompact(UiMessages.text("hub.choose_game_rom", java.util.Map.of("game", stock.game().menuLabel)), w - 16);
+            String help = hubPageCompact(UiMessages.text("hub.choose_game_rom", java.util.Map.of("game", stock.game().localizedMenuLabel())), w - 16);
             MenuChrome.compact(font, help, (w - MenuChrome.compactWidth(help)) / 2, CHIP_Y + 2, MenuChrome.AMBER);
         } else if (chips.isEmpty() && entry instanceof MasterTitleEntry.Hosted hosted && !isEntryAvailable(hosted)) {
-            String help = hubPageCompact(UiMessages.text("hub.choose_game_disc", java.util.Map.of("game", hosted.menuLabel())), w - 16);
+            String help = hubPageCompact(UiMessages.text("hub.choose_game_disc", java.util.Map.of("game", localizedMenuLabel(hosted))), w - 16);
             MenuChrome.compact(font, help, (w - MenuChrome.compactWidth(help)) / 2, CHIP_Y + 2, MenuChrome.AMBER);
         } else if (chips.isEmpty() && entry instanceof MasterTitleEntry.Standalone standalone) {
             String help = hubPageCompact(standalone.continueAvailable() ? UiMessages.text("hub.ui.a_saved_game_is_ready_to_continue") : UiMessages.text("hub.ui.a_standalone_game_from_your_mods"), w - 16);
@@ -2102,7 +2204,7 @@ public class MasterTitleScreen {
             MenuChrome.compact(font, legend, (w - MenuChrome.compactWidth(legend)) / 2, LEGEND_Y, MenuChrome.DIM);
         }
         if (anyAmber && entry != null) {
-            String legend = hubPageCompact(UiMessages.text("hub.set_game_only", java.util.Map.of("game", entry.menuLabel())), w - 24);
+            String legend = hubPageCompact(UiMessages.text("hub.set_game_only", java.util.Map.of("game", localizedMenuLabel(entry))), w - 24);
             int lx = (w - MenuChrome.compactWidth(legend) - 8) / 2;
             MenuChrome.changedMarker(font, lx, LEGEND_Y + 2);
             MenuChrome.compact(font, legend, lx + 8, LEGEND_Y, MenuChrome.AMBER);
@@ -2189,7 +2291,7 @@ public class MasterTitleScreen {
 
     private String hubSummary(MasterTitleEntry entry, List<HubSetupChips.Chip> chips) {
         if (entry == null) return UiMessages.text("hub.ui.add_a_game_in_settings_files_or_mods");
-        String game = entry.menuLabel();
+        String game = localizedMenuLabel(entry);
         if (entry instanceof MasterTitleEntry.Stock && !isEntryAvailable(entry)) return UiMessages.text("hub.ui.locate_your_game_file_any_filename_is_accepted");
         if (entry instanceof MasterTitleEntry.Suspended paused && navigation.zone() != TitleHubNavigation.Zone.TABS) {
             TitleHubNavigation.Action action = navigation.zone() == TitleHubNavigation.Zone.ACTIONS ? focusedAction() : null;
@@ -2565,6 +2667,7 @@ public class MasterTitleScreen {
     public void showRomLoadError(String gameId, String detail) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = null;
+        teamReduction = null;
         launchErrorDetail = detail;
         selectErrorGame(gameId);
     }
@@ -2572,15 +2675,28 @@ public class MasterTitleScreen {
     public void showModLaunchError(String gameId) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("hub.ui.mod_launch_failed_caps");
+        teamReduction = null;
         launchErrorDetail = UiMessages.text("hub.ui.disabled_for_next_launch_caps");
         selectErrorGame(gameId);
     }
 
     public void showTeamArtCapacityError(String gameId) {
+        showTeamArtCapacityError(gameId, null);
+    }
+
+    /**
+     * TEAM ART LIMIT. When {@code reduction} says how many leading sidekicks fit, the detail
+     * names that count; an editable source also gets a button that trims the team there.
+     */
+    public void showTeamArtCapacityError(String gameId, com.openggf.game.launch.TeamCapacityReduction.Offer reduction) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("hub.team_art_capacity.title_caps");
-        launchErrorDetail = UiMessages.text("hub.team_art_capacity.detail");
+        int fit = reduction == null ? -1 : reduction.fittingSidekicks();
+        launchErrorDetail = fit < 0 ? UiMessages.text("hub.team_art_capacity.detail")
+                : UiMessages.text(reduction.reducible() ? "hub.team_art_capacity.detail_reducible"
+                        : "hub.team_art_capacity.detail_fixed", java.util.Map.of("count", fit));
         selectErrorGame(gameId);
+        teamReduction = fit < 0 ? null : reduction;
     }
 
     private void selectErrorGame(String gameId) {

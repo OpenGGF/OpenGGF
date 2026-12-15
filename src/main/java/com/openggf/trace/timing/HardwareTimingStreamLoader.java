@@ -36,6 +36,8 @@ public final class HardwareTimingStreamLoader {
     private static final Set<String> EVENT_FIELDS = Set.of(
             "event", "raw_frame", "boundary", "kind", "ordinal", "submission_fingerprint");
     private static final String COUNT_EVENT = "stage_load_interrupt_count";
+    private static final String MODULE_HOLD_EVENT = "s3k_level_loop_module_hold";
+    private static final Set<String> MODULE_HOLD_FIELDS = Set.of("event", "raw_frame", "vint_return_pc");
     private static final Set<String> COUNT_FIELDS = Set.of(
             "event", "raw_frame", "ordinal", "load_fingerprint", "routine_zero_count");
     private static final Pattern FINGERPRINT = Pattern.compile("sha256:[0-9a-f]{64}");
@@ -61,7 +63,10 @@ public final class HardwareTimingStreamLoader {
                 && Files.size(timingPath) == 0) {
             return HardwareTimingSchedule.recordedEmpty();
         }
-        return loadVersion(timingPath, metadata.traceFrameCount(), false).readiness();
+        boolean s3kOrdinaryLevel = "s3k".equals(metadata.game())
+                && Integer.valueOf(5).equals(metadata.traceSchema())
+                && "complete_run".equals(metadata.traceProfile()) && metadata.bonusStageType() == null;
+        return loadVersion(timingPath, metadata.traceFrameCount(), false, s3kOrdinaryLevel).readiness();
     }
 
     public record StageLoadInterruptCount(int rawFrame, int ordinal, String loadFingerprint, int routineZeroCount) { }
@@ -85,7 +90,7 @@ public final class HardwareTimingStreamLoader {
             throw rejected(path, "disc work requires a Sonic CD run manifest");
         }
         var last = manifest.segments().getLast();
-        var timing = loadVersion(path, Math.addExact(last.bk2FrameOffset(), last.traceFrameCount()), true);
+        var timing = loadVersion(path, Math.addExact(last.bk2FrameOffset(), last.traceFrameCount()), true, false);
         var schedule = timing.readiness();
         int first = manifest.segments().getFirst().bk2FrameOffset();
         for (int i = 0; i < schedule.edges().size(); i++) {
@@ -94,18 +99,31 @@ public final class HardwareTimingStreamLoader {
                 throw rejected(path, "disc work outside its run window or nonconsecutive ordinal " + edge.ordinal());
             }
         }
-        if (manifest.isCdOpeningReturn()) {
+        if (manifest.isCdOpeningReturn() || manifest.isCdAttractDemo()) {
+            boolean attract = manifest.isCdAttractDemo();
             var edges = schedule.edges();
             int start = manifest.transitions().getFirst().modeChangeBk2Frame();
-            int returning = last.bk2FrameOffset();
-            if (edges.size() != 3 || edges.get(0).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+            int returning = manifest.segments().get(1).bk2FrameOffset();
+            if (edges.size() != (attract ? 5 : 3) || edges.get(0).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
                     || edges.get(1).boundary() != HardwareServiceBoundary.DISC_DATA_READY
                     || edges.get(2).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
                     || edges.get(0).rawFrame() < start || edges.get(0).rawFrame() >= edges.get(1).rawFrame()
                     || edges.get(1).rawFrame() >= returning || edges.get(2).rawFrame() != returning) {
                 throw rejected(path, "opening run requires OPEN_M, first OPN.STM bank and returning TITLEM services in order");
             }
-            validateStageLoadCounts(path, timing, List.of());
+            if (attract) {
+                for (int edge = 3; edge < 5; edge++) {
+                    var completion = edges.get(edge);
+                    if (completion.boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                            || completion.rawFrame() != manifest.segments().get(edge - 1).bk2FrameOffset()) {
+                        throw rejected(path, "attract run requires demo and returning TITLEM at their first services");
+                    }
+                }
+            }
+            validateStageLoadCounts(path, timing, attract
+                    ? List.of(new StageLoadWindow(manifest.transitions().get(1).modeChangeBk2Frame(),
+                            manifest.segments().get(2).bk2FrameOffset()))
+                    : List.of());
             return timing;
         }
         var loadWindows = new ArrayList<StageLoadWindow>();
@@ -118,6 +136,10 @@ public final class HardwareTimingStreamLoader {
             int start = transition.modeChangeBk2Frame();
             var destination = manifest.segments().get(transition.toSegment());
             int end = destination.bk2FrameOffset();
+            if ("ending_return".equals(transition.entryKind())) {
+                requireEndingReturn(path, schedule, start, end);
+                continue;
+            }
             requireDiscProgramEntry(path, schedule, start, end);
             if ("level".equals(destination.kind())) {
                 loadWindows.add(new StageLoadWindow(start, end));
@@ -125,6 +147,24 @@ public final class HardwareTimingStreamLoader {
         }
         validateStageLoadCounts(path, timing, loadWindows);
         return timing;
+    }
+
+    /**
+     * ENDING.MMD at its observed Start, the selected stream at its first whole bank, then the returning TITLEM at
+     * its first armed service: exactly these three ordered edges close the run.
+     */
+    private static void requireEndingReturn(Path path, HardwareTimingSchedule schedule, int start, int title)
+            throws IOException {
+        var edges = schedule.edges();
+        var window = edges.stream().filter(edge -> edge.rawFrame() >= start).toList();
+        if (window.size() != 3 || edges.size() < 3 || !window.equals(edges.subList(edges.size() - 3, edges.size()))
+                || window.get(0).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                || window.get(1).boundary() != HardwareServiceBoundary.DISC_DATA_READY
+                || window.get(2).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                || window.get(0).rawFrame() >= window.get(1).rawFrame()
+                || window.get(1).rawFrame() >= window.get(2).rawFrame() || window.get(2).rawFrame() != title) {
+            throw rejected(path, "ending run requires ENDING.MMD, its first stream bank and returning TITLEM services in order");
+        }
     }
 
     private static void requireDiscProgramEntry(Path path, HardwareTimingSchedule schedule, int start, int end)
@@ -161,7 +201,7 @@ public final class HardwareTimingStreamLoader {
     private record StageLoadWindow(int start, int firstService) { }
 
     private static CdRunTiming loadVersion(
-            Path timingPath, int traceFrameCount, boolean discRun)
+            Path timingPath, int traceFrameCount, boolean discRun, boolean s3kOrdinaryLevel)
             throws IOException {
         if (traceFrameCount < 0) {
             throw rejected(timingPath, "trace_frame_count must not be negative");
@@ -173,6 +213,7 @@ public final class HardwareTimingStreamLoader {
 
         List<HardwareCompletionEdge> edges = new ArrayList<>();
         List<StageLoadInterruptCount> counts = new ArrayList<>();
+        Set<Integer> moduleHoldRows = new HashSet<>();
         int lastPhysicalRow = -1;
         boolean countAtLastRow = false;
         Map<HardwareWorkKind, Long> lastOrdinalByKind = new HashMap<>();
@@ -186,6 +227,20 @@ public final class HardwareTimingStreamLoader {
             int lineNumber = index + 1;
             JsonNode node = parseObject(timingPath, lineNumber, line);
             boolean countEvent = COUNT_EVENT.equals(node.path("event").textValue());
+            if (MODULE_HOLD_EVENT.equals(node.path("event").textValue())) {
+                requireFields(timingPath, lineNumber, node, MODULE_HOLD_FIELDS);
+                int row = requireInt(timingPath, lineNumber, node, "raw_frame");
+                int pc = requireInt(timingPath, lineNumber, node, "vint_return_pc");
+                // Audited object-scan return loc_1AB04 (sonic3k.asm:36024-36034)
+                // and palette-scan return loc_5502C (sonic3k.asm:112726-112748).
+                if (!s3kOrdinaryLevel || row < 2 || row >= traceFrameCount
+                        || row <= lastPhysicalRow || (pc != 0x1AB04 && pc != 0x5502C)) {
+                    throw rejected(timingPath, "line " + lineNumber + " has invalid LevelLoop module-hold evidence");
+                }
+                moduleHoldRows.add(row);
+                lastPhysicalRow = row;
+                continue;
+            }
             if (countEvent && !discRun) {
                 throw rejected(timingPath, "line " + lineNumber + " stage-load count requires a Sonic CD run root");
             }
@@ -202,6 +257,12 @@ public final class HardwareTimingStreamLoader {
                 }
             }
             HardwareCompletionEdge edge = parseEdge(timingPath, lineNumber, node, discRun);
+            if (!discRun) {
+                if (edge.rawFrame() < lastPhysicalRow) {
+                    throw rejected(timingPath, "events must use canonical ordering");
+                }
+                lastPhysicalRow = edge.rawFrame();
+            }
             boolean discKind = edge.kind() == HardwareWorkKind.DISC_WORK;
             boolean discBoundary = edge.boundary().isDiscWork();
             if (discRun != discKind || discKind != discBoundary) {
@@ -234,7 +295,7 @@ public final class HardwareTimingStreamLoader {
                 throw rejected(timingPath, "events must use canonical ordering");
             }
         }
-        if (!discRun) return new CdRunTiming(new HardwareTimingSchedule(edges), List.of());
+        if (!discRun) return new CdRunTiming(new HardwareTimingSchedule(edges, moduleHoldRows), List.of());
         var readiness = HardwareTimingSchedule.withAdmissionPolicies(edges, Map.of(
                 HardwareWorkKind.DISC_WORK, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.RECORDED,
                 HardwareWorkKind.KOS_MODULE_QUEUE, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.LIVE,

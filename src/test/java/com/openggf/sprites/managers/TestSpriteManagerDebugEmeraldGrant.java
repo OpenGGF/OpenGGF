@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -60,7 +61,7 @@ class TestSpriteManagerDebugEmeraldGrant {
         openedRom = new com.openggf.data.Rom();
         assertTrue(openedRom.open(romFile.getAbsolutePath()));
         AudioManager.getInstance().setRom(openedRom);
-        AudioManager.getInstance().setAudioProfile(new Sonic2AudioProfile());
+        installAudio(AudioManager.getInstance(), new Sonic2AudioProfile());
 
         GameplayModeContext mode = TestEnvironment.activeGameplayMode();
         SpriteManager spriteManager = new SpriteManager();

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.level.objects.boss.BossExplosionObjectInstance;
@@ -167,6 +168,17 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
     }
 
     @Override
+    public void installFixedSstObjects(int romZoneId, int act,
+                                       com.openggf.level.objects.FixedSstSlotSink slots) {
+        if (romZoneId == com.openggf.game.sonic2.scroll.Sonic2ZoneConstants.ROM_ZONE_OOZ) {
+            // Level_ChkWater (s2.asm:4965-4967) writes Obj07 into the reserved Oil
+            // slot ($FFB380, aliased with WaterSurface1) before ObjectsManager runs.
+            slots.install(OilSurfaceObjectInstance.NATIVE_SLOT, () -> new OilSurfaceObjectInstance(
+                    new ObjectSpawn(0, 0, Sonic2ObjectIds.OIL, 0, 0, false, 0)));
+        }
+    }
+
+    @Override
     public com.openggf.level.objects.ObjectWindowingStrategy objectWindowingStrategy() {
         return S2ObjectWindowing.INSTANCE;
     }
@@ -261,7 +273,8 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
         registerFactory(Sonic2ObjectIds.SPIKES,
                 (spawn, registry) -> new SpikeObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
         registerFactory(Sonic2ObjectIds.MONITOR,
-                (spawn, registry) -> new MonitorObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
+                (spawn, registry) -> new MonitorObjectInstance(spawn, registry.getPrimaryName(spawn.objectId()),
+                        behavior.monitorAcceptsGlideAttacks()));
         registerFactory(Sonic2ObjectIds.MONITOR_CONTENTS,
                 (spawn, registry) -> new MonitorContentsObjectInstance(spawn, null));
         registerFactory(Sonic2ObjectIds.CHECKPOINT,
@@ -345,7 +358,8 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
         registerFactory(Sonic2ObjectIds.LAUNCHER_BALL,
                 (spawn, registry) -> new LauncherBallObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
         registerFactory(Sonic2ObjectIds.FAN,
-                (spawn, registry) -> new FanObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
+                (spawn, registry) -> new FanObjectInstance(spawn, registry.getPrimaryName(spawn.objectId()),
+                        behavior.verticalFanCancelsGlide()));
         registerFactory(Sonic2ObjectIds.OOZ_POPPING_PLATFORM,
                 (spawn, registry) -> new OOZPoppingPlatformObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
         registerFactory(Sonic2ObjectIds.SLIDING_SPIKE,
@@ -514,7 +528,8 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
 
         // MTZ spring wall - invisible solid wall that bounces player
         registerFactory(Sonic2ObjectIds.MTZ_SPRING_WALL,
-                (spawn, registry) -> new MTZSpringWallObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
+                (spawn, registry) -> new MTZSpringWallObjectInstance(spawn,
+                        registry.getPrimaryName(spawn.objectId()), behavior.springWallCancelsGlide()));
 
         // MTZ Nut - screw nut that moves vertically when player pushes it
         registerFactory(Sonic2ObjectIds.NUT,
@@ -665,7 +680,7 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
 
         // SCZ Cloud (ObjB3) - decorative scrolling clouds
         registerFactory(Sonic2ObjectIds.TORNADO,
-                (spawn, registry) -> new TornadoObjectInstance(spawn));
+                (spawn, registry) -> new TornadoObjectInstance(spawn, behavior.wfzTornadoUsesKnucklesExit()));
         registerFactory(Sonic2ObjectIds.CLOUD,
                 (spawn, registry) -> new CloudObjectInstance(spawn));
 
@@ -752,6 +767,45 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
                         registry.getPrimaryName(spawn.objectId())));
     }
 
+    // Ani_obj0D (s2.asm:34959-34965) holds frame 2. Use the one-player
+    // Map_obj0D_a_0048 (mappings/sprite/obj0D_a.asm:22-26), even on a boss act
+    // where loc_19208 (s2.asm:34650-34660) would retire the actual goal.
+    private static final List<SignPiece> SUPPLY_SIGN = List.of(
+            new SignPiece(com.openggf.level.objects.ObjectArtKeys.SIGNPOST, 2, 32));
+
+    @Override
+    public List<SignPiece> supplySign() { return SUPPLY_SIGN; }
+
+    @Override
+    public SupplyPlatform supplyPlatform(int zone, int act) {
+        return switch (zone) {
+            // Obj18_Init (s2.asm:23176-23190) selects the level-art mapping.
+            // Obj18_Stationary (s2.asm:23341-23361) still allows Obj18_Nudge (s2.asm:23311-23319).
+            case Sonic2ZoneConstants.ZONE_EHZ, Sonic2ZoneConstants.ZONE_HTZ ->
+                    new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_A, 0, 12, false);
+            case Sonic2ZoneConstants.ZONE_ARZ -> new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_A, 0, 16, false);
+            // Obj19_Init (s2.asm:47948-47983) selects the lift and art.
+            // Obj19_MoveTypes (s2.asm:48028-48035) dispatches type 5 to Obj19_MoveRoutineNull (s2.asm:48110-48111).
+            case Sonic2ZoneConstants.ZONE_CPZ -> new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_B, 0x05, 16, false);
+            case Sonic2ZoneConstants.ZONE_OOZ, Sonic2ZoneConstants.ZONE_WFZ ->
+                    new SupplyPlatform(Sonic2ObjectIds.GENERIC_PLATFORM_B, 0x35, 16, false);
+            // Hold the starting pose before ObjD5_Main moves the elevator (s2.asm:59007-59035)
+            // or Obj1F_Main arms the fragment timer (s2.asm:23806-23827).
+            case Sonic2ZoneConstants.ZONE_CNZ -> new SupplyPlatform(Sonic2ObjectIds.CNZ_ELEVATOR, 0, 8, true);
+            case Sonic2ZoneConstants.ZONE_MCZ -> new SupplyPlatform(Sonic2ObjectIds.COLLAPSING_PLATFORM, 0, 16, true);
+            // Obj65_Properties (s2.asm:52844-52876) frame 1, no child cog.
+            // Type 0 stays put at return_26C8E (s2.asm:52964-52976).
+            case Sonic2ZoneConstants.ZONE_MTZ -> new SupplyPlatform(Sonic2ObjectIds.MTZ_LONG_PLATFORM, 0x10, 12, false);
+            default -> null;
+        };
+    }
+
+    // Obj26_Init (s2.asm:25541-25579) uses the subtype outside two-player mode.
+    @Override
+    public ObjectSpawn supplyMonitor(int x, int y, com.openggf.game.mutators.MonitorContent content) {
+        return findSupplyMonitor(Sonic2ObjectIds.MONITOR, x, y, content);
+    }
+
     @Override
     public com.openggf.game.mutators.MonitorContent monitorContent(ObjectSpawn spawn) {
         if (spawn.objectId() != Sonic2ObjectIds.MONITOR) return null;
@@ -769,6 +823,11 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
             case 10 -> com.openggf.game.mutators.MonitorContent.BROKEN_SHELL;
             default -> com.openggf.game.mutators.MonitorContent.STATIC;
         };
+    }
+
+    @Override
+    public boolean isGoalCapsule(ObjectSpawn spawn) {
+        return spawn.objectId() == Sonic2ObjectIds.EGG_PRISON;
     }
 
     @Override

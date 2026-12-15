@@ -6,6 +6,15 @@ import com.openggf.game.InitialProcessSpritesLifecycle;
 public abstract class InitialProcessSpritesLevelManagerBase {
     private final InitialProcessSpritesLifecycleCoordinator lifecycle =
             new InitialProcessSpritesLifecycleCoordinator();
+    private boolean initialControllerPollPrimed;
+
+    final boolean isInitialControllerPollPrimed() {
+        return initialControllerPollPrimed;
+    }
+
+    final void setInitialControllerPollPrimed(boolean primed) {
+        initialControllerPollPrimed = primed;
+    }
 
     public final boolean hasPendingInitialProcessSpritesPass() {
         return lifecycle.hasPendingPass();
@@ -21,7 +30,7 @@ public abstract class InitialProcessSpritesLevelManagerBase {
     }
 
     public final void discardPendingInitialProcessSpritesForStateRestoration() {
-        lifecycle.discard();
+        discardInitialProcessSpritesLifecycle();
     }
 
     public final InitialProcessSpritesLifecycle
@@ -35,10 +44,12 @@ public abstract class InitialProcessSpritesLevelManagerBase {
     }
 
     final void publishInitialProcessSpritesLifecycle(InitialProcessSpritesLifecycle requested) {
+        initialControllerPollPrimed = false;
         lifecycle.publish(requested);
     }
 
     final void discardInitialProcessSpritesLifecycle() {
+        initialControllerPollPrimed = false;
         lifecycle.discard();
     }
 

@@ -91,7 +91,8 @@ class TestLevelTransitionCoordinatorPeeks {
         c.saveBigRingReturn(saved, respawn);
         c.clearLastStarPostHit();
         c.markSanctuaryReentry(2, true);
-        LevelTransitionRewindAdapter adapter = new LevelTransitionRewindAdapter(c, new FreshLevelTransitionBoundaryController());
+        LevelTransitionRewindAdapter adapter = new LevelTransitionRewindAdapter(c,
+                new FreshLevelTransitionBoundaryController(), org.mockito.Mockito.mock(LevelManager.class));
         var snapshot = adapter.capture();
 
         c.requestSanctuaryExit();
@@ -136,7 +137,8 @@ class TestLevelTransitionCoordinatorPeeks {
         c.saveBigRingReturn(saved);
         c.markSanctuaryReentry(4);
         assertTrue(c.requestSanctuaryExit());
-        LevelTransitionRewindAdapter adapter = new LevelTransitionRewindAdapter(c, new FreshLevelTransitionBoundaryController());
+        LevelTransitionRewindAdapter adapter = new LevelTransitionRewindAdapter(c,
+                new FreshLevelTransitionBoundaryController(), org.mockito.Mockito.mock(LevelManager.class));
         var snapshot = adapter.capture();
 
         assertTrue(c.consumeZoneActRequest());

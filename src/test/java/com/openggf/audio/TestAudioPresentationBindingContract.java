@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -134,9 +133,9 @@ class TestAudioPresentationBindingContract {
         };
 
         if (basePublication) {
-            audio.setAudioProfile(candidate);
+            audio.setAudio(candidate, AudioRules.DEFAULT);
         } else {
-            audio.registerDonorLoader("candidate", candidate.loader, EMPTY_DAC, Profile.CONFIG, candidate);
+            audio.registerDonorLoader("candidate", candidate.loader, EMPTY_DAC, Profile.CONFIG, candidate, AudioRules.DEFAULT);
         }
 
         assertSame(handler, prepared.get().handlerFor("candidate"));
@@ -180,7 +179,7 @@ class TestAudioPresentationBindingContract {
     void existingCoordinationAttemptRetainsPreparedOwnerWhileMembershipFollowsReplacement(boolean basePublication) {
         Profile original = new Profile("original");
         Profile candidate = new Profile("candidate");
-        audio.setAudioProfile(original);
+        audio.setAudio(original, AudioRules.DEFAULT);
         audio.presentationFrameRate();
         AudioPresentationProducer previousProducer = rememberProducer();
         SmpsCoordFlagHandlerOwner preparedOwner = root("presentationCoordFlagHandlers");
@@ -231,8 +230,8 @@ class TestAudioPresentationBindingContract {
             order.add("configure.exit");
         };
 
-        if (basePublication) audio.setAudioProfile(candidate);
-        else audio.registerDonorLoader("candidate", candidate.loader, EMPTY_DAC, Profile.CONFIG, candidate);
+        if (basePublication) audio.setAudio(candidate, AudioRules.DEFAULT);
+        else audio.registerDonorLoader("candidate", candidate.loader, EMPTY_DAC, Profile.CONFIG, candidate, AudioRules.DEFAULT);
 
         assertSame(handler, preparedOwner.handlerFor("candidate"));
         assertNotNull(replacement.get());
@@ -285,7 +284,7 @@ class TestAudioPresentationBindingContract {
         AtomicInteger policies = new AtomicInteger();
         List<String> order = new ArrayList<>();
         Backend next = newBackend();
-        audio.setAudioProfile(profile);
+        audio.setAudio(profile, AudioRules.DEFAULT);
         Object capturedBase = base();
         profile.onAdmission = () -> {
             if (policies.incrementAndGet() == 1) {
@@ -368,13 +367,13 @@ class TestAudioPresentationBindingContract {
     }
 
     @Test
-    void restorePolicyFailureLeavesPartialFactoryThenProfileRefreshAndRomNoOpDiffer() {
+    void admissionPolicyFailureLeavesPartialFactoryThenProfileRefreshAndRomNoOpDiffer() {
         Profile original = new Profile("original");
-        RuntimeException failure = new IllegalStateException("restore policy after factory publication");
-        AtomicInteger restores = new AtomicInteger();
+        RuntimeException failure = new IllegalStateException("admission policy after factory publication");
+        AtomicInteger admissionAttempts = new AtomicInteger();
         AtomicReference<AudioPresentationSourceFactory> partial = new AtomicReference<>();
-        original.onRestore = () -> {
-            restores.incrementAndGet();
+        original.onAdmission = () -> {
+            admissionAttempts.incrementAndGet();
             partial.set(root("shadowFactory"));
             assertNotNull(partial.get(), "failure must occur after real factory publication");
             sessions.add(field(partial.get(), "smpsSession"));
@@ -382,12 +381,12 @@ class TestAudioPresentationBindingContract {
             assertEquals(Set.of("original"), membership());
             throw failure;
         };
-        audio.setAudioProfile(original);
+        audio.setAudio(original, AudioRules.DEFAULT);
         Object originalBase = base();
 
         assertSame(failure, assertThrows(IllegalStateException.class, audio::presentationFrameRate));
 
-        assertEquals(1, restores.get());
+        assertEquals(1, admissionAttempts.get());
         assertSame(originalBase, base());
         assertPartialFactory(partial.get());
         assertSame(SmpsRequestAdmissionPolicy.PERMISSIVE, field(partial.get(), "sfxAdmissionPolicy"));
@@ -401,7 +400,7 @@ class TestAudioPresentationBindingContract {
             assertNull(root("shadowProducer"));
             return refreshedPolicy;
         };
-        audio.setAudioProfile(refreshed);
+        audio.setAudio(refreshed, AudioRules.DEFAULT);
 
         assertEquals(1, refreshes.get(), "profile publication refreshes an existing partial factory");
         assertSame(refreshedPolicy, field(partial.get(), "sfxAdmissionPolicy"));
@@ -415,7 +414,7 @@ class TestAudioPresentationBindingContract {
         assertEquals(profileGeneration + 1, generation());
         assertEquals(1, refreshes.get(), "ROM publication must not evaluate admission or refresh the partial factory");
         assertSame(refreshedPolicy, field(partial.get(), "sfxAdmissionPolicy"));
-        assertEquals(1, restores.get(), "neither publication retries construction");
+        assertEquals(1, admissionAttempts.get(), "neither publication retries construction");
         assertPartialFactory(partial.get());
     }
 
@@ -445,7 +444,7 @@ class TestAudioPresentationBindingContract {
             RuntimeException failure = new IllegalStateException("stateful policy before session construction");
             AtomicInteger policies = new AtomicInteger();
             NativeCompatiblePcmOutput.Config config = NativeCompatiblePcmOutput.Config.withFilter(NativeCompatiblePcmOutput.Filter.NONE);
-            audio.setAudioProfile(profile);
+            audio.setAudio(profile, AudioRules.DEFAULT);
             audio.setNativeCompatiblePcmCapture(config);
             profile.onStateful = () -> {
                 int invocation = policies.incrementAndGet();
@@ -487,7 +486,7 @@ class TestAudioPresentationBindingContract {
     void offOwnerBaseMutationPublishesLogicalSourceButTempoSnapshotPrecedesHeldCarryAndClose() throws Exception {
         Profile original = new Profile("original");
         Profile candidate = new Profile("candidate");
-        audio.setAudioProfile(original);
+        audio.setAudio(original, AudioRules.DEFAULT);
         audio.setRom(new Rom());
         audio.beginCaptureMode(48_000, 60);
         LiveCaptureAudioHandle live = rememberLease(audio.beginLiveCaptureAudio(60));
@@ -535,7 +534,7 @@ class TestAudioPresentationBindingContract {
         AtomicReference<Throwable> observed = new AtomicReference<>();
         Thread worker = Thread.ofPlatform().name("binding-tempo-off-owner").daemon().start(() -> {
             try {
-                audio.setAudioProfile(candidate);
+                audio.setAudio(candidate, AudioRules.DEFAULT);
             } catch (Throwable failure) {
                 observed.set(failure);
             }
@@ -716,7 +715,6 @@ class TestAudioPresentationBindingContract {
         final AudioTestFixtures.StubSmpsLoader loader = new AudioTestFixtures.StubSmpsLoader();
         final String gameId;
         Consumer<SmpsCoordFlagHandlerOwner> onCoordination = ignored -> { };
-        BooleanSupplier onRestore = () -> true;
         Supplier<SmpsRequestAdmissionPolicy> onAdmission = () -> SmpsRequestAdmissionPolicy.PERMISSIVE;
         Supplier<SmpsStatefulCommandPolicy> onStateful = () -> SmpsStatefulCommandPolicy.NONE;
 
@@ -725,7 +723,6 @@ class TestAudioPresentationBindingContract {
         @Override public com.openggf.audio.smps.SmpsLoader createSmpsLoader(Rom rom) { return loader; }
         @Override public SmpsSequencerConfig getSequencerConfig() { return CONFIG; }
         @Override public void configurePresentationCoordFlagHandlers(SmpsCoordFlagHandlerOwner owner) { onCoordination.accept(owner); }
-        @Override public boolean blocksSfxDuringMusicRestoreFadeIn() { return onRestore.getAsBoolean(); }
         @Override public SmpsRequestAdmissionPolicy getSfxAdmissionPolicy() { return onAdmission.get(); }
         @Override public SmpsStatefulCommandPolicy smpsStatefulCommandPolicy() { return onStateful.get(); }
     }
@@ -736,7 +733,7 @@ class TestAudioPresentationBindingContract {
         final List<GameAudioProfile> donors = new ArrayList<>();
         Consumer<GameAudioProfile> onProfile = ignored -> { };
         Consumer<GameAudioProfile> onDonor = ignored -> { };
-        @Override public void setAudioProfile(GameAudioProfile profile) { profiles.add(profile); onProfile.accept(profile); }
+        @Override public void setAudio(GameAudioProfile profile, AudioRules rules) { profiles.add(profile); onProfile.accept(profile); }
         @Override public void registerAudioProfileCoordHandlers(GameAudioProfile profile) { donors.add(profile); onDonor.accept(profile); }
         @Override public AudioPresentationSink createPresentationSink(Consumer<Throwable> failure, Consumer<String> warning) { return sink; }
     }

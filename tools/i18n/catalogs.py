@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = REPO_ROOT / 'src/main/resources/i18n'
 MESSAGE_ID = re.compile(r'[A-Za-z][A-Za-z0-9_.-]*\Z')
 HASH = re.compile(r'[0-9a-f]{64}\Z')
-ORIGINS = {'human', 'claude-haiku-5-5', 'claude-opus-5-5', 'openai-codex-gpt-6'}
+ORIGINS = {'human', 'claude-haiku-5-5', 'claude-opus-5-5', 'openai-codex-gpt-6', 'gemini-4-neon'}
 PLACEHOLDER_TYPES = {'String', 'string', 'int', 'long', 'double', 'num', 'number', 'Number'}
 
 
@@ -250,8 +250,7 @@ def _report(path: Path, document: dict, source: dict[str, Source]) -> Report:
     return report
 
 
-def inspect(root: Path) -> tuple[dict[str, Source], dict[str, Report]]:
-    source = load_source(root)
+def _load_locale_documents(root: Path, source: dict[str, Source]) -> dict[str, tuple[Path, dict]]:
     documents = {}
     for path in sorted((root / 'locales').rglob('*.arb')):
         if path.parent != root / 'locales':
@@ -271,7 +270,127 @@ def inspect(root: Path) -> tuple[dict[str, Source], dict[str, Report]]:
             parents(parent, [*seen, tag])
     for tag in documents:
         parents(tag, [])
+    return documents
+
+
+def _effective_document(tag: str, documents: dict[str, tuple[Path, dict]]) -> dict:
+    """Merge @@parents fallback entries under this locale so regional deltas report true gaps."""
+    chain = []
+    seen = set()
+    def walk(current):
+        if current == 'en' or current in seen or current not in documents:
+            return
+        seen.add(current)
+        _, doc = documents[current]
+        for parent in doc.get('@@parents', []):
+            walk(parent)
+        chain.append(doc)
+    walk(tag)
+    merged = {}
+    for doc in chain:
+        for key, value in doc.items():
+            if key.startswith('@@'):
+                continue
+            if key.startswith('@'):
+                base_id = key[1:]
+                if doc.get(base_id):
+                    merged[key] = value
+            elif value:
+                merged[key] = value
+    own = documents[tag][1]
+    merged['@@locale'] = own['@@locale']
+    merged['@@quality'] = own['@@quality']
+    if '@@parents' in own:
+        merged['@@parents'] = own['@@parents']
+    return merged
+
+
+def inspect(root: Path) -> tuple[dict[str, Source], dict[str, Report]]:
+    source = load_source(root)
+    documents = _load_locale_documents(root, source)
     return source, {tag: _report(path, document, source) for tag, (path, document) in documents.items()}
+
+
+def inspect_effective(root: Path) -> tuple[dict[str, Source], dict[str, Report]]:
+    """Inspect every locale after applying declared @@parents fallback chains."""
+    source = load_source(root)
+    documents = _load_locale_documents(root, source)
+    return source, {
+        tag: _report(path, _effective_document(tag, documents), source)
+        for tag, (path, _) in documents.items()
+    }
+
+
+def changed_source_ids(root: Path, base_ref: str) -> set[str]:
+    """English source IDs added or modified relative to base_ref (empty if unavailable)."""
+    current = load_source(root)
+    try:
+        rel_source = root.resolve().relative_to(REPO_ROOT.resolve()) / 'source'
+    except ValueError:
+        return set()
+    listed = subprocess.run(
+        ['git', 'ls-tree', '-r', '--name-only', base_ref, '--', rel_source.as_posix()],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+    if listed.returncode != 0:
+        return set()
+    baseline: dict[str, str] = {}
+    for rel_path in listed.stdout.splitlines():
+        if not rel_path.endswith('.arb'):
+            continue
+        blob = subprocess.run(
+            ['git', 'show', f'{base_ref}:{rel_path}'],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+        if blob.returncode != 0:
+            continue
+        try:
+            doc = json.loads(blob.stdout)
+        except json.JSONDecodeError:
+            continue
+        for msg, pattern in doc.items():
+            if not msg.startswith('@') and isinstance(pattern, str):
+                baseline[msg] = source_fingerprint(pattern, doc.get('@' + msg, {}))
+    return {msg for msg, src in current.items() if baseline.get(msg) != src.fingerprint}
+
+
+def warn_gaps(root: Path, *, base_ref: str | None = None, ci_annotations: bool = False,
+              details: bool = False) -> int:
+    """Validate catalogs (fail on structural errors) and emit non-blocking translation gap warnings."""
+    source, reports = inspect_effective(root)
+    changed = changed_source_ids(root, base_ref) if base_ref else set()
+    print(f'i18n translation gap check: {len(source)} English source messages across {len(reports)} locales.')
+    locales_with_gaps = []
+    for report in reports.values():
+        gaps = report.missing + report.stale + report.unreviewed_critical
+        pct = (100.0 * report.usable / report.total) if report.total else 100.0
+        print(f'  {report.tag:8s}: {report.usable:4d}/{report.total} ({pct:5.1f}%) usable | '
+              f'missing={report.missing} stale={report.stale} identical={report.identical} '
+              f'unreviewed_critical={report.unreviewed_critical}')
+        if gaps > 0:
+            locales_with_gaps.append((report, gaps))
+        if details and report.details:
+            for item in report.details[:20]:
+                print('    - ' + item)
+            if len(report.details) > 20:
+                print(f'    ... +{len(report.details) - 20} more')
+    if locales_with_gaps:
+        summary = ', '.join(f'{r.tag}(-{r.missing}m/{r.stale}s/{r.unreviewed_critical}c)'
+                            for r, _ in locales_with_gaps)
+        msg = f'Translation gaps in {len(locales_with_gaps)}/{len(reports)} locales: {summary}'
+        print(f'::warning title=Translation gaps::{msg}' if ci_annotations else f'WARNING: {msg}')
+    if changed:
+        per_key_gaps = []
+        for report in reports.values():
+            detail_map = {entry.split(': ', 1)[0]: entry.split(': ', 1)[1] for entry in report.details}
+            for msg_id in sorted(changed):
+                if msg_id in detail_map:
+                    per_key_gaps.append((msg_id, report.tag, detail_map[msg_id]))
+        if per_key_gaps:
+            touched_keys = sorted({k for k, _, _ in per_key_gaps})
+            preview = ', '.join(touched_keys[:10]) + (f' (+{len(touched_keys) - 10} more)' if len(touched_keys) > 10 else '')
+            note = (f'{len(touched_keys)} English key(s) changed since {base_ref} have translation gaps '
+                    f'({len(per_key_gaps)} locale entries): {preview}')
+            print(f'::warning title=New/changed untranslated keys::{note}' if ci_annotations else f'WARNING: {note}')
+    return 0
 
 
 def write_json(path: Path, document: dict):
@@ -372,7 +491,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT, help='i18n resource directory')
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('init', 'check', 'status', 'stamp', 'review'):
+    for name in ('init', 'check', 'status', 'stamp', 'review', 'warn-gaps'):
         command = commands.add_parser(name)
         command.add_argument('--root', type=Path, default=argparse.SUPPRESS)
         if name in ('init', 'stamp', 'review'):
@@ -381,10 +500,13 @@ def main(argv=None) -> int:
             command.add_argument('tag', nargs='?')
         if name == 'init':
             command.add_argument('--name', required=True, help='language endonym')
-        if name in ('check', 'status'):
+        if name in ('check', 'status', 'warn-gaps'):
             command.add_argument('--details', action='store_true', help='show missing/stale IDs')
         if name == 'check':
             command.add_argument('--runtime', action='store_true', help='compile and run the queued authoritative Java/ICU checker')
+        if name == 'warn-gaps':
+            command.add_argument('--base', default=None, help='git ref to highlight newly added/changed untranslated English keys')
+            command.add_argument('--ci-annotations', action='store_true', help='emit ::warning:: CI annotations for gaps')
         if name in ('stamp', 'review'):
             command.add_argument('--ids', nargs='+', help='selected message IDs; default is all existing entries')
         if name == 'stamp':
@@ -398,6 +520,8 @@ def main(argv=None) -> int:
             initialize(root, args.tag, args.name)
         elif args.command in ('stamp', 'review'):
             stamp(root, args.tag, args.ids, reviewer=getattr(args, 'reviewer', None), origin=getattr(args, 'origin', None))
+        elif args.command == 'warn-gaps':
+            return warn_gaps(root, base_ref=args.base, ci_annotations=args.ci_annotations, details=args.details)
         else:
             source, reports = inspect(root)
             show(source, reports, getattr(args, 'tag', None), args.details)

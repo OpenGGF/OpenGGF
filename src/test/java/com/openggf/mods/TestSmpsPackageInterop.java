@@ -33,6 +33,7 @@ import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -129,7 +130,7 @@ class TestSmpsPackageInterop {
                 };
                 default -> throw new IllegalArgumentException(game);
             };
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             audio.setRom(new Rom());
             var port = mock(NativeMusicOverridePort.class);
             when(port.outputRate()).thenReturn(audio.outputSampleRate());

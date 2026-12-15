@@ -219,7 +219,7 @@ activating dedicated readiness, already-claimed prefix work must satisfy its
 existing ordinal/fingerprint receipts. Captured queue identities split those
 receipts into prefix, explicitly serviced work and remaining suffix; no identity
 is consumed twice. The remaining suffix is reconciled at the next structural
-handoff. Its provenance frame never selects readiness.
+handoff. The frame remains provenance-only in both plain and gzip receipts.
 
 This authorizes the bounded extension; it is not an implementation or fixture
 coverage claim. Production, parser, recorder and replay wiring are under implementation.
@@ -238,6 +238,212 @@ a proven semantic cut before they can be supported. Run replay does not support
 rewind; fail closed on restoring an in-flight continuation rather than inventing
 a second snapshot framework. Existing edge matching, strict comparisons and
 delivery gates remain in force.
+
+S2-family first-object cuts use the existing `initial_objects` phase kind.
+Successive, independently prepared operations in the same pass have different
+phase ordinals. A matching observation may service an interrupt at the current
+operation's boundary. It carries no slot, callback address, clock, RNG value or
+art identity. The production pass selects its callbacks and boundaries from its
+own state. The recorder must reject a proposed boundary if reaching it from the
+observed interrupt would cross a clock or RNG read. An interrupt inside an
+object callback therefore needs a qualified adjacent boundary or a real split
+of that operation.
+
+The S2-family callback fingerprint uses the canonical phase encoding and two
+ROM regions in order. The first is the two-byte `RunObject` indirect call.
+The second is the four-byte `Obj_Index` entry selected by that operation.
+The single recipe choice is 0 for a dispatch boundary or 1 for a prepared
+playable art publication. Both sides resolve the index entry independently
+from their own callback owner. The phase ordinal distinguishes repeated
+dispatches of the same operation.
+
+KiS2 `Level_FromCheckpoint` runs `RunObjects` before `BuildSprites` and
+`AniArt_Load`. [KiS2 disassembly at c336fede](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L5327-L5333)
+Its ARZ2 restart services
+routine zero inside the object pass before ten later `RandomNumber` calls.
+Assigning that service to the presentation phase crosses those reads. An EHZ2
+return instead interrupts the first playable's `KPLC_ConvertArtFromS3K` before
+`QueueDMATransfer`. [KiS2 conversion routine](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L41918-L41928)
+The recorder must preserve that
+order as well. Neither case authorizes replay to choose a slot or copy native
+art conversion progress.
+
+An S3K initial object pass splits at its first clock read. When the pass
+holds a callback whose first invocation reads `V_int_run_count` or the RNG,
+the current `initial_objects` operation ends at that reader's dispatch, and
+a second `initial_objects` operation prepares the read. Both sides key the
+split on the read alone, never on a zone, route or object name. Production
+adds the split when a live object implements `NativeInitialClockRead`. The
+recorder adds it when it observes a reviewed reader's dispatch at `$1AB02`,
+whether or not an interrupt preceded it. A dry routine-zero cut before the
+read stays in the first operation. It is admitted only when every callback
+dispatched between the cut and the reader is a reviewed clock- and RNG-free
+callback. An unreviewed callback, a wet cut, or a reader that is never
+dispatched rejects the capture.
+
+The reviewed reader is `Obj_GumballMachine`. It copies `V_int_run_count`
+into `RNG_seed` at `$60C7A` (sonic3k.asm:127458-127466). The Knuckles
+complete-run Gumball load, at BK2 row 63809, takes routine zero inside slot
+17's `Obj_GumballTriangleBumper` init, between its `lea` and
+its attribute-setup call (127693-127695). Gumball machine slot `$B65C` has
+not yet run at that point. The bumper suffix reads only ROM attributes,
+`$FF2020` and the players. It may also queue a spring SFX, then it draws
+(127696-127760). Dry `VInt_0_NoWater` (633-670) changes none of those
+inputs. Moving this service to the end of the pass would raise the seed by
+one, so the service must precede the read.
+
+#### Fresh Level display clear before the title loop
+
+After an object requests a restart, `LevelLoop` (sonic3k.asm:7925-7929)
+branches into `Level` on the same iteration. `Pal_FadeToBlack`
+(sonic3k.asm:5074-5085) completes its last wait before `loc_6000`
+(sonic3k.asm:7566-7573) prepares display clear. The source driver still owns
+the level iteration while the prepared phase is held. It resumes through
+the existing phase admission before `loc_62B6` publishes the title and
+`loc_62CC` starts the first title wait (sonic3k.asm:7762-7775).
+
+The campaign and standalone drivers use the same prepared display-clear
+operation and the same phase identity and service checks. The title scan
+runs on its own admitted iteration after display clear releases.
+`TestGameLoopFreshLevelHandoff` checks the held phase, its one zero-routine
+service and the following title iteration.
+
+#### Standalone leaf ending during a destination load
+
+A standalone leaf can retain the destination's `Level:` tail. For example,
+`loc_2D4CA` (sonic3k.asm:61959-61971) sets the bonus restart, which
+`LevelLoop` (sonic3k.asm:7921-7929) consumes after its source object pass.
+The destination then enters `loc_6000` (sonic3k.asm:7566-7573) and runs its
+own display and initialization phases. The leaf can end before the call
+to `Render_Sprites` in `loc_6468` (sonic3k.asm:7880-7886).
+
+The standalone companion records every literal observation through its final
+physical row. At ordinary fixture completion, the port can certify a pending
+phase only when the driver observed the live handoff out of source gameplay,
+matched the destination's first `display_clear` after that source row, and
+consumed the final row's `HOLD` for the same load. A pending source phase,
+an earlier terminal hold, or any unconsumed observation fails verification.
+The phase stays held until the standalone fixture is torn down. This
+verification supplies no additional service, readiness, or release and
+does not apply to continuous runs. `TestStandaloneInitializationTimingClosureGuard`
+checks both invalid boundaries against the same pending phase.
+
+A diverged leaf may never reach the destination's `Level:` entry
+(`loc_6000`, sonic3k.asm:7531-7573). When the next row passes an
+observation that opens a new load, and no phase of that load is pending or
+retired, the driver records `initialization_timing.unbegun_load` as an error on
+the observation's row. It then aborts and detaches the port. The engine never
+asked for admission, so nothing was held, serviced or released. The report
+gains one error, and an earlier divergence stays first. A missed observation
+inside a load the engine began still aborts the replay.
+`TestInitializationTimingReplayPort` covers both cases.
+
+#### Fresh Level without a title owner
+
+S3K's `loc_62B6` can branch straight to `loc_62FE`, bypassing title object
+installation and the locked title loop (sonic3k.asm:7762-7786). On this path,
+`loc_62FE` closes the active `display_clear`. The titled path already closed
+it at `loc_62CC`. Both paths reach `loc_6310` and `LoadLevelLoadBlock`. Its
+`loc_7870` loop services the ordinary C interrupt and the Nemesis and
+Kosinski queues at least once before checking terrain readiness
+(sonic3k.asm:7788-7795,9763-9780).
+
+The production Level plan uses the existing native title selection and its
+own terrain queue. The titleless path services the terrain wait directly.
+Initial object dispatch and sprite-table preparation remain under
+`loc_6468` (sonic3k.asm:7880-7887). The reveal belongs to `loc_64DC` and
+`LevelLoop` (sonic3k.asm:7906-7921). When that routine clears the loading
+bit, it leaves the existing Kosinski module FIFO intact. The recorder retains
+the original pending queue identities across the clear. The timing port admits
+only observed services and matching queue completions.
+
+When a routine-zero interrupt lands between `sub_1AAFC` callbacks
+(sonic3k.asm:36024-36032), the recorder may place its service in
+`initial_presentation` only after qualifying the rest of the object pass.
+The dry `VInt_0_NoWater` path (633-670) preserves the object inputs and
+pending DMA used by the Insta-Shield, Fire Shield and Lightning Shield
+initializers (34606-34726,34747-34813,34851-34883). The recorder verifies
+dry state at interrupt and dispatch, checks the elemental shields’
+parent and rejects their underwater branches. Each later live callback
+must still pass the existing closure check. These are observation
+conditions for the same phase timing stream.
+
+A standalone leaf can end inside this titleless tail. The recording driver
+then continues the held `display_clear` on the row after the fade callback
+loads the destination, as the game loop does. It does not spend that row as
+the playerless boundary used by titled loads. A production zone/act request
+consumed by the source loop counts as the live handoff that
+`verifyStandaloneLeafComplete` requires, alongside a recorded bonus entry.
+When the leaf ends after the destination's initial object pass, the
+`Obj_HPZSSEntryControl` modules (sonic3k.asm:197849-197855) are still queued.
+The leaf declares that terminal handoff by kind, ordinal, ROM source and
+fingerprint, as the AIZ fixture does. The next segment's recorded
+completions confirm each declared handoff.
+
+### 2026-12-03 approved extension: S3K SpecialStage startup
+
+This approval covers the ROM-backed startup work between the last entry
+white-out service and the post-load fade. `SpecialStage` runs
+`Pal_FadeToWhite` for 22 serviced waits, then masks interrupts before clearing
+display state and loading the special-stage art, map and selected board
+(`SpecialStage`, sonic3k.asm:10621-10644, `loc_82A6`, sonic3k.asm:10658-10734,
+`Pal_FadeToWhite`, sonic3k.asm:5264-5275). `loc_8454` runs the initial sprite
+pass, draws the stage and submits the first `VInt_ID_1C` wait before enabling
+interrupts (`loc_8454`, sonic3k.asm:10750-10771, `Wait_VSync`,
+sonic3k.asm:3008-3014). There is one clock increment for each handler that
+reaches `VInt_Done`. The routine-zero branch in this mode increments the
+lag count and reaches `VInt_Done` without running the level-water path or
+polling controllers (`VInt`, sonic3k.asm:532-561, `VInt_0_Main`,
+sonic3k.asm:591-603). The special-stage handler has its own controller and
+map service (`VInt_1C`, sonic3k.asm:926-935).
+
+**Native qualification.** The recorder must identify the mask instruction,
+initial placement, the first submitted wait and actual interrupt entry and
+completion. A callback for entry can precede the physical row in which its
+handler reaches `VInt_Done`. Preserve that distinction. The Sonic/Tails
+complete-emerald BK2, sampled from power-on with BizHawk 2.11 GPGX, has fourteen
+such startups, seven for Chaos Emeralds and seven for Super Emeralds. Each has
+113 physical rows with no completed service, followed
+by a row with the completed `VInt_1C` service and a routine-zero service.
+That pattern is a measurement of this movie. The white-out waits, the
+subsequent `Pal_FadeFromWhite` waits and the first main-loop iteration retain
+their production ownership (`Pal_FadeFromWhite`, sonic3k.asm:5171-5183,
+`loc_84C2`, sonic3k.asm:10773-10786).
+
+**Authority.** The separate V5 run-root companion is
+`special_stage_initialization_timing.jsonl` or its gzip form. It uses the
+ordered `load_phase_timing` grammar and the existing physical BK2 namespace.
+Its `load_ordinal` starts at one for the first special-stage startup after
+installation. Phase one, `special_stage_setup`, may hold a prepared setup
+across contiguous physical rows. It resumes on the row containing the first
+submitted wait. Production completes the real ROM-backed setup and initial
+sprite pass on that row without servicing an interrupt. Phase two,
+`special_stage_entry_tail`, covers the next physical row. Production owns the
+ordinary first wait. The port may admit one observed routine-zero service
+after that wait and before phase closure. A source with a different relation
+between setup and interrupt completion needs a new qualification. On a held
+row, neither the regular special-stage tick nor the replay's fallback
+object-clock tick may run. Input polling stays with the handlers that own it.
+
+Both phase fingerprints bind the cartridge, the startup operation from the
+mask through the first wait request, and the independently selected board
+index, board bank and player mode. The native capture samples the selected
+board after `loc_8630` has resolved it (sonic3k.asm:10893-10908).
+
+The guard must require a matching, independently prepared operation and a
+current physical-row lease before a release or routine-zero service can take
+effect. It must reject unconsumed or out-of-order events, missing setup and
+services attached to a different phase. The companion contains no physics,
+auxiliary state, controller data, counter totals or RNG seed. Production
+selects the board and assets from its existing entry request. The measured
+row counts do not become game rules. Ordinary `Level:` loads remain in
+their separate companion because they use different interrupt and object
+ownership.
+
+The committed Sonic and Tails campaign carries this stream alongside the
+ordinary Level companions. `TestSpecialStageInitializationTimingGuard` pins
+the native stream and rejects invalid phase and row order. The timing
+authority guard checks the loader and production service owners.
 
 ### 2026-11-13 approved extension: unserviced VBlank (lost V-INT) admission
 
@@ -437,15 +643,133 @@ preparation, wrong identity, wrong boundary, or unused completion fails
 the run. The title hold has no authority over the preceding film.
 
 Lead-in BIOS and boot screens, media transport and later banks, CDDA,
-manually skipped or Visual Mode films, ordinary demo playback and endings
-are outside this proof.
+manually skipped or Visual Mode films and ordinary demo playback are outside
+this proof. The natural ending has its own proof below.
+
+#### Sonic CD natural ending and returning title
+
+An `ending_return` transition joins the final qualified `scd_stage` member
+of a Metallic Madness act 3 visit to one qualified `scd_title` member in one
+continuous movie. The movie ends on an armed service in that title. The
+stage exit, IPX's outgoing wait, `GameDone`, ENDING.MMD's film and image
+program, ENDING.MMD's own return and the title's pre-service setup all
+consume physical movie rows. Production owns the act 3 exit, the ending
+selection, the film, the image program, natural retirement and the title
+entry. The film span carries provenance only. Qualified title observations
+remain comparison-only and the existing title-lag admission stays local to
+the title member.
+
+The source member ends at a verified stage exit. Native `RunBossLevel`
+returns from the act 3 `RunMMD` with lives remaining, and IPX falls through
+`RunR8` to `GameDone` (`RunBossLevel`, CD Initial Program/IPX.asm:606–629;
+`RunR8`, IPX.asm:283–297). The recorder qualifies IPX's outgoing path after the
+act 3 program returns (`RunMMD`, IPX.asm:1372–1387). On the witness the IPX
+V-INT vector is restored at BK2 row 26030. The recorder then observes
+`GameDone` selecting the ending and submitting its command: `endingID`
+($FF0F24) is 0 with `SCMD_BADEND`, or $7F with `SCMD_GOODEND`
+(`GameDone`, `BadEnding`, `GoodEnding`, IPX.asm:301–326). Act 3 leaves no
+`level_advance`, warp or giant-ring successor.
+
+`SPCmd_LoadBadEnd` and `SPCmd_LoadGoodEnd` load ENDING.MMD into Word RAM.
+Each then loads and runs the Sub CPU stream program for its ending
+(CD System Program/SPX.asm:1418–1462). On the verified USA disc,
+ENDING.MMD executes Start at BK2 row 26162. The observer qualifies its
+relocated entry, opcode and installed V-INT vector $FF27F8. It separately
+observes Start's first return from `Ending_WaitWordRamSwap` at row 26321,
+with that vector installed. This return has the first whole bank of the
+selected stream (`Start` and `Ending_StartupInitialize`, FMV/Main
+(Ending).asm:18–64; `Ending_WaitWordRamSwap`, FMV/Main (Ending).asm:751–785).
+Production prepares the ENDING.MMD and stream disc visit before the program
+boundary. The ending owner submits StreamStart only after it has an
+independently prepared whole bank. The release completes that prepared step
+at the data boundary.
+
+The film, the main CPU teardown and the resident image program that follows
+it are provenance only (`Ending_MainStateLoop` through
+`jmp Ending_ImageStartupInitialize`, FMV/Main (Ending).asm:65–97). On the
+witness the image program installs its vector at row 41240, and
+ENDING.MMD returns to IPX at row 41917. The image program is resident in the
+loaded ENDING.MMD and has no disc edge. There is no later-bank, PCM, CDDA,
+image-program or film-retirement timing input. `mmdReturnCode` decides
+whether `GameDone` replays the ending. A replayed ending is outside this
+proof. After `GameDone` returns, IPX's `.GameLoop` resets the run
+state and runs TITLEM (IPX.asm:50–66).
+
+After natural retirement and the outgoing IPX wait (IPX.asm:1372–1387),
+the ordinary returning title prepares its first armed service. TITLEM
+executes Start at row 41978 with its vector $FF22AA installed. The witness
+releases the TITLEM RunMMD at the title's first armed service
+(`SPCmd_LoadTitle`, SPX.asm:1102–1122; `Start`,
+Title Screen/Main.asm:132–202). That row is the destination member's first
+comparable row, the existing leading-title boundary.
+
+The run requires exactly three ordered readiness edges inside the
+`ending_return` window:
+- `RunMMD`/`disc_program_entry` for ENDING.MMD.
+- `StreamStart`/`disc_data_ready` for the selected stream.
+- `RunMMD`/`disc_program_entry` for TITLEM.
+
+Before replay, the run checks each fingerprint against its verified ISO file
+and owner. A late preparation, wrong identity, wrong boundary or unused
+completion fails the run. The title hold has no authority over the
+preceding stage exit or film.
+
+**Manifest.** The only addition is the `ending_return` entry kind. Its source is a
+`level` member whose stage file is a Metallic Madness act 3 program
+(`R83C` or `R83D`). Its destination is a `title_screen` member with profile
+`scd_title`, and that member is the run's last. `mode_change_bk2_frame` keeps the
+existing rule: it equals the source member's end. The transition carries
+no ending identity, film interval, bank count, image-program row, CDDA or
+PCM field, and no saved position, ring, emerald or admission run. The
+verified disc work identifies the ending through its fingerprints.
+`ending_return` is legal only for `game: scd` and only as the run's final
+transition. `opening_return` and `ending_return` may not appear in one run.
+
+**Never compared.** No physics, aux, film, image-program, palette, PCM or
+CDDA rows are compared, and no ending observation is compared. That covers
+the `endingID` value, the stream bank count, Sub CPU completion, the image
+program's state, the length of `Ending_WaitForSubCpuCompletion`, and rows
+between the source member's end and the title's first comparable row.
+Comparison resumes on the title member with the existing title rules.
+
+**Rejections.** The validator and verified binding reject the following:
+- `ending_return` from any member other than an act 3 Metallic Madness
+  level.
+- A destination that is not a final `scd_title` member.
+- A run with both return kinds.
+- An `ending_return` that is not the last transition.
+- A non-zero ending or transition field.
+- A missing, extra or out-of-order edge among the three.
+- ENDING.MMD or TITLEM recorded at a boundary other than `disc_program_entry`.
+- A stream recorded at a boundary other than `disc_data_ready`.
+- A stream identity that does not match the ending `GameDone` selected.
+- A source member that ends before the qualified IPX return.
+- Any edge recorded at a film, bank, image-program or replay row.
+- A movie that ends before the title's first armed service.
+
+**Controls.**
+- Shifting the returning-title edge by one row fails the run. The ENDING.MMD and stream edges are bound by identity, boundary and order; a one-row shift of either is absorbed before the title and is not a control.
+- Swapping BADEND.STM and GOODEND.STM identities fails the run.
+- Deleting the StreamStart edge fails the run.
+- A copy of the witness truncated inside the film fails structural validation.
+  The recorder enforces it: `ScdEndingRunTail` refuses to finish a run
+  that ends before the returning title. TraceChaser's recorder test
+  "ScdEndingRunTail rejects a movie truncated inside the ending film"
+  (`bizhawk-headless/tests/ScdTraceRecorderTests.cs`) covers it.
+- A run that ends at act 3 without `ending_return` stays valid, with unchanged
+  level-ending rules.
+
+Lead-in BIOS and boot screens, media transport and later banks, CDDA,
+manually skipped films, Visual Mode films, replayed endings, ordinary demo
+playback, the good-ending route and act 3 entries other than `RunR8`'s are
+outside this proof.
 
 | Disc work | Boundary and ownership |
 | --- | --- |
 | Retail stages, New Game, warps, special-stage return, ordinary demo MMDs | `RunMMD` for the actual selected MMD at its first qualified routine-$08 service. Demo controls still come from that demo MMD. |
 | Giant-ring SPMM entry | `RunMMD` for `SPMM__.MMD` at the first serviced entry-fade VSync. Resident results setup has no disc edge. |
-| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M at its observed Start execution, and returning TITLEM at its first armed service after live opening retirement and IPX's outgoing wait. Ending entry needs its own witness. |
-| Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
+| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M and ENDING.MMD at their observed Start execution, and returning TITLEM at its first armed service after live opening or ending retirement and IPX's outgoing wait. ENDING.MMD is admitted only after a verified Metallic Madness act 3 exit and `GameDone`'s ending selection. |
+| Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition: OPN.STM at OPEN_M Start's first `WaitWordRAMSwap` return, and the ending stream at ENDING.MMD Start's first `Ending_WaitWordRamSwap` return. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
 
 Keep title lag, special-stage fade lag, resident SPMM results setup, and actual lost V-INT separate. Their observations concern interrupt or program admission, even when a disc visit occurs nearby. Preserve the existing `SPMM Results Setup` fingerprint bytes by separating its resident identity derivation from the former disc-entry fingerprint; the old encoding there is a resident identity domain only. The already-compiled live `LoadLevelData` PLC clock remains a live-only profile. Separate it from the retired shared stage identifier and regenerate its profile keys with unchanged bounds and budgets. Existing `cd_read_ready` remains live-only. Neither live pacing path admits recorded completions.
 
@@ -614,7 +938,7 @@ at 1925 returns to IPX. The first R11A routine-$08 service is at row 2388.
 Omitting New Game confirmation removed the exit at 1900 and the R11A
 service from the observed 2,500-row prefix.
 
-V5 declares a leading `title_screen` member with profile `scd_title`.
+V5 declares a leading `title_screen` member with profile `scd_title`. A trailing one follows only an `opening_return` or `ending_return` transition.
 Its first physical row is the first armed VSync. Its last physical row
 includes the last service before TITLEM returns. The member's dedicated
 `title_lag_timing.jsonl` (or gzip form) carries qualified lag events:
@@ -633,7 +957,11 @@ independently selected by production New Game (`NewGame`, CD Initial
 Program/IPX.asm:162–176). The same RunMMD identity, run-local ordinal and
 first routine-$08 service boundary release only the prepared stage load.
 Neither timing stream imports observed gameplay, timer values or CDDA
-state. Attract demo entry and title return require separate approval.
+state. The 2026-12-02 disc-work and stage-load-count
+sections govern attract demo entry and title return. Demo playback stays
+production-owned: timing releases only the matching prepared demo stage and
+returning TITLEM at their first services, and supplies no demo controls or
+selection.
 
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 
@@ -928,6 +1256,42 @@ broader partial-CPU-prefix replay contract requires its own design and review.
 Neither outcome authorizes timing authority to run `Process_Kos_Module_Queue`,
 backdate an edge ad hoc, or prepare the parent.
 
+### 2026-12-03 finished gameplay comparisons after a partial object pass
+
+The S3K `LevelLoop` increments `Level_frame_counter` before
+`Process_Sprites` and continues through camera deformation, screen events
+and rendering before it loops (sonic3k.asm:7916-7953). An interrupt inside
+`sub_246DA` may leave a physical sample with only the first part of that
+object pass visible. `VInt_0_Main` advances `Lag_frame_count` and returns
+to the saved PC to resume that iteration
+(sonic3k.asm:588-604). On the canonical HPZ capture, the next physical
+row resumes inside the sprite scaler at $24760 or $24984, advances the
+lag counter, and retains gameplay clock $1C3B or $1C3C respectively.
+The remaining sprites and camera then publish their finished positions.
+The scaler and its inner copy routine are part of the interrupted
+sprite dispatch (`sub_246DA`, sonic3k.asm:49570-49595,49626-49630,49801-49811).
+
+V5 level metadata advertises `partial_object_pass` in
+`aux_schema_extras` when the recorder emits a
+`partial_object_pass` auxiliary event on the completed row. The event
+identifies its `frame`, the immediately preceding `partial_frame`, and
+the `vint_return_pc` saved by the zero-routine interrupt. Capture requires a
+live `Process_Sprites` dispatch, a saved PC in the audited scaler
+block, a single lag-counter advance with the level counter held, and
+return to `LevelLoop` before the second sample. The three event values are
+integers. The paired rows must be adjacent and distinct within a single
+S3K complete-run level segment. The first row owns a new level iteration.
+The second advances V-int and lag once while holding the level clock.
+An unadvertised event, missing advertised observations, or overlapping
+pairs fail validation.
+
+The comparator validates the event against both rows and uses the
+completed-row gameplay fields, including sidekick state, at the first
+row's comparison position. Unflagged rows use the existing comparison.
+The event's authority ends at gameplay comparison. The raw rows, movie
+inputs, loop admission, and hardware timing edges retain their original
+indices and values.
+
 ## Goals
 
 - Reproduce hardware-dependent scheduling without copying gameplay state from
@@ -982,6 +1346,44 @@ Phase evidence must be structural. It may come from mode and lifecycle state
 already recorded for comparison, but must not be inferred from a fixture
 name, route, position, animation, or a convenient row shape.
 
+### 2026-12-03 ordinary S3K LevelLoop module-step hold
+
+`LevelLoop` advances the level counter after `Wait_VSync`, then dispatches
+objects, screen events, and `Process_Kos_Module_Queue`
+(sonic3k.asm:7916-7943). The module step calls `Queue_Kos` for the current
+child (sonic3k.asm:2758-2774). `VInt_0_Main` advances the lag counter and
+returns to the suspended iteration (sonic3k.asm:588-604).
+
+The native observer shares the saved `vint_return_pc` acquisition with
+the partial-object-pass recorder. Its module-step observation requires
+the ordinary LevelLoop call to still be pending at the interrupt and
+return on the held row. The audited returns are `loc_1AB04` in
+`Process_Sprites` (sonic3k.asm:36024-36034) and `loc_5502C` in the
+screen-event palette search (sonic3k.asm:112726-112748).
+
+An S3K V5 complete-run level member may carry one
+`s3k_level_loop_module_hold` record per held physical row in
+`hardware_timing.jsonl`. The exact fields are `event`, `raw_frame` and
+the integer `vint_return_pc`. The record precedes any readiness edges on
+that row. The preceding row advances the level clock. The held row
+retains that clock while VInt and lag advance once. Both rows belong
+to the same member. Unknown or post-step return PCs, duplicate
+observations, and mismatched clocks are rejected.
+
+The timing port offers a boolean for the currently represented ordinary
+level iteration. Production leaves only its module-queue pre-step pending
+on the first row. The existing held closure runs that step after VInt
+without a second object pass. Readiness stays on its original boundaries.
+The record contains no queue identity, state values, or instructions for
+the timing port to run gameplay. The ordinary held-counter rule remains
+the fallback when this structural observation is absent.
+
+ZoneSlice f24523 resumes the palette scan before submitting `$16A926`.
+MHZ9 f3932 resumes the object scan before submitting the same child.
+AIZ f22935 already exposes continuation `$365AA2`. The interrupt on
+f22936 returns to `sub_1B070` (sonic3k.asm:36737-36765) in sprite
+rendering, after the module step.
+
 ### 3. External work completion
 
 This is the sole new authority proposed by this design. It applies when:
@@ -1002,6 +1404,40 @@ The timing stream may not perform the consumer's response.
 Persistent values such as `V_int_run_count` may depend on power-on history
 that a segment trace does not replay. The trace may seed such a value once at
 a structural segment boundary. The engine then advances it natively.
+
+For standalone S1, S2 and S3K level replay with its original power-on BK2,
+reconstruct the high word when the existing row-zero clock records only
+the low word. A run segment uses its validated manifest membership and
+offset. A standalone slice without a containing manifest uses its existing
+`source_bk2` and `bk2_frame_offset` metadata when the named movie resolves
+to the attached file and the recorded cartridge checksum agrees with its
+BK2 header. A present manifest must validate before its segment can use
+the derivation.
+
+The recorded offset `F` is the zero-based input row. The recorder arms after
+`F` completed frames, and samples physics row zero after applying input row `F`, at
+completed frame `F + 1`. Use `F + 1` as the inclusive bound on the sampled
+counter, then subtract one for the existing pre-row-zero engine base.
+
+`VBlank_Exit` (sonic.asm:684-687), `VintRet` (s2.asm:507-510)
+and `VInt_Done` (sonic3k.asm:558-561) advance their longword counters
+once per serviced V-blank. At power-on the counter starts at zero.
+Each movie frame can generate at most one V-blank, putting the total
+number of services at or below the number of completed frames.
+For recorded low word `L`,
+choose the largest nonnegative value at most `F + 1` congruent to
+`L` modulo 65,536. If `L > F + 1` there is no such value and replay
+rejects the derivation.
+
+This reconstruction assumes the power-on epoch remains continuous and is
+less than one low-word wrap behind the movie. A soft reset that restarts the
+counter, a restored savestate, or at least a whole wrap of unserviced
+V-blanks would break the inference. A saved-state or save-RAM movie, a
+recorded reset or later Power action before the row-zero sample, and
+a missing offset or unmatched recording all leave the existing base in use.
+A full recorded clock also keeps its existing path. Run-chain startup and
+handoffs retain their existing clock ownership. Only the row-zero clock
+and the movie's structural position participate in the reconstruction.
 
 The same rule applies to hardware-work identity when a standalone segment
 begins after earlier work in its captured structural run. Before the first
@@ -1213,6 +1649,12 @@ timeline; runtime code never infers a boundary from row contents.
 - The first raw row has no synthetic predecessor. An edge on it must match a
   job submitted by the represented structural prefix or fails.
 - At segment end, any unconsumed edge or pending non-exportable job fails.
+  A pending export with an exact next-segment edge leaves native fallback
+  when the handoff succeeds. Only the destination edge can release readiness.
+  S3K's initial `Process_Sprites` can submit the sanctuary's two art jobs
+  before the destination's first gameplay row (`loc_6468`, sonic3k.asm:7880-7887,
+  `Obj_HPZSSEntryControl`, sonic3k.asm:197849-197855). Those jobs retain their
+  original preparation and identity across the handoff.
 - Rewind restores the compiled-edge cursor, so the same edge is consumed once
   again on replaying the restored boundary.
 

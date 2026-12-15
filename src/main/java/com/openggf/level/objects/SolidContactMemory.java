@@ -86,7 +86,7 @@ final class SolidContactMemory {
             return pieceIndex;
         }
     }
-    private record PieceStandingLatchKey(Object objectKey, int pieceIndex) {}
+    private record PieceLatchKey(Object objectKey, int pieceIndex) {}
     private final Map<PlayableEntity, Ride> ridingStates = new IdentityHashMap<>(2);
     // oPlayerPushObj, written by PushObject and StopObjPush (Object Solid.asm:524-607):
     // the object the player last pushed against. Only ReevaluatingSolidRoutine writes it.
@@ -178,7 +178,7 @@ final class SolidContactMemory {
         if (pieceIndex >= 0
                 && instance instanceof MultiPieceSolidProvider multiPiece
                 && afterCallback(initialDispatch, multiPiece.usesPieceScopedStandingBits())) {
-            return new PieceStandingLatchKey(key, pieceIndex);
+            return new PieceLatchKey(key, pieceIndex);
         }
         return key;
     }
@@ -242,9 +242,9 @@ final class SolidContactMemory {
                 !java.util.Objects.equals(ownerOf(existing), newOwner));
     }
 
-    /** The object a standing-bit key belongs to, collapsing piece-scoped keys. */
+    /** The object a latch key belongs to, collapsing piece-scoped keys. */
     private static Object ownerOf(Object key) {
-        return key instanceof PieceStandingLatchKey piece ? piece.objectKey() : key;
+        return key instanceof PieceLatchKey piece ? piece.objectKey() : key;
     }
 
     boolean hasObjectStandingBit(PlayableEntity player, ObjectInstance instance) {
@@ -290,6 +290,28 @@ final class SolidContactMemory {
     }
 
     /**
+     * Tracks the folded native slot that established the push. The aggregate
+     * object bit is still published by the controller after the sibling pass.
+     */
+    boolean updatePiecePushingBit(PlayableEntity player, ObjectInstance instance,
+            int pieceIndex, boolean pushing, boolean preserveOnMiss) {
+        var key = new PieceLatchKey(latchKeyFor(instance), pieceIndex);
+        if (pushing) {
+            objectPushingBitSet.computeIfAbsent(player, p -> new HashSet<>()).add(key);
+            return false;
+        }
+        Set<Object> set = objectPushingBitSet.get(player);
+        if (set == null) {
+            return false;
+        }
+        if (preserveOnMiss) {
+            return set.contains(key);
+        }
+        set.remove(key);
+        return false;
+    }
+
+    /**
      * Clears the object-side p1/p2 pushing bits for every player, without the
      * paired player-side clear or the {@code SolidObject_TestClearPush}
      * Walk/Run restart write.
@@ -311,7 +333,7 @@ final class SolidContactMemory {
             return;
         }
         objectPushingBitSet.values().removeIf(set -> {
-            set.remove(key);
+            set.removeIf(existing -> java.util.Objects.equals(ownerOf(existing), key));
             return set.isEmpty();
         });
     }
@@ -386,21 +408,7 @@ final class SolidContactMemory {
      * @return true when the object's pushing bit for that player was set
      */
     boolean releaseObjectPushLatch(PlayableEntity player, ObjectInstance instance) {
-        if (player == null) {
-            return false;
-        }
-        Object key = latchKeyFor(instance);
-        if (key == null) {
-            return false;
-        }
-        Set<Object> set = objectPushingBitSet.get(player);
-        if (set == null || !set.remove(key)) {
-            return false;
-        }
-        if (set.isEmpty()) {
-            objectPushingBitSet.remove(player);
-        }
-        return true;
+        return clearObjectPushingBit(player, instance);
     }
 
     boolean hasPushingLatch(PlayableEntity player) {
@@ -417,7 +425,7 @@ final class SolidContactMemory {
             return false;
         }
         Object key = latchKeyFor(instance);
-        if (key == null || !set.remove(key)) {
+        if (key == null || !set.removeIf(existing -> java.util.Objects.equals(ownerOf(existing), key))) {
             return false;
         }
         if (set.isEmpty()) {
@@ -687,7 +695,7 @@ final class SolidContactMemory {
 
     private ObjectManagerSnapshot.SolidContactLatchKey latchKeyForSnapshot(Object key) {
         var initialDispatch = access.captureDispatchGuard();
-        if (key instanceof PieceStandingLatchKey piece) {
+        if (key instanceof PieceLatchKey piece) {
             var owner = latchKeyForSnapshot(piece.objectKey());
             return owner == null ? null : new ObjectManagerSnapshot.SolidContactLatchKey(
                     owner.spawn(), owner.slotIndex(), owner.instanceKey(), piece.pieceIndex());
@@ -817,7 +825,7 @@ final class SolidContactMemory {
             owner = instance != null ? latchKeyFor(instance) : key.spawn();
         }
         return owner != null && key.pieceIndex() >= 0
-                ? new PieceStandingLatchKey(owner, key.pieceIndex()) : owner;
+                ? new PieceLatchKey(owner, key.pieceIndex()) : owner;
     }
 
     boolean isRidingObject(PlayableEntity player) {

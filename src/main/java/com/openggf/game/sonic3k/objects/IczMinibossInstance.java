@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -373,7 +374,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
             // writes must likewise begin on the following frame.
             return;
         }
-        arenaGateComplete = cameraGate.update(services.camera(), () -> {
+        arenaGateComplete = cameraGate.updateArena(services.camera(), () -> {
             if (!bossMusicStarted) {
                 services.playMusic(Sonic3kMusic.MINIBOSS_S3.id);
                 bossMusicStarted = true;
@@ -392,18 +393,18 @@ public final class IczMinibossInstance extends AbstractBossInstance
         }
         services.fadeOutMusic();
         installBossPalette(services);
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services.camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         arenaAnchorY, arenaAnchorY, arenaAnchorX, arenaAnchorX),
                 BOSS_GATE_FADE_TIME);
-        if (services.camera() != null) {
-            services.camera().setMaxYTarget((short) arenaAnchorY);
-        }
+        // sub_85D6A (sonic3k.asm:180647-180664) stores the desired bounds.
+        // loc_85CF2 (sonic3k.asm:180603-180607) first publishes the live
+        // camera target when the shared gate admits the approach.
     }
 
     private boolean isCameraInRouteRange(ObjectServices services) {
-        int cameraX = services.camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services.camera()) & 0xFFFF;
         int cameraY = services.camera().getY() & 0xFFFF;
         if (cameraX < ARENA_X_MIN || cameraX > ARENA_X_MAX) {
             return false;
@@ -415,7 +416,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private boolean isOutsideObjectLoadRange(ObjectServices services) {
-        int cameraX = services.camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services.camera()) & 0xFFFF;
         int cameraXCoarseBack = (cameraX - 0x80) & 0xFF80;
         int objectXCoarse = state.x & 0xFF80;
         int delta = (objectXCoarse - cameraXCoarseBack) & 0xFFFF;
@@ -1023,6 +1024,8 @@ public final class IczMinibossInstance extends AbstractBossInstance
             ObjectServices services = servicesOrNull();
             if (services != null) {
                 if (services.gameState() != null) {
+                    // loc_71926 (sonic3k.asm:150482-150487) confirms the hit before waiting.
+                    services.gameState().setBossDefeatConfirmedThisStep(true);
                     services.gameState().addScore(1000);
                 }
                 // ROM loc_71926: jmp (BossDefeated_StopTimer).l
@@ -1541,5 +1544,10 @@ public final class IczMinibossInstance extends AbstractBossInstance
         private boolean isVisible() {
             return true;
         }
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && !defeatRenderComplete;
     }
 }

@@ -57,6 +57,8 @@ public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.c
     public boolean isSlowMotionUnlocked() { return titleInput.isSlowMotionUnlocked(); }
 
     @Override public void initializeDirectTitle() {
+        GameServices.audio().playMusicMailboxNativeRequest(
+                com.openggf.game.sonic2.audio.Sonic2SmpsConstants.CMD_STOP_ALL);
         initialize();
         beginTitleFade();
     }
@@ -113,7 +115,9 @@ public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.c
         }
     }
     @Override public void draw() {
-        if (state == State.INACTIVE || state == State.EXITING) return;
+        // Keep drawing during State.EXITING so the exit fade-to-black fades the title art
+        // rather than exposing the backdrop clear colour (matches TitleScreenManager.draw).
+        if (state == State.INACTIVE) return;
         if (state == State.SEGA_LOGO) { boot.draw(); return; }
         GraphicsManager gm = GameServices.graphics();
         if (gm.isHeadlessMode()) return;

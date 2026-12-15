@@ -101,6 +101,8 @@ and carried owners; it is part of this act's completion contract.
 | --- | --- | --- |
 | ENTRY / LOAD | Native-character entry above; `TestFbzAct1RomRuntimeLifecycle#freshLevelEventInitializationClaimsNativeFirstDynamicSlotBeforePlacement` and `outdoorStartupPaletteAndRetainedRingSurviveRealFramePreparation`; real ROM load/frame preparation | Alternate-entry inventory, repeated resets and required breadth still need explicit executed rows |
 | INTERACT / EVENTS / BOSS | `TestFbzAct1RouteHeadless#loadedFbz1PlacementStartsOnlyWhenP1ReallyStandsOnItsPlunger` and `p2AndExtraSidekickCanRideTheRealPlungerButOnlyP1CanStartIt`; real placed miniboss from local boundary setup. `TestFbzEventsAct1`, `TestFbzAct1Miniboss` pin ROM branch behavior | Seeded arena evidence does not cover reaching it. Map all encountered carriers, hazards and indoor/outdoor boundaries to local production-binding tests |
+| INTERACT: stationary wire cage release | `TestFbzWireCages#stationaryCageReleasesJumpingTailsAtTheCurrentNativeCentre` checks the post-jump centre and fractions while Obj70 restores standing radii and halves horizontal speed. | The solo Tails replay supplies the independent native release. |
+| INTERACT | Rotating platforms suppress edge balance for all members. | `TestFbzCarrierFamilyGraphRewind` checks both native member types in the managed, restorable object family. |
 | CHECKPOINT / DEATH | `TestFbzCheckpointRoutes#romDecodedActsExposeTheCompleteAuthoredStarpostSet` and `everyNativeTeamDeathReloadsAtEverySupportedCheckpoint`: ROM placement oracle, save checkpoint then production death/reload; Act 1 posts 1–5 × four native teams. `TestFbzAct1RouteHeadless#checkpointDeathReloadRecreatesPristinePlacedBossAndClearsEncounterTransients` | Saved-state setup does not prove physical starpost activation; width/donor respawn product and repeated restart leak checks need mapping/evidence |
 | LOAD / ROUTE boundary | `TestFbzActTransitionHeadless#productionReloadPreservesConcreteSstFamiliesAtExactBoundarySlotsAndLinks`, `synchronousReloadCarriesAndReadoptsTheExactOutdoorMotionSlot`, `screenEventReloadPreservesLiveTeamStateAndUsesShiftedWindows`; ROM-backed seeded transition state, production reload | Do not substitute this boundary for a complete Act 1 route |
 | REWIND: boss/events | `TestFbzBossGraphRewind#act1MinibossFullNativeGraphRoundTripsAndReplaysDeterministically`; `TestFbzMinibossRewind#forcedReconstructionRelinksAllSimpleChildrenAfterAdverseChildFirstOrder`; constructed non-default object graphs and ROM-owned identities | Inventory before creation, active attack, hit, killing hit, cleanup spots individually; graph reconstruction alone is narrower than every player-contact/clock boundary |
@@ -789,3 +791,120 @@ animation dispatch and rewind while the palette fade is active.
 `TestS3kSonicTailsFbzSegmentTraceReplay` supplies a recorded landing on the
 transformation frame. Other transformation routes, configurations and
 native pixel comparisons remain open.
+
+## Powered edge balance (2026-12-01)
+
+`TestPlayableSpriteMovement` checks the terrain edge where ordinary Sonic
+uses the precarious balance pose. Super and Hyper Sonic share the profile
+that selects the single pose from `loc_1126E` (sonic3k.asm:22645-22647).
+The Sonic+Tails FBZ segment checks the raw animation after Super Sonic
+stops at the ledge. Wider route and presentation obligations remain open.
+
+## Spindash release at a drop-off (2026-12-01)
+
+`TestPlayableSpriteMovement#spindashReleaseProbesDropWithLiveVelocity`
+checks that releasing Down publishes inertia while the floor probes
+use the original x and y velocity. It exercises a reachable shallow
+drop and a deeper drop with no attachment. The second owner is
+`TestSonic3kSpikeObjectInstance#zeroVelocityLeftFaceStillClearsAirborneInertia`,
+which checks a real solid pass against upright spikes. The Sonic+Tails
+segment exercises both dispatches. The original X velocity survives
+the release at frame 11273, and a later left-face spike contact clears
+the stored launch inertia at 11286.
+
+## Vertical wire cage secondary rider (2026-12-02)
+
+`TestFbzWireCages#verticalCageSecondPlayerChecksArtLoadAndSignedControl`
+uses native pose art and checks all four admission cases. It covers the
+Player 2 height window and standing bit after a changed Player 1 pose,
+the unchanged-pose height limit, and the negative object-control
+rejection. The Sonic+Tails segment observes Player 2's capture,
+despawn, and re-entry.
+
+## Wire cage horizontal lifetime (2026-12-02)
+
+`TestFbzWireCages#wireCageKeepsItsSlotWhenTheCameraMovesVerticallyAway`
+checks the lifetime with an empty cage outside the vertical viewport.
+`Delete_Sprite_If_Not_In_Range` (sonic3k.asm:37341-37358) tests the coarse
+horizontal distance after player processing. The replay moves the camera
+far enough vertically to exercise the retained cage and Sonic's return
+into its capture range.
+
+## Elevator left-side stop (2026-12-02)
+
+`TestFbzElevatorObjectManagerIntegration#descendingCarClearsGroundSpeedForAnAirborneZeroXSpeedLeftContact`
+runs the car's sloped solid through the object loop. It covers the
+horizontal separation, clearing both speed words with zero incoming X
+velocity, and preserving the airborne state and Y velocity. The
+Sonic+Tails segment observes the same contact while Tails is falling.
+
+## Upright spike damage after the offscreen solid skip (2026-12-02)
+
+`TestSonic3kSpikeObjectInstance#uprightSpikesReadRetainedSidekickStandingBitAfterSkippedSolid`
+covers a jumping Tails with a live standing bit. Below the viewport,
+the spike's solid pass skips Tails and the retained bit admits the
+damage routine, including its subpixel Y rewind. On-screen Tails
+clears the bit during the solid pass. The Sonic+Tails segment observes
+the offscreen case in the native route.
+
+## Vertical wire cage airborne capture (2026-12-02)
+
+`TestFbzWireCages#verticalCageAirCaptureUsesStandingRadiusWithoutClearingVerticalSpeed`
+checks a rolling Tails entering the vertical cage from the air.
+`sub_33C34` (sonic3k.asm:70207-70227) invokes `Player_TouchFloor` before
+the cage reads the standing radius for its orbit. The cage uses the same
+vertical speed to set ground speed. The Sonic+Tails segment observes
+this capture immediately before Tails leaves the camera's active area.
+
+## Wall checks after Tails despawns from a cage (2026-12-02)
+
+`TestSidekickCpuDespawnParity#s3kDespawnMarkerReturnsToCatchUpFlightRoutine`
+starts Tails with the vertical cage's wall-check suppression active.
+`sub_13ECA` (sonic3k.asm:26840-26849) replaces the object-control byte,
+clearing its wall-check bit while keeping the native position fractions,
+velocity and animation. The standalone segment checks a ground-wall
+contact after the marker and return to ordinary movement.
+
+## Flight keeps a fast jump's upward speed (2026-12-04)
+
+`TestPlayableSpriteMovementTailsFlight#establishedFlightKeepsItsUpwardImpulseWhenJumpIsReleased`
+starts Tails in established flight at y_vel -$0630 with the button
+released. `Tails_Stand_Freespace` (sonic3k.asm:27593-27595) tests
+`double_jump_flag` first and branches to `Tails_FlyingSwimming`, which
+never calls `Tails_JumpHeight`, so the -$0400 release cap does not
+apply. Flight gravity alone gives -$0628. The solo Tails segment
+observes this one frame after flight starts, and a native GPGX write
+probe confirms the same velocity and Y fraction.
+
+## Platform block balance width (2026-12-04)
+
+`TestFbzPolePropellerPistonAndBlocks#pistonAndEveryBlockSubtypeDecodeExactMotionAndSolids`
+checks each block subtype's balance width. `Obj_FBZPlatformBlocks`
+(sonic3k.asm:80079-80085) writes `width_pixels` from `byte_3C344`, and
+the balance test at `loc_14A16` (sonic3k.asm:27847-27866) reads that
+byte rather than the solid width. The solo Tails segment stands Tails
+16 pixels right of a $20-wide block's centre, where the cartridge plays
+the Wait pose instead of Balance.
+
+## Magnet ceiling probes and spike ball wait states (2026-12-04)
+
+`TestFbzMagneticObjects#spikeBallHoldsAtTheNativeCeilingUntilTheMagnetTurnsOff`
+and the magnetic cases in `TestFbzBlaster` pin the probe entry. The ball's
+rising pointer `loc_3B1C4` and the Blaster's `loc_895C6`
+(sonic3k.asm:78904-78914, 186627-186635) call `ObjCheckCeilingDist`, the
+upward `FindFloor` entry. The ball then waits in `loc_3B1EA` or
+`loc_3B1B2` (78895-78919) without moving until `_unkF7C1` flips. The
+solo Tails segment checks a falling ball hitting Tails one frame after the
+magnet switches off.
+
+## Bent pipes keep the X-only lifetime (2026-12-04)
+
+`TestFbzSnakeAndRotatingPlatforms#bentPipeStaysLoadedFarAboveTheCameraWhileItsXIsInRange`
+pins the lifetime. `loc_3B718` (sonic3k.asm:79301-79311) ends in
+`Sprite_OnScreen_Test` (37302-37307), which tests only the coarse X distance.
+Two FBZ1 pipes, `$1D82/$8319` and `$1E27/$8213`, set the layout's
+load-regardless-of-Y bit. The native solo Tails segment keeps them in slots
+21 and 6 while the camera is near Y $0800, so its f9235 ring spill fills slots
+37-63. The engine pipe deleted itself with a vertical on-screen test, which
+moved every later allocation down by two slots and changed the spilled rings'
+slot-phased floor checks.

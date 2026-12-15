@@ -44,6 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -615,7 +616,7 @@ class LiveCaptureMediaSmokeTest {
         } catch (Exception impossible) {
             throw new AssertionError(impossible);
         }
-        audio.setAudioProfile(new MediaAudioProfile(loader, new SegaPcmSpec(
+        installAudio(audio, new MediaAudioProfile(loader, new SegaPcmSpec(
                 SEGA_PCM_ADDRESS, SEGA_PCM_LENGTH, SEGA_PCM_RATE)));
         audio.setRom(rom);
         AudioManagerTestDiagnostics.registerFallbackSfxAsset(

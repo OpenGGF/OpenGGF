@@ -2,6 +2,7 @@ package com.openggf.level.render;
 
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.SpriteMaskReplayRole;
 import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.PatternDesc;
@@ -26,6 +27,7 @@ public class PatternSpriteRenderer {
     private final GraphicsManager graphicsManager;
     private SpriteSatInternalAccess.Engine sat;
     private int patternBase = -1;
+    private Object levelResidency;
     private final FrameBounds[] frameBoundsCache;
     private final PatternBounds[] patternBoundsCache;
     private final byte[] frameValidationCache;
@@ -52,11 +54,14 @@ public class PatternSpriteRenderer {
     }
 
     public void ensurePatternsCached(GraphicsManager graphicsManager, int basePatternIndex) {
-        if (patternBase == basePatternIndex) {
+        Object residency = graphicsManager == null ? null
+                : PatternAtlasInternalAccess.levelResidency(graphicsManager.getPatternAtlas(), basePatternIndex);
+        if (patternBase == basePatternIndex && levelResidency == residency) {
             return;
         }
         cachePatterns(graphicsManager, basePatternIndex);
         patternBase = basePatternIndex;
+        levelResidency = residency;
     }
 
     public void updatePatternRange(GraphicsManager graphicsManager, int startIndex, int count) {
@@ -79,6 +84,13 @@ public class PatternSpriteRenderer {
 
     public boolean isReady() {
         return patternBase >= 0;
+    }
+
+    /** Invalidates this renderer's cached GPU atlas range after its owning art bank is released. */
+    @com.openggf.game.EngineOnly
+    public void invalidatePatternBase() {
+        patternBase = -1;
+        levelResidency = null;
     }
 
     /**
@@ -124,6 +136,32 @@ public class PatternSpriteRenderer {
 
     public void drawFrameIndex(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip) {
         drawFrameIndex(frameIndex, originX, originY, hFlip, vFlip, -1);
+    }
+
+    /**
+     * Draws a mapping frame scaled about its native origin using this renderer's pattern base
+     * and sprite-sheet palette.
+     */
+    public void drawFrameIndexScaled(int frameIndex, int originX, int originY,
+            boolean hFlip, boolean vFlip, float scale) {
+        if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
+                || !isFrameRenderSafe(frameIndex) || !Float.isFinite(scale) || scale <= 0f) {
+            return;
+        }
+        SpriteFrame<? extends SpriteFramePiece> frame = spriteSheet.getFrame(frameIndex);
+        int paletteIndex = spriteSheet.getPaletteIndex();
+        GraphicsManager graphics = this.graphicsManager;
+        com.openggf.level.PatternDesc desc = new com.openggf.level.PatternDesc();
+        for (SpriteFramePiece piece : frame.pieces()) {
+            SpritePieceRenderer.renderPiece(piece, 0, 0,
+                    patternBase, paletteIndex, hFlip, vFlip,
+                    (pattern, h, v, palette, dx, dy) -> {
+                        desc.set((pattern & 0x7FF) | (h ? 0x800 : 0) | (v ? 0x1000 : 0)
+                                | ((palette & 3) << 13) | (piece.priority() ? 0x8000 : 0));
+                        graphics.renderPatternWithIdScaled(pattern, desc,
+                                originX + dx * scale, originY + dy * scale, 8 * scale, 8 * scale);
+                    });
+        }
     }
 
     /**

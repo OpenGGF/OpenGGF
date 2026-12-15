@@ -4,7 +4,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.internal.PlayerStageRoutines;
 
 /**
- * The game's {@link PlayerStageRoutines} at the shared player's hurt entry and water check, kept
+ * The game's {@link PlayerStageRoutines} at the shared player's damage entry and water check, kept
  * out of {@link AbstractPlayableSprite}. Each method is a no-op answer for a game without stage
  * routines; Sonic CD's {@code PlayerCheckWater} (scddisasm src/objects/player.asm:431-482) and
  * {@code HurtPlayer} are the one implementer.
@@ -29,6 +29,11 @@ final class PlayerStageHooks {
     static void beforeHurt(AbstractPlayableSprite player) {
         PlayerStageRoutines r = routines(player);
         if (r != null) r.beforeHurt(player);
+    }
+
+    static boolean locksCameraOnDeadPlayerDispatch(AbstractPlayableSprite player) {
+        PlayerStageRoutines r = routines(player);
+        return r != null && r.locksCameraOnDeadPlayerDispatch();
     }
 
     /**

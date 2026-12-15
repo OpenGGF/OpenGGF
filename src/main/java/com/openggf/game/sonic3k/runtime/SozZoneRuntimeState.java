@@ -30,10 +30,18 @@ public final class SozZoneRuntimeState implements S3kZoneRuntimeState {
                         (short) -(0x2E0 + events.sandHeight()))
                 : com.openggf.physics.BackgroundPlaneCollisionProvider.State.INACTIVE;
     }
+    /** The door behind the Golem belongs to the pyramid room. Its priority tiles
+     * cover the runner once the foreground is replaced. Reuse sub_55D56's
+     * repeating desert behind a departing strip without changing room state. */
+    public boolean departingDesert() {
+        return actIndex == 0 && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(
+                com.openggf.game.GameServices.levelOrNull());
+    }
+
     /** DrawBGAsYouMove rooms and the post-boss fixed-$200 Draw_TileRow band. */
     public boolean backgroundPlaneWindowActive() {
         int routine = events.backgroundRoutine();
-        return actIndex == 0 ? routine != 0
+        return actIndex == 0 ? routine != 0 && !departingDesert()
                 : routine == 0x14 || routine == 0x18 || routine == 0x1C || routine >= 0x24;
     }
     // SOZ2_ScreenInit/loc_561D8: Layout_row_index_mask=$3C selects 16 rows.

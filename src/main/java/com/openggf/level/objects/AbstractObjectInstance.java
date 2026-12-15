@@ -798,6 +798,10 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
         return renderFlagPassSeen ? renderFlagOnScreen : isWithinOnScreenRenderBounds();
     }
 
+    final boolean wasVisibleInCompletedSpritePass() {
+        return renderFlagPassSeen && renderFlagOnScreen && !awaitingFirstTouchExecution;
+    }
+
     /** Native publication uses the same captured render bit read by object and solid logic. */
     final void captureNativeDisplayVisibility(boolean onScreen) {
         renderFlagOnScreen = onScreen;
@@ -825,9 +829,29 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
                 ? getOnScreenHalfHeight()
                 : BUILD_SPRITES_ASSUMED_Y_RADIUS;
         int halfWidth = getOnScreenHalfWidth();
+        renderFlagPassSeen = true;
+        if (this instanceof SpritePassSubmission submission && !submission.submitsToSpritePass()) {
+            // Render_Sprites writes render_flags only for queued SSTs
+            // (sonic3k.asm:36376-36410); an unqueued object keeps its bit.
+            return;
+        }
         renderFlagOnScreen = cameraBounds.containsRenderSpriteBounds(getX(), getY(), halfWidth, yRadius)
                 || stageplayVisible(getX(), getY(), halfWidth, yRadius);
-        renderFlagPassSeen = true;
+    }
+
+    /**
+     * An in-place code rewrite ({@code move.l #Obj_X,(a0)}) leaves the SST's
+     * {@code render_flags} untouched, so the replacement owner keeps the bit
+     * the last sprite pass wrote until its own initializer rewrites it.
+     */
+    final void inheritRetainedRenderFlag(AbstractObjectInstance predecessor) {
+        renderFlagPassSeen = predecessor.renderFlagPassSeen;
+        renderFlagOnScreen = predecessor.renderFlagOnScreen;
+    }
+
+    /** An initializer's {@code move.b #4,render_flags(a0)} clears the retained on-screen bit. */
+    final void clearRetainedRenderFlagOnScreen() {
+        renderFlagOnScreen = false;
     }
 
     /**
@@ -838,6 +862,9 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      * ({@link #isWithinSolidContactBounds()}).
      */
     protected boolean isWithinOnScreenRenderBounds() {
+        // A stationary platform on a held track has a private viewport.
+        // Only its owner can project it against that moving camera.
+        if (services instanceof PlatformServices) return renderFlagOnScreen;
         return cameraBounds.containsRenderSpriteBounds(
                 getX(), getY(), getOnScreenHalfWidth(), getOnScreenHalfHeight())
                 || stageplayVisible(getX(), getY(), getOnScreenHalfWidth(), getOnScreenHalfHeight());

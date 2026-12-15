@@ -39,7 +39,7 @@ class TestModManifestParser {
         assertEquals(new SemanticVersion(1, 0, 0), manifest.version());
         assertEquals(List.of("Example Author", "Second Author"), manifest.authors());
         assertEquals("Replaces one stock track.", manifest.description());
-        assertTrue(manifest.engineApiRange().contains(ModApiVersion.CURRENT));
+        assertEquals(VersionRange.parse(">=0.7.0 <0.8.0"), manifest.engineApiRange());
         assertEquals(ModType.PATCH, manifest.type());
         assertEquals("s2", manifest.baseGame());
         assertNull(manifest.entrypoint());

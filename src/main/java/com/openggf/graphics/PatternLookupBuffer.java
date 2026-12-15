@@ -7,13 +7,18 @@ import java.nio.ByteBuffer;
 import static com.openggf.platform.gl.GL.*;
 
 /**
- * one-row texture that maps pattern index to atlas tile coordinates.
- * Stores RGBA8 where R=tileX, G=tileY.
+ * One-row texture that maps pattern index to atlas tile coordinates.
+ * Stores RGBA8 where R=tileX, G=tileY, B=atlas page.
  */
 public final class PatternLookupBuffer {
     private int textureId = 0;
     private int size = 0;
+    // Persistent native staging, grown only when the table grows; freed in cleanup().
     private ByteBuffer uploadBuffer;
+    // The bytes the texture currently holds (valid only while uploadedValid).
+    private byte[] uploadedData = new byte[0];
+    private int uploadedLength;
+    private boolean uploadedValid;
 
     public void init(int size) {
         if (size <= 0) {
@@ -23,6 +28,7 @@ public final class PatternLookupBuffer {
             textureId = glGenTextures();
         }
         this.size = size;
+        uploadedValid = false;
 
         glBindTexture(GL_TEXTURE_2D, textureId);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size, 1, 0, GL_RGBA,
@@ -40,13 +46,29 @@ public final class PatternLookupBuffer {
         if (textureId == 0 || this.size != size) {
             init(size);
         }
-        if (uploadBuffer == null || uploadBuffer.capacity() < data.length) {
-            uploadBuffer = MemoryUtil.memAlloc(data.length);
+        int length = data.length;
+        if (uploadedValid && uploadedLength == length
+                && java.util.Arrays.equals(uploadedData, 0, length, data, 0, length)) {
+            return;
         }
-        uploadBuffer.clear().put(data).flip();
+        if (uploadBuffer == null || uploadBuffer.capacity() < length) {
+            if (uploadBuffer != null) {
+                MemoryUtil.memFree(uploadBuffer);
+            }
+            uploadBuffer = MemoryUtil.memAlloc(length);
+        }
+        uploadBuffer.clear();
+        uploadBuffer.put(data);
+        uploadBuffer.flip();
         glBindTexture(GL_TEXTURE_2D, textureId);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, uploadBuffer);
         glBindTexture(GL_TEXTURE_2D, 0);
+        if (uploadedData.length < length) {
+            uploadedData = new byte[length];
+        }
+        System.arraycopy(data, 0, uploadedData, 0, length);
+        uploadedLength = length;
+        uploadedValid = true;
     }
 
     public int getTextureId() {
@@ -63,6 +85,10 @@ public final class PatternLookupBuffer {
         }
         textureId = 0;
         size = 0;
-        uploadBuffer = null;
+        uploadedValid = false;
+        if (uploadBuffer != null) {
+            MemoryUtil.memFree(uploadBuffer);
+            uploadBuffer = null;
+        }
     }
 }

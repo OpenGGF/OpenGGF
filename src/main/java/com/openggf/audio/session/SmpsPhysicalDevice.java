@@ -131,7 +131,11 @@ public final class SmpsPhysicalDevice {
     private boolean closed;
 
     SmpsPhysicalDevice(Settings settings, ChipWriteObserver observer) {
-        ownerThread = Thread.currentThread();
+        this(settings, observer, Thread.currentThread());
+    }
+
+    SmpsPhysicalDevice(Settings settings, ChipWriteObserver observer, Thread ownerThread) {
+        this.ownerThread = Objects.requireNonNull(ownerThread);
         this.settings = Objects.requireNonNull(settings, "settings");
         synth = new VirtualSynthesizer(
                 settings.outputSampleRate(),
@@ -274,6 +278,21 @@ public final class SmpsPhysicalDevice {
     void setMixGains(int musicGain, int sfxGain) {
         requireActive();
         synth.setMixGains(musicGain, sfxGain);
+    }
+
+    /**
+     * Requests a live FM core switch on the underlying synthesizer. Ignored when
+     * native-compatible PCM capture is active (which requires the accurate core).
+     */
+    void setFmCore(FmCoreSelection target) {
+        requireActive();
+        Objects.requireNonNull(target, "target");
+        if (settings.nativePcmOutput() != null) {
+            return;
+        }
+        if (synth.targetFmCore() != target) {
+            synth.setFmCore(target);
+        }
     }
 
     void markFmChannelRole(int channel, boolean sfx) {

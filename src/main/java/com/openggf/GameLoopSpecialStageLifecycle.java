@@ -168,6 +168,10 @@ final class GameLoopSpecialStageLifecycle {
             runSpecialStageResultsIteration();
             return;
         }
+        // loc_2E2B0 exits Results before Level's Pal_FadeToBlack begins
+        // (sonic3k.asm:63273-63277,7555-7568). Its waits run no results objects.
+        if (continuesResultsLoadAfterFadeWait() && holdsNativeResultsExitFade()
+                && host.plcFrame().isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)) return;
         if (resultsScreen instanceof com.openggf.game.internal.ResultsResourcePreparation preparation
                 && preparation.isPreparingResults()) {
             // The resource loop has VBlank and queue tails, but no results sprite yet.
@@ -337,7 +341,7 @@ final class GameLoopSpecialStageLifecycle {
 
         // Clear power-ups before entering special stage
         String mainCode = host.mainCharacterCode();
-        var sprite = host.sprites().getSprite(mainCode);
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), mainCode);
         if (sprite instanceof AbstractPlayableSprite playable) {
             playable.clearPowerUps();
         }

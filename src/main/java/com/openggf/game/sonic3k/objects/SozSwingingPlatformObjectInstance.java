@@ -11,7 +11,7 @@ import java.util.List;
 
 /** SKL $43, Obj_SOZSwingingPlatform/sub_4154C/sub_41636, locked-on ROM. */
 public final class SozSwingingPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable,
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, SpawnRewindRecreatable,
         RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // Native vine/platform display segments deform or swing as geometry without horizontal-facing bodies.
@@ -24,6 +24,13 @@ public final class SozSwingingPlatformObjectInstance extends AbstractObjectInsta
     public SozSwingingPlatformObjectInstance(ObjectSpawn spawn) {
         super(spawn, "SOZSwingingPlatform"); x = spawn.x(); y = spawn.y();
     }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
+        updateDynamicSpawn(x, y);
+    }
+
     @Override public void update(int vIntRunCount, PlayableEntity leader) {
         if (!initialized) {
             initialized = true;

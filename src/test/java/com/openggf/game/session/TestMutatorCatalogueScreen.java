@@ -295,8 +295,15 @@ class TestMutatorCatalogueScreen {
         var field=MutatorConfigurationScreen.class.getDeclaredField("font");field.setAccessible(true);field.set(screen,font);
         var render=MutatorConfigurationScreen.class.getDeclaredMethod("renderPage",boolean.class);render.setAccessible(true);
         int oldWidth=GameServices.graphics().getProjectionWidth();
-        try { for(int width:new int[]{320,400}) {
+        var panelWidth = MutatorConfigurationScreen.class.getDeclaredMethod("panelWidth");
+        panelWidth.setAccessible(true);
+        var left = MutatorConfigurationScreen.class.getDeclaredMethod("left");
+        left.setAccessible(true);
+        try { for(int width:new int[]{320,352,400,528,800}) {
             GameServices.graphics().setProjectionWidth(width);org.mockito.Mockito.clearInvocations(font);render.invoke(screen,true);
+            int panel = Math.min(376, width - 24);
+            assertEquals(panel, panelWidth.invoke(screen));
+            assertEquals((width - panel) / 2, left.invoke(screen));
             var texts=org.mockito.ArgumentCaptor.forClass(String.class);
             var ys=org.mockito.ArgumentCaptor.forClass(Integer.class);
             org.mockito.Mockito.verify(font,org.mockito.Mockito.atLeastOnce()).drawText(texts.capture(),org.mockito.ArgumentMatchers.anyInt(),ys.capture(),

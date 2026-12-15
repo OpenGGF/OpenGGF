@@ -3484,7 +3484,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     private void rebuildHudStaticArt() {
-        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns);
+        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns, hudSatLayout);
     }
 
     Pattern[] loadS3kKnucklesLivesPatterns() {

@@ -32,6 +32,6 @@ public final class CrossGamePolicyComposer {
         if (capabilities == null) {
             return host;
         }
-        return new GamePolicies(CrossGameRuleComposer.compose(host.rules(), donor.rules(), capabilities));
+        return new GamePolicies(CrossGameRuleComposer.compose(host.rules(), donor.rules(), capabilities), host.audio());
     }
 }

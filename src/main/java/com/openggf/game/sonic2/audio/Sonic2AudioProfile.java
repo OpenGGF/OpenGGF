@@ -106,6 +106,9 @@ public class Sonic2AudioProfile extends AbstractAudioProfile implements NativeMa
         map.put(GameSound.CNZ_ELEVATOR, Sonic2Sfx.CNZ_ELEVATOR.id);
         map.put(GameSound.ROLLING, Sonic2Sfx.ROLL.id);
         map.put(GameSound.ERROR, Sonic2Sfx.ERROR.id);
+        // Heroes mode (engine feature): the menu blip for a switch, SndID_Error for a dropped press.
+        map.put(GameSound.TEAM_SWITCH, Sonic2Sfx.BLIP.id);
+        map.put(GameSound.TEAM_SWITCH_REFUSED, Sonic2Sfx.ERROR.id);
         map.put(GameSound.SPLASH, Sonic2Sfx.SPLASH.id);
         map.put(GameSound.AIR_DING, Sonic2Sfx.WATER_WARNING.id);
         map.put(GameSound.SLOW_SMASH, Sonic2Sfx.SLOW_SMASH.id);
@@ -115,9 +118,12 @@ public class Sonic2AudioProfile extends AbstractAudioProfile implements NativeMa
 
         Map<GameMusic, Integer> music = new EnumMap<>(GameMusic.class);
         music.put(GameMusic.ACT_CLEAR, Sonic2Music.ACT_CLEAR.id);
+        music.put(GameMusic.BOSS, Sonic2Music.BOSS.id);
         music.put(GameMusic.DROWNING, Sonic2Music.UNDERWATER.id);
         music.put(GameMusic.EMERALD, Sonic2Music.GOT_EMERALD.id);
+        music.put(GameMusic.ENDING, Sonic2Music.ENDING.id);
         music.put(GameMusic.EXTRA_LIFE, Sonic2Music.EXTRA_LIFE.id);
+        music.put(GameMusic.FINAL_BOSS, Sonic2Music.FINAL_BOSS.id);
         music.put(GameMusic.INVINCIBILITY, Sonic2Music.INVINCIBILITY.id);
         music.put(GameMusic.SPECIAL_STAGE, Sonic2Music.SPECIAL_STAGE.id);
         music.put(GameMusic.SUPER, Sonic2Music.SUPER_SONIC.id);

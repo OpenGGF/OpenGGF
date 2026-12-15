@@ -414,6 +414,10 @@ public final class TraceEventFormatter {
     }
 
     private static String summariseStateSnapshot(TraceEvent.StateSnapshot snapshot) {
+        if ("partial_object_pass".equals(snapshot.fields().get("event"))) {
+            return String.format("finished object pass for row %d, VInt return $%06X",
+                    snapshot.fields().get("partial_frame"), snapshot.fields().get("vint_return_pc"));
+        }
         String character = String.valueOf(snapshot.fields().getOrDefault("character", ""));
         String prefix = character == null || character.isBlank()
                 ? "state"

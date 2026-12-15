@@ -410,7 +410,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (graphicsManager.isGlInitialized() && levelEditorController.currentLevel() != null)
 				graphicsManager.cachePaletteTexture(levelEditorController.currentLevel().getPalette(line), line);
 		});
-		this.gameLoop = new GameLoop(engineServices);
+		this.gameLoop = new GameLoop(engineServices, true);
 		this.gameLoop.setCharacterAvailabilitySupplier(() -> modRuntime.characterAvailability());
 		this.gameLoop.setEditorStateSyncHandler(this::syncEditorState);
 		this.gameLoop.setMasterTitleScreenSupplier(() -> masterTitleScreen);
@@ -1589,7 +1589,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		try {
 			enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
-			showTeamArtCapacityError();
+			showTeamArtCapacityError(rejected);
 		}
 	}
 
@@ -1616,7 +1616,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				gameLoop.requestSaveForCurrentSession(com.openggf.game.save.SaveReason.NEW_SLOT_START);
 			}
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
-			showTeamArtCapacityError();
+			showTeamArtCapacityError(rejected);
 		} catch (com.openggf.mods.code.ModFaultBoundary.CallbackAborted aborted) {
 			LOGGER.log(java.util.logging.Level.SEVERE,
 					"Standalone mod callback aborted launch", aborted);
@@ -1839,10 +1839,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		showModLaunchError(owner);
 	}
 
-	private void showTeamArtCapacityError() {
+	private void showTeamArtCapacityError(com.openggf.level.TeamArtCapacityRejection rejected) {
 		String gameId = configService.getString(SonicConfiguration.DEFAULT_ROM);
+		// Resolve the team's source while the refused session still names it.
+		var offer = com.openggf.game.launch.TeamCapacityReduction.resolve(configService,
+				SessionManager.getCurrentWorldSession(), gameId, rejected.fittingSidekicks(),
+				new com.openggf.game.save.SaveManager(com.openggf.game.save.SavePaths.root()));
 		gameLoop.returnToMasterTitle();
-		masterTitleScreen.showTeamArtCapacityError(gameId);
+		masterTitleScreen.showTeamArtCapacityError(gameId, offer);
 	}
 
 	private void showStartupRomError(String message) {
@@ -1909,7 +1913,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				var gameplay = SessionManager.openGameplaySession(
 						module, module, StockGameDataSources.pinned(rom, module), null);
 				initializeGameplayRuntime(gameplay, false);
-				AudioManagerInternalAccess.installMatchedSource(audioManager, rom, module.getAudioProfile());
+				AudioManagerInternalAccess.installMatchedSource(
+						audioManager, rom, module.getAudioProfile(), module.getPolicies().audio());
 				gameLoop.openNativeExtra(extra);
 				return;
 			}
@@ -3135,7 +3140,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private AbstractPlayableSprite resolveMainPlayableSprite() {
 		ensureRuntimeBound();
 		String mainCode = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
-		var sprite = spriteManager.getSprite(mainCode);
+		var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
 		if (sprite instanceof AbstractPlayableSprite playable) {
 			return playable;
 		}
@@ -3366,7 +3371,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
 			}
 			public PictureSelection pacingPicture(double hostPhase) {
-				return livePacedMotion.picture(hostPhase);
+				return livePacedMotion.gameSpeedPicture(hostPhase);
+			}
+			public PictureSelection modulePicture() {
+				return livePacedMotion.modulePicture();
 			}
 			public boolean draw(LivePictureRequest picture) {
 				liveSceneSubmissionsBefore = gameLoop.modSceneHost.renderedSubmissions();
@@ -3534,8 +3542,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Install live capture intent before native service dispatch. */
 	private void prepareLiveMotion(boolean interpolationActive) {
+		// The saved preference only. A module remainder is a level picture inside the
+		// frame, not this flag: it must not turn on Game Speed or above-rate blending.
+		boolean recording = liveCaptureController.state() == LiveCaptureController.State.ACTIVE;
 		livePacedMotion.beginService(configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION)
-				&& liveCaptureController.state() != LiveCaptureController.State.ACTIVE);
+				&& !recording, !recording);
 		LevelMotionAccess.prepareService(levelManager, interpolationActive);
 	}
 
@@ -3851,7 +3862,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void finishScenePass(boolean sceneSuppressed) {
-		graphicsManager.flush();
+		if (!sceneSuppressed && getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphicsManager);
+		else graphicsManager.flush();
 		if (!sceneSuppressed) {
 			textInputOverlay.render(inputHandler, getProjectionMatrixBuffer(), (int) projectionWidth, (int) realHeight);
 			applyDisplayShaderPhase(ShaderPhase.SCENE);
@@ -4624,7 +4636,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		try {
 			gameLoop.stepPresentationFrameWithMotion(livePacedMotion);
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
-			showTeamArtCapacityError();
+			showTeamArtCapacityError(rejected);
 		}
 		String stageplayExportStatus = stageplaySession.pollExport();
 		if (stageplayExportStatus != null) stageplay.setStatus(stageplayExportStatus);
@@ -4961,7 +4973,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		resetCameraForScreenSpace();
 		TitleScreenProvider titleScreen = gameLoop.getTitleScreenProvider();
 		if (titleScreen != null) {
-			titleScreen.draw();
+			titleScreen.draw(graphicsManager);
 			titleScreen.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(graphicsManager,
 					graphicsManager.getProjectionWidth(), graphicsManager.getConfiguredScreenHeightPx()));
 		}
@@ -5084,11 +5096,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var controller = com.openggf.game.mode.ControlledFrameRuntime.controller(
 					com.openggf.game.session.SessionManager.getCurrentGameplayMode());
 			TitleCardProvider titleCard = gameLoop.getTitleCardProvider();
-			boolean titleCardDrawn = (controller == null || !controller.drawScene())
+			boolean titleCardDrawn = (controller == null || !controller.drawScene(graphicsManager, camera, levelManager))
 					&& drawLevelWithTitleCard(titleCard != null && titleCard.isOverlayActive() ? titleCard : null);
 			if (controller != null) {
 				graphicsManager.flush();
-				controller.drawOverlay();
+				controller.drawOverlay(graphicsManager, camera, levelManager);
 				graphicsManager.flushScreenSpace();
 			}
 			if (!titleCardDrawn) drawActiveLevelTitleCardOverlay();

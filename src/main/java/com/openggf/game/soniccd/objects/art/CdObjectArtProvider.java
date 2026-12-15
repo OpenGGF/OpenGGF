@@ -88,7 +88,20 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     private final Map<String, SpriteAnimationSet> animations = new HashMap<>();
     private com.openggf.sprites.art.SpriteArtSet donorLifeArt;
     private com.openggf.sprites.render.PlayerSpriteRenderer donorLife;
-    public com.openggf.sprites.render.PlayerSpriteRenderer donorLifeRenderer() { return donorLife; }
+    /** The lives piece's replacement icon: a donor's life art, or a creator leader's HUD icon. */
+    public com.openggf.sprites.render.PlayerSpriteRenderer donorLifeRenderer() {
+        if (donorLife != null && creatorLife) {
+            // The leader's private palette context exists once its art is initialized.
+            var sprites = com.openggf.game.GameServices.spritesOrNull();
+            var player = sprites == null ? null : sprites.getMainPlayable();
+            var renderer = player == null ? null : player.getSpriteRenderer();
+            if (renderer == null || renderer.getRenderContext() == null) return null;
+            donorLife.setRenderContext(renderer.getRenderContext());
+        }
+        return donorLife;
+    }
+    /** Whether {@link #donorLifeArt} is a creator leader's icon rather than donor art. */
+    private boolean creatorLife;
     private CdStagePayload loaded;
     private CdStageImage image;
     private CdObjectCatalogue.Entry entry;
@@ -129,19 +142,22 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
             Pattern[] icon = com.openggf.game.CrossGameFeatureInternalAccess.loadLifeArt(
                     com.openggf.game.GameServices.crossGameFeatures(), character);
             var frame = new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 2, 2, 0, false, false, 0, false)));
-            donorLifeArt = new com.openggf.sprites.art.SpriteArtSet(
-                    java.util.Arrays.copyOf(icon, 4), List.of(frame),
-                    List.of(new com.openggf.level.render.SpriteDplcFrame(List.of(
-                            new com.openggf.level.render.TileLoadRequest(0, 4)))), 0, 0, 1, 4, null, null);
+            donorLifeArt = lifeArt(icon);
+        }
+        var creator = creatorArt();
+        if (donorLifeArt == null && creator != null && creator.hudLifeIcon() != null) {
+            // The creator's indexed 16x16 icon replaces LoadLifeIcon's four tiles in its own palette.
+            donorLifeArt = lifeArt(com.openggf.game.presentation.CharacterNameComposer.tiles(creator.hudLifeIcon()));
+            creatorLife = true;
         }
         RomByteReader reader = stage.reader();
 
         registerDebugPreviews(level, reader);
         register(RING, sheet(reader, entry.ringMappings(), RING_TILE));
         animations.put(RING, animationSet(reader, entry.ringAnimations()));
-        register(MONITOR, sheet(reader, entry.monitorMappings(), MONITOR_TILE));
+        register(MONITOR, oneUpFace(sheet(reader, entry.monitorMappings(), MONITOR_TILE)));
         animations.put(MONITOR, animationSet(reader, entry.monitorAnimations()));
-        register(MONITOR_ITEM, monitorItemSheet(reader, entry.monitorMappings(), vram));
+        register(MONITOR_ITEM, oneUpFace(monitorItemSheet(reader, entry.monitorMappings(), vram)));
         registerFixedSprings(stage, entry, vram);
         for (int tile : objectTileIds(TILE_ID_DIAGONAL_SPRING)) {
             register(SPRING_DIAGONAL + tile, sheet(reader, entry.springMappings3(), tile));
@@ -211,8 +227,8 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                 0xFF, monitor.getFrameCount());
         authoredMonitorExplosionScript = detachedScript(stage, reader, tables.explosionAnimations(),
                 MONITOR_EXPLOSION_ANIM, 0xFC, explosion.getFrameCount());
-        register(MONITOR, monitor);
-        register(MONITOR_ITEM, item);
+        register(MONITOR, oneUpFace(monitor));
+        register(MONITOR_ITEM, oneUpFace(item));
         register(EXPLOSION, explosion);
     }
 
@@ -257,6 +273,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     private void clearStageArt() {
         donorLife = null;
         donorLifeArt = null;
+        creatorLife = false;
         image = null;
         loaded = null;
         entry = null;
@@ -282,6 +299,47 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     public <T> T zoneArt(Class<T> type, java.util.function.Supplier<T> create) {
         return type.cast(zoneArt.computeIfAbsent(type, t -> create.get()));
     }
+
+    /** The lives piece's icon as a one-frame, four-tile player bank at the lives piece's origin. */
+    private static com.openggf.sprites.art.SpriteArtSet lifeArt(Pattern[] icon) {
+        var frame = new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 2, 2, 0, false, false, 0, false)));
+        return new com.openggf.sprites.art.SpriteArtSet(
+                java.util.Arrays.copyOf(icon, 4), List.of(frame),
+                List.of(new com.openggf.level.render.SpriteDplcFrame(List.of(
+                        new com.openggf.level.render.TileLoadRequest(0, 4)))), 0, 0, 1, 4, null, null);
+    }
+
+    /** A creator leader's Sonic CD presentation, or {@code null} for stock and donated characters. */
+    private static com.openggf.game.CharacterPresentation.Art creatorArt() throws IOException {
+        if (com.openggf.game.CrossGameFeatureProvider.isActive()) return null;
+        var presentation = com.openggf.game.presentation.StageCharacterPresentation.presentation(
+                com.openggf.game.presentation.StageCharacterPresentation.activeDefinition(), com.openggf.game.GameId.SCD);
+        return presentation == null ? null : presentation.art().get(com.openggf.game.CharacterPresentation.Host.SCD);
+    }
+
+    /**
+     * .OneUp's face is the 2x2 piece at monitor tile $12, shared by the monitor and the rising item
+     * (scddisasm src/Level/_Objects/Monitor and Time Post/Data/Mappings.asm:23-28); a creator leader's
+     * face replaces those four tiles in the leader's palette.
+     */
+    private static ObjectSpriteSheet oneUpFace(ObjectSpriteSheet sheet) throws IOException {
+        var art = creatorArt();
+        var face = art == null ? null : art.oneUpFace();
+        if (face == null || face.width() != 16 || face.height() != 16 || sheet.getPatterns().length < ONE_UP_TILE + 4)
+            return sheet;
+        Pattern[] patterns = sheet.getPatterns().clone();
+        System.arraycopy(com.openggf.game.presentation.CharacterNameComposer.tiles(face), 0, patterns, ONE_UP_TILE, 4);
+        var frames = new ArrayList<SpriteMappingFrame>();
+        for (int i = 0; i < sheet.getFrameCount(); i++) frames.add(sheet.getFrame(i));
+        return com.openggf.game.presentation.CharacterIconPalette.monitor(
+                new ObjectSpriteSheet(patterns, frames, sheet.getPaletteIndex(), sheet.getFrameDelay()),
+                com.openggf.game.presentation.StageCharacterPresentation.presentation(
+                        com.openggf.game.presentation.StageCharacterPresentation.activeDefinition(), com.openggf.game.GameId.SCD),
+                com.openggf.game.CharacterPresentation.Host.SCD, ONE_UP_TILE);
+    }
+
+    /** .OneUp's face tile ({@code dc.b $F6, 5, 0, $12, $F8}). */
+    private static final int ONE_UP_TILE = 0x12;
 
     /** The owner state registered by {@link #zoneArt(Class, java.util.function.Supplier)}, or {@code null}. */
     public <T> T zoneArt(Class<T> type) { return type.cast(zoneArt.get(type)); }
@@ -379,14 +437,75 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                 tilePalette(MONITOR_ITEM_TILE), 1);
     }
 
-    /** A table's frame count is its lowest positive word offset over two. */
+    /**
+     * The frames of a mapping table, counted by {@link #frameCount}. DrawObjects reads the piece
+     * count with {@code subq.b #1,d1; bmi.s .DrawDone} (Level/Object Functions.asm:337-340), so a
+     * count of 0 or $81-$FF draws nothing: the {@code dc.b $FF,0} blink frames the freezer's
+     * script alternates with (Level/Wacky Workbench/Objects/Freezer/Data/Mappings.asm:9,153-155) are
+     * empty, not 255 pieces of the following bytes.
+     */
     public static List<SpriteMappingFrame> frames(RomByteReader reader, int table) {
+        List<SpriteMappingFrame> frames = new ArrayList<>(
+                CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(reader, table, frameCount(reader, table)));
+        for (int i = 0; i < frames.size(); i++) {
+            if (drawnPieces(reader, table + (short) reader.readU16BE(table + i * 2)) == 0) {
+                frames.set(i, new SpriteMappingFrame(List.of()));
+            }
+        }
+        return frames;
+    }
+
+    /** The pieces DrawObjects draws for a frame's count byte: 1-$80 as read, otherwise none. */
+    private static int drawnPieces(RomByteReader reader, int frame) {
+        int count = reader.readU8(frame);
+        return ((count - 1) & 0x80) != 0 ? 0 : count;
+    }
+
+    /**
+     * A mapping table's frame count. The table cannot run past the lowest positive word offset,
+     * but the stage files often place sibling tables back to back ahead of their shared frame
+     * data, e.g. {@code MapSpr_Spring1} then {@code MapSpr_Spring2}
+     * (Level/_Objects/Spring/Data/Mappings.asm:1-9), so that bound alone also counts the next
+     * table's words. Read from the wrong base those words point a table-length short of their
+     * frames, into the middle of a frame this table already owns. Real frames never overlap
+     * (two entries may share one frame), so the table ends at the first entry whose frame
+     * overlaps an earlier entry's bytes or leaves the file. The last sibling's overrun reads
+     * the first frames' bytes as words instead, which point at arbitrary data. A piece's size
+     * byte is copied to the sprite's size field (DrawSprite, Level/Object Functions.asm:399),
+     * which uses bits 0-3 only, and no shipped frame sets the others, so an entry whose frame has
+     * a size byte above $0F also ends the table.
+     */
+    public static int frameCount(RomByteReader reader, int table) {
         int count = 256;
         for (int i = 0; i < count; i++) {
             int offset = (short) reader.readU16BE(table + i * 2);
             if (offset > 0) count = Math.min(count, offset / 2);
         }
-        return CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(reader, table, count);
+        int[] starts = new int[count];
+        int[] ends = new int[count];
+        for (int i = 0; i < count; i++) {
+            int start = table + (short) reader.readU16BE(table + i * 2);
+            if (start < 0 || start >= reader.size()) return Math.max(i, 1);
+            // A zero count may be any zero byte: the powerup's frame 0 inside frame 1
+            // (Level/_Objects/Powerup/Data/Mappings.asm:2-3,15-26), or the table's own first
+            // byte for the MMZ boss panels' .Sprites-.Sprites entries (sprites/r8/boss_panel_4.asm:6-9).
+            boolean shared = reader.readU8(start) == 0;
+            // Otherwise [table, table + 2 * count) holds this table's words and its siblings', never a frame.
+            if (!shared && start >= table && start < table + 2 * count) return Math.max(i, 1);
+            int end = start + 1 + 5 * drawnPieces(reader, start);
+            if (end > reader.size()) return Math.max(i, 1);
+            for (int piece = start + 1; piece < end; piece += 5) {
+                if ((reader.readU8(piece + 1) & 0xF0) != 0) return Math.max(i, 1);
+            }
+            for (int j = 0; j < i && !shared; j++) {
+                if (ends[j] > starts[j] + 1 && start != starts[j] && start < ends[j] && starts[j] < end) {
+                    return Math.max(i, 1);
+                }
+            }
+            starts[i] = start;
+            ends[i] = end;
+        }
+        return count;
     }
 
     public static int span(List<SpriteMappingFrame> frames) {
@@ -454,7 +573,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                     new com.openggf.sprites.art.SpriteArtSet(art.artTiles(), art.mappingFrames(),
                             art.dplcFrames(), art.paletteIndex(), next, art.frameDelay(), art.bankSize(),
                             art.animationProfile(), art.animationSet()), graphicsManager);
-            donorLife.setRenderContext(com.openggf.game.GameServices.crossGameFeatures().getDonorRenderContext());
+            if (!creatorLife) donorLife.setRenderContext(com.openggf.game.GameServices.crossGameFeatures().getDonorRenderContext());
             donorLife.ensureCached(graphicsManager);
             next += art.bankSize();
         }

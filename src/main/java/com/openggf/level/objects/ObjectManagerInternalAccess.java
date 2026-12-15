@@ -2,6 +2,7 @@ package com.openggf.level.objects;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.competition.NativeCompetitionRoster;
+import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,6 +17,96 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** Heroes mode: moves the leader-role touch-response overlap buffer to the new leader. */
+    public static void handOverTouchResponseMainRole(ObjectManager manager, com.openggf.game.PlayableEntity oldLeader,
+                                                     com.openggf.game.PlayableEntity newLeader) {
+        if (manager != null) manager.handOverTouchResponseMainRole(oldLeader, newLeader);
+    }
+
+    /**
+     * Lost-ring spill slot allocation, the single truncation seam for every spill
+     * entry: stock Obj37 rings and Ringfall's full-inventory extras alike. A
+     * return of {@code -1} ends the spill and the remaining rings are lost, as in
+     * every ROM:
+     * S1 RLoss_Count ({@code .resetcounter}, docs/s1disasm/_incObj/25, 37 Rings.asm:250-251,297),
+     * S2 Obj37_Init ({@code bne.w +++}, docs/s2disasm/s2.asm:25125,25143-25144),
+     * S3K loc_1A6AE (docs/skdisasm/sonic3k.asm:35614-35616), whose failed
+     * after-current allocation branches to loc_1A738 (docs/skdisasm/sonic3k.asm:35655).
+     * The game's {@link ObjectSlotLayout} picks after-current (S3K) or plain
+     * free-slot allocation (S1/S2). With extended capacity, the same allocator
+     * can supply an overflow address after the native search fails.
+     */
+    public static int allocateLostRingSpillSlot(ObjectManager manager, int previousSlot) {
+        if (manager == null) {
+            return -1;
+        }
+        return manager.allocateLostRingSpillSlot(previousSlot);
+    }
+
+    public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
+        if (manager != null) manager.publishAttractedRingTouchSlot(slot);
+    }
+
+    public static boolean usesRetainedTouchResponseList(ObjectManager manager) {
+        return manager != null && manager.touchUsesPreviousCollisionResponseList();
+    }
+    /**
+     * Rewrites a live SST's code owner in place: the replacement takes the
+     * predecessor's slot and its retained {@code render_flags}, as a ROM
+     * {@code move.l #Obj_X,(a0)} does. The caller then retires the predecessor.
+     */
+    public static void retypeSstInPlace(ObjectManager manager, AbstractObjectInstance predecessor,
+            AbstractObjectInstance replacement) {
+        java.util.Objects.requireNonNull(replacement, "replacement")
+                .inheritRetainedRenderFlag(java.util.Objects.requireNonNull(predecessor, "predecessor"));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(manager, replacement,
+                ObjectLifetimeOps.detachSlotForTransfer(predecessor));
+        // Not a fresh child in a passed slot: the SST already carries its render bit.
+        replacement.clearAwaitingFirstTouchExecution();
+    }
+
+    /**
+     * The retyping routine's own tail adds the SST it just retyped, as
+     * {@code loc_42EBA}'s {@code Sprite_CheckDeleteTouch3} does after
+     * {@code sub_42EC0} (sonic3k.asm:88388-88405).
+     */
+    public static void publishRetypedSstTail(ObjectManager manager, ObjectInstance replacement) {
+        if (manager != null && replacement != null) manager.publishRetypedSstTail(replacement);
+    }
+
+    /**
+     * The current pass's list entries as SST slots in native order, keeping
+     * entries whose SST has since been cleared; attracted rings are {@code -1}.
+     */
+    public static List<Integer> currentCollisionResponseEntrySlots(ObjectManager manager) {
+        return manager.initialCollisionResponseList().currentBuildEntrySlots();
+    }
+
+    /** Responses already published by earlier slots in the current object pass. */
+    public static List<ObjectInstance> currentCollisionResponses(ObjectManager manager) {
+        return manager.initialCollisionResponseList().currentBuildView();
+    }
+
+    /**
+     * HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) and Touch_EnemyNormal
+     * (sonic3k.asm:20981-21006) install Obj_Explosion over the enemy's SST without
+     * touching collision_flags or render_flags. The explosion keeps
+     * both, and every collision-list entry for that SST now dereferences it, until
+     * loc_1E626 initializes it on its own dispatch.
+     */
+    public static void retainPoweredDestroyedEnemySst(ObjectManager manager, ObjectInstance enemy,
+            int slot, int collisionFlags) {
+        if (slot < 0 || !(enemy instanceof AbstractObjectInstance destroyed) || !destroyed.isDestroyed()
+                || !(manager.currentNativeSstOwner(slot) instanceof ExplosionObjectInstance explosion)
+                || explosion == enemy) {
+            return;
+        }
+        explosion.retainPendingEnemyContact(collisionFlags);
+        explosion.inheritRetainedRenderFlag(destroyed);
+        explosion.clearAwaitingFirstTouchExecution();
+        manager.initialCollisionResponseList().rebindRetainedAddress(slot, explosion);
+    }
+
     /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
     public static boolean isDispatchingObjectSlots(ObjectManager manager) {
         return manager.isDispatchingObjectSlots();
@@ -115,6 +206,20 @@ public final class ObjectManagerInternalAccess {
                 enableTouchResponses, false, false, null);
     }
 
+    /** An ordinary world can replace the dynamic slots' routines with retained display. */
+    @FunctionalInterface
+    public interface DynamicDeathDisplay {
+        boolean activeBeforePlayer(com.openggf.sprites.playable.AbstractPlayableSprite primary);
+    }
+
+    /** Preserve the normal frame envelope while suppressing the dynamic slots' routines. */
+    public static void runDisplayOnlyDynamicSlots(ObjectManager manager, Runnable pass) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectManagerInternalAccess.class);
+        if (caller.getClassLoader() != ObjectManagerInternalAccess.class.getClassLoader())
+            throw new SecurityException("Dynamic display-only admission belongs to the engine host");
+        manager.runDisplayOnlyDynamicSlots(pass);
+    }
+
     /** RunObjects was skipped; V-int and placement still belong to their actual owners. */
     public static void runFrozenPlacementPass(ObjectManager manager) {
         manager.advanceVblaCounter();
@@ -127,6 +232,21 @@ public final class ObjectManagerInternalAccess {
     }
     private ObjectManagerInternalAccess() { }
 
+    /** One-based position within the looping script. Zero is the initial
+     * setup tick, and -1 means there is no plain shield to carry. */
+    public static int plainShieldTick(com.openggf.game.PowerUpObject power) {
+        return power instanceof ShieldObjectInstance shield ? shield.scriptTick() : -1;
+    }
+
+    public static java.util.function.IntUnaryOperator plainShieldSequence(com.openggf.game.PowerUpObject power) {
+        return power instanceof ShieldObjectInstance shield ? shield.detachedSequence() : null;
+    }
+
+
+    public static void resetPositionedEntry(ObjectManager manager, int cameraX,
+            PersistentRespawnState respawnState, boolean deferPlacement) {
+        manager.resetPositionedEntry(cameraX, respawnState, deferPlacement);
+    }
 
     /** Rebuilds the object window and collision responses after the host repositions a loaded viewport. */
     public static void refreshPlacementAfterRelocation(ObjectManager manager) {
@@ -149,19 +269,30 @@ public final class ObjectManagerInternalAccess {
     }
 
     /**
+     * Selects the cursor input order before an initial load or a layout replacement. Only a retail
+     * cartridge inventory carries the ROM's stored order. An edited inventory ({@link com.openggf.level.MutableLevel})
+     * or a creator-authored zone ({@link com.openggf.game.ZoneKey.Mod}) has no ROM order to keep.
+     */
+    public static void configureStoredLayoutOrder(ObjectManager manager, com.openggf.game.GameModule module,
+            com.openggf.level.Level level, int zone) {
+        var zones = module.getZoneRegistry();
+        boolean editedLayout = level instanceof com.openggf.level.MutableLevel
+                || zones != null && zone >= 0 && zone < zones.getZoneCount()
+                        && zones.zoneKey(zone) instanceof com.openggf.game.ZoneKey.Mod;
+        var order = module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class);
+        manager.placement.setStoredLayoutOrder(order != null && (!editedLayout || order.includesEditedLayouts()));
+    }
+
+    /**
      * The counter-based spawner's game rules: {@link com.openggf.game.internal.SpawnerBeforeObjectPass} (see
      * {@link ObjectPlacementController#enableSpawnerBeforeObjectPass()}) and
-     * {@link com.openggf.game.internal.StoredOrderObjectLayout} (see {@link ObjectPlacementController#useStoredLayoutOrder()})
-     * and {@link com.openggf.game.internal.UntrackedEntriesSpawnWhileLive} (see
+     * {@link com.openggf.game.internal.UntrackedEntriesSpawnWhileLive} (see
      * {@link ObjectPlacementController#spawnUntrackedEntriesWhileLive()}) and
      * {@link com.openggf.game.internal.FailedSpawnUnmarksEntry} (see {@link ObjectPlacementController#unmarkEntryOnFailedSpawn()}).
      */
     public static void configureCounterSpawner(ObjectManager manager, com.openggf.game.GameModule module) {
         if (module.getGameService(com.openggf.game.internal.SpawnerBeforeObjectPass.class) != null) {
             manager.placement.enableSpawnerBeforeObjectPass();
-        }
-        if (module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class) != null) {
-            manager.placement.useStoredLayoutOrder();
         }
         if (module.getGameService(com.openggf.game.internal.UntrackedEntriesSpawnWhileLive.class) != null) {
             manager.placement.spawnUntrackedEntriesWhileLive();
@@ -188,6 +319,106 @@ public final class ObjectManagerInternalAccess {
         manager.placement.runSpawnerBeforeObjectPass(cameraX);
     }
 
+    public static void retireRunwayObjects(ObjectManager manager, java.util.function.IntPredicate inStrip) {
+        if (manager != null) manager.retireRunwayObjects(inStrip);
+    }
+
+    public static ObjectManager platformContacts(ObjectManager source, com.openggf.camera.Camera camera,
+            com.openggf.physics.CollisionSystem collision, TouchResponseTable table,
+            com.openggf.sprites.playable.AbstractPlayableSprite recipient, java.util.function.IntUnaryOperator mount) {
+        return new PlatformServices((DefaultObjectServices) source.services(), source.registry,
+                camera, collision, table, recipient, mount).objectManager();
+    }
+
+    public static AbstractMonitorObjectInstance placeMonitor(ObjectManager room, int x, int y,
+            com.openggf.game.mutators.MonitorContent content) {
+        ObjectSpawn spawn = placementClassifier(room).supplyMonitor(x, y, content);
+        if (spawn == null) throw new IllegalArgumentException("No native monitor for " + content);
+        var instance = room.createDynamicObjectWithReservedSlot(() ->
+                room.objectCallbacks().construct(spawn, () -> room.registry.create(spawn)));
+        if (!(instance instanceof AbstractMonitorObjectInstance monitor)
+                || !(instance instanceof TouchResponseProvider) || !(instance instanceof SolidObjectProvider)) {
+            throw new IllegalStateException("Missing registered monitor at " + spawn);
+        }
+        return monitor;
+    }
+
+    public static boolean waitingForMonitor(ObjectManager room) {
+        for (var object : room.getActiveObjects()) {
+            if (object instanceof AbstractMonitorObjectInstance item
+                    && item.iconActive && !item.effectApplied && !item.isDestroyed()) return true;
+        }
+        return false;
+    }
+
+    /** A scenery wrap moves all of a room's shells, contents and puffs together. */
+    public static void shiftRoom(ObjectManager room, int dx) {
+        for (var object : room.getActiveObjects()) {
+            if (object instanceof RomWorldPositionedObject nativeObject) {
+                nativeObject.offsetNativePositionWordsPreserveSubpixel(dx, 0);
+            } else {
+                object.applyLevelRepeatOffset(dx, 0);
+            }
+        }
+    }
+
+    /** Only the registry selects the native object. It belongs to the room,
+     * never to the held act's spawn set or the retiring arena's slot list. */
+    public static StationaryPlatform placePlatform(ObjectManager source, ObjectManager contacts, ObjectSpawn spawn) {
+        var services = contacts.services();
+        ObjectInstance instance = ObjectConstructionContext.construct(services, () ->
+                source.objectCallbacks().construct(spawn, () -> source.registry.create(spawn)));
+        if (!(instance instanceof StationaryPlatform platform) || !(instance instanceof SolidObjectProvider)
+                || !(instance instanceof AbstractObjectInstance object)) {
+            throw new IllegalStateException("Missing registered platform at " + spawn);
+        }
+        object.setServices(services);
+        return platform;
+    }
+
+    /** Run the ordinary execution checkpoint, including a native platform's
+     * manual rider handoff. An intact held pose owns only its solid call. */
+    public static void stepPlatform(ObjectManager objects, StationaryPlatform platform,
+                                    com.openggf.sprites.playable.AbstractPlayableSprite player,
+                                    boolean visible, boolean held) {
+        var object = (AbstractObjectInstance) platform;
+        object.captureNativeDisplayVisibility(visible);
+        if (!visible && !objects.isRidingObject(player, platform)) return;
+        object.snapshotPreUpdatePosition();
+        if (held) objects.processImmediateInlineSolidCheckpoint(object, player, List.of());
+        else objects.executeObjectWithSolidContext(object, player, List.of(), true, true);
+    }
+
+    /** The puppet has no ExecuteObjects pass to advance transient contact history. */
+    public static void beginPuppetSolidFrame(ObjectManager objects, com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        var contacts = objects.solidContacts();
+        contacts.clearSameFrameMonitorBreakBounces();
+        contacts.beginInlineFrame(player, List.of(), true);
+    }
+
+    /** Release only the retiring support. A neighbouring shelf may already own the ride. */
+    public static void retireSolid(ObjectManager objects, ObjectInstance solid,
+            com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        Objects.requireNonNull(solid);
+        var contacts = objects.solidContacts();
+        boolean riding = objects.isRidingObject(player, solid);
+        objects.releaseRidingObject(player, solid);
+        if (riding) {
+            player.setOnObject(false);
+            player.setAir(true);
+        }
+        if (contacts.releaseObjectPushLatch(player, solid) && !contacts.hasPushingLatch(player)) {
+            player.setPushing(false);
+        }
+        if (contacts.pushTarget(player) == solid) contacts.clearPushTarget(player);
+        if (player.getLatchedSolidObjectInstance() == solid) player.setLatchedSolidObject(0, null);
+    }
+
+    public static MutatorPlacementClassifier placementClassifier(ObjectManager manager) {
+        if (manager != null && manager.registry instanceof MutatorPlacementClassifier classifier) return classifier;
+        throw new IllegalStateException("No native placement classifier for the supply stop");
+    }
+
     public static void clearNativeScreen(ObjectManager manager) {
         manager.resyncSpawnList(java.util.List.of());
         manager.reset(0, null, false, false);
@@ -195,6 +426,17 @@ public final class ObjectManagerInternalAccess {
 
     public static void installDeferredFixedLevelObjects(ObjectManager manager) {
         manager.installDeferredFixedLevelObjects();
+    }
+
+    /** Whether the native load continuation still owns fixed slot publication. */
+    public static boolean defersFixedLevelObjects(ObjectManager manager) {
+        return manager.registry instanceof DeferredLevelFixedObjectInstallation deferred
+                && deferred.defersFixedLevelObjects();
+    }
+
+    /** The real pre-LevelLoop Process_Sprites pass owns the current object dispatch. */
+    public static boolean isInitialObjectDispatchActive(ObjectManager manager) {
+        return manager != null && manager.initialDispatch().isActive();
     }
 
     /** Native chain arithmetic input; internal gameplay state, outside the creator API. */
@@ -247,6 +489,21 @@ public final class ObjectManagerInternalAccess {
 
     public static boolean isInitialDispatchCancellation(Throwable failure) {
         return failure instanceof SupersededInitialDispatch;
+    }
+
+    public interface NativeTitleObjectPass extends AutoCloseable {
+        NativeTitleCallback prepareNextCallback();
+        void complete();
+        @Override void close();
+    }
+
+    /** Only the selected live object's callback ID and execution lease leave its slot owner. */
+    public record NativeTitleCallback(int objectId, Runnable execute) { }
+
+    public static NativeTitleObjectPass prepareNativeTitleObjectPass(ObjectManager manager,
+            int cameraX, com.openggf.game.PlayableEntity player,
+            java.util.List<? extends com.openggf.game.PlayableEntity> sidekicks) {
+        return manager.initialDispatch().prepareNativeTitleObjectPass(cameraX, player, sidekicks);
     }
 
     /** S2's locked title leave runs RunObjects without another placement pass. */
@@ -566,7 +823,7 @@ public final class ObjectManagerInternalAccess {
                 int respawn = objectCallbacks.call(aoi, aoi::getRespawnStateIndex);
                 placement.clearNativeCompetitionRespawnLatch(respawn);
                 ObjectSpawn spawn = instanceToSpawn.get(instance);
-                objectCallbacks.runAndUnregister(instance, instance::onUnload);
+                objectCallbacks.unloadAndUnregister(instance);
                 releaseSlot.accept(slot);
                 if (spawn != null) {
                     placement.removeFromActiveForUnload(spawn);

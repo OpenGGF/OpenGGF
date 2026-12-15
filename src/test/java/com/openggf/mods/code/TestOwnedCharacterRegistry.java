@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.*;
@@ -251,7 +252,7 @@ class TestOwnedCharacterRegistry {
         GameModule delegate=mock(GameModule.class);
         when(delegate.getPlayableCharacterRegistry()).thenReturn(raw);
         when(delegate.getPhysicsProvider()).thenReturn(new com.openggf.game.sonic2.Sonic2GameModule().getPhysicsProvider());
-        when(delegate.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2));
+        when(delegate.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_2, AudioRules.DEFAULT));
         var owned=OwnerAwareStandaloneModule.wrap(OWNER,delegate,fixture.boundary(),Map.of());
         var second=OwnerAwareStandaloneModule.wrap(OWNER,delegate,fixture().boundary(),Map.of());
         assertSame(owned.getPlayableCharacterRegistry(),owned.getPlayableCharacterRegistry());

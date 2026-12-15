@@ -65,6 +65,12 @@ public interface GlDriver {
 
     void glBufferSubData(int target, long offset, ByteBuffer data);
 
+    void glBufferSubData(int target, long offset, FloatBuffer data);
+
+    void glCopyTexImage2D(int target, int level, int internalformat, int x, int y, int width, int height, int border);
+
+    void glCopyTexSubImage2D(int target, int level, int xoffset, int yoffset, int x, int y, int width, int height);
+
     int glCheckFramebufferStatus(int target);
 
     void glClear(int mask);
@@ -123,6 +129,8 @@ public interface GlDriver {
     long glFenceSync(int condition, int flags);
 
     void glFinish();
+
+    void glFlush();
 
     void glFramebufferRenderbuffer(int target, int attachment, int renderbuffertarget, int renderbuffer);
 
@@ -244,6 +252,10 @@ public interface GlDriver {
     void glUniform3f(int location, float v0, float v1, float v2);
 
     void glUniform4f(int location, float v0, float v1, float v2, float v3);
+
+    void glUniform4i(int location, int v0, int v1, int v2, int v3);
+
+    void glUniform1fv(int location, float[] value);
 
     /** Column-major matrices. Count is value.length / 16 and transpose is false. */
     void glUniformMatrix4fv(int location, boolean transpose, float[] value);

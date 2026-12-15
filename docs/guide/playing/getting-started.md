@@ -78,7 +78,7 @@ Choose one option. Native release packages need no Java install.
 
 ### Option A: Download a Release
 
-1. Download a package for your platform from [GitHub Releases](https://github.com/OpenGGF/OpenGGF/releases):
+1. Download a package for your platform from [OpenGGF Releases](https://github.com/OpenGGF/OpenGGF/releases):
 
    | Platform | Package | Start it with |
    |---|---|---|
@@ -86,6 +86,11 @@ Choose one option. Native release packages need no Java install.
    | Linux | `OpenGGF-linux.tar.gz` | `cd OpenGGF` then `./OpenGGF` |
    | macOS | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
    | Any, including macOS for 0.7 | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
+
+   When available, choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
+   in one download, including the Advent showcase mods. Use the same Java command with
+   the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
+   the Mod Manager and choose **Apply**.
 
    The 0.7.20261105 release has no macOS native package, so use the universal JAR there.
 2. Extract the package to a folder.
@@ -99,7 +104,7 @@ Choose one option. Native release packages need no Java install.
 
 Source builds also need Git, Python 3 and Maven; see
 [Developer Setup](../contributing/dev-setup.md#prerequisites). Run these from a
-terminal. On Windows, use `tools/testing/install-hooks.ps1` and your Python 3 launcher.
+terminal:
 
 ```bash
 git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
@@ -110,6 +115,10 @@ python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
 
 The last command packages without running tests. For development validation,
 follow the [testing guide](../contributing/testing.md).
+
+To build the all-mods universal JAR from source, add
+`-Puniversal-jar,all-builtin-mods` to the package command. The JAR uses the same
+versioned filename shown below.
 
 Place your ROM files in the project root directory (next to `pom.xml`); any filename
 works. Then run:
@@ -135,7 +144,7 @@ The legal disclaimer appears first by default. After accepting it:
 3. **Gameplay.** The first zone of the selected game.
 
 The first time you reach the master title, the **setup guide** opens once. It
-finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
+asks for your language (the choice applies at once), finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
 want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
 original's; Enhanced, Balanced plus smooth motion and rewind; or straight to
@@ -227,6 +236,7 @@ defaults. A few settings you might want to change immediately:
 | `display.windowAutosize` | Derive the window size from the aspect preset | `true` |
 | `audio.enabled` | Enable or disable sound | `true` |
 | `characters.sidekick` | CPU sidekicks for direct launches, comma-separated in follow order (edit as a list in Settings > Advanced); hub launches use each game’s Game Setup | `"tails"` |
+| `characters.heroesMode` | Heroes mode: with a sidekick team, `A`/`S` (gamepad LT/RT) hand control to another team member | `false` |
 | `debug.flags.editor` | Allow `Shift+Tab` to open the experimental editor overlay | `false` |
 
 Key bindings can be written as names like `"SPACE"` and `"F9"` instead of raw numeric key codes.

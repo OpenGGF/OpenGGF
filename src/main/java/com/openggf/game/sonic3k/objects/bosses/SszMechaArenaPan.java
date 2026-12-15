@@ -1,6 +1,9 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.runtime.SszArenaCamera;
+import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -20,10 +23,7 @@ public final class SszMechaArenaPan extends AbstractObjectInstance implements Sp
         var camera = services().camera();
         if (!initialized) {
             initialized = true;
-            var state = (com.openggf.game.sonic3k.runtime.SszZoneRuntimeState) services().zoneRuntimeState();
-            nativeX = state.centerNativeArenaCamera()
-                    ? com.openggf.camera.NativeViewportFraming.nativeLeft(camera.getX(), camera.getWidth())
-                    : camera.getX() & 0xFFFF;
+            nativeX = SszArenaCamera.nativeX(camera, (SszZoneRuntimeState) services().zoneRuntimeState());
             camera.setScrollLocked(true);
             return; // loc_7C9E8 does not fall through to loc_7C9F6.
         }
@@ -49,14 +49,13 @@ public final class SszMechaArenaPan extends AbstractObjectInstance implements Sp
 
     private void publishCamera() {
         var camera = services().camera();
-        var state = (com.openggf.game.sonic3k.runtime.SszZoneRuntimeState) services().zoneRuntimeState();
-        // loc_7C9F6 pans six native pixels per pass to Camera_max_X_pos. A direct
-        // write exposes an extra viewport-width-minus-320 strip to the right.
-        // Project only the display coordinate; nativeX retains timing/rewind and
-        // the native min/max words still own player boundaries and boss geometry.
-        int visible = state.centerNativeArenaCamera()
-                ? com.openggf.camera.NativeViewportFraming.visibleLeft(nativeX, camera.getWidth()) : nativeX;
-        camera.setX((short) visible);
+        // loc_7C9F6 (sonic3k.asm:166223-166242). Keep all six pixels of
+        // native travel even when the new room already fills a wide view.
+        if (((SszZoneRuntimeState) services().zoneRuntimeState()).centerNativeArenaCamera()) {
+            NativeViewportFraming.panArena(camera, nativeX);
+        } else {
+            camera.setX((short) nativeX);
+        }
     }
 
     @Override public boolean isPersistent() { return true; }

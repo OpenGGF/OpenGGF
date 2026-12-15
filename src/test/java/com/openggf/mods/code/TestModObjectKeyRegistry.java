@@ -19,6 +19,20 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestModObjectKeyRegistry {
 
     @Test
+    void decoratedRegistryPreservesStockPlaneSwitcherSlotOwnership() {
+        var marker = new ObjectSpawn(0x100, 0x100, 0x02, 0, 0, false, 0);
+        var registry = new ModDecoratedObjectRegistry(
+                new com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry(),
+                new ModObjectKeyRegistry(List.of()));
+        assertTrue(registry.planeSwitcherRequiresObjectSlot(marker));
+        assertFalse(registry.planeSwitcherRequiresObjectSlot(
+                new ObjectSpawn(0x100, 0x100, 0x03, 0, 0, false, 0)));
+        var legacy = new ModDecoratedObjectRegistry(baseRegistry(new AtomicInteger()),
+                new ModObjectKeyRegistry(List.of()));
+        assertFalse(legacy.planeSwitcherRequiresObjectSlot(marker));
+    }
+
+    @Test
     void creatorPreviewMappingKeepsObjectAndArtIdentitiesIndependent() {
         ModContext context=new ModContext("owner","s2",com.openggf.io.ModAssetRoot.forTests("preview"));
         context.registerObject("enemy",named("enemy"));

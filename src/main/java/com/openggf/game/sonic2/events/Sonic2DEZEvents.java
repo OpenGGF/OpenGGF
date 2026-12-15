@@ -43,7 +43,7 @@ public class Sonic2DEZEvents extends Sonic2ZoneEvents {
             case 0 -> {
                 // Routine 0 (s2.asm LevEvents_DEZ_Routine1):
                 // ROM: cmp.w #$140,(Camera_X_pos).w / bhi.s
-                if (camera().getX() >= 0x140) {
+                if (bossCameraX() >= 0x140) {
                     // Advance routine
                     eventRoutine += 2;
                     // Spawn Silver Sonic (ObjAF) at ($348, $A0) subtype $48
@@ -59,9 +59,9 @@ public class Sonic2DEZEvents extends Sonic2ZoneEvents {
             case 4 -> {
                 // Routine 4 (s2.asm LevEvents_DEZ_Routine3):
                 // ROM: Push Camera_Min_X forward (prevent backtracking)
-                camera().setMinX(camera().getX());
+                camera().setMinX(bossWallX());
                 // Wait for Camera_X >= $300
-                if (camera().getX() >= 0x300) {
+                if (bossCameraX() >= 0x300) {
                     eventRoutine += 2;
                     // ROM: moveq #PLCID_DezBoss,d0 / jmpto JmpTo2_LoadPLC
                     requestSonic2Plc(Sonic2Constants.PLC_DEZ_BOSS);
@@ -70,15 +70,11 @@ public class Sonic2DEZEvents extends Sonic2ZoneEvents {
             case 6 -> {
                 // Routine 6 (s2.asm LevEvents_DEZ_Routine4):
                 // ROM: Push Camera_Min_X forward
-                camera().setMinX(camera().getX());
-                // Wait for Camera_X >= $680
-                if (camera().getX() >= 0x680) {
+                camera().setMinX(bossWallX());
+                // LevEvents_DEZ_Routine4 (s2.asm:21732-21743).
+                if (enterBossArena(0x680, 0x680, 0x680 + 0xC0)) {
                     eventRoutine += 2;
-                    // Lock camera for Death Egg Robot arena
-                    // ROM: move.w d0,(Camera_Min_X_pos).w
-                    camera().setMinX((short) 0x680);
-                    // ROM: addi.w #$C0,d0 -> move.w d0,(Camera_Max_X_pos).w
-                    camera().setMaxX((short) (0x680 + 0xC0));
+                    gameState().setHostedBossArena(true);
                 }
             }
             case 8 -> {

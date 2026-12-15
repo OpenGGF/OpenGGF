@@ -6,6 +6,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.*;
 import com.openggf.game.internal.AttractDemoPlayback;
 import com.openggf.game.internal.NativeSpecialStageFrame;
+import com.openggf.game.internal.NativeSpecialStageStartup;
 import com.openggf.game.rewind.LiveRewindManager;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -38,6 +39,20 @@ final class SpecialStageFrameExecution {
                        GameMode currentMode,
                        Consumer<Boolean> enterResults,
                        AttractDemoPlayback demo) {
+        TraceSessionLauncher session = demo == null ? TraceSessionLauncher.active() : null;
+        if (provider instanceof NativeSpecialStageStartup startup
+                && startup.startupPhase() != NativeSpecialStageStartup.Phase.NONE) {
+            if (session != null) session.applySpecialStageTraceInputIfActive(input);
+            if (startup.startupPhase() == NativeSpecialStageStartup.Phase.MASKED_SETUP) {
+                startup.continueMaskedSetup();
+            } else {
+                var context = LevelFrameContext.from(gameplayMode);
+                LevelFrameStep.serviceSpecialStageFirstWait(context, plcFrame, updateInput, startup::completeFirstWait);
+                presentation.update(provider, fadeManager, playStageMusic, gameplayMode.plcFrameLifecycle());
+            }
+            if (session != null) session.advanceSpecialStageTraceCursorIfActive(input, false);
+            return;
+        }
         SpecialStageDebugCapabilities capabilities =
                 SpecialStageDebugCapabilities.orNone(provider.debugCapabilities());
         if (capabilities.stageSelection()
@@ -66,7 +81,6 @@ final class SpecialStageFrameExecution {
         }
         updateDebugNavigation(provider, capabilities, config, debugKeyPressed);
 
-        TraceSessionLauncher session = demo == null ? TraceSessionLauncher.active() : null;
         if (session != null) session.applySpecialStageTraceInputIfActive(input);
         boolean skipTick = session != null && session.shouldSkipCurrentSpecialStageTick();
         if (!skipTick) {

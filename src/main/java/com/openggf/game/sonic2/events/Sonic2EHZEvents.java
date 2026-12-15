@@ -28,21 +28,19 @@ public class Sonic2EHZEvents extends Sonic2ZoneEvents {
         switch (eventRoutine) {
             case 0 -> {
                 // Routine 0 (s2.asm:20377-20388): Wait for camera X >= $2780
-                if (camera().getX() >= 0x2780) {
+                if (beginBossApproach(0x2780, 0x28F0, 0x2940)) {
                     // ROM: Set minX to current camera X (immediate, prevents backtracking)
-                    camera().setMinX(camera().getX());
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     // ROM: Set maxY TARGET to $390 (will ease down to boss arena height)
                     camera().setMaxYTarget((short) 0x390);
-                    setSidekickBounds((int) camera().getX(), null, 0x390);
+                    setSidekickBounds((int) cameraX, null, 0x390);
                     eventRoutine += 2;
                 }
             }
             case 2 -> {
-                // Routine 1 (s2.asm:20396-20411): Wait for camera X >= $28F0
-                if (camera().getX() >= 0x28F0) {
-                    // ROM: Lock X boundaries immediately for boss arena (not eased)
-                    camera().setMinX((short) 0x28F0);
-                    camera().setMaxX((short) 0x2940);
+                // LevEvents_EHZ2_Routine2 (s2.asm:20428-20445).
+                if (enterBossArena(0x28F0, 0x28F0, 0x2940)) {
                     setSidekickBounds(0x28F0, 0x2940, null);
                     // Mark boss fight active when camera locks (enables tight boundary)
                     gameState().setCurrentBossId(Sonic2ObjectIds.EHZ_BOSS);
@@ -74,7 +72,7 @@ public class Sonic2EHZEvents extends Sonic2ZoneEvents {
                 // forward scroll through the rest of the act, including
                 // after the boss object has left the screen.
                 if (gameState().isBossDefeatedFlag()) {
-                    short cameraX = camera().getX();
+                    short cameraX = bossWallX();
                     camera().setMinX(cameraX);
                     setSidekickBounds((int) cameraX, (int) camera().getMaxX(), null);
                 }
@@ -92,6 +90,11 @@ public class Sonic2EHZEvents extends Sonic2ZoneEvents {
     private void spawnEHZBoss() {
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x29D0, 0x0426, Sonic2ObjectIds.EHZ_BOSS, 0x81, 0, false, 0);
-        spawnObject(() -> new Sonic2EHZBossInstance(bossSpawn));
+        var objects = levelManager().getObjectManager();
+        if (objects != null) {
+            // Obj56_Init (s2.asm:63372-63441) allocates its components after
+            // the already-occupied body slot.
+            objects.createDynamicObjectWithReservedSlot(() -> new Sonic2EHZBossInstance(bossSpawn));
+        }
     }
 }

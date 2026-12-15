@@ -52,7 +52,7 @@ public final class MonitorContentsObjectInstance extends AbstractMonitorObjectIn
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        updateDynamicSpawn(spawn.x(), iconSubY >> 8);
+        updateDynamicSpawn(getX(), iconSubY >> 8);
         if (iconPendingInit) { iconPendingInit = false; return; }
         if (!contentsInitialized) {
             var policy = services().runPolicy();
@@ -117,7 +117,7 @@ public final class MonitorContentsObjectInstance extends AbstractMonitorObjectIn
         if (isDestroyed() || !iconActive) {
             return;
         }
-        drawMonitorIcon(subtype + ICON_FRAME_OFFSET, spawn.x(), iconSubY >> 8);
+        drawMonitorIcon(subtype + ICON_FRAME_OFFSET, getX(), iconSubY >> 8);
     }
 
     // Obj2E_Init (s2.asm:25745-25774): first piece of the selected monitor frame, static_mappings.
@@ -125,7 +125,7 @@ public final class MonitorContentsObjectInstance extends AbstractMonitorObjectIn
         if(isDestroyed() || !iconActive) return null;
         try {
             int pointer=0x12D36+services().romReader().readS16BE(0x12D36+(subtype+1)*2)+2;
-            return new ObjectSlot(0x2E,0x24,spawn.x()&0xFFFF,(iconSubY>>8)&0xFFFF,8,0,
+            return new ObjectSlot(0x2E,0x24,getX()&0xFFFF,(iconSubY>>8)&0xFFFF,8,0,
                     new Mapping(pointer,0),0x8340,null);
         } catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }

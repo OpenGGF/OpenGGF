@@ -56,9 +56,25 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Chaos_emerald_count` (S3K), `Emerald_count` (S2/KiS2) | `GameStateManager` emerald states (S3K), `NativeGameStateOps.restoreEmeraldCount` (S2/KiS2) | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
 | `Collected_emeralds_array` (0-3 per emerald), `Super_emerald_count` | `GameStateManager.restoreS3kEmeraldProgress` | folded by `S3kRunEmeraldLedger` over the manifest's earlier special stages (see below) |
 | `Collected_special_ring_array` | `GameStateManager.markSpecialRingCollected` | giant-ring touches recorded anywhere in earlier segments of this zone visit, confirmed against the loaded level's giant-ring placements |
-| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
+| `Object_respawn_table` bit 0 of broken monitors (kept table only) | `ObjectManager.markRemembered` on the monitor placement, in `importAfterLevelInit` | **derived, not imported**: monitor breaks recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept respawn table](#kept-respawn-table-broken-monitors) |
+| `Ring_status_table` consumed layout rings (kept table only) | `RingManager.restoreRingStatusTable` on the matching layout rings, in `importAfterLevelInit` | **derived, not imported**: `ring_consumed` events recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept ring-status table](#kept-ring-status-table-consumed-rings) |
+| `AIZ_vine_angle` | `AizVineAngleProvider.restoreAizVineAngleWord`, in `importAfterLevelInit` | **derived, not imported**: $180 per `ChangeRingFrame` call since power-on, counted from every earlier level and bonus segment's recorded `Level_frame_counter`; see [Session-lived vine angle](#session-lived-vine-angle) |
+| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0, the Player 1 slot labelled `"sonic"` whatever the main) |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
+
+### Ordinary placement history
+
+The 2026-12-01 ruling makes ordinary object and ring placement memory
+derived state. For standalone entry, reconstruction must replay ROM
+placement logic from recorded destruction and collection events in earlier
+segments of the same zone visit. The native restart path keeps or clears
+that state.
+`loc_1B6CA` (`sonic3k.asm:37469-37480`) and `sub_EB1A`
+(`sonic3k.asm:18599-18610`) preserve their ordinary placement tables when
+`Respawn_table_keep` is set. `Clear_SpriteRingMem`
+(`sonic3k.asm:37988-38018`) releases live object latches and finalizes
+pending ring consumption before the return.
 
 ### Why row 0 for the shield and path bits
 
@@ -132,6 +148,120 @@ excursions. A level of another zone that the run left by advancing to the next
 level ends it: the act-2 results' full `SaveGame` clears the array
 (loc_2DCB6 → loc_C4CC).
 
+### Kept respawn table: broken monitors
+
+The 2026-12-01 user ruling says the object respawn and ring-status tables are
+not imported as values; they are reconstructed by replaying the ROM's own
+writes from recorded events. Broken monitors are the part of
+`Object_respawn_table` the fixtures record.
+
+The table is cleared by the object manager's first `Load_Sprites` pass
+(loc_1B6CA, sonic3k.asm:37469-37478) unless `Respawn_table_keep` is still set
+there. The level init clears the flag before that pass when
+`Last_star_post_hit` is zero, except for $1701 and the bonus zones
+(loc_63B4 to loc_6400, sonic3k.asm:7826-7851; `Load_Sprites` at 7882). The
+recorded entry `respawn_table_keep` and `last_star_post_hit` therefore say
+whether a load kept the table. A star-post bonus entry sets the flag and runs
+`Clear_SpriteRingMem`, which clears only bit 7 of live objects
+(sonic3k.asm:61970, 37988-37999), so bit 0 of a broken monitor survives.
+
+`Obj_MonitorBreak` sets that bit 0 (sonic3k.asm:40710), and `Obj_MonitorInit`
+then builds the placement as a broken shell with no collision
+(sonic3k.asm:40510-40518). `Obj_Monitor` dispatches on `routine`: Main is $02
+and Break $04 (sonic3k.asm:40493-40498). A recorded break is a slot whose
+`object_state` steps directly from routine $02 to $04 at the same position.
+Recorder slot sampling is limited to objects near the player, but a break
+needs player contact. Walking back from the target, every earlier level
+segment of the same zone and act contributes its breaks, and the walk stops
+after the first one whose own load cleared the table. Each break is confirmed
+against the loaded level's monitor placements and applied in
+`importAfterLevelInit`, after the entry camera snap re-seats placement and
+before the first object pass builds a monitor. Run-chain continuations keep
+the engine's live table and never come here.
+
+Unresolved, and listed in `unresolved()`:
+
+- Bit 7 of objects deleted without `bclr #7`, such as destroyed badniks, has
+  no recorded deletion cause.
+
+### Kept ring-status table: consumed rings
+
+`Load_Rings`' first routine calls `sub_EB1A`, which wipes `Ring_status_table`
+unless `Respawn_table_keep` is set (loc_E8BE, sonic3k.asm:18268-18270;
+sub_EB1A, 18599-18609). The level init decides the flag before `Load_Rings`
+runs (sonic3k.asm:7826-7851, `Load_Rings` at 7883). The walk follows each
+predecessor's recorded level-mode `zone_act_state` timeline, not the
+manifest's starting act. A predecessor that ends in the destination's zone and
+act contributes the events of that final phase. If a seamless act reload began
+that phase mid-segment, the walk ends there, because every such reload clears
+`Rings_manager_routine` and `Respawn_table_keep` together (loc_4FD62,
+sonic3k.asm:104776-104784). A predecessor that ends in another layout, such as
+the Hidden Palace shrine ($1701) whose load keeps the table, is transparent
+when it consumed no ring; otherwise the walk stops there as unresolved.
+`Test_Ring_Collisions` writes `$0604` on a touch (loc_EAC6, 18549) or -1 on a
+Lightning attract (18588), and skips any nonzero word
+(Test_Ring_Collisions_NextRing, 18514-18516). A sparkle ends at -1 (sub_E994,
+18395-18418), as does one still running at a star-post bonus entry
+(Clear_SpriteRingMem, 37988-38017). TraceChaser records each zero-to-nonzero
+write as a `ring_consumed` aux event with the table index, the layout ring's
+position and the kind. Each kept predecessor contributes its events; the
+engine marks the layout ring at each position collected, without a sparkle.
+
+Unresolved, and listed in `unresolved()`:
+
+- The recorder's first row of each segment is its diff baseline, so a ring
+  consumed on that row has no event.
+- A predecessor recorded before `ring_consumed_per_frame` contributes nothing
+  and is named.
+
+### Session-lived vine angle
+
+`AIZ_vine_angle` drives the resting swing of the Angel Island giant vines
+(loc_2248A, sonic3k.asm:46880-46894; the anchor adds `subtype & $F0`,
+46810-46812). Power-on clears all RAM (Init_ClearRAM, sonic3k.asm:161-163;
+the cold-boot `CrossResetRAM` clear, 405-410). After that, Level and the
+special stage clear `Oscillating_table` only up to this word
+(sonic3k.asm:7654, 10642), so it runs for the whole session. Its only writer is
+`ChangeRingFrame`, which adds $180 (sonic3k.asm:9729) once per `LevelLoop`
+iteration (7942). The engine's session-lived `Sonic3kGlobalAnimationState`
+already carries it across loads, so a run-chain continuation needs nothing. A
+standalone segment starts the word at zero and enters with the wrong swing
+phase.
+
+The 2026-12-01 ruling covers this as reconstruction: the count of
+`ChangeRingFrame` calls is replayed from recorded predecessor rows, not taken
+from a recorded value of the word. The same iteration increments
+`Level_frame_counter` (7921), which Level clears at every load (7570). The
+per-row `gameplay_frame_counter` therefore counts loop iterations, and lag
+frames, which run no iteration, are already excluded. Pause loops inside
+`Pause_Game`. Each level or bonus segment contributes its epochs:
+
+- **Reload inside the loop** (death, next zone, bonus stage). `Restart_level_flag`
+  leaves after the counter increment and before `ChangeRingFrame` (7926), and
+  Level fades (7556) before it clears the counter, so the rows show the epoch's
+  maximum. The epoch contributes maximum - 1. **This edge comes from the
+  listing alone.** No recorded vine follows such a reload, so no fixture
+  witnesses it.
+- **Exit to a special stage.** The recorder starts the special-stage segment on
+  the first `Game_mode` $34 sample. The level's final iteration, which set that
+  mode, lands in the frame that belongs to neither segment. The epoch
+  contributes maximum + 1.
+
+Every recorded S3K level and bonus segment starts at counter 1. Every
+level-to-level or level-to-bonus boundary shows its reload in the tail rows,
+so these two edges cover every recorded run. Any other shape leaves the word
+unresolved. The run must start at power-on, with its first level row before
+the title's 900-frame demo wait could expire (sonic3k.asm:5552, 5654-5660),
+because attract demos also run `LevelLoop`.
+
+The derived count was checked against the recorded vine chains (comparison
+only), using the ROM's segment placement (`PositionFromParent`,
+sonic3k.asm:46955-46969). In the Tails full chain, aiz_4's subtype $06 vines
+fit 11504 iterations exactly, the unique best of 512 phases (357 of 363
+segment offsets equal). aiz_2's subtype $C9 vine fits 1367 (29 of 29). The
+word is seeded in `importAfterLevelInit`, before the first iteration's
+anchors read it.
+
 ## Special stages
 
 `S3kSpecialStageReplayHarness` no longer defaults to the Chaos set. It calls
@@ -144,7 +274,7 @@ was added.
 
 | import | verdict |
 |---|---|
-| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries: S2 manifests record `rings_before`/`rings_after` around `level_advance`, which the S2 reload clears. A first draft imported them, and three green S2 standalone segments went red until the import was gated to S3K. |
+| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import, on the start-table entry the bonus stages use; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries and on KiS2 special-stage returns; stock S2 clears them. |
 | `seedSegmentEntrySolidBits` (row-0 path bits) | **Moved** under the import. These are carried `Saved_solid_bits`/`Saved2_solid_bits`. |
 | `seedSegmentEntryVelocity` (row-0 angle, `anim`, `prev_anim`, `mapping_frame`) | **Removed.** These are not carried state. `Level` clears `Object_RAM` on every load (loc_60DE, sonic3k.asm:7649-7651), so row 0 holds what `SpawnLevelMainSprites` and frame 0 compute. The method's comment claimed they "survive the load"; the clear contradicts it. Measured: with the seed removed, the full `-Ptrace-replay-r7` and `-Ptrace-segments` profiles were identical in every class (status, error count, first error) to the same tree with the seed kept. The engine already computes these values. |
 
@@ -301,17 +431,44 @@ live counters, predecessor physics rows nor destination identity can fill a
 gap. Timer conversion preserves the exact bank, without Saved's second
 decrement or forced frame59.
 
-The existing entry importer installs this bank once into
-`LevelContinuationCarry` at the already-loaded standalone entry. It submits no
-second load and does not write live counters. The ordinary destination screen
-event remains the sole one-shot consumer, and the existing transition snapshot
-captures pending and consumed states for rewind. This does not repair or certify
-earlier cold-load/title scheduling; continuous production transitions retain
-their existing request/load/title-bypass owner. No trace state is applied after
-entry. The protected bootstrap and seven fresh-computed player fields are
-unchanged. Focused tests cover complete/absent/invalid/zero banks, same-destination
-Saved returns, Saved2 water, one-shot consumption, rewind and the four S3K
-keepgreens. Trace comparisons remain bounded and the larger routes remain red.
+The December 2 rulings add the ring and shield words. At standalone level
+entry, `TraceSegmentCarriedStateImport` may stage an observed
+`act3_ring_count` when the recorded `act3_flag` is a nonzero byte.
+A zero or missing flag makes the recorded word ineligible, including a
+stale nonzero word. The timer is comparison data and its presence is
+irrelevant to ring admission. `LevelContinuationCarry` stages the ring
+word without writing the live count. The destination event consumes it
+once and the transition snapshot captures its lifecycle for rewind.
+The same exits save Player 1's `status_secondary` to
+`Saved2_status_secondary`, which loc_69E0 (sonic3k.asm:8311-8355) reads during
+the destination load. Under the same flag condition a recorded
+`saved2_status_secondary` gives its fire, lightning or bubble shield through
+the load's own restore; an unrecorded word gives none. All four recorded
+Act 3 entries above hold `$21`, a lightning shield.
+
+The December 3 amendment admits the primary `Saved_status_secondary` bank
+where loc_69E0 restores it. The standalone carry takes only its Bubble arm,
+loc_6A4E (sonic3k.asm:8348-8355). The load must pass
+SpawnLevelMainSprites_SpawnPowerup (sonic3k.asm:8299-8310) into loc_69E0,
+and the primary byte must survive it.
+loc_63B4 clears it when `Last_star_post_hit` is zero (sonic3k.asm:7826-7835).
+A surviving Fire or Lightning primary wins at loc_69E0, so Saved2 is not read
+for an Act 3 entry with one. Native BizHawk callbacks show Knuckles HCZ4
+(BK2 64461) and solo Tails HCZ3 (BK2 55301) leave loc_6A4E with `$41` and the
+Bubble Shield. Lightning (loc_6A28) is also restored natively, for example
+Knuckles AIZ4 and HCZ2. Player 1's recorded entry row carries it: the
+recorder labels the Player 1 slot `"sonic"` whatever the main character
+(s3k-aux-events.md section 3.10), so the entry shield is read from that row,
+not from a row named after the main. A restored Lightning Shield no longer
+attracts rings the predecessor already collected, because the kept
+`Ring_status_table` is rebuilt (see
+[Kept ring-status table](#kept-ring-status-table-consumed-rings)).
+`TestStandaloneSegmentCarries` checks those Lightning banks arrive once, at
+entry.
+Run-chain continuations use the bank created by their live predecessor's
+exit. `TestLevelEntryProvenance` exercises standalone and prepared
+destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`
+exercises the live bank lifecycle.
 
 Player velocity, position fractions, animation and routine fields remain
 outside this bank. Level clears player object RAM at loc_60DE
@@ -356,14 +513,25 @@ Full current-base trace profiles, inherited ordinary failures, source-qualified
 skip accounting and remaining limits are in the
 [wave 8 frontier record](../../status/trace-frontier-log.md).
 
-## S2-family destination rings (2026-11-06)
+## S2-family checkpoint entry
 
-The same entry import consumes `rings_after` on an S2-family `stage_exit`.
-The manifest records the destination count: stock S2 returns clear it to zero,
-while the lock-on run retains it. No team/fixture name chooses a value. S1
-result-screen counts are excluded because its next level clears them. Missing
-records stay unresolved. This changes no continuous-chain state or later row.
-The resolver test covers the stock zero and lock-on retained record explicitly.
+Standalone S2 and KiS2 import the emerald count and the checkpoint values the
+ROM saves across the load. An observed checkpoint entry supplies its placement branch and checkpoint ID to the
+level loader. The loader selects the authored Obj79 and runs its normal
+checkpoint assembly, including the game's ring and placement rules. A
+continuous run keeps the checkpoint bank earned during gameplay.
+
+`Obj79_LoadData` loads `Saved_Ring_count`
+(kis2disasm/s2.asm:47978-47985). Stock S2 clears `Ring_count` on the next
+instruction, and the `gameRevision<>3` conditional removes that clear in KiS2.
+A cold KiS2 special-stage return (`stage_exit`) therefore imports the manifest's
+`rings_after` once. `RingRules.checkpointRestoresSavedRings()` is the gate, so a
+stock return keeps its zero.
+
+The same routine reloads `Saved_Solid_bits` (s2.asm:44788), which `Obj02_Init`
+(s2.asm:38929) copies to the sidekick. A cold S2-family special-stage return
+imports the recorded path pair. A death restart or level advance has no
+`stage_exit` transition and imports neither value.
 
 ## S2-family emerald count
 

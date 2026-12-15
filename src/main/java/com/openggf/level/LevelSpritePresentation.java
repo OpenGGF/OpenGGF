@@ -1,6 +1,5 @@
 package com.openggf.level;
 
-import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.internal.SpriteTablePublication;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -81,7 +80,7 @@ public final class LevelSpritePresentation {
     static final class Tables implements RewindSnapshottable<Tables.State> {
         /**
          * One checkpoint of the CPU tables. Frames are held packed (see {@link SpriteFrameRewindPack});
-         * the accessors decode equal frames whose tiles keep their subject identities. Aliased
+         * the accessors return the frames directly, retaining each tile's subject identity. Aliased
          * tables (a lag frame's prepared and published SAT) share one packed frame.
          */
         record State(SpriteFrameRewindPack.Packed preparedTiles, SpriteFrameRewindPack.Packed publishedTiles,
@@ -172,16 +171,8 @@ public final class LevelSpritePresentation {
             java.util.Arrays.fill(packedFrames, SLOTS, SLOTS * 2, null);
             java.util.Arrays.fill(packs, SLOTS, SLOTS * 2, null);
         }
-        /**
-         * Held rewind restores consecutive checkpoints: the frame published by one was the
-         * frame prepared by the one before, so a pack already decoded (or captured) is reused.
-         */
         private SpritePresentation.Frame unpack(int slot, SpriteFrameRewindPack.Packed packed) {
-            SpritePresentation.Frame frame = null;
-            for (int i = 0; i < SLOTS + slot && frame == null; i++) {
-                if (packs[i] == packed) frame = packedFrames[i];
-            }
-            if (frame == null) frame = packed.decode();
+            var frame = packed.decode();
             packedFrames[SLOTS + slot] = frame;
             packs[SLOTS + slot] = packed;
             return frame;
@@ -218,8 +209,7 @@ public final class LevelSpritePresentation {
 
     public static void prepare(LevelManager level, SpriteManager sprites) {
         if (level != null && level.camera != null) {
-            level.spritePresentationRenderer().boundsMask.advance(LevelScrollPresentation.captureArenaMask(level),
-                    CameraPresentationAccess.leftWithShake(level.camera), CameraPresentationAccess.width(level.camera));
+            LevelScrollPresentation.advanceArenaMask(level, level.spritePresentationRenderer().boundsMask);
         }
         if (enabled(level)) {
             level.spritePresentationRenderer().prepareSpritePresentation(sprites);
@@ -266,6 +256,16 @@ public final class LevelSpritePresentation {
         if (enabled(level)) level.spritePresentationRenderer().spriteTables.publish();
         if (level != null) {
             PaletteUploadPresentation.release(level.graphicsManager);
+        }
+    }
+
+    /** A hosted install presents a complete first picture without advancing its clock. */
+    public static void publishHostedEntry(LevelManager level, SpriteManager sprites) {
+        prepare(level, sprites);
+        publishPreparedScene(level);
+        if (enabled(level) && !level.isHudSuppressed()) {
+            com.openggf.game.LevelRingDisplay.publish(level.getLevelGamestate());
+            level.spritePresentationRenderer().publishHudCounters(false);
         }
     }
 

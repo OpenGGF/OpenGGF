@@ -31,6 +31,13 @@ public class SpikeObjectInstance extends AbstractSpikeObjectInstance implements 
     }
 
     @Override
+    public int getBalanceWidthPixels() {
+        // Obj36_Init (s2.asm:29368-29377) stores the subtype's width_pixels.
+        // Obj36_Upright adds the contact allowance only for SolidObject.
+        return getEntryValue(WIDTH_PIXELS);
+    }
+
+    @Override
     public SpikeObjectInstance recreateForRewind(RewindRecreateContext ctx) {
         return new SpikeObjectInstance(ctx.spawn(), getName());
     }

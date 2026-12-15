@@ -25,6 +25,13 @@ final class GameLoopTitleEntryFade {
         return mode == GameMode.TITLE_SCREEN && pendingSource() != null;
     }
 
+    static void finishLevelPass(GameLoop loop, Runnable stopMusic,
+                                com.openggf.game.recording.UserRecordingRuntimeControls recordingControls) {
+        if (loop.getCurrentGameMode() == GameMode.LEVEL && beginAfterLevelPass(loop, stopMusic)) {
+            recordingControls.stopActiveRecording(com.openggf.game.recording.UserRecordingStopReason.LEVEL_ENDED);
+        }
+    }
+
     /** After a completed level pass: take a title exit whose source owns an entry fade. */
     static boolean beginAfterLevelPass(GameLoop loop, Runnable stopMusic) {
         if (loop.levelManager.getGameOverExitRequested() != GameOverExit.TITLE_SCREEN || pendingSource() == null) {

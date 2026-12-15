@@ -789,6 +789,12 @@ chosen an already-visited lower slot and deferred the child's first dispatch.
 4. When timing matters, guard both the selected slot and whether it has already
    been visited in the current object pass.
 
+**Later contact order.** CNZ's `loc_6E6E4`
+(`docs/skdisasm/sonic3k.asm:146084-146099`) allocates the upright capsule
+before the after-current camera child. A capsule below the boss checks
+solids while the players still have results control on the release pass.
+Its first unlocked contact then runs on the following pass.
+
 **ROM citation.** Upright egg-capsule `sub_868F8` calls `AllocateObject` before
 publishing `Obj_LevelResults` (`docs/skdisasm/sonic3k.asm:182069-182081`).
 `Obj_LevelResultsInit` immediately queues three KosM archives on its first
@@ -821,10 +827,17 @@ same-pass producer-to-consumer edge into one or more deferred callbacks.
    and idempotent. Do not make gameplay timing depend on them.
 4. Do not replace the shared predicate with a zone/frame timer or trace value.
 
-**ROM citation.** CNZ end-boss `loc_6E724` reads `_unkFAA8` directly after
-`Obj_LevelResultsWait2` clears it, then restores both players in that dispatch
-(`docs/skdisasm/sonic3k.asm:146152-146168`). The egg capsule is not part of
-that publication edge.
+**ROM citation.** CNZ end-boss `loc_6E724`
+(`docs/skdisasm/sonic3k.asm:146102-146118`) writes the current camera
+minimum before reading `_unkFAA8`. When `Obj_LevelResultsWait2` clears
+the flag, the boss restores both players and installs `loc_6E778`
+for its next dispatch. Keep the current minimum separate from the
+stored bound and preserve the return after installing the callback.
+When the callback leaves a live bound set by its predecessor, check for any
+engine easing still targeting the previous value. Settle that easing at the
+last native write and retain the event's stored bound for its own consumers.
+In CNZ2, `loc_6E778` (sonic3k.asm:146121-146136) leaves the horizontal
+minimum alone, as does `CNZ2_Resize` (sonic3k.asm:39454-39458).
 
 **Originating commit.** `fix(s3k): consume CNZ results publication in boss slot`.
 
@@ -1366,6 +1379,14 @@ pre-update position only for pipelines whose list/snapshot contract actually
 copies coordinates. Include inclusive-edge tests because a one-step error can
 otherwise remain invisible.
 
+Check the consuming slot as well. Player touch and screen attacks run before
+`Obj_ResetCollisionResponseList`. The Super Tails Flickies run after the reset
+and read the entries earlier objects have already published in the current pass.
+A stale entry can let a Flicky consume a boss hit one dispatch before the
+player's next touch. See `SpawnLevelMainSprites` (sonic3k.asm:8144),
+`Obj_ResetCollisionResponseList` (sonic3k.asm:8499-8501), and
+`Obj_SuperTailsBirds_FindTarget` (sonic3k.asm:35333-35360).
+
 **ROM citation.** `Touch_Process` reads an SST pointer from
 `Collision_response_list`, then reads `x_pos(a1)` and `y_pos(a1)` live
 (`docs/skdisasm/sonic3k.asm:20697-20753`). FBZ complete-run f2038 exposes
@@ -1496,6 +1517,13 @@ contract test alongside the object's movement-profile tests. Do not globally
 replace spawn keys with instance keys: placed-object latches intentionally use
 stable spawn identity across unload/reload, while a live moving SST slot owns
 its transient status locally.
+
+Use the same opt-in for dynamic solids that can share equal spawn records.
+Lava Reef's stream platforms repeat their initial X in separate slots.
+`sub_79FFE` (sonic3k.asm:162424-162438) calls
+`Displace_PlayerOffObject` (sonic3k.asm:180142-180159), which checks
+the breaking slot's standing bits. A regression should seat the player on
+one platform and break the other to verify the rider retains that support.
 
 **ROM citation.** FBZ Obj71 updates `x_pos`/`y_pos` through its movement
 callbacks and then calls `SolidObjectFull_Offset`
@@ -2805,6 +2833,14 @@ it, and verify a later load observes the remembered state.
 every layout record at `docs/skdisasm/sonic3k.asm:37553-37696`; the Camera-Y
 loader sets bit 7 and writes `respawn_addr(a1)` at lines 37741-37758.
 
+When a break routine transforms a placed object into debris in its own
+slot, preserve the placement address until that fragment retires.
+`AIZLRZEMZRock_SpawnDebrisPieces` (sonic3k.asm:44561-44611) reuses the
+original slot. `Clear_SpriteRingMem` (sonic3k.asm:37988-38002) can clear
+the respawn bit through a live slot's address when entering a special
+stage. `Delete_Current_Sprite` (sonic3k.asm:36148-36164) clears only the
+slot, leaving the bit set if retirement occurs before entry.
+
 **Originating commit.** `<pending: S3K all-entry respawn persistence milestone>`.
 
 ---
@@ -2838,33 +2874,30 @@ it before animation/collision dispatch at lines 128219-128269.
 
 ---
 
-## P47 -- Project later playable slots before object-local cooperative checks
+## P47 -- Check which player passes have run before a cooperative contact
 
 **S3K-specific:**
 
-**Symptom.** A moving object and CPU sidekick match the trace independently,
-but an object-local player collision happens one frame late. Correcting the
-object's motion or widening its hitbox then creates a false solid contact on
-the following frame.
+**Symptom.** A moving object rebounds from the CPU sidekick a frame early,
+even though both independently follow the recorded movement through the
+preceding frame.
 
-**Root cause.** A folded engine object update can run before the CPU sidekick's
-pending movement even when the native cooperative routine observes Player 2 at
-the later slot phase. The subsequent folded solid checkpoint may likewise need
-the object's pre-update publication because the ROM called `SolidObjectFull`
-before the cooperative bounce routine.
+**Root cause.** The CNZ miniboss top's bounce probe sees each player's
+completed movement. Projecting P2's velocity again shifts the overlap box.
+Resolving the solid contact after the rebound also samples a later object
+state than the ROM uses.
 
-**Correct pattern.** Follow the disassembly's P1/P2 probe order. For the later
-native player slot, project only the pending movement visible at the ROM call
-site; do not shift the whole object routine. When a post-update engine
-checkpoint folds a pre-bounce `SolidObjectFull` call, use the existing
-pre-update object-position contract for that bounded handoff, then release it
-when the native vertical contact completes.
+**Correct pattern.** Identify the position and velocity published by each
+player at the native call site. In the CNZ top, call the solid checkpoint
+immediately after movement, with the entry X for carry, and then use the
+published player coordinates for the later bounce probe. Compare the native
+animation and signed bounds in P1-then-P2 order.
 
 **ROM citation.** CNZ's top calls `MoveSprite2`, `SolidObjectFull`, and only
 then `CNZMinibossTop_CheckPlayerBounce`; that helper probes Player 1 followed
 by Player 2 at `docs/skdisasm/sonic3k.asm:145118-145168,145595-145643`.
 
-**Originating commit.** `<pending: CNZ miniboss P2 bounce milestone>`.
+**Originating commit.** `fix(s3k): follow CNZ miniboss spark and contact order`.
 
 ---
 
@@ -5390,6 +5423,16 @@ and require exact captured parent identity, not a nearest-parent reconstruction.
 The five-width actual MHZ2 entry regression reproduces the deleted-parent error
 before the fix and verifies fresh child recreation plus whole-registry replay.
 
+On the Sonic/Tails exit, `loc_6244C` marks the press actor through
+`Go_Delete_Sprite`. A switch in a lower slot can only observe that mark on
+the next object pass. Keep the parent identity until its own clearing dispatch.
+When the switch observes the mark in `Child_Draw_Sprite`, release its parent
+reference and keep its slot until its next dispatch. An immediate parent clear
+leaves an unresolvable switch reference at the end of the pass. Exercise both
+slot orders. See `loc_6244C` (sonic3k.asm:129232-129235),
+`Child_Draw_Sprite` (sonic3k.asm:178137-178142) and
+`Go_Delete_Sprite` (sonic3k.asm:179227-179230).
+
 ### MHZ end boss finishes at native health one after the hit flash
 
 `Obj_MHZEndBoss` initializes `collision_property=9`, but that is not nine
@@ -5724,6 +5767,14 @@ cleared cursor/timer0, skips the first pair, and advances on signed underflow.
 F4 calls Go_Delete_Sprite; that dispatch still draws the last frame, while the
 next Delete_Current clears the physical slot. Premature clear changes a later
 AfterCurrent pair even if its firing clock already matches.
+
+Callers can use the terminal return as an animation advance.
+`loc_84600` (sonic3k.asm:177706-177711) returns `d2=-1` after the
+callback, and `loc_845CC` (sonic3k.asm:177678-177683) clears the cursor.
+Mushmeanie's `loc_8DB64` (sonic3k.asm:193668-193677) still subtracts
+three from Y on that pass. `loc_8DBF8` (sonic3k.asm:193728-193736)
+uses offset-table index zero after the reset. Check both the setup
+callback and the original caller's remaining work before returning.
 
 Refresh_ChildPositionAdjusted has no destroyed-parent gate. Read the current
 physical SST XY/lower-two flip bits and signed offsets; a cleared slot is zero,
@@ -6957,3 +7008,24 @@ the catch-up marker routine during traversal. `sub_13ECA`
 the remaining path movements. An engine ownership-generation check can leave
 ordinary physics frozen after release. Native final dispatch and cleanup on
 engine unload or roster change need their own release semantics.
+
+## Keep a palette-owned release outside the preceding object pass
+
+`Sonic_Transform` (sonic3k.asm:23521-23527) arms the palette countdown and
+writes `object_control=$81` during player dispatch. `LevelLoop`
+(sonic3k.asm:7916-7926) calls `Animate_Palette` before the object pass, and
+`SuperHyper_PalCycle_FadeIn` (sonic3k.asm:4664-4672) clears the control byte
+on its sixth fade step. Advancing the fade at the tail of the preceding
+player update can preserve the next player dispatch's input timing while
+allowing a later solid slot to move Sonic one frame early. The LBZ smashing
+pillar exposes this difference. Check control both after the last locked
+object pass and before the first unlocked player dispatch.
+
+## Read the leader status byte at Tails' periodic catch-up gate
+
+`Tails_Catch_Up_Flying` (sonic3k.asm:26514-26533) tests bit 7 of the
+leader's `object_control` and `status` at the 64-frame mark. The distinct
+Super flag can be set while both bits are clear. A powered Sonic just
+released by the LBZ elevator still admits a catch-up warp. Check an
+unpowered leader with status bit 7 set and a powered leader with both bits
+clear, with no controller-2 button edge in either case.

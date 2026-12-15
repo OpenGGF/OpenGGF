@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.sprites.playable.NativePlayableRoutine;
@@ -796,9 +797,14 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     }
 
     /**
-     * ROM: LBZ1 screen init. When the player restarts from the lamppost past
-     * the collapsed building (Camera_X_pos >= $3B60, non-Knuckles), the init
-     * path allocates Obj_LBZ1InvisibleBarrier and applies LBZ1_ModEndingLayout.
+     * ROM: LBZ1_ScreenInit (sonic3k.asm:110892-110918). Knuckles branches
+     * straight to loc_53F06 and always applies LBZ1_ModEndingLayout, which
+     * "doubles as the layout used by Knuckles in his version of the level"
+     * (111116-111142): the cleared building strip, the staging rows copied
+     * under it, and Events_bg+$02 disabling layout mod 3. For the other
+     * characters, only a restart past the collapsed building
+     * (Camera_X_pos >= $3B60) allocates Obj_LBZ1InvisibleBarrier and applies
+     * the same layout.
      */
     private void applyRestartFromBossAreaInitIfNeeded() {
         if (restartInitChecked) {
@@ -806,6 +812,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         }
         restartInitChecked = true;
         if (playerCharacter() == PlayerCharacter.KNUCKLES) {
+            applyEndingLayout();
             return;
         }
         if ((camera().getX() & 0xFFFF) < RESTART_ENDING_LAYOUT_CAMERA_X) {
@@ -1184,7 +1191,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     private void refreshLbzKnuxPillarSheet(Level level) {
         if (levelManager() == null
                 || levelManager().getObjectRenderManager() == null
-                || !(levelManager().getObjectRenderManager().getArtProvider()
+                || !(Sonic3kObjectArtProvider.of(levelManager().getObjectRenderManager().getArtProvider())
                         instanceof Sonic3kObjectArtProvider provider)) {
             return;
         }
@@ -1393,6 +1400,9 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         state.setWaterTargetY(initialWaterTarget);
         Camera camera = camera();
         camera.setMaxX((short) LBZ2_LAUNCH_CAMERA_MAX_X);
+        // LBZ2_DeathEggMoveScreen (sonic3k.asm:112111-112142) advances the frozen camera
+        // by the distance from Player_1 to the native $A0 follow point.
+        if (camera.getWidth() > 320) state.setCenterNativeArenaCamera(true);
         camera.setMaxY((short) LBZ2_LAUNCH_CAMERA_MAX_Y);
         camera.setMaxYTarget((short) LBZ2_LAUNCH_CAMERA_MAX_Y);
         camera.setFrozen(true);
@@ -1501,12 +1511,11 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         Camera camera = camera();
         if (camera.getFrozen() && player != null) {
             int targetCameraX = (player.getCentreX() & 0xFFFF) - 0xA0;
-            int dx = Math.max(0, targetCameraX - (camera.getX() & 0xFFFF));
-            if (dx > 0) {
-                camera.setX((short) ((camera.getX() & 0xFFFF) + dx));
+            if (targetCameraX > (NativeViewportFraming.nativeX(camera) & 0xFFFF)) {
+                NativeViewportFraming.panArena(camera, targetCameraX);
             }
         }
-        if ((camera.getX() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X
+        if ((NativeViewportFraming.nativeX(camera) & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X
                 || (camera.getY() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_Y) {
             camera.setFrozen(false);
         }
@@ -1515,7 +1524,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             state.setLaunchYDelta(0);
             return;
         }
-        if ((camera.getX() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X) {
+        if ((NativeViewportFraming.nativeX(camera) & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X) {
             camera.setMinX(camera.getMaxX());
         }
         if ((camera.getY() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_Y) {

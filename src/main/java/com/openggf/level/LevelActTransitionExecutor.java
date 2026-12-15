@@ -18,6 +18,8 @@ import com.openggf.level.resources.DeferredLevelResourceTracker;
 import java.io.IOException;
 import java.util.List;
 
+import static com.openggf.level.SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.CLEAN_ENTRY;
+
 /**
  * Owns ROM-aligned in-place act-transition execution.
  */
@@ -101,6 +103,8 @@ final class LevelActTransitionExecutor {
                         : DeferredLevelResourceTracker.none();
 
         Camera cam = levelManager.camera;
+        var encounter = levelManager.runway.reservedBuild(request);
+        levelManager.runway.resetPhase();
 
         GameStateManager gameState = GameServices.gameState();
         boolean endOfLevelActive = gameState.isEndOfLevelActive();
@@ -111,8 +115,12 @@ final class LevelActTransitionExecutor {
         // next act. resetForLevel() models Level_ClrRam's `clearRAM
         // Tails_CPU_interact,$100` (:7653) and must not fire here.
         boolean reverseGravityActive = com.openggf.game.GameStateInternalAccess.nativeReverseGravity(gameState);
+        boolean retainScreenShake = encounter == null && gameState.isScreenShakeActive();
         gameState.resetForLevel();
         gameState.setReverseGravityActive(reverseGravityActive);
+        // A prepared hosted encounter enters a fresh level. Native in-place
+        // act changes keep the previous behavior because they skip level init.
+        gameState.setScreenShakeActive(retainScreenShake);
         if (request.preserveEndOfLevelActive()) {
             gameState.setEndOfLevelActive(endOfLevelActive);
         }
@@ -133,6 +141,8 @@ final class LevelActTransitionExecutor {
             OscillationManager.advanceForSeamlessTransition();
         }
 
+        boolean cleanZoneEntry = request.objectSurvivalPolicy() == CLEAN_ENTRY
+                && levelManager.currentZone != request.targetZone();
         levelManager.writeCurrentZone(request.targetZone());
         levelManager.writeCurrentAct(request.targetAct());
 
@@ -144,7 +154,7 @@ final class LevelActTransitionExecutor {
         levelManager.beginSeamlessTransitionLoad(request);
         try {
             levelManager.loadActTransitionLevelData(
-                    levelData.levelIndex(), deferredResources, request.mutationKey());
+                    levelData.levelIndex(), deferredResources, request.mutationKey(), encounter);
             deferredResources.verifyFullyConsumed();
         } finally {
             levelManager.endSeamlessTransitionLoad();
@@ -170,6 +180,13 @@ final class LevelActTransitionExecutor {
                 ? levelManager.gameModule.getObjectArtProvider()
                 : null;
         if (artProvider != null) {
+            int tileArtZone = levelManager.currentZone;
+            if (cleanZoneEntry) {
+                int artZone = levelManager.objectArtZoneIndex();
+                if (artProvider.reloadObjectArtForCleanEntry(artZone)) {
+                    tileArtZone = artZone;
+                }
+            }
             RuntimeArtAdmissionLease admissionLease =
                     artProvider.prepareRuntimeArtForActTransition(
                             levelManager.currentZone,
@@ -183,7 +200,7 @@ final class LevelActTransitionExecutor {
                 handoff = handoff.withAdmissionLease(admissionLease);
                 claimed.handoff = handoff;
             }
-            artProvider.registerLevelTileArt(levelManager.level, levelManager.currentZone);
+            artProvider.registerLevelTileArt(levelManager.level, tileArtZone);
             if (levelManager.objectRenderManager != null) {
                 levelManager.objectRenderManager.ensurePatternsCached(
                         levelManager.graphicsManager, LevelManager.OBJECT_PATTERN_BASE);
@@ -200,6 +217,7 @@ final class LevelActTransitionExecutor {
         }
 
         List<TransitionSstOccupant> carriedOccupants = levelManager.objectManager == null
+                || request.objectSurvivalPolicy() == CLEAN_ENTRY
                 ? List.of()
                 : request.objectSurvivalPolicy()
                         == SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST
@@ -292,9 +310,15 @@ final class LevelActTransitionExecutor {
             if (request.objectOffsetPolicy()
                     == SeamlessLevelTransitionRequest.ObjectOffsetPolicy.ROM_WORLD_OFFSET_RANGE) {
                 int slot = occupant.originalSlot();
-                if (!request.shouldApplyRomWorldOffset(slot, true,
-                        com.openggf.level.objects.ObjectCallbackDispatch.call(callbacks,
-                                instance, instance::participatesInRomWorldTransitionOffset))) continue;
+                boolean worldPositioned = com.openggf.level.objects.ObjectCallbackDispatch.call(
+                        callbacks, instance, instance::participatesInRomWorldTransitionOffset);
+                // A retained title receives timing independently of the world coordinate scan.
+                if (!worldPositioned && titleTiming.explicitTiming()
+                        && titleTiming.titlePublicationOwnedByCarriedObject()) {
+                    runCallback(callbacks, instance,
+                            () -> instance.onCarriedAcrossSeamlessTransition(0, 0, titleTiming));
+                }
+                if (!request.shouldApplyRomWorldOffset(slot, true, worldPositioned)) continue;
                 if (!(instance instanceof RomWorldPositionedObject positioned)) {
                     throw new IllegalStateException("SST slot " + slot
                             + " reports render_flags bit 2 without a native ROM position contract: "

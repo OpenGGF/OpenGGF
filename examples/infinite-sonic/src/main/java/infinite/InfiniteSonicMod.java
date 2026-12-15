@@ -77,6 +77,9 @@ public final class InfiniteSonicMod implements GgfMod {
         private boolean active;
         private int activeIndex = -1;
         private CourseZones zones;
+        private CourseScroll scroll;
+        private CoursePhysics coursePhysics;
+        private DryWater dryWater;
         private final CourseFeatures dryFeatures = new CourseFeatures();
         private final ChallengeClock clock = new ChallengeClock();
         private final CourseSession session = new CourseSession();
@@ -126,6 +129,7 @@ public final class InfiniteSonicMod implements GgfMod {
             // CONTINUE revives in place, so every load starts a fresh run at 1x.
             clock.reset();
             session.reset();
+            session.unbindObjects();
             rewind.reset();
             run = new CourseRun(System.nanoTime());
             if (!active) return super.loadLevelOverride(index);
@@ -143,11 +147,12 @@ public final class InfiniteSonicMod implements GgfMod {
             if (zones == null || zones.base() != stock) zones = new CourseZones(stock, COURSE_ZONES, this::courseStartY);
             return zones;
         }
-        private CourseScroll scroll;
         @Override public ScrollHandlerProvider getScrollHandlerProvider() {
             ScrollHandlerProvider stock = super.getScrollHandlerProvider();
             if (stock == null) return null;
-            if (scroll == null || scroll.base() != stock) scroll = new CourseScroll(stock, this::courseOrigin);
+            if (scroll == null || scroll.base() != stock) {
+                scroll = new CourseScroll(stock, this::courseOrigin);
+            }
             return scroll;
         }
         /** The live course window's origin in pixels, which the background scrolls from; 0 off the course. */
@@ -157,8 +162,7 @@ public final class InfiniteSonicMod implements GgfMod {
         }
         /** The course's controller as currently restored, or null off the course. */
         private CourseController courseController() {
-            var level = active ? GameServices.levelOrNull() : null;
-            var objects = level == null ? null : level.getObjectManager();
+            var objects = active ? session.activeObjects() : null;
             if (objects == null) return null;
             for (var object : objects.getActiveObjects()) {
                 if (object instanceof CourseController course) return course;
@@ -171,11 +175,19 @@ public final class InfiniteSonicMod implements GgfMod {
         /** On the course Sonic's top running speed is {@link CourseController#COURSE_MAX_SPEED}. */
         @Override public PhysicsProvider getPhysicsProvider() {
             PhysicsProvider stock = super.getPhysicsProvider();
-            return active && stock != null ? new CoursePhysics(stock) : stock;
+            if (!active || stock == null) return stock;
+            if (coursePhysics == null || coursePhysics.stock() != stock) {
+                coursePhysics = new CoursePhysics(stock);
+            }
+            return coursePhysics;
         }
         @Override public WaterDataProvider getWaterDataProvider() {
             WaterDataProvider stock = super.getWaterDataProvider();
-            return active && stock != null ? new DryWater(stock) : stock;
+            if (stock == null) return null;
+            if (dryWater == null || dryWater.stock() != stock) {
+                dryWater = new DryWater(stock);
+            }
+            return active ? dryWater : dryWater.stock();
         }
         // The course draws its own GAME OVER and restart prompt, so replace the
         // stock card pair. Returning a provider (rather than null) still lets the
@@ -190,34 +202,9 @@ public final class InfiniteSonicMod implements GgfMod {
             if (stock == null) return null;
             if (title == null || title.base() != stock) {
                 title = new TitleWordmark(stock, courseZoneNames(), new LeaderboardScreen(courseZoneNames(), this::leaderboard),
-                        this::titleLevel, this::titleCameraY);
+                        base().getZoneRegistry(), COURSE_ZONES);
             }
             return title;
-        }
-        // Act 1 of each course zone, read once for the title background; empty if it could not be read.
-        private final java.util.Map<Integer, java.util.Optional<Level>> titleLevels = new java.util.HashMap<>();
-        private Game titleGame;
-        /**
-         * A course zone's stock act 1, for its title background. Uses its own {@code Sonic1} reader
-         * rather than createGame, which would replace the session's PLC service.
-         */
-        private Level titleLevel(int zone) {
-            if (zone < 0 || zone >= COURSE_ZONES) return null;
-            return titleLevels.computeIfAbsent(zone, z -> {
-                try {
-                    if (titleGame == null) titleGame = new com.openggf.game.sonic1.Sonic1(GameServices.rom().getRom());
-                    return java.util.Optional.of(titleGame.loadLevel(base().getZoneRegistry().getLevelDataForZone(z).get(0).levelIndex()));
-                } catch (IOException | RuntimeException e) {
-                    java.util.logging.Logger.getLogger(InfiniteSonicMod.class.getName())
-                            .log(java.util.logging.Level.WARNING, "No title background for zone " + z, e);
-                    return java.util.Optional.empty();
-                }
-            }).orElse(null);
-        }
-        /** The camera Y the title shows a zone's background for: framing its stock act 1 start. */
-        private int titleCameraY(int zone) {
-            var act = base().getZoneRegistry().getLevelDataForZone(zone).get(0);
-            return Math.max(0, act.startY() - 112);
         }
         private List<String> courseZoneNames() {
             var registry = base().getZoneRegistry();
@@ -243,6 +230,26 @@ public final class InfiniteSonicMod implements GgfMod {
         }
         @Override public int gameplayStepsPerFrame() {
             return active ? clock.nextFrameSteps() : super.gameplayStepsPerFrame();
+        }
+        /**
+         * A fractional pace alternates whole ticks, which judders on a 60 Hz picture.
+         * Ask for the engine's render-only blend while that pace is live in forward
+         * play. Rewind playback, the 1× READY hold, a whole speed, and
+         * {@link ChallengeClock#end()} on death, EXIT and Escape present the exact
+         * tick, so the player's interpolation setting returns. RESTART reloads at 1×.
+         * The saved preference is a boolean that ships false, so an explicit off
+         * cannot be told from the default; a fractional course therefore blends
+         * either way and stops asking when the run no longer needs it.
+         */
+        @Override public boolean requestsPresentationInterpolation() {
+            if (!active || rewind.rewinding() || rewind.landed()) return false;
+            double rate = clock.multiplier();
+            if (!Double.isFinite(rate)) return false;
+            int percent = (int) Math.round(rate * 100.0);
+            return percent > 0 && percent % 100 != 0;
+        }
+        @Override public int presentationRemainderHundredths() {
+            return requestsPresentationInterpolation() ? clock.presentationRemainderHundredths() : 0;
         }
         /** CONTINUE winds the run back with the engine's rewind; see {@link CourseRewind}. */
         @Override public com.openggf.game.rewind.ScriptedRewind scriptedRewind() {

@@ -9,60 +9,41 @@ Pick the check from what you changed:
 | Change | Run |
 |---|---|
 | One class or a bounded fix | The focused test: `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=<TestClass> test` |
-| Shared code, or impact you are unsure of | The change-based smoke selection: `python3 tools/testing/run_categories.py --base <pre-task-commit> --workers 2 --run` |
-| Structural rules (guards) | `python3 tools/testing/maven_queue.py -Dmse=off -Pguards test -B` |
+| Shared code, or impact you are unsure of | Main suite + guards + i18n checks: `python3 tools/testing/maven_queue.py --suite all --forks 2` |
+| Structural rules (guards) | `python3 tools/testing/maven_queue.py --suite guards` |
+| UI localization & translation gaps | `python3 tools/testing/maven_queue.py --suite i18n` |
+| Canonical trace accuracy | `python3 tools/testing/maven_queue.py --suite trace` |
+| Full trace fleet torture (442 fixtures / 3.31M frames) | `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2` |
 | A public release | `-Pfull-suite`, through the [release workflow](#release-builds-in-github) only |
-
-`<pre-task-commit>` is the commit your branch started from, for example the output
-of `git rev-parse HEAD` before your first edit. Keep that SHA for validation,
-including after integrating upstream changes. Read the category runner's final `VERDICT`
-line: unexplained or required skips mean the run is incomplete.
 
 ## Running Tests
 
 ```bash
-# Before editing, record the starting commit once. Keep BASE for later validation.
-BASE=$(git rev-parse HEAD)
-
-# After editing, inspect the selection, then run it.
-python3 tools/testing/run_categories.py --base "$BASE"
-python3 tools/testing/run_categories.py --base "$BASE" --workers 2 --run
-# Routine broad coverage: all smoke candidates, yielding admission between batches.
-python3 tools/testing/run_categories.py --category all --workers 2 --run
-# Focused regression (reviewed small classes select lean automatically).
+# Main regression suite (2 forks, Linux surfaceless EGL, auto-discovered ROMs):
+python3 tools/testing/maven_queue.py --suite main --forks 2
+# Main suite + structural guards + i18n checks (compile once; add --no-roms to mirror CI):
+python3 tools/testing/maven_queue.py --suite all --forks 2
+# Focused regression:
 python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestCollisionLogic test
-# Single method.
+# Single method:
 python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestCollisionLogic#decodesRetailEhzAndHtzPrimaryCollisionIndices' test
-# Public release preparation ONLY: the former complete ordinary suite.
+# Structural guards:
+python3 tools/testing/maven_queue.py --suite guards
+# Public release preparation ONLY:
 python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B
 ```
 
-Plain Maven `test` and `package` default to the existing `smoke` exclusions;
-`-Psmoke` is an explicit alias. Full-suite validation is reserved for new public
-releases, never routine development, integration, baseline or post-integration
-checks. Add focused regressions, affected ROM/trace checks and separate guards
-as needed. Category `all` is all smoke categories, not the exhaustive full suite.
-ROM-heavy smoke coverage can still take an hour overall. The category runner
-queues at most 50 candidate classes per ordinary batch, releases shared admission
-between batches and before guards, and retains the worktree lock throughout.
-Queue waits do not consume its execution timeout. Raw unfiltered Maven runs remain
-monolithic; use the runner for broad local coverage and package with `-DskipTests`.
+`tools/testing/maven_queue.py` schedules Linux builds and tests through
+`agent-run`, guards the current worktree's `target/` directory with an
+`fcntl.flock`, strips display variables for Mesa `surfaceless-egl`, and
+discovers verified ROMs/CHD automatically. Package without tests via
+`python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests`.
 
-Every category `--run` checks tool prerequisites automatically. Its final
-`VERDICT` states the tested source, executed coverage and allowed/unexplained skip
-counts. Unexplained or required skips mean incomplete validation (exit 1). Passing
-runs clean up automatically; failed or incomplete runs retain bounded diagnostics.
-Inspect their `results.json`, then remove them with
-`python3 tools/testing/run_categories.py --acknowledge <run-id>`.
+See [testing utilities](../../../tools/testing/README.md#build-only-maven-execution-and-queued-tests).
 
-See [testing utilities](../../../tools/testing/README.md#default-suite-and-release-only-validation).
-
-Tests use one reused 3 GiB JVM by default. `test-concurrent` opts into two forks;
-Jupiter execution remains serial inside each fork. The category runner groups
-reviewed low-heap classes separately and caps Maven and each such fork at 1 GiB.
-Selection stays complete; qualified two-fork batches use shared 5 GiB / 8-core
-admission. Heavy two-fork batches retain normal exclusive admission.
-Guards use a separate normal one-worker JVM.
+Tests use one reused 3 GiB JVM by default, or two forks with `--forks 2`
+(`-Ptest-concurrent`); Jupiter execution remains serial inside each fork.
+Guards run in their own JVM under `-Pguards`.
 
 ### Short survival witnesses and manual soaks
 
@@ -114,11 +95,11 @@ preserves the earlier component-evidence assessment.
 
 | Event | What runs |
 |---|---|
-| Push to `develop` or `next` | Basic CI: the `smoke` profile, once the branch has had no push for 30 minutes. Branch policy runs at once in its own workflow and checks every commit since its last successful run. |
+| Push to `develop` or `next` | Basic CI in the Integration smoke workflow (`integration-smoke.yml`): the `smoke` profile, once the branch has had no push for 30 minutes. Branch policy runs at once in its own workflow and checks every commit since its last successful run. |
 | Non-draft pull request, any base | Routine CI: branch policy, the bounded smoke suite and `-Pguards`. Draft PRs run nothing until marked ready; a newer push cancels the older run. |
 | Push to `master` | The Release workflow below: full validation, native packaging, publication. |
 | Push to a feature or bugfix branch | Nothing. Open a pull request, or run CI by hand. |
-| Manual dispatch | Smoke and guards on the chosen ref. `trace_replay` adds the ROM-fixture develop trace replay on the self-hosted runner. |
+| Manual dispatch | The CI workflow (`ci.yml`) runs smoke and guards on the chosen ref. The ROM-fixture develop trace replay is its own manual workflow, Develop trace replay (`trace-replay.yml`), on the self-hosted runner. |
 
 <details>
 <summary>How the 30-minute quiet period works</summary>
@@ -145,7 +126,7 @@ on these runners, so ROM-dependent skips remain visible in the uploaded test
 evidence; a successful cloud build does not establish ROM replay parity.
 
 A push to `master` validates, builds and publishes a release with a new
-version tag; see [publishing a GitHub release](../../project/release-publishing.md).
+version tag; see [publishing an OpenGGF release](../../project/release-publishing.md).
 Manual Release dispatch is for release preparation; it runs full-suite and builds
 without publishing. Routine manual CI uses smoke.
 
@@ -608,17 +589,16 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dsurefire.forkCou
 
 ### Diagnose one trace replay
 
-1. **Run one concrete leaf with fresh output.** Use Java 25. The first HCZ
-   Sonic/Tails leaf (`hcz`, recorded act 1 / engine act index 0) uses
-   `trace-segments`. Choose unused output directories for each invocation
-   (here `hcz-attempt-1`):
+1. **Run one concrete segment with fresh output.** Use Java 25 and the
+   parameterized segment localizer (`TestTraceSegmentLocalizer`, `-Ptrace-segment`)
+   with unused output directories (here `hcz-attempt-1`):
 
    ```bash
-   python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+   python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segment \
      -Dsurefire.forkCount=1 -Dtrace.print.summary=true \
      -Dopenggf.surefire.reports=target/hcz-attempt-1/surefire \
      -Dopenggf.trace.reports=target/hcz-attempt-1/trace-reports \
-     '-Dtest=TestS3kSonicTailsHczSegmentTraceReplay' test
+     -Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz test
    ```
 
 2. **Check prerequisites and this invocation's result.** Check the wrapper's
@@ -700,13 +680,13 @@ the run-root placement; not every movie lives in the game's `_movies/` pool.
 A missing movie can skip the test.
 
 Find current lane membership in the `trace-replay`, `trace-replay-r7` and
-`trace-segments` profiles in [root pom.xml](../../../pom.xml).
+`trace-segment` profiles in [root pom.xml](../../../pom.xml).
 The [release-scope record](../../status/trace-scope-release-6.md) describes historical
 scope; its status table and a test's comments are not current results.
 The first HCZ leaf ends at the giant-ring transition into `ss_5`. For the
-act-spanning neighbour, select `TestS3kSonicTailsHcz2SegmentTraceReplay` with the
-same command and fresh output directories. Its `Hcz2` identifies directory
-`hcz_2`, the second HCZ segment, not an act-2-only test. It enters engine act
+act-spanning neighbour, pass `-Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz_2`
+with the same command and fresh output directories. `hcz_2` is the second HCZ segment,
+not an act-2-only test. It enters engine act
 index 0 and crosses the act transition. Use metadata and recorded
 `zone_act_state` events to locate the mismatch's act; copied run-wide notes and
 the report's initial logical key are insufficient.

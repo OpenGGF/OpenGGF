@@ -146,6 +146,13 @@ public final class SszCollapsingBridgeObjectInstance extends AbstractObjectInsta
         return (getSpawn().renderFlags() & 1) != 0;
     }
 
+    @Override
+    public int tailCallD4(int routineEntryX) {
+        // loc_44D48 (sonic3k.asm:90259-90265) loads d4 after loc_44D22
+        // sets the solid's new centre. Its shrinking edge does not carry riders.
+        return x;
+    }
+
     @Override public int getX() { return x; }
     @Override public int getPriorityBucket() { return PRIORITY_BUCKET; }
     @Override public boolean isTopSolidOnly() { return true; }

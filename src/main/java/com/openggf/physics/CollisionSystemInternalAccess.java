@@ -8,6 +8,11 @@ import java.util.Objects;
 public final class CollisionSystemInternalAccess {
     private CollisionSystemInternalAccess() { }
 
+    /** Returns whether the current AnglePos dispatch uses the Y velocity byte. */
+    public static boolean groundAttachmentUsesYSpeed(AbstractPlayableSprite player) {
+        return CollisionSystem.groundAttachmentUsesYSpeed(player);
+    }
+
     /**
      * The projected wall distance at a caller-chosen probe angle; see
      * {@code CollisionSystem.projectedWallDistance}. Negative is the overlap,

@@ -160,6 +160,14 @@ public class MTZPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // Obj6B_Main (s2.asm:54435-54457) moves and checks contact in the same slot.
+        // SolidObject_TestClearPush (s2.asm:35462-35488) reads the slot's retained
+        // status after movement.
+        return true;
+    }
+
+    @Override
     public int getOutOfRangeReferenceX() {
         // Obj6B_Main passes objoff_34(a0), not moving x_pos(a0), to MarkObjGone2
         // after the movement and SolidObject calls (s2.asm:53944-53967).

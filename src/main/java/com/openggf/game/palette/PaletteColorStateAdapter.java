@@ -30,6 +30,7 @@ import java.util.function.Supplier;
  */
 public final class PaletteColorStateAdapter implements RewindSnapshottable<PaletteColorSnapshot> {
 
+    private static final byte[] EMPTY_RGB = new byte[0];
     private static final int BYTES_PER_COLOR = 3;
     private static final int BYTES_PER_LINE = Palette.PALETTE_SIZE * BYTES_PER_COLOR;
 
@@ -64,12 +65,19 @@ public final class PaletteColorStateAdapter implements RewindSnapshottable<Palet
 
     @Override
     public PaletteColorSnapshot capture() {
-        var donors = currentDonors().stream().map(context -> {
-            Palette[] rows = donorRows(context);
-            int present = 0;
-            for (int line = 0; line < rows.length; line++) if (rows[line] != null) present |= 1 << line;
-            return new PaletteColorSnapshot.DonorColors(donorLifetimes.get(context), present, pack(rows));
-        }).toList();
+        List<RenderContext> activeDonors = currentDonors();
+        List<PaletteColorSnapshot.DonorColors> donors;
+        if (activeDonors.isEmpty()) {
+            donors = List.of();
+        } else {
+            donors = new java.util.ArrayList<>(activeDonors.size());
+            for (RenderContext context : activeDonors) {
+                Palette[] rows = donorRows(context);
+                int present = 0;
+                for (int line = 0; line < rows.length; line++) if (rows[line] != null) present |= 1 << line;
+                donors.add(new PaletteColorSnapshot.DonorColors(donorLifetimes.get(context), present, pack(rows)));
+            }
+        }
         return new PaletteColorSnapshot(pack(normalPalettes.get()), pack(underwaterPalettes.get()), donors);
     }
 
@@ -79,16 +87,21 @@ public final class PaletteColorStateAdapter implements RewindSnapshottable<Palet
         Palette[] underwater = underwaterPalettes.get();
         unpack(normal, snapshot.normalRgb());
         unpack(underwater, snapshot.underwaterRgb());
-        var restoredDonors = new LinkedHashMap<RenderContext, Integer>();
-        for (RenderContext context : currentDonors()) {
-            for (var donor : snapshot.donors()) {
-                if (!donor.lifetime().equals(donorLifetimes.get(context))) continue;
-                for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
-                    Palette row = context.getPalette(line);
-                    if ((donor.presentLines() & (1 << line)) != 0 && row != null)
-                        unpackLine(row, donor.rgb(), line * BYTES_PER_LINE);
+        List<RenderContext> activeDonors = currentDonors();
+        Map<RenderContext, Integer> restoredDonors = null;
+        if (!activeDonors.isEmpty() && !snapshot.donors().isEmpty()) {
+            restoredDonors = new LinkedHashMap<>();
+            for (RenderContext context : activeDonors) {
+                UUID lifetime = donorLifetimes.get(context);
+                for (var donor : snapshot.donors()) {
+                    if (!donor.lifetime().equals(lifetime)) continue;
+                    for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
+                        Palette row = context.getPalette(line);
+                        if ((donor.presentLines() & (1 << line)) != 0 && row != null)
+                            unpackLine(row, donor.rgb(), line * BYTES_PER_LINE);
+                    }
+                    restoredDonors.put(context, donor.presentLines());
                 }
-                restoredDonors.put(context, donor.presentLines());
             }
         }
         recacheTextures(normal, underwater, restoredDonors);
@@ -100,7 +113,14 @@ public final class PaletteColorStateAdapter implements RewindSnapshottable<Palet
     }
 
     private List<RenderContext> currentDonors() {
-        var current = List.copyOf(donorContexts.get());
+        Collection<RenderContext> raw = donorContexts.get();
+        if (raw.isEmpty()) {
+            if (!donorLifetimes.isEmpty()) {
+                donorLifetimes.clear();
+            }
+            return List.of();
+        }
+        var current = List.copyOf(raw);
         donorLifetimes.keySet().retainAll(current);
         for (RenderContext context : current) donorLifetimes.computeIfAbsent(context, ignored -> UUID.randomUUID());
         return current;
@@ -113,8 +133,8 @@ public final class PaletteColorStateAdapter implements RewindSnapshottable<Palet
     }
 
     private static byte[] pack(Palette[] palettes) {
-        if (palettes == null) {
-            return new byte[0];
+        if (palettes == null || palettes.length == 0) {
+            return EMPTY_RGB;
         }
         byte[] out = new byte[palettes.length * BYTES_PER_LINE];
         int i = 0;
@@ -174,13 +194,15 @@ public final class PaletteColorStateAdapter implements RewindSnapshottable<Palet
         }
         // Match donor super writes' immediate upload, using the live bank's rows. Restore donors
         // before deriving native-water expanded rows; leave native write/fade/profile owners alone.
-        restoredDonors.forEach((context, present) -> {
-            for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
-                Palette row = context.getPalette(line);
-                if ((present & (1 << line)) != 0 && row != null)
-                    g.cachePaletteTexture(row, context.getEffectivePaletteLine(line));
-            }
-        });
+        if (restoredDonors != null && !restoredDonors.isEmpty()) {
+            restoredDonors.forEach((context, present) -> {
+                for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
+                    Palette row = context.getPalette(line);
+                    if ((present & (1 << line)) != 0 && row != null)
+                        g.cachePaletteTexture(row, context.getEffectivePaletteLine(line));
+                }
+            });
+        }
         if (underwater != null) {
             Palette normalLine0 = normal != null && normal.length > 0 ? normal[0] : null;
             g.cacheUnderwaterPaletteTexture(underwater, normalLine0);

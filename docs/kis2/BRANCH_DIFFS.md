@@ -147,7 +147,8 @@ KiS2 adds `double_jump_property = $1F` and `double_jump_flag = $21` (SSTs),
   now also owns glide entry: a fresh A/B/C press while `double_jump_flag = 0`
   (and not in a demo) either transforms (7 emeralds, ≥ 50 rings, timer
   running) or enters `Knuckles_BeginGlide` (`double_jump_flag = 1`, radii
-  `10/10`, `y_vel += $200` clamped at 0, `inertia = $400`, angle 0,
+  `10/10`, `y_vel += $200` clamped at 0, `inertia = $400`, clears the
+  adjacent `angle` and `flip_angle` bytes,
   `double_jump_property = 0` or `-$80` when facing left).
 
 **Answer to plan question 2:** `Sonic_JumpHeight` behaves like stock S2
@@ -173,7 +174,7 @@ supplies glide/climb.
 | `Knuckles_Climbing_Wall .finishMoving` | the S3K "detach if floor directly below" probe (`CheckFloorDist_WithRadius`) is absent (`if 0` block in the branch) | present (and buggy: clobbers `d1`) |
 | Slide dust | `Obj08_CheckSkid` spawns dust when `double_jump_flag = 3` with y offset 6 (16 for the stop skid) | S3K `DustPuff`/`Obj_Knuckles_Slide` equivalent |
 | Monitor/enemy contact | `Touch_Monitor` and `Touch_Enemy` accept `double_jump_flag` 1 or 3 as attacking; `Touch_Enemy_Part2` knocks an active glide (flag 1) into fall-from-glide (flag 2), facing by `x_vel` sign, radii `19/9` | same shape (`Touch_Enemy` in S3K) |
-| Exit points | `loc_270DC` (springs), `loc_2A990` (CNZ cages/bumpers), `ObjB5_CheckPlayer` (WFZ launch) clear `double_jump_flag`; `ObjB5_CheckPlayer` also clears `Status_RollJump` | equivalent per-object clears |
+| Exit points | `loc_270DC` (Obj66 spring wall), `loc_2A990` (OOZ vertical fan), and `ObjB5_CheckPlayer` (WFZ launch) clear `double_jump_flag`. The wall and fan preserve the mapping already selected in the player slot. `ObjB5_CheckPlayer` also clears `Status_RollJump`. | equivalent per-object clears |
 | WFZ Tornado cutscene (`ObjB2`) | re-timed (`$20` instead of `$30` wait), held inputs changed to press-only so Knuckles cannot glide, control locked above `y = $540` | n/a |
 | Speed control | identical to S3K including Super glide bonus and `Camera_Y_pos_bias` drift to `$60` | — |
 
@@ -188,6 +189,11 @@ landing share the source contract. The local floor tail retains
 `double_jump_property` and writes the raw floor angle and current animation 5;
 S3K's idle distance clobber remains exclusive to its `FixBugs=0` path.
 [Evidence and qualification limits](../architecture/research/trace/2026-09-14-kis2-chain-frontier.md#wall-climb-vertical-contract--2026-10-21).
+
+`Kis2PhysicsProvider` selects the glide probes for falling from a glide.
+`Knuckles_FallingFromGlide` uses their floor flag for landing, leaving inertia
+unchanged when a wall correction stops horizontal velocity.
+[KiS2 fall and landing dispatch](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L38362-L38405).
 
 ## Animation (`Sonic_Animate`, `SonicAniData`)
 
