@@ -17,6 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -312,6 +314,38 @@ class TestRomManagerLocationResolution {
         IOException failure = assertThrows(IOException.class, () -> RomManager.getInstance().getSecondaryRom("s3k"));
 
         assertEquals("Failed to open secondary ROM: missing/../unopenable-secondary.gen", failure.getMessage());
+    }
+
+    @Test
+    void closeSecondaryRomsRetiresCachedDonorsWhileKeepingAttachedPrimaryOpen() throws Exception {
+        Path primaryFile = temporaryDirectory.resolve("primary-s2.gen");
+        Path secondaryFile = temporaryDirectory.resolve("secondary-s3k.gen");
+        Path emptyWorkingDirectory = Files.createDirectory(temporaryDirectory.resolve("empty-after-reset"));
+        writeReadableRom(primaryFile, (byte) 0x22);
+        writeReadableRom(secondaryFile, (byte) 0x33);
+        configureDefaultS2(primaryFile.toString());
+        configuration.setConfigValue(SonicConfiguration.SONIC_3K_ROM, secondaryFile.toString());
+
+        RomManager manager = RomManager.getInstance();
+        Rom primary = manager.getRom();
+        Rom secondary = manager.getSecondaryRom("s3k");
+        assertTrue(primary.isOpen());
+        assertTrue(secondary.isOpen());
+
+        com.openggf.tests.TestEnvironment.resetEngineOnly();
+
+        assertTrue(primary.isOpen(), "resetEngineOnly must not close an attached primary ROM");
+        assertSame(primary, manager.loadedRom());
+        assertFalse(secondary.isOpen(), "resetEngineOnly must close leaked secondary ROM readers");
+
+        String originalUserDirectory = System.getProperty("user.dir");
+        try {
+            System.setProperty("user.dir", emptyWorkingDirectory.toString());
+            IOException failure = assertThrows(IOException.class, () -> manager.getSecondaryRom("s3k"));
+            assertEquals("Failed to open secondary ROM: s3k.gen", failure.getMessage());
+        } finally {
+            restoreUserDirectory(originalUserDirectory);
+        }
     }
 
     private void configureDefaultS2(String configuredRom) {

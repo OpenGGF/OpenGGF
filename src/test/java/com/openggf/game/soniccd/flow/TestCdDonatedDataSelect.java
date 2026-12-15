@@ -1,14 +1,19 @@
 package com.openggf.game.soniccd.flow;
 
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.data.RomGame;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedDataSelect;
 import com.openggf.game.internal.DataSelectPreviewSource;
 import com.openggf.game.save.SavePaths;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.CdZone;
+import com.openggf.tests.RomCatalogueFixture;
+import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.nio.file.Path;
 import java.util.Arrays;
 import com.openggf.game.soniccd.CdStagePayload;
@@ -18,12 +23,16 @@ import com.openggf.game.soniccd.program.CdProgramRequest;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestCdDonatedDataSelect {
     @Test
     void titleOpensBorrowedMenuAndResumesNativeCheckpoint(@TempDir Path saveRoot) throws Exception {
+        CdTestMedia.usaCue();
+        File s3kRom = RomTestUtils.ensureSonic3kRomAvailable();
+        assertNotNull(s3kRom, "S3K donor ROM is required for Sonic CD donated Data Select");
         String oldSaveRoot = System.getProperty(SavePaths.ROOT_PROPERTY);
         System.setProperty(SavePaths.ROOT_PROPERTY, saveRoot.toString());
         var config = GameServices.configuration();
@@ -31,7 +40,9 @@ class TestCdDonatedDataSelect {
         config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, "s3k");
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
         config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
-        try (var flow = new CdFlowHarness(module -> {
+        try (var donorRom = RomCatalogueFixture.bind(config, GameServices.rom(),
+                Map.of(RomGame.S3K, s3kRom.toPath()));
+             var flow = new CdFlowHarness(module -> {
             var record = CdSaveRecord.decode(new byte[CdSaveRecord.FILE_BYTES]);
             record.store(new CdSaveVariables(0x0206, 3, 0x60, 6, 0, 4, 0x15));
             CdFlowHarness.attachReadOnlySave(module, record);
@@ -68,8 +79,10 @@ class TestCdDonatedDataSelect {
         } finally {
             if (oldSaveRoot == null) System.clearProperty(SavePaths.ROOT_PROPERTY);
             else System.setProperty(SavePaths.ROOT_PROPERTY, oldSaveRoot);
-            config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
-            config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+            config.clearSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED);
+            config.clearSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE);
+            config.clearSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE);
+            config.clearSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE);
         }
     }
 }
