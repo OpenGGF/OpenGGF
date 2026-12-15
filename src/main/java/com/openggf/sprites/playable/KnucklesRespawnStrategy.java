@@ -137,8 +137,6 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
         // the ability dispatch byte or changing the approach's movement.
         int straightGlideAngle = sidekick.getDirection() == Direction.LEFT ? 0x80 : 0;
         PlayableMovementInternalAccess.publishKnucklesGlidePose(sidekick, straightGlideAngle);
-        // Raw mappings skip Animate's normal render flip publication.
-        sidekick.setRenderFlips(sidekick.getDirection() == Direction.LEFT, false);
     }
 
     private void publishDropPose(AbstractPlayableSprite sidekick) {

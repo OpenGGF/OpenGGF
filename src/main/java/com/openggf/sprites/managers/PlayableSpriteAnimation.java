@@ -7,6 +7,7 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PlayerAnimationRules;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationScript;
@@ -259,7 +260,7 @@ public class PlayableSpriteAnimation {
         if (objects != null && renderer != null && objects.getObjectServices().runtimeArtCoordinator()
                 instanceof com.openggf.game.internal.PlayerDplcDmaSink sink) {
             boolean bypassesObjectControlTest = sprite.isHurt() || sprite.getDead() || sprite.isDrowningDeath();
-            if (com.openggf.sprites.playable.PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)
+            if (PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)
                     && !bypassesObjectControlTest) {
                 sink.playerLoadPlcOwnedByObject(sprite);
                 return;
@@ -307,7 +308,8 @@ public class PlayableSpriteAnimation {
         }
 
         SpriteAnimationProfile profile = sprite.getAnimationProfile();
-        if (sprite.getAnimationSet() != null && !sprite.getAnimationSet().getAllScripts().isEmpty()) {
+        boolean scripted = sprite.getAnimationSet() != null && !sprite.getAnimationSet().getAllScripts().isEmpty();
+        if (scripted) {
             int forced = sprite.getForcedAnimationId();
             if (forced < 0 && profile instanceof ScriptedVelocityAnimationProfile velocityProfile) {
                 clearPushForAnimationChange(velocityProfile, frameCounter,
@@ -322,16 +324,22 @@ public class PlayableSpriteAnimation {
                 sprite.setAnimationId(desiredAnimId);
             }
             restoreWaterTunnelPreviousAnimation(profile);
-            if (sprite.isObjectMappingFrameControl()
-                    && !selectedNonWalkScriptOverridesTumbleMapping()) {
-                // Object-owned mappings retain their paired render flags.
-                // S3K loc_10C62/loc_138C8 skip Animate_Sonic/Animate_Tails
-                // entirely for object_control bit 1 (e.g. MGZ's spiral).
+        }
+
+        if (sprite.isObjectMappingFrameControl() && !selectedNonWalkScriptOverridesTumbleMapping()) {
+            // Only object_control bit 1 skips Animate and owns both flips
+            // (loc_16614, sonic3k.asm:30489-30498). Knuckles' glide supplies
+            // the mapping, but Animate_Knuckles (sonic3k.asm:33080-33090)
+            // and KiS2 SAnim_Do (docs/kis2disasm/s2.asm:41259-41269) still
+            // copy facing before checking the animation timer.
+            if (PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)) {
                 return;
             }
+            applyDefaultFacingRenderFlips();
+        } else if (scripted) {
             int nativeAnimation = sprite.getAnimationId();
             int strikeId = HomingStrikePose.select(sprite.getAnimationSet(), sprite.getXSpeed(), sprite.getYSpeed());
-            var homing = com.openggf.sprites.playable.PlayableSpriteInternalAccess.homingAttack(sprite);
+            var homing = PlayableSpriteInternalAccess.homingAttack(sprite);
             boolean strikePose = homing != null && homing.isStriking(sprite)
                     && strikeId >= 0;
             // Only script execution sees the creator pose. Touch/solids still see
@@ -342,19 +350,14 @@ public class PlayableSpriteAnimation {
             } finally {
                 if (strikePose) sprite.setAnimationId(nativeAnimation);
             }
-            applyReverseGravityRenderFlipAfterAnimation();
-            return;
-        }
-
-        if (sprite.isObjectMappingFrameControl()) {
-            return;
-        }
-        applyDefaultFacingRenderFlips();
-        if (profile != null) {
-            int frameCount = sprite.getAnimationFrameCount();
-            if (frameCount > 0) {
-                int frame = profile.resolveFrame(sprite, frameCounter, frameCount);
-                publishMappingFrame(frame);
+        } else {
+            applyDefaultFacingRenderFlips();
+            if (profile != null) {
+                int frameCount = sprite.getAnimationFrameCount();
+                if (frameCount > 0) {
+                    int frame = profile.resolveFrame(sprite, frameCounter, frameCount);
+                    publishMappingFrame(frame);
+                }
             }
         }
         applyReverseGravityRenderFlipAfterAnimation();
@@ -498,14 +501,14 @@ public class PlayableSpriteAnimation {
     }
 
     private void applyReverseGravityRenderFlipAfterAnimation() {
-        if (sprite.isObjectMappingFrameControl()) {
+        if (PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)) {
             return;
         }
         var gameState = sprite.currentGameStateOrNull();
         if (gameState != null && gameState.isReverseGravityActive()) {
             // S3K runs Animate_Sonic/Tails/Knuckles, then eori.b #2,render_flags
             // under Reverse_gravity_flag (sonic3k.asm:22046-22049, 26294-26298,
-            // 30452-30456). object_control bit 1 skips both operations.
+            // 30492-30495). object_control bit 1 skips both operations.
             // This is the final orientation consumed by player drawing and trails.
             // Do not XOR gravity again at draw time: two mirrors cancel, leaving
             // the player upright while its movement correctly follows the ceiling.

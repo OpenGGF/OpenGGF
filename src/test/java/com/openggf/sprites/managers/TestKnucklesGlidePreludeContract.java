@@ -19,11 +19,15 @@ import com.openggf.physics.CollisionSystem;
 import com.openggf.physics.GlideWallGrabTerrain;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.animation.SpriteAnimationEndAction;
+import com.openggf.sprites.animation.SpriteAnimationScript;
+import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -134,6 +138,59 @@ class TestKnucklesGlidePreludeContract {
             step(true);
             assertEquals(expected, player.getGSpeed() & 0xFFFF);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void glideTurnsMirrorOnlyTheStraightLeftPose(boolean kis2) {
+        configure(kis2, 1);
+        player.setCentreX((short) 500);
+        var animations = new SpriteAnimationSet();
+        animations.addScript(0x20, new SpriteAnimationScript(0x1F,
+                List.of(0xC0), SpriteAnimationEndAction.LOOP, 0));
+        player.setAnimationSet(animations);
+
+        // Knuckles_Set_Gliding_Animation (sonic3k.asm:31600-31633) selects
+        // $C4 for angles $70..$8F and draws it as a mirrored $C0. The $C3
+        // turning pose already travels left before reaching that range.
+        try (var ports = new TerrainPorts()) {
+            for (int angle = 0; angle <= 0x100; angle += 2) {
+                boolean left = angle > 0 && angle <= 0x80;
+                movement.handleMovement(false, false, left, !left, true, false, false, false);
+                player.getAnimationManager().update(angle / 2);
+
+                assertEquals(angle & 0xFF, player.getDoubleJumpProperty() & 0xFF);
+                boolean mirrored = angle >= 0x70 && angle < 0x90;
+                assertEquals(mirrored, player.getRenderHFlip(), "glide angle " + angle);
+                if (mirrored || angle == 0 || angle == 0x100) {
+                    assertEquals(0xC0, player.getMappingFrame());
+                } else if (angle == 0x6E || angle == 0x90) {
+                    assertTrue(player.getXSpeed() < 0);
+                    assertEquals(0xC3, player.getMappingFrame());
+                }
+            }
+        }
+    }
+
+    @Test
+    void rawGlideFollowsGravityUntilAnObjectClaimsThePose() {
+        configure(false, 1);
+        PlayableSpriteMovement.publishKnucklesGlidePose(player, 0x80);
+        GameServices.gameState().setReverseGravityActive(true);
+        for (int frame = 0; frame < 2; frame++) {
+            player.getAnimationManager().update(frame);
+            assertTrue(player.getRenderHFlip());
+            assertTrue(player.getRenderVFlip());
+        }
+        GameServices.gameState().setReverseGravityActive(false);
+        player.getAnimationManager().update(2);
+        assertFalse(player.getRenderVFlip());
+
+        player.setObjectMappingFrameControl(true);
+        player.setRenderFlips(false, true);
+        player.getAnimationManager().update(3);
+        assertFalse(player.getRenderHFlip());
+        assertTrue(player.getRenderVFlip());
     }
 
     @ParameterizedTest
