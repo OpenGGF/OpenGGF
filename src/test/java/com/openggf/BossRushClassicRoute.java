@@ -143,6 +143,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
     void depart(String id) throws Exception {
         var source = GameServices.level();
         var linked = id.equals("DEZ1");
+        boolean expectedStop = driver.pitStopDueAfter(driver.splitFrames().size() - 1);
         int clock = loop.hostedRuns.hudTimeFrames();
         int zone = List.of(IDS).indexOf(id);
         if (zone >= 0) {
@@ -155,14 +156,14 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
             player().setInvulnerableFrames(0);
         }
         input.handleKeyEvent(right, GLFW_PRESS);
-        boolean continued = false;
+        boolean continued = !expectedStop;
         int start = -1;
         int ringsAtOpening = -1;
         boolean raisedOilOceanView = false;
         boolean drawn = false;
         RgbaImage previous = null;
         for (int i = 0; i < 1650; i++) {
-            if (linked && driver.startsRunway()) input.handleKeyEvent(jump, GLFW_PRESS);
+            if (linked && expectedStop && driver.startsRunway()) input.handleKeyEvent(jump, GLFW_PRESS);
             if (id.equals("HTZ") && start < 0 && !player().getAir() && player().getCentreX() >= 0x2FEC) {
                 input.handleKeyEvent(jump, GLFW_PRESS);
             }
@@ -174,9 +175,23 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                     (int) GameServices.camera().getY(), (int) player().getCentreX(), (int) player().getCentreY()));
             assertFalse(driver.step.playerDead(), () -> id + " alive during exit " + driver.step);
             assertEquals(clock, loop.hostedRuns.hudTimeFrames(), id + " clock paused");
-            if (driver.restStopVisible() && start < 0) {
+            if (!expectedStop) {
+                assertFalse(driver.restStopVisible(), id + " should not open a pit stop");
+                assertNull(driver.stopView(), id + " should not open a stop view");
+                if (linked && !driver.currentEncounterId().equals(id)) {
+                    assertSame(source, GameServices.level());
+                    assertFalse(LevelFrameRuntimeAccess.onRunwayStrip(source));
+                    assertTrue(driver.step.race().suspended(), "the held race clock extends through the corridor");
+                    assertFalse(driver.step.bossArenaActive());
+                    saveClassic(id + "-corridor");
+                    return;
+                }
+            }
+            boolean opened = expectedStop ? driver.restStopVisible()
+                    : !linked && (source != GameServices.level() || LevelFrameRuntimeAccess.onRunwayStrip(source));
+            if (opened && start < 0) {
                 assertEquals(id, driver.restStopSplitId());
-                if (!linked) com.openggf.level.RunwayGroundCheck.departure(id);
+                if (!linked && source == GameServices.level()) com.openggf.level.RunwayGroundCheck.departure(id);
                 input.handleKeyEvent(jump, GLFW_RELEASE);
                 start = i;
                 ringsAtOpening = driver.handle.playerRings();
@@ -201,14 +216,14 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
             } else {
                 assertTrue(driver.step.race().suspended(), id + " holds the race clock");
             }
-            if (id.equals("SYZ") && since == 24) {
+            if (id.equals("SYZ") && since == 24 && source == GameServices.level()) {
                 assertFalse(player().isOnObject(), "the boss blocks have retired");
                 assertFalse(player().getAir());
                 assertEquals(0x561, player().getCentreY() + player().getYRadius() + 1,
                         "the runner stands on the donor's one-way surface");
             }
-            if (!linked && since == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
-            if (id.equals("OOZ") && !continued) {
+            if (!linked && since == 4 && source == GameServices.level()) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            if (id.equals("OOZ") && expectedStop && !continued) {
                 // LevEvents_OOZ2_Routine3 (s2.asm:21376-21381) locks the top
                 // below the headroom required by the capsule bank's monitors.
                 var camera = GameServices.camera();

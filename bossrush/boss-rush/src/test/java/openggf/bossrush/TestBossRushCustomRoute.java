@@ -122,18 +122,37 @@ class TestBossRushCustomRoute {
         assertEquals(BossRushRecords.NO_BEST, records.load(fullSonic1, fullSonic1.route()).total());
         assertEquals(BossRushRecords.NO_BEST, records.load(fullSonic1, fullSonic1.route()).split(ghz));
 
-        // Worst-case custom filename must stay within SceneStorage's 64-character limit.
+        // Worst-case custom filename must stay within SceneStorage's 64-character limit, including PitStops cadence.
         var skdez2 = BossRushSonic3k.route(BossRushSettings.Character.SONIC).stream()
                 .filter(e -> e.id().equals("SKDEZ2")).findFirst().orElseThrow();
         var worst = new BossRushSettings(50, 99, BossRushSettings.LifeLoss.RESTART_RUN,
                 BossRushSettings.Character.KNUCKLES, BossRushSettings.RestStopSupplies.SHARED_STOCK,
-                BossRushSettings.Carry.SHIELD, BossRushGames.SONIC_3K, List.of(skdez2));
+                BossRushSettings.Carry.SHIELD, BossRushGames.SONIC_3K, BossRushSettings.PitStops.EVERY_3RD,
+                List.of(skdez2));
         String file = "best-" + worst.fingerprint() + "-" + skdez2.id().toLowerCase(java.util.Locale.ROOT) + ".txt";
         assertTrue(file.length() <= 64, "filename exceeds storage limit (" + file.length() + "): " + file);
         assertTrue(records.save(worst, new BossRushRun.Result(true, List.of(), 500, 0, 0, 50, null,
                 Map.of(skdez2, 500))));
         assertEquals(500, records.load(worst, worst.route()).total());
         assertEquals(500, records.load(worst, worst.route()).split(skdez2));
+
+        // Pit-stop cadence keys custom records separately, and Off collapses supply policy just like full-game routes.
+        assertNotEquals(forward.withPitStops(BossRushSettings.PitStops.EVERY_BOSS).fingerprint(),
+                forward.withPitStops(BossRushSettings.PitStops.EVERY_3RD).fingerprint());
+        var offRestock = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS,
+                BossRushSettings.Character.SONIC, BossRushSettings.RestStopSupplies.RESTOCK,
+                BossRushSettings.Carry.ALL, BossRushGames.ALL, BossRushSettings.PitStops.OFF, forward.route());
+        var offShared = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS,
+                BossRushSettings.Character.SONIC, BossRushSettings.RestStopSupplies.SHARED_STOCK,
+                BossRushSettings.Carry.ALL, BossRushGames.ALL, BossRushSettings.PitStops.OFF, forward.route());
+        assertEquals(offRestock.fingerprint(), offShared.fingerprint());
+
+        // Custom routes follow PitStops.dueAfter(index, routeSize) identically to full-game routes.
+        var customRun = new BossRushRun(forward, forward.route(),
+                new BossRushRecords.Bests(BossRushRecords.NO_BEST, Map.of()));
+        assertFalse(customRun.pitStopAfter(0), "EVERY_3RD skips pit stop after boss 1 of 3");
+        assertTrue(customRun.pitStopAfter(1), "EVERY_3RD places pit stop before final boss 3 of 3");
+        assertFalse(customRun.pitStopAfter(2), "no pit stop after final boss");
     }
 
     @Test

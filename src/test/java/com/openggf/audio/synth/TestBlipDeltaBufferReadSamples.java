@@ -1,6 +1,8 @@
 package com.openggf.audio.synth;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -38,6 +40,48 @@ class TestBlipDeltaBufferReadSamples {
 
     private static final double CLOCK_RATE = 3579545.0;
     private static final double SAMPLE_RATE = 48000.0;
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void firstPannedDeltaInheritsTheSharedFilterHistory(boolean fast) {
+        BlipDeltaBuffer shared = new BlipDeltaBuffer(CLOCK_RATE, SAMPLE_RATE);
+        BlipDeltaBuffer separate = new BlipDeltaBuffer(CLOCK_RATE, SAMPLE_RATE);
+        shared.addDelta(17, 5000, 5000);
+        // Two independent deposits produce the same waveform through separate filters.
+        separate.addDelta(17, 5000, 0);
+        separate.addDelta(17, 0, 5000);
+        for (BlipDeltaBuffer buffer : new BlipDeltaBuffer[] {shared, separate}) {
+            buffer.endFrame(buffer.clocksNeeded(11));
+            readAndCompare(buffer, 11, new Random(42));
+        }
+        BlipDeltaBuffer.Snapshot mono = shared.captureSnapshot();
+        assertEquals(separate.captureSnapshot(), mono);
+        assertTrue(mono.integL() != 0 && Arrays.stream(mono.bufferL()).anyMatch(tap -> tap != 0));
+
+        BlipDeltaBuffer.MutationBackup backup = new BlipDeltaBuffer.MutationBackup();
+        shared.captureMutation(backup);
+        shared.addDelta(0, 0, -5000);
+        shared.restoreMutation(backup);
+        assertEquals(mono, shared.captureSnapshot());
+
+        for (BlipDeltaBuffer buffer : new BlipDeltaBuffer[] {shared, separate}) {
+            if (fast) {
+                buffer.addDeltaFast(23, -3000, 1000);
+            } else {
+                buffer.addDelta(23, -3000, 1000);
+            }
+            buffer.addDelta(251, -500, -500);
+            buffer.endFrame(buffer.clocksNeeded(48));
+        }
+        assertEquals(separate.captureSnapshot(), shared.captureSnapshot());
+        BlipDeltaBuffer.Snapshot stereo = shared.captureSnapshot();
+        shared.restoreSnapshot(mono);
+        assertEquals(mono, shared.captureSnapshot());
+        shared.restoreSnapshot(stereo);
+        readAndCompare(shared, 48, new Random(43));
+        readAndCompare(separate, 48, new Random(43));
+        assertEquals(separate.captureSnapshot(), shared.captureSnapshot());
+    }
 
     /** Mutable reference state mirroring BlipDeltaBuffer's readSamples-relevant fields. */
     private static final class ReferenceState {
@@ -121,14 +165,15 @@ class TestBlipDeltaBufferReadSamples {
         ReferenceState reference = ReferenceState.from(before);
 
         int outLen = Math.max(count, 1);
-        int[] base = new int[outLen];
+        // A shared PSG signal still adds to two independent mixes.
+        int[] productionLeft = new int[outLen];
+        int[] productionRight = new int[outLen];
         for (int i = 0; i < outLen; i++) {
-            base[i] = rng.nextInt(2000) - 1000;
+            productionLeft[i] = rng.nextInt(2000) - 1000;
+            productionRight[i] = -productionLeft[i];
         }
-        int[] productionLeft = base.clone();
-        int[] productionRight = base.clone();
-        int[] referenceLeft = base.clone();
-        int[] referenceRight = base.clone();
+        int[] referenceLeft = productionLeft.clone();
+        int[] referenceRight = productionRight.clone();
 
         buffer.readSamples(productionLeft, productionRight, count);
         referenceReadSamples(reference, referenceLeft, referenceRight, count);

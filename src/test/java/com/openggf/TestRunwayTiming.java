@@ -83,6 +83,13 @@ class TestRunwayTiming {
     }
 
     @Test
+    void directJoinWithoutPitStopMatchesAcrossWorkerWaits() throws Exception {
+        compare(new Passage(GameId.S2, RomTestUtils.ensureSonic2RomAvailable(), EHZ,
+                Sonic2EHZBossInstance.class, new RunHandle.Destination("s3k", AIZ, 0),
+                RomTestUtils.ensureSonic3kRomAvailable(), AizMinibossInstance.class), false);
+    }
+
+    @Test
     void greenHillToEmeraldHillToAngelIsland() throws Exception {
         File s1 = RomTestUtils.ensureSonic1RomAvailable();
         File s2 = RomTestUtils.ensureSonic2RomAvailable();
@@ -173,7 +180,9 @@ class TestRunwayTiming {
                     if (PACED || heldTicks > 0) barrier = PreparedLevelWorkerTestSync.holdWorker();
                     elapsed = PreparedLevelWorkerTestSync.delayNextBuild(delay);
                 }
-                if (barrier != null && (PACED ? rest > 0 && !driver.restStopVisible() : stageWaited >= heldTicks / 2)) {
+                boolean expectsStop = driver.pitStopDueAfter(stage);
+                if (barrier != null && (PACED ? (!expectsStop || rest > 0) && !driver.restStopVisible()
+                        : stageWaited >= heldTicks / 2)) {
                     barrier.close();
                     barrier = null;
                 }
@@ -190,6 +199,7 @@ class TestRunwayTiming {
                 int held = hit[currentStage] || !locked ? INPUT_RIGHT
                         : currentStage > 0 && session.player().getGSpeed() > 0 ? INPUT_LEFT : 0;
                 if (driver.restStopVisible()) {
+                    assertTrue(expectsStop, "pit stop opens only when cadence says it is due");
                     assertFalse(driver.handle.encounterReady(), "the runner is inside the stop");
                     rest++;
                 }
@@ -210,6 +220,7 @@ class TestRunwayTiming {
                         GameServices.level().getLevelGamestate().getTimerFrames(), sample.race().suspended());
                 var postGame = GameServices.module().getGameId();
                 if (frozen != null && postGame != games.get(stage)) {
+                    assertEquals(expectsStop, rest > 0, "pit stop cadence on handoff from stage " + stage);
                     stage = games.indexOf(postGame);
                     incoming = 0;
                     trigger = -1;
@@ -359,16 +370,20 @@ class TestRunwayTiming {
                           BossRushTestDriver.Result result, List<Opening> opening) { }
 
     private static void compare(Passage p) throws Exception {
+        compare(p, true);
+    }
+
+    private static void compare(Passage p, boolean pitStop) throws Exception {
         boolean available = PresentationOffscreenTestContext.requested() && p.rom() != null && p.nextRom() != null;
         if (PACED) assertTrue(available, "The wall-time comparison requires EGL and both verified cartridges");
         assumeTrue(available);
         // Run the unplanned control first. A warm-up which primed a live cache
         // must not be allowed to affect the reference pictures.
-        var first = exercise(p, 0, 0, false);
+        var first = exercise(p, 0, 0, false, pitStop);
         assertFalse(first.opening().isEmpty());
         int previousWait = PACED ? -1 : first.waited();
         for (int delay : PACED ? new int[]{0, 4000, 15000} : new int[]{0}) {
-            var later = exercise(p, delay, PACED ? 0 : first.waited() + 120, true);
+            var later = exercise(p, delay, PACED ? 0 : first.waited() + 120, true, pitStop);
             assertTrue(later.waited() > previousWait, "a genuinely longer runway");
             previousWait = later.waited();
             assertEquals(first.opening().size(), later.opening().size());
@@ -387,7 +402,7 @@ class TestRunwayTiming {
         }
     }
 
-    private static Record exercise(Passage p, int delay, int heldTicks, boolean prepared) throws Exception {
+    private static Record exercise(Passage p, int delay, int heldTicks, boolean prepared, boolean pitStop) throws Exception {
         var settings = new GameplayCaptureSession.Settings(OUTPUT == 426 ? 400 : OUTPUT, "sonic", "", "off",
                 null, null, null);
         var from = p.start();
@@ -402,10 +417,11 @@ class TestRunwayTiming {
                 ? new BossRushTestDriver.Fight("EHZ", "Emerald Hill", p.target())
                 : new BossRushTestDriver.Fight("DEZ", "Silver Sonic", p.target());
         var driver = new BossRushTestDriver(opening, destination);
+        if (!pitStop) driver.withPitStops("OFF");
         if (!prepared) driver.omitRouteHint();
         Path output = null;
         if (Boolean.getBoolean("openggf.test.trackFrames") && delay == 0 && (!PACED || prepared)) {
-            output = TestSessionOutputPaths.diagnostics("boss-rush-clock-" + destination.id() + "-" + OUTPUT);
+            output = TestSessionOutputPaths.diagnostics("boss-rush-clock-" + destination.id() + (pitStop ? "" : "-direct") + "-" + OUTPUT);
             Files.createDirectories(output);
         }
         try (var session = new GameplayCaptureSession(settings, OUTPUT)) {
@@ -425,18 +441,18 @@ class TestRunwayTiming {
             LevelSceneActAccess.prepareSpawn(level, OptionalInt.of(from.centreX()), OptionalInt.of(from.centreY()));
             level.loadZoneAndAct(from.zone(), from.act());
             session.loop().announceHostedRunLevelReady(false);
-            return play(p, session, driver, delay, heldTicks, output);
+            return play(p, session, driver, delay, heldTicks, output, pitStop);
         }
     }
 
     private static Record play(Passage p, GameplayCaptureSession session, BossRushTestDriver driver,
-                               int delay, int heldTicks, Path output) throws Exception {
+                               int delay, int heldTicks, Path output, boolean pitStop) throws Exception {
         var races = Arrays.stream(TimeAttackAttempt.TimingRule.values()).map(TimeAttackAttempt::new).toList();
         var trace = new ArrayList<Clock>();
         var opening = new ArrayList<Opening>();
         var digest = java.security.MessageDigest.getInstance("SHA-256");
         var rgba = java.nio.ByteBuffer.allocate(OUTPUT * 224 * Integer.BYTES);
-        boolean seekShield = p.second() != Sonic2EHZBossInstance.class;
+        boolean seekShield = pitStop && p.second() != Sonic2EHZBossInstance.class;
         var movement = new BossRushStopInput();
         boolean tookShield = false;
         int shieldBreak = -1;
@@ -464,7 +480,7 @@ class TestRunwayTiming {
                     if (PACED || heldTicks > 0) barrier = PreparedLevelWorkerTestSync.holdWorker();
                     elapsed = PreparedLevelWorkerTestSync.delayNextBuild(delay);
                 }
-                if (barrier != null && (PACED ? rest > 0 && !driver.restStopVisible() : waited >= heldTicks)) {
+                if (barrier != null && (PACED ? (!pitStop || rest > 0 && !driver.restStopVisible()) : waited >= heldTicks)) {
                     barrier.close();
                     barrier = null;
                 }
@@ -616,13 +632,17 @@ class TestRunwayTiming {
         assertNotNull(driver.result(), "fights completed, first=" + firstHit + " second=" + secondHit
                 + " rest=" + rest + " wait=" + waited + " trigger=" + trigger + " x=" + session.player().getCentreX());
         assertTrue(driver.result().cleared());
-        assertTrue(firstHit && secondHit && trigger > 0 && rest > 0 && tookShield == seekShield && join != null);
+        assertTrue(firstHit && secondHit && trigger > 0 && (pitStop ? rest > 0 : rest == 0) && tookShield == seekShield && join != null);
         assertEquals(seekShield, departureShield > 0, "departure shield was ticking");
         assertNotNull(atTrigger);
         assertNotNull(elapsed);
         long worker = elapsed.get() / 1_000_000;
         assertTrue(worker >= delay);
         assertEquals(2, driver.splitFrames().size());
+        assertEquals(List.of(p.first() == Sonic1GHZBossInstance.class ? "GHZ" : "EHZ",
+                p.second() == AizMinibossInstance.class ? "AIZ"
+                        : p.second() == Sonic2EHZBossInstance.class ? "EHZ" : "DEZ"),
+                driver.splitIds());
         assertEquals(driver.result().totalFrames(), driver.splitFrames().stream().mapToInt(Integer::intValue).sum());
         System.out.printf("Fairness %s->%s %dpx worker=%dms waited=%d ticks trigger=+%d total=%d splits=%s "
                         + "races=%s elapsed=%s join=%d,%d speed=%d pose=%d/%d art=%08x shield=%d/%d rng=%08x frame=%d vInt=%d object=%d pixels=%08x%n",
