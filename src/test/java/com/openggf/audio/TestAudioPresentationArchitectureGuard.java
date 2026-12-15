@@ -829,17 +829,17 @@ class TestAudioPresentationArchitectureGuard {
                 "Method <com.openggf.audio.AudioManager.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
                 "Method <com.openggf.audio.AudioManager$SourcePublication.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
                 "Method <com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(com.openggf.audio.AudioManager, com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManagerInternalAccess.java:0)");
-        assertEquals(123, stored.size());
+        assertEquals(122, stored.size());
         assertTrue(stored.containsAll(reviewedDelta));
         List<String> inherited = stored.stream().filter(value -> !reviewedDelta.contains(value)).toList();
-        assertEquals(118, inherited.size());
+        assertEquals(117, inherited.size());
         byte[] inheritedBytes = (String.join("\n", inherited) + "\n")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        assertEquals("df001b986d4581c39e656c8395ef4bb224c7d4e7016b24306191c235fa626771", java.util.HexFormat.of().formatHex(
+        assertEquals("4be3e9fcab12e742a003e335eedbb91923c21277947f671a360fc5158c3168ec", java.util.HexFormat.of().formatHex(
                 java.security.MessageDigest.getInstance("SHA-256").digest(inheritedBytes)),
-                "all 118 records outside the five reviewed signatures remain exact");
+                "all 117 records outside the five reviewed signatures remain exact");
         assertEquals(stored, live, "live dependencies must match the exact reviewed inventory, including multiplicity");
-        assertEquals(123, live.size());
+        assertEquals(122, live.size());
     }
 
     @Test
