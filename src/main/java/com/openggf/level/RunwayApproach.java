@@ -99,6 +99,10 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
      * Check at most two blocks while the room is still private.
      */
     private LevelRunway.Strip extendBank() {
+        if (!hasVisiblePattern(landing)) {
+            throw new IllegalArgumentException(
+                    "Lead-in requires visible floor art at %04x/%04x".formatted(entranceX, floorY));
+        }
         int startX = Math.floorDiv(joinX, blockSize) * blockSize;
         int source = Math.floorDiv(entranceX, blockSize) * blockSize;
         int endX = level.level.getLayerWidthBlocks(0) * blockSize;
@@ -122,7 +126,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             int sample = source + Math.floorMod(x, blockSize);
             var desc = level.getChunkDescAt((byte) 0, sample, row);
             var shape = level.getSolidTileForChunkDesc(desc, (byte) 0);
-            if (shape == null || desc.getVFlip()) return false;
+            if (shape == null || desc.getVFlip() || !hasVisiblePattern(desc)) return false;
             for (int i = 0; i < CELL; i++) {
                 int height = shape.getHeightAt((byte) (desc.getHFlip() ? CELL - 1 - i : i));
                 int y = row + CELL - height;
@@ -131,6 +135,16 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             }
         }
         return Math.abs(previous - floorY) <= 1;
+    }
+
+    private boolean hasVisiblePattern(ChunkDesc desc) {
+        if (desc == null) return false;
+        var chunk = level.level.getChunk(desc.getChunkIndex());
+        if (chunk == null) return false;
+        for (int p = 0; p < Chunk.PATTERNS_PER_CHUNK; p++) {
+            if (chunk.getPatternDesc(p & 1, p >> 1).getPatternIndex() != 0) return true;
+        }
+        return false;
     }
 
     private record Surface(int y, int row, ChunkDesc desc) { }

@@ -615,6 +615,101 @@ class TestBossRushIsland extends BossRushClassicRoute {
         });
     }
 
+    @Test
+    void carnivalNightJoinUsesVisibleCorridorAndBoundsApproach() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "CNZ1").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            int stopped = loop.hostedRuns.hudTimeFrames();
+            var level = GameServices.level();
+            int floorRow = (player().getCentreY() + player().getStandYRadius() + 1) & ~15;
+            for (int x = 0x3160; x < 0x3180; x += 16) {
+                var desc = level.getChunkDescAt((byte) 0, x, floorRow);
+                assertNotNull(desc, "CNZ1 join floor chunk at " + Integer.toHexString(x));
+                var chunk = level.getCurrentLevel().getChunk(desc.getChunkIndex());
+                assertNotNull(chunk, "CNZ1 join floor chunk definition at " + Integer.toHexString(x));
+                boolean visible = false;
+                for (int p = 0; p < 4; p++) {
+                    visible |= chunk.getPatternDesc(p & 1, p >> 1).getPatternIndex() != 0;
+                }
+                assertTrue(visible, "CNZ1 join floor must draw visible tiles at 0x" + Integer.toHexString(x));
+            }
+            int startX = player().getCentreX();
+            int frames = 0;
+            input.handleKeyEvent(right, GLFW_PRESS);
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "CNZ1 approach stays off the clock");
+                stepProtected();
+                frames++;
+            }
+            assertTrue(driver.step != null && driver.step.bossArenaActive(), "CNZ1 arena triggered");
+            assertTrue(frames <= 95, "CNZ1 approach took too many frames: " + frames);
+            assertTrue(player().getCentreX() - startX <= 550,
+                    "CNZ1 approach distance too large: " + (player().getCentreX() - startX));
+            assertTrue(0x3160 - GameServices.camera().getX() < -24,
+                    "CNZ1 post cleared viewport before arena trigger: joinScreenX=" + (0x3160 - GameServices.camera().getX()));
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "CNZ1 trigger stays off the clock");
+            resolve("CNZ1", 2);
+        });
+    }
+
+    @Test
+    void skySanctuaryApproachKeepsRunnerInFrameAndUnmaskedUntilLock() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            int stopped = loop.hostedRuns.hudTimeFrames();
+            var probe = new RunwayBackgroundProbe();
+            var camera = GameServices.camera();
+            assertTrue(player().getCentreX() < 0x160,
+                    "SSZG runner did not teleport into room on initial approach: x=" + player().getCentreX());
+            assertTrue(camera.getMinX() < 0,
+                    "SSZG left bound stayed open across initial approach, got " + camera.getMinX());
+            assertTrue(probe.arenaMask().left() <= 0, "no left static band past SSZG join on initial approach");
+            int previousX = player().getCentreX();
+            boolean locked = false;
+            int frames = 0;
+            input.handleKeyEvent(right, GLFW_PRESS);
+            while (frames < 160 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "SSZG approach stays off the clock");
+                if (!locked) {
+                    int x = player().getCentreX();
+                    int dx = x - previousX;
+                    assertTrue(dx >= 0 && dx <= 8,
+                            "SSZG runner teleported by " + dx + " px at frame " + frames);
+                    assertTrue(player().getXSpeed() > 0, "SSZG runner kept forward speed at frame " + frames);
+                    assertTrue(x >= camera.getX() && x < camera.getX() + camera.getWidth(),
+                            "SSZG runner stayed inside frame at x=" + x + " cam=" + camera.getX());
+                    if (camera.getMinX() == 0x160 && camera.getMaxX() == 0x160) {
+                        locked = true;
+                        int joinScreenX = 0x100 - camera.getX();
+                        assertTrue(joinScreenX < -24,
+                                "SSZG post cleared viewport before $160 lock: joinScreenX=" + joinScreenX);
+                    } else {
+                        assertTrue(camera.getMinX() < 0,
+                                "SSZG left bound stayed open before $160 lock, got " + camera.getMinX());
+                        assertTrue(probe.arenaMask().left() <= 0,
+                                "no left static band past SSZG join at frame " + frames);
+                    }
+                    previousX = x;
+                }
+                stepProtected();
+                frames++;
+            }
+            assertTrue(locked, "SSZG reached native $160 lock");
+            assertTrue(driver.step != null && driver.step.bossArenaActive(), "SSZG arena triggered");
+            assertTrue(frames <= 135, "SSZG approach took too many frames: " + frames);
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "SSZG trigger stays off the clock");
+            resolve("SSZG", 2);
+        });
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {

@@ -437,7 +437,8 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
         if (player == null) {
             return;
         }
-        int cameraX = nativeFramedCameraX(camera);
+        boolean runwayApproach = com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(levelManager());
+        int cameraX = runwayApproach ? signedNativeFramedCameraX(camera) : nativeFramedCameraX(camera);
         int playerY = player.getCentreY() & 0xFFFF;
         if (cameraX >= FINAL_ARENA_CAMERA_X && playerY < FINAL_ARENA_PLAYER_Y) {
             camera.setMinX((short) FINAL_ARENA_CAMERA_X);
@@ -451,14 +452,14 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             return;
         }
         if ((state.eventsBgByte(EV_GHZ_LOCK) | state.eventsBgByte(EV_MTZ_LOCK)) == 0) {
-            applyDynamicYBands(camera, player);
+            applyDynamicYBands(camera, player, runwayApproach);
         }
         if (playerY >= GHZ_BAND_MIN_Y) {
             if (playerY >= GHZ_BAND_MAX_Y) {
                 openBounds(state, camera);
                 return;
             }
-            ghzBand(state, camera, player, playerY);
+            ghzBand(state, camera, player, playerY, runwayApproach);
             return;
         }
         mtzBand(state, camera, player, playerY);
@@ -475,13 +476,17 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
      * Same treatment, same reason, as {@code HczMinibossInstance.nativeFramedCameraX}.
      */
     private int nativeFramedCameraX(Camera camera) {
+        return signedNativeFramedCameraX(camera) & 0xFFFF;
+    }
+
+    private int signedNativeFramedCameraX(Camera camera) {
         int focusExcess = Math.max(0, DeadzoneGeometry.rightEdge(camera.getWidth())
                 - DeadzoneGeometry.rightEdge(NATIVE_SCREEN_WIDTH));
-        return (camera.getX() + focusExcess) & 0xFFFF;
+        return camera.getX() + focusExcess;
     }
 
     /** {@code loc_5761C}-{@code loc_57674}: the {@code word_5778A}/{@code word_5779A} bands. */
-    private void applyDynamicYBands(Camera camera, AbstractPlayableSprite player) {
+    private void applyDynamicYBands(Camera camera, AbstractPlayableSprite player, boolean runwayApproach) {
         int cameraY = camera.getY() & 0xFFFF;
         if (cameraY < DYNAMIC_BOUNDS_MIN_Y || cameraY >= DYNAMIC_BOUNDS_MAX_Y) {
             // loc_57674: outside the band range the act uses its full height.
@@ -490,7 +495,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             camera.setMaxYTarget((short) LEVEL_MAX_Y);
             return;
         }
-        int playerX = player.getCentreX() & 0xFFFF;
+        int playerX = runwayApproach ? Math.max(0, player.getCentreX()) : (player.getCentreX() & 0xFFFF);
         int minY = bandValue(MIN_Y_BAND, playerX);
         // cmp.w d0,d2 / bhi: the band only pulls Camera_min_Y down to or below the camera.
         if (minY <= cameraY) {
@@ -515,7 +520,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
 
     /** {@code loc_57686}-{@code loc_576E8}. */
     private void ghzBand(SszZoneRuntimeState state, Camera camera,
-                         AbstractPlayableSprite player, int playerY) {
+                         AbstractPlayableSprite player, int playerY, boolean runwayApproach) {
         int flag = state.eventsBgByte(EV_GHZ_BOSS);
         if (flag < 0) {
             openBounds(state, camera);
@@ -525,9 +530,22 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             return;
         }
         if (state.eventsBgByte(EV_GHZ_LOCK) == 0) {
+            int signedNativeX = signedNativeFramedCameraX(camera);
+            if (runwayApproach && signedNativeX < GHZ_LOCK_CAMERA_X) {
+                // loc_57686 (sonic3k.asm:116311-116335) expects a right-to-left approach
+                // where Camera_min_X_pos = $160 is a rear wall. When arriving from a hosted
+                // runway to the left of $160, keep the approach's left bound open so
+                // Player_LevelBound does not snap the runner ahead and the widescreen mask
+                // does not darken the approach lane, and cap maxX at $160 so a full-speed
+                // run lands cleanly on the $160 equality gate.
+                projectPreliminaryArenaBounds(state);
+                camera.setMaxX((short) GHZ_LOCK_CAMERA_X);
+                return;
+            }
             projectPreliminaryArenaBounds(state);
             camera.setMinX((short) GHZ_PRE_LOCK_MIN_X);
-            camera.setMaxX((short) GHZ_PRE_LOCK_MAX_X);
+            camera.setMaxX((short) (runwayApproach && signedNativeX <= GHZ_LOCK_CAMERA_X
+                    ? GHZ_LOCK_CAMERA_X : GHZ_PRE_LOCK_MAX_X));
             if (playerY < GHZ_LOCK_PLAYER_Y
                     || nativeFramedCameraX(camera) != GHZ_LOCK_CAMERA_X
                     || player.getAir()) {
