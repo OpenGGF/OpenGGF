@@ -13,6 +13,9 @@ android {
     compileSdk 37
     buildToolsVersion '37.0.0'
 
+    // Omit the desktop window icons bundled in the engine JAR.
+    packaging.resources.excludes += 'icon/openggf-*.png'
+
     defaultConfig {
         applicationId 'com.openggf.android'
         minSdk 29
@@ -63,6 +66,25 @@ android {
             }
         }
     }
+}
+
+// Share the desktop artwork with Android under a valid drawable resource name.
+abstract class PrepareLauncherIcon extends DefaultTask {
+    @InputFile abstract RegularFileProperty getIcon()
+    @OutputDirectory abstract DirectoryProperty getResDir()
+
+    @TaskAction void prepare() {
+        def drawable = resDir.file('drawable-nodpi/openggf.png').get().asFile
+        drawable.parentFile.mkdirs()
+        drawable.bytes = icon.get().asFile.bytes
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def prepareIcon = tasks.register("prepare${variant.name.capitalize()}LauncherIcon", PrepareLauncherIcon) {
+        icon.set(rootProject.file('../src/main/resources/icon/openggf-256.png'))
+    }
+    variant.sources.res.addGeneratedSourceDirectory(prepareIcon) { it.resDir }
 }
 
 tasks.named('preBuild').configure {
