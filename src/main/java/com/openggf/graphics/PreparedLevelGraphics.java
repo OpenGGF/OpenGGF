@@ -17,8 +17,9 @@ public final class PreparedLevelGraphics {
     final TilemapGpuRenderer tilemap;
     private final GraphicsManager owner;
     private final List<Runnable> writes = new ArrayList<>();
+    private final List<Runnable> releases = new ArrayList<>();
     private static final int PATTERNS_PER_TICK = 4096 / com.openggf.level.Pattern.PATTERN_SIZE_IN_ROM;
-    private boolean uploaded, columnsReady, ready, claimed, installed;
+    private boolean uploaded, columnsReady, ready, claimed, palettesInstalled, installed;
     private long transferFence;
 
     private PatternAtlas.Entry[] sessionSlots;
@@ -47,14 +48,22 @@ public final class PreparedLevelGraphics {
 
         public PreparedLevelGraphics prepare(Runnable assemble) {
             var prepared = new PreparedLevelGraphics(owner, slots);
-            ScopedValue.where(BUILD, prepared).run(assemble);
-            return prepared;
+            try {
+                ScopedValue.where(BUILD, prepared).run(assemble);
+                return prepared;
+            } catch (Throwable failure) {
+                owner.paletteTextures().enqueueAbortedReleases(prepared.releases);
+                prepared.releases.clear();
+                throw failure;
+            }
         }
     }
 
     boolean owns(GraphicsManager candidate) { return owner == candidate; }
 
     void deferPalette(Runnable upload) { writes.add(upload); }
+
+    void deferRelease(Runnable release) { releases.add(release); }
 
     /** Identifies the bounded transfer completed on this tick for the frame profiler. */
     public enum Transfer {
@@ -137,12 +146,26 @@ public final class PreparedLevelGraphics {
         claimed = true;
     }
 
+    /** Replays deferred palette writes straight after the outgoing palette texture clears. */
+    public void installPalettes() {
+        if (BUILD.isBound() || !claimed || installed || palettesInstalled) {
+            throw new IllegalStateException("Invalid prepared palette installation");
+        }
+        palettesInstalled = true;
+        replayReleases();
+        replayWrites();
+    }
+
     public void install(Runnable publishDescriptors) {
         if (BUILD.isBound() || !claimed || installed) throw new IllegalStateException("Invalid prepared atlas installation");
         installed = true;
         owner.installLevelAtlas(atlas);
         try {
-            writes.forEach(Runnable::run);
+            if (!palettesInstalled) {
+                palettesInstalled = true;
+                replayReleases();
+                replayWrites();
+            }
             publishDescriptors.run();
             if (tilemap != null) owner.getTilemapGpuRenderer().takePreparedPlanes(tilemap);
         } finally {
@@ -156,6 +179,27 @@ public final class PreparedLevelGraphics {
             // Cancellation can interrupt page allocation before the whole atlas is initialised.
             atlas.cleanup();
             if (tilemap != null) tilemap.releasePreparedPlanes();
+            writes.clear();
+            replayReleases();
+        }
+    }
+
+    private void replayWrites() {
+        if (writes.isEmpty()) return;
+        try {
+            writes.forEach(Runnable::run);
+        } finally {
+            writes.clear();
+        }
+    }
+
+    private void replayReleases() {
+        owner.paletteTextures().drainAbortedReleases();
+        if (releases.isEmpty()) return;
+        try {
+            releases.forEach(Runnable::run);
+        } finally {
+            releases.clear();
         }
     }
 }

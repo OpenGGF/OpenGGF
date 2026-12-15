@@ -30,7 +30,7 @@ public final class ScopedPaletteGraphicsAccess {
         engineCaller();if(bank==null)return;
         if(bank.owner!=owner)throw new IllegalArgumentException("Palette bank belongs to another owner");
         if(!bank.released) {
-            if(valid(bank,bank.graphics,owner))bank.graphics.paletteTextures().releaseScopedPaletteBank(owner);
+            bank.graphics.paletteTextures().releaseScopedPaletteBank(owner,bank.base,bank.generation);
             bank.released=true;
         }
     }

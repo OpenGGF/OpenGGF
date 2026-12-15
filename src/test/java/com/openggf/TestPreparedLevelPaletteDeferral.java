@@ -14,6 +14,8 @@ import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.graphics.RenderContext;
 import com.openggf.graphics.ScopedPaletteGraphicsAccess;
 import com.openggf.graphics.color.DisplayColorConverter;
+import com.openggf.graphics.color.DisplayColorExpansion;
+import com.openggf.graphics.color.DisplayColorProfile;
 import com.openggf.level.Level;
 import com.openggf.level.LevelSceneActAccess;
 import com.openggf.level.Palette;
@@ -23,6 +25,10 @@ import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunSpec;
+import com.openggf.net.identity.PlayerAppearance;
+import com.openggf.sprites.art.SpriteArtSet;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.render.PlayerSpriteRenderer;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -45,6 +51,8 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.lwjgl.opengl.GL11.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Behavioural regression tests for off-thread prepared level palette deferral.
@@ -94,10 +102,18 @@ class TestPreparedLevelPaletteDeferral {
                         solidPalette(0x00, 0x80, 0xE0),
                         solidPalette(0x20, 0xA0, 0xE0)
                 };
+                int[][] expectedNormalArgb = {
+                        expectedPaletteArgb(graphics, preparedNormal[0]),
+                        expectedPaletteArgb(graphics, preparedNormal[1]),
+                        expectedPaletteArgb(graphics, preparedNormal[2]),
+                        expectedPaletteArgb(graphics, preparedEventOverride)
+                };
+                int[] expectedWaterLine0Argb = expectedPaletteArgb(graphics, preparedWater[0]);
 
                 var reservation = new PreparedLevelGraphics.Reservation(graphics);
                 var workerFailure = new AtomicReference<Throwable>();
                 var appearanceDuringBuild = new AtomicReference<AppearancePalettes.Block>();
+                var contextDuringBuild = new AtomicReference<RenderContext>();
                 Object scopedWorld = new Object();
 
                 CompletableFuture<PreparedLevelGraphics> preparedFuture = new CompletableFuture<>();
@@ -112,6 +128,11 @@ class TestPreparedLevelPaletteDeferral {
                             PaletteUploadPresentation.cacheLevelPalette(graphics, preparedEventOverride, 3);
                             // Underwater palette, fade, latch, scoped-world and appearance paths
                             graphics.cacheUnderwaterPaletteTexture(preparedWater, preparedNormal[0]);
+                            // Mutating caller-owned palettes after deferring must not alter the
+                            // snapshotted bytes replayed at install time.
+                            overwritePalette(preparedNormal[0], 0x00, 0x00, 0x00);
+                            overwritePalette(preparedEventOverride, 0x00, 0x00, 0x00);
+                            overwritePalette(preparedWater[0], 0x00, 0x00, 0x00);
                             graphics.setPaletteFadePresentation(
                                     PaletteFadePresentation.Mode.FROM_BLACK, 3, PaletteFadePresentation.ALL_LINES);
                             graphics.clearPaletteFadePresentation();
@@ -119,8 +140,15 @@ class TestPreparedLevelPaletteDeferral {
                             PaletteUploadPresentation.release(graphics);
                             ScopedPaletteGraphicsAccess.bindWorld(graphics, scopedWorld);
                             ScopedPaletteGraphicsAccess.leaveAssembly(graphics, scopedWorld);
-                            appearanceDuringBuild.set(AppearancePalettes.acquire(
-                                    graphics, null, 0, preparedNormal[0], true, preparedEventOverride, 0x0002));
+                            AppearancePalettes.Block block = AppearancePalettes.acquire(
+                                    graphics, null, 0, solidPalette(0xE0, 0x20, 0x20), true,
+                                    solidPalette(0x20, 0xE0, 0xE0), 0x0002);
+                            appearanceDuringBuild.set(block);
+                            contextDuringBuild.set(block == null ? null : block.context());
+                            assertThrows(IllegalStateException.class,
+                                    () -> graphics.setDisplayColorProfile(DisplayColorProfile.MD_ANALOG));
+                            assertThrows(IllegalStateException.class,
+                                    () -> graphics.setDisplayColorExpansion(DisplayColorExpansion.LIMITED));
                         });
                         preparedFuture.complete(built);
                     } catch (Throwable failure) {
@@ -134,8 +162,10 @@ class TestPreparedLevelPaletteDeferral {
                 assertNull(workerFailure.get(), () -> "unexpected off-thread failure: " + workerFailure.get());
                 PreparedLevelGraphics prepared = preparedFuture.join();
                 try {
-                    assertNull(appearanceDuringBuild.get(),
-                            "appearance palette bank admission must not reserve or upload off-thread");
+                    assertNotNull(appearanceDuringBuild.get(),
+                            "appearance acquisition during preparation must return a deferred block");
+                    assertNull(contextDuringBuild.get(),
+                            "deferred appearance block must not reserve or upload a bank off-thread");
                     assertEquals(GL_NO_ERROR, glGetError());
 
                     // Before commit, the live outgoing palette texture and displayed copy must be untouched.
@@ -151,39 +181,238 @@ class TestPreparedLevelPaletteDeferral {
                             "underwater palette texture must not be created off-thread");
 
                     // Stage and commit on the render thread.
-                    int ticks = 0;
-                    while (prepared.stage(8, 16) != PreparedLevelGraphics.Transfer.COMPLETE) {
-                        assertTrue(++ticks <= 32, "prepared staging did not complete");
-                    }
-                    prepared.prepareSpriteTable(() -> { });
-                    while (!prepared.ready()) {
-                        Thread.onSpinWait();
-                    }
-                    prepared.claim();
+                    stageAndClaim(prepared);
                     graphics.clearPaletteTextures();
+                    prepared.installPalettes();
                     prepared.install(() -> { });
 
                     assertEquals(GL_NO_ERROR, glGetError());
                     Integer installedTextureId = graphics.getCombinedPaletteTextureId();
                     assertNotNull(installedTextureId, "combined palette texture must be uploaded on install");
-                    assertNotNull(graphics.getUnderwaterPaletteTextureId(),
+                    Integer installedWaterId = graphics.getUnderwaterPaletteTextureId();
+                    assertNotNull(installedWaterId,
                             "deferred underwater palette texture must be uploaded on install");
 
                     int[][] installedGpu = readGpuPaletteLinesArgb(installedTextureId, 4);
-                    Palette[] expectedLines = {
-                            preparedNormal[0], preparedNormal[1], preparedNormal[2], preparedEventOverride
-                    };
                     for (int line = 0; line < 4; line++) {
-                        int[] expected = expectedPaletteArgb(graphics, expectedLines[line]);
-                        assertArrayEquals(expected, installedGpu[line],
+                        assertArrayEquals(expectedNormalArgb[line], installedGpu[line],
                                 "installed GPU palette line " + line + " mismatch");
-                        assertArrayEquals(expected,
+                        assertArrayEquals(expectedNormalArgb[line],
                                 PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, line),
                                 "installed displayed palette line " + line + " mismatch");
                     }
+                    int[][] installedWaterGpu = readGpuPaletteLinesArgb(installedWaterId, 4);
+                    assertArrayEquals(expectedWaterLine0Argb, installedWaterGpu[0],
+                            "deferred underwater palette must retain snapshotted row contents");
+                    appearanceDuringBuild.get().release();
                 } finally {
                     prepared.discard();
                 }
+            } finally {
+                graphics.cleanup();
+                RenderContext.reset();
+            }
+        }
+    }
+
+    @Test
+    void installPalettesReplaysBeforeLiveCommitStepsSoLaterRenderThreadWritesWin() throws Exception {
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            RenderContext.reset();
+            var graphics = new GraphicsManager();
+            graphics.setHeadlessMode(false);
+            graphics.setGlInitialized(true);
+            try {
+                graphics.cachePatternTexture(new Pattern(), 0);
+                Palette preparedLine0 = solidPalette(0xE0, 0x20, 0x20);
+                Palette liveCommitLine0 = solidPalette(0x20, 0xE0, 0x40);
+                var reservation = new PreparedLevelGraphics.Reservation(graphics);
+                PreparedLevelGraphics prepared = runOnWorker(() -> reservation.prepare(() -> {
+                    graphics.cachePatternTexture(new Pattern(), 0);
+                    graphics.cachePaletteTexture(preparedLine0, 0);
+                    graphics.setPaletteFadePresentation(
+                            PaletteFadePresentation.Mode.FROM_BLACK, 5, PaletteFadePresentation.ALL_LINES);
+                }));
+                try {
+                    stageAndClaim(prepared);
+                    RenderContext.reset();
+                    graphics.clearPaletteTextures();
+                    // Mirrors HostedGameHandoff.install: deferred palette writes replay right after clear.
+                    prepared.installPalettes();
+
+                    // Live render-thread commit step after clear/installPalettes and before art.install().
+                    graphics.clearPaletteFadePresentation();
+                    graphics.cachePaletteTexture(liveCommitLine0, 0);
+
+                    prepared.install(() -> { });
+
+                    assertEquals(GL_NO_ERROR, glGetError());
+                    assertFalse(graphics.getPaletteFadePresentation().isActive(),
+                            "art.install must not overwrite a fade cleared after clearPaletteTextures");
+                    int[] expected = expectedPaletteArgb(graphics, liveCommitLine0);
+                    assertArrayEquals(expected,
+                            readGpuPaletteLinesArgb(graphics.getCombinedPaletteTextureId(), 4)[0],
+                            "art.install must not overwrite a palette written after clearPaletteTextures");
+                    assertArrayEquals(expected,
+                            PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0),
+                            "displayed palette copy must retain the newer live commit write");
+                } finally {
+                    prepared.discard();
+                }
+            } finally {
+                graphics.cleanup();
+                RenderContext.reset();
+            }
+        }
+    }
+
+    @Test
+    void deferredAppearanceAndScopedBankReleasesReplayOnDiscardWithoutLeakingBanks() throws Exception {
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            RenderContext.reset();
+            var graphics = new GraphicsManager();
+            graphics.setHeadlessMode(false);
+            graphics.setGlInitialized(true);
+            try {
+                graphics.cachePatternTexture(new Pattern(), 0);
+                Palette stock = solidPalette(0x20, 0x40, 0xE0);
+                Palette override = solidPalette(0xE0, 0x20, 0x20);
+                graphics.cachePaletteTexture(stock, 0);
+                Palette[] scopedLines = {stock, stock, stock, stock};
+
+                // Exhaust all 15 bounded banks (lines 4..63): 1 AppearancePalettes block,
+                // 1 ScopedPaletteGraphicsAccess bank, and 13 held filler banks.
+                AppearancePalettes.Block releasedAppearance = AppearancePalettes.acquire(
+                        graphics, null, 0, stock, true, override, 0x0002);
+                assertNotNull(releasedAppearance);
+                Object releasedScopedOwner = new Object();
+                ScopedPaletteGraphicsAccess.Bank releasedScoped = ScopedPaletteGraphicsAccess.acquire(
+                        graphics, releasedScopedOwner, scopedLines);
+                List<Object> fillerOwners = new ArrayList<>();
+                List<ScopedPaletteGraphicsAccess.Bank> fillerBanks = new ArrayList<>();
+                for (int i = 0; i < 13; i++) {
+                    Object owner = new Object();
+                    fillerOwners.add(owner);
+                    fillerBanks.add(ScopedPaletteGraphicsAccess.acquire(graphics, owner, scopedLines));
+                }
+                try {
+                    // Confirm every bounded bank is now occupied.
+                    assertNull(AppearancePalettes.acquire(graphics, null, 0, stock, true, override, 0x0002),
+                            "all 15 bounded banks must be occupied before rehearsal");
+                    assertThrows(IllegalStateException.class,
+                            () -> ScopedPaletteGraphicsAccess.acquire(graphics, new Object(), scopedLines));
+
+                    // Release both handles during a prepared build (off-thread) and discard the build.
+                    var reservation = new PreparedLevelGraphics.Reservation(graphics);
+                    PreparedLevelGraphics discarded = runOnWorker(() -> reservation.prepare(() -> {
+                        graphics.cachePatternTexture(new Pattern(), 0);
+                        releasedAppearance.release();
+                        ScopedPaletteGraphicsAccess.release(releasedScoped, releasedScopedOwner);
+                    }));
+                    discarded.discard();
+                    assertEquals(GL_NO_ERROR, glGetError());
+
+                    // Both freed banks must now be reusable on the render thread.
+                    AppearancePalettes.Block reacquiredAppearance = AppearancePalettes.acquire(
+                            graphics, null, 0, stock, true, override, 0x0002);
+                    assertNotNull(reacquiredAppearance,
+                            "AppearancePalettes bank leaked when prepared build was discarded");
+                    Object reacquiredScopedOwner = new Object();
+                    ScopedPaletteGraphicsAccess.Bank reacquiredScoped = ScopedPaletteGraphicsAccess.acquire(
+                            graphics, reacquiredScopedOwner, scopedLines);
+                    assertTrue(ScopedPaletteGraphicsAccess.valid(reacquiredScoped, graphics, reacquiredScopedOwner),
+                            "ScopedPaletteGraphicsAccess bank leaked when prepared build was discarded");
+
+                    // Also verify an aborted prepare() that throws does not leak its deferred releases.
+                    RuntimeException expectedAbort = assertThrows(RuntimeException.class,
+                            () -> runOnWorker(() -> {
+                                reservation.prepare(() -> {
+                                    reacquiredAppearance.release();
+                                    ScopedPaletteGraphicsAccess.release(reacquiredScoped, reacquiredScopedOwner);
+                                    throw new IllegalStateException("simulated prepare failure");
+                                });
+                                return null;
+                            }));
+                    assertTrue(expectedAbort.getMessage().contains("simulated prepare failure"));
+
+                    AppearancePalettes.Block afterAbortAppearance = AppearancePalettes.acquire(
+                            graphics, null, 0, stock, true, override, 0x0002);
+                    assertNotNull(afterAbortAppearance,
+                            "AppearancePalettes bank leaked when prepare() threw");
+                    Object afterAbortOwner = new Object();
+                    ScopedPaletteGraphicsAccess.Bank afterAbortScoped = ScopedPaletteGraphicsAccess.acquire(
+                            graphics, afterAbortOwner, scopedLines);
+                    assertTrue(ScopedPaletteGraphicsAccess.valid(afterAbortScoped, graphics, afterAbortOwner),
+                            "ScopedPaletteGraphicsAccess bank leaked when prepare() threw");
+
+                    afterAbortAppearance.release();
+                    ScopedPaletteGraphicsAccess.release(afterAbortScoped, afterAbortOwner);
+                } finally {
+                    for (int i = 0; i < fillerBanks.size(); i++) {
+                        ScopedPaletteGraphicsAccess.release(fillerBanks.get(i), fillerOwners.get(i));
+                    }
+                }
+            } finally {
+                graphics.cleanup();
+                RenderContext.reset();
+            }
+        }
+    }
+
+    @Test
+    void localPlayerLookDoesNotLatchFailureWhenRefreshedDuringPreparation() throws Exception {
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            RenderContext.reset();
+            var graphics = new GraphicsManager();
+            graphics.setHeadlessMode(false);
+            graphics.setGlInitialized(true);
+            try {
+                graphics.cachePatternTexture(new Pattern(), 0);
+                Palette stock = new Palette();
+                stock.getColor(2).fromSegaFormat(0x0E66);
+                graphics.cachePaletteTexture(stock, 0);
+
+                PlayerSpriteRenderer body = new PlayerSpriteRenderer(SpriteArtSet.EMPTY, graphics);
+                AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+                when(player.getSpriteRenderer()).thenReturn(body);
+
+                PlayerAppearance redLook = new PlayerAppearance(0x00E,
+                        List.of(new PlayerAppearance.Entry(2, 0x00E)));
+                LocalPlayerLook look = new LocalPlayerLook();
+                look.request(redLook);
+
+                var reservation = new PreparedLevelGraphics.Reservation(graphics);
+                PreparedLevelGraphics prepared = runOnWorker(() -> reservation.prepare(() -> {
+                    graphics.cachePatternTexture(new Pattern(), 0);
+                    look.refresh(player, "sonic", graphics, code -> stock);
+                }));
+                try {
+                    assertEquals(GL_NO_ERROR, glGetError());
+                    assertNull(body.getRenderContext(),
+                            "custom look must not bind a private bank off-thread during preparation");
+                } finally {
+                    prepared.discard();
+                }
+
+                // After preparation ends, refreshing with the same body and look must admit on
+                // the render thread instead of staying permanently failed.
+                look.refresh(player, "sonic", graphics, code -> stock);
+                assertEquals(GL_NO_ERROR, glGetError());
+                RenderContext applied = body.getRenderContext();
+                assertNotNull(applied, "LocalPlayerLook must not latch failure from preparation");
+                assertTrue(applied.getPaletteLineBase() >= RenderContext.LINES_PER_CONTEXT);
+
+                int[][] gpuRows = readGpuPaletteLinesArgb(
+                        graphics.getCombinedPaletteTextureId(), applied.getPaletteLineBase() + 1);
+                Palette expectedOverride = new Palette();
+                expectedOverride.getColor(2).fromSegaFormat(0x00E);
+                assertEquals(expectedPaletteArgb(graphics, expectedOverride)[2],
+                        gpuRows[applied.getPaletteLineBase()][2],
+                        "admitted private appearance row must upload the requested override colour");
+                look.clear();
             } finally {
                 graphics.cleanup();
                 RenderContext.reset();
@@ -302,15 +531,56 @@ class TestPreparedLevelPaletteDeferral {
             LevelSceneActAccess.prepareSpawn(level, OptionalInt.of(centreX), OptionalInt.of(centreY));
             level.loadZoneAndAct(zone, act);
             com.openggf.level.LevelFrameRuntimeAccess.prepareEncounterEntry(level, apparentAct, centreX, centreY);
-            // A fresh synchronous load arms loc_64DC's black entry fade on lines 1-3,
-            // whereas a seamless handoff enters already visible. Clear the entry fade
-            // so both paths compare their full-brightness CRAM lines.
+            // A fresh synchronous load arms loc_64DC (sonic3k.asm:7906-7910)'s black entry
+            // fade on lines 1-3, whereas a seamless handoff enters already visible. Clear the
+            // entry fade so both paths compare their full-brightness CRAM lines.
             GameServices.graphics().clearPaletteFadePresentation();
             session.renderFrame();
             assertEquals(GL_NO_ERROR, glGetError());
             Integer textureId = GameServices.graphics().getCombinedPaletteTextureId();
             assertNotNull(textureId);
             return readGpuPaletteLinesArgb(textureId, 4);
+        }
+    }
+
+    private static void stageAndClaim(PreparedLevelGraphics prepared) {
+        int ticks = 0;
+        while (prepared.stage(8, 16) != PreparedLevelGraphics.Transfer.COMPLETE) {
+            assertTrue(++ticks <= 32, "prepared staging did not complete");
+        }
+        prepared.prepareSpriteTable(() -> { });
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (!prepared.ready() && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        assertTrue(prepared.ready(), "prepared transfer fence did not signal within timeout");
+        prepared.claim();
+    }
+
+    private static <T> T runOnWorker(java.util.function.Supplier<T> work) throws InterruptedException {
+        var result = new AtomicReference<T>();
+        var failure = new AtomicReference<Throwable>();
+        Thread worker = new Thread(() -> {
+            try {
+                result.set(work.get());
+            } catch (Throwable t) {
+                failure.set(t);
+            }
+        }, "test-prepared-palette-worker");
+        worker.start();
+        worker.join(15_000L);
+        assertFalse(worker.isAlive(), "worker thread timed out");
+        if (failure.get() != null) {
+            if (failure.get() instanceof RuntimeException runtime) throw runtime;
+            if (failure.get() instanceof Error error) throw error;
+            throw new RuntimeException(failure.get());
+        }
+        return result.get();
+    }
+
+    private static void overwritePalette(Palette palette, int r, int g, int b) {
+        for (int i = 0; i < Palette.PALETTE_SIZE; i++) {
+            palette.setColor(i, new Palette.Color((byte) r, (byte) g, (byte) b));
         }
     }
 

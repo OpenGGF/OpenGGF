@@ -593,6 +593,7 @@ public final class HostedGameHandoff {
             services.roms().setRom(sampled.entry().source().rom().orElseThrow());
             RenderContext.reset();
             services.graphics().clearPaletteTextures();
+            sampled.graphics().installPalettes();
             publish.accept(mode);
             var level = mode.getLevelManager();
             sampled.installMap().run();

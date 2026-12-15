@@ -55,6 +55,11 @@ public final class AppearancePalettes {
             throw new IllegalArgumentException("character line must be 0..3");
         if ((overrideMask & ~0xFFFF) != 0) throw new IllegalArgumentException("override mask covers entries 0..15");
         Block block = new Block(graphics, source, characterLine, stock, liveSource, overrides, overrideMask);
+        if (graphics.paletteTextures().isPreparing()) {
+            // Defer bank reservation and GPU upload to the first render-thread context() call so
+            // callers do not latch a spurious "no bank free" failure during off-thread preparation.
+            return block;
+        }
         if (!graphics.paletteTextures().appearancePaletteRows().admit(block)) return null;
         return block;
     }
@@ -217,6 +222,7 @@ public final class AppearancePalettes {
         /** Reserves rows for {@code block} (new, or after a reset) and composes every line. */
         boolean admit(Block block) {
             if (palettes.isPreparing()) return false;
+            palettes.drainAbortedReleases();
             Object token = new Object();
             int base;
             try {
@@ -236,7 +242,8 @@ public final class AppearancePalettes {
         }
 
         void remove(Block block) {
-            if (palettes.deferIfPreparing(() -> remove(block))) return;
+            if (palettes.deferReleaseIfPreparing(() -> remove(block))) return;
+            palettes.drainAbortedReleases();
             blocks.remove(block);
             if (block.resident()) {
                 for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {

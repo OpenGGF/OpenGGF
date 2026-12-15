@@ -18,8 +18,9 @@ record ScopedUnderwaterBasis(PaletteView[] rows,PaletteView normalLine0,PaletteF
         if(rows!=null)for(int i=0;i<rows.length;i++)if(!same(rows[i],candidate[i]))return false;
         return same(normalLine0,normal);
     }
-    private static PaletteView copy(PaletteView source) {
-        return source==null?null:new CapturedLine(source);
+    static PaletteView copy(PaletteView source) {
+        if (source == null || source instanceof CapturedLine) return source;
+        return new CapturedLine(source);
     }
     private static boolean same(PaletteView a,PaletteView b) {
         if(a==null || b==null)return a==b;

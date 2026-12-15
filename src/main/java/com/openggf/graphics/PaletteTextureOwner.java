@@ -8,8 +8,10 @@ import org.lwjgl.system.MemoryUtil;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static com.openggf.level.LevelConstants.COLORS_PER_PALETTE;
 import static org.lwjgl.opengl.GL11.*;
@@ -104,6 +106,7 @@ final class PaletteTextureOwner {
     private int underwaterCompositionLines;
     private Object scopedPaletteWorld;
     private final AppearancePalettes.Rows appearancePaletteRows = new AppearancePalettes.Rows(this);
+    private final ConcurrentLinkedQueue<Runnable> abortedReleases = new ConcurrentLinkedQueue<>();
 	private final Map<String, Integer> paletteTextureMap = new HashMap<>(); // Map for palette textures
 	// Last palette handed to cachePaletteTexture per line, so a palette fade change
 	// can re-upload the affected lines without asking their owners to write again.
@@ -166,6 +169,41 @@ final class PaletteTextureOwner {
         return true;
     }
 
+    boolean deferReleaseIfPreparing(Runnable release) {
+        if (!isPreparing()) return false;
+        PreparedLevelGraphics.BUILD.get().deferRelease(release);
+        return true;
+    }
+
+    void enqueueAbortedReleases(List<Runnable> pending) {
+        if (!pending.isEmpty()) abortedReleases.addAll(pending);
+    }
+
+    void drainAbortedReleases() {
+        if (isPreparing() || abortedReleases.isEmpty()) return;
+        Runnable release;
+        while ((release = abortedReleases.poll()) != null) {
+            release.run();
+        }
+    }
+
+    private static PaletteView snapshot(PaletteView source) {
+        if (source == null) return null;
+        if (source instanceof NativeIntensityPalette intensity) {
+            return NativeIntensityPalette.shadow(ScopedUnderwaterBasis.copy(source), intensity.nativeSourceLine());
+        }
+        return ScopedUnderwaterBasis.copy(source);
+    }
+
+    private static PaletteView[] snapshotArray(PaletteView[] palettes) {
+        if (palettes == null) return null;
+        PaletteView[] copy = new PaletteView[palettes.length];
+        for (int i = 0; i < palettes.length; i++) {
+            copy[i] = snapshot(palettes[i]);
+        }
+        return copy;
+    }
+
     // Read separately by the typed host adapter to preserve cast/sampling order.
     PaletteView[] pendingUnderwaterPalettes() { return pendingUnderwaterPalettes; }
     PaletteView pendingUnderwaterLine0() { return pendingUnderwaterLine0; }
@@ -200,6 +238,7 @@ final class PaletteTextureOwner {
 	}
 
 	void setDisplayColorProfile(DisplayColorProfile displayColorProfile) {
+        if (isPreparing()) throw new IllegalStateException("Display color profile change during level preparation");
         var next = displayColorProfile != null ? displayColorProfile : DisplayColorProfile.RAW_RGB;
         if (this.displayColorProfile == next) return;
 		this.displayColorProfile = next;
@@ -219,6 +258,7 @@ final class PaletteTextureOwner {
 
 	/** Changes only uploaded RGB; native palette bytes, fades and pending V-int writes retain ownership. */
 	void setDisplayColorExpansion(DisplayColorExpansion expansion) {
+        if (isPreparing()) throw new IllegalStateException("Display color expansion change during level preparation");
 		DisplayColorExpansion next = expansion == null ? DisplayColorExpansion.FULL : expansion;
 		if (displayColorExpansion == next) return;
 		displayColorExpansion = next;
@@ -251,6 +291,7 @@ final class PaletteTextureOwner {
 
 	int scopedPaletteBank(Object owner,PaletteView[] palettes) {
         if (isPreparing()) throw new IllegalStateException("Scoped palette bank acquisition during level preparation");
+        drainAbortedReleases();
 		if(owner==null || palettes==null || palettes.length!=4 || java.util.Arrays.stream(palettes).anyMatch(java.util.Objects::isNull))
 			throw new IllegalArgumentException("A scoped palette bank needs an owner and exactly four ROM palette lines");
 		var lease=scopedPaletteOwners.get(owner);
@@ -270,8 +311,15 @@ final class PaletteTextureOwner {
 		return lease!=null && lease.base()==base && lease.generation()==generation
 				&& RenderContext.scopedPaletteBankValid(lease.token(),base);
 	}
+	void releaseScopedPaletteBank(Object owner, int base, long generation) {
+        if (deferReleaseIfPreparing(() -> releaseScopedPaletteBank(owner, base, generation))) return;
+        drainAbortedReleases();
+        if (!scopedPaletteBankValid(owner, base, generation)) return;
+        releaseScopedPaletteBank(owner);
+	}
 	void releaseScopedPaletteBank(Object owner) {
-        if (deferIfPreparing(() -> releaseScopedPaletteBank(owner))) return;
+        if (deferReleaseIfPreparing(() -> releaseScopedPaletteBank(owner))) return;
+        drainAbortedReleases();
 		var lease=scopedPaletteOwners.get(owner);if(lease==null) return;
         try {
 			if(RenderContext.scopedPaletteBankValid(lease.token(),lease.base())) {
@@ -310,6 +358,7 @@ final class PaletteTextureOwner {
     }
     void refreshScopedUnderwaterResidency() {
         if (isPreparing()) throw new IllegalStateException("Draw during level preparation");
+        drainAbortedReleases();
         var basis=scopedUnderwaterBasis;
         if(basis!=null && (scopedUnderwaterDirty || underwaterCompositionLines!=RenderContext.getTotalPaletteLines())) {
             composeUnderwaterPaletteTexture(basis.rows(),basis.normalLine0(),basis);
@@ -337,24 +386,34 @@ final class PaletteTextureOwner {
 
 	/** Uploads a composed appearance row; it fades with {@code fadeLine}, the row it mirrors. */
 	void uploadAppearanceRow(PaletteView palette, int row, int fadeLine) {
-        if (deferIfPreparing(() -> uploadAppearanceRow(palette, row, fadeLine))) return;
+        if (isPreparing()) {
+            PaletteView snap = snapshot(palette);
+            deferIfPreparing(() -> uploadAppearanceRow(snap, row, fadeLine));
+            return;
+        }
 		uploadPaletteRow(palette, row, fadeLine);
 	}
 
 	/** Appearance rows were reserved or released: draws and the water texture see new rows. */
 	void appearanceRowsChanged() {
+        if (isPreparing()) throw new IllegalStateException("Appearance palette residency change during level preparation");
 		PatternRenderCommand.resetFrameState();
 		scopedUnderwaterDirty = true;
 	}
 
 	void appearanceUnderwaterChanged() {
+        if (isPreparing()) throw new IllegalStateException("Appearance palette residency change during level preparation");
 		scopedUnderwaterDirty = true;
 	}
 
 
 
 	void cacheImmediatePaletteTexture(PaletteView palette, int paletteId) {
-        if (deferIfPreparing(() -> cacheImmediatePaletteTexture(palette, paletteId))) return;
+        if (isPreparing()) {
+            PaletteView snap = snapshot(palette);
+            deferIfPreparing(() -> cacheImmediatePaletteTexture(snap, paletteId));
+            return;
+        }
 		rememberCachedPaletteLine(palette, paletteId);
 		if (paletteId >= 0 && paletteId < pendingPaletteUploads.length) {
 			pendingPaletteUploads[paletteId] = false;
@@ -364,7 +423,11 @@ final class PaletteTextureOwner {
 
 	/** Level-pipeline palette write: deferred to the next V-int publication while latched. */
 	void cacheLatchablePaletteTexture(PaletteView palette, int paletteId) {
-        if (deferIfPreparing(() -> cacheLatchablePaletteTexture(palette, paletteId))) return;
+        if (isPreparing()) {
+            PaletteView snap = snapshot(palette);
+            deferIfPreparing(() -> cacheLatchablePaletteTexture(snap, paletteId));
+            return;
+        }
 		rememberCachedPaletteLine(palette, paletteId);
 		boolean inRange = paletteId >= 0 && paletteId < pendingPaletteUploads.length;
 		if (paletteUploadLatched && inRange) {
@@ -394,6 +457,7 @@ final class PaletteTextureOwner {
 
 	void flushPendingPaletteUploads() {
         if (deferIfPreparing(this::flushPendingPaletteUploads)) return;
+        drainAbortedReleases();
 		displayedPaletteFadeHeld = false;
 		if (paletteFadePublicationPending) {
 			paletteFadePublicationPending = false;
@@ -711,6 +775,7 @@ final class PaletteTextureOwner {
 	 */
 	void clearPaletteTextures() {
         if (deferIfPreparing(this::clearPaletteTextures)) return;
+        drainAbortedReleases();
 		discardPaletteTextures(true);
 	}
 
@@ -721,6 +786,8 @@ final class PaletteTextureOwner {
 	 * so the first palette upload raises GL_INVALID_OPERATION in glTexSubImage2D.
 	 */
 	void forgetPaletteTexturesOfPreviousContext() {
+        if (isPreparing()) throw new IllegalStateException("GL context reset during level preparation");
+        drainAbortedReleases();
 		discardPaletteTextures(false);
 	}
 
@@ -784,6 +851,7 @@ final class PaletteTextureOwner {
 	}
 
 	void setUnderwaterPaletteUploadOps(UnderwaterPaletteUploadOps uploadOps) {
+        if (isPreparing()) throw new IllegalStateException("Palette upload wiring change during level preparation");
 		underwaterPaletteUploadOps = Objects.requireNonNull(uploadOps);
 	}
 
@@ -791,8 +859,9 @@ final class PaletteTextureOwner {
 
 	Integer cacheUnderwaterPaletteTexture(PaletteView[] palettes, PaletteView normalLine0) {
         if (isPreparing()) {
-            PaletteView[] copy = palettes == null ? null : palettes.clone();
-            deferIfPreparing(() -> cacheUnderwaterPaletteTexture(copy, normalLine0));
+            PaletteView[] copy = snapshotArray(palettes);
+            PaletteView normalCopy = snapshot(normalLine0);
+            deferIfPreparing(() -> cacheUnderwaterPaletteTexture(copy, normalCopy));
             return null;
         }
         if (drawPaletteRows != null) return drawPaletteTexture();
