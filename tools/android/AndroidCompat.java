@@ -953,6 +953,13 @@ public final class AndroidCompat {
         };
     }
 
+    public static <K, V> java.util.HashMap<K, V> newHashMap(int numMappings) {
+        if (numMappings < 0) {
+            throw new IllegalArgumentException("Negative number of mappings: " + numMappings);
+        }
+        return new java.util.HashMap<>((int) Math.ceil(numMappings / 0.75d));
+    }
+
     private static final class FutureTimer {
         static final ScheduledThreadPoolExecutor INSTANCE = create();
 

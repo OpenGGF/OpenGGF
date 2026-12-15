@@ -22,6 +22,7 @@
     "jdk method java/lang/ProcessHandle isAlive ()Z": "Desktop process launching and supervision still require process-control APIs.",
     "jdk method java/lang/ProcessHandle onExit ()Ljava/util/concurrent/CompletableFuture;": "Desktop process launching and supervision still require process-control APIs.",
     "jdk method java/lang/ProcessHandle pid ()J": "Desktop process launching and supervision still require process-control APIs.",
+    "jdk method java/lang/ProcessHandle$Info command ()Ljava/util/Optional;": "Desktop process launching and supervision still require process-control APIs.",
     "jdk method java/lang/ProcessHandle$Info user ()Ljava/util/Optional;": "Desktop process launching and supervision still require process-control APIs.",
     "jdk method java/lang/invoke/MethodHandleProxies asInterfaceInstance (Ljava/lang/Class;Ljava/lang/invoke/MethodHandle;)Ljava/lang/Object;": "Commons Lang optional functional adapters use JDK method-handle proxies.",
     "jdk method java/lang/reflect/TypeVariable getAnnotations ()[Ljava/lang/annotation/Annotation;": "Desktop Mod SDK signature inspection reads annotations from type variables.",

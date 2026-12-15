@@ -307,6 +307,17 @@ public class PerformanceProfiler implements SectionProfiler {
         memoryStats.reset();
     }
 
+    /**
+     * Releases thread ownership when an engine session thread shuts down so a
+     * subsequent session started on a new thread in the same process can claim it.
+     */
+    void releaseOwnerThread() {
+        if (ownerThreadId == Thread.currentThread().getId()) {
+            reset();
+            ownerThreadId = 0;
+        }
+    }
+
     private void assertOwnerThread() {
         long currentThreadId = Thread.currentThread().getId();
         if (ownerThreadId == 0) {

@@ -103,6 +103,7 @@ def package_engine(build_dir):
         work = Path(directory)
         subprocess.run([jdk("javac"), "--release", "17", "-d", str(work / "helper"),
                         str(HERE / "AndroidCompat.java"),
+                        str(HERE / "AndroidScopedValue.java"),
                         str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
         merge(classes, libraries, work / "merged.jar")
         java_source("Rewrite.java", [tool("asm.jar"), tool("asm-commons.jar")], work / "merged.jar",

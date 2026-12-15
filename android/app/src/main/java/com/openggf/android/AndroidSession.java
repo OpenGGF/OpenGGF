@@ -167,6 +167,7 @@ final class AndroidSession {
                 Log.e("OpenGGF", "Could not save crash report", reportingFailure);
             }
         } finally {
+            com.openggf.debug.PerformanceProfilerInternalAccess.releaseOwnerThread();
             MainActivity target;
             synchronized (AndroidSession.class) {
                 synchronized (this) {

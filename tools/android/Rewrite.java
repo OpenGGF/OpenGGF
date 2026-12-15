@@ -58,6 +58,7 @@ class Rewrite {
             "java/util/concurrent/CompletableFuture", Set.of(
                     "failedFuture(Ljava/lang/Throwable;)Ljava/util/concurrent/CompletableFuture;",
                     "delayedExecutor(JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/Executor;"),
+            "java/util/HashMap", Set.of("newHashMap(I)Ljava/util/HashMap;"),
             "java/util/stream/Collectors", Set.of(
                     "toUnmodifiableSet()Ljava/util/stream/Collector;",
                     "toUnmodifiableMap(Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/util/stream/Collector;")
@@ -438,8 +439,20 @@ class Rewrite {
 
     private record Bridge(Handle target, String descriptor) {}
 
+    private static final Remapper SCOPED_VALUE_REMAPPER = new Remapper(ASM9) {
+        @Override public String map(String internalName) {
+            return switch (internalName) {
+                case "java/lang/ScopedValue" -> "com/openggf/platform/android/AndroidScopedValue";
+                case "java/lang/ScopedValue$Carrier" -> "com/openggf/platform/android/AndroidScopedValue$Carrier";
+                case "java/lang/ScopedValue$CallableOp" -> "com/openggf/platform/android/AndroidScopedValue$CallableOp";
+                default -> internalName;
+            };
+        }
+    };
+
     private static byte[] rewrite(ClassReader reader, Hierarchy hierarchy) {
         var writer = new ClassWriter(0);
+        var remapped = new ClassRemapper(writer, SCOPED_VALUE_REMAPPER);
         boolean isInterface = (reader.getAccess() & Opcodes.ACC_INTERFACE) != 0;
         Map<Bridge, Handle> bridges = new LinkedHashMap<>();
         Map<RecordMethod, String> recordMethods = new LinkedHashMap<>();
@@ -457,9 +470,18 @@ class Rewrite {
             return bridges.computeIfAbsent(new Bridge(target, descriptor), key -> new Handle(Opcodes.H_INVOKESTATIC,
                     reader.getClassName(), "$openggfAndroid$" + bridges.size(), descriptor, isInterface));
         };
-        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+        reader.accept(new ClassVisitor(Opcodes.ASM9, remapped) {
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
                     String signature, String[] exceptions) {
+                if ("com/openggf/game/sonic3k/Sonic3kHostedEntry".equals(reader.getClassName())
+                        && "loadFactoryTargets".equals(name) && "()V".equals(descriptor)) {
+                    MethodVisitor stub = super.visitMethod(access, name, descriptor, signature, exceptions);
+                    stub.visitCode();
+                    stub.visitInsn(RETURN);
+                    stub.visitMaxs(0, 0);
+                    stub.visitEnd();
+                    return null;
+                }
                 return new MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
                     @Override public void visitMethodInsn(int opcode, String owner, String called,
                             String desc, boolean isInterface) {

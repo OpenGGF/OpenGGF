@@ -285,8 +285,6 @@ final class FlacDecoder {
 
     /** MSB-first reader that refuses to read past its range. */
     private static final class FlacBits {
-        private static final VarHandle BIG_ENDIAN_INT =
-                MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.BIG_ENDIAN);
         private static final int MAX_UNARY_ZEROS = 1 << 20;
 
         private final byte[] data;
@@ -306,7 +304,9 @@ final class FlacDecoder {
         private void fill(int needed) throws ChdFormatException {
             // Reads request at most 32 bits, so this refill fits whenever the cache is short.
             if (index <= end - 4) {
-                long word = Integer.toUnsignedLong((int) BIG_ENDIAN_INT.get(data, index));
+                int raw = ((data[index] & 0xFF) << 24) | ((data[index + 1] & 0xFF) << 16)
+                        | ((data[index + 2] & 0xFF) << 8) | (data[index + 3] & 0xFF);
+                long word = Integer.toUnsignedLong(raw);
                 cache |= word << (32 - cached);
                 cached += 32;
                 index += 4;
