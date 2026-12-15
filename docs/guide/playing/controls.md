@@ -80,19 +80,44 @@ connected pad:
 | Back button | View | Select | Open/close the per-game options panel on the main menu (stands in for `Tab` in that flow only) |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
+## Level select
+
+On the **Sonic 1** title screen, press **Up, Down, Left, Right**. REV01
+also accepts the Japanese code, **Up, Down, Down, Down, Left, Right**.
+Release Down between taps. When you hear the ring, hold **A** and press
+**Start**.
+
+In **Sonic 2**, go to **Options → Sound Test**. Play **19, 65, 09, 17**
+in order with **B** or **C**. The ring sounds when you play **17**.
+Press **Start** on the Sound Test row to return to the title, then hold
+**A** and press **Start** on **1 Player**. In Level Select, play
+**04, 01, 02, 06** on the Sound Test row for all seven emeralds. The
+emerald jingle confirms the code.
+
+If you play **01, 01, 02, 04** for 15 continues first, Oil Ocean keeps
+playing until reset, just as on the cartridge. You can still unlock
+level select, but you won't hear the ring.
+
+These are Mega Drive buttons. On the keyboard, A defaults to Space and
+Start to Enter. Bind B or C to play sounds, or use a [gamepad](#gamepads).
+
+[Knuckles in Sonic 2](#knuckles-in-sonic-2-title-and-sound-test-codes)
+has its own title code.
+
 ## ROM item placement
 
-In Level Select, play `01, 09, 09, 02, 01, 01, 02, 04` in the Sound Test.
-For chip-backed Knuckles in Sonic 2, play `01, 09, 09, 04, 01, 00, 01, 08`.
-The code stays unlocked for the session. Hold Genesis A through a level load
-to arm placement. In the act, B enters and exits placement, A cycles items and
-C places one. Tap a direction to nudge the cursor, or hold it to accelerate
-after a short delay. Hold A and press C to cycle backward.
+In **Sonic 2** Level Select, play `01, 09, 09, 02, 01, 01, 02, 04` in
+the Sound Test. For chip-backed Knuckles in Sonic 2, play
+`01, 09, 09, 04, 01, 00, 01, 08`.
+A ring confirms either code. Debug stays unlocked for the session.
+Hold Genesis A through a level load to arm placement. In the act, B enters
+and exits placement, A cycles items and C places one. Tap a direction to
+nudge the cursor, or hold it to accelerate after a short delay. Hold A and
+press C to cycle backward.
 
 In **Sonic 1**, tap Genesis C twice at the title, then press Up, Down, Left,
-Right. Hold A as the level loads to arm placement. Enter the direction code
-without the C presses to unlock level select independently. Hold A and press
-Start at the title to open it after unlocking it.
+Right. Hold A as the level loads to arm placement. The
+[level select codes](#level-select) work without the C presses.
 
 In **Sonic 3 & Knuckles**, tap Left three times, Right three times, then Up
 three times while hanging from the Angel Island Act 1 vine. Repeat the code

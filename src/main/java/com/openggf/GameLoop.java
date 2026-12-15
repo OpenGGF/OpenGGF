@@ -48,7 +48,6 @@ import com.openggf.level.WaterSystem;
 import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.debug.playback.PlaybackInputBridge;
 import com.openggf.level.SeamlessLevelTransitionRequest;
-import com.openggf.data.RomManager;
 import com.openggf.data.Rom;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
@@ -119,7 +118,6 @@ public class GameLoop {
     private boolean gameplayAudioRateOwned;
     private final GameLoopSpecialStageInput specialStagePacingInput = new GameLoopSpecialStageInput();
     private final OuterFramePresentation outerFramePresentation;
-    private final RomManager romManager;
     private final DebugOverlayManager debugOverlayManager;
     SpriteManager spriteManager;
     Camera camera;
@@ -275,7 +273,6 @@ public class GameLoop {
         this.configService = this.engineServices.configuration();
         this.audioManager = this.engineServices.audio();
         this.outerFramePresentation = new OuterFramePresentation(this.audioManager);
-        this.romManager = this.engineServices.roms();
         this.debugOverlayManager = this.engineServices.debugOverlay();
         this.profiler = this.engineServices.profiler();
         this.playbackDebugManager = this.engineServices.playbackDebug();
@@ -2866,17 +2863,7 @@ public class GameLoop {
     public void initializeLevelSelectMode() {
         LOGGER.info("Initializing game in Level Select mode");
 
-        // Ensure the ROM is loaded and audio is initialized before level select
-        try {
-            var rom = romManager.getRom();
-            var gameModule = GameServices.module();
-
-            // Initialize audio system with game module's audio profile
-            audioManager.setAudio(gameModule.getAudioProfile(), gameModule.getPolicies().audio());
-            audioManager.setRom(gameModule.getAudioProfile() instanceof com.openggf.audio.RomlessSmpsSource ? null : rom);
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to load ROM for level select", e);
-        }
+        nativeMenuFlow.initializeMenuAudio();
 
         GameMode oldMode = changeGameModeForBoundary(GameMode.LEVEL_SELECT);
 

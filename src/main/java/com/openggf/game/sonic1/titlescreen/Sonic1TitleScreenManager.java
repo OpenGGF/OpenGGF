@@ -264,6 +264,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
     private static final int DIRECTION_MASK = INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT;
     private final boolean overseasConsole;
     private final BooleanSupplier rev00;
+    private boolean japaneseSequence;
     private int matchedDirections;
     private int cPresses;
     private boolean levelSelectUnlocked;
@@ -315,7 +316,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
     public int attractTitleTicks() { return attractTitleTicks; }
 
     private void initialize(boolean fromSega) {
-        matchedDirections = 0;
+        resetTitleCode();
         cPresses = 0;
         exitAction = TitleScreenAction.ONE_PLAYER;
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
@@ -474,34 +475,54 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         attractTitleTicks++;
     }
 
+    private void resetTitleCode() {
+        matchedDirections = 0;
+        japaneseSequence = !overseasConsole && !rev00.getAsBoolean();
+    }
+
     /** Tit_EnterCheat through Tit_CountC (sonic.asm:2097-2156), shipped FixBugs=0. */
     private void checkTitleCheat(PlayerInputState player) {
-        int[] code = overseasConsole || rev00.getAsBoolean() ? SHORT_CHEAT : DOMESTIC_REV01_CHEAT;
         int direction = player.pressedMask() & DIRECTION_MASK;
+        // Tit_ChkRegion (sonic.asm:2088-2095) picks just one table. OpenGGF also
+        // accepts the Japanese level-select code on the standard REV01 title.
+        // The two paths share Up, Down and diverge on the next direction edge.
+        if (overseasConsole && matchedDirections == 2 && direction == INPUT_DOWN && !rev00.getAsBoolean()) {
+            japaneseSequence = true;
+        }
+        int[] code = japaneseSequence ? DOMESTIC_REV01_CHEAT : SHORT_CHEAT;
         if (matchedDirections < code.length && code[matchedDirections] == direction) {
             matchedDirections++;
             if (direction == 0) {
-                int cheat = (cPresses >>> 1) & 3;
-                if (cheat == 0) {
-                    levelSelectUnlocked = true;
-                } else if (overseasConsole) {
-                    slowMotionUnlocked = true;
-                    LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
-                } else if (cheat == 1) {
-                    slowMotionUnlocked = true;
-                } else if (cheat == 2) {
-                    LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
-                }
-                GameServices.audio().playSfx(GameSound.RING);
+                activateTitleCheat();
             }
         } else if (direction != 0) {
             // FixBugs=1 retries a mismatched Up immediately and clears the
             // counter at completion. Retail waits for a fresh direction.
-            matchedDirections = 0;
+            resetTitleCode();
         }
         if ((player.actionPressedMask() & ACTION_C) != 0) {
             cPresses++;
         }
+    }
+
+    private void activateTitleCheat() {
+        int cheat = (cPresses >>> 1) & 3;
+        if (cheat == 0) {
+            levelSelectUnlocked = true;
+        } else if (overseasConsole) {
+            if (japaneseSequence) {
+                // The additional sequence is valid only for level select.
+                resetTitleCode();
+                return;
+            }
+            slowMotionUnlocked = true;
+            LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
+        } else if (cheat == 1) {
+            slowMotionUnlocked = true;
+        } else if (cheat == 2) {
+            LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
+        }
+        GameServices.audio().playSfx(GameSound.RING);
     }
 
     /** Pause+B consumes this flag in the ROM's PauseGame routine. */
