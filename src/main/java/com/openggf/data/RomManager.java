@@ -314,17 +314,6 @@ public class RomManager implements AutoCloseable {
     }
 
     /**
-     * Closes cached secondary and displaced ROM readers and invalidates the
-     * cached catalogue without closing the currently attached primary ROM.
-     */
-    public synchronized void closeSecondaryRoms() {
-        if (imageOwner != this) {
-            return;
-        }
-        closeSecondaryReaders(rom);
-    }
-
-    /**
      * Closes the ROM and releases resources.
      * Should be called on engine shutdown.
      */
@@ -337,21 +326,13 @@ public class RomManager implements AutoCloseable {
         }
         rom = null;
         initialized = false;
-        closeSecondaryReaders(current);
-    }
-
-    private void closeSecondaryReaders(Rom preservePrimary) {
         synchronized (imageLock) {
             for (Rom secondary : secondaryRoms.values()) {
-                if (secondary != null && secondary != preservePrimary) {
-                    secondary.close();
-                }
+                if (secondary != null && secondary != current) secondary.close();
             }
             secondaryRoms.clear();
             for (Rom displaced : displacedReaders) {
-                if (displaced != preservePrimary) {
-                    displaced.close();
-                }
+                if (displaced != current) displaced.close();
             }
             displacedReaders.clear();
             reloadCatalogue();

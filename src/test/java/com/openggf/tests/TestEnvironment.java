@@ -107,11 +107,6 @@ public final class TestEnvironment {
     public static void resetEngineOnly() {
         GroundSensor.setLevelManager(null);
         SonicConfigurationService.getInstance().resetToDefaults();
-        // Secondary/donor ROM readers and cached catalogue entries outlive
-        // configuration resets unless explicitly retired; drop them here without
-        // closing any RomCache-shared primary ROM so reused forks cannot leak
-        // donor state across test classes.
-        RomManager.getInstance().closeSecondaryRoms();
         // OscillationManager is a process-wide static table advanced by every level
         // frame; objects that read it (e.g. CnzHoverFanInstance) assume the reset
         // baseline in unit tests, so it must not leak across classes in a fork.
