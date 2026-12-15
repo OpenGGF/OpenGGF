@@ -33,6 +33,33 @@ class TestFastFmReleaseContracts {
     }
 
     @Test
+    void heldNoteTracksSsgInversionAndTotalLevelAcrossRewind() {
+        FastYm2612Chip inverted = tone();
+        FastYm2612Chip plain = tone();
+        // At full sustain, SSG inversion adds 0x200 attenuation units, the
+        // same as a total level of 64. The two writes reach OP1 at different times.
+        inverted.write(0, 0x90, 0x0c);
+        plain.write(0, 0x40, 64);
+        render(inverted, 16);
+        render(plain, 16);
+        FmChip.Snapshot held = inverted.captureSnapshot();
+        int[] quiet = render(plain, 128)[0];
+        assertTrue(Arrays.stream(quiet).anyMatch(sample -> sample != 0));
+        assertArrayEquals(quiet, render(inverted, 128)[0]);
+
+        inverted.write(0, 0x90, 0);
+        plain.write(0, 0x40, 0);
+        render(inverted, 16);
+        render(plain, 16);
+        int[] loud = render(plain, 128)[0];
+        assertTrue(Arrays.stream(loud).map(Math::abs).max().orElseThrow()
+                > Arrays.stream(quiet).map(Math::abs).max().orElseThrow());
+        assertArrayEquals(loud, render(inverted, 128)[0]);
+        inverted.restoreSnapshot(held);
+        assertArrayEquals(quiet, render(inverted, 128)[0]);
+    }
+
+    @Test
     void realDspPanningAndPendingWriteSnapshotReplayAreExact() {
         FastYm2612Chip chip = tone();
         int[][] left = render(chip, 256);
