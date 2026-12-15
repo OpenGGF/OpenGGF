@@ -480,6 +480,7 @@ public class GraphicsManager {
 			return;
 		}
 		this.glInitialized = true;
+        paletteTextures.bindRenderThread(Thread.currentThread());
 		forgetObjectsOfPreviousContext();
 		// Names from any earlier context are meaningless on this one.
 		this.nativeSpriteScratch = new NativeSpriteScratch();
@@ -580,6 +581,7 @@ public class GraphicsManager {
 	@com.openggf.game.EngineOnly
 	public void setGlInitialized(boolean initialized) {
 		this.glInitialized = initialized;
+        paletteTextures.bindRenderThread(initialized ? Thread.currentThread() : null);
 	}
 
 	/**
@@ -1646,6 +1648,7 @@ public class GraphicsManager {
 				instancedPatternRenderer.cleanupHeadless();
 			}
 			clearPaletteTextures();
+            paletteTextures.bindRenderThread(null);
 			PatternRenderCommand.cleanupHeadless();
 			GLCommand.cleanupHeadless();
 			GLCommandGroup.cleanup();
@@ -1700,6 +1703,7 @@ public class GraphicsManager {
 		GLCommand.cleanup();
 		GLCommandGroup.cleanup();
 		glInitialized = false;
+        paletteTextures.bindRenderThread(null);
 	}
 
     void prepareLevelSprites(PatternAtlas prepared, Runnable prepare) {

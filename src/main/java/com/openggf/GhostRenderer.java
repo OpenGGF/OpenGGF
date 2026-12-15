@@ -243,6 +243,9 @@ public final class GhostRenderer {
             }
         }
         RenderContext context = slot.palette == null ? null : slot.palette.context();
+        if (context == null && slot.palette != null && releaseIdlePalettes(frame) > 0) {
+            context = slot.palette.context();
+        }
         slot.renderer.setRenderContext(context);
         return context != null;
     }

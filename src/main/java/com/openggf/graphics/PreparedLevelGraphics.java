@@ -15,17 +15,19 @@ public final class PreparedLevelGraphics {
     static final ScopedValue<PreparedLevelGraphics> BUILD = ScopedValue.newInstance();
     final PatternAtlas atlas;
     final TilemapGpuRenderer tilemap;
+    private record DeferredOp(boolean release, Runnable action) { }
     private final GraphicsManager owner;
-    private final List<Runnable> writes = new ArrayList<>();
-    private final List<Runnable> releases = new ArrayList<>();
+    private final Thread renderThread;
+    private final List<DeferredOp> deferredOps = new ArrayList<>();
     private static final int PATTERNS_PER_TICK = 4096 / com.openggf.level.Pattern.PATTERN_SIZE_IN_ROM;
-    private boolean uploaded, columnsReady, ready, claimed, palettesInstalled, installed;
+    private boolean uploaded, columnsReady, ready, claimed, palettesInstalled, installed, discarded;
     private long transferFence;
 
     private PatternAtlas.Entry[] sessionSlots;
 
-    private PreparedLevelGraphics(GraphicsManager owner, PatternAtlas.Entry[] slots) {
+    private PreparedLevelGraphics(GraphicsManager owner, Thread renderThread, PatternAtlas.Entry[] slots) {
         this.owner = owner;
+        this.renderThread = renderThread;
         sessionSlots = slots;
         atlas = owner.createPatternAtlas(false);
         // Build with the same stream/coverage rules, without submitting
@@ -38,22 +40,25 @@ public final class PreparedLevelGraphics {
      * immutable entries and allocates its own backing pages and slot counts. */
     public static final class Reservation {
         private final GraphicsManager owner;
+        private final Thread renderThread;
         private final PatternAtlas.Entry[] slots;
 
         public Reservation(GraphicsManager owner) {
             this.owner = owner;
+            this.renderThread = Thread.currentThread();
+            owner.paletteTextures().bindRenderThreadIfUnset(this.renderThread);
             var live = owner.getPatternAtlas();
             slots = live == null ? new PatternAtlas.Entry[0] : live.sessionSlots();
         }
 
         public PreparedLevelGraphics prepare(Runnable assemble) {
-            var prepared = new PreparedLevelGraphics(owner, slots);
+            var prepared = new PreparedLevelGraphics(owner, renderThread, slots);
             try {
                 ScopedValue.where(BUILD, prepared).run(assemble);
                 return prepared;
             } catch (Throwable failure) {
-                owner.paletteTextures().enqueueAbortedReleases(prepared.releases);
-                prepared.releases.clear();
+                prepared.enqueueReleasesForRenderThread();
+                prepared.deferredOps.clear();
                 throw failure;
             }
         }
@@ -61,9 +66,9 @@ public final class PreparedLevelGraphics {
 
     boolean owns(GraphicsManager candidate) { return owner == candidate; }
 
-    void deferPalette(Runnable upload) { writes.add(upload); }
+    void deferPalette(Runnable upload) { deferredOps.add(new DeferredOp(false, upload)); }
 
-    void deferRelease(Runnable release) { releases.add(release); }
+    void deferRelease(Runnable release) { deferredOps.add(new DeferredOp(true, release)); }
 
     /** Identifies the bounded transfer completed on this tick for the frame profiler. */
     public enum Transfer {
@@ -146,25 +151,23 @@ public final class PreparedLevelGraphics {
         claimed = true;
     }
 
-    /** Replays deferred palette writes straight after the outgoing palette texture clears. */
+    /** Replays deferred palette ops in submission order straight after the outgoing palette texture clears. */
     public void installPalettes() {
-        if (BUILD.isBound() || !claimed || installed || palettesInstalled) {
+        if (BUILD.isBound() || !claimed || installed || discarded || palettesInstalled) {
             throw new IllegalStateException("Invalid prepared palette installation");
         }
         palettesInstalled = true;
-        replayReleases();
-        replayWrites();
+        replayAllDeferredOps();
     }
 
     public void install(Runnable publishDescriptors) {
-        if (BUILD.isBound() || !claimed || installed) throw new IllegalStateException("Invalid prepared atlas installation");
+        if (BUILD.isBound() || !claimed || installed || discarded) throw new IllegalStateException("Invalid prepared atlas installation");
         installed = true;
         owner.installLevelAtlas(atlas);
         try {
             if (!palettesInstalled) {
                 palettesInstalled = true;
-                replayReleases();
-                replayWrites();
+                replayAllDeferredOps();
             }
             publishDescriptors.run();
             if (tilemap != null) owner.getTilemapGpuRenderer().takePreparedPlanes(tilemap);
@@ -174,32 +177,61 @@ public final class PreparedLevelGraphics {
     }
 
     public void discard() {
-        if (!claimed) {
+        if (installed || discarded) return;
+        discarded = true;
+        if (owner.paletteTextures().isRenderThread(renderThread)) {
             releaseFence();
             // Cancellation can interrupt page allocation before the whole atlas is initialised.
             atlas.cleanup();
             if (tilemap != null) tilemap.releasePreparedPlanes();
-            writes.clear();
-            replayReleases();
+            replayOnlyDeferredReleases();
+        } else {
+            // Late retirement from a worker thread (e.g. HostedGameHandoff.retire on an in-flight
+            // build) has no GL context and must never touch GL or live palette tables directly.
+            if (transferFence != 0 || atlas.isInitialized()) {
+                throw new IllegalStateException("Cannot discard GL-staged prepared graphics off the render thread");
+            }
+            atlas.cleanupHeadless();
+            enqueueReleasesForRenderThread();
+            deferredOps.clear();
         }
     }
 
-    private void replayWrites() {
-        if (writes.isEmpty()) return;
+    private void replayAllDeferredOps() {
+        owner.paletteTextures().drainPendingReleases();
+        if (deferredOps.isEmpty()) return;
         try {
-            writes.forEach(Runnable::run);
+            for (DeferredOp op : deferredOps) {
+                op.action().run();
+            }
         } finally {
-            writes.clear();
+            owner.paletteTextures().finishDeferredPaletteReplay();
+            deferredOps.clear();
         }
     }
 
-    private void replayReleases() {
-        owner.paletteTextures().drainAbortedReleases();
-        if (releases.isEmpty()) return;
+    private void replayOnlyDeferredReleases() {
+        owner.paletteTextures().drainPendingReleases();
+        if (deferredOps.isEmpty()) return;
         try {
-            releases.forEach(Runnable::run);
+            for (DeferredOp op : deferredOps) {
+                if (op.release()) op.action().run();
+            }
         } finally {
-            releases.clear();
+            deferredOps.clear();
+        }
+    }
+
+    private void enqueueReleasesForRenderThread() {
+        if (deferredOps.isEmpty()) return;
+        List<Runnable> pending = null;
+        for (DeferredOp op : deferredOps) {
+            if (!op.release()) continue;
+            if (pending == null) pending = new ArrayList<>();
+            pending.add(op.action());
+        }
+        if (pending != null) {
+            owner.paletteTextures().enqueuePendingReleases(pending);
         }
     }
 }

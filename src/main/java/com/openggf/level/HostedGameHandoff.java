@@ -58,6 +58,7 @@ public final class HostedGameHandoff {
     private ObjectSpriteSheet shieldArt;
     private RunwayActor actor;
     private boolean reserved;
+    private volatile boolean installing;
     private int departureX;
     private boolean presentationReady;
     private record Stride(int mapping, int index, int remaining, int shield,
@@ -393,11 +394,17 @@ public final class HostedGameHandoff {
         if (retired) return;
         retired = true;
         if (sound != null) sound.close();
-        if (build == null) return;
+        if (build == null || installing) return;
         if (sampled != null) sampled.graphics().discard();
-        // A running decode may finish. Its private world still needs retiring,
-        // so cancelling the future and dropping its eventual result is unsafe.
-        build.thenAccept(prepared -> prepared.session().close());
+        // A running decode may finish. Its private world and prepared graphics still
+        // need retiring, so cancelling the future and dropping its eventual result is unsafe.
+        build.thenAccept(prepared -> {
+            try {
+                if (!installing) prepared.graphics().discard();
+            } finally {
+                prepared.session().close();
+            }
+        });
     }
 
     PreparedLevelBuild sample() {
@@ -580,14 +587,17 @@ public final class HostedGameHandoff {
         if (!audioPublished) return false;
         var previous = GameServices.level();
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
+        installing = true;
         sampled.graphics().claim();
-        var carry = Carry.from(previous, departureX);
-        var landing = landingAfterInput(previous.camera.getFocusedSprite());
-        if (actor != null) sampled.approach().retainBank(previous.runway);
-        if (actor != null) actor.capture(previous);
-        var terrain = new ScenePresentationPass();
-        previous.spritePresentationRenderer().moveRunwayTerrainTo(terrain);
+        boolean graphicsInstalled = false;
+        ScenePresentationPass terrain = null;
         try {
+            var carry = Carry.from(previous, departureX);
+            var landing = landingAfterInput(previous.camera.getFocusedSprite());
+            if (actor != null) sampled.approach().retainBank(previous.runway);
+            if (actor != null) actor.capture(previous);
+            terrain = new ScenePresentationPass();
+            previous.spritePresentationRenderer().moveRunwayTerrainTo(terrain);
             var services = EngineServices.current();
             var mode = sampled.session().install(previous.getWorldSession());
             services.roms().setRom(sampled.entry().source().rom().orElseThrow());
@@ -600,6 +610,7 @@ public final class HostedGameHandoff {
             level.audioManager.setSpeedShoes(false);
             level.audioManager.playMusic(arrival.musicId());
             LevelPreparedLoads.publishHostedEntry(level, sampled.graphics());
+            graphicsInstalled = true;
             var approach = sampled.approach();
             approach.transferAfterTargetInit();
             carry.apply(level, approach, landing);
@@ -612,7 +623,9 @@ public final class HostedGameHandoff {
             level.runway.finishTrack(arrival.centreX(), arrival.centreY());
             return true;
         } finally {
-            terrain.cleanup();
+            installing = false;
+            if (!graphicsInstalled) sampled.graphics().discard();
+            if (terrain != null) terrain.cleanup();
         }
     }
 

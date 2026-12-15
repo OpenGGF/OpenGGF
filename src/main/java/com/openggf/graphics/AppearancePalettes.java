@@ -29,7 +29,12 @@ public final class AppearancePalettes {
     /**
      * Reserves and composes private rows for a non-stock look. Returns null for a missing stock
      * line, or when every bounded palette bank is already reserved (the caller then draws with
-     * the shared rows, as before). The caller keeps the stock look on the shared rows.
+     * the shared rows, as before). During {@link PreparedLevelGraphics} preparation, returns a
+     * deferred unadmitted {@link Block} without touching OpenGL or {@link RenderContext}; its
+     * first render-thread {@link Block#context()} call attempts reservation and returns null if
+     * every bank is occupied (callers that reclaim idle banks should retry on a null
+     * {@code context()} as well as a null {@code acquire()}). The caller keeps the stock look
+     * on the shared rows.
      *
      * <p>The look arrives as plain colours so this renderer stays independent of the level,
      * game and network layers: callers convert a player's look into {@code overrides}.
@@ -222,7 +227,7 @@ public final class AppearancePalettes {
         /** Reserves rows for {@code block} (new, or after a reset) and composes every line. */
         boolean admit(Block block) {
             if (palettes.isPreparing()) return false;
-            palettes.drainAbortedReleases();
+            palettes.drainPendingReleases();
             Object token = new Object();
             int base;
             try {
@@ -243,7 +248,7 @@ public final class AppearancePalettes {
 
         void remove(Block block) {
             if (palettes.deferReleaseIfPreparing(() -> remove(block))) return;
-            palettes.drainAbortedReleases();
+            palettes.drainPendingReleases();
             blocks.remove(block);
             if (block.resident()) {
                 for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {

@@ -325,12 +325,62 @@ class TestPreparedLevelPaletteDeferral {
                     assertTrue(ScopedPaletteGraphicsAccess.valid(reacquiredScoped, graphics, reacquiredScopedOwner),
                             "ScopedPaletteGraphicsAccess bank leaked when prepared build was discarded");
 
+                    // Also verify claimed-but-uninstalled discard (e.g. HostedGameHandoff.install
+                    // throwing after claim() and before installPalettes()) still frees both banks.
+                    PreparedLevelGraphics claimedUninstalled = runOnWorker(() -> reservation.prepare(() -> {
+                        graphics.cachePatternTexture(new Pattern(), 0);
+                        reacquiredAppearance.release();
+                        ScopedPaletteGraphicsAccess.release(reacquiredScoped, reacquiredScopedOwner);
+                    }));
+                    stageAndClaim(claimedUninstalled);
+                    claimedUninstalled.discard();
+                    assertEquals(GL_NO_ERROR, glGetError());
+
+                    AppearancePalettes.Block afterClaimedDiscardAppearance = AppearancePalettes.acquire(
+                            graphics, null, 0, stock, true, override, 0x0002);
+                    assertNotNull(afterClaimedDiscardAppearance,
+                            "AppearancePalettes bank leaked when a claimed-but-uninstalled build was discarded");
+                    Object afterClaimedDiscardOwner = new Object();
+                    ScopedPaletteGraphicsAccess.Bank afterClaimedDiscardScoped = ScopedPaletteGraphicsAccess.acquire(
+                            graphics, afterClaimedDiscardOwner, scopedLines);
+                    assertTrue(ScopedPaletteGraphicsAccess.valid(
+                                    afterClaimedDiscardScoped, graphics, afterClaimedDiscardOwner),
+                            "ScopedPaletteGraphicsAccess bank leaked when a claimed-but-uninstalled build was discarded");
+
+                    // Verify off-thread discard (late build retired via CompletableFuture.thenAccept
+                    // on the worker thread) neither touches GL off-thread nor leaks banks, and that
+                    // draining pending releases off the render thread is rejected.
+                    runOnWorker(() -> {
+                        PreparedLevelGraphics lateRetired = reservation.prepare(() -> {
+                            graphics.cachePatternTexture(new Pattern(), 0);
+                            afterClaimedDiscardAppearance.release();
+                            ScopedPaletteGraphicsAccess.release(afterClaimedDiscardScoped, afterClaimedDiscardOwner);
+                        });
+                        lateRetired.discard();
+                        assertThrows(IllegalStateException.class, graphics::clearPaletteTextures,
+                                "pending releases must not drain off the render thread");
+                        return null;
+                    });
+                    assertEquals(GL_NO_ERROR, glGetError());
+
+                    AppearancePalettes.Block afterOffThreadDiscardAppearance = AppearancePalettes.acquire(
+                            graphics, null, 0, stock, true, override, 0x0002);
+                    assertNotNull(afterOffThreadDiscardAppearance,
+                            "AppearancePalettes bank leaked after off-thread late-build discard");
+                    Object afterOffThreadDiscardOwner = new Object();
+                    ScopedPaletteGraphicsAccess.Bank afterOffThreadDiscardScoped = ScopedPaletteGraphicsAccess.acquire(
+                            graphics, afterOffThreadDiscardOwner, scopedLines);
+                    assertTrue(ScopedPaletteGraphicsAccess.valid(
+                                    afterOffThreadDiscardScoped, graphics, afterOffThreadDiscardOwner),
+                            "ScopedPaletteGraphicsAccess bank leaked after off-thread late-build discard");
+
                     // Also verify an aborted prepare() that throws does not leak its deferred releases.
                     RuntimeException expectedAbort = assertThrows(RuntimeException.class,
                             () -> runOnWorker(() -> {
                                 reservation.prepare(() -> {
-                                    reacquiredAppearance.release();
-                                    ScopedPaletteGraphicsAccess.release(reacquiredScoped, reacquiredScopedOwner);
+                                    afterOffThreadDiscardAppearance.release();
+                                    ScopedPaletteGraphicsAccess.release(
+                                            afterOffThreadDiscardScoped, afterOffThreadDiscardOwner);
                                     throw new IllegalStateException("simulated prepare failure");
                                 });
                                 return null;
@@ -413,6 +463,132 @@ class TestPreparedLevelPaletteDeferral {
                         gpuRows[applied.getPaletteLineBase()][2],
                         "admitted private appearance row must upload the requested override colour");
                 look.clear();
+            } finally {
+                graphics.cleanup();
+                RenderContext.reset();
+            }
+        }
+    }
+
+    @Test
+    void deferredLatchedUnderwaterPaletteFlushesWithoutClassCastException() throws Exception {
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            RenderContext.reset();
+            var graphics = new GraphicsManager();
+            graphics.setHeadlessMode(false);
+            graphics.setGlInitialized(true);
+            try {
+                graphics.cachePatternTexture(new Pattern(), 0);
+                Palette normal1 = solidPalette(0xE0, 0x20, 0x20);
+                Palette normal2 = solidPalette(0x20, 0xE0, 0x20);
+                Palette[] water1 = {
+                        solidPalette(0x00, 0x20, 0x80),
+                        solidPalette(0x00, 0x40, 0xA0),
+                        solidPalette(0x00, 0x60, 0xC0),
+                        solidPalette(0x20, 0x80, 0xE0)
+                };
+                Palette[] water2 = {
+                        solidPalette(0x20, 0xA0, 0xC0),
+                        solidPalette(0x20, 0xC0, 0xE0),
+                        solidPalette(0x40, 0xE0, 0xE0),
+                        solidPalette(0x60, 0xE0, 0xE0)
+                };
+                int[] expectedWater1Line0 = expectedPaletteArgb(graphics, water1[0]);
+                int[] expectedWater2Line0 = expectedPaletteArgb(graphics, water2[0]);
+
+                var reservation = new PreparedLevelGraphics.Reservation(graphics);
+                PreparedLevelGraphics prepared = runOnWorker(() -> reservation.prepare(() -> {
+                    graphics.cachePatternTexture(new Pattern(), 0);
+                    graphics.cacheUnderwaterPaletteTexture(water1, normal1);
+                    PaletteUploadPresentation.publishAndLatch(graphics);
+                    graphics.cacheUnderwaterPaletteTexture(water2, normal2);
+                    // Mutating caller palettes after deferring must not alter the flushed snapshot.
+                    overwritePalette(water2[0], 0x00, 0x00, 0x00);
+                    overwritePalette(normal2, 0x00, 0x00, 0x00);
+                }));
+                try {
+                    stageAndClaim(prepared);
+                    graphics.clearPaletteTextures();
+                    prepared.installPalettes();
+                    prepared.install(() -> { });
+
+                    Integer waterTex = graphics.getUnderwaterPaletteTextureId();
+                    assertNotNull(waterTex);
+                    assertArrayEquals(expectedWater1Line0, readGpuPaletteLinesArgb(waterTex, 4)[0],
+                            "initial unlatched underwater palette must be uploaded on install");
+
+                    // Flushing the latched pending underwater upload must re-enter
+                    // GraphicsManager.replayPendingUnderwaterUpload() without ClassCastException.
+                    PaletteUploadPresentation.release(graphics);
+                    assertEquals(GL_NO_ERROR, glGetError());
+                    assertArrayEquals(expectedWater2Line0,
+                            readGpuPaletteLinesArgb(graphics.getUnderwaterPaletteTextureId(), 4)[0],
+                            "flushed latched underwater palette must upload its snapshotted colors");
+                } finally {
+                    prepared.discard();
+                }
+            } finally {
+                graphics.cleanup();
+                RenderContext.reset();
+            }
+        }
+    }
+
+    @Test
+    void preparedInstallUploadsSnapshotButRetainsLiveOwnerForPostInstallFades() throws Exception {
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            RenderContext.reset();
+            var graphics = new GraphicsManager();
+            graphics.setHeadlessMode(false);
+            graphics.setGlInitialized(true);
+            try {
+                graphics.cachePatternTexture(new Pattern(), 0);
+                Palette liveLine0 = solidPalette(0xE0, 0x20, 0x20);
+                Palette liveLine1 = solidPalette(0x20, 0xE0, 0x20);
+                int[] initialLine0Argb = expectedPaletteArgb(graphics, liveLine0);
+                int[] initialLine1Argb = expectedPaletteArgb(graphics, liveLine1);
+
+                var reservation = new PreparedLevelGraphics.Reservation(graphics);
+                PreparedLevelGraphics prepared = runOnWorker(() -> reservation.prepare(() -> {
+                    graphics.cachePatternTexture(new Pattern(), 0);
+                    graphics.cachePaletteTexture(liveLine0, 0);
+                    PaletteUploadPresentation.cacheLevelPalette(graphics, liveLine1, 1);
+                }));
+                try {
+                    stageAndClaim(prepared);
+                    graphics.clearPaletteTextures();
+                    prepared.installPalettes();
+                    prepared.install(() -> { });
+
+                    Integer tex = graphics.getCombinedPaletteTextureId();
+                    assertNotNull(tex);
+                    int[][] initialGpu = readGpuPaletteLinesArgb(tex, 4);
+                    assertArrayEquals(initialLine0Argb, initialGpu[0]);
+                    assertArrayEquals(initialLine1Argb, initialGpu[1]);
+
+                    // Mutate the owner's live Palettes in-place AFTER installation without calling
+                    // cachePaletteTexture again, then trigger a fade round-trip that re-uploads
+                    // from lastCachedPaletteLines.
+                    overwritePalette(liveLine0, 0x40, 0x80, 0xE0);
+                    overwritePalette(liveLine1, 0xE0, 0x80, 0x40);
+                    int[] updatedLine0Argb = expectedPaletteArgb(graphics, liveLine0);
+                    int[] updatedLine1Argb = expectedPaletteArgb(graphics, liveLine1);
+
+                    graphics.setPaletteFadePresentation(
+                            PaletteFadePresentation.Mode.FROM_BLACK, 1, PaletteFadePresentation.ALL_LINES);
+                    graphics.clearPaletteFadePresentation();
+                    assertEquals(GL_NO_ERROR, glGetError());
+
+                    int[][] afterFadeGpu = readGpuPaletteLinesArgb(graphics.getCombinedPaletteTextureId(), 4);
+                    assertArrayEquals(updatedLine0Argb, afterFadeGpu[0],
+                            "post-install fade re-upload must read live immediate palette owner, not a frozen snapshot");
+                    assertArrayEquals(updatedLine1Argb, afterFadeGpu[1],
+                            "post-install fade re-upload must read live latchable palette owner, not a frozen snapshot");
+                } finally {
+                    prepared.discard();
+                }
             } finally {
                 graphics.cleanup();
                 RenderContext.reset();
