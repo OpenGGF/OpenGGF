@@ -9,7 +9,9 @@ under the matching area heading; see the
 - **Frame allocations:** Packed sprite and rewind data, faster native object callbacks,
   and reuse of atlas samples reduce allocation during gameplay with rewind enabled.
   The Angel Island rewind benchmarks allocated 26–28% less.
-- **Audio and loading:** The PSG emits level changes as they occur, FM resampling
+- **Audio and loading:** Fast FM reuses operator levels between changes and
+  skips amplitude modulation calculations at zero sensitivity. The PSG emits
+  level changes as they occur and filters a centred signal once. FM resampling
   processes ready samples in pairs, and cartridge decompression and Sonic CD media
   decoding do less work. Level object art loads on first use. S3K prepared act
   transitions and death/zone-entry reloads now also decode registry-driven standalone
