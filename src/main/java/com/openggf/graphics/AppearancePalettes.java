@@ -216,6 +216,7 @@ public final class AppearancePalettes {
 
         /** Reserves rows for {@code block} (new, or after a reset) and composes every line. */
         boolean admit(Block block) {
+            if (palettes.isPreparing()) return false;
             Object token = new Object();
             int base;
             try {
@@ -235,6 +236,7 @@ public final class AppearancePalettes {
         }
 
         void remove(Block block) {
+            if (palettes.deferIfPreparing(() -> remove(block))) return;
             blocks.remove(block);
             if (block.resident()) {
                 for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {

@@ -924,10 +924,6 @@ public class GraphicsManager {
 	}
 
     public void cachePaletteTexture(Palette palette, int paletteId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
-            PreparedLevelGraphics.BUILD.get().deferPalette(() -> cachePaletteTexture(palette, paletteId));
-            return;
-        }
         paletteTextures.cacheImmediatePaletteTexture(palette, paletteId);
     }
 
@@ -1573,10 +1569,6 @@ public class GraphicsManager {
     public void clearPaletteTextures() { paletteTextures.clearPaletteTextures(); }
 
     public Integer cacheUnderwaterPaletteTexture(Palette[] palettes, Palette normalLine0) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
-            PreparedLevelGraphics.BUILD.get().deferPalette(() -> cacheUnderwaterPaletteTexture(palettes, normalLine0));
-            return null;
-        }
         return paletteTextures.cacheUnderwaterPaletteTexture(palettes, normalLine0);
     }
 

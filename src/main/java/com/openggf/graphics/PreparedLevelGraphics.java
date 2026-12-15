@@ -52,6 +52,8 @@ public final class PreparedLevelGraphics {
         }
     }
 
+    boolean owns(GraphicsManager candidate) { return owner == candidate; }
+
     void deferPalette(Runnable upload) { writes.add(upload); }
 
     /** Identifies the bounded transfer completed on this tick for the frame profiler. */

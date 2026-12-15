@@ -137,7 +137,11 @@ under the matching area heading; see the
   through the join. Old objects, rings and slides retire with the arena.
   At Hill Top the runway waits until you reach the far bank above the lava.
   The Death Egg above Lava Reef keeps its fire colours when the mountains
-  return after the boss.
+  return after the boss. Prepared cross-game loads defer palette texture
+  uploads and presentation writes until the render thread commits the
+  destination, so zones with initial palette events such as IceCap and
+  Lava Reef 3 load without off-thread OpenGL calls and present their
+  resolved palette on the first frame.
   Longer waits preserve air and keep the same scrolling speed. Run time
   and splits stay frozen until the next fight starts.
   Changes to the audio device, output rate, region or FM core take
