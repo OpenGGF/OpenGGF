@@ -1076,6 +1076,9 @@ under the matching area heading; see the
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
 
+- **Knuckles turns to face the new direction when you reverse a glide.**
+  In 0.7 he could keep facing right while gliding left.
+
 - **Sideways and downward springs in Sonic 3 & Knuckles** end Knuckles' glide
   or glide fall, and Tails' flight, on the launch frame, so the player takes
   the walking pose and normal air control. Upward and diagonal springs keep
