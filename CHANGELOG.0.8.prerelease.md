@@ -86,14 +86,22 @@ under the matching area heading; see the
   keeping the original vertical limits for Tails and solid contacts.
   At 240 lines, the foreground and background now pick the correct
   row when a pixel centre lands exactly between two lines.
-  Run or roll under both platforms to skip a supply stop. Jump onto
+  **Pit stops** chooses how often a supply stop appears: **Every boss**,
+  **Every 2nd boss**, **Every 3rd boss** (default) or **Off**. For any
+  value other than **Off**, a pit stop also always appears right before
+  the final boss; it never appears after the final boss, and the
+  before-final stop never doubles up with a cadence stop. When no pit
+  stop is due, the runway or linked corridor leads straight into the
+  next boss arena with the same paused clock and seamless join.
+  At a pit stop, run or roll under both platforms to skip supplies. Jump onto
   either one from either side to break a monitor. The platforms use
   the zone's own objects or ledges from its exit. The runner stays
   in front of the monitors, even when jumping through a platform.
   A roadside sign shows the next fight, your last split and any
   shared stock left.
   **Restock** offers ten rings and a shield at each stop. **Shared
-  stock** gives you one ten-ring monitor and three shields for the run.
+  stock** gives you one ten-ring monitor and three shields across the
+  stops that appear in the run.
   Sonic 3 & Knuckles stops let you pick Fire, Lightning or Bubble.
   Each game handles its own monitor breaks, rebound, sound and rising
   icon. You get the item when the icon reaches the top.
@@ -120,8 +128,9 @@ under the matching area heading; see the
   your last life after a fight, GAME OVER uses the cartridge you were
   still playing.
   Use Up and Down to page through results. Local records are separate
-  for each route and ruleset. The eleven-fight Sonic 2 route keeps its
-  records when you leave final carry on **All**.
+  for each route and ruleset (including pit-stop cadence). The
+  eleven-fight Sonic 2 route keeps its records when you leave pit stops
+  on **Every boss** and final carry on **All**.
   Boss Rush prepares the games on your route before the first fight.
   It looks up both sets of Sonic 3 & Knuckles level objects once
   per launch so loading them is less likely to interrupt a fight.
