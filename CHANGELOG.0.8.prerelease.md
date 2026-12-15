@@ -147,7 +147,10 @@ under the matching area heading; see the
   per launch so loading them is less likely to interrupt a fight.
   On a custom runway, Green Hill waits for the left edge of the
   view to reach the boss trigger. Hill Top keeps its camera climb
-  when the runway starts beyond the slope.
+  when the runway starts beyond the slope. Carnival Night 1 now enters
+  on its visible corridor ahead of the tunnel handoff, and Sky Sanctuary 1
+  keeps the runner on screen without early left-edge static before its
+  arena locks.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
   terrain, art and sound load. The renderer draws one stretch of

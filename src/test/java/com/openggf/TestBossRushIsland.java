@@ -29,6 +29,7 @@ import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
+import com.openggf.level.Pattern;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.level.RunwayGroundCheck;
@@ -612,6 +613,213 @@ class TestBossRushIsland extends BossRushClassicRoute {
             // controller with no world position during the defeat.
             play("knuckles", BossRushTestDriver.cartridges("knuckles", "CNZ1", "CNZ2", "ICZ1K", "ICZ2")
                     .withPitStops("EVERY_BOSS"));
+        });
+    }
+
+    @Test
+    void carnivalNightJoinUsesVisibleCorridorAndBoundsApproach() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "CNZ1").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            int stopped = loop.hostedRuns.hudTimeFrames();
+            var level = GameServices.level();
+            int floorRow = (player().getCentreY() + player().getStandYRadius() + 1) & ~15;
+            for (int x = 0x3160; x < 0x3180; x += Pattern.PATTERN_WIDTH) {
+                int drawn = level.getForegroundTileDescriptorFromTilemapAtWorld(x, floorRow);
+                int patternIndex = drawn & 0x7FF;
+                assertNotEquals(0, patternIndex, "CNZ1 drawn join floor tile is blank at 0x" + Integer.toHexString(x));
+                var pattern = level.getCurrentLevel().getPattern(patternIndex);
+                assertNotNull(pattern, "CNZ1 drawn join floor pattern at 0x" + Integer.toHexString(x));
+                boolean opaque = false;
+                for (int py = 0; py < Pattern.PATTERN_HEIGHT && !opaque; py++) {
+                    for (int px = 0; px < Pattern.PATTERN_WIDTH; px++) {
+                        if (pattern.getPixel(px, py) != 0) {
+                            opaque = true;
+                            break;
+                        }
+                    }
+                }
+                assertTrue(opaque, "CNZ1 drawn join floor has no visible pixels at 0x" + Integer.toHexString(x));
+            }
+            int startX = player().getCentreX();
+            int frames = 0;
+            input.handleKeyEvent(right, GLFW_PRESS);
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "CNZ1 approach stays off the clock");
+                stepProtected();
+                frames++;
+            }
+            assertTrue(driver.step != null && driver.step.bossArenaActive(), "CNZ1 arena triggered");
+            assertTrue(frames <= 95, "CNZ1 approach took too many frames: " + frames);
+            assertTrue(player().getCentreX() - startX <= 550,
+                    "CNZ1 approach distance too large: " + (player().getCentreX() - startX));
+            assertTrue(0x3160 - GameServices.camera().getX() < -24,
+                    "CNZ1 post cleared viewport before arena trigger: joinScreenX=" + (0x3160 - GameServices.camera().getX()));
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "CNZ1 trigger stays off the clock");
+            resolve("CNZ1", 2);
+        });
+    }
+
+    @Test
+    void skySanctuaryApproachKeepsRunnerInFrameAndUnmaskedUntilLock() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            int stopped = loop.hostedRuns.hudTimeFrames();
+            var probe = new RunwayBackgroundProbe();
+            var camera = GameServices.camera();
+            assertTrue(player().getCentreX() < 0x160,
+                    "SSZG runner did not teleport into room on initial approach: x=" + player().getCentreX());
+            assertTrue(camera.getMinX() < 0,
+                    "SSZG left bound stayed open across initial approach, got " + camera.getMinX());
+            assertTrue(probe.arenaMask().left() <= 0, "no left static band past SSZG join on initial approach");
+            int previousX = player().getCentreX();
+            boolean locked = false;
+            int frames = 0;
+            input.handleKeyEvent(right, GLFW_PRESS);
+            while (frames < 160 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "SSZG approach stays off the clock");
+                if (!locked) {
+                    int x = player().getCentreX();
+                    int dx = x - previousX;
+                    assertTrue(dx >= 0 && dx <= 8,
+                            "SSZG runner teleported by " + dx + " px at frame " + frames);
+                    assertTrue(player().getXSpeed() > 0, "SSZG runner kept forward speed at frame " + frames);
+                    assertTrue(x >= camera.getX() && x < camera.getX() + camera.getWidth(),
+                            "SSZG runner stayed inside frame at x=" + x + " cam=" + camera.getX());
+                    if (camera.getMinX() == 0x160 && camera.getMaxX() == 0x160) {
+                        locked = true;
+                        int joinScreenX = 0x100 - camera.getX();
+                        assertTrue(joinScreenX < -24,
+                                "SSZG post cleared viewport before $160 lock: joinScreenX=" + joinScreenX);
+                    } else {
+                        assertTrue(camera.getMinX() < 0,
+                                "SSZG left bound stayed open before $160 lock, got " + camera.getMinX());
+                        assertTrue(probe.arenaMask().left() <= 0,
+                                "no left static band past SSZG join at frame " + frames);
+                    }
+                    previousX = x;
+                }
+                stepProtected();
+                frames++;
+            }
+            assertTrue(locked, "SSZG reached native $160 lock");
+            assertTrue(driver.step != null && driver.step.bossArenaActive(), "SSZG arena triggered");
+            assertTrue(frames <= 135, "SSZG approach took too many frames: " + frames);
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "SSZG trigger stays off the clock");
+            resolve("SSZG", 2);
+        });
+    }
+
+    @Test
+    void skySanctuaryApproachStartingPastLockStillClampsAndSpawnsBoss() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZG runway approach must still be active");
+            var camera = GameServices.camera();
+            int focusExcess = Math.max(0, com.openggf.camera.DeadzoneGeometry.rightEdge(camera.getWidth())
+                    - com.openggf.camera.DeadzoneGeometry.rightEdge(WIDTH));
+            // Position the camera so the very first GHZ-band tick reads signedNativeX > $160.
+            camera.setX((short) (0x164 - focusExcess));
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player(), 0x204);
+            player().setAir(false);
+            buttons(0);
+            stepProtected();
+            assertEquals(0x160, camera.getMinX(), "SSZG must lock minX to $160 when arriving past $160");
+            assertEquals(0x160, camera.getMaxX(), "SSZG must clamp maxX to $160 instead of opening to $19A0");
+            int frames = 0;
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(0x160, camera.getMaxX(), "SSZG maxX stayed clamped at $160 until spawn");
+                stepProtected();
+                frames++;
+            }
+            assertTrue(driver.step != null && driver.step.bossArenaActive(),
+                    "SSZG boss must still spawn when the approach camera reads just past $160");
+            resolve("SSZG", 2);
+        });
+    }
+
+    @Test
+    void skySanctuaryAirborneCrossingKeepsMinXOpenUntilLockFires() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZG runway approach must still be active");
+            var camera = GameServices.camera();
+            int focusExcess = Math.max(0, com.openggf.camera.DeadzoneGeometry.rightEdge(camera.getWidth())
+                    - com.openggf.camera.DeadzoneGeometry.rightEdge(WIDTH));
+            // Cross $160 while airborne: minX must remain open until the lock actually fires.
+            camera.setX((short) (0x164 - focusExcess));
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player(), 0x204);
+            com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player(), 0x820);
+            player().setAir(true);
+            player().setYSpeed((short) -0x200);
+            buttons(0);
+            stepProtected();
+            assertTrue(player().getAir(), "runner should still be airborne on first past-$160 tick");
+            assertTrue(camera.getMinX() < 0x160,
+                    "SSZG minX must stay open while airborne past $160, got " + camera.getMinX());
+            assertEquals(0x160, camera.getMaxX(), "SSZG maxX stays clamped at $160");
+            int frames = 0;
+            boolean locked = false;
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                if (player().getAir() && !locked) {
+                    assertTrue(camera.getMinX() < 0x160,
+                            "SSZG minX closed before landing at frame " + frames + ": " + camera.getMinX());
+                }
+                stepProtected();
+                if (camera.getMinX() == 0x160 && camera.getMaxX() == 0x160) {
+                    locked = true;
+                }
+                frames++;
+            }
+            assertTrue(locked, "SSZG lock must write minX and maxX together once grounded");
+            assertTrue(driver.step != null && driver.step.bossArenaActive(),
+                    "SSZG boss must spawn after landing");
+            resolve("SSZG", 2);
+        });
+    }
+
+    @Test
+    void sszeApproachWithLowRunnerYKeepsMaxXOpen() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZE").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZE runway approach must still be active");
+            var camera = GameServices.camera();
+            int initialCamX = camera.getX();
+            assertTrue(initialCamX > 0x1000,
+                    "SSZE approach should start near the Mecha Sonic room, got camX=0x"
+                            + Integer.toHexString(initialCamX));
+            // Drop runner into the GHZ lock Y range [$7C0, $880) while far east on SSZE.
+            com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player(), 0x800);
+            buttons(0);
+            stepProtected();
+            assertTrue(camera.getMaxX() >= 0x19A0,
+                    "SSZE approach with low runner Y must keep maxX open, got 0x"
+                            + Integer.toHexString(camera.getMaxX()));
+            assertTrue(camera.getX() > 0x1000,
+                    "SSZE camera must not snap left to $160, got 0x"
+                            + Integer.toHexString(camera.getX()));
         });
     }
 
