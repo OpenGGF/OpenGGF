@@ -14,11 +14,11 @@ import com.openggf.game.sonic1.Sonic1RomProfile;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
 import com.openggf.game.TitleScreenProvider;
-import com.openggf.game.nativemenu.NativeTitleModeProvider;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.Sonic2SoundRequestService;
 import com.openggf.game.sonic2.levelselect.LevelSelectManager;
+import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
@@ -33,6 +33,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 import static com.openggf.control.InputActionMasks.*;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.*;
@@ -189,13 +190,14 @@ public class TestRetailMenuCheats {
     @RequiresRom(SonicGame.SONIC_2)
     void sonic2OptionsLevelSelectRingsUnlessTheContinueCodeLockedTheDriver(boolean enterContinues) throws Exception {
         try (var session = boot("sonic2.rom.path", false)) {
-            var provider = GameServices.module().getGameService(NativeTitleModeProvider.class);
-            var screen = provider.optionsScreen();
-            var input = new InputHandler();
-            screen.initialize();
-            for (int frame = 0; frame < 22; frame++) screen.update(input);
-            press(input, screen::update, INPUT_UP, 0, false);
-            var sounds = new SoundTest(session, input, screen::update);
+            press(session, INPUT_DOWN, 0, false);
+            press(session, INPUT_DOWN, 0, false);
+            press(session, 0, 0, true);
+            assertEquals(GameMode.OPTIONS, session.loop().getCurrentGameMode());
+            idle(session, 22);
+            press(session, INPUT_UP, 0, false);
+            var options = GameServices.module().getGameService(Sonic2NativeModeProvider.class).optionsState();
+            var sounds = new SoundTest(session, options::soundTestValue);
             var requests = new ArrayList<Integer>();
             try {
                 GameServices.audio().setRequestObserver((type, id) -> requests.add(id));
@@ -213,25 +215,33 @@ public class TestRetailMenuCheats {
                 sounds.play(0x19, 0x65, 8, 0x17);
                 assertRing(session, false);
                 sounds.play(0x19, 0x65, 9);
+                assertFalse(options.isLevelSelectUnlocked());
                 assertFalse(requests.contains(Sonic2Sfx.RING_RIGHT.id));
                 requests.clear();
                 sounds.play(0x17);
+                assertTrue(options.isLevelSelectUnlocked());
                 assertEquals(List.of(Sonic2Music.INVINCIBILITY.nativeId, Sonic2Sfx.RING_RIGHT.id), requests);
                 assertRing(session, !enterContinues);
-                if (enterContinues) {
-                    var audio = GameServices.audio().captureLogicalSnapshot();
-                    assertEquals(Sonic2Music.OIL_OCEAN.id, audio.presentation().activeMusic().musicId());
-                    var service = assertInstanceOf(Sonic2SoundRequestService.Snapshot.class,
-                            audio.forwardServiceSnapshot());
-                    assertEquals(0x3F, service.pipeline().queueToPlay().requestByte());
-                    assertEquals(Sonic2Sfx.RING_RIGHT.id, service.pipeline().queue0().requestByte());
-                }
             } finally {
                 GameServices.audio().setRequestObserver(AudioRequestObserver.NONE);
             }
-            var title = session.loop().getTitleScreenProvider();
-            press(input, title::update, 0, ACTION_A, true);
-            assertEquals(TitleScreenProvider.TitleScreenAction.LEVEL_SELECT, title.consumeExitAction());
+            session.enableAudio(); // Restore music after the isolated ring check.
+            press(session, 0, 0, true);
+            awaitTitle(session, true);
+            press(session, 0, ACTION_A, true);
+            assertEquals(GameMode.LEVEL_SELECT, session.loop().getCurrentGameMode());
+            idle(session, 180); // Past the title fade, including the last volume step.
+            assertAudioOutput(session, true);
+            var audio = GameServices.audio().captureLogicalSnapshot();
+            assertEquals(enterContinues ? Sonic2Music.OIL_OCEAN.id : Sonic2Music.OPTIONS.id,
+                    audio.presentation().activeMusic().musicId());
+            if (enterContinues) {
+                var service = assertInstanceOf(Sonic2SoundRequestService.Snapshot.class,
+                        audio.forwardServiceSnapshot());
+                assertEquals(0x3F, service.pipeline().queueToPlay().requestByte());
+                assertEquals(Sonic2Sfx.RING_RIGHT.id, service.pipeline().queue0().requestByte());
+                assertEquals(0xF9, service.pipeline().sfx0().requestByte(), "Title fade waits behind the ring");
+            }
         }
     }
 
@@ -242,13 +252,12 @@ public class TestRetailMenuCheats {
         int[] sonicEmeralds = {4, 1, 2, 6};
         int[] knucklesEmeralds = {1, 6, 7, 7, 7, 2, 1, 6};
         try (var session = boot("sonic2.rom.path", kis2)) {
-            var menu = (LevelSelectManager) GameServices.module().getLevelSelectProvider();
-            var input = new InputHandler();
-            menu.initialize();
-            for (int frame = 0; frame < 16; frame++) menu.update(input);
-            press(input, menu::update, INPUT_UP, 0, false);
+            session.loop().initializeLevelSelectMode();
+            var menu = (LevelSelectManager) session.loop().getLevelSelectProvider();
+            idle(session, 16);
+            press(session, INPUT_UP, 0, false);
             assertTrue(menu.isSoundTestSelected());
-            var sounds = new SoundTest(session, input, menu::update);
+            var sounds = new SoundTest(session, menu::getSoundTestValue);
             sounds.play(kis2 ? sonicEmeralds : knucklesEmeralds);
             assertEquals(0, GameServices.gameState().getEmeraldCount());
             sounds.play(kis2 ? knucklesEmeralds : sonicEmeralds);
@@ -313,20 +322,8 @@ public class TestRetailMenuCheats {
             assertNotNull(rom);
             session.boot(rom.toPath(), 0, 0, settings);
             assertEquals(kis2, GameServices.module() instanceof Kis2GameModule);
-            for (int i = 0; i < 1200; i++) {
-                assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode());
-                if (session.loop().getTitleScreenProvider().getState() == TitleScreenProvider.State.ACTIVE) {
-                    // Give S2's title intro a Start edge to settle before the actual menu launch.
-                    if (!kis2 && property.equals("sonic2.rom.path")) {
-                        session.step(new Bk2FrameInput(i, 0, 0, true, "Start"));
-                        session.step(null);
-                    }
-                    return session;
-                }
-                session.step(null);
-                session.loop().presentOuterFrame(false, false);
-            }
-            throw new AssertionError("Native title never became active");
+            awaitTitle(session, !kis2 && property.equals("sonic2.rom.path"));
+            return session;
         } catch (Exception | Error failure) {
             session.close();
             throw failure;
@@ -341,37 +338,58 @@ public class TestRetailMenuCheats {
         input.setLogicalOverride(LogicalInputSnapshot.neutral());
     }
 
-    public static final class SoundTest {
-        private final InputHandler input;
-        private final Consumer<InputHandler> update;
-        private int value;
-
-        public SoundTest(GameplayCaptureSession session, InputHandler input, Consumer<InputHandler> update) {
-            this.input = input;
-            this.update = frame -> {
-                update.accept(frame);
-                session.loop().presentOuterFrame(false, false);
-            };
+    private static void awaitTitle(GameplayCaptureSession session, boolean skipIntro) {
+        for (int i = 0; i < 1200; i++) {
+            assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode());
+            if (session.loop().getTitleScreenProvider().getState() == TitleScreenProvider.State.ACTIVE) {
+                if (skipIntro) press(session, 0, 0, true);
+                return;
+            }
+            idle(session, 1);
         }
+        fail("Native title never became active");
+    }
 
-        public void play(int... sounds) {
+    private static void press(GameplayCaptureSession session, int direction, int action, boolean start) {
+        session.step(new Bk2FrameInput(0, direction, action, start, ""));
+        session.loop().presentOuterFrame(false, false);
+        idle(session, 1);
+    }
+
+    private static void idle(GameplayCaptureSession session, int frames) {
+        for (int i = 0; i < frames; i++) {
+            session.step(null);
+            session.loop().presentOuterFrame(false, false);
+        }
+    }
+
+    private record SoundTest(GameplayCaptureSession session, IntSupplier value) {
+        void play(int... sounds) {
             for (int sound : sounds) {
-                while (value != sound) {
-                    int direction = ((sound - value) & 0x7F) <= 0x40 ? INPUT_RIGHT : INPUT_LEFT;
-                    press(input, update, direction, 0, false);
-                    update.accept(input);
-                    value = (value + (direction == INPUT_RIGHT ? 1 : -1)) & 0x7F;
+                for (int i = 0; i < 64 && value.getAsInt() != sound; i++) {
+                    int direction = ((sound - value.getAsInt()) & 0x7F) <= 0x40 ? INPUT_RIGHT : INPUT_LEFT;
+                    press(session, direction, 0, false);
                 }
-                press(input, update, 0, ACTION_C, false);
-                // Give the selected track time to load and the queued confirmation to start.
-                for (int frame = 0; frame < 15; frame++) update.accept(input);
+                assertEquals(sound, value.getAsInt());
+                press(session, 0, ACTION_C, false);
+                idle(session, 14); // Give the queued confirmation time to start.
             }
         }
     }
 
     private static void assertRing(GameplayCaptureSession session, boolean expected) {
-        var audio = GameServices.audio();
         // With music muted, playing the same final number without the code must be silent.
+        assertAudioOutput(session, expected);
+        var audio = GameServices.audio();
+        var map = audio.getAudioProfile().getSoundMap();
+        boolean playing = audio.captureLogicalSnapshot().presentation().smpsLogical().sequencers()
+                .stream().anyMatch(entry -> entry.sfx() && (entry.source().id() == map.get(GameSound.RING_LEFT)
+                        || entry.source().id() == map.get(GameSound.RING_RIGHT)));
+        assertEquals(expected, playing, "Ring voice");
+    }
+
+    private static void assertAudioOutput(GameplayCaptureSession session, boolean expected) {
+        var audio = GameServices.audio();
         try (var capture = audio.beginLiveCaptureAudio(audio.presentationFrameRate())) {
             short[] packet = new short[capture.maxStereoFramesPerPacket() * 2];
             session.loop().presentOuterFrame(false, false);
@@ -379,12 +397,7 @@ public class TestRetailMenuCheats {
             assertTrue(samples > 2);
             boolean varying = false;
             for (int i = 2; i < samples; i++) varying |= packet[i] != packet[i - 2];
-            assertEquals(expected, varying, "Isolated sound effects");
+            assertEquals(expected, varying, "Audible output in " + session.loop().getCurrentGameMode());
         }
-        var map = audio.getAudioProfile().getSoundMap();
-        boolean playing = audio.captureLogicalSnapshot().presentation().smpsLogical().sequencers()
-                .stream().anyMatch(entry -> entry.sfx() && (entry.source().id() == map.get(GameSound.RING_LEFT)
-                        || entry.source().id() == map.get(GameSound.RING_RIGHT)));
-        assertEquals(expected, playing, "Ring voice");
     }
 }

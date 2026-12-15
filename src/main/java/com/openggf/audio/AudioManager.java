@@ -2884,8 +2884,13 @@ public class AudioManager implements MusicRestoreSink {
             return;
         }
         fadeOutMusicCount++;
-        recordTimelineCommand(new AudioCommand.FadeOutMusic(steps, delay,
-                sourcePublication.base().rules().systemCommandDuringOverride()));
+        var fade = new AudioCommand.FadeOutMusic(steps, delay,
+                sourcePublication.base().rules().systemCommandDuringOverride());
+        var requests = presentationBinding.ordinaryRequestService();
+        if (requests != null && requests.deferMusicFade(fade)) {
+            return;
+        }
+        recordTimelineCommand(fade);
         if (sendLiveBackendCommands()) {
             backend.fadeOutMusic(steps, delay);
         }

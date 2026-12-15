@@ -114,12 +114,16 @@ public final class Sonic2SoundRequestPipeline<P> {
         return new BridgeResult<>(music, transfers);
     }
 
+    boolean readyForRequest() {
+        return queueToPlay.requestByte() == READY;
+    }
+
     /**
      * Runs one {@code zCycleQueue} admission pass without a sequencer; scan, clear, priority,
      * equality and one-result return follow {@code s2.sounddriver.asm:1496-1550}.
      */
     public CycleResult<P> cycleQueue() {
-        if (queueToPlay.requestByte() != READY) {
+        if (!readyForRequest()) {
             return new CycleResult<>(DecisionKind.BUSY, null, List.of());
         }
         if (queue0.requestByte() == 0 && queue1.requestByte() == 0 && queue2.requestByte() == 0) {
@@ -335,7 +339,7 @@ public final class Sonic2SoundRequestPipeline<P> {
     }
 
     private MusicBridgeResult<P> bridgeMusic() {
-        if (queueToPlay.requestByte() != READY) {
+        if (!readyForRequest()) {
             return new MusicBridgeResult<>(MusicBridgeKind.DEFERRED, 0, null);
         }
         SlotState<P> source = music0.requestByte() != 0 ? music0 : music1;

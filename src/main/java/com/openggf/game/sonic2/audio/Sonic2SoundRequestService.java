@@ -63,6 +63,18 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
                 Sonic2SoundRequestPipeline.SourceSlot.SFX0, nativeRequestId));
     }
 
+    @Override
+    public boolean deferMusicFade(AudioCommand.FadeOutMusic fade) {
+        // The host can start the next menu song in this same frame. Keep its
+        // synchronous fade ordering when the driver is ready.
+        if (pipeline.readyForRequest()) return false;
+        // TitleScreen_Loop (s2.asm:4530-4531) and LevelSelect_StartZone
+        // (s2.asm:12579-12580) use PlaySound. A busy zCycleQueue
+        // (s2.sounddriver.asm:1496-1499) leaves the fade behind the ring.
+        submitSound(0xF9, fade);
+        return true;
+    }
+
     public void submitSound2(int nativeRequestId, AudioCommand command) {
         pipeline.submitSound2(nativeRequestId, new PendingRequest(nativeRequestId, command));
         pendingSubmissionEvents.add(new SubmissionTemplate(

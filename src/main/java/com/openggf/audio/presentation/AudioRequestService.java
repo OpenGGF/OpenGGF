@@ -8,6 +8,11 @@ public interface AudioRequestService extends AudioPresentationForwardService {
 
     void submitSound(int nativeRequestId, AudioCommand command);
 
+    /** Returns true if the driver queued the fade and the host must leave playback alone. */
+    default boolean deferMusicFade(AudioCommand.FadeOutMusic fade) {
+        return false;
+    }
+
     /** Uses a game's secondary sound-request mailbox when it has one. */
     default void submitSecondarySound(int nativeRequestId, AudioCommand command) {
         submitSound(nativeRequestId, command);
