@@ -76,6 +76,15 @@ class TestBossRushRecords {
             assertEquals(400 + i, saved.total());
             assertEquals(80 + i, saved.split(bigArm));
         }
+
+        // With Pit stops Off, Restock and Shared stock do not split records.
+        var offRestock = defaults.withPitStops(BossRushSettings.PitStops.OFF);
+        var offShared = new BossRushSettings(defaults.rings(), defaults.lives(), defaults.lifeLoss(),
+                defaults.character(), BossRushSettings.RestStopSupplies.SHARED_STOCK)
+                .withPitStops(BossRushSettings.PitStops.OFF);
+        assertEquals(offRestock.fingerprint(), offShared.fingerprint());
+        assertTrue(records().save(offRestock, result(true, 250, 40)));
+        assertEquals(250, records().load(offShared, route).total());
     }
 
     @Test

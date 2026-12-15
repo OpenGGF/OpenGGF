@@ -99,6 +99,10 @@ final class BossRushRun implements RunHost {
         return phase == Phase.START_RUNWAY;
     }
 
+    boolean inFight() {
+        return phase == Phase.FIGHT;
+    }
+
     boolean pitStopAfter(int index) {
         return settings.pitStops().dueAfter(index, route.size());
     }

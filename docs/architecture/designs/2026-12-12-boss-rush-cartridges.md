@@ -3088,8 +3088,8 @@ after defeating encounter $i$ (moving to $i + 1$) if and only if:
 Because each boss transition evaluates a single boolean, when the cadence
 and the before-final rule coincide (such as a 2-boss run on `Every boss`,
 a 3-boss run on `Every 2nd boss`, a 4-boss run on `Every 3rd boss`, or the
-7-, 31- and 49-boss routes), at most one pit stop opens—never two in a
-row.
+7-, 31- and 49-boss routes), the before-final stop never doubles up with a
+cadence stop.
 
 ### Direct joins, supplies and records
 
@@ -3110,10 +3110,11 @@ the final boss or linked final pair regardless of whether a pit stop opens.
 In setup, **Rest stop supplies** sits indented beneath **Pit stops** and
 dims while **Pit stops** is `Off` (remaining editable). Nine setup rows
 fit above the footer at 320×224 using an 18-pixel row pitch. Local record
-fingerprints preserve the unsuffixed key for `Every boss` and append
-`-p2`, `-p3` or `-p0` for the other values, staying within scene storage's
-64-character filename limit (worst case 63 characters for Knuckles S3K
-with `BIGARM`).
+fingerprints preserve the unsuffixed key for `Every boss`, append
+`-p2`, `-p3` or `-p0` for the other values, and use a fixed `none`
+supplies token when `Pit stops` is `Off` so `Restock` and `Shared stock`
+share the same record, staying within scene storage's 64-character
+filename limit (worst case 63 characters for Knuckles S3K with `BIGARM`).
 
 ## Earlier handoff prototype
 

@@ -650,6 +650,62 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     @ParameterizedTest
+    @CsvSource({"sonic,LBZ2,BEAM", "knuckles,LBZ2K,BIGARM"})
+    void linkedDirectJoinMatchesEveryBossSplitStart(String character, String first, String second) throws Exception {
+        int[] everyBoss = runLinkedPairAndMeasureSplitStart(character, first, second, "EVERY_BOSS");
+        int[] off = runLinkedPairAndMeasureSplitStart(character, first, second, "OFF");
+        assertArrayEquals(everyBoss, off, first + "->" + second
+                + " [defeatFrame, secondFightStartFrame, firstSplit, secondSplit, total]: "
+                + java.util.Arrays.toString(everyBoss) + " vs " + java.util.Arrays.toString(off));
+    }
+
+    private int[] runLinkedPairAndMeasureSplitStart(String character, String first, String second, String pitStops)
+            throws Exception {
+        int[] metrics = new int[5];
+        try {
+            withGame(false, () -> {
+                open(BossRushTestDriver.cartridges(character, first, second).withPitStops(pitStops));
+                segment = pitStops + "-" + character + "-" + first;
+                approachIsland(first);
+                resolve(first, 1);
+                metrics[0] = GameServices.level().getFrameCounter();
+                int clockAfterFirst = loop.hostedRuns.hudTimeFrames();
+                leave(first, true, false);
+                segment = pitStops + "-" + character + "-" + second;
+                // Drive the linked approach using the live level frame counter so both
+                // modes feed identical inputs on every world frame and observe the exact
+                // frame BossRushRun transitions APPROACH -> FIGHT for the second boss.
+                input.handleKeyEvent(right, GLFW_PRESS);
+                for (int i = 0; i < 4500 && !driver.inFight(); i++) {
+                    assertEquals(clockAfterFirst, loop.hostedRuns.hudTimeFrames(),
+                            second + " clock must stay paused until arena trigger");
+                    if (second.equals("BEAM")) {
+                        int f = GameServices.level().getFrameCounter();
+                        input.handleKeyEvent(jump, f % 83 >= 20 && f % 83 < 64 ? GLFW_PRESS : GLFW_RELEASE);
+                    }
+                    stepProtected();
+                }
+                assertTrue(driver.inFight(), second + " entered FIGHT phase");
+                metrics[1] = GameServices.level().getFrameCounter();
+                assertEquals(clockAfterFirst, loop.hostedRuns.hudTimeFrames(),
+                        second + " trigger frame itself is untimed");
+                input.handleKeyEvent(jump, GLFW_RELEASE);
+                resolve(second, 2);
+                awaitVictoriousExit("linked pair " + pitStops);
+                assertTrue(driver.result().cleared());
+                assertEquals(List.of(first, second), driver.splitIds());
+                metrics[2] = driver.splitFrames().get(0);
+                metrics[3] = driver.splitFrames().get(1);
+                metrics[4] = driver.result().totalFrames();
+                assertEquals(metrics[2] + metrics[3], metrics[4]);
+            });
+        } finally {
+            close();
+        }
+        return metrics;
+    }
+
+    @ParameterizedTest
     @CsvSource({"0,false", "0,true", "-512,false"})
     void flightControllerOwnsTheWalkAfterPublication(short speed, boolean jumping) throws Exception {
         controlledSpeed = speed;

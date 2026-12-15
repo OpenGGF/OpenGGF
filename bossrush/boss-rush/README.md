@@ -26,7 +26,8 @@ enabled, the run ends when the last life is lost.
 **Pit stops** chooses how often a supply stop appears: **Every boss**,
 **Every 2nd boss**, **Every 3rd boss** (default) or **Off**. For any
 setting other than **Off**, a pit stop also always appears right before
-the final boss, never after it and never twice in a row. When no pit
+the final boss; it never appears after the final boss, and the
+before-final stop never doubles up with a cadence stop. When no pit
 stop is due, keep running right from the outgoing runway straight into
 the next arena.
 

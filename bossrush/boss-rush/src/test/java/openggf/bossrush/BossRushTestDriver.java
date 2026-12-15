@@ -193,6 +193,8 @@ public final class BossRushTestDriver implements ModScene {
 
     public boolean startsRunway() { return run.startsRunway(); }
 
+    public boolean inFight() { return run.inFight(); }
+
     public BossRushTestDriver withComparisonTimes(int total, int... splits) {
         comparisonTotal = total;
         comparisonSplits = splits.clone();

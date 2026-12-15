@@ -87,7 +87,8 @@ under the matching area heading; see the
   **Pit stops** chooses how often a supply stop appears: **Every boss**,
   **Every 2nd boss**, **Every 3rd boss** (default) or **Off**. For any
   value other than **Off**, a pit stop also always appears right before
-  the final boss, never after it and never twice in a row. When no pit
+  the final boss; it never appears after the final boss, and the
+  before-final stop never doubles up with a cadence stop. When no pit
   stop is due, the runway or linked corridor leads straight into the
   next boss arena with the same paused clock and seamless join.
   At a pit stop, run or roll under both platforms to skip supplies. Jump onto

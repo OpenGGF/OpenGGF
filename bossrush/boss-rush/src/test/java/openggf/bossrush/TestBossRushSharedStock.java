@@ -183,7 +183,7 @@ class TestBossRushSharedStock {
     }
 
     private static RunStep step(boolean active, boolean defeated, boolean dead) {
-        var player = new PlayerPose(0x3500, 0x400, 0, false, false, 0, false);
+        var player = new PlayerPose(0x5200, 0x400, 0, false, false, 0, false);
         return new RunStep(0, 0, false, player, false, -1, false,
                 RaceClock.ACT, RaceSignal.NONE, RaceEventResult.NONE, 0, 0, active, defeated, dead);
     }
@@ -239,7 +239,7 @@ class TestBossRushSharedStock {
             assertEquals(List.of(), playRouteAndRecordStopIndices(sonic2.subList(0, 1), mode), "1 boss " + mode);
         }
 
-        // 2 bosses: "before final" and Every boss coincide at index 0 -> at most one stop, never two in a row.
+        // 2 bosses: "before final" and Every boss coincide at index 0 -> at most one stop, never doubled up.
         assertEquals(List.of(0), playRouteAndRecordStopIndices(sonic2.subList(0, 2), EVERY_BOSS));
         assertEquals(List.of(0), playRouteAndRecordStopIndices(sonic2.subList(0, 2), EVERY_2ND));
         assertEquals(List.of(0), playRouteAndRecordStopIndices(sonic2.subList(0, 2), EVERY_3RD));
@@ -317,12 +317,17 @@ class TestBossRushSharedStock {
 
     @Test
     void linkedTransitionWithoutPitStopAdvancesCorridorDirectlyAndPreservesRetryAndSplits() {
-        var pair = BossRushSonic3k.route(BossRushSettings.Character.SONIC).stream()
-                .filter(e -> e.id().equals("LBZ2") || e.id().equals("BEAM")).toList();
+        var route = BossRushSonic3k.route(BossRushSettings.Character.SONIC).stream()
+                .filter(e -> e.id().equals("LBZ1") || e.id().equals("LBZ2") || e.id().equals("BEAM")).toList();
         var settings = new BossRushSettings(3, 3, BossRushSettings.LifeLoss.RETRY_BOSS,
                 BossRushSettings.Character.SONIC, RESTOCK, BossRushSettings.Carry.ALL,
                 BossRushGames.SONIC_3K, OFF);
-        var fixture = new RunFixture(settings, pair);
+        var fixture = new RunFixture(settings, route);
+
+        // Clear LBZ1 and advance directly to LBZ2 without a pit stop.
+        fixture.advanceDirectly();
+        assertEquals("LBZ2", fixture.run.currentEncounter().id());
+        assertEquals(List.of("LBZ1"), fixture.run.splits().stream().map(s -> s.encounter().id()).toList());
 
         // Defeat LBZ2 after 2 fight frames.
         fixture.run.afterStep(step(true, false, false));
@@ -333,16 +338,17 @@ class TestBossRushSharedStock {
         assertEquals(0, fixture.handle.stopsOpened);
         assertNull(fixture.run.restStop());
         assertEquals("BEAM", fixture.run.currentEncounter().id());
-        assertEquals(List.of("LBZ2"), fixture.run.splits().stream().map(s -> s.encounter().id()).toList());
+        assertEquals(List.of("LBZ1", "LBZ2"), fixture.run.splits().stream().map(s -> s.encounter().id()).toList());
 
-        // Dying during the linked fight still retries from the parent encounter.
+        // Dying during the linked fight retries from the parent encounter (LBZ2) and retains LBZ1's split.
         fixture.run.afterStep(step(true, false, false));
         fixture.run.afterStep(step(true, false, true));
-        assertTrue(fixture.handle.retried || fixture.run.currentEncounter().id().equals("LBZ2"));
-        assertTrue(fixture.run.splits().isEmpty());
-        fixture.levelReady(0);
+        assertTrue(fixture.handle.retried);
+        assertEquals("LBZ2", fixture.run.currentEncounter().id());
+        assertEquals(List.of("LBZ1"), fixture.run.splits().stream().map(s -> s.encounter().id()).toList());
+        fixture.levelReady(1);
 
-        // Clear both bosses without any pit stop and verify split identities and total frames.
+        // Clear both bosses without any pit stop and verify split identities and exact frames.
         fixture.run.afterStep(step(true, false, false));
         fixture.run.afterStep(step(true, false, false));
         fixture.run.afterStep(step(true, true, false));
@@ -354,9 +360,9 @@ class TestBossRushSharedStock {
         assertNotNull(fixture.run.result());
         assertTrue(fixture.run.result().cleared());
         assertEquals(0, fixture.handle.stopsOpened);
-        assertEquals(List.of("LBZ2", "BEAM"),
+        assertEquals(List.of("LBZ1", "LBZ2", "BEAM"),
                 fixture.run.splits().stream().map(s -> s.encounter().id()).toList());
-        assertEquals(List.of(2, 3), fixture.run.splits().stream().map(BossRushRun.Split::frames).toList());
+        assertEquals(List.of(1, 2, 3), fixture.run.splits().stream().map(BossRushRun.Split::frames).toList());
     }
 
     private static List<Integer> playRouteAndRecordStopIndices(List<BossRushEncounter> route,
@@ -401,7 +407,7 @@ class TestBossRushSharedStock {
                 }
             }
         }
-        assertEquals(opened.size(), fixture.handle.stopsOpened, "never open two pit stops in a row");
+        assertEquals(opened.size(), fixture.handle.stopsOpened, "the before-final stop never doubles up with a cadence stop");
         assertEquals(route.stream().map(BossRushEncounter::id).toList(),
                 fixture.run.splits().stream().map(s -> s.encounter().id()).toList());
         assertEquals(route.size(), fixture.run.result().totalFrames());
@@ -503,7 +509,7 @@ class TestBossRushSharedStock {
 
         @Override public int playerRings() { return rings; }
         @Override public ShieldType playerShield() { return shield; }
-        @Override public Viewport viewport() { return new Viewport(0x3300, 0x380, 320, 224); }
+        @Override public Viewport viewport() { return new Viewport(0x5000, 0x380, 320, 224); }
         @Override public void extendRunway(Runway runway, int firstColumnX) { }
         @Override public void startRunway(Runway runway) { }
         @Override public boolean encounterReady() { return true; }

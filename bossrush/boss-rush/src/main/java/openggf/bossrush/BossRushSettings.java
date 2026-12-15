@@ -57,9 +57,10 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     String fingerprint() {
         // Keep totals and splits separate for each cartridge set and runner.
         // The original s2 key still owns the eleven-fight records.
+        String supplies = pitStops == PitStops.OFF ? "none"
+                : restStopSupplies == RestStopSupplies.RESTOCK ? "restock" : "shared";
         String rules = String.join("-", "track1", games.code, character.code, Integer.toString(rings), Integer.toString(lives),
-                lifeLoss == LifeLoss.RETRY_BOSS ? "retry" : "restart",
-                restStopSupplies == RestStopSupplies.RESTOCK ? "restock" : "shared");
+                lifeLoss == LifeLoss.RETRY_BOSS ? "retry" : "restart", supplies);
         // Leave room for the encounter ID within scene storage's 64-character names.
         if (finalCarry != Carry.ALL) rules += "-c" + finalCarry.code;
         if (pitStops != PitStops.EVERY_BOSS) rules += "-p" + pitStops.code;
