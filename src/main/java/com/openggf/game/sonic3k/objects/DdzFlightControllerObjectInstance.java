@@ -222,7 +222,7 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
         }
         // loc_815F2 (sonic3k.asm:173370-173373): Queue_Kos_Module ArtKosM_DDZMisc at
         // ArtTile_DDZMisc. The module FIFO owns the job after this sprite's init.
-        DdzObjectSupport.queueGlobalModule(services(),
+        DdzObjectSupport.queueEntryModule(services(),
                 Sonic3kConstants.ART_KOSM_DDZ_MISC_ADDR, Sonic3kConstants.ARTTILE_DDZ_MISC, "DDZ misc");
     }
 

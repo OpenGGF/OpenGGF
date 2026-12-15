@@ -172,13 +172,16 @@ public final class CnzMinibossScrollControlInstance extends AbstractObjectInstan
             publishScrollState();
             return;
         }
-        accumulatedOffset16_16 = ((accumulatedOffset16_16 >> 16) & 0xFF) << 16;
+        // loc_5209E writes only the integer word and falls through to
+        // Obj_CNZMinibossScrollWait3 (sonic3k.asm:107873-107902). The floor
+        // starts moving on the same pass that enables background collision.
+        accumulatedOffset16_16 &= 0x00FF_FFFF;
         services().camera().setMaxYTarget((short) 0x1000);
         services().gameState().setBackgroundCollisionFlag(true);
         S3kCnzEventWriteSupport.advanceMinibossBackgroundRoutineAfterScrollSnap(services());
         mutatePostBossTunnelLayoutOnce();
         routine = ROUTINE_WAIT_FINAL;
-        publishScrollState();
+        updateWaitFinal();
     }
 
     private void updateWaitFinal() {

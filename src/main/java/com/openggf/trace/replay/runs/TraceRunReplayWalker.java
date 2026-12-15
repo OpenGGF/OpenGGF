@@ -372,7 +372,7 @@ public final class TraceRunReplayWalker {
 
         /**
          * Latches a row driven outside the ordinary playback observer, such as
-         * an advance-uncompared special-stage segment.
+         * a special stage with its own row driver.
          */
         public void beginSegmentRow(int segmentIndex, int traceIndex) {
             if (closed) {
@@ -695,23 +695,17 @@ public final class TraceRunReplayWalker {
     }
 
     /**
-     * SS-INTERIOR POLICY v1 = ADVANCE-GAMEPLAY-UNCOMPARED. True iff the segment
-     * is a {@code special_stage}: it is phased through without gameplay-field
-     * comparison (the boundary probe's delegate stays detached across the
-     * phase). An independently advertised DPLC heartbeat remains eligible for
-     * structural comparison. {@code bonus_stage} interiors are compared
-     * per-frame. Full per-frame special-stage comparison is a later workflow — see the
-     * SS-interior seam documented on {@link #interSegmentStepCap} callers and
-     * "Decisions locked with the owner" item 1 in
-     * docs/architecture/designs/2026-07-18-multi-stage-trace-runs-design.md.
+     * Whether the level comparator detaches for the segment. A special
+     * stage has its own physics schema and row driver. The chain checks
+     * its live state there, alongside any advertised art transfers.
+     * Bonus stages continue through the level comparator.
      */
     public static boolean isUncomparedInterior(TraceRunManifest.Segment segment) {
         return "special_stage".equals(segment.kind());
     }
 
     /**
-     * Compares only the advertised DPLC heartbeat for an otherwise
-     * gameplay-uncompared run segment row.
+     * Compares the advertised DPLC heartbeat independently of stage state.
      */
     public static FrameComparison compareDynamicArtRow(
             TraceData trace,
@@ -1303,12 +1297,8 @@ public final class TraceRunReplayWalker {
             TraceRunManifest.Segment segment,
             Path segmentDirectory,
             int segmentIndex) throws IOException {
-        // A special_stage interior is gameplay-uncompared under SS-interior
-        // policy v1 (see isUncomparedInterior): attachInteriorComparator never
-        // builds a gameplay comparator from its frames, so its physics.csv --
-        // which uses a per-game special-stage schema structurally distinct
-        // from TraceFrame's primary-level columns -- need not parse there.
-        // Metadata loading still exposes its optional DPLC heartbeat.
+        // The stage-specific reader owns the physics rows. The metadata
+        // view exposes the separate DPLC heartbeat to the art comparator.
         try {
             if (isUncomparedInterior(segment)) {
                 TraceRunSpecialStageRows specialStageRows =

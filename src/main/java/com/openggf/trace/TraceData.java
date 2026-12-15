@@ -153,16 +153,10 @@ public class TraceData {
     }
 
     /**
-     * Loads only {@code metadata.json} (plus aux events, if present), skipping
-     * the {@code physics.csv} parse entirely. For chain-drive interiors that
-     * are advance-uncompared (a {@code special_stage} segment under the SS-
-     * interior policy — see {@link com.openggf.trace.replay.runs.TraceRunReplayWalker#isUncomparedInterior}),
-     * no per-frame comparator is ever built from this segment's frames,
-     * so its {@code physics.csv} schema need not match one of {@link TraceFrame}'s
-     * known column widths — per-game special-stage physics CSVs (S1's maze
-     * schema, S2's halfpipe schema, S3K's blue-spheres schema) are structurally
-     * distinct from the primary-level physics schema {@link TraceFrame} parses,
-     * and per-frame special-stage comparison is a later, separate workflow.
+     * Loads metadata and auxiliary events without parsing level physics.
+     * A run's special stages have different columns. Their readers in
+     * {@link com.openggf.trace.replay.runs.TraceRunSpecialStageRows}
+     * supply the rows for stage comparisons.
      * {@link #frameCount()} on the returned instance is always {@code 0}; callers
      * needing the segment's declared length must read
      * {@link com.openggf.trace.TraceRunManifest.Segment#traceFrameCount()} from

@@ -154,9 +154,7 @@ class S1Mz1SlotLayoutHarness {
     }
 
     private static Map<Integer, String> findExpectedSlotDump(TraceData trace, int frame) {
-        return trace.getEventsForFrame(frame).stream()
-                .filter(TraceEvent.StateSnapshot.class::isInstance)
-                .map(TraceEvent.StateSnapshot.class::cast)
+        return trace.stateSnapshotsForFrame(frame).stream()
                 .filter(snapshot -> "slot_dump".equals(snapshot.fields().get("event")))
                 .findFirst()
                 .map(S1Mz1SlotLayoutHarness::parseSlotMap)

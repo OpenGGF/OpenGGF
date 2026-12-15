@@ -25,8 +25,15 @@ public final class Sonic3kFreshTitleCardSst {
         boolean declaredReturn = LevelEntryInitialization.isDeclaredReturnEntry(level);
         boolean ownsRuntimeArtAdmission = context.isQueueFreshLevelRuntimeArt()
                 || level.isBonusStageReturn();
+        // A live bonus entry supplies its own overlay and art handoff. The
+        // native title owner and two elements still take slots before the
+        // board is placed (loc_62B6, loc_6468 and Obj_TitleCardCreate,
+        // sonic3k.asm:7762-7767,7880-7887,62209-62225).
+        var bonus = GameServices.bonusStageOrNull();
+        boolean enteringBonus = bonus != null && bonus.getActiveType() != null
+                && bonus.getActiveType() != com.openggf.game.BonusStageType.NONE;
         boolean installing = context.permitsInitialProcessSpritesRequest()
-                && (ownsRuntimeArtAdmission || LevelEntryInitialization.isDeclaredNativeStart(level)
+                && (ownsRuntimeArtAdmission || enteringBonus || LevelEntryInitialization.isDeclaredNativeStart(level)
                         || declaredReturn)
                 && hasNativeTitleGraph(level, context.hasCheckpoint() || declaredReturn);
         return new Selection(installing, ownsRuntimeArtAdmission);

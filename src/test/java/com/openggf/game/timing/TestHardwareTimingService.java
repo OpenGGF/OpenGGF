@@ -310,11 +310,22 @@ class TestHardwareTimingService {
         service.service(POST_OBJECTS);
         service.service(VINT_SERVICE);
 
-        authority.admitRecordedSuppressedRowCompletion(
+        authority.admitRecordedDeferredCompletion(
                 PRE_MAIN_LOOP, handle.kind(), handle.ordinal(),
                 handle.submissionFingerprint());
 
         assertTrue(service.isReady(handle));
+    }
+
+    @Test
+    void deferredPreMainLoopAdmissionCannotSkipTheVintService() {
+        HardwareTimingService service = new HardwareTimingService();
+        RecordedCompletionAuthority authority = service.beginRecordedAdmission();
+        HardwareWorkHandle handle = service.submit(submission(1, new byte[] {46}));
+        service.service(POST_OBJECTS);
+        assertThrows(IllegalStateException.class, () -> authority.admitRecordedDeferredCompletion(
+                PRE_MAIN_LOOP, handle.kind(), handle.ordinal(), handle.submissionFingerprint()));
+        assertFalse(service.isReady(handle));
     }
 
     @Test
@@ -328,7 +339,7 @@ class TestHardwareTimingService {
 
             IllegalArgumentException error = assertThrows(
                     IllegalArgumentException.class,
-                    () -> authority.admitRecordedSuppressedRowCompletion(
+                    () -> authority.admitRecordedDeferredCompletion(
                             boundary, handle.kind(), handle.ordinal(),
                             handle.submissionFingerprint()));
 

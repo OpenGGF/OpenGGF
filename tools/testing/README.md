@@ -24,7 +24,9 @@ tools/testing/install-hooks.sh
 | `python3 tools/testing/maven_queue.py --suite guards` | Structural/architectural guards (`-Pguards`, shared ArchUnit class graph, bytecode & policy invariants) |
 | `python3 tools/testing/maven_queue.py --suite trace` | Canonical clean-boot trace replay chains, prefixes, round-trips and Sonic CD traces (`-Ptrace-replay`) |
 | `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2` | Full trace fleet torture sweep across ALL games (S1, S2, KiS2, S3K, Sonic CD), R6+R7 chains, and all standalone fixtures (`-Ptrace-torture`, 442 fixtures / 3.31M frames) plus compared-frame ledger |
+| `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing` | Replay missing cartridge members independently in the same sweep. Require live and standalone comparisons of each cartridge special stage in a run. Missing, incomplete, art-only or divergent results fail the sweep. |
 | `python3 tools/testing/maven_queue.py --suite segment --segment <dir>` | On-demand single-segment trace localizer (`TestTraceSegmentLocalizer`, `-Ptrace-segment`) |
+| `python3 tools/testing/maven_queue.py --suite segment --segment @target/cold.list` | Replay each listed level from a new session. Generate the list with [the fleet summary](../../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet) after a complete sweep. |
 | `python3 tools/testing/maven_queue.py --suite i18n` | UI i18n catalog unit tests, integrity check (`catalogs.py check`), and non-blocking translation gap warnings (`catalogs.py warn-gaps`) |
 | `python3 tools/testing/maven_queue.py --suite all --forks 2` | Compile once, then run `main`, `guards`, and `i18n` |
 
@@ -71,8 +73,23 @@ discovery for that invocation.
   and compares candidate evidence against `release-trace-baseline.txt`.
 - `tools/testing/summarize_trace_torture.py`: reports the full committed trace
   fleet inventory (`--inventory`: 442 fixtures / 3.31M frames) and summarizes
-  compared and zero-error frame counts in millions from `target/trace-reports/`
-  (`--reports target/trace-reports [--json summary.json]`).
+  compared and zero-error frame counts from `target/trace-reports/`
+  (`--reports target/trace-reports [--json summary.json] [--require-complete]`).
+  The queued suite assigns a fresh sweep ID. Each installed path counts once,
+  using the largest measured comparison count across attempts. An incomplete
+  chain or an error in any attempt stays visible even when an isolated retry
+  passes. Each run member needs a live comparison. If only its independent
+  replay ran, the summary reports it as incomplete. Presentation-only
+  bridges verify input, queue and art rows separately.
+  Legacy reports without fixture identity cannot establish fleet coverage.
+  Use the [window audit](../../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet)
+  to reconcile the count for each attempt with the recorded frames.
+  After the sweep, run the frozen July comparison against its owned
+  reports with `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestTraceBaselineRegression -Dtrace.baseline.enabled=true test`.
+  Pass the same `-Dopenggf.trace.reports` value if the sweep used a custom path.
+  For isolated diagnostics, `--suite segment` accepts a cartridge fixture,
+  a run directory, or `@path` with one fixture per line. Each starts fresh,
+  so a pass there does not establish continuity across transitions.
 - `tools/testing/validate-trace-reports.py`: validates V5 trace report JSON.
 - `tools/testing/checked_commit.py`: verifies staged scope, seven policy
   trailers, and `Co-authored-by` lines before running `git commit`.

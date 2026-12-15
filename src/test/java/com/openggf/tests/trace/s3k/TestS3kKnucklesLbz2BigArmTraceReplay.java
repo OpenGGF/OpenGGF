@@ -4,8 +4,6 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tests.trace.AbstractTraceReplayTest;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -33,14 +31,5 @@ public class TestS3kKnucklesLbz2BigArmTraceReplay extends AbstractTraceReplayTes
     protected Path traceDirectory() {
         return Path.of("src/test/resources/traces/s3k/runs/"
                 + "s3k-knuckles-complete-superemeralds/lbz_2");
-    }
-
-    @Override
-    protected Path findBk2File(Path traceDirectory) throws IOException {
-        // This run segment is nested below runs/<run-id>, while the v5 movie
-        // remains deduplicated at the standard game-level _movies location.
-        Path sharedMovie = Path.of("src/test/resources/traces/s3k/_movies/"
-                + "s3k-knuckles-complete-superemeralds.bk2");
-        return Files.exists(sharedMovie) ? sharedMovie : super.findBk2File(traceDirectory);
     }
 }

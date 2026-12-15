@@ -1,5 +1,10 @@
 # S3K Mushroom Hill Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+Check the sloped mushroom platform while the parachute still controls the
+player. An act return with a retained respawn table must preserve confirmed
+enemy defeats.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

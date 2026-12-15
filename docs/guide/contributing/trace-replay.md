@@ -196,8 +196,11 @@ recording.
 - **Carried run state enters once, through one mechanism.** A standalone run
   segment starts with the run state the ROM carried in from the previous segment:
   rings, emerald progress, used giant rings, and Player 1's shield and path bits.
-  `TraceSegmentCarriedStateImport` resolves these from the run manifest and the
-  segment's own recorded entry row and imports them at segment entry.
+  `TraceSegmentCarriedStateImport` resolves these from the run manifest,
+  the saved checkpoint block and the recorded entry row. It can restore
+  the saved apparent act on a matching S3K return and the saved rings on
+  a matching Knuckles in Sonic 2 checkpoint restart. It never changes
+  the loaded zone or act.
   Special-stage segments pick their stage from the same state through the ROM's
   `sub_85B0` search. A variable that no recording establishes is reported as
   unresolved instead of guessed. State is never invented mid-run, and run-chain
@@ -317,6 +320,8 @@ Trace replay tests require:
   - Sonic 1: `s1.gen`, World REV01, CRC32 `AFE05EEE` (or `-Dsonic1.rom.path=...`)
   - Sonic 2: `s2.gen`, World REV01, CRC32 `7B905383` (or `-Dsonic2.rom.path=...`)
   - Sonic 3 & Knuckles: `s3k.gen`, World lock-on combined ROM, CRC32 `63522553` (or `-Ds3k.rom.path=...`)
+  - Sonic CD uses the USA disc. The queue finds the verified CHD, or
+    `-Dsoniccd.disc.path=...` can point to the USA CHD or CUE.
 - the fixture's referenced movie to resolve through the
   [diagnosis guide's lookup](testing.md#diagnose-one-trace-replay); ROM-driven
   credits demos do not use a `.bk2`
@@ -384,6 +389,51 @@ machine, not the collision sensor.
 
 </details>
 
+### Verifying the installed fleet
+
+For a five-game check, run the full suite and include independent
+checks of cartridge members that still need a gameplay comparison.
+
+```bash
+python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing
+python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete --json target/trace-summary.json
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java -Dexec.mainClass=com.openggf.tools.TraceWindowAuditTool -Dexec.args=target/trace-summary.json
+```
+
+Check all three exit statuses. The first command also tests the transitions,
+the end of each movie and any pending work. The second checks the latest
+sweep against the installed inventory. It groups attempts by recording
+directory, counts the longest comparison once and preserves failed or
+incomplete attempts. An isolated pass cannot clear a failed transition.
+The final command checks the number of eligible rows against each
+attempt in the JSON. For bonus stages the standalone window ends on
+the last bonus row. The continuous comparison includes the departure.
+With a custom report directory, point
+`--reports` at the same path as `-Dopenggf.trace.reports`.
+For a different inventory, pass its path as `--traces-root` to the summary
+and as the second argument to the audit tool.
+
+The inventory includes rows outside the comparison windows. Report
+compared rows separately. Presentation bridges check movie input, queues
+and art. A cartridge special stage in a run needs both the live gameplay
+comparison and its dedicated replay. The two must cover the same window.
+The summary counts that window once. An art comparison alone cannot
+qualify the stage. See the [December sweep](../../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+for the scope of each check.
+
+To test each cartridge level and bonus entry from a new session, use the
+completed sweep to select the segments that ran inside a chain.
+
+```bash
+python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete --cold-list target/cold.list
+python3 tools/testing/maven_queue.py --suite segment --segment @target/cold.list
+```
+
+These checks answer whether a player can start the recording at each
+segment. Keep the result separate from the chain verdict. The list excludes
+presentation bridges, which need a preceding special stage, the disc
+programs and the special stages already checked by a dedicated replay.
+
 ### Campaign endpoints and segment entry kind
 
 Full S3K campaign certification uses `assertCompleteCampaignReplay`: the manifest
@@ -410,11 +460,14 @@ the ROM took when that segment's load began (S3K `loc_1BE46` /
 post-spawn body (ROM camera derivation including the Tails-alone +4), an S3K
 restore as a post-spawn return (zone intros skipped, as `SpawnLevelMainSprites`
 does), and an S2/KiS2 start-table segment with a native title-card prelude as a
-native load. S2 restores and fixtures without the field keep the unclassified
-setup. Coordinates, manifest topology and run names never select the entry kind.
-The same observation records `last_star_post_hit`, the raw star-post byte the load
-read (bit 7 retained on special-stage returns). Replay does not read it yet; it is
-the ROM-observed index for importing carried segment state.
+native load. Given an observed S2-family restore and a nonzero post ID,
+the loader selects the authored star post and runs the title sequence.
+An absent selector leaves placement unclassified. Coordinates, manifest
+topology and run names never select the entry kind.
+
+`last_star_post_hit` is the raw star-post byte read by the load. Its low
+seven bits identify the post. See the [carried-state contract](../../architecture/designs/2026-11-03-segment-carried-run-state.md)
+for the standalone entry rules. A continuous run keeps its own checkpoint.
 
 ## Rendering An Existing Trace Segment
 

@@ -1,5 +1,10 @@
 # S3K HCZ act 1 — Sonic route coverage
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The fan clears the active ability and its raw mapping control before
+publishing the floating pose. The playback checks the resulting position,
+animation and frame together.
+
 ## Badnik score popup dispatch (2026-11-22)
 
 `TestDestructionEffects` checks first-free allocation with the freed animal

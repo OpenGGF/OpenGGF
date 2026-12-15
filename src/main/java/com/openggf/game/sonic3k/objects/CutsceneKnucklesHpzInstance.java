@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 import com.openggf.game.sonic3k.difficulty.HiddenPalaceDuelRecipe;
 import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
@@ -723,7 +724,9 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         callback = CB_643A4;
         services().playSfx(Sonic3kSfx.DOOR_MOVE.id);
         setAnimation(ANI_6680A);
-        // Queue_Kos_Module ArtKosM_HPZKnuxDizzy: the standalone sheet is already loaded.
+        // loc_64356 queues the stars even when the renderer already has a sheet
+        // (sonic3k.asm:131880-131882, sonic3k.constants.asm:1361).
+        queuePatternModule(services(), Sonic3kConstants.ART_KOSM_HPZ_KNUX_DIZZY_ADDR, 0x500);
     }
 
     /** {@code loc_6438A}. */
@@ -825,8 +828,12 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         services().camera().setMaxYTarget((short) hpz.cameraStoredMaxY());
         spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
                 S3kCameraGradualObjectInstance.INC_END_Y));
-        // Queue_Kos_Module ArtKosM_KnuxFinalBossCrane / Load_PLC_Raw PLC_KnuxHPZCutsceneShip:
-        // the standalone sheets are already loaded.
+        // loc_644FC starts the crane module, then overwrites the teleporter
+        // with the ship (sonic3k.asm:132011-132020, sonic3k.constants.asm:1373,1426).
+        queuePatternModule(services(), Sonic3kConstants.ART_KOSM_KNUX_FINAL_BOSS_CRANE_ADDR, 0x4A7);
+        Sonic3kPlcLoader.applyRawQuietly(List.of(new Sonic3kPlcLoader.RawPlcEntry(
+                Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, Sonic3kConstants.ART_NEM_ROBOTNIK_SHIP_ADDR)),
+                services());
     }
 
     /** {@code loc_6451E}. */

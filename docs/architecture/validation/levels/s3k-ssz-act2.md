@@ -1,5 +1,11 @@
 # S3K Sky Sanctuary Zone act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+Start the standalone member with the manifest's power-on movie. Check the
+random sequence, the final hit while the boss is moving, the landing, the
+white fade and the first player position in the ending. The final movement
+and the first decrement of the defeat timer belong to separate passes.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

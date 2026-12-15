@@ -12,6 +12,7 @@ import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.DrowningController;
+import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.List;
 
@@ -193,12 +194,19 @@ final class S3kFixedAirCountdownManager {
                 return;
             }
 
+            // AirCountdown_Countdown tests the parent's object routine before status
+            // (sonic3k.asm:33530-33542). CPU Tails can already be in routine 6
+            // (loc_1578E, sonic3k.asm:29303-29327) with the underwater bit still
+            // set and no primary-player death flag. Freeze both bubble timers.
+            SidekickCpuController cpu = owner.getCpuController();
+            if (owner.getDead() || (cpu != null && cpu.getState() == SidekickCpuController.State.DEAD_FALLING)) {
+                return;
+            }
             if (PlayerFluidContextAccess.breathProtected(owner)) {
                 if (owner.getDrowningController() != null) owner.getDrowningController().replenishAir();
                 return; // Protection precedes native timer/RNG/bubble emission.
             }
             if (!owner.isInWater()
-                    || owner.getDead()
                     || owner.getShieldType() == ShieldType.BUBBLE) {
                 return;
             }

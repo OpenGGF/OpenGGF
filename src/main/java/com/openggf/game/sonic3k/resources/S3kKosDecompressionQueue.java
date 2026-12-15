@@ -122,6 +122,16 @@ public final class S3kKosDecompressionQueue
             preparedEntries.add(servicedHead);
         }
         deferNewHeadPreparationVisibility = false;
+        retireReadyEntries();
+    }
+
+    boolean isSoleServicedEntry(HardwareWorkHandle child) {
+        return physicalEntries.size() == 1 && child.equals(physicalEntries.peekFirst())
+                && preparedEntries.contains(child) && !timing.isReady(child)
+                && timing.coordinatorPreparation(child).isPrepared();
+    }
+
+    void retireReadyEntries() {
         while (!physicalEntries.isEmpty() && timing.isReady(physicalEntries.peekFirst())) {
             preparedEntries.remove(physicalEntries.removeFirst());
         }

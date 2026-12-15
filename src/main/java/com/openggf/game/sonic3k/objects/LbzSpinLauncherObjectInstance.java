@@ -197,6 +197,10 @@ public final class LbzSpinLauncherObjectInstance extends AbstractObjectInstance
         player.setGSpeed((short) LAUNCH_GROUND_SPEED);
         player.setAir(true);
         player.setJumping(false);
+        // sub_28E76 overwrites anim even when the launcher caught a climbing
+        // player. The roll dispatch bypasses the retained double-jump byte.
+        player.setForcedAnimationId(-1);
+        player.setAbilityMappingFrameControl(false);
         player.setAnimationId(Sonic3kAnimationIds.ROLL);
         return SIDE_LAUNCH_COOLDOWN;
     }

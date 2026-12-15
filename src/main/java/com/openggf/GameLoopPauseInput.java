@@ -47,6 +47,11 @@ final class GameLoopPauseInput {
             // Publication is idempotent; ordinary admission retains cursor ownership.
             publishPlayback.run();
             recordedNativeOwnsPause = nativeOwner.handleInput(input);
+        } else if (nativeOwner != null && TraceSessionLauncher.isTerminalTailRow()
+                && input.hasLogicalOverride()) {
+            // The physical driver already published this movie row. The native
+            // ending still polls Start after the last compared gameplay row.
+            recordedNativeOwnsPause = nativeOwner.handleInput(input);
         }
         boolean ownsPause = recordedNativeOwnsPause || handleOverlay(mode.get(), input, userPaused)
                 || hostedRuns.ownsStart(mode.get());

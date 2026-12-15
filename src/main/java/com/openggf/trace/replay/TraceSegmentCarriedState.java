@@ -32,6 +32,8 @@ import java.util.List;
  * @param brokenMonitors       monitors the run broke earlier while this load's
  *                             {@code Object_respawn_table} was kept; derived from the
  *                             predecessor segments' recorded breaks, never imported
+ * @param destroyedPlacements  earlier layout objects consumed by in-place destruction or a
+ *                             completed fly-by, while the level kept the respawn table
  * @param consumedLayoutRings  layout rings the run consumed earlier while this load's
  *                             {@code Ring_status_table} was kept; derived from the
  *                             predecessor segments' recorded {@code ring_consumed}
@@ -70,6 +72,7 @@ public record TraceSegmentCarriedState(
         Integer superEmeraldCount,
         List<ConsumedGiantRing> consumedGiantRings,
         List<BrokenMonitor> brokenMonitors,
+        List<DestroyedPlacement> destroyedPlacements,
         List<ConsumedLayoutRing> consumedLayoutRings,
         Integer aizVineAngleWord,
         Integer player1ShieldStatus,
@@ -89,6 +92,7 @@ public record TraceSegmentCarriedState(
         consumedGiantRings = consumedGiantRings == null
                 ? List.of() : List.copyOf(consumedGiantRings);
         brokenMonitors = brokenMonitors == null ? List.of() : List.copyOf(brokenMonitors);
+        destroyedPlacements = destroyedPlacements == null ? List.of() : List.copyOf(destroyedPlacements);
         consumedLayoutRings = consumedLayoutRings == null
                 ? List.of() : List.copyOf(consumedLayoutRings);
         disagreements = disagreements == null ? List.of() : List.copyOf(disagreements);
@@ -98,7 +102,7 @@ public record TraceSegmentCarriedState(
     /** No run context: a fixture that is not a run segment carries nothing. */
     public static TraceSegmentCarriedState none(String reason) {
         return new TraceSegmentCarriedState(
-                null, null, null, null, null, List.of(), List.of(), List.of(), null, null, null,
+                null, null, null, null, null, List.of(), List.of(), List.of(), List.of(), null, null, null,
                 null, null, null, null, null, null, null, List.of(), List.of(reason));
     }
 
@@ -128,6 +132,10 @@ public record TraceSegmentCarriedState(
      */
     public record BrokenMonitor(String segmentDir, int x, int y, int breakFrame) {
     }
+
+    /** Position belongs to the original placement, before any movement. */
+    public record DestroyedPlacement(String segmentDir, int objectId, int x, int y,
+                                     int placementFrame, int destructionFrame) { }
 
     /**
      * A layout ring the recorder saw consumed in an earlier level segment whose

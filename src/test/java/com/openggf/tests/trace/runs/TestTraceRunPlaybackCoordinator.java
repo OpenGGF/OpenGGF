@@ -10,6 +10,7 @@ import com.openggf.trace.TraceFrame;
 import com.openggf.trace.replay.runs.DestinationAdmissionReceipt;
 import com.openggf.trace.replay.runs.RunBoundarySignal;
 import com.openggf.trace.replay.runs.RunLevelLoadCause;
+import com.openggf.trace.replay.runs.RunLevelLoadTracker;
 import com.openggf.trace.replay.runs.RunPlaybackObservation;
 import com.openggf.trace.replay.runs.TraceRunPlaybackCoordinator;
 import com.openggf.trace.replay.runs.TraceRunPlaybackCoordinator.Action;
@@ -704,6 +705,91 @@ class TestTraceRunPlaybackCoordinator {
                 new RunPlaybackObservation.LevelIdentity(1, 0, 0, 0),
                 true, null, null, false, false, 0, false, 10, 20);
         assertInstanceOf(FailRun.class, freshLoadTailCoordinator().afterStep(sameIdentity).getFirst());
+    }
+
+    @Test
+    void repeatedHeldRestartsRetainTheCurrentActOnlyUntilGameplayResumes() {
+        var coordinator = freshLoadTailCoordinator();
+        var current = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 1);
+        coordinator.observeInLevelAdvance(current);
+        for (int generation = 2; generation <= 3; generation++) {
+            var gameplay = restartObservation(GameMode.LEVEL, current);
+            coordinator.observeRestart(gameplay, true, null);
+            var title = restartObservation(GameMode.TITLE_CARD, current);
+            coordinator.observeRestart(title, true, null);
+            assertTrue(coordinator.afterStep(title).isEmpty());
+            current = new RunPlaybackObservation.LevelIdentity(generation, 0, 0, 1);
+            var loaded = new RunLevelLoadTracker.Receipt(RunLevelLoadCause.DEATH_RESTART, current);
+            var completed = restartObservation(GameMode.TITLE_CARD, current);
+            coordinator.observeRestart(completed, false, loaded);
+            assertTrue(coordinator.afterStep(completed).isEmpty());
+            gameplay = restartObservation(GameMode.LEVEL, current);
+            coordinator.observeRestart(gameplay, false, loaded);
+            assertTrue(coordinator.afterStep(gameplay).isEmpty());
+        }
+        assertInstanceOf(FailRun.class,
+                coordinator.afterStep(restartObservation(GameMode.TITLE_CARD, current)).getFirst());
+    }
+
+    @Test
+    void restartRequiresTheNextLoadOfTheSameLevelAndAnOpenTitle() {
+        var source = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 0);
+        var next = new RunPlaybackObservation.LevelIdentity(2, 0, 0, 0);
+        var returned = restartObservation(GameMode.LEVEL, next);
+        var death = RunLevelLoadCause.DEATH_RESTART;
+        for (var invalid : List.of(
+                new RunLevelLoadTracker.Receipt(RunLevelLoadCause.ORDINARY, next),
+                new RunLevelLoadTracker.Receipt(death, source),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(3, 0, 0, 0)),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(2, 1, 0, 0)),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(2, 0, 1, 0)),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(2, 0, 0, 1)))) {
+            var coordinator = freshLoadTailCoordinator();
+            coordinator.observeRestart(restartObservation(GameMode.LEVEL, source), true, null);
+            coordinator.observeRestart(returned, false, invalid);
+            assertInstanceOf(FailRun.class, coordinator.afterStep(returned).getFirst(), invalid.toString());
+        }
+        var missingTitle = freshLoadTailCoordinator();
+        missingTitle.observeRestart(returned, false, new RunLevelLoadTracker.Receipt(death, next));
+        missingTitle.observeInLevelAdvance(next);
+        assertInstanceOf(FailRun.class, missingTitle.afterStep(returned).getFirst());
+    }
+
+    @Test
+    void heldNamedAdvanceRequiresTheOwnedSourceAndACompletedLoadToTheRequestedAct() {
+        var source = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 0);
+        var target = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 1);
+        var loaded = new RunPlaybackObservation.LevelIdentity(2, 0, 0, 1);
+        var preTitle = restartObservation(GameMode.LEVEL, target);
+        var title = restartObservation(GameMode.TITLE_CARD, target);
+        var next = restartObservation(GameMode.LEVEL, loaded);
+        var requested = new RunLevelLoadTracker.NamedAdvance(source, 0, 1);
+        for (var invalid : List.of(new RunLevelLoadTracker.NamedAdvance(target, 0, 1),
+                new RunLevelLoadTracker.NamedAdvance(source, 0, 0),
+                new RunLevelLoadTracker.NamedAdvance(source, 1, 1))) {
+            var rejected = freshLoadTailCoordinator();
+            rejected.observeNamedAdvance(preTitle, invalid);
+            assertInstanceOf(FailRun.class, rejected.afterStep(preTitle).getFirst());
+        }
+        var wrongCause = freshLoadTailCoordinator();
+        wrongCause.observeNamedAdvance(preTitle, requested);
+        wrongCause.observeRestart(next, false, new RunLevelLoadTracker.Receipt(RunLevelLoadCause.DEATH_RESTART, loaded));
+        assertInstanceOf(FailRun.class, wrongCause.afterStep(next).getFirst());
+
+        var coordinator = freshLoadTailCoordinator();
+        coordinator.observeNamedAdvance(preTitle, requested);
+        assertTrue(coordinator.afterStep(preTitle).isEmpty());
+        coordinator.observeNamedAdvance(title, requested);
+        assertTrue(coordinator.afterStep(title).isEmpty());
+        coordinator.observeRestart(next, false, new RunLevelLoadTracker.Receipt(RunLevelLoadCause.LEVEL_ADVANCE, loaded));
+        assertTrue(coordinator.afterStep(next).isEmpty());
+        assertInstanceOf(FailRun.class, coordinator.afterStep(restartObservation(GameMode.LEVEL, source)).getFirst());
+    }
+
+    private static RunPlaybackObservation restartObservation(
+            GameMode mode, RunPlaybackObservation.LevelIdentity level) {
+        return new RunPlaybackObservation(mode, 1, 1, level,
+                mode == GameMode.TITLE_CARD, null, null, false, false, 0, false, 10, 20);
     }
 
     @Test

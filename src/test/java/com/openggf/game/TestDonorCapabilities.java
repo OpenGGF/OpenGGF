@@ -137,6 +137,9 @@ public class TestDonorCapabilities {
         assertEquals(CanonicalAnimation.ROLL, fallbacks.get(CanonicalAnimation.WARP1));
         assertEquals(CanonicalAnimation.SKID, fallbacks.get(CanonicalAnimation.STOP));
         assertEquals(CanonicalAnimation.HURT_FALL, fallbacks.get(CanonicalAnimation.SLIDE));
+        var tails = caps.forPlayableCharacter(PlayerCharacter.TAILS_ALONE);
+        assertEquals(0x12, tails.resolveNativeId(CanonicalAnimation.BLINK));
+        assertEquals(0x13, tails.resolveNativeId(CanonicalAnimation.VICTORY));
     }
 
     @Test

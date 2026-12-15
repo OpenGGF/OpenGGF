@@ -574,6 +574,9 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillChild",
                     "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
             Map.entry(
+                    "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillTrail",
+                    "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
+            Map.entry(
                     "com.openggf.game.sonic3k.objects.MgzEndBossRenderChild",
                     "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
             Map.entry(
@@ -813,9 +816,6 @@ public final class RewindRoundTripHarness {
             Map.entry(
                     "com.openggf.game.sonic3k.objects.LbzTubeElevatorInstance$OverlayChild",
                     "TestS3kLbzTubeElevatorGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.MgzMinibossInstance$KnucklesSpikePlatformChild",
-                    "TestS3kNestedHurtboxGraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.MGZPulleyObjectInstance$PulleyChainChild",
                     "TestS3kMgzPulleyGraphRewind"),

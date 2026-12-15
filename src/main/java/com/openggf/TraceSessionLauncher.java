@@ -2650,7 +2650,14 @@ public final class TraceSessionLauncher {
             com.openggf.level.LevelManager levelManager) {
         GameplayModeContext context = SessionManager.getCurrentGameplayMode();
         if (context != null) {
-            context.runLevelLoads().observeSeamlessAdvance(levelManager);
+            var loads = context.runLevelLoads();
+            long before = loads.seamlessAdvanceOrdinal();
+            loads.observeSeamlessAdvance(levelManager);
+            TraceSessionLauncher session = active();
+            if (session != null && session.runCoordinator != null
+                    && before != loads.seamlessAdvanceOrdinal()) {
+                loads.seamlessAdvance().ifPresent(session.runCoordinator::observeInLevelAdvance);
+            }
         }
     }
 
@@ -2893,6 +2900,13 @@ public final class TraceSessionLauncher {
                         loop.getCurrentGameMode(), 0,
                         isLagOnlySameLevelContinuation())
                 : null;
+        if (runProductionOwnerObservation != null) {
+            GameplayModeContext context = SessionManager.getCurrentGameplayMode();
+            if (context != null) {
+                context.runLevelLoads().reportHeldLoad(runCoordinator,
+                        GameServices.level(), runProductionOwnerObservation);
+            }
+        }
         var objects = GameServices.level().getObjectManager();
         runProductionOwnerVblank = runCoordinator != null && objects != null
                 ? objects.getVblaCounter()
@@ -2946,7 +2960,11 @@ public final class TraceSessionLauncher {
                 && isRunFrameDriverActive()
                 && !allowsRunLogicalGameplayInput()
                 && !isSourceLoadRow()
-                && !hasRunDisposition(TraceRunFrameDriver.Disposition.TERMINAL_TAIL);
+                && !isTerminalTailRow();
+    }
+
+    static boolean isTerminalTailRow() {
+        return hasRunDisposition(TraceRunFrameDriver.Disposition.TERMINAL_TAIL);
     }
 
     static boolean isSourceLoadRow() {

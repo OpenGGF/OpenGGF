@@ -153,6 +153,17 @@ later change inside the span is invisible in that summary. Live comparator
 counts accumulate field mismatches. For an exact added-error gate, compare
 complete `FrameComparison` fields at the compared rows.
 
+#### One recording can appear in several reports
+
+A chain, a prefix and a standalone test can all visit the same recording.
+The same zone and act can also occur at several positions in one movie.
+Use the installed path and sweep ID to group attempts. Keep the longest
+comparison count per recording and retain every failure. A consumed movie
+row might have no gameplay comparison. In particular, an art check inside
+a special stage leaves its physics untested. Use the
+[fleet check](../guide/contributing/trace-replay.md#verifying-the-installed-fleet)
+to find those cases and keep the chain's Maven result alongside the totals.
+
 #### Observer-assisted reproduction
 
 Reproduce the disputed unobserved outcome before assigning its cause. Two

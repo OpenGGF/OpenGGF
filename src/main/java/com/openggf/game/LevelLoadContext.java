@@ -57,6 +57,7 @@ public class LevelLoadContext {
     private LevelDescriptor levelData;
     private int spawnY = -1;
     LevelLoadRuntimeAccess.PlayerAssemblyY primaryPlayerAssemblyY;
+    boolean initialObjectPassConsumed;
     boolean sceneSpawnYOverride;
     private LevelAssemblyKind assemblyKind = LevelAssemblyKind.DECODE_ONLY;
     private InitialProcessSpritesLifecycle requestedInitialProcessSpritesLifecycle =
@@ -170,6 +171,7 @@ public class LevelLoadContext {
      * decode, preview, or restoration attempt.
      */
     public void resetInitialProcessSpritesRequestForLoadAttempt() {
+        initialObjectPassConsumed = false;
         requestedInitialProcessSpritesLifecycle = InitialProcessSpritesLifecycle.NONE;
         primaryPlayerAssemblyY = null;
     }

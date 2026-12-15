@@ -106,9 +106,12 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         if (!initializeWhenArtReady()) {
             return;
         }
-        if (!flyingAway && !isSuperTailsActive()) {
+        // Obj_SuperTailsBirds_Main (sonic3k.asm:35085-35107) selects FlyAway
+        // for the next dispatch, then takes one last orbit step with the
+        // freshly reset search delay. The new destination starts next pass.
+        boolean leaving = !flyingAway && !isSuperTailsActive();
+        if (leaving) {
             releaseAllTargets();
-            flyingAway = true;
         }
 
         ensureRomArtLoaded();
@@ -169,6 +172,7 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         if (flyingAway && !anyOnScreen) {
             ObjectLifetimeOps.expireDynamic(this);
         }
+        if (leaving) flyingAway = true;
     }
 
     private boolean initializeWhenArtReady() {
@@ -268,6 +272,8 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
                 attackable.onPoweredScreenAttack(attacker);
                 ObjectManagerInternalAccess.retainPoweredDestroyedEnemySst(
                         services().objectManager(), target, slot, flags);
+            } else if (property != 0 && target instanceof FlickyAttackTarget boss) {
+                boss.onFlickyAttack();
             } else if (property != 0 && target instanceof TouchResponseAttackable attackable) {
                 attackable.onPlayerAttack(attacker,
                         new TouchResponseResult(flags & 0x3F, HIT_BOX_SIZE, HIT_BOX_SIZE,
@@ -313,7 +319,14 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         xVelocity += xAcceleration;
 
         int yVelocity = yv(bird);
-        int destinationWord = destinationY & 0xFFFF;
+        // Obj_SuperTailsBirds_Move masks the destination before subtracting
+        // the current Y (sonic3k.asm:35283-35288). An orbit target above
+        // the seam must take the long-distance wrap branch.
+        // ScreenInit installs $FFF even on stages with a bounded camera
+        // (sonic3k.asm:102251-102253). A smaller level mask still wins.
+        int screenYWrap = services().camera() == null
+                ? 0xFFF : services().camera().screenYWrapValue() & 0xFFF;
+        int destinationWord = destinationY & screenYWrap;
         int currentWord = y(bird) & 0xFFFF;
         int dy = (short) (destinationWord - currentWord);
         boolean subtractionBorrowed = Integer.compareUnsigned(destinationWord, currentWord) < 0;
@@ -324,8 +337,6 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         setYv(bird, yVelocity);
         int repeatOffset = services().zoneRuntimeState() == null
                 ? 0 : services().zoneRuntimeState().levelRepeatOffset();
-        int screenYWrap = services().camera() == null
-                ? 0xFFFF : services().camera().screenYWrapValue();
         int nextX = ((xFixed(bird) + xVelocity) >> SUBPIXEL_SHIFT) - repeatOffset;
         int nextY = ((yFixed(bird) + yVelocity) >> SUBPIXEL_SHIFT) & screenYWrap;
         setXFixed(bird, (nextX << SUBPIXEL_SHIFT)
@@ -345,7 +356,9 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             return velocity >= 0 ? acceleration * 4 : acceleration;
         }
         if (velocity >= 0x1000) {
-            return -0x20;
+            // loc_1A3D0 branches to loc_1A3BC for the full turn
+            // (sonic3k.asm:35293-35312).
+            return -0x80;
         }
         return velocity < 0 ? 0x80 : 0x20;
     }

@@ -165,6 +165,19 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
     }
 
     @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // loc_3F3CC calls SolidObjectTopSloped2. Its loc_1E45A entry
+        // accepts a parachute's positive object_control when the landing
+        // changes the held velocity (sonic3k.asm:83852-83857,42116-42136,42043-42059).
+        return true;
+    }
+
+    @Override
+    public boolean rejectsBit7ObjectControlNewSolidContact(PlayableEntity player) {
+        return true;
+    }
+
+    @Override
     public boolean usesPlatformObjectLandingSnap() {
         return false;
     }

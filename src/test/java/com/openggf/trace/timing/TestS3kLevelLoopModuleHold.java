@@ -25,6 +25,7 @@ class TestS3kLevelLoopModuleHold {
     @Test
     void preModuleInterruptHoldsTheProductionStepUntilTheLagRow() throws IOException {
         assertNativeQueueOrder(writeTrace(0x5502C, 2, 1));
+        assertNativeQueueOrder(writeTrace(0x4EA5E, 2, 1));
     }
 
     @Test
@@ -40,6 +41,8 @@ class TestS3kLevelLoopModuleHold {
         Path wrongCut = writeTrace(0x1B092, 2, 1);
         var error = assertThrows(IOException.class, () -> TraceData.load(wrongCut));
         assertTrue(error.getMessage().contains("invalid LevelLoop module-hold evidence"), error::getMessage);
+        Path unverifiedBlockRead = writeTrace(0x4EA60, 2, 1);
+        assertThrows(IOException.class, () -> TraceData.load(unverifiedBlockRead));
     }
 
     @Test

@@ -277,11 +277,19 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         buttonTriggered = true;
     }
 
+    /** loc_8672A signals the upright parent from a separately dispatched button. */
+    public final void signalButtonPressed() {
+        triggerButton();
+    }
+
     protected final void openCapsule() {
         if (opened) {
             return;
         }
         initializeCapsuleOpening();
+        // The fragments retire before sub_868F8 scans for the first free slot.
+        // Allocating animals first would leave them in the results object's way.
+        spawnOpeningFragments();
         // sub_865DE selects subtype $08 (sonic3k.asm:181665-181667).
         // CreateBossExp08 (sonic3k.asm:176802) uses normal explosions with child-owned sfx_Break.
         explosionController = new S3kBossExplosionController(centreX, centreY, 8, services().rng());
@@ -333,10 +341,14 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         sidekickEndPoseWaiting = true;
         PlayerCharacter character = resolvePlayerCharacter();
         int currentAct = services().currentAct();
+        spawnResultsScreen(character, currentAct, player);
+    }
+
+    protected void spawnResultsScreen(PlayerCharacter character, int currentAct, AbstractPlayableSprite player) {
         // sub_868F8 calls AllocateObject, so Obj_LevelResults takes the lowest
         // free SST. If that slot has already run, Obj_LevelResultsInit and its
         // three KosM submissions wait for the next Process_Sprites pass
-        // (sonic3k.asm:182069-182081).
+        // (sonic3k.asm:181994-182008).
         S3kResultsScreenObjectInstance result =
                 spawnFreeChild(() -> createResultsScreen(character, currentAct));
         if (result != null && nativeResultsRunsInAllocationPass()

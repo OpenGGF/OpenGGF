@@ -4,6 +4,7 @@
   "zone_id": 10,
   "act": 1,
   "bk2_frame_offset": 396720,
+  "level_entry_placement_source": "start_table",
   "source_bk2": "s3k-complete-sonic-tails.bk2",
   "trace_frame_count": 18641,
   "pre_trace_osc_frames": 1,

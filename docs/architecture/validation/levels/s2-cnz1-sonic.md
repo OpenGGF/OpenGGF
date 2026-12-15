@@ -1,5 +1,11 @@
 # S2 Casino Night act 1: partial Sonic matrix
 
+[Recorded level setup, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The continuous stock movie enters Casino Night with the preceding campaign’s
+art state. The level setup check separates block mapping, both player
+dispatches and the first sprite table visible to the interrupted animated-art
+routine.
+
 Canonical slot: `CASINO_NIGHT_1`, engine zone 3 / act 0. This is a local regression
 matrix under the [level standard](../../../guide/contributing/level-test-standard.md),
 not an act-completion certificate. Evidence and exact commands are in the

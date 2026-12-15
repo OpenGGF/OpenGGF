@@ -107,6 +107,10 @@ public final class TraceRunPlaybackCoordinator {
     private long transitionStartStepOrdinal = -1;
     private RunBoundarySignal observedBoundary;
     private RunBoundarySignal.LevelLoaded rememberedLevelLoad;
+    private record HeldTitle(RunPlaybackObservation.LevelIdentity level,
+                             RunLevelLoadCause cause, boolean awaitingLoad) { }
+    private HeldTitle heldTitle;
+    private RunPlaybackObservation.LevelIdentity loadedInSegment;
     private final List<RunPlaybackObservation.LevelIdentity> inLevelAdvances =
             new ArrayList<>();
 
@@ -290,9 +294,8 @@ public final class TraceRunPlaybackCoordinator {
      * that shape -- 4023 recorded AIZ rows whose camera steps
      * {@code $2F10 -> $0010} at row 3243, the ROM's own {@code -$2F00} offset.
      *
-     * <p>Only this one production event widens ownership. A death restart, an
-     * interior return and an ordinary load all arrive as level LOADS and remain
-     * ownership losses, and a boundary advance cannot arrive here because the
+     * <p>A held restart uses its separate title and completion receipts.
+     * Other loads remain ownership losses. A boundary advance cannot arrive here because the
      * source segment is exhausted and the phase is {@code TRANSITION_GAP} by
      * then. Nothing here weakens row comparison: an advance the recording did
      * not take still diverges on the segment's very next compared row.
@@ -305,7 +308,63 @@ public final class TraceRunPlaybackCoordinator {
                 || !"level".equals(currentSegment().kind())) {
             return;
         }
-        inLevelAdvances.add(identity);
+        if (identity.loadGeneration() == currentLevelGeneration) {
+            inLevelAdvances.add(identity);
+        }
+    }
+
+    /**
+     * StartNewLevel selects the destination and raises Restart_level_flag
+     * inside the same level mode (sonic3k.asm:180733-180740). The title
+     * publishes that destination before its load generation can commit.
+     * Require the actual source, named request and held destination together.
+     */
+    public void observeNamedAdvance(RunPlaybackObservation owner, RunLevelLoadTracker.NamedAdvance request) {
+        var target = owner.level();
+        if (phase != Phase.CURRENT_SEGMENT || currentSegmentIndex < 0
+                || !"level".equals(currentSegment().kind()) || heldTitle != null
+                || target == null || owner.mode() != GameMode.LEVEL || owner.currentSegmentExhausted()
+                || pastRecordedLevelLoop(currentSegment(), owner)
+                || !ownsLoadedIdentity(currentSegment(), request.source())
+                || target.loadGeneration() != currentLevelGeneration
+                || target.progressionZone() != request.zone() || target.act() != request.act()) return;
+        heldTitle = new HeldTitle(target, RunLevelLoadCause.LEVEL_ADVANCE, true);
+    }
+
+    /**
+     * The ROM can re-enter Level without leaving its level mode
+     * (sonic3k.asm:7536-7573). Only a prepared, still pending restart
+     * inside source gameplay can open this title. A synchronous reload or
+     * an unaccompanied change of generation cannot establish ownership.
+     */
+    public void observeRestart(RunPlaybackObservation owner, boolean pending,
+                               RunLevelLoadTracker.Receipt completed) {
+        if (phase != Phase.CURRENT_SEGMENT || currentSegmentIndex < 0
+                || !"level".equals(currentSegment().kind())
+                || owner.level() == null || owner.currentSegmentExhausted()
+                || pastRecordedLevelLoop(currentSegment(), owner)) return;
+        if (pending) {
+            if (heldTitle == null && owner.mode() == GameMode.LEVEL && ownsCurrentSegment(owner)) {
+                heldTitle = new HeldTitle(owner.level(), RunLevelLoadCause.DEATH_RESTART, true);
+            }
+            return;
+        }
+        if (heldTitle == null) return;
+        if (heldTitle.awaitingLoad()) {
+            var source = heldTitle.level();
+            var cause = heldTitle.cause();
+            var next = new RunPlaybackObservation.LevelIdentity(
+                    Math.incrementExact(source.loadGeneration()), source.progressionZone(),
+                    source.romZone(), source.act());
+            heldTitle = null;
+            if (completed == null || completed.cause() != cause
+                    || !next.equals(completed.identity()) || !next.equals(owner.level())) return;
+            currentLevelGeneration = next.loadGeneration();
+            inLevelAdvances.clear();
+            loadedInSegment = next;
+            heldTitle = new HeldTitle(next, cause, false);
+        }
+        if (owner.mode() == GameMode.LEVEL) heldTitle = null;
     }
 
     /** Returns a destination action only after signal and identity both match. */
@@ -328,6 +387,8 @@ public final class TraceRunPlaybackCoordinator {
         }
         observedBoundary = null;
         rememberedLevelLoad = null;
+        heldTitle = null;
+        loadedInSegment = null;
         inLevelAdvances.clear();
         transitionStartStepOrdinal = -1;
         phase = Phase.CURRENT_SEGMENT;
@@ -548,6 +609,30 @@ public final class TraceRunPlaybackCoordinator {
         return false;
     }
 
+    private boolean ownsLevel(TraceRunManifest.Segment segment, RunPlaybackObservation observation) {
+        var level = observation.level();
+        if (level == null) return false;
+        // The recorded load tail is still in GameModeID_Level. An earlier
+        // title must belong to a held production load of this exact level.
+        if (observation.mode() == GameMode.TITLE_CARD) {
+            return (heldTitle != null && level.equals(heldTitle.level()))
+                    || pastRecordedLevelLoop(segment, observation);
+        }
+        if (observation.mode() != GameMode.LEVEL) return false;
+        if (pastRecordedLevelLoop(segment, observation)) return true;
+        if (heldTitle != null && heldTitle.awaitingLoad()) return level.equals(heldTitle.level());
+        return ownsLoadedIdentity(segment, level);
+    }
+
+    private boolean ownsLoadedIdentity(TraceRunManifest.Segment segment,
+                                       RunPlaybackObservation.LevelIdentity level) {
+        if (level.loadGeneration() != currentLevelGeneration) return false;
+        // After a seamless act change the restart can be in a different act
+        // from the manifest entry. The accepted load replaces that entry.
+        return inLevelAdvances.contains(level) || (loadedInSegment != null
+                ? loadedInSegment.equals(level) : matchesLevel(segment, level));
+    }
+
     private boolean ownsCurrentSegment(RunPlaybackObservation observation) {
         TraceRunManifest.Segment segment = currentSegment();
         if (policy(currentSegmentIndex)
@@ -561,23 +646,7 @@ public final class TraceRunPlaybackCoordinator {
                                     segment.traceFrameCount());
         }
         return switch (segment.kind()) {
-            // A level segment owns its entry identity at the generation it was
-            // admitted on, plus every identity a seamless in-level advance
-            // carried it to inside the segment -- see observeInLevelAdvance.
-            // The retained advances hold their own load generation, so an
-            // identity that merely looks alike at another generation is still
-            // an ownership loss.
-            case "level" -> observation.level() != null
-                    && ((observation.mode() == GameMode.LEVEL
-                            && ((matchesLevel(segment, observation.level())
-                                    && observation.level().loadGeneration()
-                                            == currentLevelGeneration)
-                                || inLevelAdvances.contains(observation.level())
-                                || pastRecordedLevelLoop(segment, observation)))
-                        // The ROM's load/title tail is still GameModeID_Level;
-                        // the engine's TITLE_CARD there stays owned by this segment.
-                        || (observation.mode() == GameMode.TITLE_CARD
-                            && pastRecordedLevelLoop(segment, observation)));
+            case "level" -> ownsLevel(segment, observation);
             case "bonus_stage" -> matchesBonus(segment, observation);
             // A recorded special_stage segment spans the ROM's whole
             // GameModeID_SpecialStage, results screen included; the engine

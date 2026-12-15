@@ -415,12 +415,16 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
         if (levelManager == null) {
             return false;
         }
+        // SSZ1_ScreenInit (sonic3k.asm:115897-115903) and Tails_Init
+        // (sonic3k.asm:26195) see the saved-entry flag. A bonus portal
+        // clears the live index at loc_2D4CA (sonic3k.asm:61959-61970),
+        // then loc_61076 (sonic3k.asm:127808-127818) restores the saved
+        // post before setup. The level load publishes that distinction.
+        // Positioned checkpoint starts can restore the post directly before
+        // the initial object pass, without a full saved-entry load.
         var checkpoint = levelManager.getCheckpointState();
-        // ScreenInit tests Last_star_post_hit, restored by Load_Starpost_Settings.
-        // The activation mark models the persistent post/respawn history instead;
-        // a death reload restores the checkpoint index before any post executes,
-        // while that separate activation record can still be empty.
-        return checkpoint != null && checkpoint.getLastCheckpointIndex() > 0;
+        return levelManager.getTransitions().isLastStarPostHitSet()
+                || (checkpoint != null && checkpoint.getLastCheckpointIndex() > 0);
     }
 
     /**

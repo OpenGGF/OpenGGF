@@ -35,6 +35,12 @@ public final class BonusStageTransitionCoordinator {
 
         RespawnState checkpoint = levelManager.getCheckpointState();
         boolean checkpointActive = checkpoint != null && checkpoint.isActive();
+        // Save_Level_Data stores the camera at the post. It may scroll or
+        // resize again before the player enters the bonus portal. Restore the
+        // same snapshot as the saved player in Load_Starpost_Settings
+        // (sonic3k.asm:61753-61768,61800-61825).
+        CheckpointState savedCamera = checkpointActive && checkpoint instanceof CheckpointState state
+                && state.hasS3kRuntimeState() ? state : null;
         if (checkpointActive) {
             // ROM bonus return uses the star post's saved x_pos/y_pos rather
             // than the player's live centre when the collision fired.
@@ -69,11 +75,11 @@ public final class BonusStageTransitionCoordinator {
                 resizeBg,
                 playerX,
                 playerY,
-                camera.getX(),
-                camera.getY(),
+                savedCamera != null ? savedCamera.getSavedCameraX() : camera.getX(),
+                savedCamera != null ? savedCamera.getSavedCameraY() : camera.getY(),
                 topSolidBit,
                 lrbSolidBit,
-                camera.getMaxY(),
+                savedCamera != null ? savedCamera.getSavedCameraMaxY() : camera.getMaxY(),
                 timerFrames,
                 captureWaterLevel(levelManager, waterSystem));
         int activationMark = checkpointActive

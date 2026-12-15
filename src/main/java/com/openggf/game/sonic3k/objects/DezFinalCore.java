@@ -11,7 +11,7 @@ import java.io.UncheckedIOException;
 
 /** loc_804F0: eight-hit core, enabled by the mouth's _unkFAA9 publication. */
 final class DezFinalCore extends DezFinalBossSprite
-        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable,
+        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable, FlickyAttackTarget,
         com.openggf.level.objects.homing.HomingTargetSource {
     private DezFinalBossSprite parent;
     private int routine;
@@ -50,7 +50,13 @@ final class DezFinalCore extends DezFinalBossSprite
         }
         if(routine==2 && (mouth&0x80)!=0) { routine=3; collision=0x16; }
         if(routine==3 && (mouth&0x80)==0) routine=4;
-        if(routine==4 && mouth==0) { routine=1; return; }
+        if(routine==4 && mouth==0) {
+            // loc_80576 clears bit 7 immediately, before later objects
+            // read their target's render flags (sonic3k.asm:171752-171755).
+            routine=1;
+            ObjectDrawInternalAccess.clearObjectRenderVisibility(this);
+            return;
+        }
         if(routine==3) {
             track(); serviceDamage(true); touchPublished=true;
         } else if(routine==4) {
@@ -97,9 +103,15 @@ final class DezFinalCore extends DezFinalBossSprite
         timer=0x3F; services().levelGamestate().pauseTimer(); services().gameState().addScore(1000);
     }
     @Override public void onPlayerAttack(PlayableEntity player,TouchResponseResult result) {
+        registerDamage(player != null && player == services().playerQuery().nativeP2OrNull());
+    }
+    @Override public void onFlickyAttack() {
+        registerDamage(true);
+    }
+    private void registerDamage(boolean fromP2) {
         if(!touchPublished || collision==0 || collisionProperty==0) return;
         savedCollision=collision; collision=0; collisionProperty--;
-        hitByP2=player!=null && player==services().playerQuery().nativeP2OrNull();
+        hitByP2=fromP2;
     }
     @Override public int getCollisionFlags() { return touchPublished?collision:0; }
     /** Homing priority 2: the core takes the damage once the button opens the mouth (loc_804F0). */

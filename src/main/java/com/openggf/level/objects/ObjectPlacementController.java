@@ -1413,10 +1413,23 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (!persistsDestruction(spawn)) {
             return;
         }
-        remembered.set(index);
         if (instance.shouldStayActiveWhenRemembered()) {
-            stayActive.set(index);
+            rememberActiveShell(index);
+        } else {
+            remembered.set(index);
         }
+    }
+
+    void rememberActiveShell(int index) {
+        // An in-place shell can outlive the layout that assigned its
+        // respawn_addr. Load_Sprites clears the full Object_respawn_table
+        // (sonic3k.asm:37472-37479, sonic3k.constants.asm:357), even when
+        // the next act has fewer placements. Only its retained bit is
+        // addressed here. Loading still requires a real layout entry.
+        int capacity = Math.max(objState.length, spawns.size());
+        java.util.Objects.checkIndex(index, twoAxisCursorPlacement ? Math.max(0x300, capacity) : capacity);
+        remembered.set(index);
+        stayActive.set(index);
     }
 
     /**

@@ -1,5 +1,14 @@
 # S3K Marble Garden Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The drills, drill trail and collapse emitter own separate allocations. The
+boss requests its art after earlier modules have drained. Check defeat,
+fragmentation and capsule admission in that order.
+Rewind the boss, drill and moving trail together. Destroying the original
+drill must leave the restored trail alive. Destroying the restored drill
+must expire that trail on its next update. The miniboss platform reads its
+direction from the spawn flags in both fresh and restored sessions.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine

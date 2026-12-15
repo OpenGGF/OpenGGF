@@ -83,6 +83,9 @@ class TestSonic3kLevelLoading {
                 titleCard.capture().freshLevelRuntimeArtHandoffLevelIndex());
         assertFalse(levelManager.consumeTitleCardRequest(),
                 "headless rendering is omitted while its native owner tail is retained");
+        assertFalse(com.openggf.game.session.WorldPlcLifecycleAccess.require(
+                levelManager.getWorldSession(), Sonic3kLevelTitlePlcService.class).isBusy(),
+                "loc_62CC must release the title's Nemesis queue before later events append art");
 
         Sonic3kObjectArtProvider objectArt = (Sonic3kObjectArtProvider)
                 GameServices.module().getObjectArtProvider();
@@ -111,6 +114,9 @@ class TestSonic3kLevelLoading {
                 titleCard.capture().freshLevelRuntimeArtHandoffLevelIndex());
         assertTrue(levelManager.consumeTitleCardRequest(),
                 "whole-run headless load retains the rendered title-card request");
+        assertTrue(com.openggf.game.session.WorldPlcLifecycleAccess.require(
+                levelManager.getWorldSession(), Sonic3kLevelTitlePlcService.class).isBusy(),
+                "a presented card still owns the live title wait");
     }
 
     @BeforeEach

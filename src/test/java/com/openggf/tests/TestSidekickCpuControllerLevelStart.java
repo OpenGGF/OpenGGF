@@ -72,6 +72,21 @@ class TestSidekickCpuControllerLevelStart {
     }
 
     @Test
+    void newLevelClearsBothLogicalPadBytesBeforeTheFirstNormalStep() {
+        var leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var tails = new TestableTailsSprite("tails_p2", (short) 0, (short) 0);
+        tails.setCpuControlled(true);
+        var cpu = new SidekickCpuController(tails, leader);
+        com.openggf.sprites.playable.PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(
+                tails, AbstractPlayableSprite.INPUT_RIGHT, AbstractPlayableSprite.INPUT_JUMP);
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP, cpu.getDiagnosticGeneratedPressedInput());
+        cpu.resetForInitialProcessSpritesSlot();
+        assertEquals(0, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(0, cpu.getDiagnosticGeneratedPressedInput());
+    }
+
+    @Test
     void delayedHeldDirectionDoesNotReportCtrl2PressedLogical() {
         TestablePlayableSprite leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
         leader.setCentreX((short) 0x100);

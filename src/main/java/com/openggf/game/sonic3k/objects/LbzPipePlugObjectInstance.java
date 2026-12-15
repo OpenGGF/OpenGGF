@@ -14,6 +14,7 @@ import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidExecutionMode;
@@ -112,12 +113,26 @@ public final class LbzPipePlugObjectInstance extends AbstractObjectInstance
         if (!broken) {
             SolidCheckpointBatch batch = checkpointAll();
             applyBreakContacts(player, batch);
-            return;
+            if (!broken) {
+                return;
+            }
         }
 
+        // loc_2758A falls through to loc_27592. The first large piece
+        // keeps the placement's respawn bit when its previous draw clears
+        // render bit 7 (sonic3k.asm:53676-53689).
+        boolean visible = isWithinSolidContactBounds();
         SubpixelMotion.moveSprite2(motion);
         motion.yVel += FALL_GRAVITY;
         updateDynamicSpawn(motion.x, motion.y);
+        if (!visible) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+        }
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return broken;
     }
 
     @Override

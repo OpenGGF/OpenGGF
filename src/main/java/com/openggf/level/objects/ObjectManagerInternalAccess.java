@@ -74,6 +74,11 @@ public final class ObjectManagerInternalAccess {
         if (manager != null && replacement != null) manager.publishRetypedSstTail(replacement);
     }
 
+    /** Mark the shell's own respawn entry, even after an in-place change of object type. */
+    public static void rememberActiveShell(ObjectManager manager, AbstractObjectInstance shell) {
+        if (manager != null) manager.rememberActiveShell(shell);
+    }
+
     /**
      * The current pass's list entries as SST slots in native order, keeping
      * entries whose SST has since been cleared; attracted rings are {@code -1}.

@@ -120,7 +120,6 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     private int hitReactionTimer;
     private int savedRoutine;
     private int homeX;
-    private int bodyTouchX;
     private int openingLoopCounter;
     private int bodyFrame;
     private int bodyAnimIndex;
@@ -165,7 +164,6 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     public LbzMinibossInstance(ObjectSpawn spawn) {
         super(spawn, "LBZMiniboss");
         this.motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
-        this.bodyTouchX = spawn.x();
     }
 
     /**
@@ -212,7 +210,9 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         List<TouchRegion> regions = new ArrayList<>();
         int bodyFlags = getCollisionFlags();
         if (bodyFlags != 0) {
-            regions.add(new TouchRegion(bodyTouchX, getY(), bodyFlags));
+            // Draw_And_Touch_Sprite stores a pointer to the parent after
+            // loc_724E4 has moved it. The next Touch_Loop sees both live axes.
+            regions.add(new TouchRegion(getX(), getY(), bodyFlags));
         }
         for (PanelState panel : panels) {
             if (!panel.center && !panel.detached && !panel.deleted) {
@@ -264,12 +264,6 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             updateDynamicSpawn(getX(), getY());
             return;
         }
-        // The native Collision_response_list retains the parent slot's X from
-        // the execution pass that published it. The engine folds the parent's
-        // later-slot tracker into this aggregate object, so retain that
-        // published X separately from the position advanced below. Arm child
-        // regions already maintain their own independent slot phase.
-        bodyTouchX = getX();
         switch (routine) {
             case ROUTINE_INIT -> initialize();
             case ROUTINE_INIT_WAIT -> tickWait();
@@ -461,11 +455,10 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         motion.xVel = 0;
         motion.yVel = 0;
         homeX = x;
-        bodyTouchX = x;
         bodyFrame = 0;
         bodyAnimIndex = 0;
         bodyAnimTimer = OPENING_WAIT;
-        openingLoopCounter = 2;
+        setOpeningDelay(2);
         resetCenterChildAnimation();
         routine = ROUTINE_TRACK_PLAYER;
         waitTimer = -1;
@@ -520,7 +513,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     private void armOpening() {
         routine = ROUTINE_OPENING;
         parentBit1 = true;
-        openingLoopCounter = OPENING_LOOP_START;
+        setOpeningDelay(OPENING_LOOP_START);
         bodyFrame = BODY_RAW_FRAMES[0];
         bodyAnimIndex = 0;
         bodyAnimTimer = OPENING_WAIT;
@@ -529,9 +522,24 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         waitCallback = WaitCallback.OPENING_STEP;
     }
 
+    private int openingDelay() {
+        return knucklesFightParent == null ? openingLoopCounter : knucklesFightParent.openingDelay();
+    }
+
+    private void setOpeningDelay(int delay) {
+        if (knucklesFightParent == null) {
+            openingLoopCounter = delay;
+        } else {
+            knucklesFightParent.setOpeningDelay(delay);
+        }
+    }
+
     private void openingStep() {
-        openingLoopCounter--;
-        if (openingLoopCounter <= 2) {
+        // loc_724C8 (sonic3k.asm:151507-151514) decrements the animation
+        // script's first byte in place, once per executing boss slot.
+        int delay = (openingDelay() - 1) & 0xFF;
+        setOpeningDelay(delay);
+        if (delay <= 2) {
             routine = ROUTINE_TRACK_PLAYER;
             collisionFlags = OPEN_COLLISION_FLAGS;
             return;
@@ -585,7 +593,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 bodyAnimIndex = 0;
             }
             bodyFrame = BODY_RAW_FRAMES[bodyAnimIndex];
-            bodyAnimTimer = openingLoopCounter;
+            bodyAnimTimer = openingDelay();
         }
         updateCenterChildAnimation();
     }

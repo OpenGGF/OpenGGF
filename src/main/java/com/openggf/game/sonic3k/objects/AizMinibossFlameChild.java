@@ -5,6 +5,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
@@ -18,7 +19,6 @@ import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -26,7 +26,7 @@ import java.util.List;
  * AIZ miniboss flame child.
  *
  * ROM: Obj_AIZMiniboss_Flame (sub_6890E / loc_68956 / loc_68962)
- * - collision_flags=$8B while active flame
+ * - collision_flags=$8B throughout Draw_And_Touch_Sprite, including the explosion
  * - shield_reaction bit 4
  * - wait delay based on subtype, then flame anim, then explosion anim
  */
@@ -48,11 +48,20 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
     // Explosion sequence: frame, duration (ROM timer+1 = visible ticks)
     private static final int[] EXPLODE_FRAMES = {2, 3, 4, 5};
     private static final int[] EXPLODE_DURATIONS = {2, 3, 5, 2};
+    // AniRaw_AIZMiniboss_ImpactFlame (sonic3k.asm:138048-138055).
+    // Animate_RawMultiDelay skips the first pair and holds each timer through zero.
+    private static final int[] IMPACT_DURATIONS = {2, 3, 3, 5, 5};
+    private static final int[] IMPACT_STEPS = {0, 0, 0x10, 8, 8};
 
     private enum Phase {
+        INIT,
         WAIT,
+        START,
         FLAME,
-        EXPLODE
+        EXPLODE,
+        IMPACT_INIT,
+        IMPACT,
+        DELETE
     }
     private final AbstractBossInstance parent;
     // xOffset/yOffset/subtype are non-final so the rewind field capturer reapplies
@@ -61,7 +70,9 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
     private int yOffset;
     private int subtype;
 
-    private Phase phase = Phase.WAIT;
+    private Phase phase = Phase.INIT;
+    private boolean impact;
+    private boolean impactFlip;
     private int waitTimer;
     private int frame;
     private int animTimer;
@@ -124,48 +135,77 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (parent != null && parent.getState().defeated || difficultyAttackRetired()) {
+        if ((parent != null && parent.getState().defeated) || difficultyAttackRetired()) {
             setDestroyed(true);
             return;
         }
-        syncWithParent();
+        if (!impact) syncWithParent();
 
         switch (phase) {
+            // AIZMiniboss_Flame_Init and AIZMiniboss_Flame_Start both
+            // return without touching. Obj_Wait branches on underflow
+            // (sonic3k.asm:137174-137216,178040-178048).
+            case INIT -> phase = Phase.WAIT;
             case WAIT -> {
-                waitTimer--;
-                if (waitTimer < 0) {
-                    phase = Phase.FLAME;
-                    frame = 0;
-                    // ROM byte_6915F (Animate_RawMultiDelay, first pair skipped):
-                    // data[2]=frame 0, data[3]=delay 1 → 2 ticks, then $F4 → explosion
-                    animTimer = 2;
-                }
+                if (--waitTimer < 0) phase = Phase.START;
+            }
+            case START -> {
+                phase = Phase.FLAME;
+                frame = 0;
+                animTimer = 2;
             }
             case FLAME -> {
-                // ROM: frame 0 for 2 ticks only, then transition to explosion
-                animTimer--;
-                if (animTimer <= 0) {
+                if (--animTimer == 0) {
+                    // $F4 invokes the callback and clears the animation cursor.
+                    // The next dispatch reads the explosion's first live pair
+                    // (loc_84600, sonic3k.asm:177654-177682,177706-177711).
                     phase = Phase.EXPLODE;
-                    explodeIndex = 0;
-                    frame = EXPLODE_FRAMES[0];
-                    animTimer = EXPLODE_DURATIONS[0];
+                    explodeIndex = -1;
+                    if (subtype == 6) spawnImpact();
                 }
             }
             case EXPLODE -> {
-                animTimer--;
-                if (animTimer > 0) {
-                    return;
+                if (--animTimer > 0) return;
+                if (++explodeIndex == EXPLODE_FRAMES.length) phase = Phase.DELETE;
+                else {
+                    frame = EXPLODE_FRAMES[explodeIndex];
+                    animTimer = EXPLODE_DURATIONS[explodeIndex];
                 }
-                explodeIndex++;
-                if (explodeIndex >= EXPLODE_FRAMES.length) {
-                    setDestroyed(true);
-                    return;
-                }
-                frame = EXPLODE_FRAMES[explodeIndex];
-                animTimer = EXPLODE_DURATIONS[explodeIndex];
             }
+            case IMPACT_INIT -> {
+                // AIZMiniboss_ImpactFlame_Init takes the boss's facing and
+                // location once. Only animation changes move it thereafter
+                // (sonic3k.asm:137245-137282).
+                impactFlip = (parent.getState().renderFlags & 1) != 0;
+                worldX = parent.getX() + (impactFlip ? 0x60 : -0x60);
+                worldY = parent.getY();
+                phase = Phase.IMPACT;
+                frame = 0;
+                explodeIndex = -1;
+            }
+            case IMPACT -> {
+                if (--animTimer > 0) return;
+                if (++explodeIndex == IMPACT_DURATIONS.length) phase = Phase.DELETE;
+                else {
+                    frame = explodeIndex;
+                    animTimer = IMPACT_DURATIONS[frame];
+                    worldX += impactFlip ? IMPACT_STEPS[frame] : -IMPACT_STEPS[frame];
+                }
+            }
+            case DELETE -> setDestroyed(true);
         }
+    }
+
+    private void spawnImpact() {
+        // Only the innermost flame creates this separate child. The falling
+        // shot's BossExplosionHitbox has a different collision size and wait
+        // (AIZMiniboss_Flame_Explode, sonic3k.asm:137219-137229,137961-137977).
+        spawnChild(() -> {
+            var child = new AizMinibossFlameChild(parent, 0, 0, 0, difficultyAttack);
+            child.impact = true;
+            child.phase = Phase.IMPACT_INIT;
+            return child;
+        });
     }
 
     private void syncWithParent() {
@@ -198,18 +238,19 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (phase == Phase.WAIT) {
+        if (!touchPublished()) {
             return;
         }
         ObjectRenderManager rm = services().renderManager();
         if (rm == null) {
             return;
         }
-        PatternSpriteRenderer renderer = rm.getRenderer(Sonic3kObjectArtKeys.AIZ_MINIBOSS_FLAME);
+        PatternSpriteRenderer renderer = rm.getRenderer(phase == Phase.EXPLODE || (phase == Phase.DELETE && !impact)
+                ? ObjectArtKeys.BOSS_EXPLOSION : Sonic3kObjectArtKeys.AIZ_MINIBOSS_FLAME);
         if (renderer == null || !renderer.isReady()) {
             return;
         }
-        renderer.drawFrameIndex(frame, worldX, worldY, false, false);
+        renderer.drawFrameIndex(frame, worldX, worldY, impactFlip, false);
     }
 
     @Override
@@ -224,10 +265,21 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
 
     @Override
     public int getCollisionFlags() {
-        if (phase != Phase.FLAME || isDestroyed() || difficultyAttackRetired()) {
-            return 0;
-        }
-        return COLLISION_FLAGS;
+        return touchPublished() && !isDestroyed() && !difficultyAttackRetired() ? COLLISION_FLAGS : 0;
+    }
+
+    private boolean touchPublished() {
+        // AIZMiniboss_Flame_Animate (sonic3k.asm:137215-137235) still
+        // draws and publishes touch after the callback. Go_Delete_Sprite
+        // (sonic3k.asm:179227-179230) changes the next routine only.
+        return phase == Phase.FLAME || phase == Phase.EXPLODE || phase == Phase.IMPACT || phase == Phase.DELETE;
+    }
+
+    @Override
+    public boolean usesCurrentTouchResponseState() {
+        // Obj_AIZMiniboss_Flame refreshes its position before appending to
+        // the collision list (sonic3k.asm:137174-137182,178132-178134).
+        return true;
     }
 
     @Override

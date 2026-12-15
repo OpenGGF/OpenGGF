@@ -22,6 +22,8 @@ import com.openggf.game.titlecard.TitleCardSpriteRenderer;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.FreshLevelTitleOwnerReplacement;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -221,6 +223,7 @@ public class Sonic3kTitleCardManager
     private boolean freshLevelChildMovementObserved;
     private boolean freshLevelTitleReady;
     private boolean freshLevelTerrainStarted;
+    private boolean freshLevelTerrainDrained;
 
     /**
      * Immutable live-title snapshot. Array accessors clone their payload so a
@@ -238,6 +241,7 @@ public class Sonic3kTitleCardManager
             boolean freshLevelChildMovementObserved,
             boolean freshLevelTitleReady,
             boolean freshLevelTerrainStarted,
+            boolean freshLevelTerrainDrained,
             boolean resetLevelGamestateOnInLevelDisplay,
             int resetLevelGamestateCountdown,
             boolean heldLevelCounterDispatchOwned,
@@ -321,6 +325,7 @@ public class Sonic3kTitleCardManager
                 freshLevelChildMovementObserved,
                 freshLevelTitleReady,
                 freshLevelTerrainStarted,
+                freshLevelTerrainDrained,
                 resetLevelGamestateOnInLevelDisplay, resetLevelGamestateCountdown,
                 heldLevelCounterDispatchOwned, retainedResultsHeldLevelCounterOwned,
                 inLevelPlayerControlLockOwned, inLevelGameplayOwnedExternally,
@@ -352,6 +357,7 @@ public class Sonic3kTitleCardManager
                 && freshLevelChildMovementObserved == s.freshLevelChildMovementObserved
                 && freshLevelTitleReady == s.freshLevelTitleReady
                 && freshLevelTerrainStarted == s.freshLevelTerrainStarted
+                && freshLevelTerrainDrained == s.freshLevelTerrainDrained
                 && resetLevelGamestateOnInLevelDisplay == s.resetLevelGamestateOnInLevelDisplay
                 && resetLevelGamestateCountdown == s.resetLevelGamestateCountdown
                 && heldLevelCounterDispatchOwned == s.heldLevelCounterDispatchOwned
@@ -414,6 +420,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = snapshot.freshLevelChildMovementObserved();
         freshLevelTitleReady = snapshot.freshLevelTitleReady();
         freshLevelTerrainStarted = snapshot.freshLevelTerrainStarted();
+        freshLevelTerrainDrained = snapshot.freshLevelTerrainDrained();
         freshLevelTitleOwnerReplacedAtAssembly =
                 snapshot.freshLevelTitleOwnerReplacedAtAssembly();
         resetLevelGamestateOnInLevelDisplay =
@@ -576,6 +583,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         artLoading = false;
         state = Sonic3kTitleCardState.COMPLETE;
         stateTimer = 0;
@@ -753,9 +761,7 @@ public class Sonic3kTitleCardManager
         if (!GameServices.rom().isRomAvailable()) {
             return;
         }
-        int actArtAddr = (actIndex == 0)
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+        int actArtAddr = Sonic3kTitleCardMappings.actNumberArt(zoneIndex, actIndex);
         int artIndex = Sonic3kTitleCardMappings.zoneArtIndex(zoneIndex, actIndex);
         try {
             Rom rom = GameServices.rom().getRom();
@@ -829,13 +835,8 @@ public class Sonic3kTitleCardManager
         // recorded against the window and stayed pending for the rest of the
         // run, blocking every later module behind them.
         //
-        // Known-incomplete: loc_62CC also holds while Nem_decomp_queue is
-        // non-empty (:7779-7780), and S3K has no per-frame Nemesis drain
-        // (NemesisPlcServiceQueue has only S1/S2 consumers), so the engine
-        // leaves the loop earlier within the window than the ROM does. The
-        // parents simply wait pending until their recorded completions arrive,
-        // so the retirement schedule is unaffected; modelling that drain is
-        // what would make the submission row itself accurate.
+        // The Level title wait owns Nemesis readiness separately. Omitted
+        // presentation completes that work before ordinary event loads.
         publishFreshLevelRuntimeArtHandoffIfNeeded();
     }
 
@@ -1011,6 +1012,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         this.freshLevelTitleOwnerReplacedAtAssembly = false;
         this.displayHoldFrames = DISPLAY_HOLD_FRAMES;
         this.state = Sonic3kTitleCardState.SLIDE_IN;
@@ -1071,6 +1073,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         this.freshLevelTitleOwnerReplacedAtAssembly = false;
         this.state = Sonic3kTitleCardState.SLIDE_IN;
         this.stateTimer = 0;
@@ -1244,6 +1247,12 @@ public class Sonic3kTitleCardManager
         publishFreshLevelRuntimeArtHandoffIfNeeded(false);
     }
 
+    /** loc_7870 (sonic3k.asm:9772-9780) has returned to the native load. */
+    public void finishNativeFreshTerrainWait() {
+        if (!freshLevelTerrainStarted) throw new IllegalStateException("Terrain wait has not started");
+        freshLevelTerrainDrained = true;
+    }
+
     @Override
     public boolean shouldReleaseControl() {
         if (inLevelMode) {
@@ -1255,11 +1264,10 @@ public class Sonic3kTitleCardManager
 
     @Override
     public boolean installsImmediateFreshLevelPalette() {
-        // loc_5FC4 (sonic3k.asm:7543-7557) skips the black fade at $D01;
-        // the ending keeps its white entry rather than a title-owned black field.
-        var level = GameServices.levelOrNull();
-        return level == null
-                || !freshLevelTitleOwnerDeletesAtInit(level.getCurrentZone(), level.getCurrentAct());
+        // Both outgoing colours join loc_6000. The ending also installs
+        // line 0 at loc_61DA, then services Nemesis at loc_62CC even though
+        // its title object deletes itself (sonic3k.asm:7561-7568,7698-7701,7769-7781).
+        return true;
     }
 
     @Override
@@ -1286,10 +1294,13 @@ public class Sonic3kTitleCardManager
     public boolean shouldCompleteFreshLevelTransitionBoundary() {
         var loadingManager = GameServices.levelOrNull();
         if (loadingManager != null && com.openggf.level.NativeLevelLoadAccess.isPending(loadingManager)) return false;
-        return freshLevelTransitionMode
-                ? freshLevelTerrainStarted && !com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.current()
-                        .freshLevelArtWaitsForModuleQueue()
-                : shouldReleaseControl();
+        if (!freshLevelTransitionMode) return shouldReleaseControl();
+        // The initial Process_Sprites can submit new archives after loc_7870
+        // has returned (loc_6468, sonic3k.asm:7880-7887). Those jobs remain
+        // pending in LevelLoop and cannot reopen the earlier terrain wait.
+        return freshLevelTerrainStarted && (freshLevelTerrainDrained
+                || !com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.current()
+                        .freshLevelArtWaitsForModuleQueue());
     }
 
     @Override
@@ -1485,6 +1496,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         freshLevelTitleOwnerReplacedAtAssembly = false;
         Arrays.fill(elemX, 0);
         Arrays.fill(elemY, 0);
@@ -1849,9 +1861,7 @@ public class Sonic3kTitleCardManager
                     Sonic3kConstants.VRAM_TITLE_CARD_ZONE_TEXT - VRAM_BASE);
 
             // 3. Load act number art → VRAM $53D (index $3D)
-            int actArtAddr = (actIndex == 0)
-                    ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                    : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+            int actArtAddr = Sonic3kTitleCardMappings.actNumberArt(zoneIndex, actIndex);
             queueKosmArt(rom, actArtAddr,
                     Sonic3kConstants.VRAM_TITLE_CARD_ACT_NUM - VRAM_BASE);
 
@@ -1869,9 +1879,8 @@ public class Sonic3kTitleCardManager
             lastLoadedZone = zoneIndex;
             lastLoadedAct = actIndex;
             LOG.info("S3K title card art loaded for zone " + zoneIndex);
-        } catch (Exception e) {
-            LOG.warning("Failed to load S3K title card art: " + e.getMessage());
-            artLoaded = false;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load S3K title card art for zone " + zoneIndex, failure);
         }
     }
 
@@ -1919,9 +1928,8 @@ public class Sonic3kTitleCardManager
             lastLoadedZone = -2;  // Sentinel for "bonus art loaded"
             lastLoadedAct = -1;
             LOG.info("S3K bonus title card art loaded");
-        } catch (Exception e) {
-            LOG.warning("Failed to load S3K bonus title card art: " + e.getMessage());
-            artLoaded = false;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load S3K bonus title card art", failure);
         }
     }
 
@@ -1931,7 +1939,7 @@ public class Sonic3kTitleCardManager
         artDestinations.clear();
     }
 
-    private void queueKosmArt(Rom rom, int romAddr, int destIndex) throws Exception {
+    private void queueKosmArt(Rom rom, int romAddr, int destIndex) throws IOException {
         artHandles.add(artQueue.queue(rom, romAddr, VRAM_BASE + destIndex));
         artDestinations.add(destIndex);
     }

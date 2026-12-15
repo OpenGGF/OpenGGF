@@ -51,6 +51,19 @@ public final class NativeLevelLoadAccess {
                 && owner.resumesPendingLoadBeforeGameplay();
     }
     public static boolean isPending(LevelManager level) { return state(level).pending != null || state(level).initialization != null; }
+    public static boolean isRestartTitlePending(LevelManager level) {
+        var load = state(level).pending;
+        return load != null && load.context.getLoadCause() == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD
+                && load.context.isShowTitleCard() && level.hasPendingFreshLevelTransitionBoundary();
+    }
+    public static boolean isAdvanceTitlePending(LevelManager level, int zone, int act) {
+        var load = state(level).pending;
+        return load != null && load.context.getLoadCause() == com.openggf.game.LevelLoadCause.FULL_LEVEL_ASSEMBLY
+                // The zone load executor installs the selected destination
+                // before display clear. Context indices follow ROM decoding.
+                && level.getCurrentZone() == zone && level.getCurrentAct() == act
+                && load.context.isShowTitleCard() && level.hasPendingFreshLevelTransitionBoundary();
+    }
     public static void resume(LevelManager level) { state(level).resume(level); }
     /** Starts independently selected production work; the timing port cannot call this method. */
     public static void beginScreenInitialization(LevelManager level,
@@ -90,6 +103,12 @@ public final class NativeLevelLoadAccess {
         var objects = level.getObjectManager();
         if (objects != null) objects.advanceVblaCounter();
         else com.openggf.game.session.EngineTiming.vIntRunCounter().serviceRepresentedVBlank();
+    }
+
+    /** Clear the level and sprite clocks without advancing or clearing the live V-int clock. */
+    public static void clearGameplayEpoch(LevelManager level) {
+        LevelFrameRuntimeAccess.resetLevelFrameCounter(level, 0);
+        level.spriteManager.setFrameCounter(0);
     }
 
     /** Clear the retained CPU/published sprite tables before the title display. */
@@ -318,7 +337,7 @@ public final class NativeLevelLoadAccess {
         // Get_LevelSizeStart precedes SpawnLevelMainSprites, which installs
         // Player_2 even when its Java sprite was retained (sonic3k.asm:
         // 7790-7799,7880-7882,8386-8401).
-        for (var sidekick : manager.spriteManager.getSidekicks()) {
+        for (var sidekick : manager.spriteManager.getRegisteredSidekicks()) {
             sidekick.setNativeSlotPresent(false);
         }
     }
@@ -339,7 +358,7 @@ public final class NativeLevelLoadAccess {
         manager.publishInitialProcessSpritesLifecycle(context.requestedInitialProcessSpritesLifecycle());
         var tail = manager.consumeNativeInitialObjectPass();
         // The real pass consumed the only authority; successful outer publication must not rearm it.
-        context.resetInitialProcessSpritesRequestForLoadAttempt();
+        com.openggf.game.LevelLoadRuntimeAccess.initialObjectsDispatched(context);
         return new InitialPresentation(manager, tail);
     }
 

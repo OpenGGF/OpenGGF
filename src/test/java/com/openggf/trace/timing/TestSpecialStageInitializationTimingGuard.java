@@ -8,6 +8,8 @@ import com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase;
 import com.openggf.trace.TraceRunManifest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,12 +30,24 @@ class TestSpecialStageInitializationTimingGuard {
     private static final PreparedPhase SETUP = new PreparedPhase(1, 1, Phase.SPECIAL_STAGE_SETUP, INPUTS);
     private static final PreparedPhase TAIL = new PreparedPhase(1, 2, Phase.SPECIAL_STAGE_ENTRY_TAIL, INPUTS);
 
-    @Test
-    void committedNativeStreamCoversEveryDeclaredSpecialStageVisit() throws Exception {
-        Path run = Path.of("src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds");
+    @ParameterizedTest
+    @CsvSource({
+            "s3k-sonic-tails-complete-emeralds, 6349, 1610, "
+                    + "5581013866a96572ad1a3431ccc7cd0bde283f5b86716ab9d41e6d58303d59dc",
+            "s3k-knuckles-complete-superemeralds, 7111, 1610, "
+                    + "559535030649b0fcc09d918160f29c368a890928fa3bfa5ae893d83a59943b41",
+            "s3k-tails-full-chain-all-emeralds, 7633, 1725, "
+                    + "447961c2d057120ef40187895fd00a19abf2e14bbf53f394e78239aae8979312",
+            "s3-knux-multibonus-ss, 1638, 345, "
+                    + "40e731a786e1eb085a5c35118193c3ec25eb71f17824fd881cb29d47c2c716a6"
+    })
+    void committedNativeStreamCoversEveryDeclaredSpecialStageVisit(
+            String directoryName, int bytes, int eventCount, String sha256) throws Exception {
+        Path run = Path.of("src/test/resources/traces/s3k/runs").resolve(directoryName);
         var manifest = TraceRunManifest.load(run.resolve("run_manifest.json"));
         Path companion = run.resolve("special_stage_initialization_timing.jsonl.gz");
-        assertEquals("5581013866a96572ad1a3431ccc7cd0bde283f5b86716ab9d41e6d58303d59dc",
+        assertEquals(bytes, Files.size(companion));
+        assertEquals(sha256,
                 HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                         .digest(Files.readAllBytes(companion))));
 
@@ -41,6 +55,7 @@ class TestSpecialStageInitializationTimingGuard {
         var last = manifest.segments().getLast();
         var events = InitializationTimingStreamLoader.loadSpecialStageRun(run, manifest,
                 Math.addExact(last.bk2FrameOffset(), last.traceFrameCount())).events();
+        assertEquals(eventCount, events.size());
         var starts = events.stream().filter(event -> event.phaseOrdinal() == 1
                 && event.operation() == InitializationTimingEvent.Operation.RESUME).toList();
         assertEquals(stages.size(), starts.size());

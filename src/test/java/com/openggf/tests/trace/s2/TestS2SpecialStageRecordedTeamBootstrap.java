@@ -18,6 +18,19 @@ import static org.junit.jupiter.api.Assertions.*;
 @RequiresRom(SonicGame.SONIC_2)
 @ExtendWith({SessionInvocationExtension.class, TraceReplayRomCatalogueExtension.class})
 class TestS2SpecialStageRecordedTeamBootstrap {
+    @Test void firstStagesInDifferentMoviesCannotClaimTheStandaloneReport() throws Exception {
+        Path root = Path.of("src/test/resources/traces");
+        var standalone = AbstractS2SpecialStageTraceReplayTest.segmentContext(
+                root.resolve("s2/special_stage"));
+        var stock = AbstractS2SpecialStageTraceReplayTest.segmentContext(
+                root.resolve("s2/runs/s2-sonic-tails-complete-emeralds/ss"));
+        var lockOn = AbstractS2SpecialStageTraceReplayTest.segmentContext(
+                root.resolve("kis2/runs/kis2-full-run-all-emeralds/ss"));
+        assertEquals("s2_special_stage_0", standalone.reportKey(0));
+        assertEquals("s2_special_stage_0_s2-sonic-tails-complete-emeralds_seg1", stock.reportKey(0));
+        assertEquals("s2_special_stage_0_kis2-full-run-all-emeralds_seg1", lockOn.reportKey(0));
+    }
+
     @Test void soloLockOnEntryDoesNotBecomeSonicAndTails() throws Exception {
         boot("kis2", "kis2-full-run-all-emeralds");
         assertEquals("knuckles", GameServices.configuration().getString(SonicConfiguration.MAIN_CHARACTER_CODE));

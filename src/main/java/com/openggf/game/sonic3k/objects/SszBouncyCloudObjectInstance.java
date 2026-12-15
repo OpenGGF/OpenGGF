@@ -11,6 +11,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -60,7 +61,16 @@ import java.util.logging.Logger;
  * way — while {@code byte_466A0} feeds the cloud a damped recoil from index {@code $26} down.
  */
 public final class SszBouncyCloudObjectInstance extends AbstractObjectInstance
-        implements S3kTopSolidProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements S3kTopSolidProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        RomObjectCodePointerProvider {
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_SSZBouncyCloud installs loc_450EC (sonic3k.asm:90567-90582).
+        // sub_13EFC compares its high word on an offscreen ride change
+        // before refreshing Tails_CPU_interact (sonic3k.asm:26856-26883).
+        return 0x0004;
+    }
 
     // The native cloud and puff children draw unflipped; stored launch facing belongs to separate player slots.
     private static final Logger LOGGER =

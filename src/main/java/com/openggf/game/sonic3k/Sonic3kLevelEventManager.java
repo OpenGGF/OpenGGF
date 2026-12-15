@@ -475,6 +475,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         // FBZ1_ScreenInit and FBZ2_ScreenInit allocate
         // Obj_FBZOutdoorBGMotion before the first Load_Sprites pass.
         return zone == Sonic3kZoneIds.ZONE_FBZ
+                // SSZ1_ScreenInit and BackgroundInit allocate the arrival
+                // controller and clouds before loc_6468 runs Load_Sprites
+                // (sonic3k.asm:115892-115936,116385-116404,7880-7887).
+                || (zone == Sonic3kZoneIds.ZONE_SSZ && act == 0)
+                // Reserve the fixed intro slot before Load_Sprites allocates
+                // the stage layout (loc_69AE, sonic3k.asm:8275-8289,7880-7887).
+                || usesLevelIntroPlayerRun(zone, act)
                 || (zone == Sonic3kZoneIds.ZONE_HCZ && act == 1)
                 || (zone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && act == 0);
     }
@@ -1240,7 +1247,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0) {
             spawnLbz1GroundLaunchIntro(false);
         }
-        if (usesLevelIntroPlayerRun()) {
+        if (usesLevelIntroPlayerRun(currentZone, currentAct)) {
             spawnLevelIntroPlayerRun(nativeInitialDispatch);
         }
         // ROM SpawnLevelMainSprites loc_68D8 (sonic3k.asm:8219-8229): at CNZ Act 1
@@ -1526,15 +1533,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * SpawnLevelMainSprites loc_6986 (sonic3k.asm:8275-8288): {@code $B00} and {@code $1601} for
      * every character; {@code $300} and {@code $900} only when {@code Player_mode} is Knuckles.
      */
-    private boolean usesLevelIntroPlayerRun() {
-        if (currentZone == Sonic3kZoneIds.ZONE_HPZ && currentAct == 1) {
+    private boolean usesLevelIntroPlayerRun(int zone, int act) {
+        if (zone == Sonic3kZoneIds.ZONE_HPZ && act == 1) {
             return true;
         }
-        if (currentZone == Sonic3kZoneIds.ZONE_DEZ && currentAct == 0) {
+        if (zone == Sonic3kZoneIds.ZONE_DEZ && act == 0) {
             return true;
         }
-        return getPlayerCharacter() == PlayerCharacter.KNUCKLES && currentAct == 0
-                && (currentZone == Sonic3kZoneIds.ZONE_CNZ || currentZone == Sonic3kZoneIds.ZONE_LRZ);
+        return act == 0 && (zone == Sonic3kZoneIds.ZONE_CNZ || zone == Sonic3kZoneIds.ZONE_LRZ)
+                && getPlayerCharacter() == PlayerCharacter.KNUCKLES;
     }
 
     /**
@@ -1562,8 +1569,11 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                 .anyMatch(o -> o instanceof LevelIntroPlayerRunInstance intro && !intro.isDestroyed())) {
             return;
         }
-        LevelIntroPlayerRunInstance intro = objectManager.createDynamicObject(() -> new LevelIntroPlayerRunInstance(
-                new ObjectSpawn(0, 0, 0, 0, 0, false, 0)));
+        // loc_69AE writes Dynamic_object_RAM + 2*object_size directly
+        // (sonic3k.asm:8288-8289). Earlier open slots remain available.
+        LevelIntroPlayerRunInstance intro = objectManager.createDynamicObjectAtSlot(
+                () -> new LevelIntroPlayerRunInstance(
+                        new ObjectSpawn(0, 0, 0, 0, 0, false, 0)), 5);
         // Obj_LevelIntro_PlayerRun (sonic3k.asm:89986-89992) captures
         // Player_1 after assembly, including solo Tails' later Y offset.
         if (intro != null && !nativeInitialDispatch) {

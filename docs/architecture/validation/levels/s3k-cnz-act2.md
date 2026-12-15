@@ -1,5 +1,9 @@
 # S3K Carnival Night Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The teleporter submits beam art before the palette change and waits for the
+module queue. Replay checks the queue state and the player’s release.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine

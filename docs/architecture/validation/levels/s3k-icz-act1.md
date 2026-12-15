@@ -1,5 +1,10 @@
 # S3K IceCap Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The miniboss can move on its fatal touch before it installs the wait. The act
+transition offsets attracted rings once, preserving their slot, fractional
+position and speed.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine

@@ -76,7 +76,8 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     @Override
     public void releasePlayersForVisualDirection() {
         for (var player : visualControlOwners.players()) {
-            restorePlayerControl(player);
+            ObjectControlState.none().applyTo(visualControlOwners.relinquish(player));
+            player.setControlLocked(false);
             player.clearForcedInputMask();
             player.clearLogicalInputState();
         }
@@ -166,7 +167,8 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         SHIP_ESCAPE,
         WAIT_FLOOR_SIGNAL,
         WALK_TO_FALL,
-        PLAYER_FALL
+        PLAYER_FALL,
+        LEVEL_HANDOFF
     }
 
     public enum ChildKind {
@@ -783,6 +785,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
             case WAIT_FLOOR_SIGNAL -> updateWaitFloorSignal(player);
             case WALK_TO_FALL -> updateWalkToFall(player);
             case PLAYER_FALL -> updatePlayerFall(player);
+            case LEVEL_HANDOFF -> { } // No further control, movement or drawing.
             case NONE -> defeatStage = DefeatStage.DEBRIS_RISE;
         }
     }
@@ -887,6 +890,9 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         // clearing root $38 bit 5 and allocating the replacement head.
         S3kTransitionWriteSupport.loadLbzBigArmPostGatePlc(services());
         ensureEggRoboHeadArtLoaded();
+        // loc_74784 (sonic3k.asm:154777-154795) submits before allocating
+        // the new head. Its own Obj_RobotnikHead3Init submits another copy.
+        EggRoboHeadArt.submit(services());
         flags &= ~FLAG_CAPSULE_WAIT;
         recordChild(ChildKind.ROBOTNIK_HEAD,
                 spawnChild(() -> new RobotnikHead4Child(this, true)));
@@ -1012,8 +1018,12 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         }
         int threshold = (romData().escapeMinimumY() + 0x200) & 0xFFFF;
         if (!unsignedLess(y, threshold)) {
+            // loc_7498E (sonic3k.asm:154928-154935) calls StartNewLevel and
+            // retires the root sprite. Floor emitters still run later in this
+            // pass. Retain their inert graph owner for rewind until the new
+            // level replaces the frozen object table.
+            defeatStage = DefeatStage.LEVEL_HANDOFF;
             services().requestZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0, true);
-            ObjectLifetimeOps.deleteNoRespawn(this);
         }
     }
 
@@ -1224,7 +1234,16 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     private void restorePlayerControl(PlayableEntity player) {
         if (player instanceof AbstractPlayableSprite sprite) {
             ObjectControlState.none().applyTo(visualControlOwners.relinquish(sprite));
-            sprite.setControlLocked(false);
+            // Restore_PlayerControl2 leaves the current mapping and pad lock
+            // untouched (sonic3k.asm:180455-180461).
+            sprite.clearAirForNativeControlRestore();
+            sprite.setAnimationId(Sonic3kAnimationIds.WAIT);
+            var animation = sprite.getAnimationManager();
+            if (animation != null) {
+                animation.publishPreviousAnimationId(Sonic3kAnimationIds.WAIT.id());
+            }
+            sprite.setAnimationFrameIndex(0);
+            sprite.setAnimationTick(0);
         }
     }
 
@@ -1232,7 +1251,10 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         if (!(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
-        if (sprite.getInvincibleFrames() == 0) {
+        // loc_74664 tests Status_Invincible. Super and Hyper Knuckles
+        // explicitly set that bit with a zero pickup timer
+        // (sonic3k.asm:32639-32655,154689-154717).
+        if (sprite.getInvincibleFrames() == 0 && !sprite.isSuperSonic()) {
             // loc_74664 passes the root as HurtCharacter's damage source.
             sprite.applyHurt(getCentreX());
             return;
@@ -1241,6 +1263,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         sprite.setXSpeed((short) -xVel);
         sprite.setYSpeed((short) -0x400);
         sprite.setAir(true);
+        sprite.setOnObject(false);
         sprite.setJumping(false);
         sprite.setSpindash(false);
         sprite.setAnimationId(Sonic3kAnimationIds.ROLL);
@@ -1760,6 +1783,10 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
                 initialized = true;
                 if (eggRoboRoute) {
                     boss.ensureEggRoboHeadArtLoaded();
+                    // RobotnikHead4_Index reuses Obj_RobotnikHead3Init. Its
+                    // sub_67B14 submits a separate module after the body
+                    // (sonic3k.asm:136250-136260,136312-136315,154354-154358).
+                    EggRoboHeadArt.submit(services());
                 }
             } else if ((boss.statusBits & STATUS_DEFEATED) != 0) {
                 mappingFrame = 3;
@@ -2228,8 +2255,11 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
             }
             int dxToPlayer = (short) (sprite.getCentreX() - getX());
             int dyToPlayer = (short) (sprite.getCentreY() - getY());
-            if (dxToPlayer >= -0x10 && dxToPlayer < 0x20
-                    && dyToPlayer >= -0x10 && dyToPlayer < 0x20) {
+            // word_74C84 stores left, width, top, height. Check_PlayerInRange
+            // adds each extent to its minimum and excludes the far edge
+            // (sonic3k.asm:155144-155170,180085-180113).
+            if (dxToPlayer >= -0x10 && dxToPlayer < 0x10
+                    && dyToPlayer >= -0x10 && dyToPlayer < 0x10) {
                 boss.grabActive = true;
                 grabbedPlayer = sprite;
                 boss.routine = ROUTINE_GRAB_WAIT;

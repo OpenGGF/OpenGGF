@@ -44,7 +44,9 @@ public final class FbzChainLinkObjectInstance extends AbstractObjectInstance imp
     @Override public void update(int vIntRunCount, PlayableEntity ignored){
         if(!horizontalMode){currentLength+=anyGrabbed()?2:-2;if(currentLength<0)currentLength=0;if(currentLength>rangePixels)currentLength=rangePixels;}
         services().playerQuery().visitPlayers(participationPolicy(),this,UPDATE_PLAYER);
-        if(!isOnScreen(0x180)&&!anyGrabbed())setDestroyedByOffscreen();
+        // loc_3A894 and loc_3AA5A both end with the manager's ordinary
+        // coarse X test. A vertical camera move keeps this slot occupied
+        // (sonic3k.asm:78426-78437,78568-78580,37302-37316,37341-37356).
     }
     private void updateParticipant(AbstractPlayableSprite p,int i){
         if(participants.flag(i,0)&&invalidHeldState(p)){releaseInvalid(p,i);return;}

@@ -15,6 +15,8 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.Level;
 import com.openggf.level.objects.MultiBucketRenderable;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -163,7 +165,6 @@ public final class IczMinibossInstance extends AbstractBossInstance
     private boolean hitFlashBright;
     private boolean hitFlashDirty;
     private int[] hitFlashPaletteWords = HIT_FLASH_NORMAL_COLORS;
-    private boolean defeatRenderComplete;
     private boolean childSlotsReserved;
     private IczMinibossDebrisChild.Motion[] debris;
     private boolean explosionFinished;
@@ -240,7 +241,6 @@ public final class IczMinibossInstance extends AbstractBossInstance
         hitFlashBright = false;
         hitFlashDirty = false;
         hitFlashPaletteWords = HIT_FLASH_NORMAL_COLORS;
-        defeatRenderComplete = false;
         shards = new ShardState[6];
         orbs = new OrbState[8];
         initShards();
@@ -296,14 +296,19 @@ public final class IczMinibossInstance extends AbstractBossInstance
                 moveWithVelocity();
                 tickWait();
             }
-            case ROUTINE_DEFEATED -> updateDefeated();
+            case ROUTINE_DEFEATED -> updateDefeated(player);
             default -> {
             }
         }
 
-        // sub_718DA follows the body's routine dispatch, so damage flashing
-        // wins over an attack-script write to the same palette word.
-        updateHitFlash();
+        // sub_718DA follows the body's routine dispatch. A fatal touch still
+        // gets that last move. loc_71926 installs the wait, and only the next
+        // dispatch can decrement it (sonic3k.asm:150453-150487,179747-179751).
+        if (state.hitCount == 0 && !state.defeated) {
+            startExplosionSequence();
+        } else {
+            updateHitFlash();
+        }
         if (debris == null) {
             updateShards();
             updateOrbs();
@@ -932,11 +937,19 @@ public final class IczMinibossInstance extends AbstractBossInstance
         }
     }
 
-    private void updateDefeated() {
+    private void updateDefeated(PlayableEntity player) {
         if (debris != null) {
             boolean active = false;
-            for (var piece : debris) { piece.tick(servicesOrNull()); active |= piece.active; }
-            if (!active && explosionFinished) com.openggf.level.objects.ObjectLifetimeOps.deleteNoRespawn(this);
+            for (int i = 0; i < debris.length; i++) {
+                var piece = debris[i];
+                if (!piece.active) continue;
+                piece.tick(servicesOrNull());
+                if (!piece.active) {
+                    ObjectLifetimeOps.freeReservedChildSlot(services().objectManager(), spawn, i);
+                }
+                active |= piece.active;
+            }
+            if (!active && explosionFinished) ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
         if (--defeatTimer >= 0) return;
@@ -944,8 +957,20 @@ public final class IczMinibossInstance extends AbstractBossInstance
         // reaches loc_713E8 on the 64th following body dispatch and sets bit 5
         // on the active loc_8B660 snow owner. Child6_CreateBossExplosion is a
         // separate SST and continues emitting after this boundary.
+        // Wait_FadeToLevelMusic uses AllocateObject before the callback.
+        int music = services().getCurrentLevelMusicId();
+        if (music > 0) spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(music));
+        // loc_713E8 installs Obj_EndSignControl in this very slot. The
+        // existing orb and shard slots keep their folded motion owner until
+        // they retire. Giving the controller another slot changes whether
+        // the sign's first dispatch occurs this pass (sonic3k.asm:149935-149953).
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        var flow = ObjectConstructionContext.construct(services(), () -> new S3kBossDefeatSignpostFlow(
+                state.x, 0, S3kBossDefeatSignpostFlow.CleanupAction.RESTORE_ICZ2_OBJECT_PALETTE,
+                0, 0, 0, 0, true));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), flow, slot);
+        flow.beginNativeReplacement(slot);
         stopActiveSnowdustEmitter();
-        defeatRenderComplete = true;
         updateShards();
         updateOrbs();
         debris = new IczMinibossDebrisChild.Motion[14];
@@ -959,18 +984,15 @@ public final class IczMinibossInstance extends AbstractBossInstance
             var shard=shards[i];
             debris[8+i]=new IczMinibossDebrisChild.Motion(shard.x,shard.y,i,shard.frame,SHARD_BUCKET,1);
         }
-        // loc_713E8 starts control and releases the existing children on this
-        // dispatch, independently of the explosion controller's lifetime.
-        services().fadeOutMusic();
-        spawnChild(() -> new S3kBossDefeatSignpostFlow(state.x,0,
-                S3kBossDefeatSignpostFlow.CleanupAction.RESTORE_ICZ2_OBJECT_PALETTE,
-                0,0,0,0,true).withNativeControlSlot(getSlotIndex()));
-        spawnChild(IczMinibossPostBossPaletteController::new);
-        for(int i=0;i<4;i++) {
-            int index=i;
-            spawnChild(() -> new IczMinibossDebrisChild(new ObjectSpawn(
-                    state.x + ((index&1)==0 ? -12 : 12), state.y + (index<2 ? -12 : 12),
-                    0,index*2,0,false,0)));
+        if (!com.openggf.sprites.playable.PlayableArchetype.isKnuckles(player)) {
+            spawnFreeChild(IczMinibossPostBossPaletteController::new);
+        }
+        for (int i = 0; i < 4; i++) {
+            int index = i;
+            var fragment = flow.spawnHandoffChild(() -> new IczMinibossDebrisChild(new ObjectSpawn(
+                    state.x + ((index & 1) == 0 ? -12 : 12), state.y + (index < 2 ? -12 : 12),
+                    0, index * 2, 0, false, 0)));
+            if (fragment.isDestroyed()) break;
         }
     }
 
@@ -1008,31 +1030,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         if (state.defeated || state.hitCount <= 0) {
             return;
         }
-        state.hitCount--;
-        if (state.hitCount <= 0) {
-            state.hitCount = 0;
-            state.defeated = true;
-            state.invulnerable = false;
-            applyHitFlashPalette(false);
-            hitFlashDirty = false;
-            state.routine = ROUTINE_DEFEATED;
-            state.xVel = 0;
-            state.yVel = 0;
-            defeatTimer = DEFEAT_TIME;
-            spawnChild(() -> new IczMinibossExplosionControllerChild(this, state.x, state.y));
-            defeatRenderComplete = false;
-            ObjectServices services = servicesOrNull();
-            if (services != null) {
-                if (services.gameState() != null) {
-                    // loc_71926 (sonic3k.asm:150482-150487) confirms the hit before waiting.
-                    services.gameState().setBossDefeatConfirmedThisStep(true);
-                    services.gameState().addScore(1000);
-                }
-                // ROM loc_71926: jmp (BossDefeated_StopTimer).l
-                // (sonic3k.asm:150540).
-                stopLevelTimerOnBossDefeat();
-            }
-        } else {
+        if (--state.hitCount > 0) {
             state.invulnerable = true;
             state.invulnerabilityTimer = INVULNERABILITY_TIME;
             applyHitFlashPalette(true);
@@ -1040,6 +1038,30 @@ public final class IczMinibossInstance extends AbstractBossInstance
             playSfx(Sonic3kSfx.BOSS_HIT.id);
             onHitTaken(state.hitCount);
         }
+    }
+
+    private void startExplosionSequence() {
+        state.defeated = true;
+        state.invulnerable = false;
+        applyHitFlashPalette(false);
+        hitFlashDirty = false;
+        state.routine = ROUTINE_DEFEATED;
+        state.xVel = 0;
+        state.yVel = 0;
+        defeatTimer = DEFEAT_TIME;
+        spawnChild(() -> new IczMinibossExplosionControllerChild(this, state.x, state.y));
+        if (services().gameState() != null) {
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+            services().gameState().addScore(1000);
+        }
+        stopLevelTimerOnBossDefeat();
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // After loc_713E8 the slot belongs to Obj_EndSignControl. The
+        // remaining orb and shard debris runs only its motion and draw.
+        return debris == null;
     }
 
     @Override
@@ -1548,6 +1570,8 @@ public final class IczMinibossInstance extends AbstractBossInstance
 
     @Override
     public boolean playingDefeat() {
-        return state.defeated && !defeatRenderComplete;
+        // At loc_713E8 the sign controller takes the body slot. The
+        // remaining fragments have independent lifetimes from here.
+        return state.defeated && debris == null;
     }
 }

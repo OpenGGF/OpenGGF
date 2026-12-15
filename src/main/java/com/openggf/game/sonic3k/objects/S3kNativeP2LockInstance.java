@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import java.util.List;
 
 /**
@@ -42,7 +43,13 @@ public final class S3kNativeP2LockInstance extends AbstractObjectInstance
         if (!lockIssued) {
             forEachSidekick(sprite -> {
                 directedControlPlayers.add(sprite);
-                sprite.setControlLocked(true);
+                // loc_13830 (sonic3k.asm:26237-26247) skips the pad copy
+                // for a positive lock but still runs the CPU before this slot.
+                if (sprite == nativeSidekick) {
+                    PlayableSpriteInternalAccess.lockControllerCopy(sprite);
+                } else {
+                    sprite.setControlLocked(true);
+                }
                 if (sprite.getCpuController() != null) {
                     sprite.getCpuController().setController2SignedLocked(false);
                 }

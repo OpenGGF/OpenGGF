@@ -13,18 +13,13 @@ import java.nio.file.Path;
  * with all fifteen special stages and nine bonus stages (gumball x3, pachinko x3,
  * slots x3). Drives ONE continuous {@code GameLoop} through every segment via the
  * shared {@link AbstractRunChainTest} base, exercising the {@code bonus_stage}
- * per-frame comparator path, the {@code special_stage} advance-uncompared path, and
+ * per-frame comparator, the live {@code special_stage} comparisons and
  * every return-boundary assertion the run carries.
  *
  * <p>Tagged {@code trace-scope-r7}: this Tails route is not a release-6 deliverable,
  * so it is selected by {@code -Ptrace-replay-r7} and dropped from the
  * release-blocking {@code -Ptrace-replay} suite. See
  * {@code docs/status/trace-scope-release-6.md}.
- *
- * <p><b>New frontier harness: expected RED.</b> It was added deliberately, to say
- * WHERE this route diverges, not as a regression. Nothing is weakened,
- * tolerance-fitted or trimmed to reach a green. The measured stop point and first
- * error are recorded in {@code docs/status/trace-frontier-log.md}.
  */
 @RequiresRom(SonicGame.SONIC_3K)
 @Tag("trace-scope-r7")

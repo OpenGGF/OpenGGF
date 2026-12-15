@@ -43,10 +43,10 @@ class TestHardwareTimingAuthorityGuard {
             "\\bHardwareTimingReplayPort\\b");
     private static final Pattern REPLAY_PORT_APPLY = Pattern.compile(
             "(?:\\b[A-Za-z_$][A-Za-z0-9_$]*|\\))\\s*\\.\\s*"
-                    + "(?:apply|applySuppressedRowCompletion)\\s*\\(");
-    private static final Pattern SUPPRESSED_AUTHORITY_ADMISSION = Pattern.compile(
+                    + "(?:apply|applySuppressedRowCompletion|resumeInterruptedChild)\\s*\\(");
+    private static final Pattern DEFERRED_AUTHORITY_ADMISSION = Pattern.compile(
             "(?:\\b[A-Za-z_$][A-Za-z0-9_$]*|\\))\\s*\\.\\s*"
-                    + "admitRecordedSuppressedRowCompletion\\s*\\(");
+                    + "admitRecordedDeferredCompletion\\s*\\(");
     private static final Pattern SUPPRESSED_OBSERVER_APPLY = Pattern.compile(
             "(?:\\b[A-Za-z_$][A-Za-z0-9_$]*|\\))\\s*\\.\\s*"
                     + "applySuppressedRowCompletion\\s*\\(");
@@ -432,29 +432,29 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     @Test
-    void suppressedRowAuthorityIsConfinedToTheReplayPort() throws IOException {
+    void deferredAuthorityIsConfinedToTheReplayPort() throws IOException {
         List<String> violations = new ArrayList<>();
         for (SourceFile source : productionSources()) {
-            violations.addAll(scanSuppressedAuthorityAdmission(
+            violations.addAll(scanDeferredAuthorityAdmission(
                     source.relativePath(), source.content()));
         }
         assertNoViolations(
-                "suppressed-row completion authority must remain inside the replay port",
+                "deferred completion authority must remain inside the replay port",
                 violations);
 
-        assertDetected(scanSuppressedAuthorityAdmission(
+        assertDetected(scanDeferredAuthorityAdmission(
                 "com/openggf/trace/replay/Driver.java", """
                 class Driver {
                     void drive(RecordedCompletionAuthority authority) {
-                        authority.admitRecordedSuppressedRowCompletion(null, null, 0, null);
+                        authority.admitRecordedDeferredCompletion(null, null, 0, null);
                     }
                 }
                 """));
-        assertTrue(scanSuppressedAuthorityAdmission(
+        assertTrue(scanDeferredAuthorityAdmission(
                 "com/openggf/trace/timing/HardwareTimingReplayPort.java", """
                 class HardwareTimingReplayPort {
                     void x() {
-                        authority.admitRecordedSuppressedRowCompletion(null, null, 0, null);
+                        authority.admitRecordedDeferredCompletion(null, null, 0, null);
                     }
                 }
                 """).isEmpty());
@@ -640,6 +640,29 @@ class TestHardwareTimingAuthorityGuard {
         assertFalse(initializationDependencies("class P { void x() { clock.serviceRepresentedVBlank(); } }").isEmpty());
         assertEquals(List.of(), initializationDependencies(
                 "import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;"));
+    }
+
+    @Test
+    void interruptedChildCanOnlyBeOfferedByTheModuleQueueThroughItsObserver() throws IOException {
+        var violations = new ArrayList<String>();
+        for (var source : productionSources()) {
+            violations.addAll(scanInterruptedChild(source.relativePath(), source.content()));
+        }
+        assertNoViolations("interrupted completion must follow the production dependency", violations);
+        assertDetected(scanInterruptedChild("com/openggf/trace/Driver.java",
+                "class T { void advance() { observer.resumeInterruptedChild(parent, child); } }"));
+        assertDetected(scanInterruptedChild("com/openggf/game/Owner.java",
+                "class T { Object f = observer::resumeInterruptedChild; }"));
+    }
+
+    private static List<String> scanInterruptedChild(String path, String source) {
+        if (Set.of("com/openggf/game/sonic3k/resources/S3kKosModuleQueue.java",
+                "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java").contains(path)) {
+            return List.of();
+        }
+        return scanAccess(path, stripCommentsAndStrings(source),
+                Pattern.compile("(?:\\.|::)\\s*resumeInterruptedChild\\b"),
+                " offers a child outside the production queue or its replay observer");
     }
 
     @Test
@@ -1192,7 +1215,7 @@ class TestHardwareTimingAuthorityGuard {
         return List.of();
     }
 
-    private static List<String> scanSuppressedAuthorityAdmission(
+    private static List<String> scanDeferredAuthorityAdmission(
             String relative, String source) {
         if (relative.equals(
                 "com/openggf/trace/timing/HardwareTimingReplayPort.java")) {
@@ -1201,8 +1224,8 @@ class TestHardwareTimingAuthorityGuard {
         return scanAccess(
                 relative,
                 stripCommentsAndStrings(source),
-                SUPPRESSED_AUTHORITY_ADMISSION,
-                " invokes suppressed-row completion authority outside the replay port");
+                DEFERRED_AUTHORITY_ADMISSION,
+                " invokes deferred completion authority outside the replay port");
     }
 
     private static List<String> scanSuppressedObserverApply(

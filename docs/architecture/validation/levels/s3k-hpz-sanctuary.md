@@ -1,5 +1,11 @@
 # S3K Hidden Palace sanctuary coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+On return from the special stage the small emerald and teleporter jobs can
+cross the segment boundary. The successor’s first two matching module events
+identify the outstanding pair. Both jobs still have to complete in the
+engine.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

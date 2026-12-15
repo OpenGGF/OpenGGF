@@ -107,6 +107,11 @@ public final class DezFinalArenaFloor extends AbstractObjectInstance
     // The default platform carry would drag a grounded player with this
     // invisible support, making camera deadzone changes alter player movement.
     @Override public boolean isTopSolidOnly() { return true; }
+    // Obj_5A7C8 and Obj_5A8E6 set status bit 7. Only Obj_5A872 has a
+    // balance edge, with width_pixels=$0C independent of d1=$10
+    // (sonic3k.asm:120682-120689,120744-120751,120777-120785).
+    @Override public boolean suppressesObjectEdgeBalance() { return mode != FALLING; }
+    @Override public int getBalanceWidthPixels() { return 0x0C; }
     @Override public boolean usesCollisionHalfWidthForTopLanding() { return true; }
     @Override public boolean isSkipSolidContactThisFrame() { return false; }
     // loc_5A860 / loc_5A912 call SolidObjectTop after player movement.

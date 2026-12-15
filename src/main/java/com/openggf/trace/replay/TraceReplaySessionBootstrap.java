@@ -1407,7 +1407,7 @@ public final class TraceReplaySessionBootstrap {
                 trace.metadata(), fixture.sprite());
         if (TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace)) {
             // Keep the cartridge team, camera and event objects for their first dispatch.
-            return TraceSegmentCarriedStateImport.importEmeraldProgressAtNativeS3kStart(trace);
+            return TraceSegmentCarriedStateImport.importAtNativeS3kStart(trace);
         }
         if (!TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
             // The standalone start-table load owns placement. Its retained run

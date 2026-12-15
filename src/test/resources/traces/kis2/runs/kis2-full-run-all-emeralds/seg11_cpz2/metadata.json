@@ -9,6 +9,8 @@
   "trace_frame_count": 5510,
   "start_x": "0x1180",
   "start_y": "0x062C",
+  "level_entry_placement_source": "starpost_restore",
+  "last_star_post_hit": 3,
   "characters": ["knuckles"],
   "main_character": "knuckles",
   "sidekicks": [],

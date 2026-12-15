@@ -1,5 +1,13 @@
 # S3K native ending routes
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The rescue director submits the Master Emerald and both plane art requests in
+placement order. The first level loop has to see the three pending requests.
+In the locked-on Knuckles ending, the credits load the pose and continue
+into the banner request. Check the return flight's vertical motion as
+the plane changes direction. Verify both queued archives through
+completion and carry the ending through the return to the title.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

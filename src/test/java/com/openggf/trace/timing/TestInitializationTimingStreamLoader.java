@@ -157,6 +157,46 @@ class TestInitializationTimingStreamLoader {
     }
 
     @Test
+    void standaloneWindowKeepsTheObservedHoldWithoutBorrowingTheNextRow() throws Exception {
+        var whole = load(event(0, 0, 1, 1, "display_clear", "resume")
+                + event(1, 0, 2, 1, "display_clear", "resume")
+                + event(1, 1, 2, 2, "level_setup", "vint_0")
+                + event(1, 2, 2, 2, "level_setup", "hold")
+                + event(2, 0, 2, 2, "level_setup", "resume"));
+        var leaf = whole.standaloneWindow(1, 2);
+        assertEquals(load(event(0, 0, 1, 1, "display_clear", "resume")
+                + event(0, 1, 1, 2, "level_setup", "vint_0")
+                + event(0, 2, 1, 2, "level_setup", "hold")).events(), leaf.events());
+        assertEquals(2, whole.eventsAt(2).getFirst().loadOrdinal());
+        assertFalse(whole.standaloneWindow(3, 4).hasRecordedInput());
+        assertThrows(IllegalArgumentException.class, () -> whole.standaloneWindow(2, 3));
+        var skipped = load(event(1, 0, 2, 1, "display_clear", "resume"));
+        assertThrows(IllegalArgumentException.class, () -> skipped.standaloneWindow(0, 2));
+    }
+
+    @Test
+    void standaloneLevelRequiresTheExactMovieAndManifestMember() throws Exception {
+        Path run = Path.of("src/test/resources/traces/s3k/runs/s3k-knuckles-complete-superemeralds");
+        Path level = run.resolve("aiz_2");
+        var metadata = TraceMetadata.load(level.resolve("metadata.json"));
+        Path movie = run.getParent().getParent().resolve("_movies").resolve(metadata.sourceBk2());
+        var leaf = InitializationTimingStreamLoader.loadStandaloneLevel(level, metadata, movie, Integer.MAX_VALUE);
+        assertEquals(55, leaf.events().size());
+        assertEquals(4357, leaf.events().getFirst().rawFrame());
+        assertEquals(1, leaf.events().getFirst().loadOrdinal());
+        assertEquals(InitializationTimingEvent.Phase.DISPLAY_CLEAR, leaf.events().getFirst().phase());
+        Path other = Files.createFile(temporaryDirectory.resolve(movie.getFileName()));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, metadata, run.resolve(metadata.sourceBk2()), Integer.MAX_VALUE));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, metadata, other, Integer.MAX_VALUE));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                run.resolve("aiz_3"), metadata, movie, Integer.MAX_VALUE));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, metadata, movie, metadata.bk2FrameOffset() + metadata.traceFrameCount() - 1));
+    }
+
+    @Test
     void holdEndsRowAndEveryServiceHasAnExplicitOutcome() {
         reject(event(0, 0, 1, 1, "display_clear", "hold")
                 + event(0, 1, 1, 1, "display_clear", "resume"));

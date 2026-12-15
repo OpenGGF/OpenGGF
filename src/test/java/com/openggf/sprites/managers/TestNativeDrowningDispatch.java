@@ -209,6 +209,20 @@ class TestNativeDrowningDispatch {
         assertFalse(player.isDrowningPreDeath()); assertFalse(player.getDead());
     }
 
+    @Test void underwaterCpuDeathFallStopsBothFixedBubbleTimers() throws Exception {
+        setup(SonicGame.SONIC_3K, true);
+        var cpu = player.getCpuController();
+        cpu.despawn(SidekickCpuController.DespawnCause.LEVEL_BOUNDARY);
+        assertEquals(SidekickCpuController.State.DEAD_FALLING, cpu.getState());
+        assertFalse(player.getDead());
+        assertTrue(player.isInWater());
+        int air = player.getDrowningController().getRemainingAir();
+        var seed = GameServices.rng().getSeed();
+        for (int i = 0; i < 61; i++) updateFixed();
+        assertEquals(air, player.getDrowningController().getRemainingAir());
+        assertEquals(seed, GameServices.rng().getSeed());
+    }
+
     @Test void deadRoutineWinsOverAStaleDrowningMarkerBeforePlayerDispatch() throws Exception {
         setup(SonicGame.SONIC_3K, false);
         enterDrowning();

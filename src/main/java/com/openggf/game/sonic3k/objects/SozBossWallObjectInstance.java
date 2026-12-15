@@ -41,6 +41,10 @@ public final class SozBossWallObjectInstance extends AbstractObjectInstance
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }
     @Override public SolidObjectParams getSolidParams() { return SolidObjectParams.of(0x4B, 8, 8); }
+    // loc_56A34 has no draw pass. Every row calls SolidObjectFull2 after
+    // recomputing its X, including one moving in from beyond the viewport.
+    // The closed-wall gate uses the sentinel X instead (sonic3k.asm:115165-115196).
+    @Override public boolean bypassesOffscreenSolidGate() { return true; }
     @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
     // loc_56A7E loads d4 with the already-updated x_pos, so MvSonicOnPtfm moves riders by zero.
     @Override public int tailCallD4(int routineEntryX) { return getX(); }

@@ -7,6 +7,7 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
 import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareTimingBoundaryObserver;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.level.objects.ObjectServices;
@@ -247,6 +248,11 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
 
     public S3kKosModuleQueue moduleQueue() {
         return moduleQueue;
+    }
+
+    @Override
+    public void finishInterruptedDecompression(HardwareTimingBoundaryObserver observer) {
+        moduleQueue.finishInterruptedDecompression(observer);
     }
 
     /**

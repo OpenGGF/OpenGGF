@@ -905,9 +905,16 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     @Override
     public void completeLockedIteration() {
         if (leavePass == LEAVE_PRELOOP_PASSES && obj34 != null && !obj34.leave) {
+            prepareTitleCardPresentation();
+        }
+        completePreparedLockedIteration();
+    }
+
+    /** The native entry pass has already run BuildSprites before AniArt_Load. */
+    public void completePreparedLockedIteration() {
+        if (leavePass == LEAVE_PRELOOP_PASSES && obj34 != null && !obj34.leave) {
             // RunObjects and BuildSprites precede the leave writes
             // (s2.asm:5003-5007, 5056-5060). Leave is armed before the next wait.
-            prepareTitleCardPresentation();
             obj34.armLeave();
         }
         // Level's leave loop tests TitleCard_Background after RunObjects and

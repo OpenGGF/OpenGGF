@@ -1,7 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.solid.ContactKind;
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -155,14 +155,14 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
         }
         // loc_462C2 (sonic3k.asm:92230-92246) supplies the updated bar position in d4.
         var batch = checkpointAll(x);
-        servicePlayer(0, player, batch);
+        servicePlayer(0, player, batch, vIntRunCount);
         // lea (Player_2).w,a1: the routine's second pass is the native Player 2 slot.
-        servicePlayer(1, services().playerQuery().nativeP2OrNull(), batch);
+        servicePlayer(1, services().playerQuery().nativeP2OrNull(), batch, vIntRunCount);
     }
 
     /** One {@code sub_46324} call. */
     private void servicePlayer(int slot, PlayableEntity entity,
-            com.openggf.game.solid.SolidCheckpointBatch batch) {
+            com.openggf.game.solid.SolidCheckpointBatch batch, int vIntRunCount) {
         if (!(entity instanceof AbstractPlayableSprite sprite)) {
             return;
         }
@@ -173,10 +173,11 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
             var contact = batch.perPlayer().get(entity);
             if (contact != null && contact.standingNow()) {
                 catchPlayer(slot, sprite);
-            } else if (contact != null && contact.pushingNow()) {
-                // andi.w #5,d6 / jsr sub_24280: side and bottom contacts hurt.
-                boolean hadRings = sprite.getRingCount() > 0;
-                sprite.applyHurtOrDeath(x, DamageCause.NORMAL, hadRings);
+            } else if (contact != null && (contact.kind() == ContactKind.SIDE
+                    || contact.kind() == ContactKind.BOTTOM)) {
+                // sub_46324 (sonic3k.asm:92266-92277) masks the side and bottom
+                // bits of d6. An airborne side hit need not set the push latch.
+                S3kSolidContactDamage.hurt(services(), sprite, x, vIntRunCount);
                 return;
             } else {
                 return;
@@ -214,10 +215,13 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
             return;
         }
         sprite.setYSpeed((short) RELEASE_Y_VEL);
-        releaseControl(slot, sprite);
+        // loc_463FC clears the carry byte and object_control but leaves both
+        // standing bits for the next SolidObjectFull pass (sonic3k.asm:
+        // 92331-92345,41061-41085). Only the floor ejection detaches now.
+        setCarried(slot, false);
+        ObjectControlState.none().applyTo(sprite);
         sprite.setAir(true);
         sprite.setJumping(true);
-        releaseRide(sprite);
         services().playSfx(Sonic3kSfx.JUMP.id);
     }
 

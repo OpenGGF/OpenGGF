@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.zip.GZIPOutputStream;
 
@@ -20,6 +22,78 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestDynamicArtTransferTrace {
+
+    /** Literal native publication evidence. Gaps use movie rows, stages use local logical rows. */
+    @Test
+    void committedQueueClearsRetireTheOriginalTransfersAtTheClearSites() throws Exception {
+        record Evidence(String name, long bytes, String sha256, List<Integer> discardFrames) { }
+        var evidence = List.of(
+                new Evidence("kis2/runs/kis2-full-run-all-emeralds/run_manifest.json", 77870,
+                        "17d5bb449b158fd0a36c7655d01739a7e19f95769c0c60d5f04234ffc080145a",
+                        List.of(136338, 167210, 194069, 206148, 220136)),
+                new Evidence("kis2/runs/kis2-full-run-all-emeralds/ss_3/aux_state.jsonl.gz", 319705,
+                        "9d613d0c7eb2ee68f5ed9d139592e75e304a82bed6cc61dceaad4475a5c9ee66",
+                        List.of(21, 6114)),
+                new Evidence("kis2/runs/kis2-full-run-all-emeralds/ss_6/aux_state.jsonl.gz", 390677,
+                        "ca6d0b995e2c9d1db4e930e97e23e333488335e1e98d587229983d9a767c5435",
+                        List.of(7115)),
+                new Evidence("s2/runs/s2-ehz-halfpipe-roundtrip/run_manifest.json", 43341,
+                        "53c72e8921434f8e4edb69b493ac1edf7cfb6a45f9f8a43905a4812441dffe37",
+                        List.of(22644)),
+                new Evidence("s2/runs/s2-ehz-halfpipe-roundtrip/ss/aux_state.jsonl.gz", 391075,
+                        "97ca00aafc566fb683ef33fe417d3c56d410e53d84059780b3baf741d839381e",
+                        List.of(5214, 5214)),
+                new Evidence("s2/runs/s2-ehz-halfpipe-roundtrip/ss_2/aux_state.jsonl.gz", 433735,
+                        "e015b2bd19543b4542afa364a568255b4147feded70aa717b3c2088e721100ed",
+                        List.of(21)),
+                new Evidence("s2/runs/s2-sonic-tails-complete-emeralds/run_manifest.json", 311752,
+                        "cd23de19079aebacae7a2b8659ed25f8f841eae351782646f18a1054148d1b00",
+                        List.of(32793, 32793, 61061, 106613, 106613, 146470, 161511, 170292, 182025, 190792, 216819, 229453, 239319)),
+                new Evidence("s2/runs/s2-sonic-tails-complete-emeralds/ss/aux_state.jsonl.gz", 412127,
+                        "4d65e6a7e910f7336f70a5378c6308ca2dbbf4fc0e59dd3e9c0b7ae5f4462b67",
+                        List.of(21, 5200)),
+                new Evidence("s2/runs/s2-sonic-tails-complete-emeralds/ss_2/aux_state.jsonl.gz", 441641,
+                        "925d34b91def69e2fb8d7e2cf674eb86a1516b4cd05279d596a0ad9a359512e7",
+                        List.of(21)),
+                new Evidence("s2/runs/s2-sonic-tails-complete-emeralds/ss_3/aux_state.jsonl.gz", 475050,
+                        "58ad10204fc61d83ee96ffedf63d3ca78911dca8266fdea43fb2f1ec3aa954ed",
+                        List.of(6550)),
+                new Evidence("s2/runs/s2-sonic-tails-complete-emeralds/ss_5/aux_state.jsonl.gz", 465516,
+                        "720e1d1eb845abf8344c768a7fae936b4fb0d943556a072aaec37026788f4537",
+                        List.of(21, 6114)),
+                new Evidence("s2/runs/s2-sonic-tails-complete-emeralds/ss_6/aux_state.jsonl.gz", 572901,
+                        "81157c70c1b99e54e98bdd249720c6ff5e70b476b5bdf05b54d406c199ced659",
+                        List.of(21, 7709, 7709)),
+                new Evidence("s2/runs/s2-sonic-tails-complete-emeralds/ss_7/aux_state.jsonl.gz", 609865,
+                        "ea18a028e1b248f8e93088af40d2a499cfe189e9e5c33f26090b218ffda692ad",
+                        List.of(21, 7801)),
+                new Evidence("s2/special_stage/aux_state.jsonl.gz", 389893,
+                        "789963916ef742044c93fbb8f3317c195d9ff8ae745df3cfb758c0f69ac0fe8d",
+                        List.of(5203, 5203)));
+        var digest = MessageDigest.getInstance("SHA-256");
+        for (var item : evidence) {
+            Path file = Path.of("src/test/resources/traces").resolve(item.name());
+            assertEquals(item.bytes(), Files.size(file), item.name());
+            assertEquals(item.sha256(), HexFormat.of().formatHex(digest.digest(Files.readAllBytes(file))), item.name());
+            List<Integer> frames;
+            if (item.name().endsWith("run_manifest.json")) {
+                frames = TraceRunManifest.load(file).dynamicArtGapTransitions().stream()
+                        .map(DynamicArtTransfer.GapTransition::dynamicArtGapEdge)
+                        .filter(edge -> edge.phase().equals("discarded"))
+                        .map(DynamicArtTransfer.GapEdge::movieLogicalFrame).toList();
+            } else {
+                var metadata = TraceMetadata.load(file.resolveSibling("metadata.json"));
+                frames = TraceData.loadAuxEvents(file, metadata).values().stream().flatMap(List::stream)
+                        .filter(TraceEvent.DynamicArtTransferState.class::isInstance)
+                        .map(TraceEvent.DynamicArtTransferState.class::cast)
+                        .flatMap(row -> row.edges().stream())
+                        .filter(edge -> edge.phase().equals("discarded"))
+                        .sorted(java.util.Comparator.comparingLong(DynamicArtTransfer.SegmentEdge::edgeOrdinal))
+                        .map(DynamicArtTransfer.SegmentEdge::logicalFrame).toList();
+            }
+            assertEquals(item.discardFrames(), frames, item.name());
+        }
+    }
 
     private static final String S1_SPECIAL_STAGE_HEADER =
             "frame,input,lag,x_pos,y_pos,vel_x,vel_y,inertia,status,ss_angle,"
@@ -49,6 +123,57 @@ class TestDynamicArtTransferTrace {
             {"rom_source_address":-1,"source_tile_index":-1,
              "ram_source_address":51200,"vram_destination":61440,"byte_length":736}
             """.replaceAll("\\s+", "");
+
+    @Test
+    void discardsS2TransferAtPinnedClearAndRejectsFalseDrainCallback() {
+        var requests = List.of(new DynamicArtTransfer.Request(0x50000, 0, -1, 0xF000, 0x20));
+        var pending = new DynamicArtTransfer.Descriptor(5, "sonic", 4, "segment", requests, null);
+        var opening = List.of(pending);
+        for (int resetSite : List.of(0x4030, 0x14AC)) {
+            var edge = new DynamicArtTransfer.GapEdge(8, 5, "discarded", "sonic",
+                    "segment", 4, 10, 0, resetSite, requests);
+            var gap = new DynamicArtTransfer.GapTransition(edge,
+                    DynamicArtTransfer.ledgerHash(opening), List.of());
+            if (resetSite == 0x4030) {
+                assertTrue(DynamicArtTransfer.validateGaps(List.of(gap), opening, "s2",
+                        new DynamicArtTransfer.LifecycleIdentity()).isEmpty());
+            } else {
+                assertThrows(IllegalArgumentException.class, () -> DynamicArtTransfer.validateGaps(
+                        List.of(gap), opening, "s2", new DynamicArtTransfer.LifecycleIdentity()));
+            }
+        }
+    }
+
+    @Test
+    void discardCallbackAndOwnerMustBelongToTheSameCartridgeInGapsAndSegments() {
+        String stock = "7B905383";
+        String lockOn = "6CD0537A3AEE0E012BB86D5837DDFF9342595004";
+        var requests = List.of(new DynamicArtTransfer.Request(-1, -1, 0xFFF100, 0xF000, 96));
+        for (boolean knuckles : List.of(false, true)) {
+            String owner = knuckles ? "ss-knuckles" : "ss-sonic";
+            String checksum = knuckles ? lockOn : stock;
+            String foreign = knuckles ? stock : lockOn;
+            int pc = knuckles ? 0x304DCA : 0x5322;
+            var opening = List.of(new DynamicArtTransfer.Descriptor(5, owner, 3, "segment", requests, null));
+            var edge = new DynamicArtTransfer.GapEdge(8, 5, "discarded", owner,
+                    "segment", 3, 10, 0, pc, requests);
+            var gaps = List.of(new DynamicArtTransfer.GapTransition(edge,
+                    DynamicArtTransfer.ledgerHash(opening), List.of()));
+            assertTrue(DynamicArtTransfer.validateGaps(gaps, opening, "s2", checksum,
+                    new DynamicArtTransfer.LifecycleIdentity()).isEmpty());
+            assertThrows(IllegalArgumentException.class, () -> DynamicArtTransfer.validateGaps(
+                    gaps, opening, "s2", foreign, new DynamicArtTransfer.LifecycleIdentity()));
+
+            var discard = new DynamicArtTransfer.SegmentEdge(8, 5, "discarded", owner,
+                    "segment", 3, 0, 0, 0, false, pc, requests);
+            var rows = List.of(new TraceEvent.DynamicArtTransferState(0, List.of(discard), List.of()));
+            var domain = new StoredPhysicsFrameDomain(List.of(0));
+            assertTrue(DynamicArtTransfer.validateSegment(rows, domain, "s2", checksum,
+                    new DynamicArtTransfer.LifecycleIdentity(), opening).isEmpty());
+            assertThrows(IllegalArgumentException.class, () -> DynamicArtTransfer.validateSegment(
+                    rows, domain, "s2", foreign, new DynamicArtTransfer.LifecycleIdentity(), opening));
+        }
+    }
 
     @Test
     void carriesKis2RamSubmissionAcrossRunGapIntoSegmentCompletion() {

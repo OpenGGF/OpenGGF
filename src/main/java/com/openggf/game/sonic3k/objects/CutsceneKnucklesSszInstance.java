@@ -224,9 +224,10 @@ public final class CutsceneKnucklesSszInstance extends AbstractObjectInstance
         addY(distance);
         routine = 0x06;
         timer = 5;
-        // loc_65794 allocates loc_66072 before ChildObjDat_665F6, so the
-        // camera delta is published before the Death Egg and its children move.
-        spawnChild(() -> new SszBackgroundCameraTracker(
+        // loc_65794 (sonic3k.asm:133648-133662) allocates loc_66072,
+        // then searches after the parent for ChildObjDat_665F6 (sonic3k.asm:135097).
+        // A tracker placed in an earlier free slot starts on the next pass.
+        spawnFreeChild(() -> new SszBackgroundCameraTracker(
                 new ObjectSpawn(0, 0, 0, 0, 0, false, 0)));
         spawnChild(() -> new SszDeathEggSmallObjectInstance(
                 new ObjectSpawn(SszDeathEggSmallObjectInstance.SPAWN_X,

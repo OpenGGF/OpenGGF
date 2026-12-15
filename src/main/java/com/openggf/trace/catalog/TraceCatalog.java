@@ -520,14 +520,12 @@ public final class TraceCatalog {
         try {
             TraceRunManifest manifest = TraceRunManifest.load(containingRun.resolve("run_manifest.json"));
             manifest.validate(containingRun);
-            Integer index = meta.segmentIndex();
-            if (index == null || index < 0 || index >= manifest.segments().size()
-                    || !Objects.equals(manifest.game(), meta.game())
-                    || !Objects.equals(manifest.runId(), meta.runId())
+            if (!Objects.equals(manifest.game(), meta.game())
                     || !Objects.equals(manifest.sourceBk2(), meta.sourceBk2())) {
                 return null;
             }
-            var member = manifest.segments().get(index);
+            var member = movieMember(manifest, dir, meta);
+            if (member == null) return null;
             Path memberPath = Path.of(member.dir());
             Path runRoot = containingRun.toAbsolutePath().normalize();
             Path memberDirectory = runRoot.resolve(memberPath).normalize();
@@ -535,17 +533,40 @@ public final class TraceCatalog {
                     || !memberDirectory.startsWith(runRoot)
                     || !memberDirectory.equals(dir.toAbsolutePath().normalize())
                     || member.bk2FrameOffset() != meta.bk2FrameOffset()
-                    || member.traceFrameCount() != meta.traceFrameCount()
-                    || !Objects.equals(member.traceProfile(), meta.traceProfile())) {
+                    || member.traceFrameCount() != meta.traceFrameCount()) {
                 return null;
             }
             // Reuse the run's contained-path and shared-before-local movie authority;
             // no copied fixture, inferred movie, or alternate replay bootstrap.
             return resolveRunBk2(containingRun, manifest);
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             LOGGER.log(Level.FINE, "Could not resolve containing run movie for " + dir, failure);
             return null;
         }
+    }
+
+    private static TraceRunManifest.Segment movieMember(
+            TraceRunManifest run, Path dir, TraceMetadata meta) {
+        Integer index = meta.segmentIndex();
+        if (index != null) {
+            if (index < 0 || index >= run.segments().size()
+                    || !Objects.equals(run.runId(), meta.runId())) return null;
+            var member = run.segments().get(index);
+            return Objects.equals(member.traceProfile(), meta.traceProfile()) ? member : null;
+        }
+        // S1's complete-run level metadata leaves the run ID, index and
+        // profile in the containing V5 manifest. validate() already requires
+        // unique directories. This identifies the movie only, never carry.
+        if (!"s1".equals(run.game()) || meta.runId() != null || meta.traceProfile() != null
+                || !Objects.equals(run.runId(), dir.getParent().getFileName().toString())
+                || (meta.romChecksum() != null && !meta.romChecksum().isBlank()
+                    && !meta.romChecksum().equalsIgnoreCase(run.romChecksum()))) return null;
+        return run.segments().stream()
+                .filter(member -> member.dir().equals(dir.getFileName().toString()))
+                .filter(member -> "level".equals(member.kind()) && "complete_run".equals(member.traceProfile()))
+                .filter(member -> Objects.equals(member.zoneId(), meta.zoneId())
+                        && Objects.equals(member.act(), meta.act()))
+                .findFirst().orElse(null);
     }
 
     /**

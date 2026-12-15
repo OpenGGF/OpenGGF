@@ -24,6 +24,31 @@ class TestLevelZoneLoadExecutor {
     }
 
     @Test
+    void standaloneEntryStagesTheObservedClockUntilOneMatchingScreenEvent() {
+        var state = mock(com.openggf.game.LevelState.class);
+        doReturn(state).when(level).getLevelGamestate();
+        long frames = (4 * 60 + 19) * 60 + 36;
+        LevelContinuationCarry.installLoadedBank(level, 144, frames, null, null);
+        verifyNoInteractions(state);
+        LevelContinuationCarry.restoreCounters(level);
+        LevelContinuationCarry.restoreCounters(level);
+        verify(state).setTimerFrames(frames);
+        verify(state).resumeTimer();
+        verify(state).setRings(144);
+        assertNull(transitions.continuationCarry);
+    }
+
+    @Test
+    void zeroBankLeavesBothLiveCountersAlone() {
+        var state = mock(com.openggf.game.LevelState.class);
+        doReturn(state).when(level).getLevelGamestate();
+        LevelContinuationCarry.installLoadedBank(level, 0, 0, null, null);
+        LevelContinuationCarry.restoreCounters(level);
+        verifyNoInteractions(state);
+        assertNull(transitions.continuationCarry);
+    }
+
+    @Test
     void successfulFreshLoadKeepsCarryAndRoutesOriginalPresentationFlags() throws Exception {
         LevelContinuationCarry.request(level, 2, 1, 7, 99, null);
         doAnswer(call -> {
@@ -37,6 +62,9 @@ class TestLevelZoneLoadExecutor {
         executor.execute(2, 1, LevelLoadMode.FULL, true, true);
 
         assertEquals(LevelContinuationCarry.Phase.LOADED, transitions.continuationCarry.phase());
+        assertThrows(IllegalStateException.class,
+                () -> LevelContinuationCarry.installLoadedBank(level, 999, 200, null, null));
+        assertEquals(99, transitions.continuationCarry.timerFrames());
         verify(level).loadCurrentLevel(true, LevelLoadMode.FULL, false, true, true);
         verify(level, never()).revokeNativePlcTargetAdmission();
     }

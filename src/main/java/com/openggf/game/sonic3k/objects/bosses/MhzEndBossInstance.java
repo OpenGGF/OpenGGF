@@ -4,6 +4,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.LevelState;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
@@ -791,6 +792,13 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         state.xVel = 0x400;
         state.yVel = 0;
         spawnChild(() -> new MhzEndBossRobotnikShipFlameInstance(this));
+        // loc_76318 jumps to loc_67B1C even though the head already loaded
+        // this art on creation (sonic3k.asm:157247-157260,136127-136131).
+        var players = services().playerQuery();
+        if (players != null && players.mainPlayerOrNull() instanceof AbstractPlayableSprite main
+                && CharacterKey.KNUCKLES.equals(main.characterKey())) {
+            EggRoboHeadArt.submit(services());
+        }
     }
 
     private void updateRobotnikShipEscape() {
@@ -1208,9 +1216,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             }
             if (!forcingWalkoff) {
                 sprite.setDirection(Direction.RIGHT);
-                sprite.setRolling(false);
-                // loc_768D2 clears facing/roll while airborne, but only banks
-                // Events_fg_5 and locks control after landing.
+                // loc_768D2 clears only the status bit. The native radii,
+                // animation and centre survive the airborne approach
+                // (sonic3k.asm:157755-157764).
+                sprite.clearRollingFlagPreserveRadii();
                 if (sprite.getAir()) return;
                 // loc_768D2 (sonic3k.asm:157755-157764) retains Ctrl_1_logical on acquisition.
                 PlayableSpriteInternalAccess.lockControllerCopy(visualControlOwners.acquire(sprite));

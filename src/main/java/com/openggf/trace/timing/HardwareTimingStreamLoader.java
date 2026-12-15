@@ -229,10 +229,11 @@ public final class HardwareTimingStreamLoader {
                 requireFields(timingPath, lineNumber, node, MODULE_HOLD_FIELDS);
                 int row = requireInt(timingPath, lineNumber, node, "raw_frame");
                 int pc = requireInt(timingPath, lineNumber, node, "vint_return_pc");
-                // Audited object-scan return loc_1AB04 (sonic3k.asm:36024-36034)
-                // and palette-scan return loc_5502C (sonic3k.asm:112726-112748).
+                // The slot scan, palette search and block mapping read in
+                // sub_4EA4A all precede the pending LevelLoop module step
+                // (sonic3k.asm:36024-36034,112726-112748,102784-102796).
                 if (!s3kOrdinaryLevel || row < 2 || row >= traceFrameCount
-                        || row <= lastPhysicalRow || (pc != 0x1AB04 && pc != 0x5502C)) {
+                        || row <= lastPhysicalRow || (pc != 0x1AB04 && pc != 0x5502C && pc != 0x4EA5E)) {
                     throw rejected(timingPath, "line " + lineNumber + " has invalid LevelLoop module-hold evidence");
                 }
                 moduleHoldRows.add(row);

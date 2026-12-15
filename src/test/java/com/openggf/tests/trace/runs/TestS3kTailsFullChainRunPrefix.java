@@ -31,10 +31,10 @@ class TestS3kTailsFullChainRunPrefix extends AbstractRunChainTest {
         assertChainReplayThroughSegmentRow(RUN_DIR, 1, 1);
     }
 
-    /** Defends the complete first return before entering the second special stage. */
+    /** Includes the special-stage returns, capsule landing and cutscene solid. */
     @Test
-    void firstSpecialStageReturnThroughSecondEntry() throws Exception {
-        assertChainReplayThroughSegmentRow(RUN_DIR, 3, 1);
+    void aizThroughFirstHydrocityRow() throws Exception {
+        assertChainReplayThroughSegmentRow(RUN_DIR, 9, 1);
     }
 
     /** A prefix must release its movie before another driver boots in this JVM. */

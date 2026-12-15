@@ -347,8 +347,10 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         if (state != null) {
             state.setLbz1KnucklesCutsceneControlLocked(false);
         }
-        services().camera().setMaxX((short) EXIT_CAMERA_MAX_X);
+        // loc_6278A (sonic3k.asm:129536-129543) publishes the stored limit.
+        // Child6_IncLevX starts in a later slot on this same object pass.
         services().camera().setMaxXTarget((short) EXIT_CAMERA_MAX_X);
+        spawnAfterCurrentSibling(() -> new S3kIncLevelEndXGradualInstance(getX(), getY()));
         services().camera().setMaxYTarget((short) EXIT_CAMERA_MAX_Y_TARGET);
         if (services().levelEventProvider() instanceof Sonic3kLevelEventManager manager) {
             // loc_6278A writes Camera_target_max_Y_pos before the current

@@ -224,7 +224,9 @@ public final class TraceRunBoundaryComparator {
                 put(fields, PREFIX + "emeralds.live",
                         expected.exit().emeraldsAfter(), actual.emeralds());
             }
-            return;
+            // A fully replayed special stage must also satisfy the recorded
+            // outcome rule. Bonus returns do not award a special-stage emerald.
+            if (interior == null || !"special_stage".equals(interior.segment().kind())) return;
         }
         Integer before = expected.entry().emeraldsBefore();
         Integer after = expected.exit().emeraldsAfter();

@@ -829,8 +829,13 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
 
     private void releaseOwnedPlayerForUnload(PlayableEntity owner, PlayerTubeState tubeState) {
         AbstractPlayableSprite player = playableSprite(owner);
-        if (player != null && tubeState.phase != 0) {
+        // loc_2A1B6 owns a player only in phase 2. The exit branch has
+        // already released control in phases 3/4 (sonic3k.asm:58304-58331).
+        // When this lift scrolls out, another lift can own the same player.
+        if (player != null && tubeState.phase == 2) {
             releaseForCleanup(player, tubeState);
+        } else {
+            tubeState.phase = 0;
         }
     }
 

@@ -437,14 +437,23 @@ public final class Sonic3kLevelTitlePlcService
     }
 
     private void append(int plcId) throws IOException {
+        append(plcId, RecipePurpose.READINESS);
+    }
+
+    /** Load_PLC in the level loop retains preceding descriptors and their service phase. */
+    public void appendEventReadiness(int plcId) throws IOException {
+        append(plcId, RecipePurpose.EVENT_READINESS);
+    }
+
+    private void append(int plcId, RecipePurpose purpose) throws IOException {
         Rom rom = requireRom();
         var definition = Sonic3kPlcLoader.parsePlc(rom, plcId);
         // FixBugs=0 leaves the sixteenth descriptor retained after shifting.
-        // Fresh-level recipes must stay within the retail fifteen usable slots.
-        if (queue.queuedEntryCount() + definition.entries().size() > 15) {
-            throw new IllegalStateException("fresh title PLCs occupy the retained sixteenth slot");
+        int occupied = queue.queuedEntryCount() + (queue.activeEntry() != null ? 1 : 0);
+        if (occupied + definition.entries().size() > 15) {
+            throw new IllegalStateException("Nemesis PLCs occupy the retained sixteenth slot");
         }
-        appendRecipe(definition, NemesisPlcPatternCounts.derive(rom, definition), RecipePurpose.READINESS);
+        appendRecipe(definition, NemesisPlcPatternCounts.derive(rom, definition), purpose);
     }
 
     /** Event Load_PLC_2 clears the same FIFO, including its paired recipe semantics. */
@@ -473,6 +482,22 @@ public final class Sonic3kLevelTitlePlcService
 
     public boolean isBusy() {
         return queue.isBusy();
+    }
+
+    /**
+     * loc_62CC cannot release a fresh title while its Nemesis queue is
+     * nonempty (sonic3k.asm:7769-7780). A presented card already ran the
+     * loop. For omitted presentation, finish only that title's pending
+     * readiness work, with the same six-pattern service and separate head
+     * preparation. An event or physical transfer still owns its own ticks.
+     */
+    void completeInitialPresentation() {
+        requireRecipes();
+        while (activePurpose == RecipePurpose.READINESS
+                || (activePurpose == null && queuedPurposes.peekFirst() == RecipePurpose.READINESS)) {
+            serviceVBlank(PlcLifecyclePhase.LEVEL_TITLE_CARD);
+            prepare(RecipePurpose.READINESS);
+        }
     }
 
     @Override

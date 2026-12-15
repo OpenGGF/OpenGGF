@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.titlecard;
 
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.titlecard.TitleCardMappings;
 
 /**
@@ -362,6 +363,16 @@ public final class Sonic3kTitleCardMappings {
             return 11;
         }
         return zoneIndex;
+    }
+
+    /** Obj_TitleCardInit selects Num2 for the Lava Reef and Death Egg boss
+     * maps ($1600 and $1700) before consulting Apparent_act. The third
+     * module is queued even if the act element is later deleted
+     * (loc_2D6EA, sonic3k.asm:62170-62183). */
+    static int actNumberArt(int zone, int act) {
+        return act != 0 || zone == 0x16 || zone == 0x17
+                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
+                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
     }
 
     /**

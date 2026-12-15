@@ -43,6 +43,28 @@ class TestRingManagerRewindSnapshot {
     }
 
     @Test
+    void restoredObjectGroupUsesTheRightCollectionBitsForOverlappingRings() {
+        // Two equal legacy records and a persisted placement share coordinates.
+        var source = List.of(new RingSpawn(48, 96), new RingSpawn(48, 96), new RingSpawn(48, 96, 9));
+        var before = new RingManager(source, null, null, null, null);
+        var entry = new RewindableRingSpawns(List.of(), () -> before);
+        entry.bind(List.of(source.get(1), source.get(2), source.get(0)));
+        var saved = entry.captureRewindStateValue();
+
+        var fresh = List.of(new RingSpawn(48, 96), new RingSpawn(48, 96), new RingSpawn(48, 96, 9));
+        var after = new RingManager(fresh, null, null, null, null);
+        after.restoreRingStatusTable(new long[]{2});
+        var restored = new RewindableRingSpawns(List.of(), () -> after);
+        restored.restoreRewindStateValue(saved);
+        assertSame(fresh.get(1), restored.getFirst());
+        assertSame(fresh.get(2), restored.get(1));
+        assertSame(fresh.get(0), restored.get(2));
+        assertTrue(after.isCollected(restored.getFirst()));
+        assertFalse(after.isCollected(restored.get(1)));
+        assertFalse(after.isCollected(restored.get(2)));
+    }
+
+    @Test
     void roundTripCollectedBitSet() {
         RingManager mgr = buildManager(8);
         RingSnapshot base = mgr.capture();

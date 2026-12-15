@@ -1,5 +1,10 @@
 # S3K Hydrocity Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The capsule button must retain its slot relative to the results object. On
+the control-release pass, a still-standing player can be pushed by the later
+button.
+
 ## End-boss water column and hurt timer
 
 `HCZEndBossColumn_ProcessPlayer` tests the player's hurt-invulnerability

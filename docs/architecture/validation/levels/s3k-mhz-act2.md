@@ -1,5 +1,13 @@
 # S3K Mushroom Hill Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+EggRobo's head and the ship issue distinct art requests. Releasing the
+rolling bit leaves the current radii and animation alone until the next
+movement update.
+On the Knuckles and Tails routes a broken monitor from Act 1 keeps
+its saved slot after the transition. The slot can exceed Act 2's
+placement count. Check it against the ROM's full respawn table.
+
 Shared-routine ownership maintenance (2026-11-02): the native explosion adapters
 use the common low/high random-word offset kernel. The following adapter captures
 its exact parent through the central rewind policy; a fresh-recreation regression

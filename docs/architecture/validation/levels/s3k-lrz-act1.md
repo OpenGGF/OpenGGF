@@ -1,5 +1,12 @@
 # S3K Lava Reef Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The Fireworm spawner and the score pop-up keep their slots until their own
+delete routines run. Follow the animal, score and spilled rings through the
+next allocation. In the drill fight, check the previous sprite pass when a
+bird keeps a target below the visible screen. The hand's last contact and
+the parked hand have different touch-list behaviour.
+
 ## Powered release and run animation — 2026-12-01
 
 The standalone Super Tails and powered Knuckles `lrz_2` fixtures both play

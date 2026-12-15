@@ -10,7 +10,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
+import com.openggf.trace.catalog.TraceCatalog;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,6 +38,45 @@ public final class InitializationTimingStreamLoader {
         }
         if (metadata.traceFrameCount() < 0) throw rejected(path, "trace_frame_count must not be negative");
         return loadBounded(path, metadata.traceFrameCount(), false);
+    }
+
+    /**
+     * A level recording can end inside the following load. A dedicated local
+     * companion already uses the leaf's frame and load namespaces. Otherwise
+     * take the same observations from its validated containing movie. Never
+     * apply this at a continuous handoff, which retains the run's own ordinals.
+     */
+    public static InitializationTimingSchedule loadStandaloneLevel(
+            Path directory, TraceMetadata metadata, Path movie, int movieFrames) throws IOException {
+        var local = load(directory, metadata);
+        Path parent = directory.toAbsolutePath().normalize().getParent();
+        if (local.hasRecordedInput() || parent == null || metadata.segmentIndex() == null
+                || !Files.isRegularFile(parent.resolve("run_manifest.json"))
+                || TraceFiles.resolve(parent, FILE_NAME) == null) {
+            return local;
+        }
+        Path path = parent.resolve("run_manifest.json");
+        var run = TraceRunManifest.load(path);
+        run.validate(parent);
+        int index = metadata.segmentIndex();
+        if (index < 0 || index >= run.segments().size()) {
+            throw rejected(path, "standalone segment index is outside the run");
+        }
+        var segment = run.segments().get(index);
+        if (!"level".equals(segment.kind())) return local;
+        // The clock bootstrap and the timing window must refer to the same
+        // movie, including when a shared recording shadows a run-local copy.
+        Path declared = TraceCatalog.resolveRunBk2(parent, run);
+        if (!run.matchesLevelMember(index, directory, metadata)
+                || !run.sourceBk2().equals(movie.getFileName().toString())
+                || declared == null || !Files.isSameFile(movie, declared)) {
+            throw rejected(path, "standalone recording does not match its manifest and movie");
+        }
+        int first = segment.bk2FrameOffset();
+        int end = Math.addExact(first, segment.traceFrameCount());
+        if (end > movieFrames) throw rejected(path, "standalone recording extends past its movie");
+        var schedule = loadRun(parent, run, movieFrames);
+        return schedule.standaloneWindow(first, end);
     }
 
     /** Run-root namespace: absolute zero-based BK2 rows, including segment gaps. */

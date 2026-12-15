@@ -418,6 +418,24 @@ public record TraceRunManifest(
         return List.copyOf(restored);
     }
 
+    /** Check the complete identity before borrowing the parent movie's timing for a level. */
+    public boolean matchesLevelMember(int index, Path directory, TraceMetadata metadata) {
+        if (index < 0 || index >= segments.size() || !Integer.valueOf(index).equals(metadata.segmentIndex())) {
+            return false;
+        }
+        Segment segment = segments.get(index);
+        return "level".equals(segment.kind()) && segment.dir().equals(directory.getFileName().toString())
+                && Integer.valueOf(TRACE_SCHEMA).equals(metadata.traceSchema())
+                && game != null && game.equals(metadata.game()) && runId != null && runId.equals(metadata.runId())
+                && sourceBk2 != null && sourceBk2.equals(metadata.sourceBk2())
+                && romChecksum != null && romChecksum.equals(metadata.romChecksum())
+                && Objects.equals(segment.traceProfile(), metadata.traceProfile())
+                && Objects.equals(segment.zoneId(), metadata.zoneId())
+                && Objects.equals(segment.act(), metadata.act())
+                && segment.bk2FrameOffset() == metadata.bk2FrameOffset()
+                && segment.traceFrameCount() == metadata.traceFrameCount();
+    }
+
     /**
      * Structural validation against the run directory. Throws
      * {@link IllegalStateException} naming the first violation.

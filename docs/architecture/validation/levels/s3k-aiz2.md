@@ -1,5 +1,10 @@
 # S3K Angel Island Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The boss ship, arm, smoke and bomb each run in their own slot. Defeat
+transfers the live controls into the end sequence. Check both the last solid
+contact and the first results pass.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine

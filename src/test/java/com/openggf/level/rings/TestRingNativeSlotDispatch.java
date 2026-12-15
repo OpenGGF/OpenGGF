@@ -14,6 +14,7 @@ import com.openggf.game.rewind.snapshot.RingSnapshot;
 import com.openggf.graphics.*;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
+import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.level.objects.*;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.sprites.NativePositionOps;
@@ -73,6 +74,34 @@ class TestRingNativeSlotDispatch {
 
     @AfterEach void cleanup() { TestEnvironment.resetAll(); }
 
+    @Test void lightningRingAdmissionUsesTheOrdinarySlotsBeyondThirtyTwoAndRewinds() {
+        var placements = java.util.stream.IntStream.range(0, 36)
+                .mapToObj(i -> new RingSpawn(144 + i, 64)).toList();
+        rings = new RingManager(placements, sheet(), level, null, audio);
+        when(level.getRingManager()).thenReturn(rings);
+        rings.reset(0);
+        var registry = new RewindRegistry();
+        registry.register(objects.rewindSnapshottable());
+        registry.register(rings);
+        registerRewind(objects, registry);
+        var before = registry.capture();
+        for (int pass = 0; pass < placements.size(); pass++) {
+            rings.attractStageRings(player);
+            rings.assignPendingAttractedRingSlots();
+            assertEquals(pass + 1, rings.capture().attractedRings().length);
+        }
+        var attracted = rings.capture();
+        assertEquals(36, attracted.attractedRings().length);
+        assertEquals(36, java.util.Arrays.stream(attracted.attractedRings())
+                .mapToInt(RingSnapshot.AttractedRingEntry::objectSlotIndex)
+                .filter(slot -> slot >= 0).distinct().count());
+        var after = registry.capture();
+        registry.restore(before);
+        assertEquals(0, rings.capture().attractedRings().length);
+        registry.restore(after);
+        assertArrayEquals(attracted.attractedRings(), rings.capture().attractedRings());
+    }
+
     @Test void lightningPlacementScanTreatsThePlayerEdgeAsAnUnsignedWord() {
         NativePositionOps.writeYPosResetSubpixel(player, 0x3F);
         rings.attractStageRings(player);
@@ -81,6 +110,68 @@ class TestRingNativeSlotDispatch {
         NativePositionOps.writeYPosResetSubpixel(player, 0x40);
         rings.attractStageRings(player);
         assertEquals(1, rings.capture().attractedRings().length, "the unwrapped scan finds the same ring");
+    }
+
+    @Test void liveAttractionSurvivesActPlacementWithoutRepeatingTheCompletedSlotWalk() {
+        rings.attractStageRings(player);
+        rings.assignPendingAttractedRingSlots();
+        step();
+        var before = rings.capture().attractedRings()[0];
+        int slot = before.objectSlotIndex();
+        assertTrue(slot >= 0);
+        assertNotEquals(0, before.xSub());
+
+        RingManager previous = rings;
+        objects.reset(0);
+        rings = new RingManager(List.of(), sheet(), level, null, audio);
+        when(level.getRingManager()).thenReturn(rings);
+        rings.inheritAttractedRings(previous, SeamlessLevelTransitionRequest.builder(
+                        SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+                .objectSurvivalPolicy(SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                .romWorldObjectOffsetRange(slot, slot + 1).playerOffset(-32, 16).build());
+        rings.initializeActPlacement(0);
+        assertTrue(rings.reservesNativeSlot(slot));
+        assertFalse(objects.reserveDynamicSlot(slot));
+        var carried = rings.capture().attractedRings()[0];
+        assertEquals(before.x() - 32, carried.x());
+        assertEquals(before.y() + 16, carried.y());
+        assertEquals(before.xSub(), carried.xSub());
+        assertEquals(before.xVel(), carried.xVel());
+        rings.update(0, player, 101, false);
+        assertEquals(carried, rings.capture().attractedRings()[0]);
+
+        RewindRegistry registry = new RewindRegistry();
+        registry.register(objects.rewindSnapshottable());
+        registry.register(rings);
+        registerRewind(objects, registry);
+        var snapshot = registry.capture();
+        nextClock();
+        step();
+        var advanced = rings.capture().attractedRings()[0];
+        assertNotEquals(carried, advanced);
+        assertEquals(List.of(new Admission(slot, 2)), admissions(objects));
+        registry.restore(snapshot);
+        step();
+        assertEquals(advanced, rings.capture().attractedRings()[0]);
+        rings.reset(0);
+        assertEquals(0, rings.capture().attractedRings().length);
+        assertTrue(objects.reserveDynamicSlot(slot));
+    }
+
+    @Test void retainedSparkleOutsideTheOffsetRangeKeepsItsPositionAndClock() {
+        restoreRings(attracted(0, 9, 144, true, 5, 4, 1));
+        var before = rings.capture().attractedRings();
+        objects.reset(0);
+        var next = new RingManager(List.of(), sheet(), level, null, audio);
+        next.inheritAttractedRings(rings, SeamlessLevelTransitionRequest.builder(
+                        SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+                .playerOffset(10, 10).build());
+        assertEquals(0, next.capture().attractedRings().length);
+        next.inheritAttractedRings(rings, SeamlessLevelTransitionRequest.builder(
+                        SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+                .objectSurvivalPolicy(SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                .romWorldObjectOffsetRange(4, 9).playerOffset(10, 10).build());
+        assertArrayEquals(before, next.capture().attractedRings());
     }
 
     @Test void retainedAttractedRingMissClearsFractionOnlyDuringAnAdmittedTouchPass() {

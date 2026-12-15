@@ -178,6 +178,12 @@ public class Sonic2SpecialStageProvider implements SpecialStageProvider,
     @Override
     public void onEnterResults() {
         if (resultsPlcSubmitted) return;
+        // The final Pal_FadeToWhite wait still owns its V-int. The results
+        // load clears the DMA queue on the following iteration (s2.asm:6759-6761).
+        var art = GameServices.dynamicArtLifecycleOrNull();
+        if (art != null) {
+            art.schedulePlayerDmaDiscardForNextIteration();
+        }
         try {
             Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
             if (plcService != null) {

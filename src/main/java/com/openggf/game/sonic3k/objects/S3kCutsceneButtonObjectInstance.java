@@ -38,8 +38,13 @@ public class S3kCutsceneButtonObjectInstance extends AbstractS3kCutsceneButtonIn
 
     @Override
     public boolean isPersistent() {
-        return true;
+        // loc_65C3A (sonic3k.asm:133993-134011) runs Sprite_OnScreen_Test.
+        // A layout button can leave the camera window and be loaded again
+        // beside the drawbridge. A scripted replacement has no layout entry.
+        return cutsceneOverride;
     }
+
+    @Override public boolean checksOutOfRangeAfterRoutine() { return true; }
 
     @Override protected boolean suppressUpdate() {
         if (!cutsceneOverride && Aiz2BossEndSequenceState.isCutsceneOverrideObjectsActive()) {

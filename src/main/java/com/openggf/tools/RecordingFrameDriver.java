@@ -440,7 +440,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
     /**
      * True once production has consumed a destination request: a recorded
-     * bonus entry, or a zone/act request whose fade-to-black owns the load.
+     * bonus entry, checkpoint restart or zone/act request whose fade owns the load.
      */
     public boolean drivesProductionDestination() {
         return productionDestinationRequested || drivesRecordedBonusEntry();
@@ -779,6 +779,14 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
     public int skipFrameFromRecording() {
         requireMovie();
+        // The last ordinary object pass can request a checkpoint restart.
+        // The production loop owns its fade and reload even when the next
+        // recorded VBlank has no gameplay body.
+        if (gameLoopOwner != null && currentBk2Index < bk2Movie.getFrameCount()
+                && levelManager.getTransitions().isRespawnRequested()
+                && gameLoopOwner.get().startPendingRespawnDuringSuppressedRunRow()) {
+            productionDestinationRequested = true;
+        }
         if (recordedBonusVisit && currentBk2Index < bk2Movie.getFrameCount()) {
             Bk2FrameInput input = bk2Movie.getFrame(currentBk2Index);
             if (stepRecordedBonusFrame(

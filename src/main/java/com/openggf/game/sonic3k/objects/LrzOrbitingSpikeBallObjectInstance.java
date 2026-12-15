@@ -224,10 +224,10 @@ public final class LrzOrbitingSpikeBallObjectInstance extends AbstractObjectInst
 
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
-        // andi.w #$FF80,d0 / sub.w (Camera_X_pos_coarse_back).w,d0 / cmpi.w #$280,d0 / bhi
-        // (sonic3k.asm:37413-37416).
-        int delta = ((baseX & 0xFF80) - cameraX) & 0xFFFF;
-        return delta > 0x280;
+        // loc_1B7F2 (sonic3k.asm:37591-37598) subtracts $80 before masking
+        // camera X. loc_1B666 (sonic3k.asm:37412-37418) tests the anchor
+        // against that boundary even when the ball cannot deal damage.
+        return isCoarseXOutOfRange(baseX, cameraX, 0x280);
     }
 
     // ===== Accessors =====

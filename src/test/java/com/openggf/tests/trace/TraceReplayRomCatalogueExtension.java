@@ -31,6 +31,10 @@ public final class TraceReplayRomCatalogueExtension
 
     @Override
     public void beforeTestExecution(ExtensionContext context) throws Exception {
+        context.getStore(NAMESPACE).put(RomCatalogueFixture.class, bindCatalogue());
+    }
+
+    static RomCatalogueFixture bindCatalogue() throws IOException {
         // @RequiresRom resets configuration before each test. Bind afterwards:
         // the primary ROM's JVM property alone does not expose donor images to
         // RomManager's catalogue, especially in a worktree without ROM links.
@@ -39,9 +43,8 @@ public final class TraceReplayRomCatalogueExtension
         add(images, RomGame.S2, RomTestUtils.ensureSonic2RomAvailable());
         add(images, RomGame.S3K, RomTestUtils.ensureSonic3kRomAvailable());
         Path directory = explicitLockOnDirectory();
-        var fixture = RomCatalogueFixture.bind(SonicConfigurationService.getInstance(),
+        return RomCatalogueFixture.bind(SonicConfigurationService.getInstance(),
                 RomManager.getInstance(), images, directory);
-        context.getStore(NAMESPACE).put(RomCatalogueFixture.class, fixture);
     }
 
     @Override

@@ -3446,6 +3446,14 @@ public class ObjectManager {
         placement.markRemembered(spawn, population.placed);
     }
 
+    /** Remember a shell that stays active, including an in-place transformation. */
+    void rememberActiveShell(AbstractObjectInstance shell) {
+        int index = objectCallbacks.call(shell, shell::getRespawnStateIndex);
+        if (index >= 0) {
+            placement.rememberActiveShell(index);
+        }
+    }
+
     @EngineOnly
     public void clearRemembered() {
         placement.clearRemembered();

@@ -879,13 +879,19 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getBalanceWidthPixels() {
+        // ObjDat3_CNZMinibossTop.width_pixels (sonic3k.asm:145727-145729).
+        return 0x18;
+    }
+
+    @Override
     public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
         // ROM Solid_Landed / loc_1E154 (sonic3k.asm:41651-41661) re-reads
         // width_pixels(a0) for the landing X gate. ObjDat3_CNZMinibossTop sets
         // width_pixels = $18 (sonic3k.asm:145727-145729) while
         // Obj_CNZMinibossTopMain passes d1 = $13 (sonic3k.asm:145129-145133),
         // so the default d1 - $B = $8 heuristic is $10px too narrow.
-        return 0x18;
+        return getBalanceWidthPixels();
     }
 
     @Override

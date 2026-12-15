@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareWorkKind;
+import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -225,6 +227,33 @@ class TestCommittedHardwareTimingFixtures {
                             "ICZ act/zone transition"));
 
     @Test
+    void standaloneLoadWindowsKeepOnlyTheirObservedRows() throws Exception {
+        Path boulder = FIXTURE_ROOT.resolve("lrz_completerun");
+        Path lavaReef = FIXTURE_ROOT.resolve("hpz22_completerun");
+        Path deathEgg = FIXTURE_ROOT.resolve("ssz_completerun");
+        assertFile(boulder.resolve("initialization_timing.jsonl.gz"),
+                "bdfc67f37399d79b35dd55c3f83fb58a98716c31e825bba0ee7b2ab3b3263046", 531);
+        assertFile(lavaReef.resolve("initialization_timing.jsonl.gz"),
+                "b34276855bb739b4ccf04425846b943c2e00a0145d99d75f0e18ec9d56b4111e", 956);
+        assertFile(deathEgg.resolve("initialization_timing.jsonl.gz"),
+                "40d16de1718d07216e4cb8b5644c904f27fdbfe807a0064aadc80a357b565845", 391);
+        var reef = TraceMetadata.load(lavaReef.resolve("metadata.json"));
+        var egg = TraceMetadata.load(deathEgg.resolve("metadata.json"));
+        assertLoadWindow(boulder, TraceMetadata.load(boulder.resolve("metadata.json")), 21, 38709, 38754);
+        assertLoadWindow(lavaReef, reef, 79, 9354, 16259);
+        assertLoadWindow(deathEgg, egg, 16, 44103, 44146);
+        assertEquals(Set.of(38437), HardwareTimingStreamLoader.load(deathEgg, egg).levelLoopModuleHoldRows());
+    }
+
+    private static void assertLoadWindow(Path dir, TraceMetadata metadata, int size,
+                                         int firstRow, int lastRow) throws Exception {
+        var events = InitializationTimingStreamLoader.load(dir, metadata).events();
+        assertEquals(size, events.size());
+        assertEquals(firstRow, events.getFirst().rawFrame());
+        assertEquals(lastRow, events.getLast().rawFrame());
+    }
+
+    @Test
     void approvedInitializationCompanionsMatchLiteralNativePublication() throws Exception {
         // Native producer 80218a0; exact files approved on 2026-11-04.
         // initialization_timing re-recorded at TraceChaser b3b7ccc (2026-12-05):
@@ -247,14 +276,26 @@ class TestCommittedHardwareTimingFixtures {
     }
 
     @Test
+    void tailsInitializationCompanionsMatchNativeRecapture() throws Exception {
+        Path run = FIXTURE_ROOT.resolve("runs/s3k-tails-full-chain-all-emeralds");
+        assertFile(run.resolve("initialization_timing.jsonl.gz"),
+                "ecc66c3f31e0c96cc67a928bb935be8378f8fa2f0127c4b10e23112482fc135b", 19641);
+        assertFile(run.resolve("initialization_hardware_timing.jsonl.gz"),
+                "0d9446744f5913f85dd4bb128210e2f4947b11a0b4d5cedc17edec7b4e65cbf8", 5989);
+    }
+
+    @Test
     void knucklesInitializationCompanionsMatchNativeRecapture() throws Exception {
-        // Run-wide recapture at TraceChaser 2cad573 (2026-12-05), installed with
-        // its manifest (gap_unserviced_vint_runs) and interstitial stream.
+        // The phase timeline and manifest come from TraceChaser 2cad573.
+        // The two hardware streams use the queue history from 0ef6250,
+        // including the separate retirements of two identical archives.
         Path run = FIXTURE_ROOT.resolve("runs/s3k-knuckles-complete-superemeralds");
+        assertFile(run.resolve("hardware_timing_interstitial.jsonl.gz"),
+                "d603e3135a0bc1ea2022ce40db6b2e441a7c8f090a146bbec3795b3f7e69eaa2", 9870);
         assertFile(run.resolve("initialization_timing.jsonl.gz"),
                 "947a25a24b2ea7d411b7cd9a07efb0f472794d7e6d2b2afd0244cec50e5f3288", 18819);
         assertFile(run.resolve("initialization_hardware_timing.jsonl.gz"),
-                "39ac374aea48f4e6acb99ebec2f088385dbae4cbafe34fd8b4e4e61c2801f343", 5772);
+                "81329e660d9980fe7be9f7ef7eabcf7b0c21a569dd72243c8a52e1e92213d73c", 6059);
     }
 
     @Test
@@ -302,6 +343,54 @@ class TestCommittedHardwareTimingFixtures {
         for (RunManifestExpectation runManifest : runManifests) {
             assertRunManifest(runManifest);
         }
+    }
+
+    @Test
+    void eachNativeQueueHasOneContinuousOrdinalSequenceAcrossTheMovie() throws IOException {
+        assertRunQueues("s3-knux-multibonus-ss", 392, 256);
+        // Two identical Launch Base requests retire at rows 228509 and
+        // 228512. The preceding child completion leaves both requests live.
+        assertRunQueues("s3k-knuckles-complete-superemeralds", 1214, 803);
+        assertRunQueues("s3k-sonic-tails-complete-emeralds", 1285, 848);
+        assertRunQueues("s3k-tails-full-chain-all-emeralds", 1317, 863);
+    }
+
+    private static void assertRunQueues(String name, long direct, long modules) throws IOException {
+        Path run = FIXTURE_ROOT.resolve("runs").resolve(name);
+        var segments = TraceRunManifest.load(run.resolve("run_manifest.json")).segments();
+        var gaps = HardwareTimingInterstitialStreamLoader.load(run);
+        var next = new EnumMap<HardwareWorkKind, Long>(HardwareWorkKind.class);
+        // The ordinal belongs to the whole queue, even across the prefix,
+        // unrepresented reloads and special stages. Each file in isolation
+        // can be strictly increasing while reusing a neighbour's ordinal.
+        // Replay deliberately drops pre-run work after validating its shape.
+        try (var input = TraceFiles.openReader(TraceFiles.resolve(run, "hardware_timing_interstitial.jsonl"))) {
+            for (String line; (line = input.readLine()) != null;) {
+                var receipt = MAPPER.readTree(line);
+                if (receipt.required("after_segment_index").intValue() != -1) break;
+                var kind = HardwareWorkKind.fromWireName(receipt.required("kind").textValue());
+                long ordinal = receipt.required("ordinal").longValue();
+                assertEquals(next.getOrDefault(kind, 0L).longValue(), ordinal, name + " prefix " + kind);
+                next.put(kind, ordinal + 1);
+            }
+        }
+        for (int i = 0; i < segments.size(); ++i) {
+            Path dir = run.resolve(segments.get(i).dir());
+            var timing = HardwareTimingStreamLoader.load(dir, TraceMetadata.load(dir.resolve("metadata.json")));
+            for (var edge : timing.edges()) {
+                assertEquals(next.getOrDefault(edge.kind(), 0L).longValue(), edge.ordinal(),
+                        () -> dir + " " + edge.kind() + " at row " + edge.rawFrame());
+                next.put(edge.kind(), edge.ordinal() + 1);
+            }
+            for (var entry : gaps.spansAfterSegment(i).entrySet()) {
+                var span = entry.getValue();
+                assertEquals(next.getOrDefault(entry.getKey(), 0L).longValue(), span.firstOrdinal(),
+                        name + " " + entry.getKey() + " after segment " + i);
+                next.put(entry.getKey(), span.nextOrdinal());
+            }
+        }
+        assertEquals(Map.of(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, direct,
+                HardwareWorkKind.KOS_MODULE_QUEUE, modules), next, name);
     }
 
     @Test

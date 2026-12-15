@@ -1,5 +1,10 @@
 # S3K bonus-stage load and return matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The special stage comparison includes speed, speed timer, animation and the
+interrupted clear countdown. The Gumball entry checks exactly where
+routine-zero service falls relative to the seed read.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

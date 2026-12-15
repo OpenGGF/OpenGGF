@@ -22,16 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@code GameLoop} through the segments via the shared
  * {@link AbstractRunChainTest} base.
  *
- * <p>Until now the run was referenced only by
- * {@code TestCommittedHardwareTimingFixtures}, which validates its recorded
- * timing streams without ever replaying a frame of it.
- *
- * <p><b>This is a new end-to-end frontier harness and is expected RED.</b> S3K
- * parity work is incomplete, so the honest expectation is that it stops early;
- * it was added deliberately, to say WHERE, rather than as a regression. Nothing
- * here is weakened, tolerance-fitted or trimmed to reach a green. See the entry
- * in {@code docs/status/trace-frontier-log.md} for the current stop point and
- * first error.
+ * <p>The fixture audit checks timing file identity. This test also requires
+ * the live engine to submit each job in order and retain the campaign state
+ * across transitions. The fleet measures special-stage physics separately.
  */
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kKnucklesSuperEmeraldRunChain extends AbstractRunChainTest {
@@ -40,10 +33,10 @@ class TestS3kKnucklesSuperEmeraldRunChain extends AbstractRunChainTest {
             "src", "test", "resources", "traces", "s3k", "runs",
             "s3k-knuckles-complete-superemeralds");
 
-    /** Holds AIZ1 physics, camera, entry-ring art and the first special-stage handoff. */
+    /** Includes both deaths, the return vine, shield loss, Pachinko and the capsule fall. */
     @Test
-    void aiz1ThroughGiantRingIntoFirstSpecialStageRow() throws Exception {
-        assertChainReplayThroughSegmentRow(RUN_DIR, 1, 1);
+    void aizThroughFirstHydrocityRow() throws Exception {
+        assertChainReplayThroughSegmentRow(RUN_DIR, 9, 1);
     }
 
     @Test

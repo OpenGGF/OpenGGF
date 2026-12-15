@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.level.objects.ObjectInstance;
@@ -9,6 +10,7 @@ import com.openggf.level.objects.ObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 
 /**
  * Shared ROM helpers for the Hidden Palace Knuckles fight, the Master Emerald theft and the
@@ -36,6 +38,17 @@ final class HpzKnucklesCutsceneSupport {
 
 
     private HpzKnucklesCutsceneSupport() {
+    }
+
+    /** Queue_Kos_Module leaves the remaining work to the global pattern queue. */
+    static void queuePatternModule(ObjectServices services, int source, int tile) {
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services, source, tile * 32)) {
+                throw new IllegalStateException("Hidden Palace cutscene module queue is full");
+            }
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Cannot queue Hidden Palace cutscene art", failure);
+        }
     }
 
     static HpzZoneRuntimeState hpz(ObjectServices services) {

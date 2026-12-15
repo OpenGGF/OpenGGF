@@ -49,6 +49,16 @@ public final class ObjectDrawInternalAccess {
         }
         owner.captureNativeDisplayVisibility(true);
     }
+
+    /** An explicit render flag clear takes effect before the next sprite pass. */
+    public static void clearObjectRenderVisibility(AbstractObjectInstance owner) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if (caller.getClassLoader() != ObjectDrawInternalAccess.class.getClassLoader()) {
+            throw new SecurityException("Native display publication belongs to the engine");
+        }
+        owner.clearRetainedRenderFlagOnScreen();
+    }
+
     /** Completed star display inputs, read without advancing their owner. */
     public static int[] invincibilityStarsDisplayPose(InvincibilityStarsObjectInstance owner) {
         Class<?> caller=com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);

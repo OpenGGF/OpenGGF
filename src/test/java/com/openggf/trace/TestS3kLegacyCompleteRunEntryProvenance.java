@@ -12,20 +12,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class TestS3kLegacyCompleteRunEntryProvenance {
     @ParameterizedTest
     @CsvSource({
-            // HPZ22 also records the ring word measured on its original power-on BK2.
-            "hpz22_completerun, 255, 144",
-            "dez_completerun, 255,",
-            "ssz_completerun,,"
+            "hpz22_completerun, 144, 267044, saved2_status_secondary, 33",
+            "dez_completerun, 1, 405557, camera_x_pos, 908098304",
+            "ssz_completerun,,,,"
     })
-    void metadataSuppliesOnlyTheObservedEntryBranch(String fixture, Integer act3Flag, Integer act3RingCount)
+    void metadataSuppliesOnlyTheObservedEntryBank(String fixture, Integer rings, Integer timer,
+                                                  String extraField, Integer extraValue)
             throws Exception {
         Path directory = TraceFixtureRoot.resolve(Path.of("src/test/resources/traces/s3k", fixture));
         TraceMetadata metadata = TraceMetadata.load(directory.resolve("metadata.json"));
 
         assertEquals(LevelEntryPlacementSource.START_TABLE, metadata.levelEntryPlacementSource());
-        Map<String, Integer> expected = act3Flag == null ? null
-                : act3RingCount == null ? Map.of("act3_flag", act3Flag)
-                : Map.of("act3_flag", act3Flag, "act3_ring_count", act3RingCount);
+        Map<String, Integer> expected = rings == null ? null : Map.of(
+                "act3_flag", 0xFF, "act3_ring_count", rings, "act3_timer", timer, extraField, extraValue);
         assertEquals(expected, metadata.levelEntryRam());
     }
 }

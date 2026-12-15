@@ -71,11 +71,16 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
             if (player.isCpuControlled()) player.applyHurt(getX(), DamageCause.NORMAL);
             else {
                 boolean rings = player.getRingCount() > 0;
-                if (rings && !player.hasShield()) services().spawnLostRings(player, frameCounter);
+                boolean spilling = rings && !player.hasShield();
+                if (spilling) services().spawnLostRings(player, frameCounter);
                 player.applyHurtOrDeath(getX(), DamageCause.NORMAL, rings);
+                // HurtCharacter (sonic3k.asm:21101-21121) can replace a1 with the spill
+                // owner in sub_24280 (sonic3k.asm:49245-49262). The current at
+                // loc_5A0D6 (sonic3k.asm:120011-120014) then misses the player.
+                if (spilling) return;
             }
         }
-        // The current still applies after a burn, shield exemption or end-of-level gate.
+        // A shield or skipped burn leaves the current targeting the rider.
         if (player instanceof AbstractPlayableSprite sprite) NativePositionOps.addXPos16_16(sprite, boss.lavaFlow());
     }
 

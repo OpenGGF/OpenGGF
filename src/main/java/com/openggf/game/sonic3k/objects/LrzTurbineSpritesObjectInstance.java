@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -227,7 +228,7 @@ public final class LrzTurbineSpritesObjectInstance extends AbstractObjectInstanc
     }
 
     /**
-     * {@code loc_443C4} (sonic3k.asm:89729-89780): the jump out. The launch angle is the ride
+     * {@code loc_443C4} (sonic3k.asm:89742-89771) launches the rider. The angle is the ride
      * angle's low nibble on top of {@code byte_443B4}'s base for its high nibble, and the
      * velocity is the sine of that, scaled by {@code $C} and negated -- so the top of the loop
      * throws the player up and the bottom throws them down.
@@ -237,13 +238,12 @@ public final class LrzTurbineSpritesObjectInstance extends AbstractObjectInstanc
         int launchAngle = (JUMP_ANGLE_BASE[(angle >> 4) & 0x0F] | (angle & 0x0F)) & 0xFF;
         int velocity = (short) -(TrigLookupTable.sinHex(launchAngle) * JUMP_VELOCITY_SCALE);
         player.setYSpeed((short) velocity);
-        // move.w #0,anim(a1) writes anim and prev_anim together (:89746).
-        player.setAnimationId(0);
-        player.publishRunAsPreviousAnimation();
+        // Both word writes clear prev_anim. A downward launch keeps the
+        // suspended walk cursor. An upward launch changes anim to spring.
+        player.setAnimationId(Sonic3kAnimationIds.WALK.id());
+        player.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WALK.id());
         if (velocity < 0) {
-            // move.w #$10<<8,anim(a1) / ori.w #high_priority,art_tile(a1) (:89749-89750): rising
-            // out of the turbine uses the dedicated animation and draws in front.
-            player.setAnimationId(0x10);
+            player.setAnimationId(Sonic3kAnimationIds.SPRING.id());
             player.setHighPriority(true);
         }
         captured[slot] = false;
@@ -253,7 +253,7 @@ public final class LrzTurbineSpritesObjectInstance extends AbstractObjectInstanc
         player.setAir(true);
         player.setJumping(false);
         player.setSpindash(false);
-        // move.b #2,routine(a1) (:89774) restores the ordinary playing routine, which is the one
+        // move.b #2,routine(a1) (:89767) restores the ordinary playing routine, which is the one
         // the player is already in: every path that reaches here has been through cmpi.b #4 /
         // bhs, so the routine is 0 or 2 and the write only normalises it.
         player.setRollingJump(false);

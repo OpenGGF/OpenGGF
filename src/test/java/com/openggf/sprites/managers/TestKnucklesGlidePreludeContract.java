@@ -24,7 +24,6 @@ import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -151,9 +150,10 @@ class TestKnucklesGlidePreludeContract {
         assertEquals(0, player.getFlipAngle());
     }
 
-    @Test
-    void kis2FallFromGlideClearsWallSpeedWhilePreservingInertia() {
-        configure(true, 2);
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void fallFromGlideClearsWallSpeedWhilePreservingInertia(boolean kis2) {
+        configure(kis2, 2);
         player.restoreDefaultRadii();
         player.setGSpeed((short) 0x464);
         player.setXSpeed((short) 0x400);

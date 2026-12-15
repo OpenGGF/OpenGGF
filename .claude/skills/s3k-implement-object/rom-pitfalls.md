@@ -7029,3 +7029,21 @@ Super flag can be set while both bits are clear. A powered Sonic just
 released by the LBZ elevator still admits a catch-up warp. Check an
 unpowered leader with status bit 7 set and a powered leader with both bits
 clear, with no controller-2 button edge in either case.
+
+## Keep the allocator, first dispatch and handoff separate
+
+`CreateChild1_Normal` (sonic3k.asm:177015-177044) starts its search
+after the parent. A global allocation can instead reuse an earlier slot.
+When a boss jumps into another routine in its own slot, retain that slot
+for the new owner. A new child in a higher slot can still run this pass.
+A child in a lower one waits for the next pass. Compare the slot of the
+last writer as well as the value at the end of a frame. An earlier
+results object can release control before a later capsule button checks
+the solid. Moving the button to the parent's update loses that contact.
+
+For transitions that call `Offset_ObjectsDuringTransition`
+(sonic3k.asm:104212-104227), check the actual live objects at the move.
+A ring attracted by a lightning shield already has an object slot, speed
+and fractional position. The ring status table alone cannot reconstruct
+its next step. Transfer the live object once and let the ordinary slot
+pass advance it.

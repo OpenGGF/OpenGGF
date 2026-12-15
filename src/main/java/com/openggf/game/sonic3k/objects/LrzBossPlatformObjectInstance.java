@@ -236,12 +236,26 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     // the live slot. Stream platforms can share the same initial spawn record.
     @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
     @Override public boolean isTopSolidOnly() { return !(mode==PLACED && subtype==4); }
+    @Override public boolean allowsObjectControlledSolidContacts() { return isTopSolidOnly(); }
+    @Override public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // sub_7A064 reaches SolidObjectTop on every pass. MvSonicOnPtfm
+        // leaves a signed object_control rider seated without moving them
+        // during the ending pose (sonic3k.asm:162470-162478,41712-41717).
+        return isTopSolidOnly() && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
+    }
     @Override public SolidObjectParams getSolidParams() {
         return subtype==4 && mode==PLACED ? SolidObjectParams.of(0x2B,0x18,0x19) : SolidObjectParams.of(0x23,0x10,0xD);
     }
     @Override public boolean usesCustomOutOfRangeCheck() { return true; }
     @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
     @Override public int getOnScreenHalfWidth() { return mode==DEBRIS ? 0xC : mode==UNDERSIDE || subtype==4 ? 0x20 : 0x18; }
+    // Tails_Move reads width_pixels from ObjDat3_7A16C ($18), while
+    // sub_7A064 passes $23 for contact (sonic3k.asm:162470-162478,162580-162584).
+    @Override public int getBalanceWidthPixels() { return getOnScreenHalfWidth(); }
+    // loc_79DC2 sets status.7 on the entry platform. Tails_Move tests
+    // this before either edge (sonic3k.asm:27858-27870).
+    @Override public boolean suppressesObjectEdgeBalance() { return nativeStatus7; }
     @Override public int getOnScreenHalfHeight() { return mode==DEBRIS ? 0xC : mode==UNDERSIDE ? 8 : subtype==4 ? 0x18 : 0x10; }
     @Override public int getPriorityBucket() {
         return RenderPriority.fromS3kWord(mode==DEBRIS ? 0x80 : mode==UNDERSIDE ? 0x100 : priorityWord);

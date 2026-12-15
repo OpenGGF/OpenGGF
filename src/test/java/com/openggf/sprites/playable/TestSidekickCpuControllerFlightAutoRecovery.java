@@ -317,6 +317,39 @@ class TestSidekickCpuControllerFlightAutoRecovery {
     }
 
     @Test
+    void recoveryKeepsTheSeparateControllerCopyLockUntilTheScriptReleasesIt() {
+        TestableSprite sonic = sonicAtWithHistory(0x1000, 0x400,
+                (short) AbstractPlayableSprite.INPUT_RIGHT, (byte) 0);
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        tails.setRenderFlagOnScreen(true);
+        SidekickCpuController cpu = new SidekickCpuController(tails, sonic);
+        cpu.setInitialState(SidekickCpuController.State.NORMAL);
+        PlayableSpriteInternalAccess.lockControllerCopy(tails);
+        cpu.despawn();
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_JUMP);
+        cpu.update(63);
+        assertTrue(cpu.isRawController2JumpJustPressed());
+        assertSame(SidekickCpuController.State.CATCH_UP_FLIGHT, cpu.getState(),
+                "Locked input cannot bypass the periodic catch-up gate");
+        cpu.update(64);
+        assertSame(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, cpu.getState());
+        tails.setCentreY(sonic.getCentreY());
+        cpu.update(65);
+        assertSame(SidekickCpuController.State.NORMAL, cpu.getState());
+        assertFalse(tails.isObjectControlled());
+        assertTrue(tails.isControlLocked());
+        cpu.update(66);
+        assertTrue(cpu.getInputRight(), "The positive lock still permits follow steering");
+        assertFalse(cpu.isUnderManualControl());
+        tails.setControlLocked(false);
+        cpu.update(67);
+        assertTrue(cpu.isUnderManualControl());
+        assertTrue(cpu.getInputLeft());
+    }
+
+    @Test
     void flightTimerCarriesIntoNormalRespawnCounterWord() {
         TestableSprite sonic = sonicAt(0x1000, 0x0400);
         TestableSprite tails = new TestableSprite("tails_p2");

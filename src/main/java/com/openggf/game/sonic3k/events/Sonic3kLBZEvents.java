@@ -811,6 +811,15 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             return;
         }
         restartInitChecked = true;
+        // LBZ1_ScreenInit prepares the same act boundary as Adjust_LBZ2Layout,
+        // at column $79 before the origin shifts (sonic3k.asm:110884-110895).
+        Level level = levelManager().getCurrentLevel();
+        if (level != null && level.getMap() != null) {
+            zoneLayoutMutationPipeline().applyImmediately(
+                    context -> prepareActSeam(level, context.surface(), 0x79),
+                    new LayoutMutationContext(LevelMutationSurface.forLevel(level),
+                            levelManager()::applyMutationEffects));
+        }
         if (playerCharacter() == PlayerCharacter.KNUCKLES) {
             applyEndingLayout();
             return;
@@ -913,14 +922,25 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                 .deactivateLevelNow(false)
                 .preserveMusic(true)
                 .preserveLevelGamestate(true)
-                .objectSurvivalPolicy(
-                        SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_EXACT_SST)
+                // LBZ1BGE_DoTransition clears placement bookkeeping but keeps
+                // every live actor. Offset_ObjectsDuringTransition moves only
+                // world sprites from the first dynamic slot to Breathing_bubbles
+                // (sonic3k.asm:111285-111315,104212-104229). An old spring
+                // and a new placement can consequently share one position.
+                .objectSurvivalPolicy(SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                .romWorldObjectOffsetRange(4, 94)
                 // Obj_LevelResults and Obj_EndSignControl survive
                 // LBZ1BGE_DoTransition's Load_Level. Level_end_flag therefore
                 // remains set until the carried results owner finishes, while
                 // End_of_level_flag is cleared for the later title-card edge.
                 .preserveEndOfLevelActive(true)
                 .showInLevelTitleCard(false)
+                // The retained results SST becomes Obj_TitleCard at loc_2DD06.
+                // The HUD keeps its counters until Obj_TitleCardWait finishes
+                // moving the children (sonic3k.asm:62753-62765,62260-62281).
+                .resetLevelGamestateAtInLevelTitleCardDisplay(true)
+                .inLevelTitleCardResetAdditionalDispatches(
+                        com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE)
                 .preserveOffsetCameraPosition(true)
                 .postTransitionMinX(postTransitionMinX)
                 .postTransitionMaxX(postTransitionMaxX)
@@ -1765,13 +1785,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         zoneLayoutMutationPipeline().applyImmediately(
                 mutationContext -> {
                     LevelMutationSurface surface = mutationContext.surface();
-                    MutationEffects combined = MutationEffects.NONE;
-                    int seamChunk = map.getValue(FG_LAYER, 5, 18) & 0xFF;
-                    combined = mergeEffects(combined, surface.setBlockInMap(FG_LAYER, 5, 19, seamChunk));
-                    combined = mergeEffects(combined,
-                            surface.setBlockInMap(FG_LAYER, 5, 18, LBZ2_ADJUST_ROTATED_BLOCK));
-                    combined = mergeEffects(combined, rotateBlockDefinition(
-                            level, LBZ2_ADJUST_ROTATED_BLOCK, LBZ2_ADJUST_ROTATE_BY));
+                    MutationEffects combined = prepareActSeam(level, surface, 5);
                     int floorChunk = map.getValue(FG_LAYER, 4, 19) & 0xFF;
                     for (int x = 4; x <= 6; x++) {
                         combined = mergeEffects(combined,
@@ -1803,12 +1817,15 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
      * three 16x16 rows). Routed through {@link Sonic3kLevel} so copy-on-write
      * rewind isolation is preserved.
      */
-    private static MutationEffects rotateBlockDefinition(Level level, int blockIndex, int rotateBy) {
+    private static MutationEffects prepareActSeam(Level level, LevelMutationSurface surface, int x) {
+        int original = level.getMap().getValue(FG_LAYER, x, 18) & 0xFF;
+        MutationEffects change = surface.setBlockInMap(FG_LAYER, x, 19, original);
+        change = mergeEffects(change, surface.setBlockInMap(FG_LAYER, x, 18, LBZ2_ADJUST_ROTATED_BLOCK));
         if (!(level instanceof Sonic3kLevel sonic3kLevel)) {
-            return MutationEffects.NONE;
+            return change;
         }
-        sonic3kLevel.rotateBlockChunkDescs(blockIndex, rotateBy);
-        return MutationEffects.redrawAllTilemaps();
+        sonic3kLevel.rotateBlockChunkDescs(LBZ2_ADJUST_ROTATED_BLOCK, LBZ2_ADJUST_ROTATE_BY);
+        return mergeEffects(change, MutationEffects.redrawAllTilemaps());
     }
 
     private static int offsetCameraBoundWord(short value, int offset) {
