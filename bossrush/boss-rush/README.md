@@ -19,12 +19,18 @@ new route, the selection returns to Sonic. All three give Sonic a
 49-fight run, with a single clock and life count.
 
 Choose 0–50 starting rings, 0–99 lives and what to do when you lose a
-life. The defaults are Sonic, 3 rings, 3 lives, **Retry boss** and
-**Restock**. With **None**, the first death ends the run. With lives
+life. The defaults are Sonic, 3 rings, 3 lives, **Retry boss**,
+**Every 3rd boss** pit stops and **Restock**. With **None**, the first death ends the run. With lives
 enabled, the run ends when the last life is lost.
 
-Keep running right when the boss releases the arena. Run or roll
-under both platforms to skip the stop. For supplies, jump up from
+**Pit stops** chooses how often a supply stop appears: **Every boss**,
+**Every 2nd boss**, **Every 3rd boss** (default) or **Off**. For any
+setting other than **Off**, a pit stop also always appears right before
+the final boss, never after it and never twice in a row. When no pit
+stop is due, keep running right from the outgoing runway straight into
+the next arena.
+
+When a pit stop appears, run or roll under both platforms to skip it. For supplies, jump up from
 either side and land on a monitor or roll into it. The sign points
 to the next fight and shows your last split and any shared stock left.
 Keep going past the sign. If the next act is still loading, the runway
@@ -74,9 +80,9 @@ then Left and Right to choose **Retry run** or **Back**.
 Local records keep the fastest completed run and the fastest clear of each
 boss independently. A game over can improve a split for a boss you defeated.
 Records are grouped by character, starting rings, lives, life-loss rule,
-rest-stop supply policy, final carry and selected games. They use the mod's private save
+pit-stop cadence, rest-stop supply policy, final carry and selected games. They use the mod's private save
 directory, with one integer frame count per `best-*.txt` file.
-The eleven-fight Sonic 2 route keeps its existing records with **All**.
+The eleven-fight Sonic 2 route keeps its existing records with **Every boss** and **All**.
 The previous eight-fight records stay in place.
 
 The catalogue uses the acts' native events and camera locks. For Aquatic Ruin,

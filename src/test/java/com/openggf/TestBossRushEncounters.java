@@ -136,6 +136,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                     initRulesCaptureDirectory();
                 }
                 open(new BossRushTestDriver(3, 3, false, false, 0, 1, 2, 3, 4, 5, 6, 7)
+                        .withPitStops("EVERY_BOSS")
                         .withComparisonTimes(1_500, 455, 100, 260, 240, 97, 100, 100, 100));
                 assertEntry(0, false, 0);
                 var run = driver.handle;
@@ -227,6 +228,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 if (render) initRulesCaptureDirectory();
                 drawStrip = render;
                 open(new BossRushTestDriver(3, 3, false, false, true, 0, 1, 2)
+                        .withPitStops("EVERY_BOSS")
                         .withComparisonTimes(1_500, 455, 100, 260));
 
                 int elapsed = reachSharedStockRestStop(0, 0);

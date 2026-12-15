@@ -144,7 +144,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
     @CsvSource({"ALL,23,true", "RINGS,23,false", "SHIELD,0,true", "NONE,0,false"})
     void carryOnlyIntoLastFight(String carry, int rings, boolean shield) throws Exception {
         boot(false, List.of("s2"));
-        open(BossRushTestDriver.finale("sonic", carry, "EHZ", "DEZ1", "DEZ2"));
+        open(BossRushTestDriver.finale("sonic", carry, "EHZ", "DEZ1", "DEZ2").withPitStops("EVERY_BOSS"));
         approach("EHZ");
         driver.handle.setPlayerLoadout(23, com.openggf.game.ShieldType.BASIC);
         resolve("EHZ");
@@ -178,7 +178,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         boot(false, List.of("s1", "s2"));
         var route = afterWingFortress ? new String[]{"WFZ", "DEZ1", "DEZ2", "GHZ"}
                 : new String[]{"DEZ1", "DEZ2", "GHZ"};
-        open(new BossRushTestDriver(route));
+        open(new BossRushTestDriver(route).withPitStops("EVERY_BOSS"));
         if (afterWingFortress) {
             approach("WFZ");
             resolve("WFZ");
@@ -217,7 +217,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
     void hillTopKeepsTheRealBankWhileTheRunnerIsBelowIt(int width) throws Exception {
         screenWidth = width;
         boot(false, List.of("s2"));
-        open(new BossRushTestDriver(true, "CNZ", "HTZ", "MCZ"));
+        open(new BossRushTestDriver(true, "CNZ", "HTZ", "MCZ").withPitStops("EVERY_BOSS"));
         approach("CNZ");
         resolve("CNZ");
         depart("CNZ");
@@ -257,7 +257,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         String[] ids = {"GHZ", "MZ", "SYZ", "LZ", "SLZ", "SBZ", "FZ", "EHZ", "CPZ", "ARZ",
                 "CNZ", "HTZ", "MCZ", "OOZ", "MTZ", "WFZ", "DEZ1", "DEZ2"};
         if (tails) ids = java.util.Arrays.copyOfRange(ids, 7, ids.length);
-        open(new BossRushTestDriver(tails, ids));
+        open(new BossRushTestDriver(tails, ids).withPitStops("EVERY_BOSS"));
         var handle = driver.handle;
         for (String id : ids) {
             approach(id);
@@ -268,6 +268,29 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         assertSame(handle, driver.handle);
         assertEquals(1, driver.loads);
         assertEquals(ids.length, driver.splitFrames().size());
+        assertEquals(driver.splitFrames().stream().mapToInt(Integer::intValue).sum(), driver.result().totalFrames());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"EVERY_3RD,GHZ+EHZ+CPZ", "OFF,GHZ+EHZ+CPZ", "OFF,DEZ1+DEZ2"})
+    void directJoinWithoutPitStopPreservesSeamlessRunwayAndSplitIdentity(String mode, String route) throws Exception {
+        String[] ids = route.split("[+]");
+        boolean linkedOnly = ids[0].equals("DEZ1");
+        boot(false, linkedOnly ? List.of("s2") : List.of("s1", "s2"));
+        open(new BossRushTestDriver(ids).withPitStops(mode));
+        var handle = driver.handle;
+        for (int i = 0; i < ids.length; i++) {
+            String id = ids[i];
+            approach(id);
+            resolve(id);
+            assertEquals(List.of(ids).subList(0, i + 1), driver.splitIds());
+            if (i + 1 < ids.length) depart(id);
+        }
+        awaitVictoriousExit("direct-join run finishes cleanly");
+        assertSame(handle, driver.handle);
+        assertEquals(1, driver.loads);
+        assertTrue(driver.result().cleared());
+        assertEquals(List.of(ids), driver.splitIds());
         assertEquals(driver.splitFrames().stream().mapToInt(Integer::intValue).sum(), driver.result().totalFrames());
     }
 }

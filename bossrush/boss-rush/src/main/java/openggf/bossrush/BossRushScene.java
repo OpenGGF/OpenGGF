@@ -16,8 +16,8 @@ import java.util.List;
 import static com.openggf.mods.ui.MenuTheme.*;
 
 final class BossRushScene implements ModScene {
-    private static final int ROW_HEIGHT = 20;
-    private static final int START_ROW = 7;
+    private static final int ROW_HEIGHT = 18;
+    private static final int START_ROW = 8;
     private BossRushSettings settings = BossRushSettings.defaults();
     private List<BossRushGames> choices = List.of();
     private List<BossRushEncounter> route = List.of();
@@ -111,6 +111,7 @@ final class BossRushScene implements ModScene {
         var lives = settings.lives();
         var lifeLoss = settings.lifeLoss();
         var character = settings.character();
+        var pitStops = settings.pitStops();
         var supplies = settings.restStopSupplies();
         var carry = settings.finalCarry();
         var games = settings.games();
@@ -120,13 +121,14 @@ final class BossRushScene implements ModScene {
             case 2 -> lives = Math.clamp(lives + delta, 0, 99);
             case 3 -> lifeLoss = next(lifeLoss, List.of(BossRushSettings.LifeLoss.values()), delta);
             case 4 -> character = next(character, games.characters(), delta);
-            case 5 -> supplies = next(supplies, List.of(BossRushSettings.RestStopSupplies.values()), delta);
-            case 6 -> carry = next(carry, List.of(BossRushSettings.Carry.values()), delta);
+            case 5 -> pitStops = next(pitStops, List.of(BossRushSettings.PitStops.values()), delta);
+            case 6 -> supplies = next(supplies, List.of(BossRushSettings.RestStopSupplies.values()), delta);
+            case 7 -> carry = next(carry, List.of(BossRushSettings.Carry.values()), delta);
             default -> { return; }
         }
         boolean refresh = games != settings.games() || character != settings.character();
         settings = games != settings.games() ? settings.withGames(games)
-                : new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games);
+                : new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games, pitStops);
         if (refresh) route = settings.route();
         loadFailed = false;
     }
@@ -176,8 +178,9 @@ final class BossRushScene implements ModScene {
         row(canvas, 2, "Lives", settings.lives() == 0 ? "None" : Integer.toString(settings.lives()));
         row(canvas, 3, "Life loss", settings.lifeLoss().label);
         row(canvas, 4, "Character", settings.character().label);
-        row(canvas, 5, "Rest stop supplies", settings.restStopSupplies().label);
-        row(canvas, 6, "Carry into Final Boss", settings.finalCarry().label);
+        row(canvas, 5, "Pit stops", settings.pitStops().label);
+        row(canvas, 6, "Rest stop supplies", settings.restStopSupplies().label);
+        row(canvas, 7, "Carry into Final Boss", settings.finalCarry().label);
         row(canvas, START_ROW, "Start run", loadFailed ? "Load failed" : route.size() + " fights");
         var action = selected == START_ROW ? SceneMenuChrome.hint(confirm, "Start")
                 : SceneMenuChrome.hint(ARROWS_LR, "Change");
@@ -200,19 +203,21 @@ final class BossRushScene implements ModScene {
     private void row(SceneCanvas canvas, int index, String label, String value) {
         int y = BODY_TOP + index * ROW_HEIGHT;
         int width = canvas.width() - 2 * MARGIN;
-        if (index == selected) SceneMenuChrome.focus(canvas, MARGIN, y, width, 19);
+        boolean dependent = index == 6;
+        boolean dimmed = dependent && settings.pitStops() == BossRushSettings.PitStops.OFF;
+        if (index == selected) SceneMenuChrome.focus(canvas, MARGIN, y, width, 17);
         if (index == START_ROW) {
-            canvas.text(label, MARGIN + 9, y + 5, GOLD);
+            canvas.text(label, MARGIN + 9, y + 4, GOLD);
         } else {
-            NameFont.draw(canvas, label, MARGIN + 9, y + 4, TEXT);
+            NameFont.draw(canvas, label, MARGIN + (dependent ? 17 : 9), y + 2, dimmed ? MUTED : TEXT);
         }
         int left = MARGIN + width / 2 + 2;
         boolean enabled = adjustable(index);
         if (index == selected && enabled) {
-            SceneMenuChrome.arrow(canvas, left - 10, y + 6, -1);
-            SceneMenuChrome.arrow(canvas, left + NameFont.width(value) + 6, y + 6, 1);
+            SceneMenuChrome.arrow(canvas, left - 10, y + 5, -1);
+            SceneMenuChrome.arrow(canvas, left + NameFont.width(value) + 6, y + 5, 1);
         }
-        int colour = index == START_ROW ? (loadFailed ? RED : GOLD) : (enabled ? TEXT : MUTED);
-        NameFont.draw(canvas, value, left, y + 4, colour);
+        int colour = index == START_ROW ? (loadFailed ? RED : GOLD) : (enabled && !dimmed ? TEXT : MUTED);
+        NameFont.draw(canvas, value, left, y + 2, colour);
     }
 }

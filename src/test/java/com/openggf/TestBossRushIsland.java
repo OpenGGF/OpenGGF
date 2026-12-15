@@ -610,14 +610,15 @@ class TestBossRushIsland extends BossRushClassicRoute {
             // The last cell of the incoming bank used to survive until
             // loc_71420 (sonic3k.asm:149954-149962) started a palette
             // controller with no world position during the defeat.
-            play("knuckles", BossRushTestDriver.cartridges("knuckles", "CNZ1", "CNZ2", "ICZ1K", "ICZ2"));
+            play("knuckles", BossRushTestDriver.cartridges("knuckles", "CNZ1", "CNZ2", "ICZ1K", "ICZ2")
+                    .withPitStops("EVERY_BOSS"));
         });
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {
-        exercise(character, BossRushTestDriver.island(character), false);
+        exercise(character, BossRushTestDriver.island(character).withPitStops("EVERY_BOSS"), false);
     }
 
     @ParameterizedTest
@@ -627,7 +628,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             // The ordinary Sonic route also holds the two backgrounds
             // through 1,200 steps so we exercise the full-height readback.
             if (output != null) output = Files.createDirectories(output.resolve("tall"));
-            play(runner, BossRushTestDriver.cartridges(runner, ids.split("[+]")));
+            play(runner, BossRushTestDriver.cartridges(runner, ids.split("[+]")).withPitStops("EVERY_BOSS"));
         });
     }
 
@@ -636,7 +637,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             "sonic,LBZ1+LBZ2+BEAM", "knuckles,LBZ1K+LBZ2K+BIGARM", "sonic,FBZ1+FBZ2+HANG+AIZ1",
             "sonic,SKDEZ2+GIANT+CHASE", "knuckles,LRZ1+SSZK+SUPER", "tails,LRZ1+LRZ3", "tails,LRZ3+HPZ", "sonic,AIZ1+DDZ"})
     void retryWithRestStopShield(String character, String ids) throws Exception {
-        exercise(character, BossRushTestDriver.cartridges(character, ids.split("[+]")), true);
+        exercise(character, BossRushTestDriver.cartridges(character, ids.split("[+]")).withPitStops("EVERY_BOSS"), true);
     }
 
     @ParameterizedTest
@@ -644,7 +645,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
     void restrictTheWholeFinalPair(String character, String source, String first, String second) throws Exception {
         noFinalCarry = true;
         prefix = "none-";
-        exercise(character, BossRushTestDriver.finale(character, "NONE", source, first, second), false);
+        exercise(character, BossRushTestDriver.finale(character, "NONE", source, first, second)
+                .withPitStops("EVERY_BOSS"), false);
     }
 
     @ParameterizedTest
@@ -725,7 +727,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Sonic 3 & Knuckles alone
         for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Knuckles
-        for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         startMenuRun();
         assertEquals("s3k", driver.ready.spec().gameId());
         assertEquals("knuckles", driver.ready.spec().character());
@@ -747,9 +749,9 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void dieAfterCrossing(boolean restart) throws Exception {
         openSetup(BossRushTestDriver.menu(installed));
         if (restart) {
-            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Life loss
-            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         }
         captureMenu("setup");
         startMenuRun();
@@ -858,15 +860,16 @@ class TestBossRushIsland extends BossRushClassicRoute {
         if (fromSetup) {
             openSetup(run);
             if (character.equals("tails")) {
-                for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+                for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
                 pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
-                for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+                for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
             }
             captureMenu("setup");
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
             captureMenu("games");
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             startMenuRun();
+            assertEquals("EVERY_3RD", driver.pitStops());
             assertEquals(character, driver.ready.spec().character());
         } else {
             open(run);
@@ -1202,6 +1205,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         int stopped = loop.hostedRuns.hudTimeFrames();
         var source = GameServices.level();
         int oldCamera = GameServices.camera().getX();
+        boolean expectedStop = driver.pitStopDueAfter(driver.splitFrames().size() - 1);
         // Exercise real worker back-pressure for the two underwater exits
         // and the rooms where an arena plane ends inside a moving viewport.
         boolean delay = id.equals("LRZ3") || switch (segment) {
@@ -1209,7 +1213,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
             default -> false;
         };
         try (var hold = delay ? PreparedLevelWorkerTestSync.holdWorker() : null) {
-            visitStop(source, stopped, linked, delay);
+            if (expectedStop) {
+                visitStop(source, stopped, linked, delay);
+            } else {
+                passDirectRunway(id, source, stopped, linked, delay);
+            }
             if (segment.endsWith("CHASE")) {
                 var camera = GameServices.camera();
                 assertTrue(oldCamera > camera.getMaxX(), "the moving arena has outrun the finite exit");
@@ -1225,6 +1233,49 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
         if (delay) PreparedLevelWorkerTestSync.awaitSubmittedWork();
         crossJoin(source, stopped, launchesFlight);
+    }
+
+    private void passDirectRunway(String id, LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
+        if (segment.endsWith("-SOZ2") && GameServices.camera().getWidth() > WIDTH) {
+            var camera = GameServices.camera();
+            for (int i = 0; i < 32; i++) {
+                int previous = camera.getX();
+                stepProtected();
+                assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop"));
+                assertTrue(Math.abs(camera.getX() - previous) <= camera.getFastScrollCap());
+            }
+            assertArenaFramed("SOZ2 defeat");
+        }
+        for (int t = 0; t <= 1200; t++) {
+            assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop after " + id));
+            assertNull(driver.stopView(), () -> status("unexpected stop view after " + id));
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
+            if (linked && !driver.currentEncounterId().equals(id)) {
+                assertSame(source, GameServices.level());
+                return;
+            }
+            if (!linked && (source != GameServices.level() || LevelFrameRuntimeAccess.onRunwayStrip(source))) {
+                if (source == GameServices.level()) {
+                    if (!segment.endsWith("CHASE")) assertFalse(player().isOnObject(), () -> status("retired mount"));
+                    RunwayGroundCheck.departure(segment);
+                    if (segment.endsWith("SKDEZ2")) {
+                        assertFalse(GameServices.gameState().isReverseGravityActive());
+                        assertEquals(lowerDeck, player().getCentreY() >= 0x270, "exercise both sides of the gravity room");
+                    }
+                    if (!delay) {
+                        for (int s = 0; s < 4 && source == GameServices.level(); s++) {
+                            stepProtected();
+                            assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop after " + id));
+                            assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
+                        }
+                        if (source == GameServices.level()) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                    }
+                }
+                return;
+            }
+            stepProtected();
+        }
+        fail(status("direct runway did not open after " + id));
     }
 
     private void visitStop(LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {

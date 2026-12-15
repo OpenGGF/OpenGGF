@@ -99,6 +99,10 @@ final class BossRushRun implements RunHost {
         return phase == Phase.START_RUNWAY;
     }
 
+    boolean pitStopAfter(int index) {
+        return settings.pitStops().dueAfter(index, route.size());
+    }
+
     @Override
     public boolean admitStep(RunInput input) {
         if (startsRunway()) {
@@ -110,9 +114,14 @@ final class BossRushRun implements RunHost {
             if (encounterIndex + 1 == finalGroupStart && carry != BossRushSettings.Carry.ALL) {
                 handle.setPlayerLoadout(carry.rings ? handle.playerRings() : 0, carry.shield ? handle.playerShield() : null);
             }
+            boolean pitStop = pitStopAfter(encounterIndex);
             if (next.linked()) {
                 // The corridor, live event routine and incoming objects are already in this act.
                 handle.startLinkedApproach();
+                if (!pitStop) {
+                    enterApproach(true);
+                    return true;
+                }
             } else {
                 var departure = currentEncounter().departure();
                 handle.startRunway(departure.forView(handle.viewport()));
@@ -120,15 +129,17 @@ final class BossRushRun implements RunHost {
                     throw new IllegalStateException("Could not prepare " + next.name());
                 }
             }
-            // Supplies belong to the current runway. A basic shield keeps
-            // travelling until a hit removes it, even on an elemental route.
-            restStop = new BossRushRestStop(settings.restStopSupplies(), entry.stock(),
-                    currentEncounter().gameId().equals("s3k"), carry);
-            next.openRestArea(handle);
-            restStop.stockRoom(handle);
+            if (pitStop) {
+                // Supplies belong to the current runway. A basic shield keeps
+                // travelling until a hit removes it, even on an elemental route.
+                restStop = new BossRushRestStop(settings.restStopSupplies(), entry.stock(),
+                        currentEncounter().gameId().equals("s3k"), carry);
+                next.openRestArea(handle);
+                restStop.stockRoom(handle);
+            }
             phase = Phase.RUNWAY;
         }
-        if (phase != Phase.RUNWAY || restStop.continued()) return true;
+        if (phase != Phase.RUNWAY || restStop == null || restStop.continued()) return true;
         boolean linked = route.get(encounterIndex + 1).linked();
         boolean inRoom = restStop.update(handle, linked);
         // Keep the live script on its final hit. A linked room advances its
@@ -231,7 +242,8 @@ final class BossRushRun implements RunHost {
         }
         previousRunwayX = x;
         var view = handle.viewport();
-        if (!restStop.continued() || x + wrappedDistance < departureX || view.left() + wrappedDistance < departure.arenaRight()
+        if ((restStop != null && !restStop.continued())
+                || x + wrappedDistance < departureX || view.left() + wrappedDistance < departure.arenaRight()
                 || !handle.encounterReady()) {
             return;
         }
@@ -245,7 +257,8 @@ final class BossRushRun implements RunHost {
         encounterIndex++;
         int minimum = currentEncounter().minimumRings();
         if (handle.playerRings() < minimum) handle.setPlayerLoadout(minimum, handle.playerShield());
-        entry = new Entry(handle.playerRings(), handle.playerShield(), restStop.stock());
+        entry = new Entry(handle.playerRings(), handle.playerShield(),
+                restStop != null ? restStop.stock() : entry.stock());
         restStop = null;
         attemptFrames = 0;
         phase = Phase.APPROACH;
