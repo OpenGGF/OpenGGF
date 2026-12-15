@@ -587,11 +587,11 @@ public final class HostedGameHandoff {
         if (!audioPublished) return false;
         var previous = GameServices.level();
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
-        installing = true;
-        sampled.graphics().claim();
         boolean graphicsInstalled = false;
         ScenePresentationPass terrain = null;
         try {
+            installing = true;
+            sampled.graphics().claim();
             var carry = Carry.from(previous, departureX);
             var landing = landingAfterInput(previous.camera.getFocusedSprite());
             if (actor != null) sampled.approach().retainBank(previous.runway);
@@ -624,7 +624,10 @@ public final class HostedGameHandoff {
             return true;
         } finally {
             installing = false;
-            if (!graphicsInstalled) sampled.graphics().discard();
+            if (!graphicsInstalled) {
+                sampled.graphics().discard();
+                sampled.session().close();
+            }
             if (terrain != null) terrain.cleanup();
         }
     }

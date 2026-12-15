@@ -26,6 +26,7 @@ public class RenderContext {
     /** Number of palette lines per context (matches Mega Drive's 4 palette lines). */
     public static final int LINES_PER_CONTEXT = 4;
 
+    private static final Object REGISTRY_LOCK = new Object();
     private static final Map<GameId, RenderContext> donorContexts = new LinkedHashMap<>();
     private static final Collection<RenderContext> donorContextView =
             Collections.unmodifiableCollection(donorContexts.values());
@@ -40,12 +41,14 @@ public class RenderContext {
      * The first donor gets palette lines 4-7, the second 8-11, etc.
      */
     public static RenderContext getOrCreateDonor(GameId gameId) {
-        return donorContexts.computeIfAbsent(gameId, id -> {
-            int base=nextPaletteBase;
-            RenderContext ctx = new RenderContext(id, base);
-            nextPaletteBase=Math.max(nextPaletteBase,base+LINES_PER_CONTEXT);
-            return ctx;
-        });
+        synchronized (REGISTRY_LOCK) {
+            return donorContexts.computeIfAbsent(gameId, id -> {
+                int base=nextPaletteBase;
+                RenderContext ctx = new RenderContext(id, base);
+                nextPaletteBase=Math.max(nextPaletteBase,base+LINES_PER_CONTEXT);
+                return ctx;
+            });
+        }
     }
 
     /**
@@ -54,11 +57,13 @@ public class RenderContext {
      * each sidekick gets a unique context even if they share the same game.
      */
     public static RenderContext createSidekickContext(GameId gameId) {
-        int base=nextPaletteBase;
-        RenderContext ctx = new RenderContext(gameId, base);
-        nextPaletteBase=Math.max(nextPaletteBase,base+LINES_PER_CONTEXT);
-        sidekickContexts.add(ctx);
-        return ctx;
+        synchronized (REGISTRY_LOCK) {
+            int base=nextPaletteBase;
+            RenderContext ctx = new RenderContext(gameId, base);
+            nextPaletteBase=Math.max(nextPaletteBase,base+LINES_PER_CONTEXT);
+            sidekickContexts.add(ctx);
+            return ctx;
+        }
     }
 
     // Ordinary contexts retain dynamic growth; only private encounter banks are bounded.
@@ -73,16 +78,24 @@ public class RenderContext {
         throw new IllegalStateException("All bounded palette banks are reserved");
     }
     static int reserveScopedPaletteBank(Object token) {
-        int base=allocateScopedPaletteBase();scopedPaletteReservations.put(token,base);
-        scopedPaletteHighWater=Math.max(scopedPaletteHighWater,base+LINES_PER_CONTEXT);
-        nextPaletteBase=Math.max(nextPaletteBase,scopedPaletteHighWater);
-        return base;
+        synchronized (REGISTRY_LOCK) {
+            int base=allocateScopedPaletteBase();scopedPaletteReservations.put(token,base);
+            scopedPaletteHighWater=Math.max(scopedPaletteHighWater,base+LINES_PER_CONTEXT);
+            nextPaletteBase=Math.max(nextPaletteBase,scopedPaletteHighWater);
+            return base;
+        }
     }
     static boolean scopedPaletteBankValid(Object token,int base) {
-        Integer reserved=scopedPaletteReservations.get(token);
-        return reserved!=null && reserved==base;
+        synchronized (REGISTRY_LOCK) {
+            Integer reserved=scopedPaletteReservations.get(token);
+            return reserved!=null && reserved==base;
+        }
     }
-    static void releaseScopedPaletteBank(Object token) { scopedPaletteReservations.remove(token); }
+    static void releaseScopedPaletteBank(Object token) {
+        synchronized (REGISTRY_LOCK) {
+            scopedPaletteReservations.remove(token);
+        }
+    }
 
     /**
      * Lowers the scoped high water to the banks still reserved. Only the palette textures' owner
@@ -92,13 +105,15 @@ public class RenderContext {
      * texture are not initialised, so a later game's uploaded palette depended on earlier sessions.
      */
     static void lowerScopedPaletteHighWater() {
-        int high = LINES_PER_CONTEXT;
-        for (int base : scopedPaletteReservations.values()) high = Math.max(high, base + LINES_PER_CONTEXT);
-        scopedPaletteHighWater = high;
-        int next = high;
-        for (RenderContext ctx : donorContexts.values()) next = Math.max(next, ctx.paletteLineBase + LINES_PER_CONTEXT);
-        for (RenderContext ctx : sidekickContexts) next = Math.max(next, ctx.paletteLineBase + LINES_PER_CONTEXT);
-        nextPaletteBase = next;
+        synchronized (REGISTRY_LOCK) {
+            int high = LINES_PER_CONTEXT;
+            for (int base : scopedPaletteReservations.values()) high = Math.max(high, base + LINES_PER_CONTEXT);
+            scopedPaletteHighWater = high;
+            int next = high;
+            for (RenderContext ctx : donorContexts.values()) next = Math.max(next, ctx.paletteLineBase + LINES_PER_CONTEXT);
+            for (RenderContext ctx : sidekickContexts) next = Math.max(next, ctx.paletteLineBase + LINES_PER_CONTEXT);
+            nextPaletteBase = next;
+        }
     }
 
     /**
@@ -113,7 +128,9 @@ public class RenderContext {
      * Returns the total number of palette lines needed (base + all donors).
      */
     public static int getTotalPaletteLines() {
-        return nextPaletteBase;
+        synchronized (REGISTRY_LOCK) {
+            return nextPaletteBase;
+        }
     }
 
     /**
@@ -243,16 +260,18 @@ public class RenderContext {
      */
     public static void clearSidekickContexts() {
         if (PreparedLevelGraphics.BUILD.isBound()) return;
-        if (sidekickContexts.isEmpty()) {
-            return;
-        }
-        sidekickContexts.clear();
-        // Recompute nextPaletteBase: base (4) + donor contexts
-        nextPaletteBase = scopedPaletteHighWater;
-        for (RenderContext ctx : donorContexts.values()) {
-            int ctxEnd = ctx.paletteLineBase + LINES_PER_CONTEXT;
-            if (ctxEnd > nextPaletteBase) {
-                nextPaletteBase = ctxEnd;
+        synchronized (REGISTRY_LOCK) {
+            if (sidekickContexts.isEmpty()) {
+                return;
+            }
+            sidekickContexts.clear();
+            // Recompute nextPaletteBase: base (4) + donor contexts
+            nextPaletteBase = scopedPaletteHighWater;
+            for (RenderContext ctx : donorContexts.values()) {
+                int ctxEnd = ctx.paletteLineBase + LINES_PER_CONTEXT;
+                if (ctxEnd > nextPaletteBase) {
+                    nextPaletteBase = ctxEnd;
+                }
             }
         }
     }
@@ -261,11 +280,13 @@ public class RenderContext {
      * Clears all donor contexts. Call on engine cleanup or game reset.
      */
     public static void reset() {
-        donorContexts.clear();
-        sidekickContexts.clear();
-        scopedPaletteReservations.clear();
-        scopedPaletteHighWater=LINES_PER_CONTEXT;
-        nextPaletteBase = LINES_PER_CONTEXT;
+        synchronized (REGISTRY_LOCK) {
+            donorContexts.clear();
+            sidekickContexts.clear();
+            scopedPaletteReservations.clear();
+            scopedPaletteHighWater=LINES_PER_CONTEXT;
+            nextPaletteBase = LINES_PER_CONTEXT;
+        }
     }
 
     // --- Instance state ---

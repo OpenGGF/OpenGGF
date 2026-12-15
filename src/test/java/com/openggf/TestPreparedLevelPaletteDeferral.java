@@ -1,11 +1,22 @@
 package com.openggf;
 
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.data.Rom;
 import com.openggf.game.GameId;
+import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
+import com.openggf.game.mutators.TransientMutatorPolicyAccess;
 import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.save.SaveSessionContext;
+import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.sonic3k.S3kPaletteOwners;
+import com.openggf.game.session.WorldSessionPolicyAccess;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.mutators.NativeEncounterPaletteAccess;
+import com.openggf.game.sonic3k.mutators.NativeMutatorRuntime;
+import com.openggf.game.sonic3k.objects.NativeGhostEncounterObjectInstance;
 import com.openggf.graphics.AppearancePalettes;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PaletteFadePresentation;
@@ -21,9 +32,18 @@ import com.openggf.level.LevelSceneActAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.PreparedLevelWorkerTestSync;
+import com.openggf.mods.ModRuntimeFindingStore;
+import com.openggf.mods.ModStateSaveResult;
+import com.openggf.mods.code.ModBackedGamePatch;
+import com.openggf.mods.code.ModContextTestAccess;
+import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.mutators.EncounterPolicy;
+import com.openggf.mods.mutators.MutatorCapability;
+import com.openggf.mods.mutators.MutatorDefinition;
+import com.openggf.mods.mutators.MutatorScope;
+import com.openggf.mods.mutators.TemporaryMutatorState;
 import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunHandle;
-import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunSpec;
 import com.openggf.net.identity.PlayerAppearance;
 import com.openggf.sprites.art.SpriteArtSet;
@@ -43,7 +63,9 @@ import java.io.File;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -128,11 +150,6 @@ class TestPreparedLevelPaletteDeferral {
                             PaletteUploadPresentation.cacheLevelPalette(graphics, preparedEventOverride, 3);
                             // Underwater palette, fade, latch, scoped-world and appearance paths
                             graphics.cacheUnderwaterPaletteTexture(preparedWater, preparedNormal[0]);
-                            // Mutating caller-owned palettes after deferring must not alter the
-                            // snapshotted bytes replayed at install time.
-                            overwritePalette(preparedNormal[0], 0x00, 0x00, 0x00);
-                            overwritePalette(preparedEventOverride, 0x00, 0x00, 0x00);
-                            overwritePalette(preparedWater[0], 0x00, 0x00, 0x00);
                             graphics.setPaletteFadePresentation(
                                     PaletteFadePresentation.Mode.FROM_BLACK, 3, PaletteFadePresentation.ALL_LINES);
                             graphics.clearPaletteFadePresentation();
@@ -163,9 +180,9 @@ class TestPreparedLevelPaletteDeferral {
                 PreparedLevelGraphics prepared = preparedFuture.join();
                 try {
                     assertNotNull(appearanceDuringBuild.get(),
-                            "appearance acquisition during preparation must return a deferred block");
-                    assertNull(contextDuringBuild.get(),
-                            "deferred appearance block must not reserve or upload a bank off-thread");
+                            "appearance acquisition during preparation must succeed via CPU bookkeeping");
+                    assertNotNull(contextDuringBuild.get(),
+                            "appearance block must bind its private RenderContext without touching GL off-thread");
                     assertEquals(GL_NO_ERROR, glGetError());
 
                     // Before commit, the live outgoing palette texture and displayed copy must be untouched.
@@ -191,7 +208,7 @@ class TestPreparedLevelPaletteDeferral {
                     assertNotNull(installedTextureId, "combined palette texture must be uploaded on install");
                     Integer installedWaterId = graphics.getUnderwaterPaletteTextureId();
                     assertNotNull(installedWaterId,
-                            "deferred underwater palette texture must be uploaded on install");
+                            "prepared underwater palette texture must be uploaded on install");
 
                     int[][] installedGpu = readGpuPaletteLinesArgb(installedTextureId, 4);
                     for (int line = 0; line < 4; line++) {
@@ -203,7 +220,7 @@ class TestPreparedLevelPaletteDeferral {
                     }
                     int[][] installedWaterGpu = readGpuPaletteLinesArgb(installedWaterId, 4);
                     assertArrayEquals(expectedWaterLine0Argb, installedWaterGpu[0],
-                            "deferred underwater palette must retain snapshotted row contents");
+                            "prepared underwater palette must upload authoritatively on install");
                     appearanceDuringBuild.get().release();
                 } finally {
                     prepared.discard();
@@ -347,18 +364,18 @@ class TestPreparedLevelPaletteDeferral {
                                     afterClaimedDiscardScoped, graphics, afterClaimedDiscardOwner),
                             "ScopedPaletteGraphicsAccess bank leaked when a claimed-but-uninstalled build was discarded");
 
-                    // Verify off-thread discard (late build retired via CompletableFuture.thenAccept
-                    // on the worker thread) neither touches GL off-thread nor leaks banks, and that
-                    // draining pending releases off the render thread is rejected.
+                    // Verify off-thread discard AND off-thread release outside BUILD (simulating
+                    // HostedGameHandoff.retire's late build closing its session on the worker
+                    // thread) neither touch GL off-thread nor throw nor leak banks.
                     runOnWorker(() -> {
                         PreparedLevelGraphics lateRetired = reservation.prepare(() -> {
                             graphics.cachePatternTexture(new Pattern(), 0);
-                            afterClaimedDiscardAppearance.release();
-                            ScopedPaletteGraphicsAccess.release(afterClaimedDiscardScoped, afterClaimedDiscardOwner);
                         });
                         lateRetired.discard();
-                        assertThrows(IllegalStateException.class, graphics::clearPaletteTextures,
-                                "pending releases must not drain off the render thread");
+                        // Release outside BUILD on the worker thread (like NativeEncounterPalettes.clear
+                        // during prepared.session().close() in CompletableFuture.thenAccept).
+                        afterClaimedDiscardAppearance.release();
+                        ScopedPaletteGraphicsAccess.release(afterClaimedDiscardScoped, afterClaimedDiscardOwner);
                         return null;
                     });
                     assertEquals(GL_NO_ERROR, glGetError());
@@ -441,14 +458,14 @@ class TestPreparedLevelPaletteDeferral {
                 }));
                 try {
                     assertEquals(GL_NO_ERROR, glGetError());
-                    assertNull(body.getRenderContext(),
-                            "custom look must not bind a private bank off-thread during preparation");
+                    assertNotNull(body.getRenderContext(),
+                            "custom look must reserve its private bank via CPU bookkeeping without failing");
                 } finally {
                     prepared.discard();
                 }
 
-                // After preparation ends, refreshing with the same body and look must admit on
-                // the render thread instead of staying permanently failed.
+                // On the render thread, refreshing flushes the deferred bank GPU upload and keeps
+                // the private appearance rows resident with the requested override colour.
                 look.refresh(player, "sonic", graphics, code -> stock);
                 assertEquals(GL_NO_ERROR, glGetError());
                 RenderContext applied = body.getRenderContext();
@@ -494,8 +511,14 @@ class TestPreparedLevelPaletteDeferral {
                         solidPalette(0x40, 0xE0, 0xE0),
                         solidPalette(0x60, 0xE0, 0xE0)
                 };
-                int[] expectedWater1Line0 = expectedPaletteArgb(graphics, water1[0]);
+                Palette[] liveWater3 = {
+                        solidPalette(0x40, 0x60, 0xE0),
+                        solidPalette(0x40, 0x80, 0xE0),
+                        solidPalette(0x60, 0xA0, 0xE0),
+                        solidPalette(0x80, 0xC0, 0xE0)
+                };
                 int[] expectedWater2Line0 = expectedPaletteArgb(graphics, water2[0]);
+                int[] expectedLiveWater3Line0 = expectedPaletteArgb(graphics, liveWater3[0]);
 
                 var reservation = new PreparedLevelGraphics.Reservation(graphics);
                 PreparedLevelGraphics prepared = runOnWorker(() -> reservation.prepare(() -> {
@@ -503,9 +526,6 @@ class TestPreparedLevelPaletteDeferral {
                     graphics.cacheUnderwaterPaletteTexture(water1, normal1);
                     PaletteUploadPresentation.publishAndLatch(graphics);
                     graphics.cacheUnderwaterPaletteTexture(water2, normal2);
-                    // Mutating caller palettes after deferring must not alter the flushed snapshot.
-                    overwritePalette(water2[0], 0x00, 0x00, 0x00);
-                    overwritePalette(normal2, 0x00, 0x00, 0x00);
                 }));
                 try {
                     stageAndClaim(prepared);
@@ -513,18 +533,21 @@ class TestPreparedLevelPaletteDeferral {
                     prepared.installPalettes();
                     prepared.install(() -> { });
 
+                    // Authoritative install uploads the latest prepared underwater palette while
+                    // unlatched, then applies the prepared latch state.
                     Integer waterTex = graphics.getUnderwaterPaletteTextureId();
                     assertNotNull(waterTex);
-                    assertArrayEquals(expectedWater1Line0, readGpuPaletteLinesArgb(waterTex, 4)[0],
-                            "initial unlatched underwater palette must be uploaded on install");
+                    assertArrayEquals(expectedWater2Line0, readGpuPaletteLinesArgb(waterTex, 4)[0],
+                            "authoritative install must upload the latest prepared underwater palette");
 
-                    // Flushing the latched pending underwater upload must re-enter
+                    // A subsequent latched live underwater write flushes cleanly through
                     // GraphicsManager.replayPendingUnderwaterUpload() without ClassCastException.
+                    graphics.cacheUnderwaterPaletteTexture(liveWater3, normal2);
                     PaletteUploadPresentation.release(graphics);
                     assertEquals(GL_NO_ERROR, glGetError());
-                    assertArrayEquals(expectedWater2Line0,
+                    assertArrayEquals(expectedLiveWater3Line0,
                             readGpuPaletteLinesArgb(graphics.getUnderwaterPaletteTextureId(), 4)[0],
-                            "flushed latched underwater palette must upload its snapshotted colors");
+                            "latched live underwater palette must flush cleanly after prepared install");
                 } finally {
                     prepared.discard();
                 }
@@ -532,6 +555,122 @@ class TestPreparedLevelPaletteDeferral {
                 graphics.cleanup();
                 RenderContext.reset();
             }
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void preparedS3kMutatorEncounterAcquiresScopedBankOffThreadAndRetiresCleanlyOffThread() throws Exception {
+        File s3kRom = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(PresentationOffscreenTestContext.requested() && s3kRom != null);
+
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings, 426)) {
+            GameServices.configuration().setSessionOverride(
+                    GameId.S3K.romGame().configurationKey(), s3kRom.getAbsolutePath());
+            session.boot(s3kRom.toPath(), 0, 0, settings);
+            GraphicsManager graphics = GameServices.graphics();
+            session.renderFrame();
+            assertEquals(GL_NO_ERROR, glGetError());
+
+            var faults = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                    owners -> new ModStateSaveResult.Saved(), owners -> { });
+            var ghostDef = new MutatorDefinition("ghost", "Ghost", "", MutatorScope.LIVE, MutatorScope.LIVE,
+                    List.of(), Set.of(MutatorCapability.ENCOUNTER),
+                    options -> List.of(new EncounterPolicy(EncounterPolicy.Kind.GHOST, EncounterPolicy.Side.AHEAD)));
+            var rootModule = new Sonic3kGameModule();
+            GameModule patched = new ModBackedGamePatch(
+                    ModContextTestAccess.freezeWithMutator("test-chaos", "s3k", ghostDef), faults)
+                    .apply(rootModule, null);
+            GameModule patchedModule = new com.openggf.game.patch.DelegatingGameModule(patched, "chaos-fixture:encounter") {
+                @Override public boolean supportsSidekick() { return false; }
+                @Override public <T> T getGameService(Class<T> type) {
+                    if (type == com.openggf.mods.mutators.MutatorSupportProfile.class) {
+                        return type.cast(new com.openggf.mods.mutators.MutatorSupportProfile() {
+                            @Override public Set<MutatorCapability> capabilities(int zone, int act) {
+                                return Set.of(MutatorCapability.ENCOUNTER);
+                            }
+                            @Override public boolean supportsPlayer(String key, boolean leader) {
+                                return leader && key.equals("sonic");
+                            }
+                        });
+                    }
+                    return super.getGameService(type);
+                }
+            };
+            var save = SaveSessionContext.noSave(patchedModule.getGameCode(),
+                    new SelectedTeam("sonic", List.of()), 0, 0);
+            com.openggf.game.GameModuleRegistry.setCurrent(patchedModule);
+            SessionManager.openGameplaySession(rootModule, patchedModule, save);
+            var mode = SessionManager.getCurrentGameplayMode();
+            mode.beginGameplayRun(GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros(), 0, 0);
+            com.openggf.game.session.GameplaySessionFactory.attachManagers(mode,
+                    com.openggf.game.session.EngineServices.current());
+            var team = com.openggf.game.session.GameplayTeamBootstrap.registerActiveTeam(patchedModule,
+                    mode.getSpriteManager(), GameServices.configuration());
+            mode.getCamera().setFocusedSprite(team.mainSprite());
+            var level = mode.getLevelManager();
+            level.loadZoneAndAct(0, 0);
+            WorldSessionPolicyAccess.onPresentation(mode, LogicalInputSnapshot.neutral(),
+                    com.openggf.game.GameplayObservation.Phase.ACTIVE);
+            var world = mode.getWorldSession();
+            var mutatorState = (TemporaryMutatorState) TransientMutatorPolicyAccess.source(world);
+            assertNotNull(mutatorState, "patched S3K world must have TemporaryMutatorState");
+            try (var port = mutatorState.open("test-chaos", Set.of(MutatorCapability.ENCOUNTER))) {
+                var result = port.activate("ghost", Map.of(), 600);
+                assertTrue(result.accepted(), () -> "ghost activation rejected: " + result.reason());
+            }
+            var runtime = WorldSessionPolicyAccess.getService(world, NativeMutatorRuntime.class);
+            assertNotNull(runtime, "patched S3K world must have NativeMutatorRuntime");
+            var player = mode.getSpriteManager().getMainPlayable();
+            // Place Sonic in open AIZ1 air so NativeEncounterGeometry.ordinary() allows spawning.
+            player.setCentreX((short) 0x1600);
+            player.setCentreY((short) 0x0280);
+
+            var reservation = new PreparedLevelGraphics.Reservation(graphics);
+            var spawnedBase = new AtomicReference<Integer>(-1);
+            PreparedLevelGraphics prepared = runOnWorker(() -> reservation.prepare(() -> {
+                graphics.cachePatternTexture(new Pattern(), 0);
+                var ctx = LevelFrameContext.from(mode);
+                runtime.beforeNativeTick(ctx, LogicalInputSnapshot.neutral());
+                var ghost = level.getObjectManager().getActiveObjects().stream()
+                        .filter(NativeGhostEncounterObjectInstance.class::isInstance)
+                        .findFirst()
+                        .orElse(null);
+                assertNotNull(ghost, "SOZ ghost encounter must spawn during prepared load (scoped bank must not throw)");
+                spawnedBase.set(NativeEncounterPaletteAccess.base(
+                        level.getObjectManager().getObjectServices(), ghost, Sonic3kObjectArtKeys.SOZ_GHOSTS));
+            }));
+
+            assertTrue(spawnedBase.get() >= RenderContext.LINES_PER_CONTEXT,
+                    "SOZ_GHOSTS encounter must reserve a valid scoped palette bank during preparation");
+            assertEquals(GL_NO_ERROR, glGetError());
+
+            // Flushing on the GL thread uploads the deferred scoped bank rows cleanly.
+            PaletteUploadPresentation.release(graphics);
+            assertEquals(GL_NO_ERROR, glGetError());
+            int bankBase = spawnedBase.get();
+            int[][] uploaded = readGpuPaletteLinesArgb(
+                    graphics.getCombinedPaletteTextureId(), bankBase + RenderContext.LINES_PER_CONTEXT);
+            boolean nonZeroSozRow = false;
+            for (int color = 1; color < Palette.PALETTE_SIZE; color++) {
+                if ((uploaded[bankBase + 1][color] & 0x00FFFFFF) != 0) {
+                    nonZeroSozRow = true;
+                    break;
+                }
+            }
+            assertTrue(nonZeroSozRow, "deferred SOZ_GHOSTS scoped palette row must upload on the render thread");
+
+            // Simulate late retirement on the worker thread: discard graphics + retire mutator
+            // runtime (calling NativeEncounterPalettes.clear -> releaseScopedPaletteBank) must
+            // complete without throwing off-thread and free the bounded bank.
+            runOnWorker(() -> {
+                prepared.discard();
+                runtime.retire();
+                return null;
+            });
+            PaletteUploadPresentation.release(graphics);
+            assertEquals(GL_NO_ERROR, glGetError());
         }
     }
 
