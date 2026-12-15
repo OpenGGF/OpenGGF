@@ -4,10 +4,16 @@ import java.util.List;
 import java.util.Objects;
 
 record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
-                        RestStopSupplies restStopSupplies, Carry finalCarry, BossRushGames games) {
+                        RestStopSupplies restStopSupplies, Carry finalCarry, BossRushGames games,
+                        List<BossRushEncounter> customRoute) {
+    BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
+                     RestStopSupplies supplies, Carry carry, BossRushGames games) {
+        this(rings, lives, lifeLoss, character, supplies, carry, games, null);
+    }
+
     BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
                      RestStopSupplies supplies, Carry carry) {
-        this(rings, lives, lifeLoss, character, supplies, carry, BossRushGames.SONIC_2);
+        this(rings, lives, lifeLoss, character, supplies, carry, BossRushGames.SONIC_2, null);
     }
 
     BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character) {
@@ -31,19 +37,38 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
         Objects.requireNonNull(restStopSupplies, "restStopSupplies");
         Objects.requireNonNull(finalCarry, "finalCarry");
         Objects.requireNonNull(games, "games");
+        customRoute = customRoute == null ? null : List.copyOf(customRoute);
+    }
+
+    boolean isCustomRoute() {
+        return customRoute != null;
     }
 
     BossRushSettings withGames(BossRushGames choice) {
         var runners = choice.characters();
         var runner = runners.contains(character) ? character : runners.getFirst();
-        return new BossRushSettings(rings, lives, lifeLoss, runner, restStopSupplies, finalCarry, choice);
+        return new BossRushSettings(rings, lives, lifeLoss, runner, restStopSupplies, finalCarry, choice, null);
+    }
+
+    BossRushSettings withCustomRoute(List<BossRushEncounter> encounters) {
+        return new BossRushSettings(rings, lives, lifeLoss, character, restStopSupplies, finalCarry, games,
+                Objects.requireNonNull(encounters, "encounters"));
     }
 
     List<BossRushEncounter> route() {
-        return games.route(character);
+        return customRoute != null ? customRoute : games.route(character);
     }
 
     String fingerprint() {
+        if (customRoute != null) {
+            // Key custom routes by their exact ordered encounter list so they never mix with full-game records.
+            // Keep the prefix compact so best-<fingerprint>-<encounter>.txt stays within storage's 64-char limit.
+            String rules = String.join("-", "custom", BossRushCustomRoute.routeKey(customRoute),
+                    character.code.substring(0, 1), Integer.toString(rings), Integer.toString(lives),
+                    lifeLoss == LifeLoss.RETRY_BOSS ? "r" : "s",
+                    restStopSupplies == RestStopSupplies.RESTOCK ? "r" : "s");
+            return finalCarry == Carry.ALL ? rules : rules + "-c" + finalCarry.code;
+        }
         // Keep totals and splits separate for each cartridge set and runner.
         // The original s2 key still owns the eleven-fight records.
         String rules = String.join("-", "track1", games.code, character.code, Integer.toString(rings), Integer.toString(lives),

@@ -82,6 +82,203 @@ class TestRunwayTiming {
         compare(fromGreenHill(new RunHandle.Encounter(10, 0, 0x170, 0x12C, 0x87), Sonic2MechaSonicInstance.class));
     }
 
+    @Test
+    void greenHillToEmeraldHillToAngelIsland() throws Exception {
+        File s1 = RomTestUtils.ensureSonic1RomAvailable();
+        File s2 = RomTestUtils.ensureSonic2RomAvailable();
+        File s3k = RomTestUtils.ensureSonic3kRomAvailable();
+        boolean available = PresentationOffscreenTestContext.requested() && s1 != null && s2 != null && s3k != null;
+        if (PACED) assertTrue(available, "The 3-boss custom fairness comparison requires EGL and all three cartridges");
+        assumeTrue(available);
+        var baseline = exerciseThreeBossChain(s1, s2, s3k, 0, 0, false);
+        int previousWait = PACED ? -1 : baseline.waited();
+        for (int delay : PACED ? new int[]{0, 4000, 15000} : new int[]{0}) {
+            var delayed = exerciseThreeBossChain(s1, s2, s3k, delay, PACED ? 0 : baseline.waited() + 120, true);
+            assertTrue(delayed.waited() > previousWait, "a genuinely longer multi-handoff runway");
+            previousWait = delayed.waited();
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1"), delayed.splitIds());
+            assertEquals(baseline.splitIds(), delayed.splitIds());
+            assertEquals(baseline.triggers(), delayed.triggers(), "native trigger steps from publish");
+            assertEquals(baseline.joins(), delayed.joins(), "state on crossing each fixed floor join");
+            assertEquals(baseline.atTriggers(), delayed.atTriggers(), "state on the last free step before each arena");
+            assertEquals(baseline.steps().size(), delayed.steps().size());
+            for (int i = 0; i < baseline.steps().size(); i++) {
+                assertEquals(baseline.steps().get(i), delayed.steps().get(i), "clock trace at step " + i);
+            }
+            assertEquals(baseline.result(), delayed.result());
+        }
+    }
+
+    private record ChainRecord(int waited, List<String> splitIds, List<Integer> triggers,
+                               List<World> joins, List<World> atTriggers,
+                               List<Clock> steps, BossRushTestDriver.Result result) { }
+
+    private static ChainRecord exerciseThreeBossChain(File s1, File s2, File s3k,
+                                                      int delay, int heldTicks, boolean prepared) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(OUTPUT == 426 ? 400 : OUTPUT, "sonic", "", "off",
+                null, null, null);
+        var driver = BossRushTestDriver.cartridges("sonic", "GHZ", "EHZ", "AIZ1");
+        if (!prepared) driver.omitRouteHint();
+        try (var session = new GameplayCaptureSession(settings, OUTPUT)) {
+            GameServices.configuration().setSessionOverride(GameId.S1.romGame().configurationKey(), s1.getAbsolutePath());
+            GameServices.configuration().setSessionOverride(GameId.S2.romGame().configurationKey(), s2.getAbsolutePath());
+            GameServices.configuration().setSessionOverride(GameId.S3K.romGame().configurationKey(), s3k.getAbsolutePath());
+            session.enableAudio();
+            session.boot(s1.toPath(), GHZ.zone(), GHZ.act(), settings);
+            var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
+            SessionManager.getCurrentGameplayMode().beginGameplayRun(policy, GHZ.zone(), GHZ.act());
+            driver.launchPassage(new SceneGameplay() {
+                @Override public List<String> availableGames() { return List.of("s1", "s2", "s3k"); }
+                @Override public RunHandle launch(RunSpec spec, RunHost host) {
+                    return session.loop().beginHostedRun(spec, host, reason -> assertEquals(RunEndReason.LEFT, reason));
+                }
+            });
+            var level = GameServices.level();
+            LevelSceneActAccess.prepareSpawn(level, OptionalInt.of(GHZ.centreX()), OptionalInt.of(GHZ.centreY()));
+            level.loadZoneAndAct(GHZ.zone(), GHZ.act());
+            session.loop().announceHostedRunLevelReady(false);
+            return playThreeBossChain(session, driver, delay, heldTicks);
+        }
+    }
+
+    private static ChainRecord playThreeBossChain(GameplayCaptureSession session, BossRushTestDriver driver,
+                                                  int delay, int heldTicks) throws Exception {
+        var games = List.of(GameId.S1, GameId.S2, GameId.S3K);
+        var bosses = List.<Class<? extends AbstractBossInstance>>of(
+                Sonic1GHZBossInstance.class, Sonic2EHZBossInstance.class, AizMinibossInstance.class);
+        var entryX = List.of(GHZ.centreX(), EHZ_APPROACH.centreX(), AIZ.centreX());
+        var races = Arrays.stream(TimeAttackAttempt.TimingRule.values()).map(TimeAttackAttempt::new).toList();
+        var trace = new ArrayList<Clock>();
+        var joins = new ArrayList<World>();
+        var atTriggers = new ArrayList<World>();
+        var triggers = new ArrayList<Integer>();
+        int stage = 0;
+        boolean[] hit = new boolean[3];
+        int totalWaited = 0, stageWaited = 0, incoming = 0, rest = 0;
+        int trigger = -1;
+        boolean joined = false;
+        long lastStart = 0;
+        Clock frozen = null;
+        Clock atHit = null;
+        CompletableFuture<Long> elapsed = null;
+        PreparedLevelWorkerTestSync.WorkerHold barrier = null;
+        session.player().setInvulnerableFrames(2000);
+        try {
+            for (int tick = 0; tick < 8000 && driver.result() == null; tick++) {
+                if (driver.startsRunway()) {
+                    session.player().setInvulnerableFrames(0);
+                    frozen = trace.getLast();
+                    rest = 0;
+                    stageWaited = 0;
+                    if (PACED || heldTicks > 0) barrier = PreparedLevelWorkerTestSync.holdWorker();
+                    elapsed = PreparedLevelWorkerTestSync.delayNextBuild(delay);
+                }
+                if (barrier != null && (PACED ? rest > 0 && !driver.restStopVisible() : stageWaited >= heldTicks / 2)) {
+                    barrier.close();
+                    barrier = null;
+                }
+                var activeGame = GameServices.module().getGameId();
+                boolean onOutgoingWait = frozen != null && activeGame == games.get(stage);
+                if (PACED && onOutgoingWait) {
+                    LockSupport.parkNanos(lastStart + 1_000_000_000L / 60 - System.nanoTime());
+                    lastStart = System.nanoTime();
+                }
+                var camera = GameServices.camera();
+                int currentStage = games.indexOf(activeGame);
+                boolean locked = GameServices.gameState().getCurrentBossId() != 0 && (currentStage == 0
+                        || currentStage != 2 || camera.getMinX() == camera.getMaxX());
+                int held = hit[currentStage] || !locked ? INPUT_RIGHT
+                        : currentStage > 0 && session.player().getGSpeed() > 0 ? INPUT_LEFT : 0;
+                if (driver.restStopVisible()) {
+                    assertFalse(driver.handle.encounterReady(), "the runner is inside the stop");
+                    rest++;
+                }
+                var boss = attackable(bosses.get(currentStage));
+                if (boss != null && !hit[currentStage] && (currentStage == 0 || locked)) {
+                    BossRushSceneFixture.hitDuringObjectPass(boss, true);
+                    hit[currentStage] = true;
+                }
+                var prior = driver.step;
+                step(session, held);
+                var sample = driver.step;
+                assertNotSame(prior, sample, "a live step even while the worker is held");
+                assertFalse(GameServices.graphics().getUiRenderPipeline().isFadeActive());
+                races.forEach(r -> r.onFrame(sample.heldMask(), sample.actComplete(), sample.checkpointIndex(), sample.race()));
+                var clock = new Clock(driver.result() == null ? session.loop().hostedRuns.hudTimeFrames()
+                        : driver.result().totalFrames(), driver.splitFrames(),
+                        races.stream().map(Race::read).toList(),
+                        GameServices.level().getLevelGamestate().getTimerFrames(), sample.race().suspended());
+                var postGame = GameServices.module().getGameId();
+                if (frozen != null && postGame != games.get(stage)) {
+                    stage = games.indexOf(postGame);
+                    incoming = 0;
+                    trigger = -1;
+                    joined = false;
+                    session.player().setInvulnerableFrames(2000);
+                    if (elapsed != null) {
+                        assertTrue(elapsed.get() / 1_000_000 >= delay);
+                        elapsed = null;
+                    }
+                }
+                if (sample.bossDefeated()) {
+                    atHit = clock;
+                    assertEquals(stage + 1, clock.splits().size(), "record the split on the defeat step");
+                }
+                if (atHit != null) {
+                    assertEquals(atHit.total(), clock.total(), "the defeat sequence is untimed");
+                    assertEquals(atHit.splits(), clock.splits(), "split must stay on the hit");
+                }
+                boolean waiting = frozen != null && postGame == games.get(stage) && hit[stage];
+                boolean approaching = frozen != null && !waiting && trigger < 0;
+                assertEquals(waiting || approaching, sample.race().suspended(), "suspension on step " + tick);
+                if (waiting || approaching) {
+                    assertEquals(frozen.total(), clock.total(), "run time before the native trigger");
+                    assertEquals(frozen.splits(), clock.splits(), "cleared splits before the native trigger");
+                    assertEquals(frozen.races(), clock.races(), "all timing modes before the native trigger");
+                }
+                if (waiting) {
+                    assertFalse(sample.bossArenaActive(), "retired arena must not reopen a split");
+                    stageWaited++;
+                    totalWaited++;
+                } else {
+                    trace.add(clock);
+                }
+                if (stage > 0 && !waiting) {
+                    incoming++;
+                    if (trigger < 0 && sample.bossArenaActive()) {
+                        assertTrue(joined, "reach the approach before the native trigger for stage " + stage);
+                        trigger = incoming;
+                        triggers.add(trigger);
+                        atHit = null;
+                    }
+                    if (trigger > 0 && incoming == trigger + 1) {
+                        assertEquals(frozen.total() + 1, clock.total(), "first counted fight step");
+                        frozen = null;
+                    }
+                    if (!joined && session.player().getCentreX() >= (entryX.get(stage) & -16)) {
+                        joins.add(World.read(session, session.render()));
+                        joined = true;
+                        continue;
+                    }
+                }
+                session.renderFrame();
+                if (stage > 0 && !waiting && incoming == trigger && trigger > 0) {
+                    atTriggers.add(World.read(session, ScreenshotCapture.captureFramebuffer(OUTPUT, 224)));
+                }
+            }
+        } finally {
+            if (barrier != null) barrier.close();
+        }
+        assertNotNull(driver.result(), "3-boss custom chain completed");
+        assertTrue(driver.result().cleared());
+        assertEquals(2, joins.size());
+        assertEquals(2, atTriggers.size());
+        assertEquals(2, triggers.size());
+        assertEquals(List.of("GHZ", "EHZ", "AIZ1"), driver.splitIds());
+        assertEquals(driver.result().totalFrames(), driver.splitFrames().stream().mapToInt(Integer::intValue).sum());
+        return new ChainRecord(totalWaited, driver.splitIds(), triggers, joins, atTriggers, trace, driver.result());
+    }
+
     private static Passage fromGreenHill(RunHandle.Encounter entry, Class<? extends AbstractBossInstance> boss)
             throws Exception {
         return new Passage(GameId.S1, RomTestUtils.ensureSonic1RomAvailable(), GHZ,

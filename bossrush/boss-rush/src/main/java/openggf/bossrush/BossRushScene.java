@@ -11,7 +11,10 @@ import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.SceneMenuChrome;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.openggf.mods.ui.MenuTheme.*;
 
@@ -19,8 +22,11 @@ final class BossRushScene implements ModScene {
     private static final int ROW_HEIGHT = 20;
     private static final int START_ROW = 7;
     private BossRushSettings settings = BossRushSettings.defaults();
+    private List<String> installed = List.of();
     private List<BossRushGames> choices = List.of();
     private List<BossRushEncounter> route = List.of();
+    private Map<BossRushSettings.Character, List<String>> savedCustomRoutes = new EnumMap<>(BossRushSettings.Character.class);
+    private BossRushRoutePicker picker;
     private BossRushRun run;
     private BossRushRecords records;
     private BossRushRecords.Bests previousBests;
@@ -35,7 +41,9 @@ final class BossRushScene implements ModScene {
 
     @Override
     public void enter(SceneContext ctx) {
-        choices = BossRushGames.available(ctx.gameplay().availableGames());
+        installed = List.copyOf(ctx.gameplay().availableGames());
+        choices = BossRushGames.available(installed);
+        savedCustomRoutes = BossRushCustomRoute.loadAll(ctx.storage());
         if (!choices.isEmpty()) {
             settings = settings.withGames(choices.getFirst());
             route = settings.route();
@@ -74,6 +82,21 @@ final class BossRushScene implements ModScene {
             }
             return;
         }
+        if (picker != null) {
+            var action = picker.update(ctx, confirm, back);
+            if (action == BossRushRoutePicker.Action.CHANGED) {
+                commitCustomRoute(ctx, picker.route());
+            } else if (action == BossRushRoutePicker.Action.START) {
+                commitCustomRoute(ctx, picker.route());
+                picker = null;
+                if (!route.isEmpty()) {
+                    start(ctx);
+                }
+            } else if (action == BossRushRoutePicker.Action.CLOSE) {
+                picker = null;
+            }
+            return;
+        }
         if (back) {
             ctx.exitToMasterTitle();
             return;
@@ -84,8 +107,14 @@ final class BossRushScene implements ModScene {
         if (ctx.buttonRepeated(SceneButtons.DOWN)) move(1);
         if (ctx.buttonRepeated(SceneButtons.LEFT)) adjust(-1);
         if (ctx.buttonRepeated(SceneButtons.RIGHT)) adjust(1);
-        if (confirm && selected == START_ROW) {
-            start(ctx);
+        if (confirm && selected == 0 && settings.isCustomRoute()) {
+            openPicker();
+        } else if (confirm && selected == START_ROW) {
+            if (settings.isCustomRoute() && route.isEmpty()) {
+                openPicker();
+            } else {
+                start(ctx);
+            }
         }
     }
 
@@ -93,7 +122,35 @@ final class BossRushScene implements ModScene {
         selected = Math.floorMod(selected + direction, START_ROW + 1);
     }
 
+    private void openPicker() {
+        var catalog = BossRushCustomRoute.catalog(installed, settings.character());
+        var current = BossRushCustomRoute.resolve(savedCustomRoutes.get(settings.character()), catalog);
+        picker = new BossRushRoutePicker(catalog, current);
+        loadFailed = false;
+    }
+
+    private void commitCustomRoute(SceneContext ctx, List<BossRushCustomRoute.Unit> units) {
+        var ids = BossRushCustomRoute.ids(units);
+        if (ids.isEmpty()) {
+            savedCustomRoutes.remove(settings.character());
+        } else {
+            savedCustomRoutes.put(settings.character(), ids);
+        }
+        BossRushCustomRoute.saveAll(ctx.storage(), savedCustomRoutes);
+        var expanded = BossRushCustomRoute.expand(units);
+        settings = settings.withCustomRoute(expanded);
+        route = settings.route();
+        loadFailed = false;
+    }
+
+    private List<BossRushEncounter> resolvedCustomEncounters(BossRushSettings.Character character) {
+        var catalog = BossRushCustomRoute.catalog(installed, character);
+        var resolved = BossRushCustomRoute.resolve(savedCustomRoutes.get(character), catalog);
+        return BossRushCustomRoute.expand(resolved);
+    }
+
     private void start(SceneContext ctx) {
+        if (route.isEmpty()) return;
         loadFailed = false;
         result = null;
         previousBests = records.load(settings, route);
@@ -114,21 +171,46 @@ final class BossRushScene implements ModScene {
         var supplies = settings.restStopSupplies();
         var carry = settings.finalCarry();
         var games = settings.games();
+        boolean custom = settings.isCustomRoute();
         switch (selected) {
-            case 0 -> games = next(games, choices, delta);
+            case 0 -> {
+                int total = choices.size() + 1;
+                int currentIndex = custom ? choices.size() : choices.indexOf(games);
+                int nextIndex = Math.floorMod(currentIndex + delta, total);
+                if (nextIndex == choices.size()) {
+                    custom = true;
+                } else {
+                    custom = false;
+                    games = choices.get(nextIndex);
+                }
+            }
             case 1 -> rings = Math.clamp(rings + delta, 0, 50);
             case 2 -> lives = Math.clamp(lives + delta, 0, 99);
             case 3 -> lifeLoss = next(lifeLoss, List.of(BossRushSettings.LifeLoss.values()), delta);
-            case 4 -> character = next(character, games.characters(), delta);
+            case 4 -> character = next(character, availableCharacters(), delta);
             case 5 -> supplies = next(supplies, List.of(BossRushSettings.RestStopSupplies.values()), delta);
             case 6 -> carry = next(carry, List.of(BossRushSettings.Carry.values()), delta);
             default -> { return; }
         }
-        boolean refresh = games != settings.games() || character != settings.character();
-        settings = games != settings.games() ? settings.withGames(games)
-                : new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games);
-        if (refresh) route = settings.route();
+        boolean scopeChanged = custom != settings.isCustomRoute() || (!custom && games != settings.games());
+        boolean runnerChanged = character != settings.character();
+        if (custom) {
+            var customEncounters = scopeChanged || runnerChanged
+                    ? resolvedCustomEncounters(character) : settings.route();
+            settings = new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games, customEncounters);
+            route = settings.route();
+        } else if (scopeChanged) {
+            settings = settings.withGames(games);
+            route = settings.route();
+        } else {
+            settings = new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games);
+            if (runnerChanged) route = settings.route();
+        }
         loadFailed = false;
+    }
+
+    private List<BossRushSettings.Character> availableCharacters() {
+        return settings.isCustomRoute() ? BossRushCustomRoute.characters(installed) : settings.games().characters();
     }
 
     private static <T> T next(T value, List<T> values, int delta) {
@@ -163,6 +245,10 @@ final class BossRushScene implements ModScene {
                     resultPage, confirm, back, tally);
             return;
         }
+        if (picker != null) {
+            picker.draw(canvas, confirm, back, settings.character());
+            return;
+        }
         SceneMenuChrome.page(canvas, "BOSS RUSH");
         if (choices.isEmpty()) {
             SceneMenuChrome.notice(canvas, SceneMenuChrome.Tone.INFO,
@@ -171,28 +257,39 @@ final class BossRushScene implements ModScene {
             SceneMenuChrome.footer(canvas, List.of(SceneMenuChrome.hint(back, "Back")));
             return;
         }
-        row(canvas, 0, "Games", settings.games().label);
+        row(canvas, 0, "Games", settings.isCustomRoute() ? "Custom" : settings.games().label);
         row(canvas, 1, "Starting rings", Integer.toString(settings.rings()));
         row(canvas, 2, "Lives", settings.lives() == 0 ? "None" : Integer.toString(settings.lives()));
         row(canvas, 3, "Life loss", settings.lifeLoss().label);
         row(canvas, 4, "Character", settings.character().label);
         row(canvas, 5, "Rest stop supplies", settings.restStopSupplies().label);
         row(canvas, 6, "Carry into Final Boss", settings.finalCarry().label);
-        row(canvas, START_ROW, "Start run", loadFailed ? "Load failed" : route.size() + " fights");
-        var action = selected == START_ROW ? SceneMenuChrome.hint(confirm, "Start")
-                : SceneMenuChrome.hint(ARROWS_LR, "Change");
-        var move = SceneMenuChrome.hint("UP/DOWN", "Select");
-        var leave = SceneMenuChrome.hint(back, "Back");
-        var hints = selected != START_ROW && !adjustable(selected)
-                ? List.of(move, leave) : List.of(move, action, leave);
-        SceneMenuChrome.footer(canvas, SceneMenuChrome.hintsWidth(hints) <= canvas.width() - 2 * MARGIN
-                ? hints : hints.subList(1, hints.size()));
+        String startValue = loadFailed ? "Load failed"
+                : settings.isCustomRoute() && route.isEmpty() ? "Choose bosses"
+                : route.size() == 1 ? "1 fight" : route.size() + " fights";
+        row(canvas, START_ROW, "Start run", startValue);
+        var hints = new ArrayList<SceneMenuChrome.Hint>();
+        hints.add(SceneMenuChrome.hint("UP/DOWN", "Select"));
+        if (selected == 0 && settings.isCustomRoute()) {
+            hints.add(SceneMenuChrome.hint(ARROWS_LR, "Change"));
+            hints.add(SceneMenuChrome.hint(confirm, "Edit route"));
+        } else if (selected == START_ROW) {
+            hints.add(SceneMenuChrome.hint(confirm, settings.isCustomRoute() && route.isEmpty() ? "Choose" : "Start"));
+        } else if (adjustable(selected)) {
+            hints.add(SceneMenuChrome.hint(ARROWS_LR, "Change"));
+        }
+        hints.add(SceneMenuChrome.hint(back, "Back"));
+        int budget = canvas.width() - 2 * MARGIN;
+        while (hints.size() > 1 && SceneMenuChrome.hintsWidth(hints) > budget) {
+            hints.removeFirst();
+        }
+        SceneMenuChrome.footer(canvas, hints);
     }
 
     private boolean adjustable(int index) {
         return switch (index) {
-            case 0 -> choices.size() > 1;
-            case 4 -> settings.games().characters().size() > 1;
+            case 0 -> !choices.isEmpty();
+            case 4 -> availableCharacters().size() > 1;
             default -> index != START_ROW;
         };
     }
@@ -212,7 +309,9 @@ final class BossRushScene implements ModScene {
             SceneMenuChrome.arrow(canvas, left - 10, y + 6, -1);
             SceneMenuChrome.arrow(canvas, left + NameFont.width(value) + 6, y + 6, 1);
         }
-        int colour = index == START_ROW ? (loadFailed ? RED : GOLD) : (enabled ? TEXT : MUTED);
+        int colour = index == START_ROW
+                ? (loadFailed ? RED : settings.isCustomRoute() && route.isEmpty() ? CYAN : GOLD)
+                : (enabled ? TEXT : MUTED);
         NameFont.draw(canvas, value, left, y + 4, colour);
     }
 }

@@ -1,0 +1,290 @@
+package openggf.bossrush;
+
+import com.openggf.mods.scene.SceneStorage;
+import openggf.bossrush.BossRushSettings.Character;
+
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Custom Boss Rush route catalog, editing rules, route-key hashing and storage persistence.
+ *
+ * <p>Selectable units are derived directly from the cartridges' existing encounter lists:
+ * linked native continuations stay paired with their opening fight, and encounters without
+ * a post-fight runway ({@code departure() == null}, such as The Doomsday and Super Mecha
+ * Sonic) are pinned to the final slot of any route that includes them.
+ */
+final class BossRushCustomRoute {
+    static final String STORAGE_FILE = "custom-route.txt";
+
+    private BossRushCustomRoute() { }
+
+    record Unit(String id, String label, String detail, String gameId,
+                List<BossRushEncounter> encounters, boolean finaleOnly) {
+        int fights() {
+            return encounters.size();
+        }
+    }
+
+    /** Runners supported by at least one installed cartridge. */
+    static List<Character> characters(List<String> installed) {
+        var runners = new ArrayList<Character>();
+        if (installed.contains("s1") || installed.contains("s2") || installed.contains("s3k")) {
+            runners.add(Character.SONIC);
+        }
+        if (installed.contains("s2") || installed.contains("s3k")) {
+            runners.add(Character.TAILS);
+        }
+        if (installed.contains("s3k")) {
+            runners.add(Character.KNUCKLES);
+        }
+        return List.copyOf(runners);
+    }
+
+    /** All selectable units for {@code character} across {@code installed} cartridges, in cartridge order. */
+    static List<Unit> catalog(List<String> installed, Character character) {
+        var raw = new ArrayList<BossRushEncounter>();
+        if (installed.contains("s1") && character == Character.SONIC) {
+            raw.addAll(BossRushEncounter.sonic1());
+        }
+        if (installed.contains("s2") && character != Character.KNUCKLES) {
+            raw.addAll(BossRushEncounter.sonic2());
+        }
+        if (installed.contains("s3k")) {
+            raw.addAll(BossRushSonic3k.route(character));
+        }
+        var units = new ArrayList<Unit>();
+        int i = 0;
+        while (i < raw.size()) {
+            var group = new ArrayList<BossRushEncounter>();
+            group.add(raw.get(i++));
+            while (i < raw.size() && raw.get(i).linked()) {
+                group.add(raw.get(i++));
+            }
+            var first = group.getFirst();
+            var last = group.getLast();
+            boolean finaleOnly = last.departure() == null;
+            String label = unitLabel(group);
+            String detail = unitDetail(group, finaleOnly);
+            units.add(new Unit(first.id(), label, detail, first.gameId(), List.copyOf(group), finaleOnly));
+        }
+        return List.copyOf(units);
+    }
+
+    private static String unitLabel(List<BossRushEncounter> group) {
+        if (group.size() == 1) {
+            return group.getFirst().name();
+        }
+        return switch (group.getFirst().id()) {
+            case "DEZ1" -> "Death Egg";
+            case "LBZ2", "LBZ2K" -> "Launch Base 2";
+            case "FBZ2" -> "Flying Battery 2";
+            case "SSZK" -> "Mecha Sonic";
+            case "GIANT" -> "Giant Eggman";
+            default -> group.getFirst().name();
+        };
+    }
+
+    private static String unitDetail(List<BossRushEncounter> group, boolean finaleOnly) {
+        String game = switch (group.getFirst().gameId()) {
+            case "s1" -> "Sonic 1";
+            case "s2" -> "Sonic 2";
+            case "s3k" -> "Sonic 3 & Knuckles";
+            default -> group.getFirst().gameId();
+        };
+        String names = group.stream().map(BossRushEncounter::name).collect(Collectors.joining(" \u2192 "));
+        var sb = new StringBuilder(game).append(": ").append(names);
+        if (group.size() > 1) {
+            sb.append(" (").append(group.size()).append(" fights)");
+        }
+        if (finaleOnly) {
+            int minRings = group.getFirst().minimumRings();
+            sb.append(minRings > 0 ? " - final (" + minRings + "+ rings)" : " - final");
+        }
+        return sb.toString();
+    }
+
+    static String gameBadge(String gameId) {
+        return switch (gameId) {
+            case "s1" -> "S1";
+            case "s2" -> "S2";
+            case "s3k" -> "S3K";
+            default -> gameId.toUpperCase(Locale.ROOT);
+        };
+    }
+
+    static boolean contains(List<Unit> route, String unitId) {
+        for (var unit : route) {
+            if (unit.id().equals(unitId)) return true;
+        }
+        return false;
+    }
+
+    static int indexOf(List<Unit> route, String unitId) {
+        for (int i = 0; i < route.size(); i++) {
+            if (route.get(i).id().equals(unitId)) return i;
+        }
+        return -1;
+    }
+
+    /** Adds {@code unit} if absent, inserting before a pinned final encounter when needed. */
+    static List<Unit> add(List<Unit> current, Unit unit) {
+        if (contains(current, unit.id())) {
+            return current;
+        }
+        var next = new ArrayList<Unit>(current);
+        if (unit.finaleOnly()) {
+            // Only one finale-only unit can occupy the end of a route.
+            if (!next.isEmpty() && next.getLast().finaleOnly()) {
+                return current;
+            }
+            next.add(unit);
+        } else if (!next.isEmpty() && next.getLast().finaleOnly()) {
+            next.add(next.size() - 1, unit);
+        } else {
+            next.add(unit);
+        }
+        return List.copyOf(next);
+    }
+
+    static List<Unit> remove(List<Unit> current, int index) {
+        if (index < 0 || index >= current.size()) {
+            return current;
+        }
+        var next = new ArrayList<Unit>(current);
+        next.remove(index);
+        return List.copyOf(next);
+    }
+
+    static boolean canMove(List<Unit> current, int index, int delta) {
+        int target = index + delta;
+        if (index < 0 || index >= current.size() || target < 0 || target >= current.size() || delta == 0) {
+            return false;
+        }
+        return !current.get(index).finaleOnly() && !current.get(target).finaleOnly();
+    }
+
+    static List<Unit> move(List<Unit> current, int index, int delta) {
+        if (!canMove(current, index, delta)) {
+            return current;
+        }
+        var next = new ArrayList<Unit>(current);
+        int target = index + delta;
+        var moved = next.get(index);
+        next.set(index, next.get(target));
+        next.set(target, moved);
+        return List.copyOf(next);
+    }
+
+    static List<BossRushEncounter> expand(List<Unit> units) {
+        var fights = new ArrayList<BossRushEncounter>();
+        for (var unit : units) {
+            fights.addAll(unit.encounters());
+        }
+        return List.copyOf(fights);
+    }
+
+    static List<String> ids(List<Unit> units) {
+        return units.stream().map(Unit::id).toList();
+    }
+
+    /** Resolves stored unit IDs against {@code catalog}, dropping unavailable IDs and preserving invariants. */
+    static List<Unit> resolve(List<String> storedIds, List<Unit> catalog) {
+        if (storedIds == null || storedIds.isEmpty() || catalog.isEmpty()) {
+            return List.of();
+        }
+        var byId = new LinkedHashMap<String, Unit>();
+        for (var unit : catalog) {
+            byId.put(unit.id(), unit);
+        }
+        List<Unit> resolved = List.of();
+        for (String id : storedIds) {
+            var unit = byId.get(id);
+            if (unit != null) {
+                resolved = add(resolved, unit);
+            }
+        }
+        return resolved;
+    }
+
+    /** Deterministic 16-hex-char key derived from the exact ordered encounter ID list. */
+    static String routeKey(List<BossRushEncounter> route) {
+        String canonical = route.stream().map(BossRushEncounter::id).collect(Collectors.joining(","));
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(canonical.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest, 0, 8);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 unavailable", impossible);
+        }
+    }
+
+    /** Loads persisted per-character custom route unit IDs from scene storage. */
+    static Map<Character, List<String>> loadAll(SceneStorage storage) {
+        var routes = new EnumMap<Character, List<String>>(Character.class);
+        if (storage == null) {
+            return routes;
+        }
+        String raw;
+        try {
+            raw = storage.read(STORAGE_FILE).orElse("");
+        } catch (UncheckedIOException unavailable) {
+            return routes;
+        }
+        for (String line : raw.split("\\R")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) continue;
+            int sep = trimmed.indexOf('=');
+            if (sep <= 0) continue;
+            String code = trimmed.substring(0, sep).trim().toLowerCase(Locale.ROOT);
+            Character runner = parseCharacter(code);
+            if (runner == null) continue;
+            String value = trimmed.substring(sep + 1).trim();
+            var parsed = new ArrayList<String>();
+            if (!value.isEmpty()) {
+                for (String token : value.split(",")) {
+                    String id = token.trim();
+                    if (!id.isEmpty()) parsed.add(id);
+                }
+            }
+            routes.put(runner, List.copyOf(parsed));
+        }
+        return routes;
+    }
+
+    /** Persists per-character custom route unit IDs to scene storage. */
+    static boolean saveAll(SceneStorage storage, Map<Character, List<String>> routes) {
+        if (storage == null) {
+            return false;
+        }
+        var content = new StringBuilder();
+        for (Character character : Character.values()) {
+            var ids = routes.get(character);
+            if (ids != null && !ids.isEmpty()) {
+                content.append(character.code).append('=').append(String.join(",", ids)).append('\n');
+            }
+        }
+        try {
+            return storage.write(STORAGE_FILE, content.toString());
+        } catch (UncheckedIOException unavailable) {
+            return false;
+        }
+    }
+
+    private static Character parseCharacter(String code) {
+        for (Character candidate : Character.values()) {
+            if (candidate.code.equals(code)) return candidate;
+        }
+        return null;
+    }
+}

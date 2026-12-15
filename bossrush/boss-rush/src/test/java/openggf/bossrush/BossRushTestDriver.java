@@ -79,6 +79,17 @@ public final class BossRushTestDriver implements ModScene {
         return records.load(settings, route).total();
     }
 
+    public int storedFullGameTotal(String gamesCode) {
+        var preset = java.util.Arrays.stream(BossRushGames.values())
+                .filter(g -> g.code.equals(gamesCode)).findFirst().orElseThrow();
+        var fullSettings = settings.withGames(preset);
+        return records.load(fullSettings, fullSettings.route()).total();
+    }
+
+    public List<String> splitIds() {
+        return run.splits().stream().map(s -> s.encounter().id()).toList();
+    }
+
     public String encounterGame(int index) {
         return route.get(index).gameId();
     }
