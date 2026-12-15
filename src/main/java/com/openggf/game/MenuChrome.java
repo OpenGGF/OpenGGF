@@ -407,7 +407,7 @@ public final class MenuChrome {
                 if (!iconPixel(icon, col, row, scale)
                         && (iconPixel(icon, col - 1, row, scale) || iconPixel(icon, col + 1, row, scale)
                         || iconPixel(icon, col, row - 1, scale) || iconPixel(icon, col, row + 1, scale))) {
-                    fill(font, x + col, y + row, 1, 1, INK);
+                    fill(font, x + col, y + row, 1, 1, INK, alpha);
                 }
             }
         }
@@ -430,8 +430,8 @@ public final class MenuChrome {
                 NAVY, opacity * (pressed ? .82f : .48f));
     }
 
-    private static void disc(PixelFont font, int x, int y, int radius, float[] rim, float rimAlpha,
-                             float[] center, float centerAlpha) {
+    static void disc(PixelFont font, int x, int y, int radius, float[] rim, float rimAlpha,
+                     float[] center, float centerAlpha) {
         if (radius <= 0) return;
         for (int dy = 1 - radius; dy < radius; dy++) {
             int outer = (int) Math.sqrt(radius * radius - dy * dy);
@@ -583,30 +583,32 @@ public final class MenuChrome {
         int statusHeight = Math.max(11, compactLineHeight() + 2);
         int statusWidth = status == null || status.isEmpty() ? 0
                 : Math.min(compactWidth(status), Math.max(24, (width - 20) / 3)) + 8;
-        int left = statusWidth == 0 ? 6 : 16 + statusWidth;
-        int room = width - left - 6;
+        int left = statusWidth == 0 ? 8 : 16 + statusWidth;
+        int room = width - left - 8;
         int gap = 5;
         var shown = new java.util.ArrayList<Integer>();
-        int needed = 0;
         for (int i = 0; i < hints.size(); i++) {
             if (hints.get(i).label().isEmpty()) continue;
             shown.add(i);
-            needed += touchHintWidth(hints.get(i)) + gap;
         }
-        boolean fits = needed - gap <= room;
-        if (!fits && shown.size() > 1) {
-            int count = shown.size();
-            int action = shown.get(Math.floorMod(ticks / 150, count - 1));
-            shown = new java.util.ArrayList<>(List.of(action, shown.getLast()));
+        // A touch target must keep the same action between press and release.
+        // Share spare width from short labels before paging text within each button.
+        int available = room - gap * (shown.size() - 1);
+        int[] widths = shown.stream().mapToInt(i -> touchHintWidth(hints.get(i))).sorted().toArray();
+        int limit = available;
+        for (int i = 0; i < widths.length; i++) {
+            limit = available / (widths.length - i);
+            if (widths[i] >= limit) break;
+            available -= widths[i];
         }
-        int limit = shown.isEmpty() ? 0 : (room - gap * (shown.size() - 1)) / shown.size();
         var targets = new java.util.ArrayList<FooterTarget>();
-        int x = width - 6;
+        int x = width - 8;
         for (int i = shown.size() - 1; i >= 0; i--) {
             int index = shown.get(i);
             Hint hint = hints.get(index);
-            int targetWidth = fits ? touchHintWidth(hint) : Math.min(limit, touchHintWidth(hint));
-            String label = MenuStyle.pageText(hint.label(), Math.max(1, targetWidth - 12), MenuStyle.COMPACT, ticks);
+            int targetWidth = Math.min(limit, touchHintWidth(hint));
+            int padding = touchDirectional(hint) ? 22 : 12;
+            String label = MenuStyle.pageText(hint.label(), Math.max(1, targetWidth - padding), MenuStyle.COMPACT, ticks);
             x -= targetWidth;
             targets.addFirst(new FooterTarget(index, new Hint(hint.key(), label), x, FOOTER_Y + 1,
                     targetWidth, FOOTER_H - 1, x + targetWidth / 2));
@@ -616,8 +618,12 @@ public final class MenuChrome {
                 FOOTER_Y + (FOOTER_H - compactLineHeight()) / 2 + compactMetrics().above(), targets);
     }
 
-    private static int touchHintWidth(Hint hint) {
-        return Math.max(26, compactWidth(hint.label()) + 16);
+    static int touchHintWidth(Hint hint) {
+        return Math.max(26, compactWidth(hint.label()) + (touchDirectional(hint) ? 24 : 16));
+    }
+
+    private static boolean touchDirectional(Hint hint) {
+        return ARROWS_LR.equals(hint.key()) || ARROWS_UD.equals(hint.key());
     }
 
     public static void footer(PixelFont font, int width, String status, List<Hint> hints, boolean controller, int ticks) {
@@ -638,6 +644,12 @@ public final class MenuChrome {
                 int height = target.height() - 2;
                 fill(font, target.x(), top, target.width(), height, BUTTON);
                 outline(font, target.x(), top, target.width(), height, EDGE, 1f, 1);
+                if (touchDirectional(target.hint())) {
+                    boolean horizontal = ARROWS_LR.equals(target.hint().key());
+                    int y = top + (height - (horizontal ? 5 : 3)) / 2;
+                    triangle(font, target.x() + 4, y, 3, horizontal ? 'L' : 'U', CYAN, 1f);
+                    triangle(font, target.x() + target.width() - (horizontal ? 7 : 9), y, 3, horizontal ? 'R' : 'D', CYAN, 1f);
+                }
                 String label = target.hint().label();
                 compact(font, label, target.x() + (target.width() - compactWidth(label)) / 2, layout.hintY(), TEXT);
             } else hints(font, target.x(), layout.hintY(), List.of(target.hint()), controller, TEXT);

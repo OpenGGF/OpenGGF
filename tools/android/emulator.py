@@ -5,13 +5,14 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
-import sys
+import tempfile
 import time
 
 
-SDK = Path(os.environ.get("ANDROID_HOME") or Path.home() / "Android/Sdk")
-EMULATOR = SDK / "emulator/emulator"
-ADB = SDK / "platform-tools/adb"
+SDK = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk")
+SUFFIX = ".exe" if os.name == "nt" else ""
+EMULATOR = SDK / "emulator" / ("emulator" + SUFFIX)
+ADB = SDK / "platform-tools" / ("adb" + SUFFIX)
 
 
 def run(args):
@@ -32,21 +33,34 @@ def main():
         return
     port = 5554 if args.name.endswith("34") else 5556
     gpu = "swiftshader_indirect" if args.software else "host"
-    subprocess.Popen([str(EMULATOR), "-avd", args.name, "-port", str(port), "-no-window",
-                      "-no-audio", "-no-boot-anim", "-accel", "on", "-gpu", gpu],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    with tempfile.NamedTemporaryFile(prefix=args.name + "-", suffix=".log", delete=False) as log:
+        emulator = subprocess.Popen([str(EMULATOR), "-avd", args.name, "-port", str(port), "-no-window",
+                                     "-no-audio", "-no-boot-anim", "-accel", "on", "-gpu", gpu],
+                                    stdout=log, stderr=subprocess.STDOUT, start_new_session=os.name != "nt",
+                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
+    def check_running():
+        if emulator.poll() is not None:
+            raise SystemExit(f"{args.name} exited with status {emulator.returncode}. See {log.name}")
+
     device = f"emulator-{port}"
-    run([str(ADB), "-s", device, "wait-for-device"])
+    try:
+        subprocess.run([str(ADB), "-s", device, "wait-for-device"], check=True, timeout=60)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as failure:
+        check_running()
+        raise SystemExit(f"ADB could not connect to {args.name}: {failure}. See {log.name}") from failure
     deadline = time.monotonic() + 240
     while time.monotonic() < deadline:
-        result = subprocess.run([str(ADB), "-s", device, "shell", "getprop", "sys.boot_completed"],
-                                capture_output=True, text=True)
-        if result.stdout.strip() == "1":
+        check_running()
+        try:
+            result = subprocess.run([str(ADB), "-s", device, "shell", "getprop", "sys.boot_completed"],
+                                    capture_output=True, text=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            continue
+        if result.returncode == 0 and result.stdout.strip() == "1":
             print(f"Booted {args.name} on {device}; SDK: {SDK}; renderer: {gpu}")
             return
         time.sleep(2)
-    print(f"Timed out waiting for {args.name}; run this script's stop command.", file=sys.stderr)
-    return 1
+    raise SystemExit(f"Timed out waiting for {args.name}; run this script's stop command. See {log.name}")
 
 
 if __name__ == "__main__":

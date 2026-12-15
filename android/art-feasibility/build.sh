@@ -4,7 +4,8 @@ probe=$(cd "$(dirname "$0")" && pwd)
 cd "$probe/../.."
 sdk=${ANDROID_HOME:-"$HOME/Android/Sdk"}
 build_tools="$sdk/build-tools/37.0.0"
-platform="$sdk/platforms/android-36/android.jar"
+compile_sdk=${ANDROID_COMPILE_SDK:-37}
+platform="$sdk/platforms/android-$compile_sdk/android.jar"
 out="$PWD/target/android/art-feasibility"
 engine=${ART_PROBE_ENGINE_JAR:-"$PWD/target/android/openggf-engine-android.jar"}
 java_tools=${JAVA_HOME:+$JAVA_HOME/bin/}

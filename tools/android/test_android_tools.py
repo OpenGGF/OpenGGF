@@ -5,14 +5,22 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
-from check_portability import compare_exceptions, dex_references, shader_failures
-from common import HERE, java_source, jdk, tool
-from package_engine import (JACKSON_DATABIND_METADATA, merge,
+import check_portability
+from check_portability import (api_failures, compare_exceptions, d8_library, dependency_failures,
+                               dex_references, shader_failures)
+from common import HERE, ROOT, java_source, jdk, tool
+from package_engine import (JACKSON_DATABIND_METADATA, merge, package_engine,
                             require_jackson_record_accessor_version, runtime_jars)
+
+
+def rewrite_classpath():
+    return [tool("asm.jar"), tool("asm-commons.jar")]
 
 
 class PackagingTest(unittest.TestCase):
@@ -32,13 +40,20 @@ class PackagingTest(unittest.TestCase):
             another = work / "another.jar"
             with ZipFile(another, "w") as archive:
                 archive.writestr("META-INF/services/example.Plugin", "# comment\nexample.Second\nexample.First\n")
-            classpath = os.pathsep.join(map(str, [library, work / "lwjgl-1.jar", work / "junit-api-1.jar", another]))
+            classpath = os.pathsep.join(map(str, [library, work / "lwjgl-1.jar", work / "netty-all.jar", another]))
             merge(classes, runtime_jars(classpath), work / "merged.jar")
             with ZipFile(work / "merged.jar") as archive:
                 self.assertEqual(set(archive.namelist()), {
                     "engine.properties", "library.properties", "META-INF/services/example.Plugin"})
                 self.assertEqual(archive.read("META-INF/services/example.Plugin"),
-                                 b"example.First\nexample.Second\n")
+                                 b"example.Second\nexample.First\n")
+
+    def test_missing_runtime_classpath(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / "classes").mkdir()
+            with self.assertRaisesRegex(SystemExit, "Generate the runtime classpath"):
+                package_engine(work)
 
     def test_jackson_record_accessor_rejects_a_different_databind_version(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -57,18 +72,44 @@ class PackagingTest(unittest.TestCase):
             classes = work / "classes"
             helper = work / "helper"
             needed = work / "Needed.java"
-            needed.write_text("package com.openggf.tools; public class Needed {} class Unused {}")
+            needed.write_text("""
+                package com.openggf.tools;
+                public class Needed {
+                    public static CatchType make() { return new CatchType(); }
+                    public static class CatchType extends RuntimeException {}
+                }
+                class Unused {}
+                """)
+            annotation = work / "Marker.java"
+            annotation.write_text("package com.openggf.tools; public @interface Marker { Class<?> value(); }")
+            provider = work / "Service.java"
+            provider.write_text("package com.openggf.tools; public class Service {}")
             link = work / "Link.java"
-            link.write_text("class Link { com.openggf.tools.Needed needed; }")
+            link.write_text("""
+                import com.openggf.tools.*;
+                @Marker(Needed.class)
+                class Link {
+                    String ignored = "com.openggf.tools.Unused";
+                    Runnable catchType = () -> {
+                        try { throw Needed.make(); }
+                        catch (Needed.CatchType ex) { }
+                    };
+                    java.util.function.Supplier<?> handle = Needed::make;
+                }
+                """)
             subprocess.run([jdk("javac"), "-d", str(classes), str(HERE / "RewriteFixture.java"),
-                            str(needed), str(link)], check=True)
+                            str(needed), str(link), str(annotation), str(provider)], check=True)
             subprocess.run([jdk("javac"), "--release", "17", "-d", str(helper),
                             str(HERE / "AndroidCompat.java")], check=True)
+            services = classes / "META-INF/services"
+            services.mkdir(parents=True)
+            (services / "example.Service").write_text("# com.openggf.tools.Unused\ncom.openggf.tools.Service\n")
             merge(classes, [], work / "input.jar")
             output = work / "rewritten.jar"
-            java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, output)
+            java_source("Rewrite.java", rewrite_classpath(), work / "input.jar", helper, output)
             with ZipFile(output) as archive:
-                self.assertIn("com/openggf/tools/Needed.class", archive.namelist())
+                for name in ("Needed", "Needed$CatchType", "Marker", "Service"):
+                    self.assertIn(f"com/openggf/tools/{name}.class", archive.namelist())
                 self.assertNotIn("com/openggf/tools/Unused.class", archive.namelist())
                 fixture = archive.read("RewriteFixture.class")
                 self.assertIn(b"com/openggf/platform/android/AndroidCompat", fixture)
@@ -85,9 +126,51 @@ class PackagingTest(unittest.TestCase):
             self.assertNotIn("EngineList.getFirst:", bytecode)
             self.assertNotIn("EngineList.reversed:", bytecode)
             self.assertNotIn("EngineDeque.reversed:", bytecode)
-            self.assertIn("OverrideList.getFirst:", bytecode)
+            self.assertNotIn("FirstElement.getFirst:", bytecode)
+            for descriptor in ("(Ljava/util/LinkedList;)Ljava/util/LinkedList;", "Ljava/nio/MappedByteBuffer;"):
+                self.assertIn(descriptor, bytecode)
             subprocess.run([jdk("java"), "-cp", str(output), "RewriteFixture", str(work / "content")], check=True)
 
+    def test_rejects_concrete_overrides_and_nonvirtual_jdk_calls(self):
+        cases = {
+            "OverrideList": ("""
+                class OverrideList extends java.util.ArrayList<String> {
+                    @Override public String getFirst() { return "override"; }
+                    static String read(java.util.List<String> list) { return list.getFirst(); }
+                }""", "Concrete override of shimmed JDK method: OverrideList.getFirst"),
+            "InheritedOverride": ("""
+                class FirstBase<T> {
+                    public T getFirst() { return null; }
+                }
+                abstract class InheritedOverride extends FirstBase<String> implements java.util.List<String> {}
+                """, "Concrete override of shimmed JDK method: InheritedOverride.getFirst"),
+            "SuperList": ("""
+                class SuperList extends java.util.ArrayList<String> {
+                    String first() { return super.getFirst(); }
+                }""", "Unsupported non-virtual call to shimmed JDK method: java/util/ArrayList.getFirst"),
+            "SuperInterface": ("""
+                interface SuperInterface extends java.util.List<String> {
+                    default String first() { return java.util.List.super.getFirst(); }
+                }""", "Unsupported non-virtual call to shimmed JDK method: java/util/List.getFirst"),
+            "SuperStream": ("""
+                class SuperStream extends java.io.InputStream {
+                    public int read() { return -1; }
+                    byte[] readWhole() throws java.io.IOException { return super.readAllBytes(); }
+                }""", "Unsupported non-virtual call to shimmed JDK method: java/io/InputStream.readAllBytes"),
+        }
+        for name, (source, failure) in cases.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                java = work / (name + ".java")
+                java.write_text(source)
+                subprocess.run([jdk("javac"), "-d", str(work / "classes"), str(java)], check=True)
+                merge(work / "classes", [], work / "input.jar")
+                result = subprocess.run([jdk("java"), "-cp", os.pathsep.join(map(str, rewrite_classpath())),
+                                         str(HERE / "Rewrite.java"), str(work / "input.jar"),
+                                         str(work / "helper"), str(work / "output.jar")],
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(failure, result.stderr)
 
     def test_api29_rewrites_match_jdk(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -99,19 +182,21 @@ class PackagingTest(unittest.TestCase):
                             str(HERE / "AndroidCompat.java")], check=True)
             merge(classes, [], work / "input.jar")
             output = work / "rewritten.jar"
-            java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, output)
+            java_source("Rewrite.java", rewrite_classpath(), work / "input.jar", helper, output)
 
             def run(path):
                 return subprocess.check_output([jdk("java"), "-Xverify:all", "-cp", str(path),
                                                 "Api29RewriteFixture"], text=True)
 
             self.assertEqual(run(classes), run(output))
+            subprocess.run([jdk("java"), "-cp", str(output), "Api29RewriteFixture", "duplicate-null"],
+                           check=True)
             bytecode = subprocess.check_output(
                 [jdk("javap"), "-p", "-c", "-v", "-classpath", str(output), "Api29RewriteFixture"], text=True)
             for method in ("lines", "toList", "formatted", "getPackageName", "of", "encode", "onSpinWait",
                            "toUnmodifiableSet", "toUnmodifiableMap", "toArray", "compareUnsigned", "readAllBytes", "readNBytes",
                            "skipNBytes", "transferTo", "writeBytes", "toString", "nullOutputStream", "slice",
-                           "indexMessage", "indexException", "failedFuture", "copy", "orTimeout",
+                           "indexMessage", "indexException", "close", "failedFuture", "copy", "orTimeout",
                            "delayedExecutor"):
                 self.assertIn(f"AndroidCompat.{method}:", bytecode)
 
@@ -120,36 +205,130 @@ class PackagingTest(unittest.TestCase):
             work = Path(directory)
             classes = work / "classes"
             helper = work / "helper"
-            helper.mkdir()
-            subprocess.run([jdk("javac"), "-d", str(classes), str(HERE / "RecordRewriteFixture.java")],
-                           check=True)
+            platform = ROOT / "src/main/java/com/openggf/platform"
+            jackson = "com.fasterxml.jackson.databind"
+            class_util = work / "ClassUtil.java"
+            class_util.write_text(f"""
+                package {jackson}.util;
+                public class ClassUtil {{
+                    static final java.lang.reflect.Method PROBE;
+                    static {{
+                        try {{ PROBE = Class.class.getMethod("isRecord"); }}
+                        catch (NoSuchMethodException ex) {{ throw new AssertionError(ex); }}
+                    }}
+                    public static boolean isRecordType(Class<?> type) {{ return type.isRecord(); }}
+                }}
+                """)
+            accessor = work / "JDK14Util.java"
+            accessor.write_text(f"""
+                package {jackson}.jdk14;
+                public class JDK14Util {{ static class RecordAccessor {{}} }}
+                """)
+            subprocess.run([jdk("javac"), "-d", str(classes), str(HERE / "RecordRewriteFixture.java"),
+                            str(class_util), str(accessor),
+                            *(str(platform / name) for name in ("Records.java", "JdkRecords.java",
+                                                                "IndexedRecords.java"))], check=True)
+            subprocess.run([jdk("javac"), "--release", "17", "-d", str(helper),
+                            str(HERE / "AndroidCompat.java")], check=True)
             merge(classes, [], work / "input.jar")
             output = work / "rewritten.jar"
-            java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, output)
+            java_source("Rewrite.java", rewrite_classpath(), work / "input.jar", helper, output)
+            indexed = work / "indexed.jar"
+            java_source("PackageRecords.java", [tool("asm.jar")], output, classes, indexed)
 
             def run(path):
                 return subprocess.check_output([jdk("java"), "-Xverify:all", "-cp", str(path),
                                                 "RecordRewriteFixture"], text=True)
 
-            self.assertEqual(run(classes), run(output))
-            with ZipFile(output) as archive:
+            self.assertEqual(run(classes), run(indexed))
+            with ZipFile(indexed) as archive:
+                names = archive.namelist()
+                self.assertNotIn("com/openggf/platform/JdkRecords.class", names)
+                self.assertIn("META-INF/openggf/records-v1.bin", names)
+                rules = archive.read("META-INF/proguard/openggf-records.pro").decode()
+                self.assertIn("-keep class RecordRewriteFixture$Empty {\n    <init>();\n}", rules)
+                self.assertIn("-keep class RecordRewriteFixture$All {", rules)
+                self.assertIn("java.lang.String text();", rules)
+                self.assertIn("char[] array();", rules)
+                self.assertIn("<init>(boolean,byte,short,char,int,long,float,double,"
+                              "java.lang.String,java.lang.Object,char[]);", rules)
                 for record in ("All", "Empty", "Ordered", "Custom"):
                     bytecode = archive.read(f"RecordRewriteFixture${record}.class")
                     self.assertNotIn(b"java/lang/runtime/ObjectMethods", bytecode)
                     self.assertIn(b"$openggfRecord$", bytecode)
+            with patch.dict(os.environ, TZ="Pacific/Auckland"):
+                shifted = work / "shifted.jar"
+                java_source("Rewrite.java", rewrite_classpath(), work / "input.jar", helper, shifted)
+                self.assertEqual(output.read_bytes(), shifted.read_bytes())
+                java_source("PackageRecords.java", [tool("asm.jar")], shifted, classes, work / "shifted-indexed.jar")
+                self.assertEqual(indexed.read_bytes(), (work / "shifted-indexed.jar").read_bytes())
+
+    def test_android_caller_bootstrap_preserves_exact_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            classes = work / "classes"
+            helper = work / "helper"
+            fixture = work / "CallerFixture.java"
+            fixture.write_text("""
+                import com.openggf.game.session.EngineCallerInspectionBootstrap;
+                import com.openggf.util.EngineCallerAccess;
+
+                class CallerFixture {
+                    static class Boundary {
+                        static Class<?> caller() { return EngineCallerAccess.callerOutside(Boundary.class); }
+                    }
+                    static class Allowed {
+                        static Class<?> caller() { return Boundary.caller(); }
+                    }
+                    static class Other {
+                        static Class<?> caller() { return Boundary.caller(); }
+                    }
+                    public static void main(String[] args) {
+                        if (EngineCallerInspectionBootstrap.allowsExternalCode()) throw new AssertionError();
+                        for (int i = 0; i < 100; i++) {
+                            if (Allowed.caller() != Allowed.class || Other.caller() != Other.class) {
+                                throw new AssertionError("Caller identity changed");
+                            }
+                        }
+                    }
+                }
+                """)
+            nested = work / "EngineCallerInspectionBootstrap$DesktopOnly.java"
+            nested.write_text("""
+                package com.openggf.game.session;
+                class EngineCallerInspectionBootstrap$DesktopOnly {}
+                """)
+            main = ROOT / "src/main/java/com/openggf"
+            subprocess.run([jdk("javac"), "-d", str(classes), str(fixture), str(nested),
+                            str(main / "game/session/EngineCallerInspectionBootstrap.java"),
+                            str(main / "util/EngineCallerAccess.java")], check=True)
+            subprocess.run([jdk("javac"), "--release", "17", "-d", str(helper),
+                            str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
+            merge(classes, [], work / "desktop.jar")
+            output = work / "android.jar"
+            java_source("Rewrite.java", rewrite_classpath(), work / "desktop.jar", helper, output)
+            with ZipFile(output) as archive:
+                bootstrap = "com/openggf/game/session/EngineCallerInspectionBootstrap"
+                self.assertNotIn(bootstrap + "$DesktopOnly.class", archive.namelist())
+                self.assertNotIn(b"java/lang/StackWalker", archive.read(bootstrap + ".class"))
+            subprocess.run([jdk("java"), "-cp", str(output), "CallerFixture"], check=True)
 
     def test_min_api_29_dex_has_no_native_record_dependency(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             record = work / "Payload.java"
-            record.write_text("public record Payload(int count) {}")
+            record.write_text("""
+                public record Payload(int count) {
+                    public static Object virtualThread() { return Thread.ofVirtual(); }
+                }
+                """)
             subprocess.run([jdk("javac"), "-d", str(work), str(record)], check=True)
             helper = work / "helper"
             helper.mkdir()
             with ZipFile(work / "input.jar", "w") as archive:
                 archive.write(work / "Payload.class", "Payload.class")
             rewritten = work / "rewritten.jar"
-            java_source("Rewrite.java", [tool("asm.jar")], work / "input.jar", helper, rewritten)
+            java_source("Rewrite.java", rewrite_classpath(), work / "input.jar", helper, rewritten)
             gradle = (HERE.parents[1] / "android/gradle.properties").read_text()
             self.assertNotIn("com.android.tools.r8.emitRecordAnnotationsInDex", gradle)
             subprocess.run([jdk("java"), "-cp", str(tool("r8.jar")), "com.android.tools.r8.D8",
@@ -157,10 +336,50 @@ class PackagingTest(unittest.TestCase):
                            check=True)
             dex = (work / "classes.dex").read_bytes()
             self.assertNotIn(b"Ldalvik/annotation/Record;\x00", dex)
-            self.assertNotIn(("type", "java/lang/Record"), set(dex_references(dex)))
+            references = set(dex_references(dex))
+            self.assertNotIn(("type", "java/lang/Record"), references)
+            self.assertIn("jdk method java/lang/Thread ofVirtual ()Ljava/lang/Thread$Builder$OfVirtual;",
+                          api_failures(references, work, 29))
 
 
 class PortabilityTest(unittest.TestCase):
+    def test_signature_diagnostics_cross_class_boundaries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            references = [("type", "java/lang/String")] * 65_536
+            references.extend([("type", "java/a/Missing"), ("type", "java/z/Missing")])
+            self.assertEqual(set(api_failures(references, work, 29)),
+                             {"jdk type java/a/Missing", "jdk type java/z/Missing"})
+            self.assertGreater(len(list(work.glob("DexReferences*.class"))), 1)
+
+    def test_disallowed_dependencies(self):
+        allowed = "type org/lwjgl/PointerBuffer"
+        failures = dependency_failures({
+            ("type", "org/lwjgl/PointerBuffer"), ("definition", "org/lwjgl/PointerBuffer"),
+            ("type", "org/lwjgl/glfw/GLFW"), ("type", "org/junit/Assert"),
+            ("method", "org/mockito/Mockito", "mock", "()V"),
+            ("type", "com/tngtech/archunit/ArchRule"), ("type", "java/lang/String"),
+        }, {allowed})
+        self.assertEqual(set(failures), {
+            "dependency definition org/lwjgl/PointerBuffer", "dependency type org/lwjgl/glfw/GLFW",
+            "dependency type org/junit/Assert", "dependency method org/mockito/Mockito mock ()V",
+            "dependency type com/tngtech/archunit/ArchRule",
+        })
+
+    def test_d8_library_prefers_sdk_with_jdk_fallback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            jar = work / "sdk/platforms/android-34/android.jar"
+            jar.parent.mkdir(parents=True)
+            jar.touch()
+            with patch.dict(os.environ, {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": str(work / "sdk"),
+                                         "JAVA_HOME": str(work / "jdk")}):
+                self.assertEqual(d8_library(29), jar)
+                self.assertEqual(d8_library(36), jar)
+            with patch.dict(os.environ, {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": "",
+                                         "JAVA_HOME": str(work / "jdk")}):
+                self.assertEqual(d8_library(36), work / "jdk")
+
     def test_new_and_stale_exceptions(self):
         self.assertEqual(compare_exceptions({"new": "error", "agreed": "error"},
                                             {"old": "fixed", "agreed": "pending"}), (["new"], ["old"]))
@@ -192,8 +411,21 @@ class PortabilityTest(unittest.TestCase):
             work = Path(directory)
             jar = work / "shaders.jar"
             with ZipFile(jar, "w") as archive:
-                archive.writestr("shaders/good.vert", "#version 410 core\nvoid main(){gl_Position=vec4(0);}")
+                archive.writestr("assets/shaders/good.vert", "#version 410 core\nvoid main(){gl_Position=vec4(0);}")
                 archive.writestr("shaders/bad.frag", "uniform sampler1D palette;\nvoid main(){}")
             failures = shader_failures(jar, work)
             self.assertEqual(len(failures), 1)
             self.assertIn("shader shaders/bad.frag", next(iter(failures)))
+
+    @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator unavailable")
+    def test_apk_mode_checks_shaders_without_engine_jar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            apk = work / "app.apk"
+            with ZipFile(apk, "w") as archive:
+                archive.writestr("classes.dex", bytes(112))
+                archive.writestr("assets/shaders/good.vert", "void main(){gl_Position=vec4(0);}")
+            with patch.object(check_portability, "JAR", work / "missing.jar"), \
+                    patch.object(check_portability, "compare_exceptions", return_value=([], [])), \
+                    patch.object(sys, "argv", ["check_portability.py", "--apk", str(apk), "--min-api", "29"]):
+                self.assertFalse(check_portability.main())

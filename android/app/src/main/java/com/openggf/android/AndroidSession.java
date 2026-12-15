@@ -12,54 +12,82 @@ import com.openggf.game.crash.CrashReportFile;
 import com.openggf.platform.HostWindow;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.Collections;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 
 /** The process owns the engine. Activities supply replaceable surfaces and UI services. */
 final class AndroidSession {
-    record Drawable(Surface surface, HostWindow.Size size, HostWindow.Insets insets, double refresh, double pixelsPerMillimetre) {}
+    record Drawable(Surface surface, HostWindow.Size size, HostWindow.Insets insets, double refresh, double pixelsPerMillimetre) {
+        Drawable withoutSurface() {
+            return new Drawable(null, size, insets, refresh, pixelsPerMillimetre);
+        }
+    }
 
     private static AndroidSession instance;
 
-    static AndroidSession get(Application application) {
+    static synchronized AndroidSession attach(Application application, MainActivity activity) {
         if (instance == null) instance = new AndroidSession(application);
+        instance.bindActivity(activity);
         return instance;
     }
 
     final Handler ui = new Handler(Looper.getMainLooper());
     final AndroidHost host;
-    final AndroidGamepads gamepads = new AndroidGamepads();
-    final ConcurrentLinkedQueue<Consumer<HostWindow.Events>> events = new ConcurrentLinkedQueue<>();
+    final AndroidGamepads gamepads;
+    private final ArrayDeque<Consumer<HostWindow.Events>> events = new ArrayDeque<>();
 
     private MainActivity activity;
     private Drawable drawable;
     private Surface claimed;
     private boolean started;
-    private volatile boolean ended;
-    private String failure;
+    private boolean ended;
+    private boolean exitRequested;
     private volatile double requestedRate;
 
     private AndroidSession(Application application) {
         host = new AndroidHost(this, application);
+        gamepads = new AndroidGamepads(application, ui);
     }
 
-    void attach(MainActivity next) {
+    private synchronized void bindActivity(MainActivity next) {
         activity = next;
-        if (failure != null) next.showCrash(failure);
+        gamepads.open();
     }
 
-    void detach(MainActivity previous) {
-        if (activity == previous) activity = null;
+    synchronized void detach(MainActivity previous) {
+        if (activity == previous) {
+            activity = null;
+            gamepads.close();
+        }
     }
+
+    private synchronized MainActivity activity() { return activity; }
+
+    private synchronized MainActivity activeActivity() { return ended ? null : activity; }
 
     void withActivity(Consumer<MainActivity> command) {
+        withActivity(command, () -> {});
+    }
+
+    void withActivity(Consumer<MainActivity> command, Runnable unavailable) {
         ui.post(() -> {
-            if (activity != null) command.accept(activity);
+            MainActivity current = activeActivity();
+            if (current != null && !current.isFinishing()) command.accept(current);
+            else unavailable.run();
         });
     }
 
-    synchronized void publish(Drawable next) {
+    synchronized void postEvent(Consumer<HostWindow.Events> event) {
+        if (ended) return;
+        events.addLast(event);
+        notifyAll();
+    }
+
+    synchronized Consumer<HostWindow.Events> nextEvent() { return events.pollFirst(); }
+
+    synchronized void publish(MainActivity source, Drawable next) {
+        if (ended || activity != source) return;
         drawable = next;
         notifyAll();
         if (!started) {
@@ -69,7 +97,7 @@ final class AndroidSession {
     }
 
     synchronized void withdraw(Surface surface) {
-        if (drawable != null && drawable.surface() == surface) drawable = null;
+        if (drawable != null && drawable.surface() == surface) drawable = drawable.withoutSurface();
         notifyAll();
         // SurfaceHolder permits drawing only until surfaceDestroyed returns.
         boolean interrupted = false;
@@ -83,24 +111,36 @@ final class AndroidSession {
         if (interrupted) Thread.currentThread().interrupt();
     }
 
-    synchronized Drawable claim(boolean waitForSurface) {
-        while (drawable == null && waitForSurface) {
-            try {
-                wait();
-            } catch (InterruptedException interruption) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted while waiting for the game surface", interruption);
-            }
-        }
+    synchronized boolean claim(Drawable next) {
+        if (next != drawable || next.surface() == null || exitRequested) return false;
         if (claimed != null) throw new IllegalStateException("Previous game surface still claimed");
-        if (drawable != null) claimed = drawable.surface();
-        return drawable;
+        claimed = next.surface();
+        return true;
     }
 
     synchronized Drawable current() { return drawable; }
 
     synchronized void release() {
         claimed = null;
+        notifyAll();
+    }
+
+    synchronized void waitForWork(Drawable observed) {
+        while (!ended && !exitRequested && events.isEmpty() && drawable == observed) {
+            try {
+                wait();
+            } catch (InterruptedException interruption) {
+                requestExit();
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
+    synchronized boolean exitRequested() { return exitRequested; }
+
+    synchronized void requestExit() {
+        exitRequested = true;
         notifyAll();
     }
 
@@ -112,31 +152,40 @@ final class AndroidSession {
     double requestedRate() { return requestedRate; }
 
     private void run() {
+        String failure = null;
         try {
             Engine.run(host);
-            ui.post(() -> {
-                if (instance == this) instance = null;
-                if (activity != null) activity.finish();
-            });
         } catch (Throwable fault) {
             Log.e("OpenGGF", "Engine stopped", fault);
-            String detail = fault.toString();
+            failure = fault.toString();
             try {
                 var report = CrashReport.capture(fault, Collections.emptyList());
-                detail += CrashReportFile.write(report, host.storage().crashReports())
+                failure += CrashReportFile.write(report, host.storage().crashReports())
                         .map(Path::getFileName).map(name -> "\n\nReport saved in crash-reports/" + name)
                         .orElse("\n\nThe crash report could not be saved.");
             } catch (Throwable reportingFailure) {
                 Log.e("OpenGGF", "Could not save crash report", reportingFailure);
             }
-            String message = detail;
-            ui.post(() -> {
-                failure = message;
-                if (activity != null) activity.showCrash(message);
-            });
         } finally {
-            ended = true;
-            release();
+            MainActivity target;
+            synchronized (AndroidSession.class) {
+                synchronized (this) {
+                    target = activity;
+                    ended = true;
+                    events.clear();
+                    release();
+                }
+                if (instance == this) instance = null;
+            }
+            gamepads.close();
+            String message = failure;
+            if (target != null) {
+                ui.post(() -> {
+                    if (activity() != target || target.isFinishing()) return;
+                    if (message == null) target.finish();
+                    else target.showCrash(message);
+                });
+            }
         }
     }
 }

@@ -30,8 +30,15 @@ For attaching a debugger, build the debuggable variant:
 python3 tools/android/build_apk.py
 ```
 
-This compiles the engine with Maven, packages it for Android, and uses the
-Gradle wrapper to write `android/app/build/outputs/apk/debug/app-debug.apk`.
+Both variants compile the engine with Maven in a fresh directory under
+`target/android/`. This keeps obsolete classes from earlier desktop builds
+out of the APK. The Gradle wrapper writes the debuggable build to
+`android/app/build/outputs/apk/debug/app-debug.apk`.
+For signed release packaging (`com.openggf.android`, R8 shrinking enabled),
+supply keystore credentials via `OPENGFF_KEYSTORE_PATH`,
+`OPENGFF_KEYSTORE_PASSWORD`, `OPENGFF_KEY_ALIAS` and `OPENGFF_KEY_PASSWORD`
+(or the matching `openggf*` Gradle properties) and run `./gradlew :app:assembleRelease`
+from `android/` after packaging the engine.
 The packager rewrites newer Java calls against the APIs available on Android
 10. Run `python3 tools/android/check_portability.py` after packaging to check
 the resulting DEX against the app's minimum API. Add `--min-api 34` to check
@@ -58,24 +65,60 @@ Sonic 3 & Knuckles ROMs. Long-press the first file in the picker to select
 multiple files. If the folder contains only files you want to import, you can
 also choose **Select all** in the picker menu. The app copies selections into
 private storage excluded from backup. Settings and saves live in the app's
-data and survive restarts.
+data and survive restarts. **Locate a game** can import files from Download.
+Folder scans need a different folder or a subfolder.
 
-Touch down on the lower left and drag to steer. Jump with the round up-arrow.
-Hold rewind when its button is available. Gameplay controls fade when idle and
-brighten as soon as you touch the screen.
+## Touch controls
+
+Swipe horizontally across the game cards to browse one game at a time. Tap
+the centre card to open it, or tap **Help** for the touch guide. In Settings,
+swipe up or down to scroll and tap the option you want. In **Game Setup**, tap
+a value's left or right arrow to change it. Tap its label to select the row
+without changing it. Choose **Use global** or **Use stock** to reset an override.
 
 Tap the title to start. Native menus show a directional pad, a gold check to
 confirm, and Back where available. Tap a Data Select slot, a visible title
 choice, a level row or a Sonic 2 Competition card to select it, then tap the
 same choice again to confirm.
-On Android, **Locate a game** can import files from Download. Folder scans need
-a different folder or a subfolder.
 
-During play, tap Pause or use Android Back to open **Paused**. From there you
+During gameplay, press and hold the movement pad, on the left by default.
+A cyan ring confirms contact. Slide without lifting your thumb until the direction lights up
+gold. Keep holding to move, slide back to the centre to stop or lift to
+release. The first-use hint disappears once you steer. Tap the round up-arrow
+with your other thumb to jump. Sliding the steering thumb across another
+button keeps steering. Hold rewind when its button is available.
+
+The controls fade when idle and brighten on touch. Touch still controls
+Player 1 when physical controllers are disabled or unassigned.
+
+Tap Pause or use Android Back to open **Paused**. From there you
 can resume, open Settings, or return to the main menu. If OpenGGF can keep the
 game in memory, the shelf offers Resume. When leaving would lose unsaved
-progress, the panel asks before leaving. Use **Settings → Touch controls** to
-change control size, opacity, handedness and vibration.
+progress, the panel asks before leaving.
+
+### Choose a side for each control
+
+Open **Settings → Touch controls** from the game shelf or while paused.
+Tap **Left** or **Right** beside a control. A gold check marks the selected
+side. **Swap sides** mirrors the whole layout in one tap. To steer with your
+right thumb and jump with your left, choose **Right** for **Movement pad**
+and **Left** for **Jump / Confirm**.
+
+| Control | Default side | Also used for |
+| --- | --- | --- |
+| Movement pad | Left | Native menu directions |
+| Jump | Right | Confirm |
+| Pause | Right | Back and Skip |
+| Rewind | Left | — |
+
+If Jump and the pad share a side, Jump sits above the pad. Pause and Rewind
+sit next to each other when assigned to the same side. The controls can
+shrink to fit the available space. You can also adjust size, opacity and
+vibration on this page.
+
+Tap **Save changes** to apply the layout or **Cancel** to discard edits.
+The app remembers the layout across restarts. An upgrade keeps your previous
+left-handed layout if you had it enabled.
 
 The default Balanced 16:9 Native preset fills a 20:9 phone's screen
 height and keeps the touch controls outside the central 320 game pixels.

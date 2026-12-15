@@ -372,7 +372,10 @@ class TestBoundedAudioDecode {
         }
 
         @Override public ByteBuffer allocateInput(int bytes) { return ByteBuffer.allocateDirect(bytes); }
-        @Override public void freeInput(ByteBuffer input) { inputFrees++; }
+        @Override public void freeInput(ByteBuffer input) {
+            assertEquals(openHandle == 0 ? 0 : 1, closes, "Vorbis borrows its input until the handle closes");
+            inputFrees++;
+        }
         @Override public VorbisDecoder.OpenResult open(ByteBuffer input) {
             return new VorbisDecoder.OpenResult(openHandle, openHandle == 0 ? 1 : 0);
         }

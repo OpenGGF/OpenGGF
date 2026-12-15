@@ -1,6 +1,6 @@
 package com.openggf.net.protocol;
 
-import com.openggf.platform.HexBytes;
+import com.openggf.net.NetHex;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -20,7 +20,7 @@ public final class AuthenticationTranscript {
 
     public static String certificateBinding(Certificate certificate) {
         try {
-            return "tls-leaf-sha256:" + HexBytes.format(
+            return "tls-leaf-sha256:" + NetHex.format(
                     MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded()));
         } catch (GeneralSecurityException failure) {
             throw new IllegalStateException("cannot bind TLS certificate", failure);

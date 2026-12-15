@@ -578,13 +578,38 @@ class TestOpenAlPcmSink {
         }
     }
 
+    @Test
+    void streamingPrimesWhenFifoIsFullEvenIfTheDeviceRequestsMore() {
+        int sampleRate = 2_000;
+        StreamingDevice device = new StreamingDevice(sampleRate);
+        var sink = new QueuedPcmSink(device, failure -> { throw new AssertionError(failure); },
+                System::nanoTime, ignored -> { });
+        var producer = producer(sink, sampleRate, 2);
+        try {
+            producer.present(0, PresentationMode.FORWARD);
+            sink.updateDevice();
+            assertEquals(0, device.queued);
+            producer.present(1, PresentationMode.FORWARD);
+            assertEquals(sampleRate, sink.queuedStereoFrames());
+            sink.updateDevice();
+            sink.updateDevice();
+            assertEquals(1_600, device.queued);
+        } finally {
+            producer.close();
+        }
+    }
+
     private static final class StreamingDevice implements OpenAlPcmSink.Device {
         private static final StreamBuffering BUFFERING = new StreamBuffering(1_600, 2_400, 100);
+        private final int sampleRate;
         private final List<Short> written = new ArrayList<>();
         private int queued;
         private boolean partial = true;
 
-        @Override public int initialize() { return 48_000; }
+        private StreamingDevice() { this(48_000); }
+        private StreamingDevice(int sampleRate) { this.sampleRate = sampleRate; }
+
+        @Override public int initialize() { return sampleRate; }
         @Override public StreamBuffering streamBuffering() { return BUFFERING; }
         @Override public QueueState update() { return new QueueState(0, queued, queued > 0); }
         @Override public void enqueue(short[] pcm, int frames, int rate) { throw new AssertionError(); }

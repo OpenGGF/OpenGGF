@@ -16,6 +16,8 @@ CENTRAL = "https://repo.maven.apache.org/maven2/"
 TOOLS = {
     "asm.jar": (CENTRAL + "org/ow2/asm/asm/9.9.1/asm-9.9.1.jar",
                 "6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd"),
+    "asm-commons.jar": (CENTRAL + "org/ow2/asm/asm-commons/9.9.1/asm-commons-9.9.1.jar",
+                        "c2319e014ce7199f2b7f7d56d6bb991863168c3f4b6cd6c9f542a4937ef7ef88"),
     "animal-sniffer.jar": (CENTRAL + "org/codehaus/mojo/animal-sniffer/1.29.2/animal-sniffer-1.29.2.jar",
                            "1f8bca194a5de60a481a851018e23ad258c75ae7b4a288fb2bfbd06207daedb1"),
     "api29.signature": (CENTRAL + "com/toasttab/android/gummy-bears-api-29/0.16.0/gummy-bears-api-29-0.16.0.signature",
@@ -29,7 +31,7 @@ TOOLS = {
 
 def tool(name):
     url, expected = TOOLS[name]
-    path = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "openggf/android" / name
+    path = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "openggf/android" / name
     if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == expected:
         return path
     with urllib.request.urlopen(url, timeout=60) as response:
@@ -37,14 +39,20 @@ def tool(name):
     if hashlib.sha256(data).hexdigest() != expected:
         raise ValueError(f"SHA-256 mismatch for {url}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
-        temporary.write(data)
-    Path(temporary.name).replace(path)
+    temporary = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    download = Path(temporary.name)
+    try:
+        with temporary:
+            temporary.write(data)
+        download.replace(path)
+    finally:
+        download.unlink(missing_ok=True)
     return path
 
 
 def jdk(command):
-    return str(Path(os.environ["JAVA_HOME"]) / "bin" / command) if "JAVA_HOME" in os.environ else command
+    java_home = os.environ.get("JAVA_HOME")
+    return str(Path(java_home) / "bin" / command) if java_home else command
 
 
 def java_source(source, classpath, *args):

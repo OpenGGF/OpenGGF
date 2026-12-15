@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InvalidObjectException;
 import java.io.OutputStream;
 import java.net.URI;
 import java.nio.Buffer;
@@ -14,6 +15,7 @@ import java.nio.LongBuffer;
 import java.nio.IntBuffer;
 import java.nio.FloatBuffer;
 import java.nio.DoubleBuffer;
+import java.nio.MappedByteBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -24,6 +26,8 @@ import java.util.AbstractList;
 import java.util.AbstractCollection;
 import java.util.Deque;
 import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.ListIterator;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -38,6 +42,7 @@ import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -75,34 +80,33 @@ public final class AndroidCompat {
     }
 
     public static Object getFirst(List<?> list) {
-        requireElement(list);
-        return list.get(0);
+        try {
+            return list.get(0);
+        } catch (IndexOutOfBoundsException empty) {
+            throw new NoSuchElementException();
+        }
     }
 
     public static Object getLast(List<?> list) {
-        requireElement(list);
-        return list.get(list.size() - 1);
+        try {
+            return list.get(list.size() - 1);
+        } catch (IndexOutOfBoundsException empty) {
+            throw new NoSuchElementException();
+        }
     }
 
     public static Object removeFirst(List<?> list) {
-        requireRemovableElement(list);
-        return list.remove(0);
+        try {
+            return list.remove(0);
+        } catch (IndexOutOfBoundsException empty) {
+            throw new NoSuchElementException();
+        }
     }
 
     public static Object removeLast(List<?> list) {
-        requireRemovableElement(list);
-        return list.remove(list.size() - 1);
-    }
-
-    private static void requireRemovableElement(List<?> list) {
-        if (list.isEmpty() && list.getClass() == List.of().getClass()) {
-            throw new UnsupportedOperationException();
-        }
-        requireElement(list);
-    }
-
-    private static void requireElement(List<?> list) {
-        if (list.isEmpty()) {
+        try {
+            return list.remove(list.size() - 1);
+        } catch (IndexOutOfBoundsException empty) {
             throw new NoSuchElementException();
         }
     }
@@ -116,6 +120,13 @@ public final class AndroidCompat {
     }
 
     public static <E> List<E> reversed(List<E> list) {
+        if (list instanceof LinkedList<E> linked) {
+            return reversed(linked);
+        }
+        return reverseList(list);
+    }
+
+    private static <E> List<E> reverseList(List<E> list) {
         if (list instanceof ReverseList<E> reversed) {
             return reversed.base;
         }
@@ -134,15 +145,15 @@ public final class AndroidCompat {
         }
 
         @Override public E get(int index) {
-            return base.get(size() - 1 - Objects.checkIndex(index, size()));
+            return base.get(elementIndex(index));
         }
 
         @Override public E set(int index, E value) {
-            return base.set(size() - 1 - Objects.checkIndex(index, size()), value);
+            return base.set(elementIndex(index), value);
         }
 
         @Override public E remove(int index) {
-            return base.remove(size() - 1 - Objects.checkIndex(index, size()));
+            return base.remove(elementIndex(index));
         }
 
         @Override public void add(int index, E value) {
@@ -151,12 +162,74 @@ public final class AndroidCompat {
 
         @Override public boolean addAll(int index, Collection<? extends E> values) {
             var copy = new ArrayList<>(values);
-            java.util.Collections.reverse(copy);
+            Collections.reverse(copy);
             return base.addAll(insertionIndex(index), copy);
         }
 
+        @Override public void clear() {
+            base.clear();
+        }
+
+        @Override public Iterator<E> iterator() {
+            return listIterator(0);
+        }
+
+        @Override public ListIterator<E> listIterator(int index) {
+            ListIterator<E> cursor = base.listIterator(insertionIndex(index));
+            return new ListIterator<>() {
+                private boolean canModify;
+
+                @Override public boolean hasNext() { return cursor.hasPrevious(); }
+                @Override public boolean hasPrevious() { return cursor.hasNext(); }
+                @Override public int nextIndex() { return size() - cursor.nextIndex(); }
+                @Override public int previousIndex() { return nextIndex() - 1; }
+
+                @Override public E next() {
+                    E value = cursor.previous();
+                    canModify = true;
+                    return value;
+                }
+
+                @Override public E previous() {
+                    E value = cursor.next();
+                    canModify = true;
+                    return value;
+                }
+
+                @Override public void remove() {
+                    if (!canModify) throw new IllegalStateException();
+                    cursor.remove();
+                    canModify = false;
+                }
+
+                @Override public void set(E value) {
+                    if (!canModify) throw new IllegalStateException();
+                    cursor.set(value);
+                }
+
+                @Override public void add(E value) {
+                    cursor.add(value);
+                    // Leave the virtual cursor after the insertion in reverse order.
+                    cursor.previous();
+                    canModify = false;
+                }
+            };
+        }
+
+        @Override public List<E> subList(int from, int to) {
+            int size = size();
+            Objects.checkFromToIndex(from, to, size);
+            return reverseList(base.subList(size - to, size - from));
+        }
+
+        private int elementIndex(int index) {
+            int size = size();
+            return size - 1 - Objects.checkIndex(index, size);
+        }
+
         private int insertionIndex(int index) {
-            return size() - Objects.checkIndex(index, size() + 1);
+            int size = size();
+            return size - Objects.checkIndex(index, size + 1);
         }
     }
 
@@ -168,6 +241,9 @@ public final class AndroidCompat {
 
 
     public static <E> Deque<E> reversed(Deque<E> deque) {
+        if (deque instanceof LinkedList<E> linked) {
+            return reversed(linked);
+        }
         return deque instanceof ReverseDeque<E> reversed ? reversed.base : new ReverseDeque<>(deque);
     }
 
@@ -195,6 +271,9 @@ public final class AndroidCompat {
         @Override public Iterator<E> iterator() { return base.descendingIterator(); }
         @Override public Iterator<E> descendingIterator() { return base.iterator(); }
         @Override public int size() { return base.size(); }
+        @Override public void clear() { base.clear(); }
+        @Override public boolean isEmpty() { return base.isEmpty(); }
+        @Override public boolean contains(Object value) { return base.contains(value); }
         @Override public boolean add(E value) { base.addFirst(value); return true; }
         @Override public boolean offer(E value) { return base.offerFirst(value); }
         @Override public E remove() { return base.removeLast(); }
@@ -204,6 +283,71 @@ public final class AndroidCompat {
         @Override public void push(E value) { base.addLast(value); }
         @Override public E pop() { return base.removeLast(); }
         @Override public boolean remove(Object value) { return base.removeLastOccurrence(value); }
+    }
+
+    public static <E> LinkedList<E> reversed(LinkedList<E> list) {
+        return list instanceof ReverseLinkedList<E> reversed ? reversed.base : new ReverseLinkedList<>(list);
+    }
+
+    // The covariant JDK method exposes a live view as both a LinkedList and a Deque.
+    // Delegate the methods that would otherwise access LinkedList's own empty node chain.
+    private static final class ReverseLinkedList<E> extends LinkedList<E> {
+        private final LinkedList<E> base;
+        private final List<E> list;
+        private final Deque<E> deque;
+
+        ReverseLinkedList(LinkedList<E> base) {
+            this.base = base;
+            list = reverseList(base);
+            deque = new ReverseDeque<>(base);
+        }
+
+        @Override public int size() { return list.size(); }
+        @Override public boolean isEmpty() { return deque.isEmpty(); }
+        @Override public void clear() { list.clear(); }
+        @Override public boolean contains(Object value) { return deque.contains(value); }
+        @Override public E get(int index) { return list.get(index); }
+        @Override public E set(int index, E value) { return list.set(index, value); }
+        @Override public void add(int index, E value) { list.add(index, value); }
+        @Override public E remove(int index) { return list.remove(index); }
+        @Override public boolean add(E value) { return list.add(value); }
+        @Override public boolean remove(Object value) { return deque.remove(value); }
+        @Override public boolean addAll(Collection<? extends E> values) { return list.addAll(size(), values); }
+        @Override public boolean addAll(int index, Collection<? extends E> values) { return list.addAll(index, values); }
+        @Override public int indexOf(Object value) { return list.indexOf(value); }
+        @Override public int lastIndexOf(Object value) { return list.lastIndexOf(value); }
+        @Override public List<E> subList(int from, int to) { return list.subList(from, to); }
+        @Override public ListIterator<E> listIterator(int index) { return list.listIterator(index); }
+        @Override public Iterator<E> iterator() { return list.iterator(); }
+        @Override public Iterator<E> descendingIterator() { return base.iterator(); }
+        @Override public Object[] toArray() { return list.toArray(); }
+        @Override public <T> T[] toArray(T[] target) { return list.toArray(target); }
+        @Override public Spliterator<E> spliterator() { return list.spliterator(); }
+        @Override public E getFirst() { return deque.getFirst(); }
+        @Override public E getLast() { return deque.getLast(); }
+        @Override public E removeFirst() { return deque.removeFirst(); }
+        @Override public E removeLast() { return deque.removeLast(); }
+        @Override public void addFirst(E value) { deque.addFirst(value); }
+        @Override public void addLast(E value) { deque.addLast(value); }
+        @Override public boolean offer(E value) { return deque.offer(value); }
+        @Override public boolean offerFirst(E value) { return deque.offerFirst(value); }
+        @Override public boolean offerLast(E value) { return deque.offerLast(value); }
+        @Override public E remove() { return deque.remove(); }
+        @Override public E poll() { return deque.poll(); }
+        @Override public E element() { return deque.element(); }
+        @Override public E peek() { return deque.peek(); }
+        @Override public E peekFirst() { return deque.peekFirst(); }
+        @Override public E peekLast() { return deque.peekLast(); }
+        @Override public E pollFirst() { return deque.pollFirst(); }
+        @Override public E pollLast() { return deque.pollLast(); }
+        @Override public void push(E value) { deque.push(value); }
+        @Override public E pop() { return deque.pop(); }
+        @Override public boolean removeFirstOccurrence(Object value) { return deque.removeFirstOccurrence(value); }
+        @Override public boolean removeLastOccurrence(Object value) { return deque.removeLastOccurrence(value); }
+
+        private Object writeReplace() throws InvalidObjectException {
+            throw new InvalidObjectException("not serializable");
+        }
     }
 
     public static boolean isEmpty(CharSequence value) {
@@ -455,6 +599,41 @@ public final class AndroidCompat {
         return buffer;
     }
 
+    public static MappedByteBuffer position(MappedByteBuffer buffer, int value) {
+        ((Buffer) buffer).position(value);
+        return buffer;
+    }
+
+    public static MappedByteBuffer limit(MappedByteBuffer buffer, int value) {
+        ((Buffer) buffer).limit(value);
+        return buffer;
+    }
+
+    public static MappedByteBuffer clear(MappedByteBuffer buffer) {
+        ((Buffer) buffer).clear();
+        return buffer;
+    }
+
+    public static MappedByteBuffer flip(MappedByteBuffer buffer) {
+        ((Buffer) buffer).flip();
+        return buffer;
+    }
+
+    public static MappedByteBuffer mark(MappedByteBuffer buffer) {
+        ((Buffer) buffer).mark();
+        return buffer;
+    }
+
+    public static MappedByteBuffer reset(MappedByteBuffer buffer) {
+        ((Buffer) buffer).reset();
+        return buffer;
+    }
+
+    public static MappedByteBuffer rewind(MappedByteBuffer buffer) {
+        ((Buffer) buffer).rewind();
+        return buffer;
+    }
+
     public static String readString(Path path) throws IOException {
         return readString(path, StandardCharsets.UTF_8);
     }
@@ -493,7 +672,11 @@ public final class AndroidCompat {
 
     public static <T, K, V> Collector<T, ?, Map<K, V>> toUnmodifiableMap(
             Function<? super T, ? extends K> key, Function<? super T, ? extends V> value) {
-        return Collectors.collectingAndThen(Collectors.toMap(key, value), Map::copyOf);
+        Objects.requireNonNull(key);
+        Objects.requireNonNull(value);
+        return Collectors.collectingAndThen(Collectors.toMap(
+                item -> Objects.requireNonNull(key.apply(item)),
+                item -> Objects.requireNonNull(value.apply(item))), Map::copyOf);
     }
 
     public static Path of(String first, String... rest) {
@@ -541,15 +724,36 @@ public final class AndroidCompat {
     public static byte[] readNBytes(InputStream stream, int length) throws IOException {
         Objects.requireNonNull(stream);
         if (length < 0) throw new IllegalArgumentException("len < 0");
-        var bytes = new ByteArrayOutputStream();
-        byte[] buffer = new byte[Math.min(length, 8192)];
+        List<byte[]> chunks = null;
+        byte[] first = null;
+        int total = 0;
         while (length > 0) {
-            int read = readNBytes(stream, buffer, 0, Math.min(length, buffer.length));
-            bytes.write(buffer, 0, read);
-            if (read < Math.min(length, buffer.length)) break;
+            byte[] buffer = new byte[Math.min(length, 8192)];
+            int read = readNBytes(stream, buffer, 0, buffer.length);
+            if (read == 0) break;
+            if (first == null) {
+                first = buffer;
+            } else {
+                if (chunks == null) {
+                    chunks = new ArrayList<>();
+                    chunks.add(first);
+                }
+                chunks.add(buffer);
+            }
+            total += read;
             length -= read;
+            if (read < buffer.length) break;
         }
-        return bytes.toByteArray();
+        if (first == null) return new byte[0];
+        if (chunks == null) return total == first.length ? first : Arrays.copyOf(first, total);
+        byte[] result = new byte[total];
+        int offset = 0;
+        for (byte[] chunk : chunks) {
+            int count = Math.min(chunk.length, total - offset);
+            System.arraycopy(chunk, 0, result, offset, count);
+            offset += count;
+        }
+        return result;
     }
 
     public static int readNBytes(InputStream stream, byte[] bytes, int offset, int length) throws IOException {
@@ -631,6 +835,10 @@ public final class AndroidCompat {
         return view.slice();
     }
 
+    public static MappedByteBuffer slice(MappedByteBuffer source, int index, int length) {
+        return (MappedByteBuffer) slice((ByteBuffer) source, index, length);
+    }
+
     public static String encode(String text, Charset charset) {
         Objects.requireNonNull(charset, "charset");
         StringBuilder result = new StringBuilder(text.length());
@@ -693,6 +901,26 @@ public final class AndroidCompat {
 
     public static IndexOutOfBoundsException indexException(long index) {
         return new IndexOutOfBoundsException(indexMessage(index));
+    }
+
+    public static void close(ExecutorService executor) {
+        if (executor.isTerminated()) return;
+        executor.shutdown();
+        boolean interrupted = false;
+        try {
+            while (!executor.isTerminated()) {
+                try {
+                    executor.awaitTermination(1, TimeUnit.DAYS);
+                } catch (InterruptedException failure) {
+                    if (!interrupted) {
+                        interrupted = true;
+                        executor.shutdownNow();
+                    }
+                }
+            }
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt();
+        }
     }
 
     public static <T> CompletableFuture<T> failedFuture(Throwable failure) {

@@ -1,6 +1,9 @@
 package com.openggf.android;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
@@ -9,44 +12,62 @@ import android.media.AudioRouting;
 import android.media.AudioTrack;
 import android.os.Build;
 import android.os.Handler;
+import android.util.Log;
 
 import com.openggf.platform.PcmDevice;
 
 final class AudioTrackDevice implements PcmDevice {
     private static final int SAMPLE_RATE = 48_000;
     private static final int FRAME_BYTES = Short.BYTES * 2;
+    private final Context context;
     private final AudioManager manager;
     private final Handler mainHandler;
     private final AudioAttributes attributes = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
-    private final AudioFocusRequest focusRequest;
-    private final AudioRouting.OnRoutingChangedListener routeListener = unused -> routeChanged = true;
+    private final AudioRouting.OnRoutingChangedListener routeListener = this::routingChanged;
+    private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) pauseForNoisyRoute();
+        }
+    };
+    private AudioFocusRequest focusRequest;
+    private int focusGeneration;
     private AudioTrack track;
     private StreamBuffering buffering;
-    private volatile boolean routeChanged;
-    private volatile boolean focused;
-    private boolean requestedFocus;
+    private boolean routeChanged;
+    private boolean focused;
+    private boolean receiverRegistered;
     private boolean paused;
+    private long retiredFrames;
     private long written;
     private long lastHead;
     private long wraps;
     private int playbackRate = SAMPLE_RATE;
+    private int requestedPlaybackRate = SAMPLE_RATE;
     private boolean rateAdjustable = true;
     private int underrunsAtFlush;
 
     AudioTrackDevice(Context context, Handler mainHandler) {
+        this.context = context;
         manager = context.getSystemService(AudioManager.class);
         this.mainHandler = mainHandler;
-        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(attributes)
-                .setWillPauseWhenDucked(true)
-                .setOnAudioFocusChangeListener(change -> focused = change == AudioManager.AUDIOFOCUS_GAIN,
-                        mainHandler)
-                .build();
     }
 
-    @Override public int initialize() {
+    @Override public synchronized int initialize() {
+        openTrack();
+        var filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(noisyReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            context.registerReceiver(noisyReceiver, filter);
+        }
+        receiverRegistered = true;
+        requestFocus();
+        return SAMPLE_RATE;
+    }
+
+    private void openTrack() {
         var format = new AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
@@ -59,13 +80,63 @@ final class AudioTrackDevice implements PcmDevice {
                 .build();
         configureBuffering();
         track.addOnRoutingChangedListener(routeListener, mainHandler);
-        requestFocus();
-        return SAMPLE_RATE;
+        written = lastHead = wraps = 0;
+        underrunsAtFlush = track.getUnderrunCount();
+        playbackRate = track.getPlaybackRate();
+        rateAdjustable = true;
+        routeChanged = false;
+    }
+
+    private boolean rebuildTrack() {
+        retireTrack();
+        try {
+            openTrack();
+        } catch (IllegalStateException | UnsupportedOperationException unavailable) {
+            Log.w("OpenGGF", "Audio output is temporarily unavailable", unavailable);
+            retireTrack();
+            return false;
+        }
+        if (applyPlaybackRate() == AudioTrack.ERROR_DEAD_OBJECT) {
+            retireTrack();
+            return false;
+        }
+        return true;
+    }
+
+    private void retireTrack() {
+        if (track == null) return;
+        // The native queue is gone. Keep the source cursor aligned to the frames previously accepted.
+        retiredFrames += written;
+        written = lastHead = wraps = 0;
+        track.removeOnRoutingChangedListener(routeListener);
+        track.release();
+        track = null;
     }
 
     private void requestFocus() {
+        abandonFocus();
+        int generation = focusGeneration;
+        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attributes)
+                .setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(change -> focusChanged(generation, change), mainHandler)
+                .build();
         focused = manager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-        requestedFocus = true;
+    }
+
+    private synchronized void focusChanged(int generation, int change) {
+        if (generation != focusGeneration || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return;
+        focused = change == AudioManager.AUDIOFOCUS_GAIN;
+    }
+
+    private synchronized void pauseForNoisyRoute() {
+        if (!receiverRegistered) return;
+        abandonFocus();
+        if (track != null && track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) track.pause();
+    }
+
+    private synchronized void routingChanged(AudioRouting source) {
+        if (source == track) routeChanged = true;
     }
 
     @Override public void enqueue(short[] pcm, int frames, int sampleRate) {
@@ -74,8 +145,19 @@ final class AudioTrackDevice implements PcmDevice {
         }
     }
 
-    @Override public int writeAvailable(short[] pcm, int frames, int sampleRate) {
+    @Override public synchronized int writeAvailable(short[] pcm, int frames, int sampleRate) {
+        boolean rebuilt = track == null;
+        if (rebuilt && !rebuildTrack()) return 0;
         int samples = track.write(pcm, 0, frames * 2, AudioTrack.WRITE_NON_BLOCKING);
+        if (samples == AudioTrack.ERROR_DEAD_OBJECT) {
+            if (!rebuilt && rebuildTrack()) {
+                samples = track.write(pcm, 0, frames * 2, AudioTrack.WRITE_NON_BLOCKING);
+            }
+            if (samples == AudioTrack.ERROR_DEAD_OBJECT) {
+                retireTrack();
+                return 0;
+            }
+        }
         if (samples < 0 || (samples & 1) != 0) {
             throw new IllegalStateException("AudioTrack write failed (" + samples + ")");
         }
@@ -94,11 +176,11 @@ final class AudioTrackDevice implements PcmDevice {
         // Cover the mixer's burst phase and a late NTSC frame. Keep some reserve
         // on small-burst devices while bounding our portion of output latency.
         int frames = Math.max(SAMPLE_RATE * 38 / 1000, 2 * Math.min(burst, SAMPLE_RATE / 30) + SAMPLE_RATE / 60);
-        int target = Math.min(track.getBufferSizeInFrames(), Math.min(frames, SAMPLE_RATE * 64 / 1000));
+        int target = Math.min(Math.max(1, track.getBufferCapacityInFrames()), Math.min(frames, SAMPLE_RATE * 64 / 1000));
         if (Build.VERSION.SDK_INT < 31) {
             // The legacy start threshold follows the effective buffer size.
             int effectiveSize = track.setBufferSizeInFrames(target);
-            target = effectiveSize > 0 ? effectiveSize : track.getBufferSizeInFrames();
+            target = effectiveSize > 0 ? effectiveSize : Math.max(1, track.getBufferSizeInFrames());
         }
         int minimumWrite = Math.min(target, Math.max(1, Math.min(burst / 4, SAMPLE_RATE / 200)));
         // Keep a small FIFO reserve when starting so an early mixer pull does
@@ -125,12 +207,13 @@ final class AudioTrackDevice implements PcmDevice {
         boolean playing = track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
         if (paused || !focused) {
             if (playing) track.pause();
-        } else if (!playing && written > consumedStereoFrames()) {
+        } else if (!playing && written > playedStereoFrames()) {
             track.play();
         }
     }
 
-    @Override public QueueState update() {
+    @Override public synchronized QueueState update() {
+        if (track == null) return new QueueState(0, 0, false);
         if (routeChanged) {
             routeChanged = false;
             configureBuffering();
@@ -138,61 +221,94 @@ final class AudioTrackDevice implements PcmDevice {
             rateAdjustable = true;
         }
         updatePlayback();
-        long queued = Math.max(0, written - consumedStereoFrames());
+        long queued = Math.max(0, written - playedStereoFrames());
         int frames = PcmDevice.BUFFER_STEREO_FRAMES;
         return new QueueState((int) ((queued + frames - 1) / frames), queued,
                 track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING && focused);
     }
 
-    @Override public long consumedStereoFrames() {
+    @Override public synchronized long consumedStereoFrames() {
+        return retiredFrames + (track == null ? 0 : playedStereoFrames());
+    }
+
+    private long playedStereoFrames() {
         long head = Integer.toUnsignedLong(track.getPlaybackHeadPosition());
-        if (head < lastHead) wraps += 1L << 32;
+        if (lastHead - head > (1L << 31)) wraps += 1L << 32;
+        else if (head < lastHead) head = lastHead;
         lastHead = head;
         return Math.min(written, wraps + head);
     }
 
-    @Override public long underrunCount() { return track.getUnderrunCount() - underrunsAtFlush; }
-    @Override public boolean supportsPlaybackRate() { return rateAdjustable; }
-    @Override public void setPlaybackRate(double ratio) {
-        int rate = (int) Math.round(SAMPLE_RATE * ratio);
-        if (rate == playbackRate) return;
-        int result = track.setPlaybackRate(rate);
-        if (result == AudioTrack.ERROR_INVALID_OPERATION || result == AudioTrack.ERROR_BAD_VALUE) {
+    @Override public synchronized long underrunCount() {
+        return track == null ? 0 : track.getUnderrunCount() - underrunsAtFlush;
+    }
+
+    @Override public synchronized boolean supportsPlaybackRate() { return track != null && rateAdjustable; }
+
+    @Override public synchronized void setPlaybackRate(double ratio) {
+        requestedPlaybackRate = (int) Math.round(SAMPLE_RATE * ratio);
+        if (track != null && applyPlaybackRate() == AudioTrack.ERROR_DEAD_OBJECT) rebuildTrack();
+    }
+
+    private int applyPlaybackRate() {
+        if (requestedPlaybackRate == playbackRate) return AudioTrack.SUCCESS;
+        int result = track.setPlaybackRate(requestedPlaybackRate);
+        if (result == AudioTrack.SUCCESS) {
+            playbackRate = requestedPlaybackRate;
+        } else if (result == AudioTrack.ERROR_INVALID_OPERATION || result == AudioTrack.ERROR_BAD_VALUE) {
             // Some routed outputs only accept their native rate. Keep PCM
             // flowing and let the engine switch to its unregulated cadence.
             rateAdjustable = false;
-            return;
+        } else if (result != AudioTrack.ERROR_DEAD_OBJECT) {
+            throw new IllegalStateException("AudioTrack rate failed (" + result + ")");
         }
-        if (result != AudioTrack.SUCCESS) throw new IllegalStateException("AudioTrack rate failed (" + result + ")");
-        playbackRate = rate;
+        return result;
     }
-    @Override public void flush() {
+
+    @Override public synchronized void flush() {
+        retiredFrames = written = lastHead = wraps = 0;
+        if (track == null) return;
         track.pause();
         track.flush();
-        written = lastHead = wraps = 0;
         underrunsAtFlush = track.getUnderrunCount();
     }
-    @Override public void pause() {
+
+    @Override public synchronized void pause() {
         paused = true;
-        track.pause();
+        if (track != null) track.pause();
         abandonFocus();
     }
-    @Override public void resume() {
+
+    @Override public synchronized void resume() {
         paused = false;
         requestFocus();
-        updatePlayback();
+        if (track != null) updatePlayback();
     }
-    @Override public void close() {
-        abandonFocus();
-        if (track != null) {
-            track.removeOnRoutingChangedListener(routeListener);
-            track.release();
+
+    @Override public synchronized void close() {
+        try {
+            abandonFocus();
+        } finally {
+            try {
+                retireTrack();
+            } finally {
+                if (receiverRegistered) {
+                    receiverRegistered = false;
+                    try {
+                        context.unregisterReceiver(noisyReceiver);
+                    } catch (IllegalArgumentException alreadyUnregistered) {
+                        Log.w("OpenGGF", "Audio route receiver was already unregistered", alreadyUnregistered);
+                    }
+                }
+            }
         }
     }
 
     private void abandonFocus() {
-        if (requestedFocus) manager.abandonAudioFocusRequest(focusRequest);
-        requestedFocus = false;
+        focusGeneration++;
+        var previous = focusRequest;
+        focusRequest = null;
         focused = false;
+        if (previous != null) manager.abandonAudioFocusRequest(previous);
     }
 }

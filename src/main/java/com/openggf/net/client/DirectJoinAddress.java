@@ -1,6 +1,6 @@
 package com.openggf.net.client;
 
-import com.openggf.platform.HexBytes;
+import com.openggf.net.NetHex;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -59,8 +59,8 @@ public record DirectJoinAddress(URI uri, String certificateSha256,
         try {
             URI uri = new URI("wss", null, supplied.getHost(), port, "/race", null, null);
             return new DirectJoinAddress(uri,
-                    HexBytes.format(packed, 0, PIN_BYTES),
-                    HexBytes.format(packed, PIN_BYTES, CODE_BYTES));
+                    NetHex.format(packed, 0, PIN_BYTES),
+                    NetHex.format(packed, PIN_BYTES, CODE_BYTES));
         } catch (URISyntaxException e) {
             throw new IllegalArgumentException("invalid LAN host");
         }
@@ -70,6 +70,6 @@ public record DirectJoinAddress(URI uri, String certificateSha256,
         if (pin == null || !pin.matches("[0-9a-f]{64}")) {
             throw new IllegalArgumentException("LAN invite pins must be 64 lowercase hex digits");
         }
-        return HexBytes.parse(pin);
+        return NetHex.parse(pin);
     }
 }

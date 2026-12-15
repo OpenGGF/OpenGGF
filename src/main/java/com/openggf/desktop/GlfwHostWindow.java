@@ -19,8 +19,6 @@ final class GlfwHostWindow implements HostWindow {
     private GlfwDisplay monitor;
     private final Events events;
     private final boolean mouseTouch;
-    private boolean mouseContact;
-    private static final int TOUCH_MOUSE_ID = 0;
 
     GlfwHostWindow(String title, int width, int height, Events events, boolean mouseTouch) {
         this.events = events;
@@ -55,16 +53,13 @@ final class GlfwHostWindow implements HostWindow {
             for (int i = 0; i < Math.min(count, 16); i++) paths.add(GLFWDropCallback.getName(names, i));
             events.filesDropped(paths);
         });
-        glfwSetCursorPosCallback(handle, (window, x, y) -> {
-            if (mouseContact) events.touch(TOUCH_MOUSE_ID, TouchAction.MOVE, x, y);
-            else events.pointerMoved(x, y);
-        });
+        var mouse = new MousePointer(events);
+        glfwSetCursorPosCallback(handle, (window, x, y) -> mouse.move(x, y));
         glfwSetMouseButtonCallback(handle, (window, button, action, mods) -> {
             if (mouseTouch && button == GLFW_MOUSE_BUTTON_LEFT) {
-                mouseContact = action == GLFW_PRESS;
                 double[] x = new double[1], y = new double[1];
                 glfwGetCursorPos(handle, x, y);
-                events.touch(TOUCH_MOUSE_ID, mouseContact ? TouchAction.DOWN : TouchAction.UP, x[0], y[0]);
+                mouse.contact(action == GLFW_PRESS, x[0], y[0]);
             } else events.pointerButton(button, action);
         });
         glfwSetScrollCallback(handle, (window, x, y) -> events.scroll(x, y));
@@ -73,10 +68,7 @@ final class GlfwHostWindow implements HostWindow {
             glfwSetWindowShouldClose(window, false);
             events.exitRequested();
         });
-        glfwSetWindowFocusCallback(handle, (window, focused) -> {
-            if (!focused) mouseContact = false;
-            events.focused(focused);
-        });
+        glfwSetWindowFocusCallback(handle, (window, focused) -> mouse.focusChanged(focused));
         glfwSetWindowIconifyCallback(handle, (window, iconified) -> events.iconified(iconified));
         if (glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
             long primary = glfwGetPrimaryMonitor();
@@ -128,6 +120,7 @@ final class GlfwHostWindow implements HostWindow {
     @Override public TextInput textInput(Supplier<TextViewport> viewport) {
         return GlfwTextInputAdapter.attach(handle, events, viewport);
     }
+    @Override public boolean supportsWindowManagement() { return true; }
     @Override public boolean applyDisplayMode(String mode) { return display.apply(mode); }
     @Override public boolean windowed() { return display.isWindowed(); }
 
@@ -174,5 +167,36 @@ final class GlfwHostWindow implements HostWindow {
         }
         var error = glfwSetErrorCallback(null);
         if (error != null) error.free();
+    }
+
+    static final class MousePointer {
+        private static final int TOUCH_MOUSE_ID = 0;
+        private final Events events;
+        private boolean mouseContact;
+
+        MousePointer(Events events) {
+            this.events = events;
+        }
+
+        void move(double x, double y) {
+            if (mouseContact) events.touch(TOUCH_MOUSE_ID, TouchAction.MOVE, x, y);
+            else events.pointerMoved(x, y);
+        }
+
+        void contact(boolean pressed, double x, double y) {
+            // GLFW can report a synthetic release after the focus callback cancels the contact.
+            if (pressed || mouseContact) {
+                mouseContact = pressed;
+                events.touch(TOUCH_MOUSE_ID, pressed ? TouchAction.DOWN : TouchAction.UP, x, y);
+            }
+        }
+
+        void focusChanged(boolean focused) {
+            if (!focused && mouseContact) {
+                events.touch(TOUCH_MOUSE_ID, TouchAction.CANCEL, 0, 0);
+                mouseContact = false;
+            }
+            events.focused(focused);
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.openggf.android;
 import android.app.Application;
 import android.content.SharedPreferences;
 import com.openggf.platform.TouchPreferences;
+import com.openggf.platform.TouchPreferences.Control;
 
 import com.openggf.platform.HostGamepads;
 import com.openggf.platform.PcmDevice;
@@ -12,27 +13,44 @@ import com.openggf.platform.PlatformHost;
 import com.openggf.platform.StorageLocations;
 
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 final class AndroidHost implements PlatformHost {
     private final AndroidSession session;
     private final Application application;
     private final StorageLocations storage;
-    private Consumer<List<Path>> pickerResult;
+    private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
-    private TouchPreferences touchPreferences;
+    private volatile TouchPreferences touchPreferences;
 
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
         storage = StorageLocations.rootedAt(application.getFilesDir().toPath());
         touchSettings = application.getSharedPreferences("touch", 0);
+        touchPreferences = readTouchPreferences();
+    }
+
+    private TouchPreferences readTouchPreferences() {
         var defaults = TouchPreferences.DEFAULT;
-        touchPreferences = new TouchPreferences(touchSettings.getInt("size", defaults.size()),
-                touchSettings.getInt("opacity", defaults.opacity()),
-                touchSettings.getBoolean("leftHanded", defaults.leftHanded()),
-                touchSettings.getBoolean("vibration", defaults.vibration()));
+        int size = touchSettings.getInt("size", defaults.size());
+        int opacity = touchSettings.getInt("opacity", defaults.opacity());
+        boolean vibration = touchSettings.getBoolean("vibration", defaults.vibration());
+        var saved = touchSettings.getStringSet("rightControls", null);
+        // An empty set is intentional when all four controls are on the left.
+        if (saved == null) {
+            return new TouchPreferences(size, opacity, touchSettings.getBoolean("leftHanded", false), vibration);
+        }
+        var right = EnumSet.noneOf(Control.class);
+        for (Control control : Control.values()) {
+            if (saved.contains(control.name())) right.add(control);
+        }
+        return new TouchPreferences(size, opacity, right, vibration);
     }
 
     @Override public StorageLocations storage() { return storage; }
@@ -45,8 +63,10 @@ final class AndroidHost implements PlatformHost {
     @Override public TouchPreferences touchPreferences() { return touchPreferences; }
 
     @Override public boolean saveTouchPreferences(TouchPreferences settings) {
+        var right = new HashSet<String>();
+        for (Control control : settings.rightControls()) right.add(control.name());
         if (!touchSettings.edit().putInt("size", settings.size()).putInt("opacity", settings.opacity())
-                .putBoolean("leftHanded", settings.leftHanded()).putBoolean("vibration", settings.vibration())
+                .putStringSet("rightControls", right).remove("leftHanded").putBoolean("vibration", settings.vibration())
                 .commit()) return false;
         touchPreferences = settings;
         return true;
@@ -62,17 +82,19 @@ final class AndroidHost implements PlatformHost {
     }
 
     @Override public boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) {
-        if (pickerResult != null) return false;
-        pickerResult = result;
-        session.withActivity(activity -> activity.pickRoms(folder));
+        if (!pickerResult.compareAndSet(null, result)) return false;
+        session.withActivity(activity -> activity.pickRoms(folder), () -> pickerFinished(Collections.emptyList()));
         return true;
     }
 
+    boolean hasPendingPicker() { return pickerResult.get() != null; }
+
     void pickerFinished(List<Path> files) {
-        session.events.add(events -> {
-            Consumer<List<Path>> callback = pickerResult;
-            pickerResult = null;
-            if (callback != null) callback.accept(files);
-        });
+        Consumer<List<Path>> callback = pickerResult.get();
+        if (callback != null) {
+            session.postEvent(events -> {
+                if (pickerResult.compareAndSet(callback, null)) callback.accept(files);
+            });
+        }
     }
 }

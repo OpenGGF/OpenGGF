@@ -1,6 +1,8 @@
 package com.openggf.control;
 
 import com.openggf.platform.HostWindow;
+import com.openggf.platform.TouchPreferences;
+import com.openggf.platform.TouchPreferences.Control;
 
 import java.util.HashMap;
 import java.util.List;
@@ -33,18 +35,18 @@ public final class TouchControls implements GamepadStateSource {
 
     /** Circular controls in height-scaled native units, including the pillarboxes. */
     public record Layout(double scale, float width, float height, Disc pad, Disc jump, Disc pause,
-                         Disc rewind, int left, int padRight, int top, int bottom, int padBottom, int hitPadding) {
+                         Disc rewind, int left, int padRight, int padTop, int bottom, int padBottom, int hitPadding) {
         public static Layout fit(int framebufferWidth, int framebufferHeight, int viewportX,
                                  int viewportWidth, int viewportHeight, HostWindow.Insets safe,
                                  double pixelsPerMm, boolean rewindAllowed) {
             return fit(framebufferWidth, framebufferHeight, viewportX, viewportWidth, viewportHeight,
-                    safe, pixelsPerMm, TouchControlContext.GAMEPLAY, rewindAllowed, 1, false);
+                    safe, pixelsPerMm, TouchControlContext.GAMEPLAY, rewindAllowed, TouchPreferences.DEFAULT);
         }
 
         public static Layout fit(int framebufferWidth, int framebufferHeight, int viewportX,
                                  int viewportWidth, int viewportHeight, HostWindow.Insets safe,
                                  double pixelsPerMm, TouchControlContext context, boolean rewindAllowed,
-                                 double size, boolean leftHanded) {
+                                 TouchPreferences preferences) {
             if (viewportWidth <= 0 || viewportHeight <= 0) return null;
             double scale = viewportHeight / 224.0;
             float width = (float) (framebufferWidth / scale);
@@ -57,49 +59,71 @@ public final class TouchControls implements GamepadStateSource {
             int bottom = (int) Math.floor((framebufferHeight - safe.bottom()) / scale) - margin;
             if (right <= left || bottom <= top) return null;
 
-            if (leftHanded) {
-                int oldLeft = left;
-                left = (int) width - right;
-                right = (int) width - oldLeft;
-            }
+            double size = preferences.size() / 100.0;
             double center = (viewportX + viewportWidth / 2.0) / scale;
-            if (leftHanded) center = width - center;
             boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
-            int padRight = clearCenter ? (int) Math.floor(center - 160) : (int) (width * .36);
-            int jumpLeft = clearCenter ? (int) Math.ceil(center + 160) : (int) (width * .64);
+            // On narrow displays the lower-left controls share space with the lives counter.
+            int leftBottom = !clearCenter && context.floating()
+                    ? Math.min(bottom, (int) ((height - 224) / 2 + 196)) : bottom;
+            var west = new Side(left, clearCenter ? (int) Math.floor(center - 160) : (int) (width * .36),
+                    leftBottom, false);
+            var east = new Side(clearCenter ? (int) Math.ceil(center + 160) : (int) (width * .64), right,
+                    bottom, true);
+            Side movement = preferences.onRight(Control.MOVEMENT) ? east : west;
+            Side action = preferences.onRight(Control.JUMP) ? east : west;
+            Side secondary = preferences.onRight(Control.PAUSE) ? east : west;
+            Side history = preferences.onRight(Control.REWIND) ? east : west;
+            int padding = Math.max(2, (int) Math.round(2 * mm));
+            int gap = 2 * padding + 2;
             int heightLimit = (bottom - top) / 4;
-            int padRadius = radius(13.5 * mm * size, (padRight - left) / 2, heightLimit);
-            int jumpRadius = radius(9.5 * mm * size, (right - jumpLeft) / 2, heightLimit);
-            int smallRadius = radius(4.5 * mm * size, Math.min(padRight - left, right - jumpLeft) / 2,
-                    heightLimit / 2);
+
+            // Pause stays at the outside edge even as rewind becomes available.
+            boolean showPause = context.secondary != NONE;
+            boolean showRewind = rewindAllowed && context.rewind;
+            boolean paired = showPause && showRewind && secondary == history;
+            int smallLimit = paired ? (secondary.width() - gap) / 4 : secondary.width() / 2;
+            int smallRadius = radius(4.5 * mm * size, smallLimit, heightLimit / 2);
+            int rewindRadius = paired ? smallRadius : radius(4.5 * mm * size, history.width() / 2, heightLimit / 2);
+            Disc pause = new Disc(secondary.x(smallRadius, 0), top + smallRadius, showPause ? smallRadius : 0);
+            Disc rewind = new Disc(history.x(rewindRadius, paired ? 2 * smallRadius + gap : 0),
+                    top + rewindRadius, showRewind ? rewindRadius : 0);
+
+            int padTop = top;
+            if (showPause && secondary == movement) padTop = pause.y() + pause.radius() + 2;
+            if (showRewind && history == movement) padTop = rewind.y() + rewind.radius() + 2;
             int lift = Math.max(margin, (int) Math.round(3 * mm));
-            int padX = Math.min(padRight - padRadius, left + padRadius + margin);
-            int jumpX = Math.max(jumpLeft + jumpRadius, right - jumpRadius - margin);
-            // On taller screens the pad can sit over the native lives display.
-            int padBottom = !clearCenter && context.floating() && !leftHanded
-                    ? Math.min(bottom, (int) ((height - 224) / 2 + 196))
-                    : bottom;
-            padBottom = Math.max(top + 2 * padRadius, padBottom);
-            Disc pad = new Disc(padX, Math.max(top + padRadius, padBottom - padRadius - lift),
-                    context.pad ? padRadius : 0);
-            Disc jump = new Disc(jumpX, bottom - jumpRadius - lift, context.primary == NONE ? 0 : jumpRadius);
-            Disc pause = new Disc(right - smallRadius, top + smallRadius, context.secondary == NONE ? 0 : smallRadius);
-            Disc rewind = new Disc(left + smallRadius, top + smallRadius, rewindAllowed && context.rewind ? smallRadius : 0);
-            if (leftHanded) {
-                int oldLeft = left;
-                left = (int) width - padRight;
-                padRight = (int) width - oldLeft;
-                pad = mirror(pad, width);
-                jump = mirror(jump, width);
-                pause = mirror(pause, width);
-                rewind = mirror(rewind, width);
+            int padHeightLimit = Math.max(0, movement.bottom - padTop) / 2;
+            int padRadius = context.pad
+                    ? radius(13.5 * mm * size, movement.width() / 2, Math.min(heightLimit, padHeightLimit)) : 0;
+            int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
+            int jumpBottom = action.bottom - lift;
+            if (movement == action && padRadius > 0 && jumpRadius > 0) {
+                // Jump sits above the pad. Preserve both hit halos and room for the slide hint,
+                // shrinking the controls together only when this side runs out of height.
+                int separation = Math.max(20, gap);
+                int available = Math.max(0, (jumpBottom - padTop - gap - separation) / 2);
+                int requested = padRadius + jumpRadius;
+                if (requested > available) {
+                    padRadius = (int) Math.round((double) available * padRadius / requested);
+                    jumpRadius = available - padRadius;
+                }
+                jumpBottom -= 2 * padRadius + separation;
+                padTop = jumpBottom + 2;
             }
+            Disc pad = new Disc(movement.x(padRadius, margin),
+                    Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
+            Disc jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
             return new Layout(scale, width, height, pad, jump, pause, rewind,
-                    left, padRight, top, bottom, padBottom, Math.max(2, (int) Math.round(2 * mm)));
+                    movement.left, movement.right, padTop, bottom, movement.bottom, padding);
         }
 
-        private static Disc mirror(Disc disc, float width) {
-            return new Disc((int) width - disc.x(), disc.y(), disc.radius());
+        private record Side(int left, int right, int bottom, boolean rightHand) {
+            int width() { return right - left; }
+
+            int x(int radius, int inset) {
+                int offset = radius + Math.min(inset, Math.max(0, width() - 2 * radius));
+                return rightHand ? right - offset : left + offset;
+            }
         }
 
         public boolean secondaryAt(double x, double y) {
@@ -111,14 +135,19 @@ public final class TouchControls implements GamepadStateSource {
         }
 
         public boolean inPadZone(double x, double y) {
-            return pad.radius() > 0 && x >= left && x < padRight
-                    && y >= Math.max(height * .48, top + pad.radius()) && y < bottom;
+            if (jump.contains(x, y, hitPadding) || rewind.contains(x, y, hitPadding) || secondaryAt(x, y)) return false;
+            return pad.contains(x, y, 0) || (pad.radius() > 0 && x >= left && x < padRight
+                    && y >= Math.max(height * .48, padTop) && y < bottom);
         }
 
         Disc floatingPad(double x, double y) {
             int r = pad.radius();
-            return new Disc(Math.clamp((int) Math.round(x), left + r, padRight - r),
-                    Math.clamp((int) Math.round(y), top + r, padBottom - r), r);
+            return new Disc(clampAnchor(x, left + r, padRight - r),
+                    clampAnchor(y, padTop + r, padBottom - r), r);
+        }
+
+        private static int clampAnchor(double coordinate, int min, int max) {
+            return min <= max ? Math.clamp(Math.round(coordinate), min, max) : (int) (((long) min + max) / 2);
         }
 
         public boolean contains(double x, double y, boolean floating) {
@@ -148,8 +177,9 @@ public final class TouchControls implements GamepadStateSource {
     }
     private final Map<Integer, Contact> contacts = new HashMap<>();
     private Integer padPointer;
-    private double anchorX, anchorY;
-    private boolean floatingPad;
+    private double anchorX, anchorY, dragX, dragY;
+    private boolean hasSteered;
+    private boolean secondaryPressed;
     private final Map<Integer, Long> physicalState = new HashMap<>();
     private int held;
     private int latched;
@@ -168,12 +198,13 @@ public final class TouchControls implements GamepadStateSource {
 
     public void context(TouchControlContext next) {
         if (context != next) cancel();
+        if (!context.floating() && next.floating()) lastTouch = clock.getAsLong();
         context = next;
         enabled(next == TouchControlContext.TITLE || next == TouchControlContext.SKIP || next.primary != NONE || next.pad);
     }
 
     public float opacity(float configured) {
-        if (context.primary == OK || !contacts.isEmpty()) return configured;
+        if (context.primary == OK || !contacts.isEmpty() || secondaryPressed) return configured;
         float fade = Math.clamp((clock.getAsLong() - lastTouch - IDLE_NANOS) / (float) FADE_NANOS, 0, 1);
         return configured * (1 - .55f * fade);
     }
@@ -192,12 +223,21 @@ public final class TouchControls implements GamepadStateSource {
 
     public void tapStart() { latched |= START; }
 
+    public void secondaryPressed(boolean pressed) { secondaryPressed = pressed; }
+
     public boolean touch(int pointer, HostWindow.TouchAction action, Layout layout, double x, double y,
                       boolean floating) {
         if (!enabled) return false;
         noteTouch();
         switch (action) {
             case DOWN -> {
+                // A drag belongs to the steering finger until release, even over
+                // another control. A second finger can still jump independently.
+                if (floating && padPointer == null && layout.inPadZone(x, y)) {
+                    padPointer = pointer;
+                    anchorX = x;
+                    anchorY = y;
+                }
                 Contact contact = new Contact();
                 contacts.put(pointer, contact);
                 contact.buttons = buttons(pointer, layout, x, y, floating);
@@ -208,10 +248,7 @@ public final class TouchControls implements GamepadStateSource {
             }
             case UP -> {
                 contacts.remove(pointer);
-                if (java.util.Objects.equals(padPointer, pointer)) {
-                    padPointer = null;
-                    floatingPad = false;
-                }
+                if (java.util.Objects.equals(padPointer, pointer)) padPointer = null;
             }
             case CANCEL -> {
                 cancel();
@@ -228,24 +265,20 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     private int buttons(int pointer, Layout layout, double x, double y, boolean floating) {
+        if (java.util.Objects.equals(padPointer, pointer)) {
+            dragX = x - anchorX;
+            dragY = y - anchorY;
+            int steering = direction(dragX, dragY, layout.pad().radius());
+            if (steering != 0) hasSteered = true;
+            return steering;
+        }
         if (layout.jump().contains(x, y, layout.hitPadding())) {
             if (context.primary != OK) return JUMP;
             return confirmUsesFaceButton ? FACE_CONFIRM : START;
         }
         if (layout.rewind().contains(x, y, layout.hitPadding())) return REWIND;
-        if (!context.pad) return 0;
-        if (!floating) {
-            return layout.pad().contains(x, y, layout.hitPadding())
-                    ? direction(x - layout.pad().x(), y - layout.pad().y(), layout.pad().radius()) : 0;
-        }
-        if (padPointer == null && layout.inPadZone(x, y)) {
-            padPointer = pointer;
-            anchorX = x;
-            anchorY = y;
-            floatingPad = true;
-        }
-        return java.util.Objects.equals(padPointer, pointer)
-                ? direction(x - anchorX, y - anchorY, layout.pad().radius()) : 0;
+        return context.pad && !floating && layout.pad().contains(x, y, layout.hitPadding())
+                ? direction(x - layout.pad().x(), y - layout.pad().y(), layout.pad().radius()) : 0;
     }
 
     private int direction(double dx, double dy, int radius) {
@@ -276,7 +309,7 @@ public final class TouchControls implements GamepadStateSource {
     public void cancel() {
         contacts.clear();
         padPointer = null;
-        floatingPad = false;
+        secondaryPressed = false;
         held = 0;
         latched = 0;
     }
@@ -289,7 +322,11 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     @Override public List<DeviceState> pollDevices() {
-        List<DeviceState> devices = physical.pollDevices();
+        return pollDevices(true);
+    }
+
+    List<DeviceState> pollDevices(boolean hardwareEnabled) {
+        List<DeviceState> devices = hardwareEnabled ? physical.pollDevices() : List.of();
         var connected = new HashMap<Integer, Long>();
         for (var device : devices) {
             if (device == null || !device.connected()) continue;
@@ -325,17 +362,28 @@ public final class TouchControls implements GamepadStateSource {
 
     private static int bit(int index) { return 1 << index; }
 
-    /** The visible pad center and button highlights at the current input sample. */
-    public record Appearance(Disc pad, boolean up, boolean down, boolean left, boolean right,
-                             boolean jump, boolean rewind) { }
-
-    public Appearance appearance(Layout layout) {
-        Disc pad = floatingPad ? layout.floatingPad(anchorX, anchorY) : layout.pad();
-        return new Appearance(pad, selected(UP), selected(DOWN), selected(LEFT), selected(RIGHT),
-                selected(context.primary == OK ? START | FACE_CONFIRM : JUMP), selected(REWIND));
+    /** The thumb exists only while a finger owns the floating pad. */
+    public record Appearance(Disc pad, Disc thumb, boolean showSlideHint,
+                             boolean up, boolean down, boolean left, boolean right,
+                             boolean jump, boolean rewind, boolean secondary) {
+        public boolean steering() { return up || down || left || right; }
     }
 
-    private boolean selected(int mask) {
-        return ((held | latched) & mask) != 0;
+    public Appearance appearance(Layout layout) {
+        Disc pad = layout.pad();
+        Disc thumb = null;
+        if (padPointer != null) {
+            pad = layout.floatingPad(anchorX, anchorY);
+            // The drawn plate can be clamped against the safe edge. Travel still
+            // starts at the actual touch, just as it does for direction().
+            double travel = Math.hypot(dragX, dragY);
+            double scale = travel > 0 ? Math.min(1, pad.radius() * .27 / travel) : 1;
+            thumb = new Disc(pad.x() + (int) Math.round(dragX * scale),
+                    pad.y() + (int) Math.round(dragY * scale), Math.max(2, pad.radius() / 8));
+        }
+        int primary = context.primary == OK ? START | FACE_CONFIRM : JUMP;
+        return new Appearance(pad, thumb, context.floating() && !hasSteered,
+                (held & UP) != 0, (held & DOWN) != 0, (held & LEFT) != 0, (held & RIGHT) != 0,
+                ((held | latched) & primary) != 0, (held & REWIND) != 0, secondaryPressed);
     }
 }

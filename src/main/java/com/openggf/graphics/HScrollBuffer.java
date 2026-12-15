@@ -130,9 +130,8 @@ public final class HScrollBuffer {
     private void uploadStagedData() {
         if (uploadedValid && allocatedLines == scrollData.length
                 && java.util.Arrays.equals(uploadedData, scrollData)) {
-            // The redundant upload still releases a caller binding to this scroll image.
-            // With the 2D target shared by other passes, leave an unrelated binding alone.
-            if (glGetInteger(GL_TEXTURE_BINDING_2D) == textureId) glBindTexture(GL_TEXTURE_2D, 0);
+            // Draw passes own the sampling bindings they install. A skipped upload
+            // leaves the active unit and its current binding untouched.
             return;
         }
         if (uploadBuffer == null || uploadBuffer.capacity() < scrollData.length) {

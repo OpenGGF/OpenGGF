@@ -1,5 +1,6 @@
 package com.openggf.platform.memory;
 
+import java.lang.ref.Reference;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -38,7 +39,9 @@ public final class MemoryUtil {
     }
 
     /** Compatibility marker. The JVM reclaims the allocation when the owning view becomes unreachable. */
-    public static void memFree(Buffer buffer) {}
+    public static void memFree(Buffer buffer) {
+        Reference.reachabilityFence(buffer);
+    }
 
     public static ByteBuffer memUTF8(CharSequence text, boolean terminated) {
         byte[] bytes = text.toString().getBytes(StandardCharsets.UTF_8);

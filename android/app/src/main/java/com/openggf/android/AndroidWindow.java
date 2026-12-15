@@ -7,10 +7,12 @@ import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
 import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
+import android.util.Log;
 
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.gl.GL;
 
+import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -28,12 +30,12 @@ final class AndroidWindow implements HostWindow {
     private EGLSurface window = EGL_NO_SURFACE;
     private EGLConfig config;
     private AndroidSession.Drawable drawable;
-    private Size size;
-    private Insets insets = Insets.NONE;
+    private AndroidSession.Drawable observed;
+    private AndroidSession.Drawable rejected;
+    private boolean surfaceAvailable = true;
     private Output output = new Output(0, 0);
     private int interval = 1;
     private boolean focused = true;
-    private boolean closing;
     private RuntimeException presentationFailure;
 
     AndroidWindow(AndroidSession session, Context context, Events events) {
@@ -42,7 +44,8 @@ final class AndroidWindow implements HostWindow {
         this.events = events;
         try {
             initializeEgl();
-            attach(session.claim(true));
+            // Shader and renderer initialization use the retained context without claiming the Activity surface.
+            makeCurrent(parking);
             GL.install(new AndroidGlDriver());
         } catch (RuntimeException | Error failure) {
             close();
@@ -55,38 +58,91 @@ final class AndroidWindow implements HostWindow {
         require(display != EGL_NO_DISPLAY, "get display");
         int[] version = new int[2];
         require(eglInitialize(display, version, 0, version, 1), "initialize");
-        EGLConfig[] configs = new EGLConfig[1];
-        int[] count = new int[1];
-        int[] flags = {
-            EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
-            EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-            EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-            EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
-        };
-        require(eglChooseConfig(display, flags, 0, configs, 0, configs.length, count, 0)
-                && count[0] != 0, "select an OpenGL ES 3.0 configuration. OpenGGF requires OpenGL ES 3.0");
-        config = configs[0];
+        String extensions = eglQueryString(display, EGL_EXTENSIONS);
+        boolean surfaceless = extensions != null
+                && Arrays.asList(extensions.split(" ")).contains("EGL_KHR_surfaceless_context");
+        config = chooseConfig(surfaceless);
         eglContext = eglCreateContext(display, config, EGL_NO_CONTEXT,
                 new int[] {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE}, 0);
         require(eglContext != EGL_NO_CONTEXT, "create OpenGL ES 3 context");
-        parking = eglCreatePbufferSurface(display, config,
-                new int[] {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE}, 0);
-        require(parking != EGL_NO_SURFACE, "create the retained context surface");
+        if (!surfaceless) {
+            parking = eglCreatePbufferSurface(display, config,
+                    new int[] {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE}, 0);
+            require(parking != EGL_NO_SURFACE, "create the retained context surface");
+        }
+    }
+
+    private EGLConfig chooseConfig(boolean surfaceless) {
+        EGLConfig[] configs = new EGLConfig[64];
+        int[] count = new int[1];
+        int[] flags = {
+            EGL_SURFACE_TYPE, surfaceless ? EGL_WINDOW_BIT : EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
+            EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+            EGL_COLOR_BUFFER_TYPE, EGL_RGB_BUFFER,
+            EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+            EGL_STENCIL_SIZE, 8, EGL_SAMPLE_BUFFERS, 0, EGL_SAMPLES, 0,
+            EGL_CONFIG_CAVEAT, EGL_NONE, EGL_NONE
+        };
+        require(eglChooseConfig(display, flags, 0, configs, 0, configs.length, count, 0),
+                "query OpenGL ES 3 configurations");
+        int[] attribute = new int[1];
+        EGLConfig best = null;
+        int bestDepth = -1;
+        for (int i = 0; i < Math.min(count[0], configs.length); i++) {
+            EGLConfig candidate = configs[i];
+            if (configValue(candidate, EGL_RED_SIZE, attribute) != 8
+                    || configValue(candidate, EGL_GREEN_SIZE, attribute) != 8
+                    || configValue(candidate, EGL_BLUE_SIZE, attribute) != 8
+                    || configValue(candidate, EGL_ALPHA_SIZE, attribute) != 8
+                    || configValue(candidate, EGL_STENCIL_SIZE, attribute) != 8
+                    || configValue(candidate, EGL_SAMPLE_BUFFERS, attribute) != 0
+                    || configValue(candidate, EGL_SAMPLES, attribute) != 0
+                    || configValue(candidate, EGL_CONFIG_CAVEAT, attribute) != EGL_NONE) continue;
+            int depth = configValue(candidate, EGL_DEPTH_SIZE, attribute);
+            if ((depth == 24 || depth == 16 || depth == 0) && depth > bestDepth) {
+                best = candidate;
+                bestDepth = depth;
+                if (depth == 24) break;
+            }
+        }
+        if (best == null) {
+            throw new IllegalStateException("OpenGGF requires an OpenGL ES 3 RGBA8 configuration with 8 stencil bits.");
+        }
+        return best;
+    }
+
+    private int configValue(EGLConfig candidate, int name, int[] value) {
+        require(eglGetConfigAttrib(display, candidate, name, value, 0), "read EGL configuration");
+        return value[0];
     }
 
     private void attach(AndroidSession.Drawable next) {
         window = eglCreateWindowSurface(display, config, next.surface(), new int[] {EGL_NONE}, 0);
-        require(window != EGL_NO_SURFACE, "create game surface");
-        makeCurrent(window);
-        drawState(next);
-        require(eglSwapInterval(display, interval), "set swap interval");
-    }
-
-    private void drawState(AndroidSession.Drawable next) {
+        if (window == EGL_NO_SURFACE) {
+            int error = eglGetError();
+            if (badSurface(error)) {
+                rejected = next;
+                session.release();
+                surfaceLost();
+                return;
+            }
+            throw currentFailure("create game surface", error);
+        }
         drawable = next;
-        size = next.size();
-        insets = next.insets();
+        if (!eglMakeCurrent(display, window, window, eglContext)) {
+            int error = eglGetError();
+            if (badSurface(error)) {
+                rejected = next;
+                park();
+                return;
+            }
+            throw currentFailure("make the game surface current", error);
+        }
+        applySwapInterval();
+        if (drawable == null || presentationFailure != null) return;
         output = new Output(output.epoch() + 1, next.refresh());
+        surfaceAvailable = true;
+        events.lifecycle(Lifecycle.SURFACE_REGAINED);
     }
 
     private void park() {
@@ -98,18 +154,45 @@ final class AndroidWindow implements HostWindow {
             drawable = null;
             session.release();
         }
+        surfaceLost();
+    }
+
+    private void surfaceLost() {
+        if (!surfaceAvailable) return;
+        surfaceAvailable = false;
         events.lifecycle(Lifecycle.SURFACE_LOST);
     }
 
     private void makeCurrent(EGLSurface target) {
-        require(eglMakeCurrent(display, target, target, eglContext), "make the EGL context current");
+        if (!eglMakeCurrent(display, target, target, eglContext)) {
+            throw currentFailure("make the retained EGL context current", eglGetError());
+        }
     }
 
-    @Override public Size size() { return size; }
-    @Override public Size framebufferSize() { return size; }
+    private RuntimeException currentFailure(String operation, int error) {
+        if (error == EGL_CONTEXT_LOST) {
+            contextLost(operation);
+            return presentationFailure;
+        }
+        return eglFailure(operation, error);
+    }
+
+    private void contextLost(String operation) {
+        if (presentationFailure == null) {
+            presentationFailure = eglFailure(operation, EGL_CONTEXT_LOST);
+            events.lifecycle(Lifecycle.CONTEXT_LOST);
+        }
+    }
+
+    private AndroidSession.Drawable metrics() {
+        return drawable == null ? session.current() : drawable;
+    }
+
+    @Override public Size size() { return metrics().size(); }
+    @Override public Size framebufferSize() { return size(); }
     @Override public boolean edgeToEdge() { return true; }
-    @Override public double pixelsPerMillimetre() { return drawable == null ? 0 : drawable.pixelsPerMillimetre(); }
-    @Override public Insets safeArea() { return insets; }
+    @Override public double pixelsPerMillimetre() { return metrics().pixelsPerMillimetre(); }
+    @Override public Insets safeArea() { return metrics().insets(); }
     @Override public Output output() { return output; }
     @Override public void requestFrameRate(double hz) { session.requestFrameRate(hz); }
     @Override public boolean focused() { return focused; }
@@ -117,20 +200,22 @@ final class AndroidWindow implements HostWindow {
     @Override public void pollEvents() {
         if (presentationFailure != null) throw presentationFailure;
         var next = session.current();
-        if (drawable != null && (next == null || drawable.surface() != next.surface())) park();
+        observed = next;
+        if (rejected != next) rejected = null;
+        if (drawable != null && drawable.surface() != next.surface()) park();
         if (drawable == null) {
-            next = session.claim(false);
-            if (next != null) {
-                attach(next);
-                events.lifecycle(Lifecycle.SURFACE_REGAINED);
-            }
+            if (next != rejected && session.claim(next)) attach(next);
+            else surfaceLost();
         } else if (next != drawable) {
-            boolean changed = !size.equals(next.size()) || !insets.equals(next.insets());
-            drawState(next);
-            if (changed) events.resized(size.width(), size.height());
+            boolean resized = !drawable.size().equals(next.size()) || !drawable.insets().equals(next.insets());
+            if (Double.compare(drawable.refresh(), next.refresh()) != 0) {
+                output = new Output(output.epoch() + 1, next.refresh());
+            }
+            drawable = next;
+            if (resized) events.resized(next.size().width(), next.size().height());
         }
 
-        for (Consumer<Events> event; (event = session.events.poll()) != null;) {
+        for (Consumer<Events> event; (event = session.nextEvent()) != null;) {
             event.accept(dispatch);
         }
     }
@@ -146,43 +231,71 @@ final class AndroidWindow implements HostWindow {
         @Override public void touch(int id, TouchAction action, double x, double y) { events.touch(id, action, x, y); }
     };
 
+    @Override public void waitWhileSuspended() {
+        // A context loss reported during the last poll must reach the engine even without a UI event.
+        if (presentationFailure == null) session.waitForWork(observed);
+    }
+
     @Override public void swapBuffers() {
-        if (window == EGL_NO_SURFACE || eglSwapBuffers(display, window)) return;
+        if (presentationFailure != null || window == EGL_NO_SURFACE || eglSwapBuffers(display, window)) return;
         int error = eglGetError();
         if (error == EGL_CONTEXT_LOST) {
-            presentationFailure = eglFailure("present the game", error);
-            events.lifecycle(Lifecycle.CONTEXT_LOST);
-            return;
-        } else if (error == EGL_BAD_SURFACE || error == EGL_BAD_NATIVE_WINDOW) {
-            // The UI can withdraw its surface between polling and swap.
-            var next = session.current();
-            if (next == null || drawable.surface() != next.surface()) {
-                park();
-                return;
-            }
+            contextLost("present the game");
+        } else if (badSurface(error)) {
+            rejected = drawable;
+            park();
+        } else {
+            throw eglFailure("present the game", error);
         }
-        throw eglFailure("present the game", error);
     }
 
     @Override public void swapInterval(int next) {
         interval = Math.max(0, next);
-        if (window != EGL_NO_SURFACE) require(eglSwapInterval(display, interval), "set swap interval");
+        if (presentationFailure == null && window != EGL_NO_SURFACE) applySwapInterval();
     }
 
-    @Override public boolean shouldClose() { return closing; }
-    @Override public void requestExit() { closing = true; }
+    private void applySwapInterval() {
+        if (eglSwapInterval(display, interval)) return;
+        int error = eglGetError();
+        if (error == EGL_CONTEXT_LOST) {
+            contextLost("set swap interval");
+        } else if (badSurface(error)) {
+            rejected = drawable;
+            park();
+        } else {
+            Log.w("OpenGGF", "Could not set swap interval (EGL 0x" + Integer.toHexString(error) + ")");
+        }
+    }
+
+    private static boolean badSurface(int error) {
+        return error == EGL_BAD_SURFACE || error == EGL_BAD_NATIVE_WINDOW;
+    }
+
+    @Override public boolean shouldClose() { return session.exitRequested(); }
+    @Override public void requestExit() { session.requestExit(); }
 
     @Override public String readClipboard() {
-        var clipboard = context.getSystemService(ClipboardManager.class);
-        var clip = clipboard.getPrimaryClip();
-        if (clip == null || clip.getItemCount() == 0) return null;
-        var text = clip.getItemAt(0).getText();
-        return text == null ? null : text.toString();
+        try {
+            var clipboard = context.getSystemService(ClipboardManager.class);
+            if (clipboard == null) return null;
+            var clip = clipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return null;
+            var text = clip.getItemAt(0).getText();
+            return text == null ? null : text.toString();
+        } catch (RuntimeException unavailable) {
+            return null;
+        }
     }
 
     @Override public boolean writeClipboard(String text) {
-        context.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("OpenGGF", text));
-        return true;
+        try {
+            var clipboard = context.getSystemService(ClipboardManager.class);
+            if (clipboard == null) return false;
+            clipboard.setPrimaryClip(ClipData.newPlainText("OpenGGF", text));
+            return true;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     @Override public TextInput textInput(Supplier<TextViewport> viewport) {
@@ -197,7 +310,7 @@ final class AndroidWindow implements HostWindow {
                 float sx = view.width() / (float) view.logicalWidth();
                 float sy = view.height() / (float) view.logicalHeight();
                 float left = view.x() + x * sx;
-                float top = size.height() - view.y() - view.height() + y * sy;
+                float top = size().height() - view.y() - view.height() + y * sy;
                 session.withActivity(activity -> activity.caret(left, top, height * sy));
             }
         };

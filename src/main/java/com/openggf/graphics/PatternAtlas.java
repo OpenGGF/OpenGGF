@@ -968,9 +968,10 @@ public class PatternAtlas {
             }
             ByteBuffer staging = ensureFullPageUploadBuffer();
             staging.flip();
+            boolean bufferOffsets = com.openggf.platform.gl.GL.driver().supportsPixelUnpackOffsets();
             try {
-                boolean bufferOffsets = com.openggf.platform.gl.GL.driver().supportsPixelUnpackOffsets();
                 long bufferOffset = bufferOffsets ? unpackStream.stage(staging) : 0;
+                ByteBuffer clientView = bufferOffsets ? null : staging.duplicate();
                 glBindTexture(GL_TEXTURE_2D, sessionTexture);
                 // Width is a whole number of 8-pixel tiles, so GL_UNPACK_ALIGNMENT
                 // (1 to 8) never pads the tightly packed GL_RED rows.
@@ -982,15 +983,16 @@ public class PatternAtlas {
                         glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
                                 width, height, GL_RED, GL_UNSIGNED_BYTE, bufferOffset + offset);
                     } else {
+                        clientView.limit(offset + width * height).position(offset);
                         glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
-                                width, height, GL_RED, GL_UNSIGNED_BYTE, staging.slice(offset, width * height));
+                                width, height, GL_RED, GL_UNSIGNED_BYTE, clientView);
                     }
                 }
             } finally {
                 // Every other upload in the engine reads client memory.
                 pendingCount = 0;
                 glBindTexture(GL_TEXTURE_2D, 0);
-                PixelUnpackStream.unbind();
+                if (bufferOffsets) PixelUnpackStream.unbind();
             }
         }
     }

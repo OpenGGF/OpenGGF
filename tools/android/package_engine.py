@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Run python3 tools/android/package_engine.py after Maven compile and
-dependency:build-classpath -Dmdep.outputFile=target/cp.txt. Uses JDK 25
+dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt. Uses JDK 25
 and writes target/android/openggf-engine-android.jar.
 """
 
+import argparse
 from collections import defaultdict
 import os
 from pathlib import Path
@@ -39,14 +40,11 @@ def require_jackson_record_accessor_version(libraries):
 
 
 def runtime_jars(classpath):
-    for entry in classpath.strip().split(os.pathsep):
-        jar = Path(entry)
-        if jar.suffix == ".jar" and not jar.name.startswith(("lwjgl-", "lwjgl.")):
-            # The default build-classpath goal also emits test dependencies.
-            if jar.name.startswith(("junit-", "opentest4j-", "apiguardian-", "archunit-",
-                                    "slf4j-", "mockito-", "byte-buddy-", "objenesis-",
-                                    "netty-", "bcpkix-", "bcprov-", "bcutil-", "sqlite-jdbc-")):
-                continue
+    # LWJGL belongs to the desktop host. The standalone racing server owns
+    # Netty, Bouncy Castle and SQLite. Maven supplies only runtime dependencies.
+    desktop_only = ("lwjgl-", "lwjgl.", "netty-", "bcpkix-", "bcprov-", "bcutil-", "sqlite-jdbc-")
+    for jar in sorted(map(Path, classpath.strip().split(os.pathsep))):
+        if jar.suffix == ".jar" and not jar.name.startswith(desktop_only):
             yield jar
 
 
@@ -91,11 +89,14 @@ def merge(classes, libraries, destination):
             output.writestr(name, "".join(provider + "\n" for provider in providers))
 
 
-def main():
-    classes = ROOT / "target/classes"
+def package_engine(build_dir):
+    classes = build_dir / "classes"
     if not classes.is_dir():
         raise SystemExit("Compile the engine before packaging.")
-    libraries = list(runtime_jars((ROOT / "target/cp.txt").read_text()))
+    classpath = build_dir / "cp.txt"
+    if not classpath.is_file():
+        raise SystemExit(f"Generate the runtime classpath at {classpath} with dependency:build-classpath.")
+    libraries = list(runtime_jars(classpath.read_text()))
     require_jackson_record_accessor_version(libraries)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
@@ -104,7 +105,7 @@ def main():
                         str(HERE / "AndroidCompat.java"),
                         str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
         merge(classes, libraries, work / "merged.jar")
-        java_source("Rewrite.java", [tool("asm.jar")], work / "merged.jar",
+        java_source("Rewrite.java", [tool("asm.jar"), tool("asm-commons.jar")], work / "merged.jar",
                     work / "helper", work / "engine.jar")
         subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(work / "engine.jar"),
                         "-d", str(work / "jackson"), str(HERE / "jackson/JDK14Util$RecordAccessor.java")],
@@ -116,4 +117,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-dir", type=Path, default=ROOT / "target",
+                        help="Maven output directory containing classes and cp.txt")
+    package_engine(parser.parse_args().build_dir)

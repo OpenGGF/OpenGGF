@@ -25,6 +25,7 @@ public class InputHandler {
 	boolean[] keys = new boolean[MAX_KEYS];
 	boolean[] previousKeys = new boolean[MAX_KEYS];
 	private int latchedPointerPresses;
+	int touchSwipe;
 	private final java.util.BitSet touchMenuPresses = new java.util.BitSet(MAX_KEYS);
 	boolean[] mouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	boolean[] previousMouseButtons = new boolean[MAX_MOUSE_BUTTONS];
@@ -248,7 +249,7 @@ public class InputHandler {
 	 * timestamps, so transitions are timestamped when this poll observes them.
 	 */
 	public void pollPhysicalGamepads() {
-		List<GamepadStateSource.DeviceState> devices = gamepadInputManager.pollPhysicalDevices();
+		List<GamepadStateSource.DeviceState> devices = gamepadInputManager.pollPhysicalDevices(inputBindings);
 		trackSceneGamepads(devices, monotonicClock.getAsLong());
         observeGameplayPads();
 	}
@@ -627,6 +628,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		touchSwipe = 0;
 		touchMenuPresses.clear();
 		java.util.Arrays.fill(keys, false);
 		java.util.Arrays.fill(previousKeys, false);
@@ -962,6 +964,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		touchSwipe = 0;
 		touchMenuPresses.clear();
 		textInput.endFrame();
 		wheel.endPass();

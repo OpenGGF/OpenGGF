@@ -3,6 +3,7 @@ package com.openggf.control;
 import com.openggf.game.GameMode;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
+import com.openggf.platform.TouchPreferences.Control;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -41,9 +42,9 @@ class TestTouchControlContext {
     @Test
     void sizeAndHandednessUseSameHitGeometryAndIdleOpacityRestoresImmediately() {
         var small = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
-                HostWindow.Insets.NONE, 16.5, MENU, true, .75, false);
+                HostWindow.Insets.NONE, 16.5, MENU, true, new TouchPreferences(75, 100, false, true));
         var large = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
-                HostWindow.Insets.NONE, 16.5, MENU, true, 1.25, true);
+                HostWindow.Insets.NONE, 16.5, MENU, true, new TouchPreferences(125, 100, true, true));
         assertTrue(large.jump().radius() > small.jump().radius());
         assertTrue(large.pad().x() > large.jump().x());
         assertTrue(large.contains(large.jump().x(), large.jump().y(), false));
@@ -83,6 +84,10 @@ class TestTouchControlContext {
         var options = new TouchPreferences(23, -10, true, false);
         assertEquals(new TouchPreferences(100, 100, true, false), options);
         assertEquals(new TouchPreferences(125, 40, true, false), options.nextSize().nextOpacity());
-        assertEquals(TouchPreferences.DEFAULT, options.toggleLayout().toggleVibration());
+        assertTrue(options.onRight(Control.MOVEMENT));
+        assertTrue(options.onRight(Control.REWIND));
+        assertFalse(options.onRight(Control.JUMP));
+        assertFalse(options.onRight(Control.PAUSE));
+        assertEquals(TouchPreferences.DEFAULT, options.swapSides().toggleVibration());
     }
 }

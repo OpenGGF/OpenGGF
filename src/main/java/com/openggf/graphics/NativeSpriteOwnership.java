@@ -13,6 +13,7 @@ import static com.openggf.platform.gl.GL.*;
  * attachment from {@link NativeSpriteScratch} while the queued scope executes.
  */
 final class NativeSpriteOwnership implements AutoCloseable {
+    private static final int GL_DEPTH = 0x1801;
     /** One contiguous source-order span; 255 remains the unclaimed stencil value. */
     record Layer<T>(int rank, boolean ghost, List<T> entries) { }
 
@@ -328,9 +329,15 @@ final class NativeSpriteOwnership implements AutoCloseable {
     /** Named images retain their format; window-system stencil needs no depth backup. */
     private int stencilFormat() {
         if (drawFramebuffer == 0) {
-            // Only stencil is blitted. Its eight bits do not depend on the default
-            // depth representation, which need not have an equivalent packed GL format.
-            return GL_STENCIL_INDEX8;
+            // Desktop can blit only the stencil aspect even with a different depth
+            // representation. GLES requires matching formats for this blit.
+            if (!isEmbedded()) return GL_STENCIL_INDEX8;
+            int depthType = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_DEPTH,
+                    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+            int depthBits = depthType == GL_NONE ? 0
+                    : glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_DEPTH,
+                            GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE);
+            return stencilFormatForDepth(depthBits);
         }
         int kind = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
                 GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
@@ -344,14 +351,18 @@ final class NativeSpriteOwnership implements AutoCloseable {
         if (kind == GL_TEXTURE) {
             int depthBits = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER,
                     GL_STENCIL_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE);
-            return switch (depthBits) {
-                case 0 -> GL_STENCIL_INDEX8;
-                case 24 -> GL_DEPTH24_STENCIL8;
-                case 32 -> GL_DEPTH32F_STENCIL8;
-                default -> throw new IllegalStateException("Unsupported native SAT stencil texture depth: " + depthBits);
-            };
+            return stencilFormatForDepth(depthBits);
         }
         throw new IllegalStateException("Unsupported native SAT stencil attachment type: " + kind);
+    }
+
+    private static int stencilFormatForDepth(int depthBits) {
+        return switch (depthBits) {
+            case 0 -> GL_STENCIL_INDEX8;
+            case 24 -> GL_DEPTH24_STENCIL8;
+            case 32 -> GL_DEPTH32F_STENCIL8;
+            default -> throw new IllegalStateException("Unsupported native SAT stencil attachment depth: " + depthBits);
+        };
     }
 
     static int stencilBits() {

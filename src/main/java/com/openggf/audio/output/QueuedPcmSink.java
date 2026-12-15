@@ -148,7 +148,8 @@ public class QueuedPcmSink implements AudioPresentationSink {
     private void writeStream(PcmDevice.StreamBuffering buffering, long queuedFrames) {
         // Only a new source or a rewind flush needs the startup reserve.
         // Holding playable PCM after starvation extends the audible gap.
-        if (deviceEnqueuedStereoFrames == 0 && fifo.queuedStereoFrames() < buffering.primeFrames()) return;
+        int primeFrames = Math.min(buffering.primeFrames(), sampleRate);
+        if (deviceEnqueuedStereoFrames == 0 && fifo.queuedStereoFrames() < primeFrames) return;
         int space = (int) Math.max(0, buffering.targetFrames() - queuedFrames);
         while (Math.min(space, fifo.queuedStereoFrames()) >= buffering.minimumWriteFrames()) {
             int pending = fifo.peek(deviceScratch, Math.min(space, DEVICE_BUFFER_FRAMES));

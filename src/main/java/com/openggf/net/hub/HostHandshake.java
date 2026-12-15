@@ -1,6 +1,6 @@
 package com.openggf.net.hub;
 
-import com.openggf.platform.HexBytes;
+import com.openggf.net.NetHex;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.Protocol;
@@ -116,7 +116,7 @@ public final class HostHandshake {
 
     private static String sha256Hex(byte[] data) {
         try {
-            return HexBytes.format(
+            return NetHex.format(
                     MessageDigest.getInstance("SHA-256").digest(data));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

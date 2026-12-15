@@ -102,15 +102,33 @@ public final class AudioCommandTimeline {
     }
 
     public void discardAfter(long frame) {
-        for (int i = history.size() - 1; i >= 0 && history.get(i).frame > frame; i--) {
-            HistoryEvent removed = history.remove(i);
-            if (removed.publicEntry != null) {
-                nextPublicEntryIndex = Math.max(prunedEntryCount, nextPublicEntryIndex - 1);
-            }
-        }
+        while (!history.isEmpty() && history.getLast().frame > frame) removeLastEvent();
         if (currentFrame > frame) {
             currentFrame = frame;
             nextOrder = entriesOnFrame(frame);
+        }
+    }
+
+    /** The music fade can share the capture frame. A frame cutoff alone keeps that fade. */
+    void discardShelfEvents(AudioLogicalSnapshot snapshot) {
+        // An unsuccessful or deferred restore retains the live cursor and its history.
+        if (history.isEmpty() || currentFrame != snapshot.commandTimelineFrame()
+                || nextOrder != snapshot.commandTimelineNextOrder()) return;
+        var session = snapshot.presentation().smpsSession();
+        int nativeCursor = session == null ? 0 : session.nativeHistoryCursor();
+        while (!history.isEmpty()) {
+            HistoryEvent last = history.getLast();
+            // Without an SMPS session, the saved command frame is the native-event cutoff.
+            if (last.publicEntry != null ? last.publicEntryIndex < snapshot.commandEntryCount()
+                    : session != null ? eventCursor() <= nativeCursor
+                            : last.frame <= snapshot.commandTimelineFrame()) break;
+            removeLastEvent();
+        }
+    }
+
+    private void removeLastEvent() {
+        if (history.removeLast().publicEntry != null) {
+            nextPublicEntryIndex = Math.max(prunedEntryCount, nextPublicEntryIndex - 1);
         }
     }
 

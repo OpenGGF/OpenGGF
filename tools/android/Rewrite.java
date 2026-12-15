@@ -1,8 +1,9 @@
 import java.io.BufferedOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -11,11 +12,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 import org.objectweb.asm.*;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.Remapper;
 import static org.objectweb.asm.Opcodes.*;
 
 class Rewrite {
@@ -29,9 +33,20 @@ class Rewrite {
     private static final Pattern EXCLUDED = Pattern.compile(
             "com/openggf/(?:tools|bench|desktop|mods/testing)/[A-Za-z0-9_$/]+");
 
-    private static final Set<String> OMITTED = Set.of(
-            "com/openggf/game/session/EngineCallerInspectionBootstrap.class"
-    );
+    private static final String DESKTOP_CALLERS = "com/openggf/game/session/EngineCallerInspectionBootstrap";
+    // Engine references these platform-neutral entry points on otherwise desktop-only tool classes.
+    private static final Map<String, Set<String>> TOOL_ENTRY_POINTS = Map.of(
+            "com/openggf/tools/EngineRouteHosts", Set.of("addConfiguredMedia(Ljava/util/Map;)V"),
+            "com/openggf/tools/HeadlessGameBoot", Set.of(
+                    "openStandaloneSessionForBoot(Lcom/openggf/game/session/EngineContext;Lcom/openggf/game/GameModule;"
+                            + "Lcom/openggf/game/GameDataSource;)Lcom/openggf/game/session/GameplayModeContext;",
+                    "openStandaloneSessionForBoot(Lcom/openggf/game/session/EngineContext;Lcom/openggf/game/GameModule;"
+                            + "Lcom/openggf/game/GameDataSource;Lcom/openggf/game/save/SaveSessionContext;)"
+                            + "Lcom/openggf/game/session/GameplayModeContext;"));
+    private static final Set<String> COVARIANT_BUFFERS = Set.of(
+            "java/nio/ByteBuffer", "java/nio/CharBuffer", "java/nio/FloatBuffer",
+            "java/nio/IntBuffer", "java/nio/LongBuffer", "java/nio/ShortBuffer",
+            "java/nio/DoubleBuffer", "java/nio/MappedByteBuffer");
 
     private static final Map<String, Set<String>> STATIC_API29 = Map.of(
             "java/nio/file/Path", Set.of("of(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;",
@@ -53,12 +68,14 @@ class Rewrite {
                     "lines()Ljava/util/stream/Stream;")),
             Map.entry("java/lang/Class", Set.of("getPackageName()Ljava/lang/String;")),
             Map.entry("java/nio/ByteBuffer", Set.of("slice(II)Ljava/nio/ByteBuffer;")),
+            Map.entry("java/nio/MappedByteBuffer", Set.of("slice(II)Ljava/nio/MappedByteBuffer;")),
             Map.entry("java/io/ByteArrayOutputStream", Set.of("writeBytes([B)V",
                     "toString(Ljava/nio/charset/Charset;)Ljava/lang/String;")),
             Map.entry("java/io/InputStream", Set.of("readAllBytes()[B", "readNBytes(I)[B", "readNBytes([BII)I",
                     "skipNBytes(J)V", "transferTo(Ljava/io/OutputStream;)J")),
             Map.entry("java/util/Collection", Set.of("toArray(Ljava/util/function/IntFunction;)[Ljava/lang/Object;")),
             Map.entry("java/util/stream/Stream", Set.of("toList()Ljava/util/List;")),
+            Map.entry("java/util/concurrent/ExecutorService", Set.of("close()V")),
             Map.entry("java/util/concurrent/CompletableFuture", Set.of(
                     "copy()Ljava/util/concurrent/CompletableFuture;",
                     "orTimeout(JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/CompletableFuture;"))
@@ -93,11 +110,13 @@ class Rewrite {
                     : input.getInputStream(entry)) {
                 if (bytes == null) return new Declaration(null, new String[0], Set.of());
                 var reader = new ClassReader(bytes);
-                Set<String> methods = new HashSet<>();
+                Set<String> methods = new TreeSet<>();
                 reader.accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
                             String signature, String[] exceptions) {
-                        methods.add(name + descriptor);
+                        if ((access & (ACC_ABSTRACT | ACC_STATIC | ACC_PRIVATE)) == 0) {
+                            methods.add(name + descriptor);
+                        }
                         return null;
                     }
                 }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
@@ -159,41 +178,105 @@ class Rewrite {
             return new Handle(H_INVOKESTATIC, HELPER, "indexException",
                     desc.replace("V", "L" + INDEX_EXCEPTION + ";"), false);
         }
-        String receiver = null;
+        if (call.getTag() != H_INVOKEVIRTUAL && call.getTag() != H_INVOKEINTERFACE
+                && call.getTag() != H_INVOKESPECIAL) {
+            return call;
+        }
+        String receiver = instanceReceiver(owner, name, desc, hierarchy);
+        if (receiver == null || hierarchy.declaresEngineMethod(owner, name + desc)
+                || (receiver.equals("java/util/List") && !name.equals("reversed")
+                        && hierarchy.inherits(owner, "java/util/Deque"))) {
+            return call;
+        }
+        if (call.getTag() == H_INVOKESPECIAL) {
+            throw new IllegalStateException("Unsupported non-virtual call to shimmed JDK method: "
+                    + owner + "." + name + desc);
+        }
+        return new Handle(H_INVOKESTATIC, HELPER, name, "(L" + receiver + ";" + desc.substring(1), false);
+    }
+
+    private static ClassReader retainToolEntryPoints(ClassReader reader, Set<String> methods) {
+        var writer = new ClassWriter(0);
+        var retained = new HashSet<String>();
+        // Copy the original bodies so changes to the shared entry points reach Android.
+        reader.accept(new ClassVisitor(ASM9) {
+            @Override public void visit(int version, int access, String name, String signature, String parent,
+                    String[] interfaces) {
+                writer.visit(version, access, name, null, "java/lang/Object", null);
+            }
+
+            @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature,
+                    String[] exceptions) {
+                if (!methods.contains(name + desc)) return null;
+                if ((access & (ACC_PUBLIC | ACC_STATIC)) != (ACC_PUBLIC | ACC_STATIC)) {
+                    throw new IllegalStateException("Android tool entry point must be public and static: "
+                            + reader.getClassName() + "." + name + desc);
+                }
+                retained.add(name + desc);
+                return writer.visitMethod(access, name, desc, signature, exceptions);
+            }
+        }, 0);
+        if (!retained.equals(methods)) {
+            throw new IllegalStateException("Missing Android tool entry points in " + reader.getClassName()
+                    + ": found " + retained);
+        }
+        writer.visitEnd();
+        return new ClassReader(writer.toByteArray());
+    }
+
+    private static String instanceReceiver(String owner, String name, String desc, Hierarchy hierarchy) {
         for (var api : INSTANCE_API29.entrySet()) {
-            if (api.getValue().contains(name + desc) && hierarchy.inherits(owner, api.getKey())
-                    && !hierarchy.declaresEngineMethod(owner, name + desc)) {
-                receiver = api.getKey();
-                break;
+            if (api.getValue().contains(name + desc) && hierarchy.inherits(owner, api.getKey())) {
+                return api.getKey();
             }
         }
         if (owner.equals("java/lang/StringBuilder") && name.equals("isEmpty") && desc.equals("()Z")) {
-            receiver = "java/lang/CharSequence";
-        } else if (Set.of("java/nio/ByteBuffer", "java/nio/CharBuffer", "java/nio/FloatBuffer",
-                "java/nio/IntBuffer", "java/nio/LongBuffer", "java/nio/ShortBuffer",
-                "java/nio/DoubleBuffer").contains(owner)) {
-            String parameters = switch (name) {
-                case "position", "limit" -> "(I)";
-                case "clear", "flip", "mark", "reset", "rewind" -> "()";
-                default -> "";
-            };
-            if (!parameters.isEmpty() && desc.equals(parameters + "L" + owner + ";")) {
-                receiver = owner;
+            return "java/lang/CharSequence";
+        }
+        String bufferParameters = switch (name) {
+            case "position", "limit" -> "(I)";
+            case "clear", "flip", "mark", "reset", "rewind" -> "()";
+            default -> null;
+        };
+        if (bufferParameters != null) {
+            for (String buffer : COVARIANT_BUFFERS) {
+                if (desc.equals(bufferParameters + "L" + buffer + ";") && hierarchy.inherits(owner, buffer)) {
+                    return buffer;
+                }
             }
-        } else if (name.equals("reversed") && desc.equals("()Ljava/util/Deque;")
-                && hierarchy.inherits(owner, "java/util/Deque")
-                && !hierarchy.declaresEngineMethod(owner, name + desc)) {
-            receiver = "java/util/Deque";
-        } else if (LIST_METHODS.contains(name + desc)
-                && hierarchy.inherits(owner, "java/util/List")
-                && (name.equals("reversed") || !hierarchy.inherits(owner, "java/util/Deque"))
-                && !hierarchy.declaresEngineMethod(owner, name + desc)) {
-            receiver = "java/util/List";
         }
-        if (receiver == null) {
-            return call;
+        if (name.equals("reversed") && desc.equals("()Ljava/util/LinkedList;")
+                && hierarchy.inherits(owner, "java/util/LinkedList")) {
+            return "java/util/LinkedList";
         }
-        return new Handle(Opcodes.H_INVOKESTATIC, HELPER, name, "(L" + receiver + ";" + desc.substring(1), false);
+        if (name.equals("reversed") && desc.equals("()Ljava/util/Deque;")
+                && hierarchy.inherits(owner, "java/util/Deque")) {
+            return "java/util/Deque";
+        }
+        if (LIST_METHODS.contains(name + desc) && hierarchy.inherits(owner, "java/util/List")) {
+            return "java/util/List";
+        }
+        return null;
+    }
+
+    private static void verifyOverrides(String owner, Hierarchy hierarchy) {
+        for (String declaring = owner; declaring != null && !declaring.startsWith("java/"); ) {
+            Declaration declaration = hierarchy.declaration(declaring);
+            for (String method : declaration.methods()) {
+                // A superclass method can implement a JDK interface introduced by its subclass.
+                int parameters = method.indexOf('(');
+                String name = method.substring(0, parameters);
+                String desc = method.substring(parameters);
+                if (!name.startsWith("<")) {
+                    String receiver = instanceReceiver(owner, name, desc, hierarchy);
+                    if (receiver != null) {
+                        throw new IllegalStateException("Concrete override of shimmed JDK method: "
+                                + owner + "." + method + " (declared by " + declaring + ", receiver " + receiver + ")");
+                    }
+                }
+            }
+            declaring = declaration.parent();
+        }
     }
 
     private static Object rewriteConstant(Object value, java.util.function.UnaryOperator<Handle> rewriteHandle) {
@@ -355,9 +438,8 @@ class Rewrite {
 
     private record Bridge(Handle target, String descriptor) {}
 
-    private static byte[] rewrite(byte[] bytes, Hierarchy hierarchy) {
+    private static byte[] rewrite(ClassReader reader, Hierarchy hierarchy) {
         var writer = new ClassWriter(0);
-        var reader = new ClassReader(bytes);
         boolean isInterface = (reader.getAccess() & Opcodes.ACC_INTERFACE) != 0;
         Map<Bridge, Handle> bridges = new LinkedHashMap<>();
         Map<RecordMethod, String> recordMethods = new LinkedHashMap<>();
@@ -387,13 +469,19 @@ class Rewrite {
                             super.visitMethodInsn(opcode, owner, called, "(Ljava/lang/String;)V", isInterface);
                             return;
                         }
-                        var before = new Handle(opcode == Opcodes.INVOKESTATIC ? Opcodes.H_INVOKESTATIC
-                                : Opcodes.H_INVOKEVIRTUAL, owner, called, desc, isInterface);
+                        int tag = switch (opcode) {
+                            case INVOKESTATIC -> H_INVOKESTATIC;
+                            case INVOKEVIRTUAL -> H_INVOKEVIRTUAL;
+                            case INVOKEINTERFACE -> H_INVOKEINTERFACE;
+                            case INVOKESPECIAL -> H_INVOKESPECIAL;
+                            default -> throw new IllegalArgumentException("Unexpected invocation opcode " + opcode);
+                        };
+                        var before = new Handle(tag, owner, called, desc, isInterface);
                         var after = replacement(before, hierarchy);
                         if (after == before) {
                             super.visitMethodInsn(opcode, owner, called, desc, isInterface);
                         } else {
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC, after.getOwner(), called, after.getDesc(), false);
+                            super.visitMethodInsn(INVOKESTATIC, after.getOwner(), after.getName(), after.getDesc(), false);
                         }
                     }
 
@@ -452,10 +540,53 @@ class Rewrite {
 
     private static void put(ZipOutputStream archive, String name, byte[] data) throws IOException {
         var entry = new ZipEntry(name);
-        entry.setTime(0);
+        // One millisecond avoids ZipEntry's unset sentinel without changing the DOS timestamp.
+        entry.setTimeLocal(LocalDateTime.of(1980, 1, 1, 0, 0, 0, 1_000_000));
         archive.putNextEntry(entry);
         archive.write(data);
         archive.closeEntry();
+    }
+
+    private static Set<String> classReferences(ClassReader reader) {
+        Set<String> references = new TreeSet<>();
+        var collector = new Remapper(ASM9) {
+            @Override public String map(String type) {
+                references.add(type);
+                return type;
+            }
+
+            @Override public String mapMethodName(String owner, String name, String desc) {
+                Set<String> entryPoints = TOOL_ENTRY_POINTS.get(owner);
+                if (entryPoints != null && !entryPoints.contains(name + desc)) {
+                    throw new IllegalStateException(reader.getClassName() + " references desktop tool method "
+                            + owner + "." + name + desc);
+                }
+                return name;
+            }
+
+            @Override public String mapFieldName(String owner, String name, String desc) {
+                if (TOOL_ENTRY_POINTS.containsKey(owner)) {
+                    throw new IllegalStateException(reader.getClassName() + " references desktop tool field "
+                            + owner + "." + name);
+                }
+                return name;
+            }
+        };
+        // ClassRemapper traverses descriptors, signatures, frames, annotations and instructions,
+        // including bootstrap arguments. The downstream writer makes every visitor available.
+        reader.accept(new ClassRemapper(new ClassWriter(0), collector), ClassReader.SKIP_DEBUG);
+        return references;
+    }
+
+    private static Set<String> serviceReferences(String name, byte[] data) {
+        Set<String> references = new TreeSet<>();
+        references.add(name.substring("META-INF/services/".length()).replace('.', '/'));
+        for (String line : new String(data, StandardCharsets.UTF_8).lines().toList()) {
+            int comment = line.indexOf('#');
+            String provider = (comment < 0 ? line : line.substring(0, comment)).strip();
+            if (!provider.isEmpty()) references.add(provider.replace('.', '/'));
+        }
+        return references;
     }
 
     public static void main(String[] args) throws IOException {
@@ -465,8 +596,9 @@ class Rewrite {
             Map<String, ZipEntry> included = new LinkedHashMap<>();
             Map<String, ZipEntry> excluded = new LinkedHashMap<>();
             for (var entry : input.stream().toList()) {
-                if (OMITTED.contains(entry.getName())) continue;
-                if (EXCLUDED.matcher(entry.getName().replaceFirst("\\.class$", "")).matches()) {
+                String name = entry.getName();
+                if (name.equals(DESKTOP_CALLERS + ".class") || name.startsWith(DESKTOP_CALLERS + "$")) continue;
+                if (name.endsWith(".class") && EXCLUDED.matcher(name.substring(0, name.length() - 6)).matches()) {
                     excluded.put(entry.getName(), entry);
                 } else {
                     included.put(entry.getName(), entry);
@@ -475,26 +607,44 @@ class Rewrite {
             var pending = new ArrayDeque<>(included.keySet());
             while (!pending.isEmpty()) {
                 String name = pending.removeFirst();
-                byte[] data = input.getInputStream(included.get(name)).readAllBytes();
-                if (name.endsWith(".class") || name.startsWith("META-INF/services/")) {
-                    // Internal names occur verbatim in class-pool UTF-8 strings, including descriptors.
-                    var refs = EXCLUDED.matcher(new String(data, StandardCharsets.ISO_8859_1).replace('.', '/'));
-                    while (refs.find()) {
-                        String needed = refs.group() + ".class";
-                        var entry = excluded.remove(needed);
-                        if (entry != null) {
-                            System.out.println("Retaining " + needed + " referenced by " + name);
-                            included.put(needed, entry);
-                            pending.add(needed);
-                        }
+                byte[] data;
+                try (var stream = input.getInputStream(included.get(name))) {
+                    data = stream.readAllBytes();
+                }
+                Set<String> refs = Set.of();
+                if (name.endsWith(".class")) {
+                    var reader = new ClassReader(data);
+                    Set<String> entryPoints = TOOL_ENTRY_POINTS.get(reader.getClassName());
+                    if (entryPoints != null) reader = retainToolEntryPoints(reader, entryPoints);
+                    verifyOverrides(reader.getClassName(), hierarchy);
+                    data = rewrite(reader, hierarchy);
+                    refs = classReferences(new ClassReader(data));
+                    if (!reader.getClassName().equals("com/openggf/graphics/text/OpenTypeFace")
+                            && refs.stream().anyMatch(ref -> ref.startsWith("org/lwjgl/"))) {
+                        throw new IllegalStateException("Unexpected LWJGL reference in " + reader.getClassName());
+                    }
+                } else if (name.startsWith("META-INF/services/")) {
+                    refs = serviceReferences(name, data);
+                }
+                for (String ref : refs) {
+                    String needed = ref + ".class";
+                    var entry = excluded.remove(needed);
+                    if (entry != null) {
+                        System.out.println("Retaining " + needed + " referenced by " + name);
+                        included.put(needed, entry);
+                        pending.add(needed);
                     }
                 }
-                put(output, name, name.endsWith(".class") ? rewrite(data, hierarchy) : data);
+                put(output, name, data);
             }
             Path helper = Path.of(args[1]);
             try (var paths = Files.walk(helper)) {
                 for (var path : paths.filter(Files::isRegularFile).sorted().toList()) {
-                    put(output, helper.relativize(path).toString().replace('\\', '/'), Files.readAllBytes(path));
+                    String name = helper.relativize(path).toString().replace('\\', '/');
+                    if (included.containsKey(name)) {
+                        throw new IllegalStateException("Android helper duplicates packaged entry: " + name);
+                    }
+                    put(output, name, Files.readAllBytes(path));
                 }
             }
         }

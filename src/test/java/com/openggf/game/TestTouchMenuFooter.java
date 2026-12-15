@@ -37,6 +37,21 @@ class TestTouchMenuFooter {
     }
 
     @Test
+    void crowdedFooterKeepsTheSameActionsUnderEachFinger() {
+        var hints = List.of(MenuChrome.leftRight("PREVIOUS OR NEXT"), MenuChrome.hint("Enter", "OPEN RECORDING"),
+                MenuChrome.hint("F1", "MORE INFORMATION"), MenuChrome.hint("Esc", "BACK"));
+        var first = MenuChrome.touchFooterLayout(320, "3 RECORDINGS", hints, 0);
+        var later = MenuChrome.touchFooterLayout(320, "3 RECORDINGS", hints, 150);
+        assertEquals(hints.size(), first.targets().size());
+        for (var target : first.targets()) {
+            var same = later.targets().get(target.index());
+            assertEquals(target.hint().key(), same.hint().key());
+            assertEquals(target.x(), same.x());
+            assertEquals(target.width(), same.width());
+        }
+    }
+
+    @Test
     void keyboardPromptsReturnAndTheFirstTapOnAKeyCapStillWorks() {
         var input = new InputHandler();
         var footer = new TouchMenuFooter();

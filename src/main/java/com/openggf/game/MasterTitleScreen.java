@@ -7,7 +7,9 @@ import com.openggf.game.preview.TitlePreviewProvider.Sequence;
 
 import com.openggf.TraceSessionLauncher;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
+import com.openggf.control.TouchMenuPointer;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
@@ -905,7 +907,7 @@ public class MasterTitleScreen {
         if (pointer == null) return false;
         Rect help = helpHintBounds();
         if (pointer.click() && help != null && help.contains(pointer)
-                && !com.openggf.control.InputHandlerInternalAccess.touchPresentation(menuInput)) {
+                && !InputHandlerInternalAccess.touchPresentation(menuInput)) {
             helpOpen = true; childInputPending = true; playConfirmSound(); return true;
         }
         if (pointer.backClick()) {
@@ -915,7 +917,13 @@ public class MasterTitleScreen {
             } else openQuitPrompt();
             return true;
         }
-        if (pointer.wheel() != 0) {
+        int swipe = TouchMenuPointer.horizontalSwipe(menuInput);
+        if (swipe != 0 && pointer.over(0, CARD_CENTER_Y - CARD_H / 2, viewportWidth, CARD_H)) {
+            navigation.focus(TitleHubNavigation.Zone.CARD);
+            if (cycleSelectedEntry(-swipe)) playNavigateSound();
+            return true;
+        }
+        if (pointer.wheel() != 0 && !InputHandlerInternalAccess.touchPresentation(menuInput)) {
             if (cycleSelectedEntry(pointer.wheel() > 0 ? -1 : 1)) playNavigateSound();
             return true;
         }
@@ -1223,7 +1231,9 @@ public class MasterTitleScreen {
             markPausedGame(settingsScreen);
             childInputPending = true;
         }));
-        actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text("hub.ui.how_the_menus_and_shortcuts_work"), MenuChrome.Icon.INFO, () -> helpOpen = true));
+        actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text(
+                InputHandlerInternalAccess.touchPresentation(menuInput) ? "touch.help.summary" : "hub.ui.how_the_menus_and_shortcuts_work"),
+                MenuChrome.Icon.INFO, () -> helpOpen = true));
         if (editorProjectsOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.editor_projects"), UiMessages.text("hub.ui.create_open_and_edit_level_projects"), MenuChrome.Icon.FOLDER, editorProjectsOpenHandler)));
         if (contentImportOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.import_content"), UiMessages.text("hub.ui.review_and_import_projects_or_mod_packages"), MenuChrome.Icon.DOWNLOAD, contentImportOpenHandler)));
         return actions;
@@ -2097,10 +2107,17 @@ public class MasterTitleScreen {
             MenuChrome.changedMarker(font, lx, LEGEND_Y + 2);
             MenuChrome.compact(font, legend, lx + 8, LEGEND_Y, MenuChrome.AMBER);
         }
-        MenuChrome.footer(font, w, restartPending() ? EngineSettingsScreen.restartStatus() : null, TouchMenuFooter.labelsOnly()
-                ? List.of()
-                : hubHints(),
-                MenuChrome.controller(menuInput), frameCounter);
+        String pending = restartPending() ? EngineSettingsScreen.restartStatus() : null;
+        boolean touch = TouchMenuFooter.labelsOnly();
+        var hints = touch ? List.of(MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")))
+                : hubHints();
+        MenuChrome.footer(font, w, pending, hints, MenuChrome.controller(menuInput), frameCounter);
+        if (touch && n > 1 && pending == null) {
+            int room = w - 24 - MenuChrome.touchHintWidth(hints.getFirst());
+            int top = MenuStyle.contentY(MenuChrome.FOOTER_Y, MenuChrome.FOOTER_H, MenuChrome.compactLineHeight());
+            MenuChrome.compact(font, hubPageCompact(UiMessages.text("touch.shelf.browse"), room), 8,
+                    top + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
+        }
         if (state == State.CONFIRMING && confirmTicks < 14) {
             // A quick white flash as the game is chosen, before GameLoop's fade.
             box(0, 0, w, SCREEN_H, 1f, 1f, 1f, 0.55f * (1f - confirmTicks / 14f));
@@ -2335,6 +2352,17 @@ public class MasterTitleScreen {
      * its help button is its one shortcut, as F1 is on a keyboard.
      */
     List<HelpGroup> helpGroups() {
+        if (InputHandlerInternalAccess.touchPresentation(menuInput)) {
+            return List.of(new HelpGroup(UiMessages.text("touch.help.menus"), List.of(
+                    new String[] { UiMessages.text("touch.help.swipe"), UiMessages.text("touch.help.browse") },
+                    new String[] { UiMessages.text("touch.help.tap"), UiMessages.text("touch.help.select") },
+                    new String[] { UiMessages.text("touch.help.back"), UiMessages.text("touch.help.return") })),
+                    new HelpGroup(UiMessages.text("touch.help.play"), List.of(
+                    new String[] { UiMessages.text("touch.help.steer"), UiMessages.text("touch.help.move") },
+                    new String[] { UiMessages.text("touch.help.jump"), UiMessages.text("touch.help.action") },
+                    new String[] { UiMessages.text("touch.help.pause"), UiMessages.text("touch.help.pause_menu") },
+                    new String[] { UiMessages.text("touch.help.rewind"), UiMessages.text("touch.help.hold_rewind") })));
+        }
         boolean pad = MenuChrome.controller(menuInput);
         String ok = MenuChrome.confirmKey(menuInput);
         String back = MenuChrome.backKey(menuInput);

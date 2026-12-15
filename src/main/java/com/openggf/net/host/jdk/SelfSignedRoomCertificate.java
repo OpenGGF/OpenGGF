@@ -1,6 +1,6 @@
 package com.openggf.net.host.jdk;
 
-import com.openggf.platform.HexBytes;
+import com.openggf.net.NetHex;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigInteger;
@@ -86,7 +86,7 @@ final class SelfSignedRoomCertificate {
         X509Certificate certificate = (X509Certificate) CertificateFactory.getInstance("X.509")
                 .generateCertificate(new ByteArrayInputStream(encoded));
         certificate.verify(keys.getPublic());
-        String digest = HexBytes.format(
+        String digest = NetHex.format(
                 MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded()));
         return new SelfSignedRoomCertificate(certificate, keys.getPrivate(), digest);
     }

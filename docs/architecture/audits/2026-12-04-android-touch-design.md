@@ -240,3 +240,75 @@ mode table lives with the game layer. The guard rules were left intact. The
 focused menu run recorded 127 passes and 13 cartridge skips in 140 cases,
 including all 12 Mod API signature cases. Logs are `guards-first.log`,
 `guards-final.log` and `focused-final.log`.
+
+## Android follow-up, 2026-12-13
+
+Reviewed the merged Android host at `ad8b5bd227`. The device checks used an
+isolated Android 16 x86-64 emulator, SwiftShader, and Android tap and swipe
+events at 2400 × 1080, 1600 × 720 and 1920 × 1440. No physical device was tested.
+
+- On the original shelf a horizontal swipe did nothing, and tapping **Native
+  4:3** in the Settings list left the picker open. The revised shelf moves
+  one card on release. Vertical drags scroll lists without clicking a row.
+  Settings draws and hits the same visible options within its centred page.
+  Game Setup steps on either side of the value. The earlier whole-row split
+  put both arrows on the same side. Tapping the label, resetting an override
+  and saving back to the shelf all worked with touch.
+- Tested with hardware controllers disabled. The virtual pad still drives
+  Player 1. In Emerald Hill, first contact showed a cyan rim and **Slide**.
+  Dragging right moved the thumb marker, lit the right arrow gold and moved
+  the player. A steering contact stays assigned until release. Independent
+  jump and steering contacts are covered by `TestTouchControls`. On the 4:3
+  tablet layout the left-handed jump button covered the lives counter. The
+  lower-left clearance now follows the control occupying that side.
+- The Mystic Cave failure above reproduced while preparing the two-player
+  level. Drawing the native menu zeroed the live player camera. Act 1 uses
+  one third of camera Y minus 320 for the background in
+  `SwScrl_MCZ_2P (s2.asm:16645-16672)`. The zeroed position put the row lookup
+  beyond its 24 entries. The screen-space flush already supplies the draw
+  origin. Preserving the camera allowed a direct-tap launch into split-screen,
+  movement, pause, return to the shelf and resume.
+- The baseline debug build reproduced the sound assertion after parking the
+  Sonic 2 title, opening and closing Game Setup, spending about 15 seconds at
+  the shelf, resuming and starting a one-player game. The next music fade
+  tried to append behind sounds from the shelf. A regular rewind seek needs
+  the later commands for replay. A shelf resume instead discards later events
+  at the captured command and native-event positions, including a fade on the
+  capture frame itself. The rebuilt debug APK resumed after 24 seconds at the
+  shelf, reached Emerald Hill and accepted touch steering. The existing Slots
+  confirmation remains in place.
+- Both the original APK and an incremental rebuild failed the API 29 check
+  with seven unreviewed references from four obsolete class files. Each
+  Android build now compiles into a fresh temporary directory. The assembled
+  APK passed the API check and the 30 bundled ES shader checks without new
+  exemptions.
+
+Local evidence is under `target/touch-review/`, including the `before-` and
+`after-` menu captures, `r3-setup`, `r3-pressed`, `r3-steer`,
+`mystic-before.log`, `mystic-after.log`, `title-resume-before.log`,
+`title-resume-after.log` and `portability-baseline.log`.
+
+### Independent control positions
+
+The old handedness switch moved every control together. The updated
+[Touch controls page](../../../android/README.md#choose-a-side-for-each-control)
+sets the side of each control separately and keeps a one-tap **Swap sides**
+action. Movement and Jump can share a side. Jump then sits above the
+movement pad, outside the region where a new finger starts steering.
+Pause and Rewind share the top edge with separate touch targets.
+
+The Android 16 phone emulator upgraded from `cf96e45133` with the previous
+left-handed layout enabled, 80% opacity and vibration off. All three settings
+survived. Cancelling a swap restored the draft's original values. Saving all
+four controls on the left and restarting kept that choice. Moving only
+Movement and Pause to the right while paused took effect on resume. The
+4:3 tablet loaded those positions and ran with all four controls on the right
+at 125% size. Confirm, steering, Rewind and Pause responded on that side.
+`TestTouchControls` checks all 16 combinations at the largest size on phone
+and tablet geometry and tests simultaneous Jump and steering with two contacts.
+
+The hosted test job on `cf96e45133` failed `TestNetIsolationRules.NET_STACK_IS_ENGINE_FREE`.
+Running that test against the PR and its unmodified base `ad8b5bd227` reproduced
+the same 11 calls on both. Ten reference `HexBytes` and one references
+`EngineMappers`. They arrived with the original Android port. The network
+isolation rule and its callers are unchanged in the touch follow-up.

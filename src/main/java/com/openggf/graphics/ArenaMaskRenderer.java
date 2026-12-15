@@ -16,6 +16,7 @@ public final class ArenaMaskRenderer {
 
     private ShaderProgram shader;
     private int vao, opacityTexture;
+    private int opacityTextureWidth;
     // Reused upload staging: a direct buffer per frame was allocated and left for the cleaner.
     private java.nio.FloatBuffer opacityUpload;
     private final int[] viewport = new int[4];
@@ -50,9 +51,16 @@ public final class ArenaMaskRenderer {
             for (int x = 0; x < width; x++) opacity.put(state.opacityAt(x));
             opacity.flip();
             glBindTexture(GL_TEXTURE_2D, opacityTexture);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, width, 1, 0, GL_RED, GL_FLOAT, opacity);
+            if (opacityTextureWidth == 0) {
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            }
+            if (opacityTextureWidth == width) {
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, 1, GL_RED, GL_FLOAT, opacity);
+            } else {
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, width, 1, 0, GL_RED, GL_FLOAT, opacity);
+                opacityTextureWidth = width;
+            }
             glUniform1i(glGetUniformLocation(id, "Opacity"), 0);
             glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND);
             glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
@@ -75,11 +83,13 @@ public final class ArenaMaskRenderer {
     void forgetObjectsOfPreviousContext() {
         shader = null;
         opacityTexture = 0;
+        opacityTextureWidth = 0;
         vao = 0;
     }
     void cleanup() {
         if (shader != null) { shader.cleanup(); shader = null; }
         if (opacityTexture != 0) { glDeleteTextures(opacityTexture); opacityTexture = 0; }
         if (vao != 0) { glDeleteVertexArrays(vao); vao = 0; }
+        opacityTextureWidth = 0;
     }
 }
