@@ -21,12 +21,14 @@ import com.openggf.graphics.AppearancePalettes;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PaletteFadePresentation;
 import com.openggf.graphics.PaletteUploadPresentation;
+import com.openggf.graphics.PatternAtlas;
 import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.graphics.RenderContext;
 import com.openggf.graphics.ScopedPaletteGraphicsAccess;
 import com.openggf.graphics.color.DisplayColorConverter;
 import com.openggf.graphics.color.DisplayColorExpansion;
 import com.openggf.graphics.color.DisplayColorProfile;
+import com.openggf.level.HostedGameHandoff;
 import com.openggf.level.Level;
 import com.openggf.level.LevelSceneActAccess;
 import com.openggf.level.Palette;
@@ -77,13 +79,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Behavioural regression tests for off-thread prepared level palette deferral.
- *
- * <p>Verifies that {@code PaletteTextureOwner} defers all GPU palette texture uploads and
- * publication-state writes made on a worker thread (with no OpenGL context current) during
- * {@link PreparedLevelGraphics} assembly, leaves the live outgoing session's palette untouched
- * until installation, and publishes the exact first-frame palette on the render thread when
- * the prepared load commits.
+ * A prepared level owns its colours, fade generations, roster and bank reservations.
+ * Check the live GPU before and after publication, including cancellation and failed callbacks.
  */
 class TestPreparedLevelPaletteDeferral {
 
@@ -156,12 +153,14 @@ class TestPreparedLevelPaletteDeferral {
                             PaletteUploadPresentation.publishAndLatch(graphics);
                             PaletteUploadPresentation.release(graphics);
                             ScopedPaletteGraphicsAccess.bindWorld(graphics, scopedWorld);
-                            ScopedPaletteGraphicsAccess.leaveAssembly(graphics, scopedWorld);
                             AppearancePalettes.Block block = AppearancePalettes.acquire(
                                     graphics, null, 0, solidPalette(0xE0, 0x20, 0x20), true,
                                     solidPalette(0x20, 0xE0, 0xE0), 0x0002);
+                            assertNotNull(block);
+                            assertEquals(preparedNormal[0].red(2), block.composedLine(0).red(2));
+                            assertEquals(preparedNormal[1].green(2), block.composedLine(1).green(2));
                             appearanceDuringBuild.set(block);
-                            contextDuringBuild.set(block == null ? null : block.context());
+                            contextDuringBuild.set(block.context());
                             assertThrows(IllegalStateException.class,
                                     () -> graphics.setDisplayColorProfile(DisplayColorProfile.MD_ANALOG));
                             assertThrows(IllegalStateException.class,
@@ -186,6 +185,8 @@ class TestPreparedLevelPaletteDeferral {
                     assertEquals(GL_NO_ERROR, glGetError());
 
                     // Before commit, the live outgoing palette texture and displayed copy must be untouched.
+                    assertEquals(4, RenderContext.getTotalPaletteLines());
+                    assertEquals(liveTextureId, graphics.getCombinedPaletteTextureId());
                     int[][] stillOutgoingGpu = readGpuPaletteLinesArgb(liveTextureId, 4);
                     for (int line = 0; line < 4; line++) {
                         assertArrayEquals(outgoingGpu[line], stillOutgoingGpu[line],
@@ -199,11 +200,10 @@ class TestPreparedLevelPaletteDeferral {
 
                     // Stage and commit on the render thread.
                     stageAndClaim(prepared);
-                    graphics.clearPaletteTextures();
-                    prepared.installPalettes();
                     prepared.install(() -> { });
 
                     assertEquals(GL_NO_ERROR, glGetError());
+                    assertSame(contextDuringBuild.get(), appearanceDuringBuild.get().context());
                     Integer installedTextureId = graphics.getCombinedPaletteTextureId();
                     assertNotNull(installedTextureId, "combined palette texture must be uploaded on install");
                     Integer installedWaterId = graphics.getUnderwaterPaletteTextureId();
@@ -221,6 +221,31 @@ class TestPreparedLevelPaletteDeferral {
                     int[][] installedWaterGpu = readGpuPaletteLinesArgb(installedWaterId, 4);
                     assertArrayEquals(expectedWaterLine0Argb, installedWaterGpu[0],
                             "prepared underwater palette must upload authoritatively on install");
+                    // Replacing the world must retire its frozen water inputs even
+                    // when the request arrives on a worker with no GL context.
+                    var nextWorld = new Object();
+                    runOnWorker(() -> {
+                        ScopedPaletteGraphicsAccess.bindWorld(graphics, nextWorld);
+                        return null;
+                    });
+                    int height = RenderContext.getTotalPaletteLines();
+                    RenderContext.createSidekickContext(GameId.S2);
+                    assertWaterHeightOnReveal(graphics, height);
+                    graphics.cacheUnderwaterPaletteTexture(preparedWater, preparedNormal[0]);
+                    PaletteUploadPresentation.release(graphics);
+                    runOnWorker(() -> {
+                        ScopedPaletteGraphicsAccess.leaveAssembly(graphics, scopedWorld);
+                        return null;
+                    });
+                    RenderContext.createSidekickContext(GameId.S2);
+                    height = RenderContext.getTotalPaletteLines();
+                    assertWaterHeightOnReveal(graphics, height);
+                    runOnWorker(() -> {
+                        ScopedPaletteGraphicsAccess.leaveAssembly(graphics, nextWorld);
+                        return null;
+                    });
+                    RenderContext.createSidekickContext(GameId.S2);
+                    assertWaterHeightOnReveal(graphics, height);
                     appearanceDuringBuild.get().release();
                 } finally {
                     prepared.discard();
@@ -233,7 +258,71 @@ class TestPreparedLevelPaletteDeferral {
     }
 
     @Test
-    void installPalettesReplaysBeforeLiveCommitStepsSoLaterRenderThreadWritesWin() throws Exception {
+    void publishAdoptsThePrivateRosterAndBothFadeGenerations() throws Exception {
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+            RenderContext.reset();
+            var graphics = new GraphicsManager();
+            graphics.setHeadlessMode(false);
+            graphics.setGlInitialized(true);
+            try {
+                graphics.cachePatternTexture(new Pattern(), 0);
+                var outgoing = RenderContext.getOrCreateDonor(GameId.S1);
+                var oldTeam = RenderContext.createSidekickContext(GameId.S1);
+                Palette red = solidPalette(0xE0, 0x20, 0x20);
+                Palette blue = solidPalette(0x20, 0x20, 0xE0);
+                var displayed = new PaletteUploadPresentation.DisplayedFade(
+                        PaletteFadePresentation.Mode.TO_BLACK, 1, 1, true);
+                var reservation = new PreparedLevelGraphics.Reservation(graphics);
+                var prepared = runOnWorker(() -> reservation.prepare(() -> {
+                    graphics.cachePatternTexture(new Pattern(), 0);
+                    graphics.cachePaletteTexture(red, 0);
+                    RenderContext.getOrCreateDonor(GameId.S2).setPalette(0, blue);
+                    RenderContext.createSidekickContext(GameId.S3K).setUnderwaterPalette(1, red);
+                    RenderContext.uploadDonorPalettes(graphics);
+                    PaletteUploadPresentation.publishAndLatch(graphics);
+                    graphics.setPaletteFadePresentation(displayed.mode(), 3, 1);
+                    PaletteUploadPresentation.restoreDisplayedFade(graphics, displayed);
+                }));
+                try {
+                    assertEquals(List.of(outgoing), List.copyOf(RenderContext.getDonorContexts()));
+                    assertEquals(List.of(oldTeam), List.copyOf(RenderContext.getSidekickContexts()));
+                    assertFalse(PaletteUploadPresentation.displayedFade(graphics).isActive());
+                    stageAndClaim(prepared);
+                    prepared.install(() -> { });
+                    var donors = RenderContext.getDonorContexts();
+                    var sidekicks = RenderContext.getSidekickContexts();
+                    assertEquals(GameId.S2, donors.iterator().next().getGameId());
+                    assertEquals(GameId.S3K, sidekicks.iterator().next().getGameId());
+                    assertSame(red, RenderContext.getUnderwaterPaletteForEffectiveLine(9));
+
+                    assertEquals(displayed, PaletteUploadPresentation.captureDisplayedFade(graphics));
+                    assertEquals(3, graphics.getPaletteFadePresentation().steps());
+                    int texture = graphics.getCombinedPaletteTextureId();
+                    int[][] first = readGpuPaletteLinesArgb(texture, 5);
+                    assertArrayEquals(expectedPaletteArgb(graphics, blue), first[4]);
+                    PaletteUploadPresentation.publishAndLatch(graphics);
+                    assertEquals(new PaletteUploadPresentation.DisplayedFade(displayed.mode(), 3, 1, false),
+                            PaletteUploadPresentation.captureDisplayedFade(graphics));
+                    assertNotEquals(first[0][1], readGpuPaletteLinesArgb(texture, 1)[0][1]);
+                    // Iterators and returned collections must survive later bookings and resets.
+                    RenderContext.getOrCreateDonor(GameId.S1);
+                    RenderContext.clearSidekickContexts();
+                    assertEquals(1, donors.size());
+                    assertEquals(1, sidekicks.size());
+                    assertEquals(GL_NO_ERROR, glGetError());
+                } finally {
+                    prepared.discard();
+                }
+            } finally {
+                graphics.cleanup();
+                RenderContext.reset();
+            }
+        }
+    }
+
+    @Test
+    void liveCommitWritesFollowPaletteAdoptionAndWin() throws Exception {
         try (var ignored = PresentationOffscreenTestContext.openConfigured(
                 16, 16, PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
             RenderContext.reset();
@@ -253,16 +342,11 @@ class TestPreparedLevelPaletteDeferral {
                 }));
                 try {
                     stageAndClaim(prepared);
-                    RenderContext.reset();
-                    graphics.clearPaletteTextures();
-                    // Mirrors HostedGameHandoff.install: deferred palette writes replay right after clear.
-                    prepared.installPalettes();
-
-                    // Live render-thread commit step after clear/installPalettes and before art.install().
-                    graphics.clearPaletteFadePresentation();
-                    graphics.cachePaletteTexture(liveCommitLine0, 0);
-
-                    prepared.install(() -> { });
+                    prepared.install(() -> {
+                        assertTrue(graphics.getPaletteFadePresentation().isActive());
+                        graphics.clearPaletteFadePresentation();
+                        graphics.cachePaletteTexture(liveCommitLine0, 0);
+                    });
 
                     assertEquals(GL_NO_ERROR, glGetError());
                     assertFalse(graphics.getPaletteFadePresentation().isActive(),
@@ -343,14 +427,22 @@ class TestPreparedLevelPaletteDeferral {
                             "ScopedPaletteGraphicsAccess bank leaked when prepared build was discarded");
 
                     // Also verify claimed-but-uninstalled discard (e.g. HostedGameHandoff.install
-                    // throwing after claim() and before installPalettes()) still frees both banks.
+                    // throwing after claim() and before adopting the atlas) still frees both banks.
+                    var stagedAtlas = new AtomicReference<PatternAtlas>();
                     PreparedLevelGraphics claimedUninstalled = runOnWorker(() -> reservation.prepare(() -> {
                         graphics.cachePatternTexture(new Pattern(), 0);
+                        stagedAtlas.set(graphics.getPatternAtlas());
                         reacquiredAppearance.release();
                         ScopedPaletteGraphicsAccess.release(reacquiredScoped, reacquiredScopedOwner);
                     }));
                     stageAndClaim(claimedUninstalled);
+                    assertThrows(IllegalStateException.class, () -> runOnWorker(() -> {
+                        claimedUninstalled.discard();
+                        return null;
+                    }));
+                    assertTrue(stagedAtlas.get().isInitialized());
                     claimedUninstalled.discard();
+                    assertFalse(stagedAtlas.get().isInitialized(), "failed worker cleanup must allow a GL retry");
                     assertEquals(GL_NO_ERROR, glGetError());
 
                     AppearancePalettes.Block afterClaimedDiscardAppearance = AppearancePalettes.acquire(
@@ -363,6 +455,11 @@ class TestPreparedLevelPaletteDeferral {
                     assertTrue(ScopedPaletteGraphicsAccess.valid(
                                     afterClaimedDiscardScoped, graphics, afterClaimedDiscardOwner),
                             "ScopedPaletteGraphicsAccess bank leaked when a claimed-but-uninstalled build was discarded");
+
+                    // A second handle for the same lease may arrive late, even after
+                    // the next render-thread admission reused the exact row number.
+                    var stale = ScopedPaletteGraphicsAccess.acquire(graphics, afterClaimedDiscardOwner, scopedLines);
+                    int previousRow = ScopedPaletteGraphicsAccess.base(stale, graphics, afterClaimedDiscardOwner);
 
                     // Verify off-thread discard AND off-thread release outside BUILD (simulating
                     // HostedGameHandoff.retire's late build closing its session on the worker
@@ -380,6 +477,8 @@ class TestPreparedLevelPaletteDeferral {
                     });
                     assertEquals(GL_NO_ERROR, glGetError());
 
+                    assertTrue(ScopedPaletteGraphicsAccess.valid(stale, graphics, afterClaimedDiscardOwner),
+                            "a worker cannot free the rows before the render thread clears them");
                     AppearancePalettes.Block afterOffThreadDiscardAppearance = AppearancePalettes.acquire(
                             graphics, null, 0, stock, true, override, 0x0002);
                     assertNotNull(afterOffThreadDiscardAppearance,
@@ -390,6 +489,18 @@ class TestPreparedLevelPaletteDeferral {
                     assertTrue(ScopedPaletteGraphicsAccess.valid(
                                     afterOffThreadDiscardScoped, graphics, afterOffThreadDiscardOwner),
                             "ScopedPaletteGraphicsAccess bank leaked after off-thread late-build discard");
+
+                    assertEquals(previousRow, ScopedPaletteGraphicsAccess.base(
+                            afterOffThreadDiscardScoped, graphics, afterOffThreadDiscardOwner));
+                    runOnWorker(() -> {
+                        ScopedPaletteGraphicsAccess.release(stale, afterClaimedDiscardOwner);
+                        return null;
+                    });
+                    PaletteUploadPresentation.release(graphics);
+                    var rows = readGpuPaletteLinesArgb(graphics.getCombinedPaletteTextureId(), 64);
+                    assertArrayEquals(expectedPaletteArgb(graphics, stock), rows[previousRow]);
+                    assertEquals(expectedPaletteArgb(graphics, override)[1],
+                            rows[afterOffThreadDiscardAppearance.context().getPaletteLineBase()][1]);
 
                     // Also verify an aborted prepare() that throws does not leak its deferred releases.
                     RuntimeException expectedAbort = assertThrows(RuntimeException.class,
@@ -464,8 +575,7 @@ class TestPreparedLevelPaletteDeferral {
                     prepared.discard();
                 }
 
-                // On the render thread, refreshing flushes the deferred bank GPU upload and keeps
-                // the private appearance rows resident with the requested override colour.
+                // Refreshing after discard must readmit the look in the live world.
                 look.refresh(player, "sonic", graphics, code -> stock);
                 assertEquals(GL_NO_ERROR, glGetError());
                 RenderContext applied = body.getRenderContext();
@@ -529,8 +639,6 @@ class TestPreparedLevelPaletteDeferral {
                 }));
                 try {
                     stageAndClaim(prepared);
-                    graphics.clearPaletteTextures();
-                    prepared.installPalettes();
                     prepared.install(() -> { });
 
                     // Authoritative install uploads the latest prepared underwater palette while
@@ -628,6 +736,9 @@ class TestPreparedLevelPaletteDeferral {
             player.setCentreY((short) 0x0280);
 
             var reservation = new PreparedLevelGraphics.Reservation(graphics);
+            int liveLines = RenderContext.getTotalPaletteLines();
+            Integer liveTexture = graphics.getCombinedPaletteTextureId();
+            int[][] originalRows = readGpuPaletteLinesArgb(liveTexture, liveLines);
             var spawnedBase = new AtomicReference<Integer>(-1);
             PreparedLevelGraphics prepared = runOnWorker(() -> reservation.prepare(() -> {
                 graphics.cachePatternTexture(new Pattern(), 0);
@@ -646,30 +757,20 @@ class TestPreparedLevelPaletteDeferral {
                     "SOZ_GHOSTS encounter must reserve a valid scoped palette bank during preparation");
             assertEquals(GL_NO_ERROR, glGetError());
 
-            // Flushing on the GL thread uploads the deferred scoped bank rows cleanly.
+            // A native encounter in a cancelled build must not even reserve the
+            // live rows. Finishing an outgoing V-int cannot make the ghost visible.
             PaletteUploadPresentation.release(graphics);
-            assertEquals(GL_NO_ERROR, glGetError());
-            int bankBase = spawnedBase.get();
-            int[][] uploaded = readGpuPaletteLinesArgb(
-                    graphics.getCombinedPaletteTextureId(), bankBase + RenderContext.LINES_PER_CONTEXT);
-            boolean nonZeroSozRow = false;
-            for (int color = 1; color < Palette.PALETTE_SIZE; color++) {
-                if ((uploaded[bankBase + 1][color] & 0x00FFFFFF) != 0) {
-                    nonZeroSozRow = true;
-                    break;
-                }
-            }
-            assertTrue(nonZeroSozRow, "deferred SOZ_GHOSTS scoped palette row must upload on the render thread");
-
-            // Simulate late retirement on the worker thread: discard graphics + retire mutator
-            // runtime (calling NativeEncounterPalettes.clear -> releaseScopedPaletteBank) must
-            // complete without throwing off-thread and free the bounded bank.
+            assertEquals(liveLines, RenderContext.getTotalPaletteLines());
+            assertEquals(liveTexture, graphics.getCombinedPaletteTextureId());
+            assertArrayEquals(originalRows, readGpuPaletteLinesArgb(liveTexture, liveLines));
             runOnWorker(() -> {
                 prepared.discard();
                 runtime.retire();
                 return null;
             });
             PaletteUploadPresentation.release(graphics);
+            assertEquals(liveLines, RenderContext.getTotalPaletteLines());
+            assertArrayEquals(originalRows, readGpuPaletteLinesArgb(liveTexture, liveLines));
             assertEquals(GL_NO_ERROR, glGetError());
         }
     }
@@ -697,8 +798,6 @@ class TestPreparedLevelPaletteDeferral {
                 }));
                 try {
                     stageAndClaim(prepared);
-                    graphics.clearPaletteTextures();
-                    prepared.installPalettes();
                     prepared.install(() -> { });
 
                     Integer tex = graphics.getCombinedPaletteTextureId();
@@ -732,6 +831,49 @@ class TestPreparedLevelPaletteDeferral {
                 graphics.cleanup();
                 RenderContext.reset();
             }
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void aFailedHostCallbackCannotDiscardTheAlreadyLiveDestination() throws Exception {
+        var rom = RomTestUtils.ensureSonic1RomAvailable();
+        var destination = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(PresentationOffscreenTestContext.requested() && rom != null && destination != null);
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null);
+        var ghz = TestHostedCartridgeHandoff.GHZ;
+        var spec = new RunSpec("s1", ghz.zone(), ghz.act(), "sonic",
+                GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros(),
+                RunArea.entryAt(ghz.centreX(), ghz.centreY()));
+        var target = new RunHandle.Destination("s3k", new RunHandle.Encounter(5, 1, 1584, 880, 11), 0, 0);
+        try (var session = new GameplayCaptureSession(settings, 426)) {
+            RunHandle handle = TestHostedCartridgeHandoff.openSource(
+                    session, settings, rom, spec, GameId.S3K, destination, new ArrayList<>());
+            handle.startRunway(TestHostedCartridgeHandoff.GHZ_STRIP);
+            session.renderFrame();
+            var graphics = GameServices.graphics();
+            var original = graphics.getPatternAtlas();
+            assertTrue(handle.prepareEncounter(target));
+            TestHostedCartridgeHandoff.dispatch(session, handle, INPUT_RIGHT, true);
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            for (int tick = 0; tick < 360 && !handle.encounterReady(); tick++) {
+                TestHostedCartridgeHandoff.step(session, INPUT_RIGHT);
+                session.renderFrame();
+            }
+            assertTrue(handle.advanceEncounter(target));
+            var change = HostedGameHandoff.pending(GameServices.level());
+            assertNotNull(change);
+            change.publishAudio();
+            var stop = new IllegalStateException("host failed after the session switch");
+            assertSame(stop, assertThrows(IllegalStateException.class, () -> change.install(mode -> {
+                assertSame(mode, SessionManager.getCurrentGameplayMode());
+                throw stop;
+            })));
+            assertEquals(GameId.S3K, GameServices.module().getGameId());
+            assertNotSame(original, graphics.getPatternAtlas());
+            assertTrue(graphics.getPatternAtlas().isInitialized());
+            assertTrue(glIsTexture(graphics.getCombinedPaletteTextureId()));
+            assertEquals(GL_NO_ERROR, glGetError());
         }
     }
 
@@ -856,6 +998,17 @@ class TestPreparedLevelPaletteDeferral {
             assertNotNull(textureId);
             return readGpuPaletteLinesArgb(textureId, 4);
         }
+    }
+
+    // A resident water basis expands for a new teammate on the next draw.
+    // After that world leaves, the same draw must not rebuild its retired colours.
+    private static void assertWaterHeightOnReveal(GraphicsManager graphics, int expected) {
+        PaletteUploadPresentation.withoutDisplayedFade(graphics, () -> {
+            glBindTexture(GL_TEXTURE_2D, graphics.getUnderwaterPaletteTextureId());
+            assertEquals(expected, glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT));
+            glBindTexture(GL_TEXTURE_2D, 0);
+        });
+        assertEquals(GL_NO_ERROR, glGetError());
     }
 
     private static void stageAndClaim(PreparedLevelGraphics prepared) {

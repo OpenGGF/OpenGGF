@@ -75,7 +75,8 @@ public final class AppearancePalettes {
         private Object token;
         private int base = -1;
         private RenderContext context;
-        private boolean released;
+        private volatile boolean released;
+        private volatile Rows residency;
 
         private Block(GraphicsManager graphics, RenderContext source, int characterLine,
                       PaletteView stock, boolean liveSource, PaletteView overrides, int overrideMask) {
@@ -99,9 +100,10 @@ public final class AppearancePalettes {
          */
         public RenderContext context() {
             if (released) return null;
-            var palettes = graphics.paletteTextures();
-            if (!resident() && !palettes.appearancePaletteRows().admit(this)) return null;
-            palettes.flushDeferredBankGpuWork();
+            var rows = graphics.paletteTextures().appearancePaletteRows();
+            var current = residency;
+            if (current != null && current != rows) return null;
+            if (!resident() && !rows.admit(this)) return null;
             return context;
         }
 
@@ -109,7 +111,8 @@ public final class AppearancePalettes {
         public void release() {
             if (released) return;
             released = true;
-            graphics.paletteTextures().appearancePaletteRows().remove(this);
+            Rows current = residency;
+            if (current != null) current.remove(this);
         }
 
         /** Composed colour of {@code index} on logical line {@code line}, as last uploaded. */
@@ -199,6 +202,7 @@ public final class AppearancePalettes {
             token = null;
             base = -1;
             context = null;
+            residency = null;
         }
     }
 
@@ -213,111 +217,106 @@ public final class AppearancePalettes {
         }
 
         boolean isEmpty() {
-            synchronized (blocks) {
-                return blocks.isEmpty();
-            }
+            return blocks.isEmpty();
         }
 
         /** Reserves rows for {@code block} (new, or after a reset) and composes every line. */
         boolean admit(Block block) {
-            boolean deferGpu = palettes.deferringGpuWork();
-            if (!deferGpu) palettes.flushDeferredBankGpuWork();
-            synchronized (blocks) {
-                Object token = new Object();
-                int base;
-                try {
-                    base = RenderContext.reserveScopedPaletteBank(token);
-                } catch (IllegalStateException full) {
-                    // Every bounded bank is in use: the sprite keeps the shared rows.
-                    return false;
-                }
-                block.bind(token, base);
-                if (!blocks.contains(block)) blocks.add(block);
-                for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
-                    block.compose(line, palettes.cachedPaletteLine(block.sourceBase + line));
-                    if (deferGpu) {
-                        palettes.deferAppearanceRowUpload(block.rows[line], base + line, block.sourceBase + line);
-                    } else {
-                        palettes.uploadAppearanceRow(block.rows[line], base + line, block.sourceBase + line);
-                    }
-                }
+            palettes.drainFrameChanges();
+            if (block.released) return false;
+            Object token = new Object();
+            int base;
+            try {
+                base = RenderContext.reserveScopedPaletteBank(token);
+            } catch (IllegalStateException full) {
+                // Every bounded bank is in use: the sprite keeps the shared rows.
+                return false;
             }
-            if (!deferGpu) palettes.appearanceRowsChanged();
+            block.bind(token, base);
+            block.residency = this;
+            // A release racing readmission after a reset may have seen no owner.
+            // It either observes this residency or we return the unused reservation.
+            if (block.released) {
+                RenderContext.releaseScopedPaletteBank(token);
+                block.unbind();
+                blocks.remove(block);
+                return false;
+            }
+            if (!blocks.contains(block)) blocks.add(block);
+            compose(block);
+            palettes.appearanceRowsChanged();
             return true;
         }
 
-        void remove(Block block) {
-            boolean deferGpu = palettes.deferringGpuWork();
-            if (!deferGpu) palettes.flushDeferredBankGpuWork();
-            boolean changed = false;
-            synchronized (blocks) {
-                blocks.remove(block);
-                if (block.resident()) {
-                    if (deferGpu) {
-                        RenderContext.releaseScopedPaletteBank(block.token);
-                        palettes.deferBankRowBlank(block.base);
-                    } else {
-                        for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
-                            palettes.uploadAppearanceRow(ScopedUnderwaterBasis.blankLine(), block.base + line, block.base + line);
-                        }
-                        RenderContext.releaseScopedPaletteBank(block.token);
-                        changed = true;
-                    }
-                }
-                block.unbind();
+        /** The new texture also needs rows with a stock source that was never uploaded. */
+        void publish() {
+            for (Block block : blocks) if (block.resident()) compose(block);
+        }
+
+        private void compose(Block block) {
+            for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
+                block.compose(line, palettes.cachedPaletteLine(block.sourceBase + line));
+                palettes.uploadAppearanceRow(block.rows[line], block.base + line, block.sourceBase + line);
             }
-            if (changed) palettes.appearanceRowsChanged();
+        }
+
+        void remove(Block block) {
+            if (palettes.deferChange()) {
+                palettes.enqueueChange(() -> remove(block));
+                return;
+            }
+            if (!blocks.remove(block)) return;
+            if (block.resident()) {
+                for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
+                    palettes.uploadAppearanceRow(ScopedUnderwaterBasis.blankLine(), block.base + line, block.base + line);
+                }
+                RenderContext.releaseScopedPaletteBank(block.token);
+                palettes.appearanceRowsChanged();
+            }
+            block.unbind();
         }
 
         /** A source row reached the texture: recompose and upload every block that mirrors it. */
         void sourceUploaded(int row, PaletteView palette) {
-            if (palette == null) return;
+            if (blocks.isEmpty() || palette == null) return;
             boolean changed = false;
-            synchronized (blocks) {
-                if (blocks.isEmpty()) return;
-                for (int index = 0; index < blocks.size(); index++) {
-                    Block block = blocks.get(index);
-                    int line = row - block.sourceBase;
-                    if (line < 0 || line >= RenderContext.LINES_PER_CONTEXT || block.covers(row) || !block.resident()) {
-                        continue;
-                    }
-                    changed |= block.compose(line, palette);
-                    palettes.uploadAppearanceRow(block.rows[line], block.base + line, row);
+            for (int index = 0; index < blocks.size(); index++) {
+                Block block = blocks.get(index);
+                int line = row - block.sourceBase;
+                if (line < 0 || line >= RenderContext.LINES_PER_CONTEXT || block.covers(row) || !block.resident()) {
+                    continue;
                 }
+                changed |= block.compose(line, palette);
+                palettes.uploadAppearanceRow(block.rows[line], block.base + line, row);
             }
             if (changed) palettes.appearanceUnderwaterChanged();
         }
 
         /** The row a block contributes to the underwater texture, or null when {@code row} is not one. */
         PaletteView underwaterRow(int row, PaletteView[] water, PaletteView normalLine0, PaletteView waterLine0) {
-            synchronized (blocks) {
-                for (Block block : blocks) {
-                    if (!block.covers(row) || !block.resident()) continue;
-                    waterRatio(normalLine0, waterLine0, ratio);
-                    return block.underwater(row - block.base, water, ratio);
-                }
-                return null;
+            for (Block block : blocks) {
+                if (!block.covers(row) || !block.resident()) continue;
+                waterRatio(normalLine0, waterLine0, ratio);
+                return block.underwater(row - block.base, water, ratio);
             }
+            return null;
         }
 
         /** The row whose palette fade a texture row follows: a block row fades with its source. */
         int fadeLine(int row) {
-            synchronized (blocks) {
-                for (Block block : blocks) {
-                    if (block.covers(row)) return block.sourceBase + row - block.base;
-                }
-                return row;
+            for (Block block : blocks) {
+                if (block.covers(row)) return block.sourceBase + row - block.base;
             }
+            return row;
         }
 
         /** Palette textures were discarded: every block reserves fresh rows on its next use. */
         void invalidateAll() {
-            synchronized (blocks) {
-                for (Block block : blocks) {
-                    if (block.resident()) RenderContext.releaseScopedPaletteBank(block.token);
-                    block.unbind();
-                }
+            for (Block block : blocks) {
+                if (block.resident()) RenderContext.releaseScopedPaletteBank(block.token);
+                block.unbind();
             }
+            blocks.clear();
         }
 
         /** {@link RenderContext#deriveUnderwaterPalette}'s average per-channel water shift, x256. */

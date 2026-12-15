@@ -1,7 +1,5 @@
 package com.openggf.graphics;
 
-import java.util.Arrays;
-
 import static org.lwjgl.opengl.GL11.glFlush;
 import static org.lwjgl.opengl.GL32.*;
 
@@ -12,32 +10,24 @@ import static org.lwjgl.opengl.GL32.*;
  */
 public final class PreparedLevelGraphics {
     static final ScopedValue<PreparedLevelGraphics> BUILD = ScopedValue.newInstance();
+    // Sprite staging uses the real upload stream, but still resolves the
+    // destination's private palette banks. BUILD would also turn off DPLCs.
+    static final ScopedValue<PreparedLevelGraphics> PALETTES = ScopedValue.newInstance();
+    final RenderContext.Registry contexts = new RenderContext.Registry();
+    final PaletteTextureOwner palettes;
     final PatternAtlas atlas;
     final TilemapGpuRenderer tilemap;
     private final GraphicsManager owner;
-    // Prepared CPU-side palette state accumulated while BUILD is bound. Uploaded
-    // once from the live palette owners on the render thread in installPalettes().
-    private final PaletteView[] preparedLines = new PaletteView[64];
-    private boolean hasPreparedLines;
-    private PaletteView[] preparedUnderwater;
-    private PaletteView preparedUnderwaterNormal0;
-    private boolean hasPreparedUnderwater;
-    private boolean hasPreparedFade;
-    private PaletteFadePresentation.Mode preparedFadeMode = PaletteFadePresentation.Mode.NONE;
-    private int preparedFadeSteps;
-    private int preparedFadeLineMask;
-    private boolean hasPreparedLatch;
-    private boolean preparedLatched;
-    private boolean hasPreparedScopedWorld;
-    private Object preparedScopedWorld;
+    private volatile Thread stagingThread;
     private static final int PATTERNS_PER_TICK = 4096 / com.openggf.level.Pattern.PATTERN_SIZE_IN_ROM;
-    private boolean uploaded, columnsReady, ready, claimed, palettesInstalled, installed, discarded;
+    private boolean uploaded, columnsReady, ready, claimed, installed, discarded;
     private long transferFence;
 
     private PatternAtlas.Entry[] sessionSlots;
 
     private PreparedLevelGraphics(GraphicsManager owner, PatternAtlas.Entry[] slots) {
         this.owner = owner;
+        palettes = new PaletteTextureOwner(owner, true);
         sessionSlots = slots;
         atlas = owner.createPatternAtlas(false);
         // Build with the same stream/coverage rules, without submitting
@@ -59,66 +49,32 @@ public final class PreparedLevelGraphics {
         }
 
         public PreparedLevelGraphics prepare(Runnable assemble) {
+            return prepareWorld(graphics -> {
+                assemble.run();
+                return graphics;
+            });
+        }
+
+        @FunctionalInterface
+        public interface Assembly<T, E extends Exception> {
+            T assemble(PreparedLevelGraphics graphics) throws E;
+        }
+
+        /** Even module and roster construction can allocate character palettes.
+         * Keep the whole unpublished world, including abort cleanup, in scope. */
+        public <T, E extends Exception> T prepareWorld(Assembly<T, E> assembly) throws E {
             var prepared = new PreparedLevelGraphics(owner, slots);
-            ScopedValue.where(BUILD, prepared).run(assemble);
-            return prepared;
+            try {
+                return ScopedValue.where(BUILD, prepared).where(PALETTES, prepared)
+                        .call(() -> assembly.assemble(prepared));
+            } catch (Exception | Error failure) {
+                prepared.discard();
+                throw failure;
+            }
         }
     }
 
     boolean owns(GraphicsManager candidate) { return owner == candidate; }
-
-    void recordPaletteLine(PaletteView palette, int line) {
-        if (line >= 0 && line < preparedLines.length) {
-            preparedLines[line] = palette;
-            hasPreparedLines = true;
-        }
-    }
-
-    void recordUnderwaterPalette(PaletteView[] palettes, PaletteView normalLine0) {
-        preparedUnderwater = palettes == null ? null : palettes.clone();
-        preparedUnderwaterNormal0 = normalLine0;
-        hasPreparedUnderwater = true;
-    }
-
-    void recordFade(PaletteFadePresentation.Mode mode, int steps, int lineMask) {
-        preparedFadeMode = mode == null ? PaletteFadePresentation.Mode.NONE : mode;
-        preparedFadeSteps = steps;
-        preparedFadeLineMask = lineMask;
-        hasPreparedFade = true;
-    }
-
-    void recordLatch(boolean latched) {
-        preparedLatched = latched;
-        hasPreparedLatch = true;
-    }
-
-    void recordScopedWorld(Object world) {
-        preparedScopedWorld = world;
-        hasPreparedScopedWorld = true;
-    }
-
-    void clearScopedWorld(Object world) {
-        if (preparedScopedWorld == world) {
-            preparedScopedWorld = null;
-            hasPreparedScopedWorld = false;
-        }
-    }
-
-    void clearPreparedPalettes() {
-        Arrays.fill(preparedLines, null);
-        hasPreparedLines = false;
-        preparedUnderwater = null;
-        preparedUnderwaterNormal0 = null;
-        hasPreparedUnderwater = false;
-        hasPreparedFade = false;
-        preparedFadeMode = PaletteFadePresentation.Mode.NONE;
-        preparedFadeSteps = 0;
-        preparedFadeLineMask = 0;
-        hasPreparedLatch = false;
-        preparedLatched = false;
-        hasPreparedScopedWorld = false;
-        preparedScopedWorld = null;
-    }
 
     /** Identifies the bounded transfer completed on this tick for the frame profiler. */
     public enum Transfer {
@@ -129,6 +85,10 @@ public final class PreparedLevelGraphics {
 
     /** Only the frame thread owns GL. Spread allocation and uploads over the runway. */
     public Transfer stage(int columnWidth, int tileBudget) {
+        if (owner.isGlInitialized() && !owner.isHeadlessMode()) {
+            if (owner.paletteTextures().isOffGlThread()) throw new IllegalStateException("Stage on the render thread");
+            stagingThread = Thread.currentThread();
+        }
         if (!uploaded) {
             if (sessionSlots != null) {
                 if (atlas.stageSessionPatterns(sessionSlots, owner.getPatternAtlas(), PATTERNS_PER_TICK)) {
@@ -181,13 +141,13 @@ public final class PreparedLevelGraphics {
     /** Resolve the startup table against private pattern storage, without a GL upload or fence. */
     public void rehearseSpriteTable(Runnable prepare) {
         if (uploaded || columnsReady || claimed) throw new IllegalStateException("Not an initial sprite table");
-        ScopedValue.where(BUILD, this).run(() -> owner.prepareLevelSprites(atlas, prepare));
+        ScopedValue.where(BUILD, this).where(PALETTES, this).run(() -> owner.prepareLevelSprites(atlas, prepare));
     }
 
     /** A CPU sprite table needs only the destination pattern bank. */
     public void prepareSpriteTable(Runnable prepare) {
         if (!uploaded || columnsReady) throw new IllegalStateException("Invalid table preparation");
-        owner.prepareLevelSprites(atlas, prepare);
+        ScopedValue.where(PALETTES, this).run(() -> owner.prepareLevelSprites(atlas, prepare));
         if (atlas.isInitialized()) {
             transferFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
             if (transferFence == 0) throw new IllegalStateException("Could not fence prepared terrain");
@@ -201,49 +161,15 @@ public final class PreparedLevelGraphics {
         claimed = true;
     }
 
-    /** Uploads the prepared palette state authoritatively from its live owners on the render thread. */
-    public void installPalettes() {
-        if (BUILD.isBound() || !claimed || installed || discarded || palettesInstalled) {
-            throw new IllegalStateException("Invalid prepared palette installation");
-        }
-        palettesInstalled = true;
-        var palettes = owner.paletteTextures();
-        palettes.flushDeferredBankGpuWork();
-        try {
-            if (hasPreparedScopedWorld) {
-                palettes.bindScopedPaletteWorld(preparedScopedWorld);
-            }
-            if (hasPreparedLines) {
-                for (int line = 0; line < preparedLines.length; line++) {
-                    if (preparedLines[line] != null) {
-                        palettes.cacheImmediatePaletteTexture(preparedLines[line], line);
-                    }
-                }
-            }
-            if (hasPreparedUnderwater) {
-                palettes.cacheUnderwaterPaletteTexture(preparedUnderwater, preparedUnderwaterNormal0);
-            }
-            if (hasPreparedFade) {
-                if (preparedFadeMode == PaletteFadePresentation.Mode.NONE) {
-                    palettes.clearPaletteFadePresentation();
-                } else {
-                    palettes.setPaletteFadePresentation(preparedFadeMode, preparedFadeSteps, preparedFadeLineMask);
-                }
-            }
-            if (hasPreparedLatch) {
-                palettes.setPaletteUploadLatched(preparedLatched);
-            }
-        } finally {
-            clearPreparedPalettes();
-        }
-    }
-
+    /** Adopt the worker's CPU owners once, before any live level callbacks. */
     public void install(Runnable publishDescriptors) {
-        if (BUILD.isBound() || !claimed || installed || discarded) throw new IllegalStateException("Invalid prepared atlas installation");
-        if (!palettesInstalled) installPalettes();
+        if (PALETTES.isBound() || !claimed || installed || discarded || owner.paletteTextures().isOffGlThread()) {
+            throw new IllegalStateException("Invalid prepared atlas installation");
+        }
         installed = true;
-        owner.installLevelAtlas(atlas);
         try {
+            owner.installLevelAtlas(atlas);
+            owner.installLevelPalettes(this);
             publishDescriptors.run();
             if (tilemap != null) owner.getTilemapGpuRenderer().takePreparedPlanes(tilemap);
         } finally {
@@ -253,21 +179,21 @@ public final class PreparedLevelGraphics {
 
     public void discard() {
         if (installed || discarded) return;
+        if (stagingThread != null && stagingThread != Thread.currentThread()) {
+            // Keep the reservation intact for release on its GL thread.
+            throw new IllegalStateException("Cannot discard GL-staged prepared graphics off the GL thread");
+        }
         discarded = true;
-        clearPreparedPalettes();
-        if (owner.paletteTextures().isOffGlThread()) {
-            // Late retirement from a worker thread (e.g. HostedGameHandoff.retire on an in-flight
-            // build) has no GL context and must only clean CPU-side resources.
-            if (transferFence != 0 || atlas.isInitialized()) {
-                throw new IllegalStateException("Cannot discard GL-staged prepared graphics off the GL thread");
-            }
+        ScopedValue.where(PALETTES, this).run(palettes::clearPaletteTextures);
+        contexts.reset();
+        if (stagingThread == null) {
             atlas.cleanupHeadless();
             return;
         }
         releaseFence();
-        // Cancellation can interrupt page allocation before the whole atlas is initialised.
+        // Cancellation can interrupt allocation before the whole atlas is initialised.
         atlas.cleanup();
         if (tilemap != null) tilemap.releasePreparedPlanes();
-        owner.paletteTextures().flushDeferredBankGpuWork();
+        owner.paletteTextures().drainFrameChanges();
     }
 }
