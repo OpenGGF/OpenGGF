@@ -507,8 +507,9 @@ class TestEngineLiveCapturePresentation {
         String desktop = Files.readString(Path.of("src/main/java/com/openggf/desktop/GlfwHostWindow.java"));
         assertTrue(source.contains("PlatformRuntime.host().openWindow(buildWindowTitle(), windowWidth, windowHeight, windowEvents())"),
                 "window initialization must install the shared events");
-        assertTrue(desktop.contains("glfwSetWindowFocusCallback(handle, (window, focused) -> {")
-                && desktop.contains("events.focused(focused);"));
+        assertTrue(desktop.contains("glfwSetWindowFocusCallback(handle, (window, focused) -> mouse.focusChanged(focused))")
+                && desktop.contains("events.focused(focused);"),
+                "GLFW focus changes must pass through the mouse adapter so it can cancel an active touch before reporting focus loss");
         assertTrue(desktop.contains("glfwSetWindowIconifyCallback(handle, (window, iconified) -> events.iconified(iconified))"));
 
         int events = source.indexOf("private HostWindow.Events windowEvents()");
