@@ -657,7 +657,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             // loc_6E724 (sonic3k.asm:146102-146118) pins the live minimum on
             // every wait pass, including the dispatch that releases both players.
             var camera = services().camera();
-            camera.setMinXCurrent(NativeViewportFraming.nativeX(camera));
+            camera.setMinXCurrent(NativeViewportFraming.ratchetX(camera));
             if (capsuleResultsComplete || services().gameState().isEndOfLevelFlag()) {
                 capsuleResultsComplete = true;
                 // CNZ2_Resize (sonic3k.asm:39454-39458) leaves the last
@@ -680,7 +680,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         // loc_6E7B6 resumes pinning the left boundary once loc_6E778 has
         // allocated the end cannon. The intervening walk-to-cannon routine
         // does not write Camera_min_X_pos.
-        services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
+        services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
         if (!cannonArmed && endCannon != null && endCannon.hasCapturedPlayerForEndSequence()) {
             cannonArmed = true;
             cannonLaunchTimer = CANNON_LAUNCH_WAIT;

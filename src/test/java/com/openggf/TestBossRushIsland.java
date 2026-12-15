@@ -979,7 +979,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 var camera = GameServices.camera();
                 if (camera.getFrozen() && camera.getMaxX() > camera.getMinX()) {
                     if (camera.getMaxX() - camera.getMinX() + WIDTH >= camera.getWidth()) {
-                        assertFalse(secondRoom.maskVisible(), "clear both wings during the pan");
+                        var mask = secondRoom.arenaMask();
+                        int overhang = Math.max(0, camera.getMinX() - camera.getXWithShake());
+                        assertEquals(overhang, mask.left(), "the first wall recedes with the pan");
+                        assertEquals(camera.getWidth(), mask.right(), "the second room is open");
+                        assertEquals(0f, mask.opacityAt(camera.getWidth() - 1), "no lingering right wing");
+                        if (overhang == 0) assertFalse(mask.visible(camera.getWidth()), "the whole view fits");
                     }
                     int nativeX = com.openggf.camera.NativeViewportFraming.nativeX(camera);
                     if (panX >= 0) {

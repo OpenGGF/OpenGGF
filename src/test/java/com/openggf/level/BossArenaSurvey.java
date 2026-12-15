@@ -34,14 +34,29 @@ public final class BossArenaSurvey {
             settle = Math.max((excess + 3) / 4, (distance + 1) / 2);
         }
         int extra = width - ArenaMaskState.NATIVE_WIDTH;
-        if (extra <= 0 || max < min || ++age <= settle) return;
+        if (extra <= 0 || max < min) return;
         var mask = LevelScrollPresentation.captureArenaMask(level);
         int l = mask.left();
         int r = width - mask.right();
         // Shake is intentional. Judge the unshaken room while reporting
         // the visible margins from the frame with the greatest error.
-        int imbalance = max - min < extra
-                ? Math.abs(l - r + 2 * (camera.getXWithShake() - camera.getX())) : l + r;
+        int shown = camera.getXWithShake();
+        // A room can be wider than the viewport while a moving camera
+        // overhangs its current walls. Only count noise inside those walls.
+        int imbalance = Math.abs(l - r + 2 * (shown - camera.getX()));
+        if (max - min >= extra) {
+            // Check even the first moving frame. Compare with the bounds
+            // used by the native scroll publication, including zones whose
+            // separate planes fill the margins.
+            var bounds = LevelScrollPresentation.captureArenaBounds(level,
+                    level.getZoneFeatureProvider() != null && level.getZoneFeatureProvider().foregroundWrapsHorizontally());
+            int overLeft = bounds.wraps() ? 0 : Math.clamp(bounds.minX() - shown, 0, width);
+            int overRight = bounds.wraps() ? 0 : Math.clamp(shown + extra - bounds.maxX(), 0, width);
+            imbalance = Math.abs(l - overLeft) + Math.abs(r - overRight);
+            if (imbalance != 0) throw new AssertionError(active + " camera " + shown + " expected "
+                    + overLeft + "/" + overRight + " outside the walls, got " + l + "/" + r);
+        }
+        if (++age <= settle) return;
         if (samples++ == 0 || imbalance > worst) {
             worst = imbalance;
             left = l;

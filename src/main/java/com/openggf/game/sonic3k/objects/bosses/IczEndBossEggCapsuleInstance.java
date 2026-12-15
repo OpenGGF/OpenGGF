@@ -38,7 +38,7 @@ public final class IczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCap
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (!isResultsStarted() && services().camera() != null) {
-            services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
+            services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
         }
         super.update(vIntRunCount, player);
     }
@@ -79,7 +79,7 @@ public final class IczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCap
             var camera = services().camera();
             var level = services().currentLevel();
             if (camera != null) {
-                camera.setMinX(NativeViewportFraming.nativeX(camera));
+                camera.setMinX(NativeViewportFraming.ratchetX(camera));
                 if (level != null) {
                     camera.setMaxYTarget((short) level.getMaxY());
                 }

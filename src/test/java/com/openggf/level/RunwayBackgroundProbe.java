@@ -4,6 +4,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectStage;
+import com.openggf.graphics.ArenaMaskState;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.PatternAtlas;
 import com.openggf.graphics.PatternAtlasRange;
@@ -239,9 +240,12 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
     }
 
     public boolean maskVisible() {
-        var mask = level.spritePresentationRenderer().boundsMask.sample();
-        if (mask == null) mask = LevelScrollPresentation.captureArenaMask(level);
-        return mask.visible(level.cachedScreenWidth);
+        return arenaMask().visible(level.cachedScreenWidth);
+    }
+
+    public ArenaMaskState arenaMask() {
+        var sample = level.spritePresentationRenderer().boundsMask.sample();
+        return sample != null ? sample : LevelScrollPresentation.captureArenaMask(level);
     }
 
     /** Drive the unmodified level's own background at the continuous camera

@@ -21,6 +21,8 @@ public final class FbzEndBossEventControlInstance extends AbstractObjectInstance
     private static final int Y_STEP_16_16 = 0xA000;
     private static final int X_ENDPOINT = 0x45C;
     private static final int Y_ENDPOINT = 0x5D0;
+    // Player_LevelBound (sonic3k.asm:23207-23221).
+    private static final int NATIVE_RIGHT_EDGE = 0x128;
     private static final SolidObjectParams SOLID_PARAMS = new SolidObjectParams(0x4C0, 0x11, 0x11);
 
     public enum Phase { WAIT_P1_TRIGGER, MOVING, WAIT_CAMERA_Y_LOCK, WAIT_ARENA_LOCK, WAIT_BOSS_STAGE, COMPLETE }
@@ -150,10 +152,16 @@ public final class FbzEndBossEventControlInstance extends AbstractObjectInstance
                 // loc_5333A / loc_53348 (sonic3k.asm:109908-109920) wait
                 // for the native ratchet to reach the installed right limit.
                 var camera = services().camera();
-                camera.setMinX(NativeViewportFraming.nativeX(camera));
+                // A resize clears the projection. Past twice the player's
+                // right bound even the last legal centre cannot scroll an
+                // unprojected view all the way to Camera_max_X_pos.
+                boolean atWall = camera.getWidth() > 2 * NATIVE_RIGHT_EDGE
+                        && (mainPlayer.getCentreX() & 0xFFFF) >= camera.getMaxX() + NATIVE_RIGHT_EDGE;
+                camera.setMinX(atWall ? camera.getMaxX() : NativeViewportFraming.ratchetX(camera));
             }
             if (services().camera().getMinY() == services().camera().getMaxY()
                     && services().camera().getMinX() == services().camera().getMaxX()) {
+                NativeViewportFraming.frameArena(services().camera());
                 S3kFbzEventWriteSupport.setAct2ForegroundStage(services(), 8);
                 phaseOrdinal = Phase.WAIT_BOSS_STAGE.ordinal();
             }

@@ -200,13 +200,15 @@ public final class SozEndBossInstance extends AbstractObjectInstance
                 escapePhase=4;swingVelocity=0xC0;yVelocity=0xC0;swingDirection=0;
                 spawnFreeChild(()->new SozEndBossEggCapsule(0x5360,0x720));
                 dismantling=false;spawnChild(()->new SozEndBossChild(this,null,16));}}
-            case 4 -> {services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
+            // loc_7789A / loc_778F2 (sonic3k.asm:159043-159074) pin the
+            // minimum to the camera. The ship test still uses the native view.
+            case 4 -> {services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
                 if(swingDirection==0){yVelocity-=0x10;if(yVelocity<=-swingVelocity){swingDirection=1;yVelocity+=0x10;}}
                 else {yVelocity+=0x10;if(yVelocity>=swingVelocity){swingDirection=0;yVelocity-=0x10;}}
                 yFixed-=1<<16;xVelocity=Math.min(0x400,xVelocity+0x20);move();
                 if(getX()>((NativeViewportFraming.nativeX(services().camera())&0xFFFF)+0x1A0)){hidden=true;escapePhase=5;
                     services().gameState().setEndOfLevelActive(true);}}
-            case 5 -> {services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));if(!services().gameState().isEndOfLevelActive()){escapePhase=6;restoreControl();
+            case 5 -> {services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));if(!services().gameState().isEndOfLevelActive()){escapePhase=6;restoreControl();
                 spawnFreeChild(()->new SozEndBossChild(this,null,17));
                 spawnFreeChild(S3kNativeP2LockInstance::new);
                 services().camera().setMinY((short)-0x100);services().camera().setMaxYTarget((short)0x800);

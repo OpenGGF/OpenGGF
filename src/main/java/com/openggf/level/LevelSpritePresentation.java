@@ -1,6 +1,5 @@
 package com.openggf.level;
 
-import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.internal.SpriteTablePublication;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -210,8 +209,7 @@ public final class LevelSpritePresentation {
 
     public static void prepare(LevelManager level, SpriteManager sprites) {
         if (level != null && level.camera != null) {
-            level.spritePresentationRenderer().boundsMask.advance(LevelScrollPresentation.captureArenaMask(level),
-                    CameraPresentationAccess.leftWithShake(level.camera), CameraPresentationAccess.width(level.camera));
+            LevelScrollPresentation.advanceArenaMask(level, level.spritePresentationRenderer().boundsMask);
         }
         if (enabled(level)) {
             level.spritePresentationRenderer().prepareSpritePresentation(sprites);

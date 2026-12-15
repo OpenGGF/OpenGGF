@@ -1444,7 +1444,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
             services().gameState().setCurrentBossId(0);
         }
         if (services().camera() != null) {
-            services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
+            services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
             services().camera().setMaxYTarget(services().camera().getMaxY());
         }
         spawnFreeChild(() -> new IczEndBossEggCapsuleInstance(0x4560, 0x06A3));

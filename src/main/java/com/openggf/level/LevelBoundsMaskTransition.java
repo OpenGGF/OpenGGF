@@ -20,6 +20,10 @@ final class LevelBoundsMaskTransition implements RewindSnapshottable<LevelBounds
     private float[] opacityRow = new float[0];
 
     void advance(ArenaMaskState geometry, int cameraX, int width) {
+        advance(geometry, cameraX, width, false);
+    }
+
+    void advance(ArenaMaskState geometry, int cameraX, int width, boolean roomSpansView) {
         if (state != null && state.tick() == geometry.noiseFrame() && state.width() == width) return;
         boolean sameWidth = state != null && state.width() == width;
         boolean history = sameWidth && Math.abs((long) cameraX - state.cameraX()) < width;
@@ -43,8 +47,13 @@ final class LevelBoundsMaskTransition implements RewindSnapshottable<LevelBounds
                     settledEdge(state.right().sample().withGeometry(geometry)));
             return;
         }
-        Edge left = advanceEdge(geometry, cameraX, width, true, history ? state.left() : null);
-        Edge right = advanceEdge(geometry, cameraX, width, false, history ? state.right() : null);
+        // The wall ahead can open while the view still hangs over the rear
+        // edge. Drop the released wing immediately. Its old fade would cover
+        // playable terrain throughout the first part of the pan.
+        boolean keepLeft = history && (!roomSpansView || geometry.left() > 0);
+        boolean keepRight = history && (!roomSpansView || geometry.right() < width);
+        Edge left = advanceEdge(geometry, cameraX, width, true, keepLeft ? state.left() : null);
+        Edge right = advanceEdge(geometry, cameraX, width, false, keepRight ? state.right() : null);
         float[] opacity = opacityRow = row(opacityRow, width);
         for (int x = 0; x < width; x++) {
             opacity[x] = Math.max(left.sample().opacityAt(x), right.sample().opacityAt(x));

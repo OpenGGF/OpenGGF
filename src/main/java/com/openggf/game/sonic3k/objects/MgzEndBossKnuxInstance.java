@@ -408,7 +408,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             spawnFreeChild(() -> new MgzEndBossKnuxEggCapsuleInstance(this, new ObjectSpawn(
                     getCapsuleX(), getCapsuleY(), Sonic3kObjectIds.EGG_CAPSULE, 0, 0, false, 0)));
             if (services().camera() != null) {
-                services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
+                services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
                 int targetMaxX = (services().camera().getMaxX() & 0xFFFF) + 0x118;
                 services().camera().setMaxXTarget((short) targetMaxX);
                 spawnChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y));
@@ -419,7 +419,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             if (!postResultsContinuation) beginPostResultsContinuation();
             updatePostResultsContinuation();
         } else if (services().camera() != null) {
-            services().camera().setMinX(NativeViewportFraming.nativeX(services().camera()));
+            services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
         }
     }
 

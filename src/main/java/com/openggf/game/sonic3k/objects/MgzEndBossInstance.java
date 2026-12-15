@@ -17,11 +17,11 @@ public final class MgzEndBossInstance extends MgzDrillingRobotnikInstance {
     // at $3E80 and fly it back. This script never runs the layout-object
     // range check. A widened left edge puts that point one bucket outside
     // the usual window. Keep the vehicle and its attached parts together.
+    private boolean retainParkedShip;
+
     @Override
     public boolean isPersistent() {
-        var owner = tryServices();
-        var camera = owner == null ? null : owner.camera();
-        return camera != null && camera.getWidth() > 320;
+        return retainParkedShip;
     }
 
     public MgzEndBossInstance(ObjectSpawn spawn) {
@@ -31,6 +31,10 @@ public final class MgzEndBossInstance extends MgzDrillingRobotnikInstance {
     /** Internal finite encounter preset; native motion and endings remain owned here. */
     public MgzEndBossInstance(ObjectSpawn spawn, boolean counterCadence) {
         super(spawn, false, counterCadence);
+        // The admission decision belongs to this fight, even across a resize.
+        var owner = tryServices();
+        var camera = owner == null ? null : owner.camera();
+        retainParkedShip = camera != null && camera.getWidth() > 320;
     }
 
 }

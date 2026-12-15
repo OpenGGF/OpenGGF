@@ -101,12 +101,13 @@ under the matching area heading; see the
   On wide screens, fixed boss rooms stay centred in regular play and
   Boss Rush, including through the Angel Island miniboss explosions.
   Emerald Hill shows the full room when it fits. Larger rooms still
-  scroll as you move between their original walls. Static appears
-  only when the room is narrower than the view. In Sky Sanctuary
-  the camera follows Mecha Sonic to the Master Emerald and the
-  second arena fills both the 400 and 426-pixel views.
-  You can resize the view and turn back after either classic fight
-  without the camera pushing you forward.
+  scroll as you move between their original walls. Only the part
+  of the view outside a wall needs static, even during a pan or
+  camera shake. In Sky Sanctuary the camera follows Mecha Sonic
+  to the Master Emerald and the second arena fills both the 400
+  and 426-pixel views. Resizing during an escape no longer pushes
+  you forward. Launch Base pans at the original speed and Flying
+  Battery can close its gate after a change to a 640-pixel view.
   Each cartridge shows its own score, run time, rings and lives.
   The Sonic 3 & Knuckles clock uses the regular gameplay digits.
   All three clocks keep the full lower dot of their colon as the

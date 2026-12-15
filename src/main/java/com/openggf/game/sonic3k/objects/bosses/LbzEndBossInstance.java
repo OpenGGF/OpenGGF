@@ -776,8 +776,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             int x = NativeViewportFraming.nativeX(camera) & 0xFFFF;
             if (x > PAN_TARGET_X) {
                 int nextX = x - 2;
-                camera.setX((short) NativeViewportFraming.visibleLeft(
-                        Math.max(PAN_TARGET_X, nextX), camera.getWidth()));
+                NativeViewportFraming.panArena(camera, Math.max(PAN_TARGET_X, nextX));
                 if (nextX > PAN_TARGET_X) {
                     return;
                 }

@@ -786,7 +786,7 @@ public class HczEndBossInstance extends AbstractBossInstance
 
     private void updateCapsuleWait() {
         var camera = services().camera();
-        camera.setMinX(NativeViewportFraming.nativeX(camera));
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         if (services().gameState().isEndOfLevelActive()) return;
 
         var players = services().playerQuery();

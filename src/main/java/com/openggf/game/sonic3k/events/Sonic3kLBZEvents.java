@@ -1512,7 +1512,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         if (camera.getFrozen() && player != null) {
             int targetCameraX = (player.getCentreX() & 0xFFFF) - 0xA0;
             if (targetCameraX > (NativeViewportFraming.nativeX(camera) & 0xFFFF)) {
-                camera.setX((short) NativeViewportFraming.visibleLeft(targetCameraX, camera.getWidth()));
+                NativeViewportFraming.panArena(camera, targetCameraX);
             }
         }
         if ((NativeViewportFraming.nativeX(camera) & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X

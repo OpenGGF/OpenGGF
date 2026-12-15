@@ -457,7 +457,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         // stays put after loc_7092A takes over; keep the engine's easing target
         // on it so the stale target cannot drag the left boundary afterwards.
         var camera = services().camera();
-        short cameraX = NativeViewportFraming.nativeX(camera);
+        short cameraX = NativeViewportFraming.ratchetX(camera);
         camera.setMinXCurrent(cameraX);
         if (camera.getMinXTarget() != cameraX) camera.setMinXTarget(cameraX);
         if (services().gameState().isEndOfLevelActive()) return;

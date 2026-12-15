@@ -72,7 +72,7 @@ class TestLevelBoundsMaskTransition {
         assertTrue(transition.sample().opacityAt(20)<1);
     }
 
-    @Test void openingTheSecondRoomClearsBothWingsAtTheFirstPanStep() {
+    @Test void openingTheSecondRoomClearsBothWingsWhenTheViewFits() {
         var transition = new LevelBoundsMaskTransition();
         int width = 426;
         var held = ArenaMaskState.fromBounds(0x100, 0x100, 203, width, 1, false);
@@ -83,8 +83,13 @@ class TestLevelBoundsMaskTransition {
             transition.restore(saved);
             for (int x = 203; x <= 470; x += 6) {
                 var wide = ArenaMaskState.fromBounds(0x100, 0x240, x, width, x, false);
-                transition.advance(wide, x, width);
-                assertFalse(transition.sample().visible(width), "pan X " + x);
+                transition.advance(wide, x, width, true);
+                var sample = transition.sample();
+                assertEquals(Math.max(0, 0x100 - x), sample.left());
+                assertEquals(x < 0x100, sample.visible(width), "pan X " + x);
+                for (int column = 0; column < width; column++) {
+                    assertEquals(x + column < 0x100 ? 1f : 0f, sample.opacityAt(column), "pan X " + x);
+                }
             }
         }
     }

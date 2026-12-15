@@ -899,7 +899,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         // republished after that child runs rather than left solely to the
         // fixed-slot boss-transition event.
         Camera camera = services().camera();
-        camera.setMinX(NativeViewportFraming.nativeX(camera));
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         if (services().gameState() == null || !services().gameState().isEndOfLevelFlag()) {
             return;
         }

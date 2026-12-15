@@ -217,7 +217,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         updateSwing();
         applySwingVelocity();
         var camera = services().camera();
-        camera.setMinX(NativeViewportFraming.nativeX(camera));
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         camera.setMaxX((short) ARENA_LOCK_X);
         camera.setMaxYTarget((short) ARENA_TARGET_MAX_Y);
 
@@ -1381,7 +1381,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             // comparing it with $2E00. It neither clamps the increment nor
             // writes Camera_max_X_pos (sonic3k.asm:185113-185120).
             int nextX = ((NativeViewportFraming.nativeX(camera) & 0xFFFF) + 1) & 0xFFFF;
-            camera.setX((short) NativeViewportFraming.visibleLeft(nextX, camera.getWidth()));
+            NativeViewportFraming.panArena(camera, nextX);
             camera.setMinX((short) nextX);
             if (nextX >= targetX) {
                 setDestroyed(true);

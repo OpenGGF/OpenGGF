@@ -2884,10 +2884,11 @@ gets 13 pixels per side at 426. The native camera can move inside it
 even when the whole room fits. The gate, moving walls and attacks
 read that position. The view follows the current walls as they reopen.
 A 320-pixel camera, including NATIVE draw mode, skips this projection.
-The mask checks the width of the actual room first. If the view fits,
-both edges clear immediately, including a previous lock still fading.
-A moving camera, shake and a wall near a level edge cannot by themselves
-add static. A smaller room can still fade its exposed edges in.
+Compare the displayed view, including shake, with the interval from
+the left limit to 320 pixels beyond the right limit. Even in a wide
+room a pan can leave part of the picture outside one wall. Mask just
+that part and clear the opposite edge immediately. Once the whole
+view fits, neither edge can retain static from a previous lock.
 
 | Game | Gates checked |
 | --- | --- |
@@ -2918,8 +2919,43 @@ Keep the native six-pixel pan at loc_7C9F6 (sonic3k.asm:166229-166243).
 At X $240 a 426-pixel view has already stopped at $1D6, but the owner
 still reads $240. loc_7BB20 (sonic3k.asm:164959-164978) moves the
 left wall from $100 to $1A0. The resulting 480-pixel room covers both
-wide views. TestBossRushIsland#restrictTheWholeFinalPair checks the pan,
-the absence of noise while it travels and the second fight's walls.
+wide views. At the start of the pan the view still starts at 203 and
+the left wall is at 256. The right edge clears immediately. The 53
+columns on the left shrink to zero as the camera crosses the wall.
+`TestBossRushIsland#restrictTheWholeFinalPair` checks both sides and
+the six-pixel native advance. `TestLevelBoundsMaskTransition` checks
+every column during the pan, then restores the lock and repeats it.
+
+`TestOrdinaryBossCamera` exercises the following cases outside Boss Rush.
+These regressions were reproduced on `add319a7b2`.
+
+- In Sandopolis, loc_56676 (sonic3k.asm:114719-114731) opens the far
+  wall to $52C0. During escape loc_7789A and loc_778F2
+  (sonic3k.asm:159043-159074) copy the current camera into the left
+  limit. Resizing from 424 to 426 released the old projection. Every
+  subsequent copy pushed the player and camera 53 pixels right even
+  with Left held. Use the origin the active camera clamp consumes.
+  Keep reading the native word for the ship's $1A0 escape test.
+- A 336-pixel room can leave an eight-pixel offset at 426. Copying the
+  next script position straight to the display applied that offset again
+  on each read. Launch Base moved six pixels right instead of two left.
+  loc_73984 and loc_7399E (sonic3k.asm:153477-153501) install both walls
+  at $39F0 first. Preserve all 24 steps from $3A20 before unlocking.
+  LBZ2_DeathEggMoveScreen (sonic3k.asm:112111-112142) follows the rider
+  at $A0 until the $4390 release. Marble Garden's loc_887DA
+  (sonic3k.asm:185113-185120) adds one, copies the result into the left
+  wall and compares with $2E00, even if the old maximum is behind it.
+  The parked Marble Garden ship keeps its original admission on resize
+  and rewind.
+- In Flying Battery, loc_5333A and loc_53348
+  (sonic3k.asm:109908-109920) wait for both pairs of limits to match.
+  A steady 640-pixel view reached $32B8. Resizing during the lift
+  produced $3340 at the left and $32B8 at the right. Beyond 592 pixels
+  the normal follow point can fall short of the gate at the last legal
+  player position. Use the original right limit when the player reaches
+  the $128 boundary in Player_LevelBound (sonic3k.asm:23207-23221).
+  The regression also stops the view one pixel short and checks both
+  sides of that player threshold.
 
 In the first classic captures the support still split Chemical Plant,
 Casino Night, Mystic Cave, Oil Ocean and Metropolis during the fight.
@@ -2975,14 +3011,17 @@ as a fault. The fixed-room assertions run with the survey off too.
 
 On 14 December, the combined 426×240 capture with the viewport and
 Lava Reef changes covered 113 runner and fight combinations. It
-sampled the full-size mask even during camera movement. All 77,909
-fight ticks where the room filled the picture were clear, including
-2,505 in the second Mecha Sonic fight. The trigger image previously
-had 213 pixels of static on the left. The first fight still needs
-53 pixels per side. The settled fixed and short-travel samples were
-centred to within a pixel. The Giant and Doomsday scripts and the
-Mushroom Hill pan can carry the camera beyond a wall without imposing
-a new player wall. Their full-width rooms also stay clear.
+sampled the mask even during camera movement. The first pass on
+`add319a7b2` counted every room at least 426 pixels wide as clear
+regardless of camera position. Repeating the same 77,909 fight ticks
+against the actual picture gave 65,106 views wholly inside the walls
+and 9,943 views with independent Giant or Doomsday artwork. All were
+clear. The remaining 2,860 clipped exactly the overhanging columns.
+The camera and limits agreed across all 133,469 fight frames. All
+2,505 second Mecha Sonic fight ticks were clear. The trigger image
+previously had 213 pixels of static on the left. The first fight still
+needs 53 pixels per side. The settled fixed and short-travel samples
+were centred to within a pixel.
 
 The first visual pass alone missed the foot of the sign. The classic
 route now checks the join after rendering each resolution. At each
@@ -3013,10 +3052,12 @@ The first redraw did walk the same chunks once per repeat. In
 `TestRunwayForegroundStrip` a 2,048-pixel Emerald Hill strip required
 16,384 lookups for both 128- and 256-pixel banks. In a flat foreground,
 copy tile rows from one period to the left only if that whole cell
-was refreshed in this pass. Partial banks, sparse edits and undrawn
-columns still use the original lookup when the source is unavailable.
-The test limits lookups to one period plus one per cell, compares the
-full image against a fresh build and checks it again after rewind.
+was refreshed in this pass and both live block lookups still match
+the strip. A consecutive copy already verified its own destination
+so it can supply the next repeat without a second lookup. Recheck the
+source after any gap, partial cell or live edit. The test limits lookups
+to one period plus one per cell, compares a changed block and its next
+repeat with a fresh build, and checks the original image after rewind.
 
 ## Earlier handoff prototype
 
