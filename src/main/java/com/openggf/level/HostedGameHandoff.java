@@ -24,7 +24,6 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.timing.LoadTimeSimulationMode;
 import com.openggf.game.timing.ProfiledLoadTimeManifest;
-import com.openggf.graphics.RenderContext;
 import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -58,6 +57,7 @@ public final class HostedGameHandoff {
     private ObjectSpriteSheet shieldArt;
     private RunwayActor actor;
     private boolean reserved;
+    private volatile boolean installing;
     private int departureX;
     private boolean presentationReady;
     private record Stride(int mapping, int index, int remaining, int shield,
@@ -171,16 +171,12 @@ public final class HostedGameHandoff {
         // Reading the ROM alone leaves the player, object list, animated art and
         // initial draw callbacks unlinked. Use the same unpublished assembly as
         // the worker. No live input, GL transfer, activation or level tick.
-        ProfiledLoadTimeManifest.withPrivateResources(() -> {
+        ProfiledLoadTimeManifest.withPrivateResources(() -> banks.prepareWorld(graphics -> {
             try (var world = new SessionManager.PreparedGameplay(module, module, source, save, timing)) {
                 return world.assemble(policy, mode -> {
                     var entry = new Entry(module, source, game, level);
-                    var graphics = assembleTerrain(mode, entry, entrance.arrival(), entrance.apparentAct(), banks);
-                    try {
-                        graphics.rehearseSpriteTable(() -> prepareSprites(mode));
-                    } finally {
-                        graphics.discard();
-                    }
+                    assembleTerrain(mode, entry, entrance.arrival(), entrance.apparentAct());
+                    graphics.rehearseSpriteTable(() -> prepareSprites(mode));
                     var registry = module.createObjectRegistry();
                     if (registry instanceof com.openggf.level.objects.MutatorPlacementClassifier placements) {
                         var spawn = placements.supplyMonitor(0, 0, com.openggf.game.mutators.MonitorContent.RINGS);
@@ -191,8 +187,10 @@ public final class HostedGameHandoff {
                     rehearseAudio(module, game, rom, entrance.music());
                     return null;
                 });
+            } finally {
+                graphics.discard();
             }
-        });
+        }));
     }
 
     private static void rehearseAudio(GameModule module, Game game, Rom rom, int music) {
@@ -290,7 +288,7 @@ public final class HostedGameHandoff {
             colours.mergeColorsFrom(GameServices.level().getCurrentLevel().getPalette(shield.getPaletteIndex()),
                     0, Palette.PALETTE_SIZE - 1);
         }
-        return LevelLoadPreparer.submit(() -> {
+        return LevelLoadPreparer.submit(() -> banks.prepareWorld(graphics -> {
             if (retired) throw new java.util.concurrent.CancellationException();
             // The deterministic launch reads the installed built-ins only. Construct
             // and sort its resolution context with the module on the worker.
@@ -308,9 +306,9 @@ public final class HostedGameHandoff {
             var session = new SessionManager.PreparedGameplay(root, module, source, save, timing);
             return session.assemble(policy, mode -> {
                 prepareInput.accept(mode.getWorldSession());
-                return prepare(mode, session, rom, audio, shield, colours, banks);
+                return prepare(mode, session, rom, audio, shield, colours, graphics);
             });
-        });
+        }));
     }
 
     private static ObjectSpriteSheet copyPlainShield(ObjectSpriteSheet source) {
@@ -325,33 +323,30 @@ public final class HostedGameHandoff {
         return new ObjectSpriteSheet(patterns, frames, source.getPaletteIndex(), source.getFrameDelay());
     }
 
-    private static PreparedLevelGraphics assembleTerrain(GameplayModeContext mode, Entry entry,
-                                                         LevelRunway.Encounter arrival, int apparentAct,
-                                                         PreparedLevelGraphics.Reservation banks) {
+    private static void assembleTerrain(GameplayModeContext mode, Entry entry,
+                                        LevelRunway.Encounter arrival, int apparentAct) {
         var manager = mode.getLevelManager();
-        return banks.prepare(() -> {
-            manager.preparedLoads.assembleHostedEntry(manager, entry, arrival);
-            LevelFrameRuntimeAccess.prepareEncounterEntry(manager, apparentAct, arrival.centreX(), arrival.centreY());
-            if (entry.module().getPhysicsProvider() instanceof com.openggf.game.internal.NativePlayerSpeedPolicy speeds) {
-                // Link the stock player's type dispatch against the real private
-                // roster. Querying eligibility advances no movement or clocks.
-                speeds.supports(manager.camera.getFocusedSprite(), mode.getWorldSession());
-            }
-            manager.consumePendingInitialProcessSpritesPass();
-            // An entry script can queue art and layout writes on that pass.
-            // Commit them before staging either plane. Leaving them for the
-            // first column would invalidate its already uploaded pattern lookup.
-            manager.flushQueuedLayoutMutations();
-            manager.ensureForegroundTilemapData();
-            manager.ensureBackgroundTilemapData();
-            manager.tilemapManager.ensurePatternLookupData();
-        });
+        manager.preparedLoads.assembleHostedEntry(manager, entry, arrival);
+        LevelFrameRuntimeAccess.prepareEncounterEntry(manager, apparentAct, arrival.centreX(), arrival.centreY());
+        if (entry.module().getPhysicsProvider() instanceof com.openggf.game.internal.NativePlayerSpeedPolicy speeds) {
+            // Link the stock player's type dispatch against the real private
+            // roster. Querying eligibility advances no movement or clocks.
+            speeds.supports(manager.camera.getFocusedSprite(), mode.getWorldSession());
+        }
+        manager.consumePendingInitialProcessSpritesPass();
+        // An entry script can queue art and layout writes on that pass.
+        // Commit them before staging either plane. Leaving them for the
+        // first column would invalidate its already uploaded pattern lookup.
+        manager.flushQueuedLayoutMutations();
+        manager.ensureForegroundTilemapData();
+        manager.ensureBackgroundTilemapData();
+        manager.tilemapManager.ensurePatternLookupData();
     }
 
     private Prepared prepare(GameplayModeContext mode, SessionManager.PreparedGameplay session, Rom rom,
                              DriverPreparation audio,
                              ObjectSpriteSheet shield, Palette colours,
-                             PreparedLevelGraphics.Reservation banks) throws Exception {
+                             PreparedLevelGraphics graphics) throws Exception {
         linkEntryTypes();
         var module = mode.getWorldSession().getGameModule();
         var source = mode.getWorldSession().getDataSource();
@@ -381,7 +376,7 @@ public final class HostedGameHandoff {
             manager.resetRingSound();
         };
         var entry = new Entry(module, source, game, level);
-        var graphics = assembleTerrain(mode, entry, arrival, apparentAct, banks);
+        assembleTerrain(mode, entry, arrival, apparentAct);
         var approach = new RunwayApproach(mode.getLevelManager(), arrival);
         // A retry can run outside the scoped world. Keep the exact profile and
         // rules that will be published, including any cartridge-specific resources.
@@ -393,11 +388,17 @@ public final class HostedGameHandoff {
         if (retired) return;
         retired = true;
         if (sound != null) sound.close();
-        if (build == null) return;
+        if (build == null || installing) return;
         if (sampled != null) sampled.graphics().discard();
-        // A running decode may finish. Its private world still needs retiring,
-        // so cancelling the future and dropping its eventual result is unsafe.
-        build.thenAccept(prepared -> prepared.session().close());
+        // A running decode may finish. Its private world and prepared graphics still
+        // need retiring, so cancelling the future and dropping its eventual result is unsafe.
+        build.thenAccept(prepared -> {
+            try {
+                if (!installing) prepared.graphics().discard();
+            } finally {
+                prepared.session().close();
+            }
+        });
     }
 
     PreparedLevelBuild sample() {
@@ -580,25 +581,30 @@ public final class HostedGameHandoff {
         if (!audioPublished) return false;
         var previous = GameServices.level();
         if (pending(previous) != this) throw new IllegalStateException("Unreserved cartridge change");
-        sampled.graphics().claim();
-        var carry = Carry.from(previous, departureX);
-        var landing = landingAfterInput(previous.camera.getFocusedSprite());
-        if (actor != null) sampled.approach().retainBank(previous.runway);
-        if (actor != null) actor.capture(previous);
-        var terrain = new ScenePresentationPass();
-        previous.spritePresentationRenderer().moveRunwayTerrainTo(terrain);
+        boolean worldInstalled = false;
+        ScenePresentationPass terrain = null;
         try {
+            installing = true;
+            sampled.graphics().claim();
+            var carry = Carry.from(previous, departureX);
+            var landing = landingAfterInput(previous.camera.getFocusedSprite());
+            if (actor != null) sampled.approach().retainBank(previous.runway);
+            if (actor != null) actor.capture(previous);
+            terrain = new ScenePresentationPass();
+            previous.spritePresentationRenderer().moveRunwayTerrainTo(terrain);
             var services = EngineServices.current();
             var mode = sampled.session().install(previous.getWorldSession());
-            services.roms().setRom(sampled.entry().source().rom().orElseThrow());
-            RenderContext.reset();
-            services.graphics().clearPaletteTextures();
-            publish.accept(mode);
+            // From here the destination owns its resources, even if a live
+            // callback fails. Adopt all staged graphics before invoking one.
+            worldInstalled = true;
             var level = mode.getLevelManager();
+            LevelPreparedLoads.installHostedGraphics(level, sampled.graphics());
+            services.roms().setRom(sampled.entry().source().rom().orElseThrow());
+            publish.accept(mode);
             sampled.installMap().run();
             level.audioManager.setSpeedShoes(false);
             level.audioManager.playMusic(arrival.musicId());
-            LevelPreparedLoads.publishHostedEntry(level, sampled.graphics());
+            LevelPreparedLoads.publishHostedEntry(level);
             var approach = sampled.approach();
             approach.transferAfterTargetInit();
             carry.apply(level, approach, landing);
@@ -611,7 +617,12 @@ public final class HostedGameHandoff {
             level.runway.finishTrack(arrival.centreX(), arrival.centreY());
             return true;
         } finally {
-            terrain.cleanup();
+            installing = false;
+            if (!worldInstalled) {
+                sampled.graphics().discard();
+                sampled.session().close();
+            }
+            if (terrain != null) terrain.cleanup();
         }
     }
 

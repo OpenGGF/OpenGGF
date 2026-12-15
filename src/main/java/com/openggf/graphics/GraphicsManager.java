@@ -54,7 +54,7 @@ public class GraphicsManager {
 	private final java.util.ArrayDeque<List<GLCommandable>> captureListPool = new java.util.ArrayDeque<>(2);
 	private final Queue<PendingRenderThreadTask<?>> pendingRenderThreadTasks = new ConcurrentLinkedQueue<>();
 
-    private final PaletteTextureOwner paletteTextures = new PaletteTextureOwner(this);
+    private volatile PaletteTextureOwner paletteTextures = new PaletteTextureOwner(this);
     private PatternAtlas patternAtlas;
     private com.openggf.debug.PerformanceProfiler profiler;
 
@@ -310,7 +310,7 @@ public class GraphicsManager {
 			}
 			// A native batch can execute before the first scoped pattern command.
 			// Rebuild expanded rows from published CRAM inputs before either path samples them.
-			paletteTextures.refreshScopedUnderwaterResidency();
+			paletteTextures().refreshScopedUnderwaterResidency();
 			PatternRenderCommand.resetFrameState();
 			frameStateActive = true;
 			for (int i = 0, n = capturedCommands.size(); i < n; i++) {
@@ -480,6 +480,7 @@ public class GraphicsManager {
 			return;
 		}
 		this.glInitialized = true;
+        paletteTextures().bindRenderThread(Thread.currentThread());
 		forgetObjectsOfPreviousContext();
 		// Names from any earlier context are meaningless on this one.
 		this.nativeSpriteScratch = new NativeSpriteScratch();
@@ -531,7 +532,7 @@ public class GraphicsManager {
 	 * target), so the owners recreate them on first use instead.
 	 */
 	private void forgetObjectsOfPreviousContext() {
-		paletteTextures.forgetPaletteTexturesOfPreviousContext();
+		paletteTextures().forgetPaletteTexturesOfPreviousContext();
 		GLCommand.cleanupHeadless();
 		PatternRenderCommand.cleanupHeadless();
 		if (batchedRenderer != null) batchedRenderer.cleanupHeadless();
@@ -580,6 +581,7 @@ public class GraphicsManager {
 	@com.openggf.game.EngineOnly
 	public void setGlInitialized(boolean initialized) {
 		this.glInitialized = initialized;
+        paletteTextures().bindRenderThread(initialized ? Thread.currentThread() : null);
 	}
 
 	/**
@@ -651,22 +653,35 @@ public class GraphicsManager {
 	}
 
 
-    final PaletteTextureOwner paletteTextures() { return paletteTextures; }
+    final PaletteTextureOwner paletteTextures() {
+        var build = PreparedLevelGraphics.PALETTES.isBound() ? PreparedLevelGraphics.PALETTES.get() : null;
+        return build != null && build.owns(this) ? build.palettes : paletteTextures;
+    }
+
+    final void installLevelPalettes(PreparedLevelGraphics build) {
+        var previous = paletteTextures;
+        if (previous.isOffGlThread()) throw new IllegalStateException("Palette install requires the render thread");
+        previous.clearPaletteTextures();
+        build.palettes.inheritRenderer(previous);
+        RenderContext.publish(build.contexts);
+        paletteTextures = build.palettes;
+        build.palettes.uploadPreparedRows();
+    }
     final boolean paletteHeadlessMode() { return headlessMode; }
     final boolean paletteGlInitialized() { return glInitialized; }
     final void clearUnderwaterPaletteSelection() { useUnderwaterPaletteForBackground = false; }
 
     /** Preserve the public virtual upload boundary on pending-water publication. */
     final void replayPendingUnderwaterUpload() {
-        cacheUnderwaterPaletteTexture((Palette[]) paletteTextures.pendingUnderwaterPalettes(),
-                (Palette) paletteTextures.pendingUnderwaterLine0());
+        cacheUnderwaterPaletteTexture((Palette[]) paletteTextures().pendingUnderwaterPalettes(),
+                (Palette) paletteTextures().pendingUnderwaterLine0());
     }
 
-    public void setDisplayColorProfile(DisplayColorProfile displayColorProfile) { paletteTextures.setDisplayColorProfile(displayColorProfile); }
-    public DisplayColorProfile getDisplayColorProfile() { return paletteTextures.getDisplayColorProfile(); }
+    public void setDisplayColorProfile(DisplayColorProfile displayColorProfile) { paletteTextures().setDisplayColorProfile(displayColorProfile); }
+    public DisplayColorProfile getDisplayColorProfile() { return paletteTextures().getDisplayColorProfile(); }
     /** Changes uploaded RGB, preserving native palette bytes and pending publication. */
-    public void setDisplayColorExpansion(DisplayColorExpansion expansion) { paletteTextures.setDisplayColorExpansion(expansion); }
-    public DisplayColorExpansion getDisplayColorExpansion() { return paletteTextures.getDisplayColorExpansion(); }
+    public void setDisplayColorExpansion(DisplayColorExpansion expansion) { paletteTextures().setDisplayColorExpansion(expansion); }
+    public DisplayColorExpansion getDisplayColorExpansion() { return paletteTextures().getDisplayColorExpansion(); }
 
 	/**
 	 * Flush all registered commands.
@@ -718,7 +733,7 @@ public class GraphicsManager {
 		}
 
 		// Reset pattern render state for new batch of commands
-		paletteTextures.refreshScopedUnderwaterResidency();
+		paletteTextures().refreshScopedUnderwaterResidency();
 		PatternRenderCommand.resetFrameState();
 		int nextUnexecuted = 0;
         boolean previousHostScene = hostSceneActive;
@@ -924,15 +939,11 @@ public class GraphicsManager {
 	}
 
     public void cachePaletteTexture(Palette palette, int paletteId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
-            PreparedLevelGraphics.BUILD.get().deferPalette(() -> cachePaletteTexture(palette, paletteId));
-            return;
-        }
-        paletteTextures.cacheImmediatePaletteTexture(palette, paletteId);
+        paletteTextures().cacheImmediatePaletteTexture(palette, paletteId);
     }
 
     /** The palette fade currently applied to CRAM uploads; see {@link PaletteFadePresentation}. */
-    public PaletteFadePresentation getPaletteFadePresentation() { return paletteTextures.getPaletteFadePresentation(); }
+    public PaletteFadePresentation getPaletteFadePresentation() { return paletteTextures().getPaletteFadePresentation(); }
     /**
      * Applies a Mega Drive palette fade step to every later upload of the masked
      * lines, and re-uploads cached lines so a fade progresses without asking their
@@ -940,10 +951,10 @@ public class GraphicsManager {
      * display frames; the requested generation follows the publication gate.
      */
     public void setPaletteFadePresentation(PaletteFadePresentation.Mode mode, int steps, int lineMask) {
-        paletteTextures.setPaletteFadePresentation(mode, steps, lineMask);
+        paletteTextures().setPaletteFadePresentation(mode, steps, lineMask);
     }
     /** Ends the fade and re-uploads its affected lines from their owning palettes. */
-    public void clearPaletteFadePresentation() { paletteTextures.clearPaletteFadePresentation(); }
+    public void clearPaletteFadePresentation() { paletteTextures().clearPaletteFadePresentation(); }
 
 	/**
 	 * Render a pre-cached pattern at the given coordinates using the specified
@@ -1221,10 +1232,10 @@ public class GraphicsManager {
 	}
 
 	private Integer resolveEffectivePatternPaletteTextureId() {
-		if (useUnderwaterPaletteForBackground && paletteTextures.getUnderwaterPaletteTextureId() != null) {
-			return paletteTextures.getUnderwaterPaletteTextureId();
+		if (useUnderwaterPaletteForBackground && paletteTextures().getUnderwaterPaletteTextureId() != null) {
+			return paletteTextures().getUnderwaterPaletteTextureId();
 		}
-		return paletteTextures.getCombinedPaletteTextureId();
+		return paletteTextures().getCombinedPaletteTextureId();
 	}
 
 	private void restartPatternBatch(boolean instanced, boolean batched, int atlasIndex) {
@@ -1386,7 +1397,7 @@ public class GraphicsManager {
 	 * Get the combined palette texture ID.
 	 */
 	public Integer getCombinedPaletteTextureId() {
-		return paletteTextures.getCombinedPaletteTextureId();
+		return paletteTextures().getCombinedPaletteTextureId();
 	}
 
 	/**
@@ -1567,17 +1578,13 @@ public class GraphicsManager {
 		this.waterEnabled = enabled;
 	}
 
-    public Integer getUnderwaterPaletteTextureId() { return paletteTextures.getUnderwaterPaletteTextureId(); }
+    public Integer getUnderwaterPaletteTextureId() { return paletteTextures().getUnderwaterPaletteTextureId(); }
 
     /** Discards texture/publication/residency resources, leaving CPU banks intact. */
-    public void clearPaletteTextures() { paletteTextures.clearPaletteTextures(); }
+    public void clearPaletteTextures() { paletteTextures().clearPaletteTextures(); }
 
     public Integer cacheUnderwaterPaletteTexture(Palette[] palettes, Palette normalLine0) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
-            PreparedLevelGraphics.BUILD.get().deferPalette(() -> cacheUnderwaterPaletteTexture(palettes, normalLine0));
-            return null;
-        }
-        return paletteTextures.cacheUnderwaterPaletteTexture(palettes, normalLine0);
+        return paletteTextures().cacheUnderwaterPaletteTexture(palettes, normalLine0);
     }
 
 	/**
@@ -1585,7 +1592,7 @@ public class GraphicsManager {
 	 * native upload buffers. Safe to call in any mode (headless guards internally).
 	 */
 	private void releasePerLevelResources() {
-		paletteTextures.forgetTextureEntries();
+		paletteTextures().forgetTextureEntries();
 		if (!headlessMode && glInitialized) {
 			if (backgroundRenderer != null) {
 				backgroundRenderer.cleanup();
@@ -1654,6 +1661,7 @@ public class GraphicsManager {
 				instancedPatternRenderer.cleanupHeadless();
 			}
 			clearPaletteTextures();
+            paletteTextures().bindRenderThread(null);
 			PatternRenderCommand.cleanupHeadless();
 			GLCommand.cleanupHeadless();
 			GLCommandGroup.cleanup();
@@ -1708,6 +1716,7 @@ public class GraphicsManager {
 		GLCommand.cleanup();
 		GLCommandGroup.cleanup();
 		glInitialized = false;
+        paletteTextures().bindRenderThread(null);
 	}
 
     void prepareLevelSprites(PatternAtlas prepared, Runnable prepare) {
@@ -2703,15 +2712,15 @@ public class GraphicsManager {
 	}
 
     Integer scopedReplayPaletteTexture(boolean underwater) {
-        return underwater && paletteTextures.getUnderwaterPaletteTextureId()!=null?paletteTextures.getUnderwaterPaletteTextureId():paletteTextures.getCombinedPaletteTextureId();
+        return underwater && paletteTextures().getUnderwaterPaletteTextureId()!=null?paletteTextures().getUnderwaterPaletteTextureId():paletteTextures().getCombinedPaletteTextureId();
     }
 
 	private Integer resolveSpriteSatReplayPaletteTextureId() {
-		if (useUnderwaterPaletteForBackground && paletteTextures.getUnderwaterPaletteTextureId() != null) {
-			return paletteTextures.getUnderwaterPaletteTextureId();
+		if (useUnderwaterPaletteForBackground && paletteTextures().getUnderwaterPaletteTextureId() != null) {
+			return paletteTextures().getUnderwaterPaletteTextureId();
 		}
-		if (paletteTextures.getCombinedPaletteTextureId() != null) {
-			return paletteTextures.getCombinedPaletteTextureId();
+		if (paletteTextures().getCombinedPaletteTextureId() != null) {
+			return paletteTextures().getCombinedPaletteTextureId();
 		}
 		return headlessMode ? -1 : null;
 	}

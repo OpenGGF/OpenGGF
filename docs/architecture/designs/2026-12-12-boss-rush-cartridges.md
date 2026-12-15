@@ -12,6 +12,21 @@ while the new zone scrolls in from ahead, then run into the new arena. The clock
 stopped from the killing hit or native resolution until the next native trigger.
 Only the first launch, death recovery and exit may use the scene fade.
 
+## Palette isolation during preparation, 15 December
+
+IceCap 1 and Lava Reef 3 can resolve an event colour before the first
+draw. Deferring texture uploads alone still let a worker reserve and clear
+rows in the outgoing game. The destination now owns its CPU palettes,
+donor and sidekick roster, appearance rows and both fade generations from
+assembly through sprite staging. Setup rehearsals discard the same private
+owners. Only the render thread adopts the prepared rows and atlas, before
+calling the live host. It clears a retiring bank before reusing its rows.
+
+`TestPreparedLevelPaletteDeferral` compares each destination's first GPU
+palette with a synchronous entry and checks the outgoing colours through
+cancellation. It also exercises a delayed release, restored fade, failed
+host callback and render-thread cleanup after an invalid worker discard.
+
 ## Continuous approach spike, 12–13 December
 
 The owner approved a continuous track after the first handoff prototype.

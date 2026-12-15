@@ -75,7 +75,8 @@ public final class AppearancePalettes {
         private Object token;
         private int base = -1;
         private RenderContext context;
-        private boolean released;
+        private volatile boolean released;
+        private volatile Rows residency;
 
         private Block(GraphicsManager graphics, RenderContext source, int characterLine,
                       PaletteView stock, boolean liveSource, PaletteView overrides, int overrideMask) {
@@ -99,7 +100,10 @@ public final class AppearancePalettes {
          */
         public RenderContext context() {
             if (released) return null;
-            if (!resident() && !graphics.paletteTextures().appearancePaletteRows().admit(this)) return null;
+            var rows = graphics.paletteTextures().appearancePaletteRows();
+            var current = residency;
+            if (current != null && current != rows) return null;
+            if (!resident() && !rows.admit(this)) return null;
             return context;
         }
 
@@ -107,7 +111,8 @@ public final class AppearancePalettes {
         public void release() {
             if (released) return;
             released = true;
-            graphics.paletteTextures().appearancePaletteRows().remove(this);
+            Rows current = residency;
+            if (current != null) current.remove(this);
         }
 
         /** Composed colour of {@code index} on logical line {@code line}, as last uploaded. */
@@ -197,6 +202,7 @@ public final class AppearancePalettes {
             token = null;
             base = -1;
             context = null;
+            residency = null;
         }
     }
 
@@ -216,6 +222,8 @@ public final class AppearancePalettes {
 
         /** Reserves rows for {@code block} (new, or after a reset) and composes every line. */
         boolean admit(Block block) {
+            palettes.drainFrameChanges();
+            if (block.released) return false;
             Object token = new Object();
             int base;
             try {
@@ -225,17 +233,39 @@ public final class AppearancePalettes {
                 return false;
             }
             block.bind(token, base);
-            if (!blocks.contains(block)) blocks.add(block);
-            for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
-                block.compose(line, palettes.cachedPaletteLine(block.sourceBase + line));
-                palettes.uploadAppearanceRow(block.rows[line], base + line, block.sourceBase + line);
+            block.residency = this;
+            // A release racing readmission after a reset may have seen no owner.
+            // It either observes this residency or we return the unused reservation.
+            if (block.released) {
+                RenderContext.releaseScopedPaletteBank(token);
+                block.unbind();
+                blocks.remove(block);
+                return false;
             }
+            if (!blocks.contains(block)) blocks.add(block);
+            compose(block);
             palettes.appearanceRowsChanged();
             return true;
         }
 
+        /** The new texture also needs rows with a stock source that was never uploaded. */
+        void publish() {
+            for (Block block : blocks) if (block.resident()) compose(block);
+        }
+
+        private void compose(Block block) {
+            for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
+                block.compose(line, palettes.cachedPaletteLine(block.sourceBase + line));
+                palettes.uploadAppearanceRow(block.rows[line], block.base + line, block.sourceBase + line);
+            }
+        }
+
         void remove(Block block) {
-            blocks.remove(block);
+            if (palettes.deferChange()) {
+                palettes.enqueueChange(() -> remove(block));
+                return;
+            }
+            if (!blocks.remove(block)) return;
             if (block.resident()) {
                 for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
                     palettes.uploadAppearanceRow(ScopedUnderwaterBasis.blankLine(), block.base + line, block.base + line);
@@ -286,6 +316,7 @@ public final class AppearancePalettes {
                 if (block.resident()) RenderContext.releaseScopedPaletteBank(block.token);
                 block.unbind();
             }
+            blocks.clear();
         }
 
         /** {@link RenderContext#deriveUnderwaterPalette}'s average per-channel water shift, x256. */
