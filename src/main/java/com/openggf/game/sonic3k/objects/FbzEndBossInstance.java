@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -297,7 +298,9 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     }
 
     private void initializeNativeGraph() {
-        Position p = initialPosition(services().camera().getXCopy(), services().camera().getYCopy());
+        var camera = services().camera();
+        Position p = initialPosition(NativeViewportFraming.nativeLeft(camera.getXCopy(), camera.getWidth()),
+                camera.getYCopy());
         state.x = p.x(); state.y = p.y(); state.xFixed = state.x << 16; state.yFixed = state.y << 16;
         state.yVel = nativeInitialDescentVelocity();
         spawnNativeGraph();
@@ -454,7 +457,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         // stays put after loc_7092A takes over; keep the engine's easing target
         // on it so the stale target cannot drag the left boundary afterwards.
         var camera = services().camera();
-        short cameraX = camera.getX();
+        short cameraX = NativeViewportFraming.ratchetX(camera);
         camera.setMinXCurrent(cameraX);
         if (camera.getMinXTarget() != cameraX) camera.setMinXTarget(cameraX);
         if (services().gameState().isEndOfLevelActive()) return;

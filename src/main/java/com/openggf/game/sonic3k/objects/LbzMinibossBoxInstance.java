@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -88,6 +89,7 @@ public final class LbzMinibossBoxInstance extends AbstractObjectInstance impleme
         ensureArtLoaded();
         services().camera().setMaxX((short) CAMERA_MAX_X);
         services().camera().setMinX((short) CAMERA_MIN_X);
+        NativeViewportFraming.frameArena(services().camera());
         boxRig.value = new LbzMinibossBoxRig(getX(), getY());
         // ROM: sub_8D116 fades to the miniboss music as soon as the box stages.
         spawnFreeChild(() -> new SongFadeTransitionInstance(

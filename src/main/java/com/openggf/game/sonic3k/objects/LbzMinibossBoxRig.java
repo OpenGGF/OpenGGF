@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.game.sonic3k.Sonic3kLevelTitlePlcService;
@@ -138,7 +139,7 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
 
     void update(ObjectServices services) {
         var camera = services.camera();
-        update(camera == null ? NO_CAMERA : camera.getX() & 0xFFFF, services);
+        update(camera == null ? NO_CAMERA : NativeViewportFraming.nativeX(camera) & 0xFFFF, services);
     }
 
     /**

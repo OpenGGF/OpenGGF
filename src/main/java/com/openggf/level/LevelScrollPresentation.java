@@ -129,7 +129,7 @@ final class LevelScrollPresentation {
      * ROM camera bounds remain gameplay-owned; this only hides newly exposed wide pixels.
      * No zone ID, boss flag or explicit mask activation decides whether an edge is visible.
      */
-    static ArenaMaskState captureArenaMask(LevelManager level) {
+    private static LevelBoundsMaskGeometry.Bounds arenaLimits(LevelManager level) {
         var camera = level.camera;
         int currentMaxX = camera.getMaxX();
         var rules = level.gameModule == null ? null : level.gameModule.getPolicies().rules().playerMovement();
@@ -143,7 +143,23 @@ final class LevelScrollPresentation {
                 currentMaxX += 64;
             }
         }
-        var bounds = LevelBoundsMaskGeometry.select(level, currentMaxX);
+        return LevelBoundsMaskGeometry.select(level, currentMaxX);
+    }
+
+    static void advanceArenaMask(LevelManager level, LevelBoundsMaskTransition transition) {
+        var bounds = arenaLimits(level);
+        var mask = captureArenaMask(level, bounds);
+        int width = CameraPresentationAccess.width(level.camera);
+        transition.advance(mask, CameraPresentationAccess.leftWithShake(level.camera), width,
+                (long) bounds.maxX() - bounds.minX() + ArenaMaskState.NATIVE_WIDTH >= width);
+    }
+
+    static ArenaMaskState captureArenaMask(LevelManager level) {
+        return captureArenaMask(level, arenaLimits(level));
+    }
+
+    private static ArenaMaskState captureArenaMask(LevelManager level, LevelBoundsMaskGeometry.Bounds bounds) {
+        var camera = level.camera;
         // Presentation coordinates: equal to the camera window except in NATIVE
         // widescreen draw mode, whose picture adds an inset each side.
         return ArenaMaskState.fromBounds(bounds.minX(), bounds.maxX(), CameraPresentationAccess.leftWithShake(camera),
@@ -151,24 +167,8 @@ final class LevelScrollPresentation {
                 level.zoneFeatureProvider != null && level.zoneFeatureProvider.foregroundWrapsHorizontally());
     }
 
-    /** Native publication only. The ordinary sampler intentionally retains its exact
-     * getter/callback order; only its bounds-selection prefix is duplicated here.
-     */
     static BackgroundBuildParameters.ArenaBounds captureArenaBounds(LevelManager level, boolean foregroundWraps) {
-        var camera = level.camera;
-        int currentMaxX = camera.getMaxX();
-        var rules = level.gameModule == null ? null : level.gameModule.getPolicies().rules().playerMovement();
-        if (rules != null && !rules.levelBoundaryRightStrict()) {
-            var state = level.boundaryGameState();
-            boolean locked = rules.levelBoundaryLockUsesScreenLockFlag()
-                    ? state.isScreenLocked() : state.isBossFightActive();
-            // S1/S2 permit another $40 pixels in ordinary play. Do not conceal
-            // playable space merely because the camera itself stops earlier.
-            if (!locked && !state.isEndOfLevelActive()) {
-                currentMaxX += 64;
-            }
-        }
-        var bounds = LevelBoundsMaskGeometry.select(level, currentMaxX);
+        var bounds = arenaLimits(level);
         return new BackgroundBuildParameters.ArenaBounds(bounds.minX(), bounds.maxX(),
                 level.objectManager == null ? level.frameCounter : level.objectManager.getFrameCounter(),
                 foregroundWraps);

@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelRingDisplay;
@@ -567,6 +568,53 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     @ParameterizedTest
+    @CsvSource({"sonic,MGZ1,0x2E00", "tails,LBZ2,0x39F0", "knuckles,MGZ2K,0x3D78"})
+    void wideGateFinishesBeforeTheFirstHit(String runner, String fight, int origin) throws Exception {
+        screenWidth = 426;
+        withGame(false, () -> {
+            segment = runner + "-" + fight;
+            GameServices.configuration().setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 426);
+            GameServices.configuration().setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, 240);
+            open(BossRushTestDriver.cartridges(runner, fight));
+            approachIsland(fight);
+            var camera = GameServices.camera();
+            assertEquals(426, camera.getWidth());
+            int settled = 0;
+            int pan = 0;
+            int previous = camera.getX();
+            for (int frame = 0; frame < 1200 && settled < 30; frame++) {
+                stepProtected();
+                if (fight.equals("LBZ2") && camera.getMinX() == origin && previous > origin - 53) {
+                    // The runner gives way to a scripted $30-pixel pan, two pixels per call.
+                    int dx = previous - camera.getX();
+                    assertTrue(dx == 0 || dx == 2, () -> status("scripted pan moved " + dx));
+                    pan += dx;
+                }
+                if (camera.getMinX() == origin && camera.getMaxX() == origin && camera.getX() == origin - 53) {
+                    assertArenaFramed(fight);
+                    settled++;
+                }
+                previous = camera.getX();
+            }
+            assertEquals(30, settled, () -> status("wide lock"));
+            if (fight.equals("LBZ2")) assertEquals(0x30, pan);
+        });
+    }
+
+    @Test
+    void wideApproachClearsTheBankBeforeTheIceCapDefeat() throws Exception {
+        screenWidth = 426;
+        withGame(false, () -> {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 426);
+            GameServices.configuration().setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, 240);
+            // The last cell of the incoming bank used to survive until
+            // loc_71420 (sonic3k.asm:149954-149962) started a palette
+            // controller with no world position during the defeat.
+            play("knuckles", BossRushTestDriver.cartridges("knuckles", "CNZ1", "CNZ2", "ICZ1K", "ICZ2"));
+        });
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {
         exercise(character, BossRushTestDriver.island(character), false);
@@ -922,10 +970,37 @@ class TestBossRushIsland extends BossRushClassicRoute {
         int start = loop.hostedRuns.hudTimeFrames();
         LavaReefApproach lava = id.equals("LRZ3") ? new LavaReefApproach() : null;
         FlyingBatteryApproach battery = id.equals("HANG") ? new FlyingBatteryApproach() : null;
+        var secondRoom = id.equals("SUPER") ? new RunwayBackgroundProbe() : null;
+        int panX = -1;
         for (int i = 0; i < 4500; i++) {
+            if (secondRoom != null) {
+                // loc_7C9E8 through loc_7CA12 (sonic3k.asm:166223-166242).
+                // The pan child must survive the previous arena opening.
+                var camera = GameServices.camera();
+                if (camera.getFrozen() && camera.getMaxX() > camera.getMinX()) {
+                    if (camera.getMaxX() - camera.getMinX() + WIDTH >= camera.getWidth()) {
+                        var mask = secondRoom.arenaMask();
+                        int overhang = Math.max(0, camera.getMinX() - camera.getXWithShake());
+                        assertEquals(overhang, mask.left(), "the first wall recedes with the pan");
+                        assertEquals(camera.getWidth(), mask.right(), "the second room is open");
+                        assertEquals(0f, mask.opacityAt(camera.getWidth() - 1), "no lingering right wing");
+                        if (overhang == 0) assertFalse(mask.visible(camera.getWidth()), "the whole view fits");
+                    }
+                    int nativeX = com.openggf.camera.NativeViewportFraming.nativeX(camera);
+                    if (panX >= 0) {
+                        assertEquals(Math.min(panX + 6, camera.getMaxX()), nativeX,
+                                "Mecha camera step while the player is held");
+                    }
+                    panX = nativeX;
+                }
+            }
             if (driver.step != null && driver.step.bossArenaActive() && !driver.step.bossDefeated()) {
                 buttons(INPUT_RIGHT);
                 trace(id + " entrance " + i);
+                if (secondRoom != null) {
+                    assertEquals(GameServices.camera().getMaxX(), panX, "the pan precedes control release");
+                    assertArenaFramed(id);
+                }
                 if (id.equals("SOZ1")) assertTrue(player().isHighPriority(), "the runner draws over the pyramid door");
                 assertEquals(start, loop.hostedRuns.hudTimeFrames(), "entrance is off the clock");
                 save(id + "-trigger");
@@ -988,6 +1063,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
             if (driver.step.bossDefeated()) {
                 assertEquals(-1, flightGrant, "the flight HUD crossed the barrier");
                 trace(id + " resolved " + i);
+                switch (id) {
+                    case "AIZ1", "AIZ1K", "AIZ2", "AIZ2K", "HCZ1", "HCZ2", "HCZ2K", "MGZ2", "MGZ2K",
+                            "CNZ1", "CNZ2", "ICZ1", "ICZ1K", "ICZ2", "LBZ1", "LBZ1K", "LBZ2K", "BEAM",
+                            "BIGARM", "FBZ1", "HANG", "SOZ1", "HPZ", "SKDEZ1" -> assertArenaFramed(id);
+                }
                 if (id.equals("CNZ1") || id.startsWith("HCZ2") || id.equals("HANG") || id.equals("BIGARM")) {
                     assertFalse(driver.step.bossArenaActive(), id + " releases its hosted arena on defeat");
                 }
@@ -999,7 +1079,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     && !(lowerDeck && id.equals("SKDEZ2") && GameServices.camera().getMinX() < 0x3400)) {
                 // Stay in the room. The machines can follow the player all
                 // the way to the wall and hide the body outside the mask.
-                braking = player().getGSpeed() > 0 || player().getCentreX() - GameServices.camera().getX() > 225;
+                braking = player().getGSpeed() > 0
+                        || player().getCentreX() - NativeViewportFraming.nativeX(GameServices.camera()) > 225;
                 buttons(braking ? INPUT_LEFT : 0);
             }
             if (id.equals("LRZ1") && GameServices.camera().getMinX() == 0x2C00)
@@ -1043,7 +1124,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     duringObjectPass(() -> LateIslandContacts.drive(object, player()));
                     break;
                 } else if (object instanceof FbzMinibossInstance cage) {
-                    boolean climbing = cage.phaseName().equals("CAMERA_APPROACH") && player().getCentreX() >= 0x2E90;
+                    // loc_6F010 (sonic3k.asm:146969-146987) checks P1's
+                    // standing bit, independently of the camera lock. Keep
+                    // the jump held until the player clears the plunger.
+                    boolean climbing = player().getCentreX() >= 0x2E90
+                            && (cage.phaseName().equals("CAMERA_APPROACH") || cage.phaseName().equals("WAIT_PLUNGER"));
                     input.handleKeyEvent(jump, climbing ? GLFW_PRESS : GLFW_RELEASE);
                     if (!cage.isDefeated()) duringObjectPass(() -> FlyingBatteryTestContacts.driveCage(cage));
                 } else if (object instanceof InstagibBossTarget target && object instanceof TouchResponseProvider touch
@@ -1062,6 +1147,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                         && player().getCentreY() < GameServices.camera().getY() + screenHeight) {
                     if (!captured) {
                         save(id + "-contact");
+                        if (id.equals("SOZ2") || id.equals("SUPER")) assertArenaFramed(id);
                         var join = driver.handle.runwayJoin();
                         // The 40-pixel foot starts 16 pixels before the pole.
                         // It can leave by crossing the viewport or the opaque edge.
@@ -1142,6 +1228,18 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     private void visitStop(LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
+        // loc_78230 (sonic3k.asm:159941-159955) closes the rear wall on
+        // the hit, then waits $3F frames. Let the view settle while the
+        // explosions are still running, checking each step of the turn.
+        if (segment.endsWith("-SOZ2") && GameServices.camera().getWidth() > WIDTH) {
+            var camera = GameServices.camera();
+            for (int i = 0; i < 32; i++) {
+                int previous = camera.getX();
+                stepProtected();
+                assertTrue(Math.abs(camera.getX() - previous) <= camera.getFastScrollCap());
+            }
+            assertArenaFramed("SOZ2 defeat");
+        }
         for (int t = 0; t <= 1200 && !driver.restStopVisible(); t++) stepProtected();
         assertTrue(driver.restStopVisible(), () -> status("no rest"));
         if (!linked && !segment.endsWith("CHASE")) assertFalse(player().isOnObject(), () -> status("retired mount"));
@@ -1570,7 +1668,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 segment, phase, player().getCentreX(), player().getCentreY(), camera.getX(), camera.getY(), camera.getMinX(),
                 camera.getMaxX(), camera.getMinY(), camera.getMaxY(), GameServices.level().getObjectManager().getActiveObjects()
                         .stream().filter(o -> o instanceof InstagibBossTarget || o instanceof TouchResponseProvider
-                                || o instanceof DdzEndBossObjectInstance || o instanceof CutsceneKnucklesHpzInstance)
+                                || o instanceof DdzEndBossObjectInstance || o instanceof CutsceneKnucklesHpzInstance
+                                || o instanceof FbzMinibossInstance)
                         .limit(5).map(TestBossRushIsland::describe).toList())
                 + " v=%d/%d/%d air=%s ctrl=%s/%s cpu=%s".formatted(player().getGSpeed(), player().getXSpeed(),
                         player().getYSpeed(), player().getAir(), player().isControlLocked(), player().isObjectControlled(),

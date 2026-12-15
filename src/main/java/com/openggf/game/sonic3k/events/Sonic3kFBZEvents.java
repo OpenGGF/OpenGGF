@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.data.RomManager;
 import com.openggf.game.mutation.LayoutMutationContext;
@@ -1188,6 +1189,7 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         camera().setXCopy((short) (camera().getXCopy() - dx));
         camera().setMinX((short) (camera().getMinX() - dx));
         camera().setMaxX((short) (camera().getMaxX() - dx));
+        NativeViewportFraming.frameArena(camera());
         bossCollisionIntentActive = false;
         publishBossCollisionIntent();
         if (levelManager().getObjectManager() != null) {

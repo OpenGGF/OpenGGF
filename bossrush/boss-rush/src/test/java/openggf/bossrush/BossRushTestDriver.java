@@ -88,6 +88,13 @@ public final class BossRushTestDriver implements ModScene {
         return new BossRushTestDriver(character, BossRushSonic3k.route(character));
     }
 
+    public String activeArena() {
+        if (run == null || step == null || !step.bossArenaActive()) return null;
+        // The defeating hit stops the split before the escape releases the arena.
+        if (!run.splits().isEmpty() && run.splits().getLast().encounter() == run.currentEncounter()) return null;
+        return settings.character().code + "-" + run.currentEncounter().id();
+    }
+
     public List<String> encounterIds() {
         return route.stream().map(BossRushEncounter::id).toList();
     }
@@ -399,8 +406,8 @@ public final class BossRushTestDriver implements ModScene {
         return BossRushEncounter.sonic2().get(zone).departure().runway();
     }
 
-    public static RunHandle.Encounter arrival(int zone) {
-        return BossRushEncounter.sonic2().get(zone).destination();
+    public static RunHandle.Destination arrival(int zone) {
+        return BossRushEncounter.sonic2().get(zone).target();
     }
 
     public static int referenceCameraX(int zone) {

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
 import com.openggf.physics.Direction;
@@ -838,7 +839,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             return;
         }
         Camera camera = camera();
-        int cameraX = camera.getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
         int cameraY = camera.getY() & 0xFFFF;
         switch (bossArenaRoutine) {
             case 0 -> {
@@ -875,6 +876,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         camera.setMaxYTarget((short) arenaY);
         camera.setMaxX((short) 0x3C80);
         camera.setMaxXTarget((short) 0x3C80);
+        NativeViewportFraming.approachArena(camera, 0x3C80, 0x3C80);
     }
 
     private void restoreBossApproachCamera(Camera camera) {
@@ -884,6 +886,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         camera.setMaxYTarget((short) 0x1000);
         camera.setMaxX((short) DEFAULT_CAMERA_MAX_X);
         camera.setMaxXTarget((short) DEFAULT_CAMERA_MAX_X);
+        NativeViewportFraming.leaveArena(camera);
     }
 
     private void spawnMgzEndBoss() {
@@ -1681,7 +1684,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     private void initializeBossTransition() {
         bossTransitionInitializationPending = false;
         Camera camera = camera();
-        bossTransitionCameraX = camera.getX() & 0xFFFF;
+        bossTransitionCameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
         bossTransitionCameraY = camera.getY() & 0xFFFF;
         bossTransitionX = bossTransitionCameraX + BOSS_TRANSITION_SPAWN_OFFSET_X;
         bossTransitionY = bossTransitionCameraY + BOSS_TRANSITION_SPAWN_OFFSET_Y;

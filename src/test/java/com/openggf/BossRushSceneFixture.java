@@ -82,6 +82,8 @@ abstract class BossRushSceneFixture {
     int screenWidth = WIDTH;
     int screenHeight = HEIGHT;
     private String previousSaveRoot;
+    private final com.openggf.level.BossArenaSurvey arenaSurvey = Boolean.getBoolean("openggf.test.trackArenas")
+            ? new com.openggf.level.BossArenaSurvey() : null;
 
     @BeforeEach
     void isolateSaveRoot() {
@@ -97,6 +99,7 @@ abstract class BossRushSceneFixture {
 
     @AfterEach
     void close() throws InterruptedException {
+        if (arenaSurvey != null) arenaSurvey.report();
         if (loop != null) {
             // A stop can submit the destination on its last tested tick. Its
             // worker still borrows the live session's ROM until assembly ends.
@@ -379,8 +382,23 @@ abstract class BossRushSceneFixture {
         assertFalse(player().getDead());
     }
 
+    /** Use the actual playfield walls, never a projected camera target. */
+    void assertArenaFramed(String fight) {
+        var camera = GameServices.camera();
+        int width = camera.getWidth();
+        if (width <= WIDTH) return;
+        int left = camera.getMinX() - camera.getX();
+        int right = camera.getX() + width - (camera.getMaxX() + WIDTH);
+        if (left + right >= 0) {
+            assertEquals(left, right, 1, fight + " equal margins");
+        } else {
+            assertTrue(left <= 0 && right <= 0, fight + " should fill the view, margins " + left + "/" + right);
+        }
+    }
+
     int defeat(int elapsed) throws Exception {
         advanceUntil(() -> vulnerableBoss() != null, 700, "boss spawns and opens a hit window");
+        assertArenaFramed(IDS[GameServices.level().getCurrentZone()]);
         var boss = vulnerableBoss();
         assertEquals("Sonic2" + IDS[GameServices.level().getCurrentZone()] + "BossInstance",
                 boss.getClass().getSimpleName(), "native boss class for this encounter");
@@ -637,5 +655,6 @@ abstract class BossRushSceneFixture {
     void tick() throws Exception {
         if (!loop.ownsGameplayFadeLifecycle()) loop.resolveFadeManager().update();
         loop.step();
+        if (arenaSurvey != null && driver != null) arenaSurvey.sample(driver.activeArena());
     }
 }

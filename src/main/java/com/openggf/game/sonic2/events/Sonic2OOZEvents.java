@@ -100,20 +100,20 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
 
         switch (eventRoutine) {
             case 0 -> {
-                if (camera().getX() >= APPROACH_TRIGGER_X) {
-                    camera().setMinX(camera().getX());
+                if (beginBossApproach(APPROACH_TRIGGER_X, ARENA_LOCK_X, ARENA_MAX_X)) {
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     // ROM LevEvents_OOZ2_Routine1 writes (Oil+y_pos).w = $2D8
                     // when the boss approach starts (docs/s2disasm/s2.asm:21343-21349).
                     oilManager.setOilSurfaceY(ARENA_OIL_Y);
                     camera().setMaxYTarget((short) ARENA_MAX_Y_TARGET);
-                    setSidekickBounds((int) camera().getX(), null, ARENA_MAX_Y_TARGET);
+                    setSidekickBounds((int) cameraX, null, ARENA_MAX_Y_TARGET);
                     eventRoutine += 2;
                 }
             }
             case 2 -> {
-                if (camera().getX() >= ARENA_LOCK_X) {
-                    camera().setMinX((short) ARENA_LOCK_X);
-                    camera().setMaxX((short) ARENA_MAX_X);
+                // LevEvents_OOZ2_Routine2 (s2.asm:21356-21375).
+                if (enterBossArena(ARENA_LOCK_X, ARENA_LOCK_X, ARENA_MAX_X)) {
                     setSidekickBounds(ARENA_LOCK_X, ARENA_MAX_X, ARENA_MAX_Y_TARGET);
                     eventRoutine += 2;
                     bossSpawnDelay = 0;
@@ -137,7 +137,7 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
             }
             case 6 -> {
                 if (oozBoss != null && oozBoss.hasRaisedBossDefeatedFlag()) {
-                    camera().setMinX(camera().getX());
+                    camera().setMinX(bossWallX());
                     syncSidekickBoundsToCamera();
                 }
             }

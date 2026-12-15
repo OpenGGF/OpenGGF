@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -141,7 +142,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         }
         if (admissionPhase == STAGING) {
             prepareSharedBossAssetsAfterNativeFade();
-            if (cameraGate.update(services().camera(),
+            if (cameraGate.updateArena(services().camera(),
                     () -> services().playMusic(Sonic3kMusic.MINIBOSS_S3.id))) {
                 admissionPhase = ACTIVE;
             }
@@ -200,7 +201,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private void admitPlacedBoss() {
         var camera = services().camera();
         if (camera == null) return;
-        int x = camera.getX() & 0xFFFF, y = camera.getY() & 0xFFFF;
+        int x = NativeViewportFraming.nativeX(camera) & 0xFFFF, y = camera.getY() & 0xFFFF;
         // Check_CameraInRange, word_6C688: both ends inclusive; no character gate.
         if (y > 0x0128 || x < 0x3C78 || x > 0x3E78) {
             if (isCoarseXOutOfRange(state.x, x, coarseXCullRange())) {
@@ -223,7 +224,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         services().fadeOutMusic();
         storedMinY = camera.getMinY(); storedMaxY = camera.getMaxYTarget();
         storedMinX = camera.getMinX(); storedMaxX = camera.getMaxX();
-        cameraGate.begin(camera, new S3kSharedBossCameraGate.LockBounds(
+        cameraGate.beginArena(camera, new S3kSharedBossCameraGate.LockBounds(
                 0x0028, 0x0028, 0x3D78, 0x3D78), 120);
         admissionPhase = STAGING;
         prepareSharedBossAssetsAfterNativeFade();
@@ -312,7 +313,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         if (displacement < 0) selector += 2;
         int tableOffset = selector << 1;
         int[] angles = {4, 2, 4, 2, 0x0C, 0x0A, 0x0C, 0x0A};
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         int cameraY = services().camera().getY() & 0xFFFF;
         fa82MotionSeed = new MotionSeed(tableOffset, angles[selector],
                 cameraX + 0xA8 + displacement, cameraY + 8);
@@ -333,7 +334,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         if (delta != 0) displacement = -displacement;
         selector += delta;
         int[] angles = {4, 2, 4, 2, 0x0C, 0x0A, 0x0C, 0x0A};
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         return new MotionSeed(selector << 1, angles[selector],
                 cameraX + 0xA8 + displacement, 0x00F8);
     }
@@ -407,7 +408,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             spawnFreeChild(() -> new MgzEndBossKnuxEggCapsuleInstance(this, new ObjectSpawn(
                     getCapsuleX(), getCapsuleY(), Sonic3kObjectIds.EGG_CAPSULE, 0, 0, false, 0)));
             if (services().camera() != null) {
-                services().camera().setMinX(services().camera().getX());
+                services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
                 int targetMaxX = (services().camera().getMaxX() & 0xFFFF) + 0x118;
                 services().camera().setMaxXTarget((short) targetMaxX);
                 spawnChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y));
@@ -418,7 +419,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             if (!postResultsContinuation) beginPostResultsContinuation();
             updatePostResultsContinuation();
         } else if (services().camera() != null) {
-            services().camera().setMinX(services().camera().getX());
+            services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
         }
     }
 
@@ -438,7 +439,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private void updatePostResultsContinuation() {
         PlayableEntity main = services().playerQuery().mainPlayerOrNull();
         publishPostResultsInput(main);
-        int cameraX = services().camera() == null ? 0 : services().camera().getX() & 0xFFFF;
+        int cameraX = services().camera() == null ? 0 : NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         if (main != null && (main.getCentreX() & 0xFFFF) < cameraX + 0x150) return;
         completionReady = true;
         if (services().camera() != null) services().camera().setScrollLocked(false);

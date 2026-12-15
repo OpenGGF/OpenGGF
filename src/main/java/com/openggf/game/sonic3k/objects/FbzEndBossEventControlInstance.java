@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.difficulty.FlyingBatteryBossRecipe;
 import com.openggf.game.PlayerCharacter;
@@ -20,8 +21,8 @@ public final class FbzEndBossEventControlInstance extends AbstractObjectInstance
     private static final int Y_STEP_16_16 = 0xA000;
     private static final int X_ENDPOINT = 0x45C;
     private static final int Y_ENDPOINT = 0x5D0;
-    private static final int NATIVE_SCREEN_WIDTH = 320;
-    private static final int NATIVE_PLAYER_WIDTH = 24;
+    // Player_LevelBound (sonic3k.asm:23207-23221).
+    private static final int NATIVE_RIGHT_EDGE = 0x128;
     private static final SolidObjectParams SOLID_PARAMS = new SolidObjectParams(0x4C0, 0x11, 0x11);
 
     public enum Phase { WAIT_P1_TRIGGER, MOVING, WAIT_CAMERA_Y_LOCK, WAIT_ARENA_LOCK, WAIT_BOSS_STAGE, COMPLETE }
@@ -148,21 +149,19 @@ public final class FbzEndBossEventControlInstance extends AbstractObjectInstance
 
         if (reachesArenaLockTail(phase())) {
             if (mainPlayer != null && (mainPlayer.getCentreY() & 0xFFFF) < 0x280) {
-                // Widescreen support: the player boundary remains the ROM-authored
-                // Camera_max_X_pos + 320 - 24.  Above a 592px viewport, centring P1
-                // at that fixed world edge leaves Camera_X_pos short of Camera_max_X_pos,
-                // so the native equality wait can never finish.  Once P1 has genuinely
-                // reached that same native boundary, close Camera_min_X_pos at the
-                // existing ROM maximum.  Camera_max_X_pos remains exactly $32B8;
-                // native 320px behaviour is untouched.
-                if (widescreenCameraCannotReachNativeMax(mainPlayer)) {
-                    services().camera().setMinX(services().camera().getMaxX());
-                } else {
-                    services().camera().setMinX(services().camera().getX());
-                }
+                // loc_5333A / loc_53348 (sonic3k.asm:109908-109920) wait
+                // for the native ratchet to reach the installed right limit.
+                var camera = services().camera();
+                // A resize clears the projection. Past twice the player's
+                // right bound even the last legal centre cannot scroll an
+                // unprojected view all the way to Camera_max_X_pos.
+                boolean atWall = camera.getWidth() > 2 * NATIVE_RIGHT_EDGE
+                        && (mainPlayer.getCentreX() & 0xFFFF) >= camera.getMaxX() + NATIVE_RIGHT_EDGE;
+                camera.setMinX(atWall ? camera.getMaxX() : NativeViewportFraming.ratchetX(camera));
             }
             if (services().camera().getMinY() == services().camera().getMaxY()
                     && services().camera().getMinX() == services().camera().getMaxX()) {
+                NativeViewportFraming.frameArena(services().camera());
                 S3kFbzEventWriteSupport.setAct2ForegroundStage(services(), 8);
                 phaseOrdinal = Phase.WAIT_BOSS_STAGE.ordinal();
             }
@@ -188,18 +187,10 @@ public final class FbzEndBossEventControlInstance extends AbstractObjectInstance
                 || phase == Phase.WAIT_ARENA_LOCK;
     }
 
-    private boolean widescreenCameraCannotReachNativeMax(PlayableEntity mainPlayer) {
-        int viewportWidth = services().camera().getWidth() & 0xFFFF;
-        if (viewportWidth <= 2 * (NATIVE_SCREEN_WIDTH - NATIVE_PLAYER_WIDTH)) return false;
-        int maxX = services().camera().getMaxX() & 0xFFFF;
-        int nativePlayerBoundary = maxX + NATIVE_SCREEN_WIDTH - NATIVE_PLAYER_WIDTH;
-        return (mainPlayer.getCentreX() & 0xFFFF) >= nativePlayerBoundary
-                && (services().camera().getX() & 0xFFFF) < maxX;
-    }
-
     private void initializeNativeBounds() {
         initialized = true;
         services().camera().setMaxX((short) 0x32B8);
+        NativeViewportFraming.approachArena(services().camera(), 0x32B8, 0x32B8);
         PlayerCharacter character = S3kRuntimeStates.resolvePlayerCharacter(
                 services().zoneRuntimeRegistry(), services().configuration());
         services().camera().setMinY((short) nativeCameraMinY(character));

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.NativePositionOps;
@@ -243,6 +244,8 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
                 camera().setY(camera().getMaxY());
             }
             camera().setMaxX((short) 0x5140);
+            // Leave the rear open until loc_78230 (sonic3k.asm:159941-159955).
+            NativeViewportFraming.frameArena(camera());
             queueCustomResources(events, 0x1B0720, 0x1B0860);
             state.lighting().enterBossLight();
             for (int row = 7; row >= 0; row--) {

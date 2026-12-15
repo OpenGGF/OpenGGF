@@ -16,6 +16,15 @@ exercise the escape with Right held through the last visible ship
 frame, centred Green Hill, Emerald Hill and Angel Island arenas,
 the final Angel Island destruction, three cartridge-specific underside
 contacts and the delayed reward on running and held approaches.
+The [wide arena checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#wide-boss-arenas)
+cover camera and player walls in ordinary Green Hill, Chemical Plant,
+Emerald Hill and IceCap fights and on the hosted routes.
+`TestOrdinaryBossCamera` covers the Sandopolis escape, Launch Base
+pan and launch, Marble Garden camera step and ship across rewind,
+and the Flying Battery lock at 640 pixels, including a resize during
+the lift. Full fights and comparisons with native play remain on each
+act's matrix.
+
 The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
 run all 49 Sonic fights and 41 Tails fights from setup through the
 last split, including the three forward changes of cartridge across

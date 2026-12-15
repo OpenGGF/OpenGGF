@@ -6,6 +6,8 @@ package com.openggf.camera;
  * Origin: LRZ1 / DEZ2 arena centering, September 2026.
  */
 public final class NativeViewportFraming {
+    private enum Motion { FOLLOW, SNAP, SCRIPT }
+
     private NativeViewportFraming() { }
 
     /**
@@ -66,6 +68,17 @@ public final class NativeViewportFraming {
         approachArena(camera, camera.getMinX(), camera.getMaxX());
     }
 
+    /** A scripted pan advances a native camera word while normal follow is frozen.
+     * Stop the displayed view at a room edge and retain the remaining travel
+     * for the script, exactly as in the ordinary horizontal camera step.
+     */
+    public static void panArena(Camera camera, int nativeX) {
+        frameArena(camera);
+        Arena arena = arena(camera);
+        int left = visibleLeft(nativeX, camera.getWidth());
+        camera.setX(arena == null ? (short) left : arena.project(camera, left, true, Motion.SCRIPT));
+    }
+
     public static void leaveArena(Camera camera) {
         if (camera.boundaryDestination != null && camera.boundaryDestination.arena() != null) {
             camera.boundaryDestination.setArena(null);
@@ -84,6 +97,10 @@ public final class NativeViewportFraming {
      */
     record Arena(int minX, int maxX, int offset, boolean entered) {
         short project(Camera camera, int nextX, boolean advance, boolean force) {
+            return project(camera, nextX, advance, force ? Motion.SNAP : Motion.FOLLOW);
+        }
+
+        private short project(Camera camera, int nextX, boolean advance, Motion motion) {
             int width = camera.getWidth();
             int left = camera.getMinX();
             int right = camera.getMaxX();
@@ -91,14 +108,17 @@ public final class NativeViewportFraming {
             int nativeTravel = Math.abs(nextX - (camera.getX() + offset));
             int target = nextX;
             if ((inside || entered) && left <= right) {
-                // On defeat the walls can separate a few pixels per frame.
-                // Fit the *current* interval until normal follow fits again.
-                nextX = Math.clamp(nextX, visibleLeft(left, width), visibleLeft(right, width));
+                // A frozen script can install its destination walls before
+                // moving the camera there. Fit the displayed view, but keep
+                // the script's exact word in the offset until it arrives.
+                if (motion != Motion.SCRIPT) {
+                    nextX = Math.clamp(nextX, visibleLeft(left, width), visibleLeft(right, width));
+                }
                 int lastVisible = right + 320 - width;
                 target = lastVisible <= left
                         ? visibleLeft(centeredNativeLeft(left, right), width)
                         : Math.clamp(nextX, left, lastVisible);
-            } else if (!force && minX == maxX) {
+            } else if (motion == Motion.FOLLOW && minX == maxX) {
                 // Land on an approaching fixed gate instead of passing it
                 // at speed and snapping back on the next object dispatch.
                 int edge = visibleLeft(minX, width);
@@ -110,8 +130,13 @@ public final class NativeViewportFraming {
             // Fitting a room must not accelerate a normal run to the fast
             // scroll cap. Follow the native scroll or, for a still player,
             // ease at the same rate as a moving boundary.
-            int step = Math.min(camera.getFastScrollCap(), Math.max(Camera.BOUNDARY_EASE_STEP, nativeTravel));
-            int visible = force ? target : Math.clamp(target, camera.getX() - step, camera.getX() + step);
+            // A scripted one-pixel pan must not inherit the two-pixel
+            // minimum used while easing a stationary camera.
+            int speed = motion == Motion.SCRIPT && nativeTravel > 0
+                    ? nativeTravel : Math.max(Camera.BOUNDARY_EASE_STEP, nativeTravel);
+            int step = Math.min(camera.getFastScrollCap(), speed);
+            int visible = motion == Motion.SNAP ? target
+                    : Math.clamp(target, camera.getX() - step, camera.getX() + step);
             if (advance) {
                 int shift = nextX - visible;
                 // The two edges can move together after defeat. A moment

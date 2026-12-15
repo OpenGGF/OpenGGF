@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
@@ -412,7 +413,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     private void handleAct1Entry() {
         switch (bossBackgroundMode) {
             case NORMAL -> {
-                int camX = camera().getX();
+                int camX = NativeViewportFraming.nativeX(camera());
                 if (camX > Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_X) {
                     // Camera already past the arena's right wall — the
                     // miniboss object would not be live here. Skip the
@@ -454,7 +455,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      * the new left boundary on the following frame.
      */
     public void enterMinibossArenaFromObjectSlot() {
-        int cameraX = camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera()) & 0xFFFF;
         if (minibossArenaLocked
                 || cameraX < Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_X) {
             return;
@@ -485,6 +486,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
 
         camera.setMinX((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_X);
         camera.setMaxX((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_X);
+        NativeViewportFraming.frameArena(camera);
         camera.setMinY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_Y);
         camera.setMaxY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_Y);
         camera.setMaxYTarget((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_Y);

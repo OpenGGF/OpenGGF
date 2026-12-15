@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
@@ -75,7 +76,7 @@ public final class HpzKnucklesCeilingExplosionObjectInstance extends AbstractObj
             case 0 -> {
                 int subtype = spawn.subtype() & 0xFF;
                 var camera = services().camera();
-                x = ((camera.getX() & 0xFFFF) + 0x140 + OFFSETS[subtype]) & 0xFFFF;
+                x = ((NativeViewportFraming.nativeX(camera) & 0xFFFF) + 0x140 + OFFSETS[subtype]) & 0xFFFF;
                 y = ((camera.getY() & 0xFFFF) + 0xC0 + OFFSETS[subtype + 1]) & 0xFFFF;
                 timer = subtype << 2;
                 phase = 1;

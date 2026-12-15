@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
@@ -1677,7 +1678,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             battleshipSmoothScrollX += delta;
             battleshipPostScrollCameraX = cameraX;
             // Stop tracking once trees are cleaned up
-            if (cameraX >= BATTLESHIP_TREE_DELETE_CAMERA_X) {
+            if (NativeViewportFraming.nativeX(camera()) >= BATTLESHIP_TREE_DELETE_CAMERA_X) {
                 battleshipPostScrollCameraX = -1;
             }
         }
@@ -2240,7 +2241,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         PlayerCharacter character = playerCharacter();
         boolean isKnuckles = character == PlayerCharacter.KNUCKLES;
         int triggerX = isKnuckles ? AIZ_END_BOSS_KNUX_LOCK_X : AIZ_END_BOSS_LOCK_X;
-        if (camera().getX() < triggerX) {
+        if (NativeViewportFraming.nativeX(camera()) < triggerX) {
             return;
         }
         applyEndBossPlayerPriority();
@@ -2586,7 +2587,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         return battleshipSpawned
                 && !bossFlag
                 && cameraX >= BATTLESHIP_FOREST_FRONT_START_X
-                && cameraX <= AIZ_END_BOSS_LOCK_X;
+                && NativeViewportFraming.nativeX(camera()) <= AIZ_END_BOSS_LOCK_X;
     }
 
     /**

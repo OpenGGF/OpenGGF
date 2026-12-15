@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -226,7 +227,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
 
     private void updateCameraGate() {
         if (services().camera() == null) return;
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         int cameraY = services().camera().getY() & 0xFFFF;
         if (cameraX < START_CAMERA_X_MIN || cameraX > START_CAMERA_X_MAX
                 || cameraY < 0 || cameraY > 0x300) return;
@@ -236,7 +237,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         savedCameraMinY = services().camera().getMinY() & 0xFFFF;
         savedCameraMaxY = services().camera().getMaxY() & 0xFFFF;
         setStoredCameraBounds(savedCameraMinX, savedCameraMaxX, savedCameraMinY, savedCameraMaxY);
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services().camera(),
                 new S3kSharedBossCameraGate.LockBounds(0x0240, 0x0240, 0x4760, 0x47E0),
                 2 * 60);
@@ -248,7 +249,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
     }
 
     private void updateCameraLock() {
-        boolean cameraReady = cameraGate.update(
+        boolean cameraReady = cameraGate.updateArena(
                 services().camera(),
                 () -> {
                     services().gameState().setCurrentBossId(Sonic3kObjectIds.CNZ_END_BOSS);
@@ -656,7 +657,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             // loc_6E724 (sonic3k.asm:146102-146118) pins the live minimum on
             // every wait pass, including the dispatch that releases both players.
             var camera = services().camera();
-            camera.setMinXCurrent(camera.getX());
+            camera.setMinXCurrent(NativeViewportFraming.ratchetX(camera));
             if (capsuleResultsComplete || services().gameState().isEndOfLevelFlag()) {
                 capsuleResultsComplete = true;
                 // CNZ2_Resize (sonic3k.asm:39454-39458) leaves the last
@@ -679,7 +680,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         // loc_6E7B6 resumes pinning the left boundary once loc_6E778 has
         // allocated the end cannon. The intervening walk-to-cannon routine
         // does not write Camera_min_X_pos.
-        services().camera().setMinX(services().camera().getX());
+        services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
         if (!cannonArmed && endCannon != null && endCannon.hasCapturedPlayerForEndSequence()) {
             cannonArmed = true;
             cannonLaunchTimer = CANNON_LAUNCH_WAIT;

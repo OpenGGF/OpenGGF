@@ -366,7 +366,8 @@ class TestBossRushEncounters extends BossRushSceneFixture {
             assertTrue(driver.handle.isActive(), route + " keeps the hosted run alive");
             if (level != GameServices.level()) {
                 var next = GameServices.level();
-                var entry = BossRushTestDriver.arrival(source + 1);
+                var destination = BossRushTestDriver.arrival(source + 1);
+                var entry = destination.encounter();
                 assertTrue(wrapped, route + " completes its first runway wrap before publication");
                 assertFalse(driver.restStopVisible(), route + " dismissed the rest stop");
                 assertEquals(source + 1, next.getCurrentZone());
@@ -380,7 +381,9 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 pads = NEUTRAL_PAD;
                 var hud = (HudRenderManager) LevelHudCoverAccess.hudIdentity(next);
                 assertEquals(elapsed, HudProfileAccess.hostTimeFrames(hud), route + " rendered clock");
-                crossing = new Crossing(entry.centreX() & ~15, route, elapsed);
+                // The repeat bank precedes the native retry marker. Its left edge
+                // is the physical seam the runner crosses.
+                crossing = new Crossing((entry.centreX() & ~15) - destination.leadIn(), route, elapsed);
                 crossing.observe(handoff.lastGameplay);
                 assertTrue(GameServices.camera().getXCopy() + WIDTH <= crossing.joinX, route + " join is outside the visible world");
                 driver.arenaStep = -1;
@@ -601,7 +604,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     }
 
     private static void assertArrival(int zone) {
-        var arrival = BossRushTestDriver.arrival(zone);
+        var arrival = BossRushTestDriver.arrival(zone).encounter();
         assertEquals(arrival.act(), GameServices.level().getCurrentAct());
         assertEquals(arrival.centreX(), player().getCentreX(), IDS[zone] + " arrival X");
         assertEquals(arrival.centreY(), player().getCentreY(), IDS[zone] + " arrival Y");

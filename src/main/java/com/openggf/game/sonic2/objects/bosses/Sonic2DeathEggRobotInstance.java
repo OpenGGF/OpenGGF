@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
@@ -1078,7 +1079,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         defeatWalkFrameCounter++;
 
         Camera camera = services().camera();
-        if (camera != null && camera.getX() >= DEFEAT_CAMERA_WALK_TARGET) {
+        if (camera != null && NativeViewportFraming.nativeX(camera) >= DEFEAT_CAMERA_WALK_TARGET) {
             // ROM: ObjC7_SetupEnding (s2.asm:83050-83124)
             // Advance to setup-ending phase. Do NOT trigger credits yet.
             defeatPhase = 6;

@@ -2875,6 +2875,190 @@ both widths), `TestBossRushIsland` (contact, payoff, HUD and final
 sequence), `TestBossRushEncounters` (retry and chain) and
 `TestRunwayTiming` (the delay matrix above).
 
+## Wide boss arenas
+
+The live camera limits set the player walls. A fixed room gets
+53 + 320 + 53 pixels at 426×240 and 40 + 320 + 40 at 400×224.
+Emerald Hill has 80 pixels of travel, so its 400-pixel room
+gets 13 pixels per side at 426. The native camera can move inside it
+even when the whole room fits. The gate, moving walls and attacks
+read that position. The view follows the current walls as they reopen.
+A 320-pixel camera, including NATIVE draw mode, skips this projection.
+Compare the displayed view, including shake, with the interval from
+the left limit to 320 pixels beyond the right limit. Even in a wide
+room a pan can leave part of the picture outside one wall. Mask just
+that part and clear the opposite edge immediately. Once the whole
+view fits, neither edge can retain static from a previous lock.
+
+| Game | Gates checked |
+| --- | --- |
+| Sonic 1 | Green Hill, Marble, Spring Yard, Star Light and Final Zone. DLE_MZ3_Boss (_inc/DynamicLevelEvents.asm:445-476) starts $10 before the right limit. DLE_FZ_Arena (_inc/DynamicLevelEvents.asm:789-801) stops raising the left limit once it passes $2450. |
+| Sonic 2 | The eight zone bosses from Emerald Hill through Metropolis, Silver Sonic and the Death Egg Robot. LevEvents_MTZ3_Routine3 (s2.asm:20536-20553) closes the room $30 ahead of the trigger. LevEvents_DEZ_Routine4 (s2.asm:21732-21743) leaves $C0 of travel. |
+| Sonic 3 & Knuckles | Angel Island 2, both acts of Hydrocity, Marble Garden, Carnival Night, IceCap and Launch Base, Flying Battery 1 and Hang Mobile, Sandopolis 1 on defeat, Sandopolis 2, Hidden Palace and Death Egg 1. This covers both routes through Launch Base and its linked fights. The two-pixel pan uses loc_7399E (sonic3k.asm:153488-153501). Marble Garden's ship flies back from outside the room at loc_6C598 (sonic3k.asm:142993-143013). |
+| Existing framing | Fire Breath, Mushroom Hill, Lava Reef, Sky Sanctuary and the later Death Egg fights keep their own scrolling, fixed origin or extended artwork. |
+
+Labyrinth is a chase in DLE_LZ3 (_inc/DynamicLevelEvents.asm:225-265).
+Scrap Brain 2 drops the floor in DLE_SBZ2_End (_inc/DynamicLevelEvents.asm:737-745).
+Wing Fortress and the Flying Battery laser leave an open corridor
+in LevEvents_WFZ_Routine5 (s2.asm:20681-20692) and Obj_FBZ2Subboss
+(sonic3k.asm:148098-148126). The live Sandopolis 1 fight keeps the right
+edge against the pyramid until loc_77364 (sonic3k.asm:158724-158733).
+The battleship and Doomsday scroll with the action. Cutscenes, signposts
+and hosted supply stops keep their existing cameras.
+
+In Sky Sanctuary, loc_7BA38 (sonic3k.asm:164887-164909) opens the
+right wall by $140 and creates the Master Emerald and pan controller.
+At 426×240 the approach still covered 11 pixels of overscan. Scanning
+for old runway objects when the right wall moved deleted both new
+controllers, which do not start at a world position. The camera held
+for 255 ticks, then jumped up to 24 pixels a tick. The left wall alone
+keeps the runner off the bank. Once it has passed the bank, stop
+scanning even when the room opens on the right.
+
+Keep the native six-pixel pan at loc_7C9F6 (sonic3k.asm:166229-166243).
+At X $240 a 426-pixel view has already stopped at $1D6, but the owner
+still reads $240. loc_7BB20 (sonic3k.asm:164959-164978) moves the
+left wall from $100 to $1A0. The resulting 480-pixel room covers both
+wide views. At the start of the pan the view still starts at 203 and
+the left wall is at 256. The right edge clears immediately. The 53
+columns on the left shrink to zero as the camera crosses the wall.
+`TestBossRushIsland#restrictTheWholeFinalPair` checks both sides and
+the six-pixel native advance. `TestLevelBoundsMaskTransition` checks
+every column during the pan, then restores the lock and repeats it.
+
+`TestOrdinaryBossCamera` exercises the following cases outside Boss Rush.
+These regressions were reproduced on `add319a7b2`.
+
+- In Sandopolis, loc_56676 (sonic3k.asm:114719-114731) opens the far
+  wall to $52C0. During escape loc_7789A and loc_778F2
+  (sonic3k.asm:159043-159074) copy the current camera into the left
+  limit. Resizing from 424 to 426 released the old projection. Every
+  subsequent copy pushed the player and camera 53 pixels right even
+  with Left held. Use the origin the active camera clamp consumes.
+  Keep reading the native word for the ship's $1A0 escape test.
+- A 336-pixel room can leave an eight-pixel offset at 426. Copying the
+  next script position straight to the display applied that offset again
+  on each read. Launch Base moved six pixels right instead of two left.
+  loc_73984 and loc_7399E (sonic3k.asm:153477-153501) install both walls
+  at $39F0 first. Preserve all 24 steps from $3A20 before unlocking.
+  LBZ2_DeathEggMoveScreen (sonic3k.asm:112111-112142) follows the rider
+  at $A0 until the $4390 release. Marble Garden's loc_887DA
+  (sonic3k.asm:185113-185120) adds one, copies the result into the left
+  wall and compares with $2E00, even if the old maximum is behind it.
+  The parked Marble Garden ship keeps its original admission on resize
+  and rewind.
+- In Flying Battery, loc_5333A and loc_53348
+  (sonic3k.asm:109908-109920) wait for both pairs of limits to match.
+  A steady 640-pixel view reached $32B8. Resizing during the lift
+  produced $3340 at the left and $32B8 at the right. Beyond 592 pixels
+  the normal follow point can fall short of the gate at the last legal
+  player position. Use the original right limit when the player reaches
+  the $128 boundary in Player_LevelBound (sonic3k.asm:23207-23221).
+  The regression also stops the view one pixel short and checks both
+  sides of that player threshold.
+
+In the first classic captures the support still split Chemical Plant,
+Casino Night, Mystic Cave, Oil Ocean and Metropolis during the fight.
+The widest part of the sign extends 24 pixels beyond the join. A
+centred Star Light lock also exposed 37 pixels of Labyrinth at the
+outside edge. Checking the drawn join also caught eight pixels of
+the sign in Wing Fortress and 13 hidden behind Spring Yard's left
+margin. Avoid depending on a mask while it is fading in. Give
+Spring Yard and Star Light a 256-pixel bank each, Oil Ocean and Wing
+Fortress a 128-pixel bank each, and the other four two 128-pixel
+banks apiece. The camera limits still come from the arena owners
+above. Check the published join in each rendered resolution.
+
+Carnival Night's two rooms are 448 pixels wide. A 426-pixel view
+still includes 53 pixels left of the native camera when the first
+gate closes. The foot of the post remained visible for eight pixels
+at first contact. The first gate uses $31E0 at Obj_CNZMiniboss
+(sonic3k.asm:144893-144906). The second can start inside the left
+wall at $4760 in word_6E476 (sonic3k.asm:145862-145864).
+Use the destination's existing lead-in for one complete 128-pixel
+bank in each act. The floor marker, trigger and walls stay in place.
+
+Knuckles' Launch Base 1 room spans 512 pixels. Its entrance marker
+is $C0 pixels beyond the left wall at word_8CF70
+(sonic3k.asm:192636-192638). With a single bank the last two pixels
+of the post remained in the picture. Repeat two whole banks. This
+also lets a player run back to the left wall without uncovering it.
+The shared loader can use the same marker and lead-in at both widths.
+
+In Knuckles' IceCap room the camera stops 43 pixels past the bank
+at 426×240. Once the
+wall closes and the whole decoration is out of view, the approach
+can retire before the defeat starts the palette script at loc_71420
+(sonic3k.asm:149954-149962).
+
+`TestBossArenaFraming` walks into ordinary fights.
+`TestS3kBossCameraFraming` checks the approach from the right, rewind
+and release. Run `TestBossRushCartridges#classicChain` and
+`TestBossRushIsland#uninterrupted+wideGateFinishesBeforeTheFirstHit`
+with `-Dopenggf.test.trackWidth=426` for the wide preset. The gate cases
+and `wideApproachClearsTheBankBeforeTheIceCapDefeat` use 426×240
+directly. The hosted checks script contacts. Full fights and native
+comparisons remain with the individual act checks.
+
+Add `-Dopenggf.test.trackArenas=true` to record the mask for each
+active room. `BossArenaSurvey` allows half the extra width or the
+distance from the trigger to the room, whichever is larger, at two
+pixels per step after each change of bounds. Metropolis takes 23
+steps at 400 pixels to cover its $30 lead. It reports the widest
+imbalance and the two visible margins on that frame. Check rooms
+that pan or wrap against their own event before treating a margin
+as a fault. The fixed-room assertions run with the survey off too.
+
+On 14 December, the combined 426×240 capture with the viewport and
+Lava Reef changes covered 113 runner and fight combinations. It
+sampled the mask even during camera movement. The first pass on
+`add319a7b2` counted every room at least 426 pixels wide as clear
+regardless of camera position. Repeating the same 77,909 fight ticks
+against the actual picture gave 65,106 views wholly inside the walls
+and 9,943 views with independent Giant or Doomsday artwork. All were
+clear. The remaining 2,860 clipped exactly the overhanging columns.
+The camera and limits agreed across all 133,469 fight frames. All
+2,505 second Mecha Sonic fight ticks were clear. The trigger image
+previously had 213 pixels of static on the left. The first fight still
+needs 53 pixels per side. The settled fixed and short-travel samples
+were centred to within a pixel.
+
+The first visual pass alone missed the foot of the sign. The classic
+route now checks the join after rendering each resolution. At each
+new approach it also checks the complete source block, its upper
+art and the floor sensors across both seams. These checks passed
+on the 14 classic and combined route cases before the wider sweep.
+
+The timing probe also needs the native camera. Silver Sonic spawns
+at $348 in LevEvents_DEZ_Routine1 (s2.asm:21698-21710). The lock
+at $224 in loc_397BA (s2.asm:77671-77680) puts him at native
+X 292. The wide preset shows him at X 332. Reading the leftmost
+320 pixels skipped his landing at loc_39830 (s2.asm:77717-77722)
+and waited for him to move left. In the first wide trial the probe
+reported contact at +710. Using the native window found him at
++356 and the hit reduced his health at the original X. Check the
+landing position in both the ordinary and the paced handoff test.
+
+In three sets of six cold pairs on `2af76949d0`, two wide Green Hill
+departures into Silver Sonic took 22.22 and 21.02 ms on the first
+runway tick. Frame CPU was 5.99 and 7.68 ms. The longest section changed
+from terrain to HUD. Neither overlapped a safepoint. The JFR replay had
+no frame-thread monitor, file, socket or park event of 1 ms or more
+on the runway. Three further replays without JFR took 7.46–7.88 ms.
+The original two ticks had no scheduler samples, so the source of their
+off-CPU time remains unknown.
+
+The first redraw did walk the same chunks once per repeat. In
+`TestRunwayForegroundStrip` a 2,048-pixel Emerald Hill strip required
+16,384 lookups for both 128- and 256-pixel banks. In a flat foreground,
+copy tile rows from one period to the left only if that whole cell
+was refreshed in this pass and both live block lookups still match
+the strip. A consecutive copy already verified its own destination
+so it can supply the next repeat without a second lookup. Recheck the
+source after any gap, partial cell or live edit. The test limits lookups
+to one period plus one per cell, compares a changed block and its next
+repeat with a fresh build, and checks the original image after rewind.
+
 ## Earlier handoff prototype
 
 The following record describes the first prototype on the handoff branch.

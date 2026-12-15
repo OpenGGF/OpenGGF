@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
@@ -453,12 +454,13 @@ public class AizEndBossInstance extends AbstractBossInstance
 
     /** ROM: Obj_AIZEndBossWait — Wait for camera to reach arena, then lock and load art. */
     private void updateInit() {
-        int cameraX = services().camera().getX();
+        NativeViewportFraming.approachArena(services().camera(), cameraLockX, cameraLockX);
+        int cameraX = NativeViewportFraming.nativeX(services().camera());
         if (cameraX < cameraLockX) {
             return;
         }
 
-        // Lock camera at boss arena (ROM: loc_691D4)
+        // AIZEndBoss_StartArenaLock (sonic3k.asm:138087-138096).
         services().camera().setMinX((short) cameraLockX);
         services().camera().setMaxX((short) cameraLockX);
         // ROM: AIZEndBoss_StartArenaLock falls through to LoadEnemyArt at the
@@ -787,6 +789,8 @@ public class AizEndBossInstance extends AbstractBossInstance
             camera.setMinX(nextMinX);
         }
         camera.setMaxX((short) (camera.getMaxX() + 2));
+        // The window moves two pixels per step, then its right edge opens.
+        if (camera.getMinX() == camera.getMaxX()) NativeViewportFraming.frameArena(camera);
 
         updateMoveWait();
     }
@@ -934,7 +938,7 @@ public class AizEndBossInstance extends AbstractBossInstance
             // Keep Obj_Load's button and drawbridge rather than replacing
             // their native allocation/execution order with synthetic owners.
             spawnChild(() -> Aiz2EndEggCapsuleInstance.createForCamera(
-                    services().camera().getX(), services().camera().getY()));
+                    NativeViewportFraming.nativeX(services().camera()), services().camera().getY()));
             postDefeatSequence.configureArena(targetMaxX, yBase);
             postDefeatSequenceActive = true;
         } else {

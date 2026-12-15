@@ -98,11 +98,16 @@ under the matching area heading; see the
   The finishing hit stops the clock. The boss can finish exploding
   or fly offscreen before the runway opens or the results fade in.
   Hold Right to follow the escape without a camera jump.
-  On wide screens, Green Hill, Emerald Hill and the first Angel Island
-  boss arena stay centred in regular play and Boss Rush. Emerald Hill
-  shows the full room when it fits, including the drill car's run-up.
-  You can resize the view and turn back after either classic fight
-  without the camera pushing you forward.
+  On wide screens, fixed boss rooms stay centred in regular play and
+  Boss Rush, including through the Angel Island miniboss explosions.
+  Emerald Hill shows the full room when it fits. Larger rooms still
+  scroll as you move between their original walls. Only the part
+  of the view outside a wall needs static, even during a pan or
+  camera shake. In Sky Sanctuary the camera follows Mecha Sonic
+  to the Master Emerald and the second arena fills both the 400
+  and 426-pixel views. Resizing during an escape no longer pushes
+  you forward. Launch Base pans at the original speed and Flying
+  Battery can close its gate after a change to a 640-pixel view.
   Each cartridge shows its own score, run time, rings and lives.
   The Sonic 3 & Knuckles clock uses the regular gameplay digits.
   All three clocks keep the full lower dot of their colon as the
@@ -123,8 +128,10 @@ under the matching area heading; see the
   when the runway starts beyond the slope.
   The next arena scrolls in from the right as you run, even across
   cartridges. Only the music crossfades. The runway keeps moving while
-  terrain, art and sound load. Run past the flowers and palms at
-  the end of Green Hill, over the grass in Emerald Hill and across
+  terrain, art and sound load. The renderer draws one stretch of
+  ground and reuses its tiles for each repeat as the runway opens.
+  Run past the flowers and palms at the end of Green Hill, over
+  the grass in Emerald Hill and across
   IceCap’s gentle dips. The runner follows the slopes even on a
   longer wait. The runner and shield keep their colours
   through the join. Old objects, rings and slides retire with the arena.

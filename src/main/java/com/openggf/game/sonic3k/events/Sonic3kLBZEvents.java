@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.sprites.playable.NativePlayableRoutine;
@@ -1399,6 +1400,9 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         state.setWaterTargetY(initialWaterTarget);
         Camera camera = camera();
         camera.setMaxX((short) LBZ2_LAUNCH_CAMERA_MAX_X);
+        // LBZ2_DeathEggMoveScreen (sonic3k.asm:112111-112142) advances the frozen camera
+        // by the distance from Player_1 to the native $A0 follow point.
+        if (camera.getWidth() > 320) state.setCenterNativeArenaCamera(true);
         camera.setMaxY((short) LBZ2_LAUNCH_CAMERA_MAX_Y);
         camera.setMaxYTarget((short) LBZ2_LAUNCH_CAMERA_MAX_Y);
         camera.setFrozen(true);
@@ -1507,12 +1511,11 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         Camera camera = camera();
         if (camera.getFrozen() && player != null) {
             int targetCameraX = (player.getCentreX() & 0xFFFF) - 0xA0;
-            int dx = Math.max(0, targetCameraX - (camera.getX() & 0xFFFF));
-            if (dx > 0) {
-                camera.setX((short) ((camera.getX() & 0xFFFF) + dx));
+            if (targetCameraX > (NativeViewportFraming.nativeX(camera) & 0xFFFF)) {
+                NativeViewportFraming.panArena(camera, targetCameraX);
             }
         }
-        if ((camera.getX() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X
+        if ((NativeViewportFraming.nativeX(camera) & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X
                 || (camera.getY() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_Y) {
             camera.setFrozen(false);
         }
@@ -1521,7 +1524,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             state.setLaunchYDelta(0);
             return;
         }
-        if ((camera.getX() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X) {
+        if ((NativeViewportFraming.nativeX(camera) & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_X) {
             camera.setMinX(camera.getMaxX());
         }
         if ((camera.getY() & 0xFFFF) >= LBZ2_LAUNCH_CAMERA_MAX_Y) {

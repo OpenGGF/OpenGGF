@@ -303,12 +303,23 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             }
         }
         if (actor != null) actor.advance(camera.getFocusedSprite(), level.frameCounter);
-        if (CameraPresentationAccess.leftWithShake(camera) >= entranceX + MARGIN + CELL) {
+        int left = CameraPresentationAccess.leftWithShake(camera);
+        int pastEntrance = entranceX + MARGIN + CELL;
+        // A centred lock can keep the last cell of overscan resident for
+        // the entire fight. Once its player wall has passed the entrance,
+        // retire the bank as soon as its complete decoration is offscreen.
+        // Only the left wall protects the bank. Reopening the right wall
+        // can spawn an unpositioned controller for the next room. It must
+        // survive even while a wide picture still includes the decoration.
+        boolean lockedBeyondBank = camera.getWidth() > 320 && camera.getMinX() >= pastEntrance;
+        if (left >= pastEntrance || (lockedBeyondBank && left >= entranceX + MARGIN)) {
             // Only a fully departed strip can be retired. Reversing during the
             // crossing samples the same world-space join in both directions.
             if (camera.getMinX() < entranceX) camera.setMinX((short) entranceX);
             level.runway.approach = null;
-        } else {
+        } else if (!lockedBeyondBank) {
+            // Stop scanning for placements once the closed wall keeps
+            // the player out. Later scripts need no world position.
             retireBehind();
         }
     }

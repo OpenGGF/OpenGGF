@@ -49,9 +49,12 @@ final class BossRushSonic3k {
                         : fight("MGZ2", "Marble Garden 2", 2, 1, 1, 0x3C00, 0x73C, 6,
                         out(0x3C80, 0x3E80, 0x3900, 0x4000, 0x750), Tier.ZONE),
                 // Obj_CNZMiniboss (sonic3k.asm:144893-144917), Obj_CNZEndBoss (sonic3k.asm:145866-145897).
-                fight("CNZ1", "Carnival Night 1", 3, 0, 0, 0x31B0, 0x22C, 7,
+                // The gates at $31E0 and $4760 (word_6E476, sonic3k.asm:145862-145864)
+                // can close with the wide camera still easing in. Extend each entrance
+                // by a whole native bank so the foot of the post clears the picture.
+                fight("CNZ1", "Carnival Night 1", 3, 0, 0, 0x31B0, 0x22C, 7, 128,
                         out(0x3260, 0x3400, 0x2E00, 0x3800, 0x300), Tier.MINI),
-                fight("CNZ2", "Carnival Night 2", 3, 1, 1, 0x4780, 0x2EC, 8,
+                fight("CNZ2", "Carnival Night 2", 3, 1, 1, 0x4780, 0x2EC, 8, 128,
                         out(0x47E0, 0x4880, 0x4500, 0x4C00, 0x300), Tier.ZONE),
                 // Obj_ICZMiniboss (sonic3k.asm:149714-149750), on the reloaded second map.
                 knuckles ? fight("ICZ1K", "IceCap 1", 5, 1, 0, 0x690, 0x96E, 11,
@@ -63,7 +66,9 @@ final class BossRushSonic3k {
                         out(0x4390, 0x4500, 0x4100, 0x4900, 0x6C0), Tier.ZONE),
                 // Obj_LBZMinibossBoxKnux (sonic3k.asm:192641-192674) dispatches two machines.
                 // Obj_LBZMinibossBox (sonic3k.asm:192461-192487) dispatches one.
-                knuckles ? fight("LBZ1K", "Launch Base 1", 6, 0, 0, 0x3C80, 0x96C, 13, 128,
+                // word_8CF70 (sonic3k.asm:192636-192638) puts the left wall $C0
+                // pixels behind the marker. Two banks clear the whole room.
+                knuckles ? fight("LBZ1K", "Launch Base 1", 6, 0, 0, 0x3C80, 0x96C, 13, 256,
                         out(0x3C80, 0x3E00, 0x3900, 0x4300, 0xA00), Tier.MINI)
                         : fight("LBZ1", "Launch Base 1", 6, 0, 0, 0x3D80, 0x1EC, 13,
                         out(0x3EA0, 0x3E00, 0x3B00, 0x4500, 0x200), Tier.MINI),

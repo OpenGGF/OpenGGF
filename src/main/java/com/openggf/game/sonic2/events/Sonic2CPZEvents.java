@@ -61,18 +61,17 @@ public class Sonic2CPZEvents extends Sonic2ZoneEvents {
     private void updateCPZBossEvents() {
         switch (eventRoutine) {
             case 0 -> {
-                if (camera().getX() >= 0x2680) {
-                    camera().setMinX(camera().getX());
+                if (beginBossApproach(0x2680, 0x2A20, 0x2A20)) {
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     camera().setMaxYTarget((short) 0x450);
-                    setSidekickBounds((int) camera().getX(), null, 0x450);
+                    setSidekickBounds((int) cameraX, null, 0x450);
                     eventRoutine += 2;
                 }
             }
             case 2 -> {
-                if (camera().getX() >= 0x2A20) {
-                    // ROM locks camera completely at X=0x2A20 for the entire fight
-                    camera().setMinX((short) 0x2A20);
-                    camera().setMaxX((short) 0x2A20);
+                // LevEvents_CPZ2_Routine2 (s2.asm:21637-21655).
+                if (enterBossArena(0x2A20, 0x2A20, 0x2A20)) {
                     setSidekickBounds(0x2A20, 0x2A20, null);
                     eventRoutine += 2;
                     bossSpawnDelay = 0;
@@ -95,7 +94,7 @@ public class Sonic2CPZEvents extends Sonic2ZoneEvents {
             case 6 -> {
                 // Prevent backtracking - minX can only increase, never decrease
                 // ROM: move.w (Camera_X_pos).w,(Camera_Min_X_pos).w
-                short cameraX = camera().getX();
+                short cameraX = bossWallX();
                 if (cameraX > camera().getMinX()) {
                     camera().setMinX(cameraX);
                 }

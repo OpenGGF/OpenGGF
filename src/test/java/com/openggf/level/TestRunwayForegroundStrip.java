@@ -16,6 +16,54 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The strip must follow the live art and palette without replacing the pixel store. */
 @RequiresRom(SonicGame.SONIC_2)
 class TestRunwayForegroundStrip {
+    @ParameterizedTest
+    @ValueSource(ints = {128, 256})
+    void openingDrawReadsOneBankAndRewindRestoresTheWholeImage(int period) {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();
+        var level = GameServices.level();
+        level.ensureForegroundTilemapData();
+        var tiles = level.tilemapManager;
+        var original = level.runway.capture();
+        byte[] expected = tiles.getForegroundTilemapData().clone();
+        level.runway.start(new LevelRunway.Recipe(0x2900, period, 0, 0x800, 0x400, 0x440));
+        tiles.setForegroundStrip(level.runway.foregroundStrip());
+        int[] reads = {0};
+        tiles.ensureForegroundTilemapData((layer, x, y) -> {
+            reads[0]++;
+            return level.getBlockAtPosition(layer, x, y);
+        }, level.zoneFeatureProvider, level.currentZone, level.parallaxManager, level.verticalWrapEnabled);
+        assertFalse(Arrays.equals(expected, tiles.getForegroundTilemapData()), "the strip replaced the level");
+        assertArrayEquals(level.buildForegroundImageForComparison(), tiles.getForegroundTilemapData());
+        int bank = period / Chunk.CHUNK_WIDTH * (level.cachedFgHeightPx / Chunk.CHUNK_HEIGHT);
+        int cells = 0x800 / level.blockPixelSize * (level.cachedFgHeightPx / level.blockPixelSize);
+        assertTrue(reads[0] <= bank + cells, "lookups for one bank and the repeated cells: " + reads[0]);
+
+        level.runway.restore(original);
+        level.ensureForegroundTilemapData();
+        assertArrayEquals(expected, tiles.getForegroundTilemapData());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {128, 256})
+    void aLayoutEditChangesJustTheEditedRepeat(int period) {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();
+        var level = GameServices.level();
+        level.ensureForegroundTilemapData();
+        var tiles = level.tilemapManager;
+        level.runway.start(new LevelRunway.Recipe(0x2900, period, 0, 0x800, 0x400, 0x440));
+        tiles.setForegroundStrip(level.runway.foregroundStrip());
+        int editX = 3 * period;
+        LevelTilemapManager.BlockLookup edited = (layer, x, y) -> {
+            boolean replace = x >= editX && x < editX + level.blockPixelSize && y >= 0x400 && y < 0x480;
+            return level.getBlockAtPosition(layer, x, replace ? y - 0x100 : y);
+        };
+        byte[] expected = tiles.buildForegroundImageForComparison(edited, level.zoneFeatureProvider, level.currentZone);
+        assertFalse(Arrays.equals(expected, level.buildForegroundImageForComparison()), "the changed block is visible");
+        tiles.ensureForegroundTilemapData(edited, level.zoneFeatureProvider, level.currentZone,
+                level.parallaxManager, level.verticalWrapEnabled);
+        assertArrayEquals(expected, tiles.getForegroundTilemapData());
+    }
+
     @Test
     void lateOpeningRebasesTheCameraAndKeepsTheCollisionRowMask() {
         HeadlessTestFixture.builder().withZoneAndAct(0, 1).build();

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.AbstractLevelEventManager;
@@ -886,7 +887,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         // The engine's S3K object-art provider keeps the egg capsule as a
         // standalone sheet, so the observable handoff is the same object spawn.
         spawnFreeChild(() -> Mgz2EndEggCapsuleInstance.createForCamera(
-                services().camera().getX(), services().camera().getY()));
+                NativeViewportFraming.nativeX(services().camera()), services().camera().getY()));
         endBossDefeatPhase = END_DEFEAT_WAIT_RESULTS_FLAG;
     }
 
@@ -898,7 +899,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         // republished after that child runs rather than left solely to the
         // fixed-slot boss-transition event.
         Camera camera = services().camera();
-        camera.setMinX(camera.getX());
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         if (services().gameState() == null || !services().gameState().isEndOfLevelFlag()) {
             return;
         }
@@ -1053,12 +1054,13 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     private void configureAirAttackFromCamera() {
         Camera camera = services().camera();
-        int cameraX = camera != null ? camera.getX() & 0xFFFF : 0;
+        int cameraX = camera != null ? NativeViewportFraming.nativeX(camera) & 0xFFFF : 0;
         int cameraY = camera != null ? camera.getY() & 0xFFFF : 0;
         int[] pattern = airAttackPattern();
         state.x = (cameraX + pattern[0]) & 0xFFFF;
         state.y = (cameraY + pattern[1]) & 0xFFFF;
-        // loc_6D710 writes the x_pos/y_pos words only. Their fractional words
+        // loc_6D710 (sonic3k.asm:144581-144592) adds the attack offsets
+        // to the native camera and writes the x_pos/y_pos words only. Their fractional words
         // retain the approach/sweep phase and therefore affect the first
         // collision-list position published by the configured attack.
         xVel = pattern[2];

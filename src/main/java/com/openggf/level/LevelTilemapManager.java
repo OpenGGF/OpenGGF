@@ -1667,23 +1667,30 @@ public class LevelTilemapManager {
         changedForegroundCellRows.clear();
         int left = widthTiles;
         int right = 0;
+        int copied = 0;
         for (int i = 0; i < changed; i++) {
             int packed = foregroundBaseline.changedCell(i);
             if (!foregroundBaseline.columnDrawn(packed & 0xFFFF)) {
                 // Not drawn yet: the record now holds the edit, which the column will draw.
+                copied = 0;
                 continue;
             }
             int x0 = (packed & 0xFFFF) * blockPixelSize;
             int y0 = (packed >>> 16) * blockPixelSize;
             int x1 = Math.min(x0 + blockPixelSize, params.builtWidthPx());
             int y1 = Math.min(y0 + blockPixelSize, params.builtHeightPx());
-            // Same chunk walk and query coordinates as fillChunkColumn with zero offsets.
-            for (int y = y0; y < y1; y += LevelConstants.CHUNK_HEIGHT) {
-                for (int x = x0; x < x1; x += LevelConstants.CHUNK_WIDTH) {
-                    writeChunkAt(foregroundTilemapData, widthTiles, heightTiles, (byte) 0,
-                            x / LevelConstants.CHUNK_WIDTH * CHUNK_TILE_SPAN,
-                            y / LevelConstants.CHUNK_HEIGHT * CHUNK_TILE_SPAN,
-                            x, y, params, blockLookup, level, blockPixelSize);
+            if (foregroundStrip != null && copyFreshRunwayCell(blockLookup, i, x0, y0, blockPixelSize, copied)) {
+                copied++;
+            } else {
+                copied = 0;
+                // Same chunk walk and query coordinates as fillChunkColumn with zero offsets.
+                for (int y = y0; y < y1; y += LevelConstants.CHUNK_HEIGHT) {
+                    for (int x = x0; x < x1; x += LevelConstants.CHUNK_WIDTH) {
+                        writeChunkAt(foregroundTilemapData, widthTiles, heightTiles, (byte) 0,
+                                x / LevelConstants.CHUNK_WIDTH * CHUNK_TILE_SPAN,
+                                y / LevelConstants.CHUNK_HEIGHT * CHUNK_TILE_SPAN,
+                                x, y, params, blockLookup, level, blockPixelSize);
+                    }
                 }
             }
             changedForegroundCellRows.set(packed >>> 16);
@@ -1717,6 +1724,39 @@ public class LevelTilemapManager {
         }
         if (lookupStale || changed > 0) {
             renderer.setPatternLookupData(patternLookupData, patternLookupSize);
+        }
+        return true;
+    }
+
+    /** The strip repeats immutable whole blocks. Reuse their tiles only when
+     * this same redraw already wrote that row one period to the left. */
+    private boolean copyFreshRunwayCell(BlockLookup lookup, int index, int x, int y, int size, int copied) {
+        int period = foregroundStrip.period();
+        int sourceX = x - period;
+        if (period < size || period % size != 0 || !foregroundStrip.test(sourceX)
+                || !foregroundStrip.test(x + size - 1) || x + size > foregroundBaseline.widthPx()
+                || y + size > foregroundBaseline.heightPx()) {
+            return false;
+        }
+        int stride = period / size;
+        // collectChangedCells lists cells left to right. A sparse edit or an
+        // undrawn streaming column must never supply stale pixels. An approach
+        // can also start part way through the first block of the strip.
+        if (index < stride
+                || foregroundBaseline.changedCell(index - stride) != foregroundBaseline.changedCell(index) - stride
+                || !foregroundBaseline.columnDrawn(sourceX / size)
+                // A same-pass edit can replace either end of the copy. A
+                // consecutive copy already verified its own destination.
+                || (copied < stride && lookup.lookup((byte) 0, sourceX, y) != foregroundStrip.blockAt(sourceX, y))
+                || lookup.lookup((byte) 0, x, y) != foregroundStrip.blockAt(x, y)) {
+            return false;
+        }
+        int rowBytes = foregroundTilemapWidthTiles * 4;
+        int span = size / Pattern.PATTERN_WIDTH * 4;
+        int offset = period / Pattern.PATTERN_WIDTH * 4;
+        int dest = y / Pattern.PATTERN_HEIGHT * rowBytes + x / Pattern.PATTERN_WIDTH * 4;
+        for (int row = 0; row < size; row += Pattern.PATTERN_HEIGHT, dest += rowBytes) {
+            System.arraycopy(foregroundTilemapData, dest - offset, foregroundTilemapData, dest, span);
         }
         return true;
     }
