@@ -30,9 +30,8 @@ public class InstancedPatternRenderer {
     /** Bytes of one full batch in the instance stream. */
     private static final long MAX_BATCH_BYTES = (long) MAX_PATTERNS_PER_BATCH * FLOATS_PER_INSTANCE * Float.BYTES;
     /**
-     * Instance stream capacity. Batches append into fresh ranges; on rollover the
-     * store is orphaned once, so the driver never has to wait for queued draws and
-     * every batch is a sub-range write instead of a full re-specification.
+     * Desktop GL appends batches into fresh ranges and orphans the store on rollover.
+     * OpenGL ES replaces the store for each batch and keeps the attribute offsets fixed.
      */
     static final long INSTANCE_STREAM_BYTES = 4 * MAX_BATCH_BYTES;
     /** Diagnostic opt-in: drain accumulated GL errors before every instanced batch. */
@@ -475,8 +474,10 @@ public class InstancedPatternRenderer {
 
         glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
         glBufferData(GL_ARRAY_BUFFER, quadBuffer, GL_STATIC_DRAW);
-        glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
-        glBufferData(GL_ARRAY_BUFFER, INSTANCE_STREAM_BYTES, GL_STREAM_DRAW);
+        if (!isEmbedded()) {
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            glBufferData(GL_ARRAY_BUFFER, INSTANCE_STREAM_BYTES, GL_STREAM_DRAW);
+        }
         instanceStreamCursor = 0;
         glBindBuffer(GL_ARRAY_BUFFER, 0);
 
@@ -547,9 +548,7 @@ public class InstancedPatternRenderer {
     }
 
     /**
-     * Reserves a fresh range of the instance stream for {@code bytes}, orphaning the
-     * store when the range would run past its end. Ranges are never rewritten while
-     * the current store is live, so no write waits for a queued draw.
+     * Returns the next free offset in the desktop stream, or -1 if this batch needs a new store.
      */
     static long reserveInstanceRange(long cursor, long bytes, long capacity) {
         return cursor + bytes > capacity ? -1 : cursor;
@@ -854,9 +853,29 @@ public class InstancedPatternRenderer {
                 glUniform2f(cameraOffsetLoc, -cameraX, cameraY);
             }
 
+            uploadInstances(attribs);
+            glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
+
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+            glBindVertexArray(0);
+
+            shader.stop();
+            glDisable(GL_BLEND);
+
+            PatternRenderCommand.resetFrameState();
+        }
+
+        private void uploadInstances(AttribLocations attribs) {
             glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
             instanceBuffer.rewind();
             instanceBuffer.limit(floatCount);
+            if (isEmbedded()) {
+                // A mobile driver can stall on a sub-range update while an earlier draw
+                // uses the same buffer. Replace the store and reuse the VAO set up at init.
+                glBufferData(GL_ARRAY_BUFFER, instanceBuffer, GL_DYNAMIC_DRAW);
+                return;
+            }
+
             long bytes = (long) floatCount * Float.BYTES;
             long base = reserveInstanceRange(instanceStreamCursor, bytes, INSTANCE_STREAM_BYTES);
             if (base < 0) {
@@ -867,16 +886,6 @@ public class InstancedPatternRenderer {
             glBufferSubData(GL_ARRAY_BUFFER, base, instanceBuffer);
             instanceStreamCursor = base + bytes;
             pointInstanceAttributes(attribs, base);
-
-            glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
-
-            glBindBuffer(GL_ARRAY_BUFFER, 0);
-            glBindVertexArray(0);
-
-            shader.stop();
-            glDisable(GL_BLEND);
-
-            PatternRenderCommand.resetFrameState();
         }
 
         @Override

@@ -9,6 +9,8 @@ matching area heading; see the
 
 - Add Android 10 host support for immersive display, Back, frame pacing and audio.
   The Android launcher uses the same OpenGGF icon as the desktop app.
+  Title screens and gameplay use fixed offsets for batched tile draws on Android,
+  avoiding up to six OpenGL ES calls per batch.
   ROM imports accept providers without file metadata, and ROM copies stay out of backups.
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
