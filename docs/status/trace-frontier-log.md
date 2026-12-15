@@ -3791,8 +3791,8 @@ byte-identical, with the same failing cases and skips.
 
 ### December five-game sweep
 
-On 2026-12-15 the `bugfix/ai-trace-december` branch tested the `src` tree
-`c260af5c0aaf456b74c61c1e1e104328713a1e57` on develop `831ee6dc39`.
+On 2026-12-15 the checks ran on `207efc9db291c46e6a13352735993f8a19f98c09`
+from `bugfix/ai-trace-december`, based on develop `831ee6dc39`.
 The producer is [TraceChaser PR 20](https://github.com/OpenGGF/TraceChaser/pull/20)
 at `24fc9d4b31`. The [validation record](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 contains the timing evidence, checks at each boundary and control runs.
@@ -3811,7 +3811,9 @@ contains the timing evidence, checks at each boundary and control runs.
   moved from 22633 to 22644. The terminal graphics edges agree with the
   observed queue clears on both stock and lock-on cartridges.
 * The separate `--suite segment` run from the summary's `--cold-list`
-  passed all 263 cartridge entries. The last three regressions dropped
+  passed all 263 cartridge entries. It compared 1,864,297 rows. Each of
+  the 33 bonus stages leaves three departure rows to the continuous
+  run. All 99 were checked there. The last three regressions dropped
   from 1,560 errors to zero. Aquatic Ruin 2 restored seven rings at row
   zero. Angel Island returned to the saved apparent act, restoring
   `x_sub` to `$4100` at row 105 in the multibonus movie and `x_speed`

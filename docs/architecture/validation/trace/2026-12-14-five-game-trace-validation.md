@@ -120,11 +120,18 @@ gameplay comparison phases. The sphere stages have 6,210 setup rows and
 31 lag rows without a second flyaway sample. The CD stages have 1,698
 rows without a gameplay step. Movie consumption still covers those rows.
 
-Four bonus recordings have both chain and standalone evidence. In each
-one, the chain compares three more rows. The standalone bonus ends on the
-last row before departure from game mode 12. Only the continuous run
-compares the transition itself. The audit checks the departure event in
-each recording and requires the whole window for the fleet total.
+Four bonus recordings had both chain and standalone results in the
+full sweep. Running every cartridge entry separately extended that
+check to all 33 bonus stages. Each standalone bonus replay ends on
+the last row before departure from game mode 12. The continuous run
+compares three more rows per stage, including the departure.
+
+The fresh starts compared 1,864,297 rows in total. The other 230 entries
+matched the lengths of their continuous comparisons exactly. We joined
+the standalone results by recording path and ran `TraceWindowAuditTool`
+again with both sets of attempts.
+All 99 departure rows were present in the live results. The extra
+replays add no rows to the fleet total.
 
 ## Native evidence
 
@@ -334,9 +341,9 @@ an object, submits a job or sets a player value.
 
 The original 466,334-row Sonic and Tails movie has 15 installed standalone
 segments. Two fresh captures match all 465,378 physics rows and all
-14,003,559 auxiliary rows. At the first PreLevel observation of the Lava Reef boss,
-`act3_flag` was `$FF`,
-`act3_ring_count` was 144 and `act3_timer` was `$00041324`. Decoding its
+14,003,559 auxiliary rows. At the first PreLevel observation of the Lava
+Reef boss, `act3_flag` was `$FF`, `act3_ring_count` was 144 and
+`act3_timer` was `$00041324`. Decoding its
 three fields gives 4 minutes, 19 seconds and 36 frames. With zero time
 the tally took 39 extra frames. The Death Egg bank held one ring and
 `$00063035`. Both restores use the existing destination event. The
@@ -540,6 +547,69 @@ with the shared rewind placement indices brought that count to zero.
 The three overlapping-ring control preserves the second ring's collected
 bit when two legacy placements are equal and the third has an explicit ID.
 
+### Reproducing the checks
+
+The tests ran on `207efc9db2` with Java 25. The comparison base was
+`831ee6dc39`. Use the same verified cartridge and disc inputs in both
+checkouts and set `-Dsoniccd.media.root` for the regional disc tests.
+The test queue used `agent-run` with separate report directories for
+each run.
+
+| Check | Observed result |
+| --- | --- |
+| Full sweep and window audit | 442 fixtures, zero missing or incomplete replays and zero comparator errors or warnings. |
+| Standalone cartridge entries | 263 passed, no skips. |
+| Canonical trace profile | 970 tests, five optional skips. All 92 required replays passed and 283 reports passed validation. |
+| Opt-in tests | Six passed with the five optional cases enabled, including the July baseline check. |
+| `--suite all --forks 2` | 19,221 main tests with four skips. All 774 guards and 13 translation checks passed. |
+| `--suite all --forks 2 --no-roms` | 19,176 main tests with 53 skips. All 774 guards and 13 translation checks passed. |
+| TraceChaser V5 validation | Passed with frame-keyed auxiliary data required. |
+
+The sweep ran 1,025 tests with five optional skips. It then ran 54
+independent checks to complete coverage of the special stages.
+The same 442 recordings passed before and after excluding empty
+observations from both counters. Every attempt had the same length and
+result. The report validator checked 548 files from the sweep and 263
+from the independent starts. One extra diagnostic stops at the first
+production step to check that the Knuckles patch is active. Its zero-row
+report supplies no coverage. The complete invocation of that segment
+compared 3,180 rows.
+
+The main suite and guard checks retained every baseline case, accounting
+for the test renames and the new checkpoint expectation. The skipped
+identities and reasons matched the base with and without media.
+The skip classifier found no required or unexplained skips on the
+media-enabled suites. Translation gap warnings matched the base in
+all 19 locales. The V5 check used the exact trace tree in `207efc9db2`.
+
+The repository citation scan found 1,788 stale, missing-file or
+out-of-range references, three fewer than on develop. The staged
+citation check passed.
+
+```sh
+python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete --cold-list target/trace-cold.list
+python3 tools/testing/maven_queue.py --suite segment --segment @target/trace-cold.list
+python3 tools/tracechaser/traces/validate_trace_v5.py src/test/resources/traces --require-frame-keyed-auxiliary
+```
+
+For the five opt-in cases, keep the reports from the full sweep. Run
+the benchmarks on an otherwise idle host. The queue handles scheduling.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestTraceBaselineRegression,TestTraceRunActivePayloadPerformance,TestTraceRunDescriptorPlanningPerformance,TestTraceDataAuxSchemaPerformance \
+  -Dtrace.baseline.enabled=true -Dopenggf.trace.auxSchemaBenchmark=true \
+  -Dopenggf.trace.segmentDescriptorBenchmark=true -Dopenggf.trace.activePayloadBenchmark=true test
+```
+
+Use a clean report directory for the canonical profile.
+
+```sh
+python3 tools/testing/maven_queue.py --suite trace --forks 2
+python3 tools/testing/assert_release_trace_coverage.py
+python3 tools/testing/validate-trace-reports.py --root target/trace-reports --fail-on-warnings --warning-context develop-blocking --require-clean-profile special-stage --require-clean-logical-key s2_special_stage_0 --require-clean-lane s2-0
+```
+
 ### Scope of the results
 
 The Sonic CD inventory combines the two installed disc stages with the
@@ -549,9 +619,6 @@ Run coverage follows the movie cursor across ordinary stages and special
 programs. The optional Quartz Quadrant controls still require their own
 media. The skip classifier identifies the two canonical invocations by
 their parameterized names and still requires the disc to be absent.
-
-The code and recording checks used the Git tree for `src` `c260af5c0aaf456b74c61c1e1e104328713a1e57`
-on top of `831ee6dc39`. The measured runs used the local reference media.
 
 The results describe these movies, stage entries and recorded transitions.
 They make no claim about unrecorded routes, other regions, all character
