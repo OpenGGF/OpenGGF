@@ -2213,6 +2213,29 @@ the split comparisons, page number and buttons in the scene's own
 type. Those rows have no corresponding stock tally. An unrecognised
 revision still gets complete text results without guessing at offsets.
 
+### Results layout on 15 December
+
+The letters in the Sonic 3 & Knuckles TOTAL graphic sit on the same
+baseline as the digits. The ball starts 36 pixels to their right and
+10 pixels above them. See word_2F332 (General/Sprites/Results/Map - Results.asm:82-85).
+The old 40 × 16 crop took only the letter row, leaving a sliver of the
+ball. Keep all 52 × 26 pixels of the mapped frame and reserve the space
+above the letters when placing the last split. The 80-pixel table holds
+six 13-pixel NameFont lines. Eight rows left only ten pixels each and
+crowded the descenders into the next line. The eleven Sonic 2 encounters
+still fit on two pages, with TOTAL and the controls fixed at both widths.
+
+The stock words share one line above the splits. The page number and
+mode sit in the divider below the title. The gold rule keeps the one-pixel
+shadow used by the text heading. Art_Hud (sonic.asm:4339-4340),
+Art_Hud (s2.asm:88564-88566) and ArtUnc_HUDDigits (sonic3k.asm:18241-18243)
+supply the colon. Its lower dot spans rows 7–9 including the shadow.
+Moving those three rows down two pixels gives the hundredths separator
+the same baseline as the clock on the runway.
+
+The results screen reads the completed run and its prior personal best.
+Rearranging those entries does not change the clock or update a record.
+
 ### HUD verification on 13 December
 
 These measurements describe the first HUD build. For the current clock

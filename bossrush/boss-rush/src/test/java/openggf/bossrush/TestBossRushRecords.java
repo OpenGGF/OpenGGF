@@ -186,8 +186,8 @@ class TestBossRushRecords {
         var splits = route.stream().map(fight -> new BossRushRun.Split(fight, 120, 0, null, null)).toList();
         var complete = new BossRushRun.Result(true, splits, 1320, 0, 0, 3, null, Map.of());
         assertEquals(2, BossRushPresentation.resultPages(complete));
-        assertEquals(splits.subList(0, 8), BossRushPresentation.resultSplits(complete, 0));
-        assertEquals(splits.subList(8, 11), BossRushPresentation.resultSplits(complete, 1));
+        assertEquals(splits.subList(0, 6), BossRushPresentation.resultSplits(complete, 0));
+        assertEquals(splits.subList(6, 11), BossRushPresentation.resultSplits(complete, 1));
         assertTrue(records().save(defaults, complete));
         assertEquals(1320, records().load(defaults, route).total());
         assertEquals("720", store.read(old).orElseThrow());
