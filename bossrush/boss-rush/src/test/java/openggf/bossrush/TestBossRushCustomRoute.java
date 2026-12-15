@@ -290,9 +290,11 @@ class TestBossRushCustomRoute {
 
     private static void tapKey(ModSceneHost host, InputHandler input, int key) {
         input.handleKeyEvent(key, GLFW_PRESS);
+        input.refreshLogicalSnapshot();
         host.update(input);
         input.update();
         input.handleKeyEvent(key, GLFW_RELEASE);
+        input.refreshLogicalSnapshot();
         host.update(input);
         input.update();
     }
@@ -300,9 +302,11 @@ class TestBossRushCustomRoute {
     private static void tapPad(ModSceneHost host, InputHandler input,
                                AtomicReference<List<GamepadStateSource.DeviceState>> padHolder, int button) {
         padHolder.set(connectedPad(button));
+        input.refreshLogicalSnapshot();
         host.update(input);
         input.update();
         padHolder.set(connectedPad(-1));
+        input.refreshLogicalSnapshot();
         host.update(input);
         input.update();
     }
