@@ -35,6 +35,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     RunwayActor actor;
     final int joinX;
     private final int entranceX;
+    private final int extensionEnd;
     final LevelRunway.Strip leadIn;
     final int floorY;
     final int left;
@@ -75,6 +76,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             row = -1;
             floorY = scripted.getAsInt();
             leadIn = null;
+            extensionEnd = joinX;
             return;
         }
         var flat = findFlatSurface(entrance.centreY() + level.camera.getFocusedSprite().getStandYRadius() + 1);
@@ -92,6 +94,10 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         } else {
             leadIn = null;
         }
+        // Only extend synthetic ground past joinX when a stitched lead-in strip
+        // actually replaces [joinX, entranceX); otherwise keep native terrain,
+        // block IDs, and objects intact in [joinX, entranceX).
+        extensionEnd = leadIn != null ? entranceX : joinX;
     }
 
     /**
@@ -105,14 +111,14 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         int source = Math.floorDiv(entranceX, blockSize) * blockSize;
         int endX = level.level.getLayerWidthBlocks(0) * blockSize;
         for (int i = 0; i < 2 && source + blockSize <= endX; i++, source += blockSize) {
-            if (meetsBank(source)) {
+            if (meetsBank(source, startX)) {
                 return LevelRunway.stitch(level.level, new LevelRunway.Recipe(
                         source, blockSize, startX, entranceX, entranceX, row), blockSize);
             }
         }
         // Never overwrite real visible floor art in the lead-in with an invisible
         // collision-only landing chunk; leave the destination foreground intact.
-        if (!hasVisiblePattern(landing) && replacesVisibleFloor()) {
+        if (!hasVisiblePattern(landing) && replacesVisibleRange(startX)) {
             return null;
         }
         // Existing custom rooms can supply a single flat landing rather
@@ -121,7 +127,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
                 entranceX, CELL, startX, entranceX, entranceX, row), blockSize);
     }
 
-    private boolean meetsBank(int source) {
+    private boolean meetsBank(int source, int startX) {
         int previous = floorY;
         // One full wrap and the remainder cover an arbitrarily long extension.
         int start = Math.max(joinX, entranceX - blockSize - (entranceX - joinX) % blockSize);
@@ -130,7 +136,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             var desc = level.getChunkDescAt((byte) 0, sample, row);
             var shape = level.getSolidTileForChunkDesc(desc, (byte) 0);
             if (shape == null || desc.getVFlip()
-                    || (!hasVisiblePattern(desc) && replacesVisibleChunk(x))) return false;
+                    || (!hasVisiblePattern(desc) && replacesVisibleChunk(x, startX))) return false;
             for (int i = 0; i < CELL; i++) {
                 int height = shape.getHeightAt((byte) (desc.getHFlip() ? CELL - 1 - i : i));
                 int y = row + CELL - height;
@@ -141,16 +147,22 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         return Math.abs(previous - floorY) <= 1;
     }
 
-    private boolean replacesVisibleChunk(int x) {
-        for (int dest = x; dest >= joinX; dest -= blockSize) {
-            if (hasVisiblePattern(level.getChunkDescAt((byte) 0, dest, row))) return true;
+    private boolean replacesVisibleChunk(int x, int startX) {
+        int levelHeight = level.level.getLayerHeightBlocks(0) * blockSize;
+        for (int dest = startX + Math.floorMod(x - startX, blockSize); dest < entranceX; dest += blockSize) {
+            for (int y = 0; y < levelHeight; y += CELL) {
+                if (hasVisiblePattern(level.getChunkDescAt((byte) 0, dest, y))) return true;
+            }
         }
         return false;
     }
 
-    private boolean replacesVisibleFloor() {
-        for (int x = joinX; x < entranceX; x += CELL) {
-            if (hasVisiblePattern(level.getChunkDescAt((byte) 0, x, row))) return true;
+    private boolean replacesVisibleRange(int startX) {
+        int levelHeight = level.level.getLayerHeightBlocks(0) * blockSize;
+        for (int x = startX; x < entranceX; x += CELL) {
+            for (int y = 0; y < levelHeight; y += CELL) {
+                if (hasVisiblePattern(level.getChunkDescAt((byte) 0, x, y))) return true;
+            }
         }
         return false;
     }
@@ -160,7 +172,19 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         var chunk = level.level.getChunk(desc.getChunkIndex());
         if (chunk == null) return false;
         for (int p = 0; p < Chunk.PATTERNS_PER_CHUNK; p++) {
-            if (chunk.getPatternDesc(p & 1, p >> 1).getPatternIndex() != 0) return true;
+            int index = chunk.getPatternDesc(p & 1, p >> 1).getPatternIndex();
+            if (index == 0) continue;
+            var pattern = level.level.getPattern(index);
+            if (pattern != null && hasOpaquePixel(pattern)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasOpaquePixel(Pattern pattern) {
+        for (int py = 0; py < Pattern.PATTERN_HEIGHT; py++) {
+            for (int px = 0; px < Pattern.PATTERN_WIDTH; px++) {
+                if (pattern.getPixel(px, py) != 0) return true;
+            }
         }
         return false;
     }
@@ -219,7 +243,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             layout[y] = index;
             if (index < level.level.getBlockCount()) blocks[y] = level.level.getBlock(index);
         }
-        var ready = new Column(layout, blocks, column * blockSize < entranceX ? landing : null);
+        var ready = new Column(layout, blocks, column * blockSize < extensionEnd ? landing : null);
         GameServices.zoneLayoutMutationPipeline().queue(context -> {
             columns[column - first] = ready;
             next++;
@@ -241,11 +265,11 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     }
 
     boolean extendsGround(int x) {
-        return x < entranceX && x >= first * blockSize;
+        return x < extensionEnd && x >= first * blockSize;
     }
 
     ChunkDesc ground(int x, int y) {
-        if ((y & -CELL) != row) return null;
+        if (!extendsGround(x) || (y & -CELL) != row) return null;
         return columns[Math.floorDiv(x, blockSize) - first].extension();
     }
 
@@ -336,18 +360,18 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         }
         if (actor != null) actor.advance(camera.getFocusedSprite(), level.frameCounter);
         int left = CameraPresentationAccess.leftWithShake(camera);
-        int pastEntrance = entranceX + MARGIN + CELL;
+        int pastExtension = extensionEnd + MARGIN + CELL;
         // A centred lock can keep the last cell of overscan resident for
         // the entire fight. Once its player wall has passed the entrance,
         // retire the bank as soon as its complete decoration is offscreen.
         // Only the left wall protects the bank. Reopening the right wall
         // can spawn an unpositioned controller for the next room. It must
         // survive even while a wide picture still includes the decoration.
-        boolean lockedBeyondBank = camera.getWidth() > 320 && camera.getMinX() >= pastEntrance;
-        if (left >= pastEntrance || (lockedBeyondBank && left >= entranceX + MARGIN)) {
+        boolean lockedBeyondBank = camera.getWidth() > 320 && camera.getMinX() >= pastExtension;
+        if (left >= pastExtension || (lockedBeyondBank && left >= extensionEnd + MARGIN)) {
             // Only a fully departed strip can be retired. Reversing during the
             // crossing samples the same world-space join in both directions.
-            if (camera.getMinX() < entranceX) camera.setMinX((short) entranceX);
+            if (camera.getMinX() < extensionEnd) camera.setMinX((short) extensionEnd);
             level.runway.approach = null;
         } else if (!lockedBeyondBank) {
             // Stop scanning for placements once the closed wall keeps

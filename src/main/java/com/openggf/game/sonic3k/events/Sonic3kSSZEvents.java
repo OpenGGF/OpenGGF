@@ -531,24 +531,19 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
         }
         if (state.eventsBgByte(EV_GHZ_LOCK) == 0) {
             int signedNativeX = signedNativeFramedCameraX(camera);
-            if (runwayApproach && signedNativeX < GHZ_LOCK_CAMERA_X) {
-                // loc_57686 (sonic3k.asm:116311-116335) expects a right-to-left approach
-                // where Camera_min_X_pos = $160 is a rear wall. When arriving from a hosted
-                // runway to the left of $160, keep the approach's left bound open so
-                // Player_LevelBound does not snap the runner ahead and the widescreen mask
-                // does not darken the approach lane, and cap maxX at $160 so a full-speed
-                // run lands cleanly on the $160 equality gate.
-                projectPreliminaryArenaBounds(state);
-                camera.setMaxX((short) GHZ_LOCK_CAMERA_X);
-                return;
-            }
-            // Keep distant approaches (SSZE at $19C0 / $66C) on the native $19A0 corridor,
-            // while any hosted runway approach in the GHZ room clamps maxX to $160 and
-            // locks on >= $160 even if the first GHZ-band frame already reads past $160.
+            // loc_57686 (sonic3k.asm:116311-116335) expects a right-to-left approach
+            // where Camera_min_X_pos = $160 is a rear wall. Keep distant approaches
+            // (SSZE at $19C0 / $66C) on the native $19A0 corridor regardless of runner Y,
+            // while a hosted runway approach near the GHZ room keeps minX open until
+            // the lock actually fires (so airborne or high-Y crossings do not close the
+            // left wall ahead of the camera) and caps maxX at $160 so a full-speed run
+            // or a first frame just past $160 still locks cleanly.
             boolean ghzRunwayApproach = runwayApproach
-                    && (playerY >= GHZ_LOCK_PLAYER_Y || signedNativeX < GHZ_LOCK_CAMERA_X + NATIVE_SCREEN_WIDTH);
+                    && signedNativeX < GHZ_LOCK_CAMERA_X + NATIVE_SCREEN_WIDTH;
             projectPreliminaryArenaBounds(state);
-            camera.setMinX((short) GHZ_PRE_LOCK_MIN_X);
+            if (!ghzRunwayApproach) {
+                camera.setMinX((short) GHZ_PRE_LOCK_MIN_X);
+            }
             camera.setMaxX((short) (ghzRunwayApproach ? GHZ_LOCK_CAMERA_X : GHZ_PRE_LOCK_MAX_X));
             boolean cameraAtGate = ghzRunwayApproach
                     ? signedNativeX >= GHZ_LOCK_CAMERA_X
@@ -558,6 +553,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
                     || player.getAir()) {
                 return;
             }
+            camera.setMinX((short) GHZ_PRE_LOCK_MIN_X);
             camera.setMaxX((short) GHZ_LOCK_CAMERA_X);
             camera.setMinY((short) GHZ_ARENA_Y);
             camera.setMaxYTarget((short) GHZ_ARENA_Y);

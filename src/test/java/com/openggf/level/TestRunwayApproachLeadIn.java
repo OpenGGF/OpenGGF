@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -77,16 +78,60 @@ class TestRunwayApproachLeadIn {
         void invisibleLandingOverVisibleFloorFallsBackWithoutThrowing() {
             HeadlessTestFixture.builder().withZoneAndAct(3, 0).withSkippedZoneIntro().build();
             var level = GameServices.level();
+            int floorRow = (0x22C + GameServices.camera().getFocusedSprite().getStandYRadius() + 1) & ~15;
             var encounter = new LevelRunway.Encounter(3, 0, 0x31B0, 0x22C, 7, 128);
+            int joinX = encounter.joinX();
+            int entranceX = encounter.entranceX();
+            int cols = (entranceX - joinX) / Chunk.CHUNK_WIDTH;
+            ChunkDesc[] nativeFloor = new ChunkDesc[cols];
+            ChunkDesc[] nativeAbove = new ChunkDesc[cols];
+            int[] nativeBlockIds = new int[cols];
+            for (int i = 0; i < cols; i++) {
+                int x = joinX + i * Chunk.CHUNK_WIDTH;
+                nativeFloor[i] = level.getChunkDescAt((byte) 0, x, floorRow);
+                nativeAbove[i] = level.getChunkDescAt((byte) 0, x, floorRow - Chunk.CHUNK_HEIGHT);
+                nativeBlockIds[i] = level.getBlockIdAt(x, floorRow);
+            }
             RunwayApproach approach = assertDoesNotThrow(() -> new RunwayApproach(level, encounter),
                     "invisible landing must fall back cleanly instead of aborting handoff");
-            assertNull(approach.leadIn,
-                    "invisible landing must not install a strip that wipes real floor art");
-            int floorRow = (0x22C + GameServices.camera().getFocusedSprite().getStandYRadius() + 1) & ~15;
-            for (int x = 0x3130; x < 0x3180; x += Pattern.PATTERN_WIDTH) {
-                int drawn = level.getForegroundTileDescriptorFromTilemapAtWorld(x, floorRow);
-                assertNotEquals(0, drawn & 0x7FF,
-                        "existing CNZ1 visible corridor must stay intact at 0x" + Integer.toHexString(x));
+            try {
+                assertNull(approach.leadIn,
+                        "invisible landing must not install a strip that wipes real floor art");
+                while (!approach.complete()) {
+                    approach.stage(null);
+                }
+                approach.transferAfterTargetInit();
+                assertTrue(approach.extendsGround(joinX - Chunk.CHUNK_WIDTH),
+                        "flat landing extension must stay active strictly before joinX");
+                assertTrue(level.runway.replacesForeground(joinX - Chunk.CHUNK_WIDTH),
+                        "foreground replacement must stay active strictly before joinX");
+                assertEquals(-1, level.getBlockIdAt(joinX - Chunk.CHUNK_WIDTH, floorRow),
+                        "columns before joinX use the synthetic landing extension");
+                for (int i = 0; i < cols; i++) {
+                    int x = joinX + i * Chunk.CHUNK_WIDTH;
+                    assertFalse(approach.extendsGround(x),
+                            "skipped lead-in must not extend synthetic ground at 0x" + Integer.toHexString(x));
+                    assertFalse(level.runway.replacesForeground(x),
+                            "skipped lead-in must not replace foreground at 0x" + Integer.toHexString(x));
+                    assertFalse(level.runway.excludesPlacement(x),
+                            "skipped lead-in must not retire native objects at 0x" + Integer.toHexString(x));
+                    assertNull(approach.ground(x, floorRow),
+                            "ground() must return null inside skipped lead-in at 0x" + Integer.toHexString(x));
+                    assertEquals(nativeBlockIds[i], level.getBlockIdAt(x, floorRow),
+                            "native block ID must be preserved inside [joinX, entranceX) at 0x" + Integer.toHexString(x));
+                    assertEquals(nativeFloor[i], level.getChunkDescAt((byte) 0, x, floorRow),
+                            "native floor collision must be preserved inside [joinX, entranceX) at 0x" + Integer.toHexString(x));
+                    assertEquals(nativeAbove[i], level.getChunkDescAt((byte) 0, x, floorRow - Chunk.CHUNK_HEIGHT),
+                            "native above-floor collision must be preserved inside [joinX, entranceX) at 0x" + Integer.toHexString(x));
+                }
+                for (int x = joinX; x < 0x3180; x += Pattern.PATTERN_WIDTH) {
+                    int drawn = level.getForegroundTileDescriptorFromTilemapAtWorld(x, floorRow);
+                    assertNotEquals(0, drawn & 0x7FF,
+                            "existing CNZ1 visible corridor must stay intact at 0x" + Integer.toHexString(x));
+                }
+            } finally {
+                level.runway.approach = null;
+                level.tilemapManager.setForegroundStrip(null);
             }
         }
     }
@@ -102,18 +147,22 @@ class TestRunwayApproachLeadIn {
         var encounter = new LevelRunway.Encounter(zone, act, x, y, 0, leadIn);
         RunwayApproach approach = assertDoesNotThrow(() -> new RunwayApproach(level, encounter),
                 id + " lead-in construction failed");
-        assertNotNull(approach.leadIn, id + " must stitch a lead-in strip");
-        assertEquals(blockSize, approach.leadIn.recipe().sourceWidth(),
-                id + " switched from full native-bank stitching to single-chunk fallback");
-        int floorRow = (y + GameServices.camera().getFocusedSprite().getStandYRadius() + 1) & ~15;
-        boolean anyVisible = false;
-        for (int wx = encounter.joinX(); wx < encounter.entranceX(); wx += Pattern.PATTERN_WIDTH) {
-            int drawn = level.getForegroundTileDescriptorFromTilemapAtWorld(wx, floorRow);
-            if ((drawn & 0x7FF) != 0) {
-                anyVisible = true;
-                break;
+        try {
+            assertNotNull(approach.leadIn, id + " must stitch a lead-in strip");
+            assertEquals(blockSize, approach.leadIn.recipe().sourceWidth(),
+                    id + " switched from full native-bank stitching to single-chunk fallback");
+            int floorRow = (y + GameServices.camera().getFocusedSprite().getStandYRadius() + 1) & ~15;
+            boolean anyVisible = false;
+            for (int wx = encounter.joinX(); wx < encounter.entranceX(); wx += Pattern.PATTERN_WIDTH) {
+                int drawn = level.getForegroundTileDescriptorFromTilemapAtWorld(wx, floorRow);
+                if ((drawn & 0x7FF) != 0) {
+                    anyVisible = true;
+                    break;
+                }
             }
+            assertTrue(anyVisible, id + " drawn lead-in floor is completely blank");
+        } finally {
+            level.tilemapManager.setForegroundStrip(null);
         }
-        assertTrue(anyVisible, id + " drawn lead-in floor is completely blank");
     }
 }

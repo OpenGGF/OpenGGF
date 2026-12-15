@@ -750,6 +750,79 @@ class TestBossRushIsland extends BossRushClassicRoute {
         });
     }
 
+    @Test
+    void skySanctuaryAirborneCrossingKeepsMinXOpenUntilLockFires() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZG runway approach must still be active");
+            var camera = GameServices.camera();
+            int focusExcess = Math.max(0, com.openggf.camera.DeadzoneGeometry.rightEdge(camera.getWidth())
+                    - com.openggf.camera.DeadzoneGeometry.rightEdge(WIDTH));
+            // Cross $160 while airborne: minX must remain open until the lock actually fires.
+            camera.setX((short) (0x164 - focusExcess));
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player(), 0x204);
+            com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player(), 0x820);
+            player().setAir(true);
+            player().setYSpeed((short) -0x200);
+            buttons(0);
+            stepProtected();
+            assertTrue(player().getAir(), "runner should still be airborne on first past-$160 tick");
+            assertTrue(camera.getMinX() < 0x160,
+                    "SSZG minX must stay open while airborne past $160, got " + camera.getMinX());
+            assertEquals(0x160, camera.getMaxX(), "SSZG maxX stays clamped at $160");
+            int frames = 0;
+            boolean locked = false;
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                if (player().getAir() && !locked) {
+                    assertTrue(camera.getMinX() < 0x160,
+                            "SSZG minX closed before landing at frame " + frames + ": " + camera.getMinX());
+                }
+                stepProtected();
+                if (camera.getMinX() == 0x160 && camera.getMaxX() == 0x160) {
+                    locked = true;
+                }
+                frames++;
+            }
+            assertTrue(locked, "SSZG lock must write minX and maxX together once grounded");
+            assertTrue(driver.step != null && driver.step.bossArenaActive(),
+                    "SSZG boss must spawn after landing");
+            resolve("SSZG", 2);
+        });
+    }
+
+    @Test
+    void sszeApproachWithLowRunnerYKeepsMaxXOpen() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZE").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZE runway approach must still be active");
+            var camera = GameServices.camera();
+            int initialCamX = camera.getX();
+            assertTrue(initialCamX > 0x1000,
+                    "SSZE approach should start near the Mecha Sonic room, got camX=0x"
+                            + Integer.toHexString(initialCamX));
+            // Drop runner into the GHZ lock Y range [$7C0, $880) while far east on SSZE.
+            com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player(), 0x800);
+            buttons(0);
+            stepProtected();
+            assertTrue(camera.getMaxX() >= 0x19A0,
+                    "SSZE approach with low runner Y must keep maxX open, got 0x"
+                            + Integer.toHexString(camera.getMaxX()));
+            assertTrue(camera.getX() > 0x1000,
+                    "SSZE camera must not snap left to $160, got 0x"
+                            + Integer.toHexString(camera.getX()));
+        });
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {
