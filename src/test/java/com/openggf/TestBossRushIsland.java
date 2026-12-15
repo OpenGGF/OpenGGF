@@ -875,6 +875,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         boot(false, games);
         openSetup(BossRushTestDriver.menu(games));
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Sonic 3 & Knuckles alone
         for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Knuckles
@@ -887,6 +888,171 @@ class TestBossRushIsland extends BossRushClassicRoute {
         segment = "setup-knuckles";
         approachIsland("AIZ1K");
         resolve("AIZ1K", 1);
+    }
+
+    @Test
+    void customThreeBossCrossGameRouteFromMenu() throws Exception {
+        installed = List.of("s1", "s2", "s3k");
+        prefix = "custom-3boss-";
+        withGame(() -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            captureMenu("setup");
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Open Custom Route picker
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add GHZ (index 0)
+            for (int i = 0; i < 7; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add EHZ (index 7)
+            for (int i = 0; i < 10; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add AIZ1 (index 17)
+            captureMenu("picker");
+
+            // Switch to Route pane, test live grab/reorder on EHZ, then restore order and start.
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (cursor on AIZ1, index 2)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);    // EHZ (index 1)
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Grab EHZ
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);    // Move EHZ to index 0
+            captureMenu("picker-reorder");
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Move EHZ back to index 1
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Place EHZ
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // AIZ1 (index 2)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 3)
+            startMenuRun();
+
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1"), driver.encounterIds());
+            assertEquals("s1", driver.ready.spec().gameId());
+            var original = driver.handle;
+
+            approach("GHZ");
+            resolve("GHZ");
+            assertEquals(List.of("GHZ"), driver.splitIds());
+            depart("GHZ");
+
+            approach("EHZ");
+            resolve("EHZ");
+            assertEquals(List.of("GHZ", "EHZ"), driver.splitIds());
+            depart("EHZ");
+
+            segment = prefix + "AIZ1";
+            approachIsland("AIZ1");
+            resolve("AIZ1", 3);
+            assertTrue(driver.handle.bossDefeatPlaying(), "final hit freezes clock while Fire Breath explodes");
+            awaitVictoriousExit("custom 3-boss route returns to results");
+
+            assertSame(original, driver.handle);
+            assertEquals(1, driver.loads);
+            assertTrue(driver.result().cleared());
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1"), driver.splitIds());
+            int sum = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(sum, driver.result().totalFrames());
+            assertEquals(sum, driver.storedTotal(), "custom route saves its own record");
+            assertEquals(-1, driver.storedFullGameTotal("s123"), "full-game ALL record stays isolated");
+            assertEquals(-1, driver.storedFullGameTotal("s1"), "full-game S1 record stays isolated");
+            buttons(0);
+            tick();
+            captureMenu("results");
+
+            // Fresh Boss Rush setup visit loads the persisted custom route directly without reopening the picker.
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);   // Start run
+            startMenuRun();
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1"), driver.encounterIds());
+            assertEquals(sum, driver.previousBestTotal(), "persisted custom route restores its PB");
+        });
+    }
+
+    @Test
+    void customAngelIslandToDoomsdayFromMenu() throws Exception {
+        installed = List.of("s3k");
+        prefix = "custom-aiz-ddz-";
+        withGame(() -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);  // Custom
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Open Custom Route picker
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Add AIZ1 (index 0)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);    // Wrap to DDZ (last in Sonic's S3K catalog)
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Add DDZ
+            captureMenu("picker");
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (cursor on DDZ, index 1)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 2)
+            startMenuRun();
+
+            assertEquals(List.of("AIZ1", "DDZ"), driver.encounterIds());
+            assertEquals("s3k", driver.ready.spec().gameId());
+
+            segment = prefix + "AIZ1";
+            approachIsland("AIZ1");
+            assertEquals(3, driver.handle.playerRings());
+            resolve("AIZ1", 1);
+            leave("AIZ1", false, true);
+
+            segment = prefix + "DDZ";
+            flight = true;
+            approachIsland("DDZ");
+            assertTrue(player().isSuperSonic(), "Doomsday starts in Super Sonic powered flight");
+            assertEquals(50, driver.handle.playerRings(), "Doomsday enforces the 50-ring entry floor");
+            save("entered");
+            resolve("DDZ", 2);
+            awaitVictoriousExit("AIZ1 -> DDZ returns to results");
+
+            assertTrue(driver.result().cleared());
+            assertEquals(1, driver.loads);
+            assertEquals(List.of("AIZ1", "DDZ"), driver.splitIds());
+            int sum = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(sum, driver.result().totalFrames());
+            assertEquals(sum, driver.storedTotal());
+            assertEquals(-1, driver.storedFullGameTotal("s3k"), "custom AIZ1->DDZ stays separate from full S3K");
+        });
+    }
+
+    @Test
+    void customRevisitCartridgeRouteFromMenu() throws Exception {
+        installed = List.of("s1", "s2");
+        prefix = "custom-revisit-";
+        withGame(() -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Open Custom Route picker
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add GHZ (index 0)
+            for (int i = 0; i < 7; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add EHZ (index 7)
+            for (int i = 0; i < 6; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add MZ (index 1)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (MZ, index 2)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 3)
+            startMenuRun();
+
+            assertEquals(List.of("GHZ", "EHZ", "MZ"), driver.encounterIds());
+            assertEquals("s1", driver.ready.spec().gameId());
+            var original = driver.handle;
+
+            approach("GHZ");
+            resolve("GHZ");
+            assertEquals(List.of("GHZ"), driver.splitIds());
+            depart("GHZ");
+
+            approach("EHZ");
+            resolve("EHZ");
+            assertEquals(List.of("GHZ", "EHZ"), driver.splitIds());
+            depart("EHZ");
+
+            approach("MZ");
+            resolve("MZ");
+            awaitVictoriousExit("s1 -> s2 -> s1 revisit returns to results");
+
+            assertSame(original, driver.handle);
+            assertEquals(1, driver.loads);
+            assertTrue(driver.result().cleared());
+            assertEquals(List.of("GHZ", "EHZ", "MZ"), driver.splitIds());
+            int sum = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(sum, driver.result().totalFrames());
+            assertEquals(sum, driver.storedTotal());
+            assertEquals(-1, driver.storedFullGameTotal("s12"), "custom revisit route stays separate from S1+S2");
+        });
     }
 
     @ParameterizedTest
