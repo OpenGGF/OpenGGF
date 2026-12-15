@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.audio;
 
 import com.openggf.audio.rewind.AudioCommand;
+import com.openggf.audio.presentation.AudioPresentationCommand;
 import com.openggf.audio.presentation.AudioPresentationForwardService;
 import com.openggf.audio.presentation.AudioRequestService;
 import com.openggf.audio.presentation.AudioPresentationCommandResolver.AppliedOutcome;
@@ -60,6 +61,18 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         pipeline.submitSound(nativeRequestId, new PendingRequest(nativeRequestId, command));
         pendingSubmissionEvents.add(new SubmissionTemplate(
                 Sonic2SoundRequestPipeline.SourceSlot.SFX0, nativeRequestId));
+    }
+
+    @Override
+    public boolean deferMusicFade(AudioCommand.FadeOutMusic fade) {
+        // The host can start the next menu song in this same frame. Keep its
+        // synchronous fade ordering when the driver is ready.
+        if (pipeline.readyForRequest()) return false;
+        // TitleScreen_Loop (s2.asm:4530-4531) and LevelSelect_StartZone
+        // (s2.asm:12579-12580) use PlaySound. A busy zCycleQueue
+        // (s2.sounddriver.asm:1496-1499) leaves the fade behind the ring.
+        submitSound(0xF9, fade);
+        return true;
     }
 
     public void submitSound2(int nativeRequestId, AudioCommand command) {
@@ -270,9 +283,11 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
                     pipeline.onStopAllSfx();
                     pipeline.onOneUpStarted();
                 } else {
-                    pipeline.onOrdinaryMusicStarted();
+                    pipeline.clearMusicState();
                 }
-                pipeline.onMusicPlaybackInitialized();
+                pipeline.onMusicPlaybackInitialized(voiceTablePointer(outcome));
+            } else if (stagedConsequence instanceof AudioCommand.RetainGlobalStop) {
+                pipeline.clearMusicState();
             } else if (stagedConsequence instanceof AudioCommand.StopAllSfx) {
                 pipeline.onStopAllSfx();
             }
@@ -389,6 +404,21 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
             return outcomes.stream().anyMatch(candidate -> candidate == outcome)
                     ? outcomeSeal : null;
         }
+    }
+
+    /** Read the applied song's header. The same batch also stops the old sound effects. */
+    private static int voiceTablePointer(AppliedOutcome outcome) {
+        for (var command : outcome.commands()) {
+            var voice = switch (command) {
+                case AudioPresentationCommand.ReplaceMusic replace -> replace.music().voiceDescriptor();
+                case AudioPresentationCommand.PushMusicOverride override -> override.music().voiceDescriptor();
+                default -> null;
+            };
+            if (voice instanceof AudioPresentationCommand.SmpsVoiceDescriptor smps && smps.activation() != null) {
+                return smps.activation().incomingMusic().smpsData().getVoicePtr();
+            }
+        }
+        return 0;
     }
 
     private static AudioCommand consequence(

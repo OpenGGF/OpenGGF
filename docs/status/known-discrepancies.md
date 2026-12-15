@@ -286,8 +286,20 @@ no discrepancy entry was added or reclassified by the cutover.
 60. [Extended Object Slot Capacity](#extended-object-slot-capacity) — Engine feature
 61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
 62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
+63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
 
 ---
+
+## Sonic 1 Japanese level select
+
+**Engine feature**
+
+`Tit_ChkRegion` (sonic.asm:2088-2095) chooses one title code by console
+territory. On REV01, OpenGGF's standard title also accepts the Japanese
+three-Down sequence for [level select](../guide/playing/controls.md#level-select).
+The C-button cheats and scoring rules still follow the console territory.
+REV00 uses the short sequence in both tables, as in `LevSelCode_J` and
+`LevSelCode_US` (sonic.asm:2345-2354).
 
 ## Sonic CD Hardware Timings Not Modelled
 
