@@ -11,11 +11,17 @@ import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.scene.ModScene;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneGameplay;
+import com.openggf.mods.scene.SceneStorage;
 import com.openggf.mods.scene.host.ModSceneHost;
 import com.openggf.mods.scene.host.ModStorageFactory;
 import com.openggf.mods.scene.host.SceneServices;
+import com.openggf.mods.ui.MenuTheme;
 import com.openggf.mods.ui.NameFont;
+import com.openggf.mods.ui.SceneMenuChrome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,6 +29,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -263,6 +272,231 @@ class TestBossRushCustomRoute {
         } finally {
             withoutS3k.close();
         }
+    }
+
+    @Test
+    void editingWithMissingCartridgePreservesUnavailableIdsInPlace() {
+        var allCatalog = BossRushCustomRoute.catalog(List.of("s1", "s2", "s3k"), BossRushSettings.Character.SONIC);
+        var s12Catalog = BossRushCustomRoute.catalog(List.of("s1", "s2"), BossRushSettings.Character.SONIC);
+
+        // Unit-level merge invariants across add, remove, reorder and full clear of available entries.
+        assertEquals(List.of("GHZ", "EHZ", "AIZ1", "MZ"),
+                BossRushCustomRoute.mergePreservingUnavailable(
+                        List.of("GHZ", "EHZ", "AIZ1"),
+                        List.of(unit(s12Catalog, "GHZ"), unit(s12Catalog, "EHZ"), unit(s12Catalog, "MZ")),
+                        s12Catalog));
+        assertEquals(List.of("AIZ1", "EHZ"),
+                BossRushCustomRoute.mergePreservingUnavailable(
+                        List.of("GHZ", "AIZ1", "EHZ"),
+                        List.of(unit(s12Catalog, "EHZ")),
+                        s12Catalog));
+        assertEquals(List.of("EHZ", "AIZ1", "GHZ"),
+                BossRushCustomRoute.mergePreservingUnavailable(
+                        List.of("GHZ", "AIZ1", "EHZ"),
+                        List.of(unit(s12Catalog, "EHZ"), unit(s12Catalog, "GHZ")),
+                        s12Catalog));
+        assertEquals(List.of("AIZ1"),
+                BossRushCustomRoute.mergePreservingUnavailable(
+                        List.of("GHZ", "AIZ1"),
+                        List.of(),
+                        s12Catalog));
+        assertEquals(List.of("GHZ", "EHZ"),
+                BossRushCustomRoute.mergePreservingUnavailable(
+                        List.of("GHZ", "EHZ", "AIZ1"),
+                        List.of(unit(allCatalog, "GHZ"), unit(allCatalog, "EHZ")),
+                        allCatalog),
+                "removing an available boss when all cartridges are installed really drops it");
+
+        // End-to-end scene test: save GHZ,EHZ,AIZ1, edit with S3K missing to add MZ, restore S3K -> GHZ,EHZ,AIZ1,MZ.
+        var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
+        assertTrue(BossRushCustomRoute.saveAll(storage,
+                Map.of(BossRushSettings.Character.SONIC, List.of("GHZ", "EHZ", "AIZ1"))));
+
+        var config = SonicConfigurationService.createStandalone(saveRoot);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        var padHolder = new AtomicReference<>(connectedPad(-1));
+        var input = new InputHandler(com.openggf.InputBindingFactory.supplier(config), padHolder::get);
+        var launchedSpec = new AtomicReference<RunSpec>();
+        var launchedHost = new AtomicReference<RunHost>();
+
+        var missingS3k = openScene(List.of("s1", "s2"), launchedSpec, launchedHost, 320);
+        try {
+            tapPad(missingS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            tapPad(missingS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            tapPad(missingS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_X);         // Open picker (GHZ, EHZ visible)
+            tapPad(missingS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // MZ (index 1)
+            tapPad(missingS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_X);         // Add MZ
+            tapPad(missingS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_A);         // Close picker -> saves merged route
+        } finally {
+            missingS3k.close();
+        }
+
+        assertEquals(List.of("GHZ", "EHZ", "AIZ1", "MZ"),
+                BossRushCustomRoute.loadAll(storage).get(BossRushSettings.Character.SONIC),
+                "missing S3K encounter must remain in its original position");
+
+        var restoredS3k = openScene(List.of("s1", "s2", "s3k"), launchedSpec, launchedHost, 320);
+        try {
+            tapPad(restoredS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            tapPad(restoredS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            tapPad(restoredS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_UP);   // Start run
+            tapPad(restoredS3k, input, padHolder, GLFW_GAMEPAD_BUTTON_X);         // Launch
+            var run = assertInstanceOf(BossRushRun.class, launchedHost.get());
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1", "MZ"),
+                    run.route().stream().map(BossRushEncounter::id).toList());
+        } finally {
+            restoredS3k.close();
+        }
+    }
+
+    @Test
+    void pickerDefersWritesUntilCloseOrStartAndSurfacesSaveFailureNotice() {
+        var config = SonicConfigurationService.createStandalone(saveRoot);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        var padHolder = new AtomicReference<>(connectedPad(-1));
+        var input = new InputHandler(com.openggf.InputBindingFactory.supplier(config), padHolder::get);
+        var launchedSpec = new AtomicReference<RunSpec>();
+        var launchedHost = new AtomicReference<RunHost>();
+        var writes = new AtomicInteger();
+        var failWrites = new AtomicBoolean(false);
+
+        var host = openObservedScene(List.of("s1", "s2", "s3k"), launchedSpec, launchedHost, writes, failWrites, 320);
+        try {
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);         // Open picker
+
+            // Multiple edits inside the picker must not touch storage on every keypress.
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Add GHZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // MZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Add MZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (MZ)
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Grab MZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_UP);    // Move up
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_A);          // Cancel move
+            assertEquals(0, writes.get(), "no disk writes while editing inside the picker");
+
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_A);          // Close picker -> 1 write
+            assertEquals(1, writes.get(), "closing after edits writes storage exactly once");
+
+            // Reopen, make no net change (add and remove SYZ), close -> 0 additional writes.
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Open picker
+            for (int i = 0; i < 2; i++) tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // SYZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Add SYZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Remove SYZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_A);          // Close -> no-op
+            assertEquals(1, writes.get(), "closing with no net route change must not write storage");
+
+            // Simulate storage failure on save: scene stays intact and surfaces an AMBER notice on setup.
+            failWrites.set(true);
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Open picker
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // MZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // SYZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Add SYZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_A);          // Close -> save fails
+            assertEquals(2, writes.get(), "attempted exactly one save on close");
+
+            host.draw(null, null);
+            assertTrue(host.recordedFrame().stream().anyMatch(op -> op.tint() == MenuTheme.AMBER),
+                    "failed route save surfaces an AMBER notice on the setup screen");
+
+            // Starting a run from the picker writes once on Start when dirty.
+            failWrites.set(false);
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Open picker
+            for (int i = 0; i < 3; i++) tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // LZ
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Add LZ
+            assertEquals(2, writes.get(), "still no write before Start");
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (LZ, index 3)
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 4)
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Start -> 1 write
+            assertEquals(3, writes.get(), "starting after edits writes storage once");
+            assertNotNull(launchedSpec.get());
+        } finally {
+            host.close();
+        }
+    }
+
+    @Test
+    void pickerFooterDropsNavigationArrowsBeforeConfirmAction() {
+        var add = SceneMenuChrome.hint("RIGHT SHIFT", "Add");
+        var arrows = SceneMenuChrome.hint(MenuTheme.ARROWS_LR, "Route");
+        var done = SceneMenuChrome.hint("ESCAPE", "Done");
+        int fullWidth = SceneMenuChrome.hintsWidth(List.of(add, arrows, done));
+        int withoutArrowsWidth = SceneMenuChrome.hintsWidth(List.of(add, done));
+
+        var trimmedArrows = BossRushRoutePicker.fitFooterHints(add, arrows, done, false, withoutArrowsWidth);
+        assertEquals(List.of(add, done), trimmedArrows, "drop arrow hint before dropping confirm or Done");
+        assertTrue(fullWidth > withoutArrowsWidth);
+
+        var narrowest = BossRushRoutePicker.fitFooterHints(add, arrows, done, false, withoutArrowsWidth - 1);
+        assertEquals(List.of(add), narrowest, "keep the primary confirm action even when Done must drop");
+
+        var moveArrows = SceneMenuChrome.hint("UP/DOWN", "Move");
+        var place = SceneMenuChrome.hint("RIGHT SHIFT", "Place");
+        var cancel = SceneMenuChrome.hint("ESCAPE", "Cancel");
+        int placeAndCancel = SceneMenuChrome.hintsWidth(List.of(place, cancel));
+        assertEquals(List.of(place, cancel),
+                BossRushRoutePicker.fitFooterHints(place, moveArrows, cancel, true, placeAndCancel),
+                "grab mode drops UP/DOWN before dropping Place");
+    }
+
+    private ModSceneHost openObservedScene(List<String> installed, AtomicReference<RunSpec> specOut,
+                                           AtomicReference<RunHost> hostOut,
+                                           AtomicInteger writeCount, AtomicBoolean failWrites, int width) {
+        var host = new ModSceneHost();
+        var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                owners -> new ModStateSaveResult.Saved(), owners -> { });
+        var gameplay = new SceneGameplay() {
+            @Override public List<String> availableGames() { return installed; }
+            @Override public RunHandle launch(RunSpec spec, RunHost runHost) {
+                specOut.set(spec);
+                hostOut.set(runHost);
+                return new RunHandle() {
+                    @Override public void retry() { }
+                    @Override public void leave() { }
+                    @Override public boolean isActive() { return true; }
+                    @Override public void spectate(boolean active, int dx, int dy) { }
+                };
+            }
+        };
+        var inner = new BossRushScene();
+        ModScene observed = new ModScene() {
+            private SceneContext wrap(SceneContext ctx) {
+                SceneStorage raw = ctx.storage();
+                SceneStorage counted = new SceneStorage() {
+                    @Override public Optional<String> read(String name) { return raw.read(name); }
+                    @Override public boolean write(String name, String text) {
+                        if (BossRushCustomRoute.STORAGE_FILE.equals(name)) {
+                            writeCount.incrementAndGet();
+                            if (failWrites.get()) return false;
+                        }
+                        return raw.write(name, text);
+                    }
+                    @Override public boolean delete(String name) { return raw.delete(name); }
+                    @Override public List<String> list() { return raw.list(); }
+                    @Override public Optional<byte[]> readBytes(String name) { return raw.readBytes(name); }
+                    @Override public boolean writeBytes(String name, byte[] data) { return raw.writeBytes(name, data); }
+                };
+                return (SceneContext) java.lang.reflect.Proxy.newProxyInstance(
+                        SceneContext.class.getClassLoader(),
+                        new Class<?>[]{SceneContext.class},
+                        (proxy, method, args) -> {
+                            if (method.getReturnType() == SceneStorage.class) return counted;
+                            try {
+                                return method.invoke(ctx, args);
+                            } catch (java.lang.reflect.InvocationTargetException e) {
+                                throw e.getCause();
+                            }
+                        });
+            }
+
+            @Override public void enter(SceneContext ctx) { inner.enter(wrap(ctx)); }
+            @Override public void update(SceneContext ctx) { inner.update(wrap(ctx)); }
+            @Override public void draw(SceneContext ctx, SceneCanvas canvas) { inner.draw(wrap(ctx), canvas); }
+        };
+        host.open(ModContextTestAccess.ownedScene("boss-rush", () -> observed, boundary),
+                new SceneServices(null, null, saveRoot, null, () -> { }, () -> { }, null, gameplay), width, 224);
+        return host;
     }
 
     private ModSceneHost openScene(List<String> installed, AtomicReference<RunSpec> specOut,

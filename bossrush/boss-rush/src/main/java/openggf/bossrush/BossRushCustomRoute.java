@@ -217,6 +217,65 @@ final class BossRushCustomRoute {
         return resolved;
     }
 
+    /**
+     * Merges an edited list of currently available units back with {@code previousStoredIds},
+     * keeping IDs from temporarily unavailable cartridges in their original relative positions
+     * while applying additions, removals and reorders among currently available units.
+     */
+    static List<String> mergePreservingUnavailable(List<String> previousStoredIds,
+                                                   List<Unit> editedUnits,
+                                                   List<Unit> catalog) {
+        var editedIds = ids(editedUnits);
+        if (previousStoredIds == null || previousStoredIds.isEmpty()) {
+            return editedIds;
+        }
+        var catalogIds = new java.util.HashSet<String>();
+        for (var unit : catalog) {
+            catalogIds.add(unit.id());
+        }
+        var editedSet = new java.util.HashSet<>(editedIds);
+        var previousAvailableSet = new java.util.HashSet<String>();
+        for (String id : previousStoredIds) {
+            if (catalogIds.contains(id)) {
+                previousAvailableSet.add(id);
+            }
+        }
+        var merged = new ArrayList<String>();
+        var emitted = new java.util.HashSet<String>();
+        int editIndex = 0;
+        for (String prevId : previousStoredIds) {
+            if (!catalogIds.contains(prevId)) {
+                if (emitted.add(prevId)) {
+                    merged.add(prevId);
+                }
+                continue;
+            }
+            if (!editedSet.contains(prevId)) {
+                continue;
+            }
+            // Emit any newly added items positioned ahead of this surviving slot, then the surviving slot.
+            while (editIndex < editedIds.size() && !previousAvailableSet.contains(editedIds.get(editIndex))) {
+                String added = editedIds.get(editIndex++);
+                if (emitted.add(added)) {
+                    merged.add(added);
+                }
+            }
+            if (editIndex < editedIds.size()) {
+                String surviving = editedIds.get(editIndex++);
+                if (emitted.add(surviving)) {
+                    merged.add(surviving);
+                }
+            }
+        }
+        while (editIndex < editedIds.size()) {
+            String trailing = editedIds.get(editIndex++);
+            if (emitted.add(trailing)) {
+                merged.add(trailing);
+            }
+        }
+        return List.copyOf(merged);
+    }
+
     /** Deterministic 16-hex-char key derived from the exact ordered encounter ID list. */
     static String routeKey(List<BossRushEncounter> route) {
         String canonical = route.stream().map(BossRushEncounter::id).collect(Collectors.joining(","));

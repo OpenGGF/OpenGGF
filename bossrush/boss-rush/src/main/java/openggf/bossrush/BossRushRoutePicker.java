@@ -29,11 +29,12 @@ final class BossRushRoutePicker {
         return CompactFont.width("S3K", 1) + 4;
     }
 
-    enum Action { NONE, CHANGED, START, CLOSE }
+    enum Action { NONE, START, CLOSE }
 
     private enum Pane { CATALOG, ROUTE }
 
     private final List<BossRushCustomRoute.Unit> catalog;
+    private final List<BossRushCustomRoute.Unit> initialRoute;
     private List<BossRushCustomRoute.Unit> route;
     private Pane pane = Pane.CATALOG;
     private int catalogCursor;
@@ -47,11 +48,20 @@ final class BossRushRoutePicker {
 
     BossRushRoutePicker(List<BossRushCustomRoute.Unit> catalog, List<BossRushCustomRoute.Unit> initialRoute) {
         this.catalog = List.copyOf(catalog);
-        this.route = List.copyOf(initialRoute);
+        this.initialRoute = List.copyOf(initialRoute);
+        this.route = this.initialRoute;
+    }
+
+    List<BossRushCustomRoute.Unit> catalog() {
+        return catalog;
     }
 
     List<BossRushCustomRoute.Unit> route() {
         return route;
+    }
+
+    boolean dirty() {
+        return !route.equals(initialRoute);
     }
 
     Action update(SceneContext ctx, boolean confirm, boolean back) {
@@ -78,11 +88,10 @@ final class BossRushRoutePicker {
             return Action.NONE;
         }
         if (confirm) {
-            boolean moved = !route.equals(beforeGrab);
             grabbing = false;
             beforeGrab = null;
             grabOrigin = -1;
-            return moved ? Action.CHANGED : Action.NONE;
+            return Action.NONE;
         }
         if (ctx.buttonRepeated(SceneButtons.UP) && BossRushCustomRoute.canMove(route, routeCursor, -1)) {
             route = BossRushCustomRoute.move(route, routeCursor, -1);
@@ -118,14 +127,19 @@ final class BossRushRoutePicker {
             var unit = catalog.get(catalogCursor);
             int existing = BossRushCustomRoute.indexOf(route, unit.id());
             if (existing >= 0) {
-                route = BossRushCustomRoute.remove(route, existing);
-                clampRouteCursor();
+                var next = BossRushCustomRoute.remove(route, existing);
+                if (!next.equals(route)) {
+                    route = next;
+                    clampRouteCursor();
+                }
             } else {
-                route = BossRushCustomRoute.add(route, unit);
-                routeCursor = BossRushCustomRoute.indexOf(route, unit.id());
-                ensureRouteVisible();
+                var next = BossRushCustomRoute.add(route, unit);
+                if (!next.equals(route)) {
+                    route = next;
+                    routeCursor = BossRushCustomRoute.indexOf(route, unit.id());
+                    ensureRouteVisible();
+                }
             }
-            return Action.CHANGED;
         }
         return Action.NONE;
     }
@@ -155,17 +169,19 @@ final class BossRushRoutePicker {
                 return Action.NONE;
             }
             if (confirm && routeCursor < route.size()) {
-                route = BossRushCustomRoute.remove(route, routeCursor);
+                var next = BossRushCustomRoute.remove(route, routeCursor);
                 focusRemove = false;
-                if (route.isEmpty()) {
-                    pane = Pane.CATALOG;
-                    routeCursor = 0;
-                    routeScroll = 0;
-                } else {
-                    routeCursor = Math.min(routeCursor, route.size() - 1);
-                    ensureRouteVisible();
+                if (!next.equals(route)) {
+                    route = next;
+                    if (route.isEmpty()) {
+                        pane = Pane.CATALOG;
+                        routeCursor = 0;
+                        routeScroll = 0;
+                    } else {
+                        routeCursor = Math.min(routeCursor, route.size() - 1);
+                        ensureRouteVisible();
+                    }
                 }
-                return Action.CHANGED;
             }
             return Action.NONE;
         }
@@ -381,37 +397,66 @@ final class BossRushRoutePicker {
     }
 
     private void drawFooter(SceneCanvas canvas, int width, String confirm, String back) {
-        var hints = new ArrayList<SceneMenuChrome.Hint>();
+        SceneMenuChrome.Hint primary = null;
+        SceneMenuChrome.Hint arrows = null;
+        SceneMenuChrome.Hint leave;
+        boolean arrowsFirst = false;
         if (grabbing) {
-            hints.add(SceneMenuChrome.hint("UP/DOWN", "Move"));
-            hints.add(SceneMenuChrome.hint(confirm, "Place"));
-            hints.add(SceneMenuChrome.hint(back, "Cancel"));
+            arrows = SceneMenuChrome.hint("UP/DOWN", "Move");
+            primary = SceneMenuChrome.hint(confirm, "Place");
+            leave = SceneMenuChrome.hint(back, "Cancel");
+            arrowsFirst = true;
         } else if (pane == Pane.CATALOG) {
             boolean inRoute = !catalog.isEmpty() && BossRushCustomRoute.contains(route, catalog.get(catalogCursor).id());
-            hints.add(SceneMenuChrome.hint(confirm, inRoute ? "Remove" : "Add"));
+            primary = SceneMenuChrome.hint(confirm, inRoute ? "Remove" : "Add");
             if (!route.isEmpty()) {
-                hints.add(SceneMenuChrome.hint(ARROWS_LR, "Route"));
+                arrows = SceneMenuChrome.hint(ARROWS_LR, "Route");
             }
-            hints.add(SceneMenuChrome.hint(back, "Done"));
+            leave = SceneMenuChrome.hint(back, "Done");
         } else if (focusRemove) {
-            hints.add(SceneMenuChrome.hint(confirm, "Remove"));
-            hints.add(SceneMenuChrome.hint(back, "Cancel"));
+            primary = SceneMenuChrome.hint(confirm, "Remove");
+            leave = SceneMenuChrome.hint(back, "Cancel");
         } else if (routeCursor == route.size()) {
-            hints.add(SceneMenuChrome.hint(confirm, "Start"));
-            hints.add(SceneMenuChrome.hint(ARROWS_LR, "Bosses"));
-            hints.add(SceneMenuChrome.hint(back, "Done"));
+            primary = SceneMenuChrome.hint(confirm, "Start");
+            arrows = SceneMenuChrome.hint(ARROWS_LR, "Bosses");
+            leave = SceneMenuChrome.hint(back, "Done");
         } else {
             if (canReorder(routeCursor)) {
-                hints.add(SceneMenuChrome.hint(confirm, "Move"));
+                primary = SceneMenuChrome.hint(confirm, "Move");
             }
-            hints.add(SceneMenuChrome.hint(ARROWS_LR, "Bosses/Remove"));
-            hints.add(SceneMenuChrome.hint(back, "Done"));
+            arrows = SceneMenuChrome.hint(ARROWS_LR, "Bosses/Remove");
+            leave = SceneMenuChrome.hint(back, "Done");
         }
-        int budget = width - 2 * MARGIN;
-        while (hints.size() > 1 && SceneMenuChrome.hintsWidth(hints) > budget) {
-            hints.removeFirst();
+        SceneMenuChrome.footer(canvas, fitFooterHints(primary, arrows, leave, arrowsFirst, width - 2 * MARGIN));
+    }
+
+    /** Drops navigation arrows first, then Back/Done, keeping the primary confirm action visible. */
+    static List<SceneMenuChrome.Hint> fitFooterHints(SceneMenuChrome.Hint primary, SceneMenuChrome.Hint arrows,
+                                                     SceneMenuChrome.Hint leave, boolean arrowsFirst, int budget) {
+        var full = assembleHints(primary, arrows, leave, arrowsFirst);
+        if (SceneMenuChrome.hintsWidth(full) <= budget) {
+            return full;
         }
-        SceneMenuChrome.footer(canvas, hints);
+        if (arrows != null) {
+            var withoutArrows = assembleHints(primary, null, leave, arrowsFirst);
+            if (!withoutArrows.isEmpty() && SceneMenuChrome.hintsWidth(withoutArrows) <= budget) {
+                return withoutArrows;
+            }
+        }
+        if (primary != null) {
+            return List.of(primary);
+        }
+        return leave != null ? List.of(leave) : full;
+    }
+
+    private static List<SceneMenuChrome.Hint> assembleHints(SceneMenuChrome.Hint primary, SceneMenuChrome.Hint arrows,
+                                                            SceneMenuChrome.Hint leave, boolean arrowsFirst) {
+        var hints = new ArrayList<SceneMenuChrome.Hint>(3);
+        if (arrowsFirst && arrows != null) hints.add(arrows);
+        if (primary != null) hints.add(primary);
+        if (!arrowsFirst && arrows != null) hints.add(arrows);
+        if (leave != null) hints.add(leave);
+        return List.copyOf(hints);
     }
 
     private int fightCount() {

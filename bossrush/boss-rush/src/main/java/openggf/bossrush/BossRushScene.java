@@ -38,12 +38,14 @@ final class BossRushScene implements ModScene {
     private int selected = START_ROW;
     private boolean controller;
     private boolean loadFailed;
+    private boolean routeSaveFailed;
 
     @Override
     public void enter(SceneContext ctx) {
         installed = List.copyOf(ctx.gameplay().availableGames());
         choices = BossRushGames.available(installed);
         savedCustomRoutes = BossRushCustomRoute.loadAll(ctx.storage());
+        routeSaveFailed = false;
         if (!choices.isEmpty()) {
             settings = settings.withGames(choices.getFirst());
             route = settings.route();
@@ -84,15 +86,18 @@ final class BossRushScene implements ModScene {
         }
         if (picker != null) {
             var action = picker.update(ctx, confirm, back);
-            if (action == BossRushRoutePicker.Action.CHANGED) {
-                commitCustomRoute(ctx, picker.route());
-            } else if (action == BossRushRoutePicker.Action.START) {
-                commitCustomRoute(ctx, picker.route());
+            if (action == BossRushRoutePicker.Action.START) {
+                if (picker.dirty()) {
+                    commitCustomRoute(ctx, picker.route(), picker.catalog());
+                }
                 picker = null;
                 if (!route.isEmpty()) {
                     start(ctx);
                 }
             } else if (action == BossRushRoutePicker.Action.CLOSE) {
+                if (picker.dirty()) {
+                    commitCustomRoute(ctx, picker.route(), picker.catalog());
+                }
                 picker = null;
             }
             return;
@@ -127,16 +132,19 @@ final class BossRushScene implements ModScene {
         var current = BossRushCustomRoute.resolve(savedCustomRoutes.get(settings.character()), catalog);
         picker = new BossRushRoutePicker(catalog, current);
         loadFailed = false;
+        routeSaveFailed = false;
     }
 
-    private void commitCustomRoute(SceneContext ctx, List<BossRushCustomRoute.Unit> units) {
-        var ids = BossRushCustomRoute.ids(units);
-        if (ids.isEmpty()) {
+    private void commitCustomRoute(SceneContext ctx, List<BossRushCustomRoute.Unit> units,
+                                   List<BossRushCustomRoute.Unit> catalog) {
+        var merged = BossRushCustomRoute.mergePreservingUnavailable(
+                savedCustomRoutes.get(settings.character()), units, catalog);
+        if (merged.isEmpty()) {
             savedCustomRoutes.remove(settings.character());
         } else {
-            savedCustomRoutes.put(settings.character(), ids);
+            savedCustomRoutes.put(settings.character(), merged);
         }
-        BossRushCustomRoute.saveAll(ctx.storage(), savedCustomRoutes);
+        routeSaveFailed = !BossRushCustomRoute.saveAll(ctx.storage(), savedCustomRoutes);
         var expanded = BossRushCustomRoute.expand(units);
         settings = settings.withCustomRoute(expanded);
         route = settings.route();
@@ -260,7 +268,9 @@ final class BossRushScene implements ModScene {
             SceneMenuChrome.footer(canvas, List.of(SceneMenuChrome.hint(back, "Back")));
             return;
         }
-        row(canvas, 0, "Games", settings.isCustomRoute() ? "Custom" : settings.games().label);
+        String gamesValue = settings.isCustomRoute()
+                ? (routeSaveFailed ? "Custom (save failed)" : "Custom") : settings.games().label;
+        row(canvas, 0, "Games", gamesValue);
         row(canvas, 1, "Starting rings", Integer.toString(settings.rings()));
         row(canvas, 2, "Lives", settings.lives() == 0 ? "None" : Integer.toString(settings.lives()));
         row(canvas, 3, "Life loss", settings.lifeLoss().label);
@@ -317,6 +327,7 @@ final class BossRushScene implements ModScene {
         }
         int colour = index == START_ROW
                 ? (loadFailed ? RED : settings.isCustomRoute() && route.isEmpty() ? CYAN : GOLD)
+                : index == 0 && settings.isCustomRoute() && routeSaveFailed ? AMBER
                 : (enabled && !dimmed ? TEXT : MUTED);
         NameFont.draw(canvas, value, left, y + 2, colour);
     }

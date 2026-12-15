@@ -913,6 +913,53 @@ class TestBossRushIsland extends BossRushClassicRoute {
         });
     }
 
+    @Test
+    void customRevisitCartridgeRouteFromMenu() throws Exception {
+        installed = List.of("s1", "s2");
+        prefix = "custom-revisit-";
+        withGame(() -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Open Custom Route picker
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add GHZ (index 0)
+            for (int i = 0; i < 7; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add EHZ (index 7)
+            for (int i = 0; i < 6; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add MZ (index 1)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (MZ, index 2)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 3)
+            startMenuRun();
+
+            assertEquals(List.of("GHZ", "EHZ", "MZ"), driver.encounterIds());
+            assertEquals("s1", driver.ready.spec().gameId());
+            var original = driver.handle;
+
+            approach("GHZ");
+            resolve("GHZ");
+            assertEquals(List.of("GHZ"), driver.splitIds());
+            depart("GHZ");
+
+            approach("EHZ");
+            resolve("EHZ");
+            assertEquals(List.of("GHZ", "EHZ"), driver.splitIds());
+            depart("EHZ");
+
+            approach("MZ");
+            resolve("MZ");
+            awaitVictoriousExit("s1 -> s2 -> s1 revisit returns to results");
+
+            assertSame(original, driver.handle);
+            assertEquals(1, driver.loads);
+            assertTrue(driver.result().cleared());
+            assertEquals(List.of("GHZ", "EHZ", "MZ"), driver.splitIds());
+            int sum = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(sum, driver.result().totalFrames());
+            assertEquals(sum, driver.storedTotal());
+            assertEquals(-1, driver.storedFullGameTotal("s12"), "custom revisit route stays separate from S1+S2");
+        });
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void skipSecondCartridgeAndDieInAngelIsland(boolean restart) throws Exception {
