@@ -1130,7 +1130,7 @@ that owns the fight. Paired fights have two splits and one retry point.
 | Hydrocity 2 | 3F10 / 07EC | 44F0 / 036C | Waterline and submarine palette |
 | Marble Garden 1 | 2C80 / 0EBC | Shared | Pillar approach |
 | Marble Garden 2 | 3C00 / 073C | 3C00 / 007C | Airborne fight or the other drilling machine |
-| Carnival Night 1 | 31B0 / 022C | Shared | Spin top breaks the floor |
+| Carnival Night 1 | 3160 / 022C | Shared | Spin top breaks the floor; enters on the visible corridor ahead of the Plane B tunnel |
 | Carnival Night 2 | 4780 / 02EC | Shared | Late height limits, no teleporter |
 | IceCap 1 | 0630 / 0370 | 0690 / 096E | First fight on act 2 terrain |
 | IceCap 2 | 43B0 / 06B0 | Shared | 128 pixels of flat ice before the room |
@@ -1262,7 +1262,7 @@ different arrivals.
 | Sandopolis 1, 2 | 4260/9EC, 5010/72C | same | The first approach begins past the priority switch. Use its front layer through the golem fight. |
 | Lava Reef 1 | 2AD0/7B4 | same | The paths divide after the hand. |
 | Lava Reef 2, Hidden Palace | 980/36C, F30/42C | — | The boss map starts on the descent. Run and jump the rocks before the duel in the next room. |
-| Sky Sanctuary | 170/86C, 1670/42C, 19C0/66C | C0/4AC → Super Mecha Sonic | Three camera heights on the main path. Knuckles sees the crane and stays in the same room for both fights. |
+| Sky Sanctuary | 170/86C (112 px lead-in), 1670/42C, 19C0/66C | C0/4AC → Super Mecha Sonic | Three camera heights on the main path. Sky Sanctuary 1 starts its join at $100 so the post clears 426 px before the $160 lock. Knuckles sees the crane and stays in the same room for both fights. |
 | Death Egg 1, 2 | 34D0/2EC, 3480/32C | — | Exit from either deck when gravity returns. |
 | Giant Eggman Robo → chase | 30/CD | — | The native walk crosses a floor made of objects. Tails finishes at the escape ship. |
 | The Doomsday | 5140/EC, Sonic only | — | Run off the track into the flight lane. Steer into the pursuit after the missile phase. |

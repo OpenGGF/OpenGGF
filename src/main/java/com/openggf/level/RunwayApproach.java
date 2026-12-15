@@ -86,7 +86,9 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         // the destination side. Keep the room's triggers in place.
         if (joinX < entranceX) {
             leadIn = extendBank();
-            level.tilemapManager.setForegroundStrip(leadIn);
+            if (leadIn != null) {
+                level.tilemapManager.setForegroundStrip(leadIn);
+            }
         } else {
             leadIn = null;
         }
@@ -99,10 +101,6 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
      * Check at most two blocks while the room is still private.
      */
     private LevelRunway.Strip extendBank() {
-        if (!hasVisiblePattern(landing)) {
-            throw new IllegalArgumentException(
-                    "Lead-in requires visible floor art at %04x/%04x".formatted(entranceX, floorY));
-        }
         int startX = Math.floorDiv(joinX, blockSize) * blockSize;
         int source = Math.floorDiv(entranceX, blockSize) * blockSize;
         int endX = level.level.getLayerWidthBlocks(0) * blockSize;
@@ -111,6 +109,11 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
                 return LevelRunway.stitch(level.level, new LevelRunway.Recipe(
                         source, blockSize, startX, entranceX, entranceX, row), blockSize);
             }
+        }
+        // Never overwrite real visible floor art in the lead-in with an invisible
+        // collision-only landing chunk; leave the destination foreground intact.
+        if (!hasVisiblePattern(landing) && replacesVisibleFloor()) {
+            return null;
         }
         // Existing custom rooms can supply a single flat landing rather
         // than a whole bank. Keep their declared entry contract.
@@ -126,7 +129,8 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             int sample = source + Math.floorMod(x, blockSize);
             var desc = level.getChunkDescAt((byte) 0, sample, row);
             var shape = level.getSolidTileForChunkDesc(desc, (byte) 0);
-            if (shape == null || desc.getVFlip() || !hasVisiblePattern(desc)) return false;
+            if (shape == null || desc.getVFlip()
+                    || (!hasVisiblePattern(desc) && replacesVisibleChunk(x))) return false;
             for (int i = 0; i < CELL; i++) {
                 int height = shape.getHeightAt((byte) (desc.getHFlip() ? CELL - 1 - i : i));
                 int y = row + CELL - height;
@@ -135,6 +139,20 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             }
         }
         return Math.abs(previous - floorY) <= 1;
+    }
+
+    private boolean replacesVisibleChunk(int x) {
+        for (int dest = x; dest >= joinX; dest -= blockSize) {
+            if (hasVisiblePattern(level.getChunkDescAt((byte) 0, dest, row))) return true;
+        }
+        return false;
+    }
+
+    private boolean replacesVisibleFloor() {
+        for (int x = joinX; x < entranceX; x += CELL) {
+            if (hasVisiblePattern(level.getChunkDescAt((byte) 0, x, row))) return true;
+        }
+        return false;
     }
 
     private boolean hasVisiblePattern(ChunkDesc desc) {
