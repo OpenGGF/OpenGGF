@@ -277,9 +277,13 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   moves the folder). It is written whenever the game writes its backup RAM:
   New Game, the save after each zone, Time Attack records and initials, and
   the title's unlocks. CONTINUE, Time Attack times and unlocked menu entries
-  survive a restart. A missing file starts like a console with new backup
-  RAM; a damaged file is kept as `slot0.json.corrupt` and the game starts on
-  fresh backup RAM. **RAM DATA** opens an OpenGGF prompt. Choose
+  survive a restart. A missing file starts with fresh backup RAM. The
+  game keeps a damaged image in `slot0.json.corrupt` before creating a
+  replacement. If a backup already exists, the next one takes a numbered
+  suffix. If the game cannot read the file or keep a damaged image safe,
+  it uses temporary backup RAM. **Progress in that session will be lost
+  on exit.** Check that the file is accessible and restart to load it again.
+  **RAM DATA** opens an OpenGGF prompt. Choose
   **Reset Sonic CD save** to restore disc defaults for campaign progress,
   Time Stones, unlocks, and Time Attack records. The default choice keeps the save.
   Other backup RAM files are preserved.

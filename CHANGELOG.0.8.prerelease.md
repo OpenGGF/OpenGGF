@@ -1997,6 +1997,8 @@ under the matching area heading; see the
   campaign total at 249 and can award a life before the score caps. Level 1-Ups
   can raise lives past 249 and wrap from 255 to 0, where a living Sonic can
   still pause. Dying with 129 or more lives triggers Game Over, as on the disc.
+  If Sonic CD cannot read your backup RAM, you can keep playing with
+  temporary progress. The game leaves your existing save in place.
   Live rewind starts a fresh timeline after each time warp or act load.
   The Metallic Madness Act 2 Present attract demo plays past Bigbom’s first
   appearance and returns to the title when Start is pressed.
