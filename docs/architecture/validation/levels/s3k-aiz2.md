@@ -1785,3 +1785,19 @@ and the entire `aiz_4` segment matches through its giant-ring exit at
 BK2 row 32367. The next strict physics failure is in `aiz_5` at row 7606.
 The original Sonic+Tails AIZ opening, Act 2 forest-loop check, and
 full AIZ zone slice pass in the same qualification.
+
+## Live sidekick death boundary (16 December 2026)
+
+`AIZ2_DoShipLoop` (sonic3k.asm:105251-105277) moves the camera and
+both X limits. The partner's cached Y limit follows the current camera
+when the loop refreshes its bounds. The normal and hurt checks read
+the live Y limits themselves. A later camera update can move those
+limits before the next player slot.
+
+`TestPlayableSpriteMovement` puts Tails at the lower safe edge and
+moves the camera boundary past him with the real easing step. It also
+moves the upper limit to his centre in reverse gravity. Each case
+runs once from the initial state and again after restoring the player,
+CPU and camera. These are isolated boundary checks. They do not place
+the player on the ship. The recorded Angel Island runs exercise the
+ordinary load, ship and transition where present.

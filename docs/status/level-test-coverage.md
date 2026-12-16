@@ -600,6 +600,10 @@ records the wait/restore/init boundary, object restore/forward regression and
 bounded native-pair trace evidence. Wider route, donor, viewport and team
 obligations remain inherited.
 
+The [live sidekick boundary check](../architecture/validation/levels/s3k-aiz2.md#live-sidekick-death-boundary-16-december-2026)
+covers ordinary and hurt movement across a resize, with replay after restore
+in both gravity directions. S2 retains its separate CPU limit.
+
 AIZ2 end-boss camera scroll (2026-11-23): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
 records the focused first-dispatch and exit checks and the Sonic+Tails route
 replay. Broader character, viewport, donor and team obligations remain open.
