@@ -1,6 +1,8 @@
 package com.openggf.tests.trace;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.objects.IczMinibossPostBossPaletteController;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -8,6 +10,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,6 +28,20 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Opt in with -Pfull-suite -Dtest=TestSlotOccupancyProbe. */
 class TestSlotOccupancyProbe {
     @TempDir Path temporary;
+
+    @Test
+    void genericSnapshotAndDeferredJournalDescribeTheSameSlotTable() throws IOException {
+        var mapper = new ObjectMapper();
+        String json = """
+                {"frame":17,"event":"slot_dump","vfc":13,"slots":[[40,"0xFEDCBA00"],[41,"0x00014A56"]]}
+                """;
+        var state = assertInstanceOf(TraceEvent.StateSnapshot.class, TraceEvent.parseJsonLine(json, mapper));
+        var dump = SlotOccupancyProbe.RecordedDump.fromSnapshot(state, mapper);
+        assertEquals(17, dump.frame());
+        assertEquals(13, dump.vfc().intValue());
+        assertEquals("0xFEDCBA00", dump.slots().get(0).get(1).textValue());
+        assertEquals(SlotOccupancyProbe.RecordedDump.fromJournal(mapper.readTree(json)), dump);
+    }
 
     @Test
     void repeatedAndLockOnEhzCapturesKeepDistinctSourcesAndPositiveRows() throws IOException {
@@ -130,6 +147,22 @@ class TestSlotOccupancyProbe {
             assertTrue(error.getMessage().contains("Multiple native SST dispatch owners"), error::getMessage);
         }
         assertTrue(reports().getFirst().contains("unobserved=1"));
+    }
+
+    @Test
+    void fullReportKeepsAnUnplacedPaletteControllerWithoutReadingItsCoordinates() throws IOException {
+        var data = trace("s3k", """
+                {"frame":0,"vfc":1,"event":"slot_dump","slots":[]}
+                """);
+        var manager = manager();
+        manager.addDynamicObjectAtSlot(new IczMinibossPostBossPaletteController(), 40);
+        try (var probe = open(data)) {
+            probe.observe(0, manager);
+            assertEquals(1, probe.divergentFrameCount());
+        }
+        String text = reports().getFirst();
+        assertTrue(text.contains("IczMinibossPostBossPaletteController @- spawn=-"), text);
+        assertTrue(text.contains("engine_only=1"), text);
     }
 
     @Test
