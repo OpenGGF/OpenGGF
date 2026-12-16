@@ -668,6 +668,8 @@ under the matching area heading; see the
   applies gravity on the first gameplay pass.
   The act queues the miniboss body and log art on arena setup.
   The miniboss seeds its random sequence from the interrupt clock.
+  Pollen that starts level with the ground now gains speed immediately
+  and clears the screen in time for the next burst.
   Tree chips initialize on their birth pass and can hit players after their
   first movement pass.
   The defeated miniboss keeps its object slot for the signpost controller.
@@ -1499,6 +1501,8 @@ under the matching area heading; see the
   the next pass, where their overlap can end the scan before a badnik.
   Curled vines apply a new rider’s segment pressure after the first continued ride.
   Pulleys release held riders when their last rendered visibility bit clears.
+  Each handle checks for a rider on its own turn, so a gust can move Tails
+  into reach. The Act 2 boss's spikes stop hurting players during its hit flash.
   The miniboss camera worker runs on its allocation frame when its object slot
   is still ahead of the dispatch cursor.
 

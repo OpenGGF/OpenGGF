@@ -89,6 +89,13 @@ switch's deferred retirement in both slot orders. The Sonic/Tails controller
 route reaches Act 2 and passes its rewind checks. Both recorded MHZ frontiers
 advance. Other configuration and native presentation obligations remain open.
 
+The Mushroom Hill [fresh starts](../architecture/validation/levels/s3k-mhz-act1.md#controller-routes-into-playable-act-2-2026-12-16)
+include three 320-pixel rosters and an 800-pixel solo run. Three
+[fixed inputs from Act 1 into Flying Battery](../architecture/validation/levels/s3k-mhz-act2.md#both-acts-from-the-first-controller-poll-2026-12-16)
+check exact movement through the chase and capsule. The first movement
+differences after results, the team ring history and the distinct ship
+dispatch orders are recorded alongside the seven route checks.
+
 The Mushroom Hill [miniboss seed](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-interrupt-seed--2026-12-03),
 [leaf-blower Switch and carriers](../architecture/validation/levels/s3k-mhz-act2.md#leaf-blower-switch-and-lift-dispatch--2026-12-03),
 and [ship escape](../architecture/validation/levels/s3k-mhz-act2.md#ship-escape-facing--2026-12-03)
@@ -109,6 +116,11 @@ covers the falling pose during setup and gravity on the first gameplay pass.
 The Mushroom Hill Act 2 [slope-repel check](../architecture/validation/levels/s3k-mhz-act2.md#walking-pose-at-slope-repel--2026-12-03)
 covers the directional pose on the first locked pass and its animation
 through the lock in ZoneSlice.
+
+The [level pollen burst](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst)
+now gains speed before entering drift. The paired opening keeps its
+random state through the miniboss's own reseed. Recovery of spilled
+rings requires independent checks of the clock and slot order.
 
 The Mushroom Hill [cap phase check](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-phase-at-the-act-2-handoff--2026-12-03)
 covers the Act 2 counter reset, its first ordinary animation tick,
@@ -3681,6 +3693,10 @@ MHZ1 miniboss flame immunity (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-flame-shield-reaction--2026-12-01)
 records both flame child checks and the shielded Sonic/Tails replay.
 Broader boss lifecycle, team, viewport and pixel coverage remains open.
+
+The [Mushroom Hill pulley and boss checks](../architecture/validation/levels/s3k-mhz-act2.md#pulley-grab-and-boss-damage-during-a-flash)
+cover intervening wind, capacity, restored handles and spike damage during
+hit flash. Opposite interrupt parity can still reverse the next knockback.
 
 MHZ2 cap rearm (2026-12-01): the
 [Act 2 matrix](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-rearm--2026-12-01)

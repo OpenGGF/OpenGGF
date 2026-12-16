@@ -105,6 +105,8 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossInstance$DefeatExplosion",
                     "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+            Map.entry("com.openggf.game.sonic3k.objects.MhzPulleyLiftObjectInstance$Handle",
+                    "com.openggf.game.sonic3k.objects.TestMhzPulleyLiftObjectInstance"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Segment",
                     "com.openggf.game.sonic3k.objects.TestMhzSwingVineObjectInstance"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Handle",

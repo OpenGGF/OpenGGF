@@ -1805,3 +1805,102 @@ passes, through the exact zero on pass 188. It checks the handle X
 where the two predicates first round to different angles. The solo
 Tails MHZ4 segment covers the next grab at f3731 and the following
 ride. Cold-route, other teams and native pixels remain open.
+
+## Pulley grab and boss damage during a flash
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPulleyLiftObjectInstance,TestMhzEndBossDefeatSignal,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet test`.
+
+A handle now checks the player on its own turn. Previously the lift
+sampled Tails before the intervening wind moved him in range. The cartridge
+tries two forward allocations at `loc_3E2B0` (sonic3k.asm:82400-82438).
+The test covers zero, one and two free slots, player ownership and destructive
+restore. In two solo Tails controller runs from the normal 320-pixel start,
+the late lift grabbed at inputs 25,488 and 25,528. Position including both
+fractions agrees with the cartridge for all 929 held inputs in each run
+and through release.
+
+During the boss chase the spike on the collision list must still disarm
+during the hit flash. `loc_76674` (sonic3k.asm:157511-157519) changes both
+bytes. `loc_76698` (sonic3k.asm:157521-157534) separately chooses which
+spike to draw and list. Sampling inputs 27,250 through 27,610 on both
+controllers found 32 and 33 flash passes with one extra damage source
+before the correction. Afterwards both bytes agreed on all 722 observations.
+
+The native V-int was 711 ahead of the fresh start throughout both boss
+windows. The two clocks picked opposite spikes on the next hit at 27,540
+or 27,580. Tails was between the spikes, so the knockback went in opposite
+directions. No clock was changed. These controls do not qualify the rest
+of the fight, other rosters or other widths.
+
+## Both acts from the first controller poll (2026-12-16)
+
+`TestMushroomHillRoutes` starts at the Act 1 level entrance, checks the
+[Act 1 paths](s3k-mhz-act1.md#controller-routes-into-playable-act-2-2026-12-16)
+and continues three 320-pixel routes into Flying Battery. Each uses a
+single [controller file](../../../../src/test/resources/routes/s3k)
+named `mhz2-<sonic|tails|team>-from-start-320.bk2`. The earlier Tails
+death at 29,034 and team lift failure at 33,137 motivated these checks.
+The combined tree contains the pollen change in `ef23a9e466` and the
+pulley and spike changes in `0dd1809600`. The regression requires the
+ordinary chase, capsule, weather fade, ship carry and next level. The
+team route also exercises the common pulley and vine, the solo Tails
+route the upper flight. No checkpoint or carried-state import is used.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestMushroomHillRoutes test`.
+All seven cases passed without skips. To check the cartridge follow
+the [observer recipe](../../../../tools/bizhawk/README.md#fixed-controller-movement-from-a-declared-start)
+with `mhz1`, 80 menu waits, 600 neutral tail inputs for the two-act
+runs, zero for the Act 1 runs and player 1, 2 or 0 respectively.
+The first native measurement is row 0. Each exact prefix compares
+both centre words, both fractions, X speed, Y speed, ground speed, air,
+roll and angle at the same input. The team prefix includes both players.
+The solo Sonic prefix covers the leader only.
+
+| Roster | Exact prefix length | First different word or state | Different rows while cartridge still in Mushroom Hill | First Flying Battery row, cartridge / engine |
+| --- | ---: | --- | --- | --- |
+| Sonic | 26,698 | Engine starts the walk at X speed 12 | 228 of 27,036 | 27,036 / 27,058 |
+| Tails | 29,760 | Same early walk | 213 of 30,064 | 30,064 / 30,086 |
+| Team | 43,520 | Tails jumps at 43,520, Sonic moves at 43,521 | 231 lead and 340 partner of 43,860 | 43,860 / 43,881 |
+
+Separate the following causes when replaying the end of the level.
+
+* All three capsule locks agree. The engine unlocks one poll earlier
+  at 26,134, 29,162 and 42,957. `Obj_LevelResultsInit` and
+  `Obj_LevelResultsCreate` (sonic3k.asm:62557-62664) wait on the work.
+  The first archive at `$D6A62` sends its direct child at `$D6A64`
+  to `$A400`. It uses three services on all three cartridge runs and two
+  in the default load profile. The other two archives take one each.
+  The 33 measured samples for that first job range from one to five.
+  The interval from release to forced movement agrees. Comparing only
+  from the forced walk gives 361 and 327 consecutive matching solo observations.
+  The test keeps the original input index and the normal profile.
+* Team loses rings at 39,726. Both runs allocate the same slot 6 ring
+  and agree through 39,768. The `loc_1A75C` floor check
+  (sonic3k.asm:35664-35690) uses the interrupt count plus 103 for this
+  slot. The engine checks at 39,769, the cartridge at 39,773. The clock
+  difference is 724, including 17 lag frames. The slot retires at 39,973
+  on the cartridge and 39,985 in the engine. An intervening sprite needs
+  that slot at 39,981. At 40,752 the boss therefore enters slot 6 on
+  the cartridge and 7 in the engine.
+* The capsule and results then use slots 7 and 8 on the cartridge,
+  14 and 6 in the engine. The two dispatch orders cancel at release.
+  Later the ship runs after the boss on the cartridge and before it in
+  the engine. This adds one further poll at launch. The team follower's
+  first jump is at 43,584 on the cartridge and 43,520 in the engine.
+  The engine publishes the control change after the player slots at
+  43,519. The cartridge publishes it one pass later, missing the
+  multiple of 64 checked in `loc_13E9C` (sonic3k.asm:26815-26822).
+  `loc_55888` (sonic3k.asm:113545-113555) and `loc_763D8`
+  (sonic3k.asm:157304-157314) explain the later launch at 43,734
+  versus 43,732. From launch to grab the 31 common leader samples agree
+  at that offset.
+* Controls with 84 and 124 menu waits reach Act 2 at 30,600, but both
+  have 20 rings instead of 18 on entry. Both start walking at 31,236,
+  two inputs later. Neither reaches the end boss with the fixed input.
+  They cannot validate an alternate end-boss clock.
+
+These checks establish three traversals, with explicit limits on same-input
+agreement. The ring counts, camera and later load timing remain separate
+from the exact movement prefixes. Other widths, Knuckles, additional
+input histories and the following Flying Battery act still need their
+own evidence.
