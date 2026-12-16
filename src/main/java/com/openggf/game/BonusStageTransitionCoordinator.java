@@ -66,7 +66,8 @@ public final class BonusStageTransitionCoordinator {
                 zoneAndAct,
                 apparentZoneAndAct,
                 ringCount,
-                0,
+                // loc_2D4CA (sonic3k.asm:61959-61964) saves the live award bits with the rings.
+                levelState != null ? levelState.getRingExtraLifeFlags() : 0,
                 // Obj_StarPost's committed bonus entry zeroes
                 // Last_star_post_hit while retaining the respawn activation bit.
                 0,
@@ -134,6 +135,11 @@ public final class BonusStageTransitionCoordinator {
                 checkpoint.restoreFromSaved(savedState.playerX(), savedState.playerY(),
                         savedState.cameraX(), savedState.cameraY(), savedState.savedLastStarPostHit());
                 if (checkpoint instanceof CheckpointState state) {
+                    // loc_4BC6A (sonic3k.asm:99035-99048) replaces both saved fields
+                    // on exit. Carry them in the same checkpoint as the return position.
+                    LevelState interior = levelManager.getLevelGamestate();
+                    state.saveRingState(interior != null ? interior.getRings() : savedState.savedRingCount(),
+                            interior != null ? interior.getRingExtraLifeFlags() : savedState.savedExtraLifeFlags());
                     state.saveSolidBits(savedState.topSolidBit(), savedState.lrbSolidBit());
                     state.saveS3kRuntimeState(savedState.cameraMaxY(), savedState.dynamicResizeRoutineFg());
                 }
@@ -158,8 +164,14 @@ public final class BonusStageTransitionCoordinator {
         // assembly: loc_2D2C2 (sonic3k.asm:61833-61837). prepareReturnLoad has
         // already restored it for the earlier water and ScreenInit selection.
         levelManager.setApparentAct(savedState.savedApparentZoneAndAct() & 0xFF);
+        int extraLifeFlags = savedState.savedExtraLifeFlags();
         if (savedState.savedLastStarPostHit() >= 0) {
             RespawnState checkpoint = levelManager.getCheckpointState();
+            if (checkpoint instanceof CheckpointState state) {
+                // Load_Starpost_Settings (sonic3k.asm:61800-61815) keeps the
+                // saved ring bank on a bonus return, unlike a death reload.
+                extraLifeFlags = state.getSavedRingExtraLifeFlags();
+            }
             if (checkpoint != null) {
                 checkpoint.restoreFromSaved(
                         savedState.playerX(), savedState.playerY(),
@@ -195,7 +207,8 @@ public final class BonusStageTransitionCoordinator {
         LevelState levelState = levelManager.getLevelGamestate();
         if (levelState != null) {
             levelState.setRings(com.openggf.game.mutators.LevelMutatorPolicyAccess.mainLevelRingRestore(levelManager, interiorExitRingCount));
-            if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(levelManager)) levelState.setRingExtraLifeFlags(0);
+            levelState.setRingExtraLifeFlags(
+                    com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(levelManager) ? extraLifeFlags : 0);
             levelState.setTimerFrames(savedState.savedTimerFrames());
             levelState.resumeTimer();
         }

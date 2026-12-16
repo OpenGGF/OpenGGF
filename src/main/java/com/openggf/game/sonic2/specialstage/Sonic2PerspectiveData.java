@@ -84,19 +84,30 @@ public class Sonic2PerspectiveData {
             return null;
         }
 
-        // Depth index is depth - 1 (depth 0 means not visible)
-        int depthIndex = depth - 1;
-        if (depthIndex < 0 || depthIndex >= maxDepthCounts[trackFrame]) {
+        if (depth > maxDepthCounts[trackFrame]) {
             return null;
         }
+        return readEntry(trackFrame, depth);
+    }
 
-        // Calculate offset to the entry
-        int frameOffset = frameOffsets[trackFrame];
-        int entryOffset = frameOffset + 2 + (depthIndex * ENTRY_SIZE);
+    // loc_3603C (s2.asm:72465-72484) skips the ordinary depth limit word.
+    // The straight block includes distant entries reserved for Obj59's approach.
+    PerspectiveEntry getEmeraldEntry(int trackFrame, int depth) {
+        // Keep the ordinary lookup for entries it can supply. Extend only a
+        // decoded track whose distant part is hidden by the ordinary cull.
+        if (data != null && trackFrame >= 0 && trackFrame < FRAME_COUNT
+                && depth > maxDepthCounts[trackFrame]) {
+            return readEntry(trackFrame, depth);
+        }
+        return getEntry(trackFrame, depth);
+    }
 
-        if (entryOffset + ENTRY_SIZE > data.length) {
+    private PerspectiveEntry readEntry(int trackFrame, int depth) {
+        int firstEntry = frameOffsets[trackFrame] + 2;
+        if (depth <= 0 || depth > (data.length - firstEntry) / ENTRY_SIZE) {
             return null;
         }
+        int entryOffset = firstEntry + (depth - 1) * ENTRY_SIZE;
 
         return new PerspectiveEntry(
             data[entryOffset] & 0xFF,         // x_base

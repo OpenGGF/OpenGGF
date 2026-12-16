@@ -11,6 +11,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -121,18 +122,25 @@ public class BubblerObjectInstance extends AbstractObjectInstance implements Rew
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         boolean initializedThisFrame = routine == ROUTINE_INIT;
-        if (routine == ROUTINE_INIT) {
+        if (initializedThisFrame) {
             initialize();
         }
 
+        // loc_2F952 sets render_flags=$84 before dispatch. The later tests
+        // read the last completed sprite pass, even after the bubble has moved
+        // (sonic3k.asm:64506-64514,64561-64581,64588-64595).
+        boolean onScreen = initializedThisFrame || isWithinSolidContactBounds();
         AbstractPlayableSprite player = playerEntity instanceof AbstractPlayableSprite p ? p : null;
         switch (routine) {
             case ROUTINE_ANIMATE -> updateAnimate(player);
             case ROUTINE_CHK_WATER -> updateChkWater(player);
-            case ROUTINE_DISPLAY -> updateDisplay();
-            case ROUTINE_DELETE -> setDestroyed(true);
-            case ROUTINE_MAKER -> updateMaker(initializedThisFrame);
+            case ROUTINE_DISPLAY -> animateSprite();
+            case ROUTINE_DELETE -> ObjectLifetimeOps.deleteNoRespawn(this);
+            case ROUTINE_MAKER -> updateMaker(onScreen);
             default -> { }
+        }
+        if (!maker && !onScreen && !isDestroyed()) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
         }
     }
 
@@ -187,31 +195,17 @@ public class BubblerObjectInstance extends AbstractObjectInstance implements Rew
 
         posY16 += BUBBLE_RISE_VELOCITY << 8;
         y = posY16 >> 16;
-
-        if (!isWithinRenderSpriteBounds(WIDTH_PIXELS, 0)) {
-            setDestroyed(true);
-        }
-    }
-
-    private void updateDisplay() {
-        animateSprite();
-        if (!isWithinRenderSpriteBounds(WIDTH_PIXELS, 0)) {
-            setDestroyed(true);
-        }
     }
 
     /** loc_2FA50-loc_2FB7E (sonic3k.asm:64588-64686). */
-    private void updateMaker(boolean initializedThisFrame) {
+    private void updateMaker(boolean onScreen) {
         updateMakerVisibility();
         if (productionFlags != 0) {
             if (--delayCounter < 0) {
                 emitBubble();
             }
             animateSprite();
-        } else if (makerVisible && (initializedThisFrame || isWithinRenderSpriteBounds(WIDTH_PIXELS, 0))) {
-            // SetUp_ObjAttributes writes render_flags=$84 before the ROM branches
-            // directly into loc_2FA50, so the initialization dispatch observes
-            // the maker as on-screen until Render_Sprites refreshes the flag.
+        } else if (makerVisible && onScreen) {
             if (--delayCounter < 0) {
                 beginProduction();
                 emitBubble();
@@ -418,9 +412,14 @@ public class BubblerObjectInstance extends AbstractObjectInstance implements Rew
         return 1;
     }
 
+    @Override
+    public int getOnScreenHalfWidth() {
+        return WIDTH_PIXELS;
+    }
+
     /**
      * {@code Obj_Bubbler} writes {@code width_pixels=$10} but leaves
-     * {@code height_pixels} at the cleared SST value (sonic3k.asm:64531-64538).
+     * {@code height_pixels} at the cleared SST value (sonic3k.asm:64506-64514).
      * Its rising-child and maker paths both use the resulting zero-height
      * Render_Sprites bound as the off-screen delete gate.
      */

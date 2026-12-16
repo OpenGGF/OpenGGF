@@ -1678,6 +1678,24 @@ records the AIZ2 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
 
+## Caterkiller Jr. pulses and ring loss (2026-12-16)
+
+On the Knuckles Super Emerald run, Act 2, the waiting sprite first
+appears on row 1,161. The next pass releases it. The head creates
+the body on row 1,163. The first pulse takes slot 29 on row 1,232
+at (2727, 1373). Its final draw is on 1,245 and it leaves on 1,246.
+The pulses on rows 1,395 and 1,399 occupy slots 30 and 31 before
+the next spill. The cartridge allocates after the firing segment,
+even though the pulse has no collision box.
+
+`TestCaterkillerJrSlots` covers the waiting pass, thin and tall
+segments, exhaustion, detachment and rewind across deletion. Across
+9,276 physical inputs all 1,610 moving-ring samples agree by slot,
+position, both fractions and both velocities. The old implementation
+matched 625 of the 1,600 completed samples. The observer saw all
+1,600 after the repair. Alternate viewport widths and final composed
+pixels remain open.
+
 ## Native AIZ2 boss head art (2026-11-22)
 
 `Obj_AIZEndBossMusic` (sonic3k.asm:138107-138112) leaves main init for the
@@ -1753,6 +1771,27 @@ matched all 2,290 rows. AIZ3 completed its 8,221-of-8,235 comparison gate
 with identical error spans, starting at row 519 with the retained ring
 (75 expected, 76 actual).
 
+## Falling bridge pieces and the next spill (2026-12-16)
+
+`TestS3kChildDispatch` exercises the normal log and fire variants.
+The converted piece retains the display slot's visibility. Each piece
+keeps the full bridge extents through the last delay and movement pass.
+In the Sonic and Tails emerald recording, slot 9 draws at Y 577 on row
+4,939, crosses to 581 on 4,940 and retires on 4,941. It holds the first
+lost ring on 4,949.
+
+Both collapses matched all 644 completed bridge observations. The
+twelve pieces matched 648 physical position and visibility checks from
+the native starting positions and the disassembly. All 2,318 completed
+moving-ring observations now agree, up from zero. Including interrupted
+updates, all 2,350 match. Both players' positions, speeds and fractions,
+the camera and ring count agree on 7,175 rows.
+
+This comparison leaves a Rhinobot at 122, a floor border on 843–848,
+the earlier bridge display allocation and a boss flame on 4,988 open.
+The movement check also excludes six derived ground modes at angle
+`$20` and the routine and animation at the transition.
+
 ## Breakable-rock placement across a special stage — 2026-12-02
 
 `loc_1BA64` (`sonic3k.asm:37874-37888`) and
@@ -1785,3 +1824,19 @@ and the entire `aiz_4` segment matches through its giant-ring exit at
 BK2 row 32367. The next strict physics failure is in `aiz_5` at row 7606.
 The original Sonic+Tails AIZ opening, Act 2 forest-loop check, and
 full AIZ zone slice pass in the same qualification.
+
+## Live sidekick death boundary (16 December 2026)
+
+`AIZ2_DoShipLoop` (sonic3k.asm:105251-105277) moves the camera and
+both X limits. The partner's cached Y limit follows the current camera
+when the loop refreshes its bounds. The normal and hurt checks read
+the live Y limits themselves. A later camera update can move those
+limits before the next player slot.
+
+`TestPlayableSpriteMovement` puts Tails at the lower safe edge and
+moves the camera boundary past him with the real easing step. It also
+moves the upper limit to his centre in reverse gravity. Each case
+runs once from the initial state and again after restoring the player,
+CPU and camera. These are isolated boundary checks. They do not place
+the player on the ship. The recorded Angel Island runs exercise the
+ordinary load, ship and transition where present.

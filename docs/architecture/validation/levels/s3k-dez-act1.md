@@ -1155,6 +1155,41 @@ this correction does not investigate them. Missing row IDs are not synthesized,
 and reaching the final assertion is not a parity pass.
 
 
+## A fatal hit on the miniboss arm (16 December 2026)
+
+Start Sonic and Tails from the normal level selector and play the same
+controller stream with start delays of 80, 81 and 102 ticks. Capture through
+the first routine 6 update, including the following poll so the capture
+writer closes that update. The capture writer labels zone ID 11
+`ssz`. The level selector goes directly to Death Egg (`$0B00`). Check
+the zone and the live arm at the hit.
+
+At delay 81 the cartridge showed the following order on local row 18,189.
+
+| Instruction reached | Sonic routine and status | Tails routine and status | Arm in slot 7 |
+| --- | --- | --- | --- |
+| `Kill_Character` entry | 02 / 08 | 02 / 06 | 08 |
+| After the death writes | 06 / 0A | 02 / 06 | 08 |
+| Return from Tails CPU control | 06 / 0A | 02 / 02 | 08 |
+| Top solid releases the rider | 06 / 02 | 02 / 02 | 00 |
+
+`Kill_Character` (sonic3k.asm:21172-21195) sets the air bit. Both calls to
+`loc_7EC24` (sonic3k.asm:169156-169161) still see the standing bit.
+The earlier arm in slot 6 must leave slot 7's contact available to
+`SolidObjectTop_1P` (sonic3k.asm:41838-41857), even if a previous check
+consumed the separate standing latch. Tails independently follows
+`loc_13D4A` (sonic3k.asm:26696-26705), which cancels the charge and writes
+the whole status byte without changing motion, collision radii or water
+physics. Clearing standing inside the player's death routine would give
+the wrong state to both arms.
+
+On `dfe0ce7014` the 81 start retained Sonic's standing bit and Tails' roll.
+The other starts already passed. The three recordings now match through
+the death update. The two production controls in `TestSolidObjectManager`
+and `TestRespawnStrategies` exercise that ordering without the recordings.
+These controller inputs reach death, so the later fight and subsequent
+respawn still need separate evidence.
+
 ## Donor coverage for the turbine route
 
 `TestS3kDezGravityRoomHeadless` drives the placed six-panel puzzle from a local
@@ -1197,6 +1232,104 @@ checks that a new action press can start flight while a separate action
 button stays held. The solo Tails standalone replay now matches the
 unroll and camera follow in this sequence and first differs at f15004.
 
+## Original movie from a fresh Death Egg start (2026-12-16)
+
+[Issue 229](https://github.com/OpenGGF/OpenGGF/issues/229) retains the cold
+Sonic and Tails route. Run
+`python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestS3kDezColdRoutes test`.
+The `ssz` recording is Death Egg Act 1. Input zero here is movie input 468,982
+in `s3k-sonic-tails-complete-emeralds.bk2`. The game starts from its own
+320-pixel level entry with no campaign state imported.
+
+The [first contact investigation](#spikebonker-creation-and-the-original-cold-opening--2026-10-29)
+located the earlier Tails difference in the mace creation pass. Commit
+`5c9305e7dd` separated the initial position from the orbit step. Both players
+now match through the original Tails differences at 160, 161 and 546 and
+Sonic's velocity at 853. The five Chainspike actors present at 582 have all
+retired by 583. The [mace controls](#why-the-family-survived-in-the-earlier-build)
+reproduce the earlier survival of the family. The death at 1,008 inputs
+no longer occurs.
+
+At 16,448 the players have already run. The cartridge records the camera at
+`$354E` and finishes scrolling to `$3554` on the held row. The test checks both
+observations around the engine's single camera step. The shared scheduler
+consumes inputs 16,449 and 17,383 with no extra gameplay step. Through 17,685
+inclusive, both centres, fractions, velocities, inertia, angle, air and roll,
+routine and status agree. So do Tails' CPU routine, rings, camera, level clock
+and elapsed V-int. No recorded position, camera word or clock is assigned.
+
+The beam appears at `($3711,$02E5)` on 17,604. The campaign's V-int low word
+is `$6604` and the fresh start's is `$44C5`. The even-only increment at
+`loc_7E98C` (sonic3k.asm:168864-168878) puts the beam at Y `$02E7` on the next
+campaign input and `$02E6` in the fresh game. Its feet grow on 17,685 and
+17,686 respectively. The subsequent `loc_7EA3C` (sonic3k.asm:168927-168940)
+call to `sub_7EB34` (sonic3k.asm:169022-169057) hurts Sonic on 17,686 in the
+campaign and 17,687 from cold. That is the first damage difference. The
+test stops before it. A fresh start still dies at 18,500 in the diagnostic.
+The Act 2 handoff, other rosters and widths, slot identity, art and audio
+remain outside this comparison.
+
+### Why the family survived in the earlier build
+
+On `67773edc54` I reran the same 320-pixel cold test with the original
+and corrected mace creation passes, each with and without the child range
+change in `5b46f50346`. The range change alone had no effect on this
+opening. The old mace pass from before `5c9305e7dd` restored all three
+early differences with either range rule.
+
+| Mace pass | Tails | Family at 583 | Sonic at 853 |
+| --- | --- | --- | --- |
+| Separate creation and orbit | CPU 6 at 546 | Tails attacks slot 8 from `($0201,$0AC7)`. The body at `($0205,$0AB0)` and all four children retire. | No contact |
+| Orbit during creation | Y first differs at 160, CPU 8 at 546 | All five survive | Rolling at `($0285,$0AEF)` touches the extended child in slot 9 at `($0280,$0AFE)` |
+
+The child arms in `loc_91DAE` (sonic3k.asm:199387-199393).
+`Touch_Enemy` (sonic3k.asm:20945-20958) reverses X velocity, Y velocity
+and ground speed on the first attack. In the second control it reverses
+`(1836, -755, 1992)`. That accounts for the reported 853 velocity split
+and the following position split. It does not reproduce the old death by
+itself. Both controls spill six rings at 399. With the old mace on this
+base Tails recovers slot 7 at 599. At 1007 the slot 11 contact costs
+that ring and leaves Sonic alive in routine 4.
+
+### Three fresh cartridge controls
+
+I used BizHawk 2.11 and the movie's sync settings, selected entry
+`$18` and team 0 before Start, then supplied the original buttons from
+468,982. No level state or clock was written. The read at `$10DE` and
+return at `$6520` distinguish both ports' polls from held rows. The
+first 39,984 recording rows contain 39,979 polls. The two early holds
+agree with the Java test. Only the number of neutral menu inputs changes.
+
+| Start | First V-int | First beam damage | Death row in Act 1 |
+| --- | ---: | ---: | ---: |
+| Fresh engine | 1 | 17,687 | 18,500 |
+| 80 neutral | 715 | 17,687 | 18,519 |
+| 81 neutral | 716 | 17,686 | 18,188 |
+| 102 neutral | 737 | 17,687 | 18,520 |
+
+The original campaign starts this section at V-int 8,512. One menu input
+restores the first hit index, yet cannot establish the campaign history.
+
+At 17,631 the engine samples a turn of −2048 while the 80-neutral control
+keeps +2048. Speed becomes 512 versus 544. The first arm centres differ
+at 17,633. Both runs follow `sub_7EB8E` and `sub_7EBC2`
+(sonic3k.asm:169077-169129) over 131 boss and 262 link updates. At 17,761
+Tails is at (14074,717). Arm 7 is at (14096,752) on the cartridge and
+(14121,668) in Java. The tests in `loc_1E42E` and `loc_1E45A`
+(sonic3k.asm:42027-42060) give offsets (13,−5) and (−12,−89). Only
+the cartridge lands Tails, at Y 715.
+
+With 102 neutral inputs the clocks begin exactly 23 × 32 apart. Tails
+misses in both runs at 17,761. All 32 dropped rings agree at 17,861.
+An unpolled cartridge step changes the phase at 17,862. Slot 28 then
+bounces in Java only. Its Y and velocity are 823 and −789, against 824
+and +1052. The floor gate in `loc_1A75C` (sonic3k.asm:35664-35682) reads
+the clock with the slot offset. This comparison gives 0 versus 1 modulo
+eight. The ring totals first differ at 17,978. With no rings left the
+beam kills Sonic at 18,520. The control reaches the life charge at
+18,598, dropping four lives to three. No artificial cold-start distance
+or survival threshold is justified by these observations.
+
 ## Chainspike child lifetime and Tails' Flickies (2026-12-03)
 
 `TestChainspikeBadnikInstance#childOutsideItsOwnRangeKeepsItsSlotUntilTheParentRetires`
@@ -1204,3 +1337,11 @@ uses a managed child across the coarse unload boundary and verifies its
 collision-list registration through parent retirement. The solo Tails SSZ
 standalone replay now matches the DEZ1 boss reversion. Its next mismatch is
 DEZ2 movement at f17056.
+
+## Team route into the ending (16 December 2026)
+
+The [incoming Doomsday check](s3k-ddz.md#releasing-the-incoming-hold-for-capture-16-december-2026)
+starts at the ordinary Act 1 spawn at 320 pixels with seven Super Emeralds
+and a CPU partner. The first 17,930 inputs take the team through the
+seamless act handoff. The rest cover the final arena, flight and ending
+load. This covers one inventory and roster with presentation skipped.

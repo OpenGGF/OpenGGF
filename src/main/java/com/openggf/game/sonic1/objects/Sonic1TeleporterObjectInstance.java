@@ -305,16 +305,14 @@ public class Sonic1TeleporterObjectInstance extends AbstractObjectInstance imple
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
 
-        // bclr #5,obStatus(a0) - clear object interaction bit on teleporter
-        // bclr #5,obStatus(a1) - clear object interaction bit on player
-        player.setOnObject(false);
-
-        // bset #1,obStatus(a1) - set player airborne
+        // Tele_Action (.activateTeleporter, _incObj/72 SBZ Teleporter.asm:76-85)
+        // clears pushing (bit 5) and sets air (bit 1), leaving bit 3 alone.
+        player.setPushing(false);
         player.setAir(true);
 
         // ROM SBZ teleporter capture writes `move.w obX(a0),obX(a1)` /
         // `move.w obY(a0),obY(a1)` (docs/s1disasm/_incObj/72 SBZ Teleporter.asm:
-        // 73-74): it sets only the player's x_pos/y_pos PIXEL words to the
+        // 86-87): it sets only the player's x_pos/y_pos PIXEL words to the
         // teleporter's pixel position -- the sub-pixel words (x_sub/y_sub) are
         // UNTOUCHED. setCentreX/setCentreY zero the sub-pixel; use the
         // preserve-subpixel setters so the captured player keeps his accumulated

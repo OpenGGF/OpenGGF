@@ -1842,7 +1842,8 @@ CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue PORTRAIT_RESERVE I 40
 CF-CONSTANT FIELD com.openggf.stageplay.StageplayDialogue PORTRAIT_SIZE I 32
 CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument FRAMES_PER_SECOND I 60
 CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument MAX_DURATION_FRAMES I 36000
-CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument VERSION I 9
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument PREVIOUS_VERSION I 9
+CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument VERSION I 10
 CF-CONSTANT FIELD com.openggf.stageplay.StageplayDocument$PuppetCommand SPINDASH_CHARGE_FRAMES I 24
 CONSTRUCTOR com.openggf.audio.AudioRules public  <init>(com.openggf.audio.GameAudioProfile$MusicDuringOverridePolicy,com.openggf.audio.GameAudioProfile$MusicOverrideRetriggerPolicy,com.openggf.audio.GameAudioProfile$SystemCommandDuringOverridePolicy,com.openggf.audio.GameAudioProfile$OrdinaryMusicSfxPolicy,com.openggf.audio.GameAudioProfile$SegaPcmPlaybackPolicy,boolean,com.openggf.audio.GameAudioProfile$SpeedMode,int,int,int)
 CONSTRUCTOR com.openggf.audio.SegaPcmSpec public  <init>(int,int,int)

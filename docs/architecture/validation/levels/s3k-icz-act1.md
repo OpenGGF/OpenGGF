@@ -922,6 +922,23 @@ sign. `loc_8AEA0` (sonic3k.asm:189140-189161) keeps the body and its solid
 children active after the slide. The Sonic+Tails segment checks that
 Sonic stays on the lower child through the stop.
 
+## Breakable ice and the lightning shield (2026-12-16)
+
+On the Tails emerald campaign, the breakable ice in slot 18 takes the
+shield on physical row 4,084. Attracted rings in slots 6 and 8 have already
+moved by then. They start falling on row 4,085. A fresh replay of the same
+movie in BizHawk 2.11 and the engine agreed on all 226 falling-ring
+observations in 22,481 rows. Previously every sample differed and the
+engine retained ten extra samples. The corresponding Knuckles replay
+(20,128 rows) produced no spill at the two invincible contacts.
+
+`TestRingNativeSlotDispatch` covers the order on either side of the ice
+slot, a simultaneous touch across recreation, an unshielded spill before
+debris, zero rings while flashing, and the second player's competition
+ring bank. The cartridge credits the touch at loc_103FA and consumes it
+at loc_8B4EC (sonic3k.asm:189849-189879). These checks leave other team
+routes, debris pixels and a full campaign rewind open.
+
 ## Miniboss camera target timing (2026-12-02)
 
 `TestS3kIczMinibossObject#secondDispatchLocksArenaAndMinibossMusicStartsAfterFadeGate`
@@ -949,3 +966,29 @@ Tails movie retains 169 rings at f12930 and clears them at f12969. The
 focused results test verifies that the handoff preserves the counters and
 arms the native title gate on its next dispatch. The standalone segment
 checks the full window through camera release.
+
+## Miniboss slots and snow after rewind (2026-12-16)
+
+`TestIczMinibossSlots` exercises every allocation prefix from zero through
+fourteen. The forward search after the body admits up to eight orbs, then
+up to six shards. Only admitted orbs draw random numbers or become hazards.
+The rise reads `V_int_run_count` at `loc_7151E` (sonic3k.asm:150065-150074),
+including an interrupt without a movement pass. The player can defeat the
+body with a partial family. The explosion controller and the sign use the
+body's allocation boundary. Failure to create the controller cannot keep
+the body alive indefinitely. The tests reconstruct both a partial graph
+and the successful explosion and sign sequence.
+
+`TestIczSnowdustRewind` replaces the live particles both with and without
+their emitter. The new objects keep their slots, coordinates and random
+draws. On the Tails route, restoring after the emitter retired used to
+lose 26 particles. `loc_8B6A8` (sonic3k.asm:190046-190047) retires the
+emitter alone.
+
+All three `icz` segment replays completed 60,266 rows in total. At 27
+forced reconstructions, the observed actor and random state matched
+uninterrupted play. For Tails and Knuckles, 31,415 native actor samples
+agreed on slot and X. Y agreed where spatial, excluding 600 sign-controller
+samples. The team route still had earlier freezer differences in slot order
+and random state. Its rising orbs matched the 320 observed changes in X.
+These checks do not qualify other widths, donors or pixel output.

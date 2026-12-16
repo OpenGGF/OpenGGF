@@ -195,7 +195,9 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
             }
 
             requireDonorCharacter(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
-            for (String companion : ActiveGameplayTeamResolver.resolveSidekicks(configService())) {
+            // Validate the requested team before the donor is active. Applying
+            // the live art filter here would drop the very characters it adds.
+            for (String companion : ActiveGameplayTeamResolver.requestedSidekicks(configService())) {
                 // Native scripted followers retain host-owned art. Admission here precedes
                 // their registration, so do not reject a character the host supplies.
                 var host = GameServices.module().getDonorCapabilities();
@@ -631,7 +633,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         }
     }
 
-    private static PlayerCharacter builtinArchetype(String characterCode) {
+    static PlayerCharacter builtinArchetype(String characterCode) {
         return switch (characterCode == null ? "" : characterCode.trim().toLowerCase(java.util.Locale.ROOT)) {
             case "sonic" -> PlayerCharacter.SONIC_ALONE;
             case "tails" -> PlayerCharacter.TAILS_ALONE;

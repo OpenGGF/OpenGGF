@@ -18,6 +18,7 @@ import com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance;
 import com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance;
 import com.openggf.game.sonic3k.objects.PachinkoFlipperObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
+import com.openggf.game.sonic3k.sidekick.Sonic3kCnzCarryTrigger;
 import com.openggf.graphics.GLCommand;
 import com.openggf.camera.Camera;
 import com.openggf.level.LevelManager;
@@ -30,6 +31,8 @@ import com.openggf.sprites.managers.SpriteManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import java.util.Arrays;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -197,20 +200,64 @@ class TestSidekickCpuDespawnParity {
     }
 
     @Test
-    void s3kPanicOffscreenTimeoutUsesDirectMarkerFacing() {
+    void s3kPanicTimeoutFacesFromMarkerUntilCatchUpBegins() {
         TestableSprite sonic = new TestableSprite("sonic");
         TestableSprite tails = new TestableSprite("tails_p2");
         tails.setCpuControlled(true);
         tails.useGameRules(GameRules.SONIC_3K);
-        tails.setDirection(Direction.LEFT);
+        sonic.setCentreX((short) 0x0200);
+        tails.setCentreX((short) 0x0100);
+        tails.setDirection(Direction.RIGHT);
+        tails.setAnimationId(tails.resolveAnimationId(CanonicalAnimation.DUCK));
 
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
-        controller.forceStateForTest(SidekickCpuController.State.PANIC, 0);
+        controller.hydrateFromRomCpuState(0x08, 0, 299, 0, false, 0, 0);
+        tails.setRenderFlagOnScreen(false);
+        controller.update(62);
 
-        controller.despawn(SidekickCpuController.DespawnCause.OFF_SCREEN_TIMEOUT);
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals(0x7F00, tails.getCentreX());
+        assertEquals(Direction.LEFT, tails.getDirection(),
+                "Routine 8 compares the marker X with the leader after the timeout");
+        assertEquals(AbstractPlayableSprite.INPUT_DOWN | AbstractPlayableSprite.INPUT_JUMP,
+                controller.getDiagnosticGeneratedHeldInput());
 
-        assertEquals(Direction.RIGHT, tails.getDirection(),
-                "TailsCPU_CheckDespawn calls sub_13ECA directly and leaves status=Status_InAir");
+        controller.update(63);
+        assertEquals(Direction.LEFT, tails.getDirection(), "Routine 2 holds facing while waiting");
+        controller.update(64);
+        assertEquals(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, controller.getState());
+        assertEquals(sonic.getCentreX(), tails.getCentreX());
+        assertEquals(Direction.RIGHT, tails.getDirection(), "The catch-up snap writes status 2");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            // routine, ground velocity, move lock, spin dash, leader X
+            "6,  0, 0, false, 0x0200",
+            "8, -1, 0, false, 0x0200",
+            "8,  0, 1, false, 0x0200",
+            "8,  0, 0, true,  0x0200",
+            "8,  0, 0, false, 0x8000"
+    })
+    void s3kTimeoutKeepsMarkerFacingWhenPanicCannotTurnLeft(
+            int routine, int groundSpeed, int moveLock, boolean spindash, int leaderX) {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.setCpuControlled(true);
+        tails.useGameRules(GameRules.SONIC_3K);
+        sonic.setCentreX((short) leaderX);
+        tails.setDirection(Direction.LEFT);
+        tails.setGSpeed((short) groundSpeed);
+        tails.setMoveLockTimer(moveLock);
+        tails.setSpindash(spindash);
+
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.hydrateFromRomCpuState(routine, 0, 299, 0, false, 0, 0);
+        tails.setRenderFlagOnScreen(false);
+        controller.update(62);
+
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals(Direction.RIGHT, tails.getDirection());
     }
 
     @Test
@@ -467,6 +514,51 @@ class TestSidekickCpuDespawnParity {
 
         assertEquals(0, controller.getDiagnosticRespawnCounter(),
                 "the steady-zero timer frame calls Draw_Sprite, so the next CPU tick resets the shared word");
+    }
+
+    @Test
+    void soloIntroCarrierStopsOnLandingAfterSonicHasAlreadyJumpedFree() {
+        var sonic = new TestableSprite("sonic");
+        var tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        tails.setAir(true);
+        tails.setDoubleJumpFlag(1);
+        tails.setDoubleJumpProperty((byte) 80);
+        tails.setXSpeed((short) 0x100);
+        tails.setYSpeed((short) 0x180);
+        tails.setRenderFlagOnScreen(true);
+        var cpu = new SidekickCpuController(tails, sonic);
+        cpu.setCarryTrigger(new Sonic3kCnzCarryTrigger());
+        cpu.setTransientCarrySidekick(true);
+        cpu.setInitialState(SidekickCpuController.State.CARRYING);
+        tails.getTailsCarryController().setCarrying(true);
+
+        sonic.setAir(true);
+        sonic.setJumpInputPressed(true, true);
+        cpu.update(2);
+        cpu.finishCarryAfterCarrierMovement();
+        assertEquals(0x12, cpu.getReleaseCooldownForTest(), "solo Tails skips the post-movement carry pass");
+
+        sonic.setJumpInputPressed(false, false);
+        cpu.update(3);
+        assertEquals(0x100, tails.getXSpeed(), "the carrier keeps drifting while Sonic is airborne");
+        sonic.setAir(false);
+        cpu.update(4);
+        cpu.applyFlyingCarryVerticalVelocity();
+
+        assertEquals(SidekickCpuController.State.CARRY_FLYOFF, cpu.getState());
+        assertEquals(0, tails.getXSpeed());
+        assertEquals(8, tails.getYSpeed(), "flight gravity starts from zero on the landing pass");
+        assertEquals(80, tails.getDoubleJumpProperty(), "the fly-off timer refresh starts next pass");
+        assertEquals(0x10, cpu.getReleaseCooldownForTest(), "the final carry pass still counts down");
+
+        cpu.update(5);
+        assertEquals(0xF0, tails.getDoubleJumpProperty() & 0xFF);
+        assertFalse(cpu.isTransientFlyoffDespawned());
+        tails.setRenderFlagOnScreen(false);
+        cpu.update(6);
+        assertTrue(cpu.isTransientFlyoffDespawned());
     }
 
     @Test

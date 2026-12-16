@@ -5,6 +5,7 @@ import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance;
+import com.openggf.game.sonic3k.objects.bosses.MhzEndBossSpikeChild;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.zone.ZoneRuntimeState;
 import com.openggf.level.objects.ObjectServices;
@@ -26,6 +27,39 @@ class TestMhzEndBossDefeatSignal {
     @AfterEach
     void releaseMocks() {
         mocks.close();
+    }
+
+    @Test
+    void hitFlashDisarmsBothSpikesWithoutInterruptingTheirAlternatingDispatch() {
+        var boss = new MhzEndBossInstance(new ObjectSpawn(
+                0x4100, 0x02E0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
+        boss.setServices(new StubObjectServices());
+        boss.getState().routine = 0x0E;
+        boss.getState().hitCount = 5;
+        boss.setCustomFlag(0x38, 0xC8);
+        boss.setCustomFlag(0x2E, 0x5F); // Keep the dash active across a non-terminal hit.
+        var near = new MhzEndBossSpikeChild(boss, 0, -0x14, 0x18);
+        var far = new MhzEndBossSpikeChild(boss, 1, -0x2C, 0x18);
+
+        boss.onPlayerAttack(null, null);
+        for (int tick = 0; tick <= 0x20; tick++) {
+            boss.update(tick, null);
+            near.update(tick, null);
+            far.update(tick, null);
+            // The parent decrements $20 before the children run. Its last
+            // flash tick re-arms both bytes, but only one slot is published.
+            int flags = tick < 0x1F ? 0 : 0x8B;
+            assertEquals(flags, near.getCollisionFlags(), "near spike, tick " + tick);
+            assertEquals(flags, far.getCollisionFlags(), "far spike, tick " + tick);
+            assertEquals((tick & 1) == 0, near.publishesTouchResponseListEntryThisFrame());
+            assertEquals((tick & 1) != 0, far.publishesTouchResponseListEntryThisFrame());
+        }
+
+        boss.setCustomFlag(0x38, 0x88);
+        near.update(0x21, null);
+        far.update(0x21, null);
+        assertFalse(near.publishesTouchResponseListEntryThisFrame());
+        assertFalse(far.publishesTouchResponseListEntryThisFrame());
     }
 
     @Test

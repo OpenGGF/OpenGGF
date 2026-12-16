@@ -1,20 +1,18 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.level.objects.ObjectVisualFacing;
-
-import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
-
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -81,8 +79,10 @@ public class HCZLargeFanObjectInstance extends AbstractObjectInstance implements
                 ? sprite : null;
 
         if (phase == PHASE_WAITING) {
-            HCZBreakableBarState.setState(3);
             if (!shouldActivate(player)) {
+                // HCZLargeFan_DeleteIfNotInRange (sonic3k.asm:65639-65641).
+                HCZBreakableBarState.setState(3);
+                coarseXCullViewport(x);
                 return;
             }
             phase = PHASE_LOADING_ART;
@@ -111,15 +111,13 @@ public class HCZLargeFanObjectInstance extends AbstractObjectInstance implements
             }
         }
 
-        // ROM: sfx_FanBig every 16 frames (sonic3k.asm:65672-65676)
-        // ROM uses (Level_frame_counter+1) & $F, matching global frame counter
-        if ((vIntRunCount & 0x0F) == 0) {
-            // ROM: only reaches this code if Sprite_OnScreen_Test passes (object
-            // is deleted when off-screen).  Guard with isOnScreen() so we don't
-            // play the sound for a fan that has scrolled out of view.
-            if (isOnScreen()) {
-                services().playSfx(Sonic3kSfx.FAN_BIG.id);
-            }
+        // HCZLargeFan_PlayLoopSfx reads Level_frame_counter before the
+        // range check (sonic3k.asm:65676-65681). Isolated fixtures supply
+        // the frame through update when there is no level.
+        var level = services().levelManager();
+        int levelFrame = level != null ? level.getFrameCounter() : vIntRunCount;
+        if ((levelFrame & 0x0F) == 0) {
+            services().playSfx(Sonic3kSfx.FAN_BIG.id);
         }
 
         animFrameTimer--;
@@ -131,13 +129,10 @@ public class HCZLargeFanObjectInstance extends AbstractObjectInstance implements
             }
         }
 
-        // ROM: jmp (Sprite_OnScreen_Test).l — deletes sprite when off-screen.
-        // Our object manager handles OOR culling, but the ROM uses a tighter
-        // on-screen window.  Self-destroy when clearly off-screen to match ROM
-        // lifetime and prevent lingering SFX.
-        if (!isOnScreen(64)) {
-            setDestroyed(true);
-        }
+        // HCZLargeFan_Display (sonic3k.asm:65692-65693) delegates to
+        // Sprite_OnScreen_Test (sonic3k.asm:37302-37318). The fan can
+        // still own a slot for several chunks beyond its last visible pixel.
+        coarseXCullViewport(x);
     }
 
     private void queueFanArt() {
@@ -181,6 +176,9 @@ public class HCZLargeFanObjectInstance extends AbstractObjectInstance implements
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (phase != PHASE_ACTIVE) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HCZ_LARGE_FAN);
         if (renderer == null) {
             return;
@@ -197,6 +195,12 @@ public class HCZLargeFanObjectInstance extends AbstractObjectInstance implements
     public int getY() {
         return y;
     }
+
+    @Override
+    public int getOnScreenHalfWidth() { return 0x18; }
+
+    @Override
+    public int getOnScreenHalfHeight() { return 0x20; }
 
     @Override
     public int getPriorityBucket() {

@@ -64,7 +64,8 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
         WAIT,
         PREPARE,
         LAUNCH,
-        LAND
+        LAND,
+        DELETE
     }
 
     private State state = State.WAIT;
@@ -92,7 +93,8 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        if (isDestroyed()) {
+        if (state == State.DELETE) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             return;
         }
 
@@ -124,18 +126,39 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
             // not while the placeholder is still waiting off-screen; its slot
             // participates in the subsequent FindNextFreeObj order.
             ensureVisualChild();
-            updateDynamicSpawn(currentX, currentY);
-            return;
+        } else {
+            switch (state) {
+                case WAIT -> updateWait(player);
+                case PREPARE -> updatePrep();
+                case LAUNCH -> updateLaunch();
+                case LAND -> updateLand();
+            }
         }
 
-        switch (state) {
-            case WAIT -> updateWait(player);
-            case PREPARE -> updatePrep();
-            case LAUNCH -> updateLaunch();
-            case LAND -> updateLand();
+        // Obj_Mantis ends in Sprite_CheckDeleteTouch. loc_85088 clears the
+        // placement and sets status bit 7 now, leaving Delete_Current_Sprite
+        // for the next dispatch (sonic3k.asm:185793-185799,179103-179110,179039-179048).
+        if (!isInRange()) {
+            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+            state = State.DELETE;
         }
+    }
 
-        updateDynamicSpawn(currentX, currentY);
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Only the undrawn placeholder takes loc_85AF0's immediate delete
+        // (sonic3k.asm:180370-180393).
+        return !waitingForOnscreen;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return initialized && state != State.DELETE;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (state != State.DELETE) super.appendRenderCommands(commands);
     }
 
     @Override
@@ -156,7 +179,7 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
         // Obj_WaitOffscreen has not reached SetUp_ObjAttributes yet, so the
         // freshly loaded SST's collision_flags byte remains zero until the
         // first visible Obj_Mantis initialization pass.
-        return initialized ? super.getCollisionFlags() : 0;
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
     }
 
     private void initialize() {
@@ -355,16 +378,22 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
                 ObjectLifetimeOps.deleteNoRespawn(this);
                 return;
             }
-            if (parent == null || parent.isDestroyed()) {
+            if (parent != null && !parent.isDestroyed()) syncFromParent();
+            if (parent == null || parent.isDestroyed() || parent.state == State.DELETE) {
                 // Mantis_HeadChild_Main ends in Child_Draw_Sprite. A retired
                 // parent schedules Go_Delete_Sprite and the slot stays busy
                 // until the next dispatch (sonic3k.asm:185900-185906,
                 // 178137-178141,179227-179230).
                 detachFromParent();
                 deletionScheduled = true;
-                return;
             }
-            syncFromParent();
+        }
+
+        @Override
+        public boolean usesCustomOutOfRangeCheck() {
+            // Child_Draw_Sprite tests only its parent's status. The head
+            // can straddle a chunk boundary independently of the body.
+            return true;
         }
 
         @Override

@@ -49,8 +49,18 @@ public final class Sonic2SmpsCompatibilityPolicy
 
     @Override
     public SmpsWriteProgram exitSegaPcmTransport(int musicFmDacTrackCount) {
-        // zPlaySegaSound.stop restores DACEnabled, set by zBGMLoad's
-        // FM6 disposition: a seven-track header uses FM6 instead of DAC.
+        return restoreDac(musicFmDacTrackCount);
+    }
+
+    @Override
+    public Optional<SmpsWriteProgram> inServiceRestoreTail(int savedFmDacTrackCount) {
+        // cfFadeInToPrevious (s2.sounddriver.asm:3150-3163) restores
+        // DACEnabled after revoicing, then jumps to the DAC update.
+        return Optional.of(restoreDac(savedFmDacTrackCount));
+    }
+
+    private static SmpsWriteProgram restoreDac(int musicFmDacTrackCount) {
+        // zBGMLoad (s2.sounddriver.asm:1889-1937) gives FM6 to seven-track songs.
         // No loaded music corresponds to zClearTrackPlaybackMem's zero.
         int enabled = musicFmDacTrackCount == 0 || musicFmDacTrackCount == 7 ? 0 : 0x80;
         return new SmpsWriteProgram(List.of(new SmpsChipWrite.Ym2612(0, 0x2B, enabled)));

@@ -12,12 +12,14 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Set;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
+import static com.openggf.mods.ModApiFixtures.NEXT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestEffectiveCatalogBuilder {
     @Test
     void compatibleEnabledPatchBecomesEffective() {
-        ModDescriptor mod = descriptor("music", "s1", "1.0.0", ">=0.7.0 <0.8.0",
+        ModDescriptor mod = descriptor("music", "s1", "1.0.0", CURRENT_API_RANGE,
                 List.of(), false, null, Map.of(), null, OptionalInt.empty(), List.of());
         ModState state = state(entry("music", true, 0));
 
@@ -30,10 +32,10 @@ class TestEffectiveCatalogBuilder {
     @Test
     void apiRangeUsesSupportedContractCompatibility() {
         List<ModDescriptor> mods = List.of(
-                patch("canonical", "s1", "1.0.0", ">=0.7.0 <0.8.0"),
-                patch("exact-current", "s2", "1.0.0", "0.7.0"),
-                patch("future", "s1", "1.0.0", ">=0.8.0 <0.9.0"),
-                patch("legacy", "s3k", "1.0.0", "<0.7.0"));
+                patch("canonical", "s1", "1.0.0", CURRENT_API_RANGE),
+                patch("exact-current", "s2", "1.0.0", ModApiVersion.CURRENT.toString()),
+                patch("future", "s1", "1.0.0", NEXT_API_RANGE),
+                patch("legacy", "s3k", "1.0.0", "<" + ModApiVersion.SUPPORTED_CONTRACTS.getFirst()));
 
         ModCatalog result = new EffectiveCatalogBuilder().build(
                 mods, enabledState("canonical", "exact-current", "future", "legacy"));

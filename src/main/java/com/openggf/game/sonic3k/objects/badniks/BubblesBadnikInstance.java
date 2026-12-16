@@ -4,9 +4,13 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.SwingMotion;
+
+import java.util.List;
 
 /**
  * S3K Obj $9B — Bubbles Badnik (MGZ).
@@ -71,7 +75,7 @@ public final class BubblesBadnikInstance extends AbstractS3kBadnikInstance imple
     // (advanced to pair index 2, the first mapping_frame=1 entry of the pogo script).
     private static final int POGO_SFX_ANIM_INDEX = 4;
 
-    private enum State { INIT, SWING, POGO }
+    private enum State { INIT, SWING, POGO, DELETE }
 
     private State state = State.INIT;
     // ROM: bit 0 of $38(a0). false = Swing_UpAndDown applies upward (negative) accel.
@@ -90,8 +94,6 @@ public final class BubblesBadnikInstance extends AbstractS3kBadnikInstance imple
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        if (isDestroyed()) return;
-
         // Obj_WaitOffscreen (sonic3k.asm:180362-180394) consumes the preceding
         // Render_Sprites bit 7. loc_85B02 restores the continuation and RETURNS;
         // BubblesBadnik_Init runs on the next object pass, without movement.
@@ -108,7 +110,36 @@ public final class BubblesBadnikInstance extends AbstractS3kBadnikInstance imple
             case INIT -> initialize();
             case SWING -> updateSwing();
             case POGO -> updatePogo();
+            case DELETE -> {
+                ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+                return;
+            }
         }
+        // Obj_BubblesBadnik ends in Sprite_CheckDeleteTouchSlotted. On a
+        // post-move range miss Go_Delete_SpriteSlotted releases the placement
+        // but only installs Delete_Current_Sprite for the next dispatch
+        // (sonic3k.asm:184696-184710,179177-179186,179147-179155).
+        if (!isInRange()) {
+            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+            state = State.DELETE;
+        }
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // loc_85AF0 still deletes waiting placeholders immediately
+        // (sonic3k.asm:180370-180393).
+        return !waitingForOnscreen;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return state != State.INIT && state != State.DELETE;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (state != State.DELETE) super.appendRenderCommands(commands);
     }
 
     /**
@@ -275,7 +306,7 @@ public final class BubblesBadnikInstance extends AbstractS3kBadnikInstance imple
 
     @Override
     public int getCollisionFlags() {
-        if (waitingForOnscreen || state == State.INIT) {
+        if (!publishesTouchResponseListEntryThisFrame()) {
             return 0;
         }
         if (mappingFrame == HURT_MAPPING_FRAME) {

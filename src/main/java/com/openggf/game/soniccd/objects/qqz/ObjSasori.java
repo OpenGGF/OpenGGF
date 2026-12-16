@@ -39,19 +39,39 @@ public final class ObjSasori extends QqzBadnik {
     protected void run(PlayableEntity player) {
         if (standDownInBossAct()) return;
         if (destroyInGoodFuture()) return;
+        // SasoriObject_0_Routine6, A, E and 12 (objects/r5/sasori.asm:177-276)
+        // fall straight into the first decrement. Expiry returns before the next setup.
         switch (routine) {
-            case 0 -> init();
-            case 2 -> drop();
-            case 4 -> patrol(player);
-            case 6 -> aim();
-            case 8 -> recoilUp();
-            case 0xA -> { routine += 2; timer = 0xA; }
-            case 0xC -> fire();
-            case 0xE -> { routine += 2; timer = 0x1E; }
-            case 0x10 -> recoilDown();
-            case 0x12 -> { routine += 2; timer = 0x1E; }
-            case 0x14 -> { if (--timer == 0) routine = 4; }
-            default -> { }
+            case 0: init(); break;
+            case 2: drop(); break;
+            case 4: patrol(player); break;
+            case 6:
+                aim();
+                // fall through
+            case 8:
+                recoilUp();
+                break;
+            case 0xA:
+                routine += 2;
+                timer = 0xA;
+                // fall through
+            case 0xC:
+                fire();
+                break;
+            case 0xE:
+                routine += 2;
+                timer = 0x1E;
+                // fall through
+            case 0x10:
+                recoilDown();
+                break;
+            case 0x12:
+                routine += 2;
+                timer = 0x1E;
+                // fall through
+            case 0x14:
+                if (--timer == 0) routine = 4;
+                break;
         }
         animColumn = "sasoriAnimations";
         animate();

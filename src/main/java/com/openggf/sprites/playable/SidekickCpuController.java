@@ -1152,22 +1152,7 @@ public class SidekickCpuController {
         int anchorY = levelStartLeaderCentreY != Integer.MIN_VALUE
                 ? levelStartLeaderCentreY
                 : leader.getCentreY();
-        sidekick.setCentreXPreserveSubpixel((short) (anchorX + LEVEL_START_X_OFFSET));
-        sidekick.setCentreYPreserveSubpixel((short) (anchorY + LEVEL_START_Y_OFFSET));
-
-        controlCounter = 0;
-
-        approachFrameCount = 0;
-        despawnCounter = 0;
-        normalFrameCount = 0;
-        jumpingFlag = false;
-        lastInteractObjectId = -1; // ROM Tails_interact_ID unset until next UpdateObjInteract
-        diagnosticS3kInteractWord = 0;
-        sidekick.setControlLocked(false);
-        ObjectControlState.none().applyTo(sidekick);
-        sidekick.setXSpeed((short) 0);
-        sidekick.setYSpeed((short) 0);
-        sidekick.setGSpeed((short) 0);
+        resetLevelStartFollower(anchorX, anchorY);
         // Preserve zone-event-set in-air state. S3K MGZ1 / HCZ1 / LRZ1
         // set status_InAir on the sidekick during applyZonePlayerState
         // (ROM sonic3k.asm:8164-8237 mirrors loc_6886 / loc_68A6 setting
@@ -1195,7 +1180,10 @@ public class SidekickCpuController {
             leader.prefillPositionHistoryWithCentre(
                     (short) (anchorX + LEVEL_START_X_OFFSET),
                     (short) (anchorY + LEVEL_START_Y_OFFSET));
-        } else if (!preserveExistingLeaderPrefill) {
+        } else if (!preserveExistingLeaderPrefill && !transientCarrySidekick) {
+            // A temporary carrier joins after Sonic_Init_Continued
+            // (sonic3k.asm:21972-21977) filled the ring. Keep it and the
+            // first live sample even when the carrier missed the prefill token.
             // The ROM CPU routine reads Sonic's delayed position buffer
             // (S2 s2.asm:38808-38815, S3K sonic3k.asm:26604-26605).
             // Trace/bootstrap level placement can move the leader after sprite
@@ -1208,15 +1196,25 @@ public class SidekickCpuController {
 
     /**
      * Lighter-weight placement refresh used when the bootstrap path has
-     * already populated the leader's Pos_table pre-fill. Re-anchors the
-     * sidekick at the Tails-spawn offset and clears transient CPU counters
+     * already populated the leader's Pos_table pre-fill. Re-anchors a
+     * regular follower and clears transient CPU counters
      * WITHOUT touching the leader's Pos_table — the bootstrap pre-fill plus
      * the prelude's per-frame Sonic_RecordPos writes are the authoritative
      * source for the ring at this point.
      */
     private void applyLevelStartSidekickPlacementSkipPrefill() {
-        sidekick.setCentreXPreserveSubpixel((short) (leader.getCentreX() + LEVEL_START_X_OFFSET));
-        sidekick.setCentreYPreserveSubpixel((short) (leader.getCentreY() + LEVEL_START_Y_OFFSET));
+        resetLevelStartFollower(leader.getCentreX(), leader.getCentreY());
+        sidekick.setAir(false);
+    }
+
+    private void resetLevelStartFollower(int anchorX, int anchorY) {
+        // loc_68D8 (sonic3k.asm:8222-8229) already placed the temporary
+        // carrier at the leader. If pickup is bypassed, loc_13AF4
+        // (sonic3k.asm:26498-26511) resets motion without moving either actor.
+        if (!transientCarrySidekick) {
+            sidekick.setCentreXPreserveSubpixel((short) (anchorX + LEVEL_START_X_OFFSET));
+            sidekick.setCentreYPreserveSubpixel((short) (anchorY + LEVEL_START_Y_OFFSET));
+        }
 
         controlCounter = 0;
 
@@ -1231,7 +1229,6 @@ public class SidekickCpuController {
         sidekick.setXSpeed((short) 0);
         sidekick.setYSpeed((short) 0);
         sidekick.setGSpeed((short) 0);
-        sidekick.setAir(false);
     }
 
     private boolean shouldEnterLevelEventDormantMarker() {
@@ -1675,10 +1672,19 @@ public class SidekickCpuController {
                         0, 0, 0, 0, false, 0);
                 return;
             }
-            // S3K loc_13D4A writes routine 4, object_control=$81 and
-            // status=Status_InAir before Tails_FlySwim_Unknown takes over
-            // (sonic3k.asm:26699-26705).
+            // loc_13D4A (sonic3k.asm:26696-26705) cancels the charge and
+            // replaces the whole status byte with InAir. The write leaves
+            // the old collision box, water physics and velocities alone.
+            sidekick.setSpindash(false);
+            sidekick.setSpindashCounter((short) 0);
             ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
+            sidekick.clearRollingFlagPreserveRadii();
+            sidekick.clearUnderwaterStatusPreserveWaterPhysics();
+            sidekick.setRollingJump(false);
+            sidekick.setOnObject(false);
+            sidekick.setPushing(false);
+            sidekick.setDirection(Direction.RIGHT);
+            sidekick.setPreventTailsRespawn(false);
             sidekick.setAir(true);
             sidekick.setDoubleJumpFlag(1);
             sidekick.setForcedAnimationId(flyAnimId);
@@ -2334,18 +2340,20 @@ public class SidekickCpuController {
         sidekick.setAir(true);
         sidekick.setForcedAnimationId(flyAnimId);
 
-        // ROM loc_14016: a landed Sonic ends the carry routine. Throwaway intro
-        // carriers enter routine $10; persistent Tails returns to normal follow.
+        // loc_14016 (sonic3k.asm:26963-26986) clears the carrier's drift
+        // before selecting normal follow or the solo intro's fly-off.
         if (leader == null || !leader.getAir()) {
+            sidekick.setXSpeed((short) 0);
+            sidekick.setYSpeed((short) 0);
+            sidekick.setGSpeed((short) 0);
             if (transientCarrySidekick) {
+                // The final $0E pass still reaches loc_14534 (sonic3k.asm:27379-27383).
+                carryController().decrementCooldown();
                 enterCarryFlyoff();
             } else {
                 state = State.NORMAL;
                 normalFrameCount = 0;
                 carryController().setCooldown(0);
-                sidekick.setXSpeed((short) 0);
-                sidekick.setYSpeed((short) 0);
-                sidekick.setGSpeed((short) 0);
                 sidekick.setControlLocked(false);
                 sidekick.setForcedAnimationId(-1);
             }
@@ -2960,9 +2968,10 @@ public class SidekickCpuController {
         mgzReleasedChaseLatched = false;
         state = nextState;
         if (nextState == State.CARRYING) {
-            // The CPU carry routine will continue to check cooldown/regrab.
-            // The post-movement pass can also consume a cooldown tick.
-            carryController().setParentagePending(cooldownFrames > 0);
+            // Tails_FlyingSwimming (sonic3k.asm:27610-27627) skips the second
+            // carry pass for solo Sonic. His temporary carrier starts counting
+            // down on the next CPU pass, never on the jump-out itself.
+            carryController().setParentagePending(cooldownFrames > 0 && !transientCarrySidekick);
             sidekick.setAir(true);
             if (carryTrigger != null && carryTrigger.usesMgzBossTransitionControl()) {
                 sidekick.setDoubleJumpProperty((byte) 0xF0);
@@ -2977,10 +2986,8 @@ public class SidekickCpuController {
     }
 
     /**
-     * Enters ROM Tails_CPU_routine $10 (loc_1408A, sonic3k.asm:26993-27012) for a
-     * throwaway intro carrier that has just dropped a solo leader. Mirrors the
-     * routine's setup: keep Tails airborne with the flight animation and a topped-
-     * up double_jump_property so flight stays active while it leaves the screen.
+     * Selects routine $10 for the next CPU pass. The current flight state and
+     * timer survive until loc_1408A (sonic3k.asm:26993-26999) refreshes the timer.
      */
     private void enterCarryFlyoff() {
         state = State.CARRY_FLYOFF;
@@ -2993,16 +3000,7 @@ public class SidekickCpuController {
         jumpingFlag = false;
         carryController().setCarrying(false);
         carryController().setParentagePending(false);
-        // ROM routine $10 (loc_1408A) does NOT object-control Tails or write its
-        // position; Tails stays FLYING (double_jump_flag persists from the carry)
-        // with the flight timer (double_jump_property) topped up, and normal
-        // Tails_FlyingSwimming physics moves it — driven by the synthetic Ctrl_2
-        // pulses injected in updateCarryFlyoff(). Mirror the carry's flight state
-        // (setControlLocked(false), no object-control) so the flyaway runs at
-        // flight pace instead of a fixed per-frame position step.
         sidekick.setAir(true);
-        sidekick.setDoubleJumpFlag(1);
-        sidekick.setDoubleJumpProperty((byte) 0xF0);
         sidekick.setControlLocked(false);
         sidekick.setForcedAnimationId(flyAnimId);
         ObjectControlState.none().applyTo(sidekick);
@@ -3012,10 +3010,7 @@ public class SidekickCpuController {
      * ROM Tails_CPU_routine $10 body (loc_1408A, sonic3k.asm:26993-27012). The ROM
      * pulses A/B/C + Right into Ctrl_2 every 16 frames so Tails flaps up and to the
      * right; once {@code render_flags} reports it off-screen, loc_140AC clears the
-     * object code pointer (deleting the slot). This is a one-shot intro cutscene
-     * with no recorded trace, so the engine drives the flyaway directly through the
-     * object-controlled flight path (matching {@link #updateCatchUpFlight()} style)
-     * and removes the temporary sprite when it leaves the camera.
+     * object code pointer (deleting the slot).
      */
     private void updateCarryFlyoff() {
         // ROM loc_1408A (sonic3k.asm:26993-27012): each frame clear Ctrl_2_logical
@@ -3415,20 +3410,22 @@ public class SidekickCpuController {
             beginLevelBoundaryKill();
             return;
         }
-        // ROM routine 8 (PANIC / loc_13F40, sonic3k.asm:26891) calls sub_13EFC
-        // and, after the off-screen-timeout respawn tail-calls sub_13ECA, falls
-        // through to its facing block (sonic3k.asm:26901-26905) on the post-warp
-        // x_pos. Routine 6 (NORMAL / loc_13D78, sonic3k.asm:26708) instead branches
-        // to loc_13EBE after the same respawn (object_control bit 7 -> bmi) and
-        // never runs a facing block, so it keeps sub_13ECA's cleared facing.
-        // The ordinary TailsCPU_CheckDespawn timeout calls sub_13ECA directly,
-        // even if the CPU dispatcher currently holds routine 8. Only the
-        // object/interact mismatch path originates inside loc_13F40's
-        // sub_13EFC call and therefore continues into its post-warp facing
-        // block.
-        boolean freedInteractSlot = cause == DespawnCause.FREED_INTERACT_SLOT;
-        boolean interactMismatch = freedInteractSlot || cause == DespawnCause.OBJECT_ID_MISMATCH;
-        applyDespawnMarker(state == State.PANIC && interactMismatch);
+        // sub_13EFC (sonic3k.asm:26856-26873) branches to the same marker
+        // routine on timeout and on a changed or freed ride. Save its caller
+        // before sub_13ECA replaces the CPU routine and clears the idle timer.
+        boolean resumePanic = state == State.PANIC && (cause == DespawnCause.OFF_SCREEN_TIMEOUT
+                || cause == DespawnCause.FREED_INTERACT_SLOT || cause == DespawnCause.OBJECT_ID_MISMATCH);
+        applyDespawnMarker();
+
+        // loc_13D78 (sonic3k.asm:26708-26713) exits on object_control $81.
+        // loc_13F40 (sonic3k.asm:26891-26905) instead tests the preserved
+        // movement fields and compares the post-warp X words without sign.
+        if (resumePanic && state == State.CATCH_UP_FLIGHT && leader != null
+                && sidekick.getMoveLockTimer() == 0 && !panicSpinDashFlagSet(sidekickCpuRulesOrNull())
+                && sidekick.getGSpeed() == 0) {
+            sidekick.setDirection((sidekick.getCentreX() & 0xFFFF) >= (leader.getCentreX() & 0xFFFF)
+                    ? Direction.LEFT : Direction.RIGHT);
+        }
     }
 
     /**
@@ -3700,20 +3697,6 @@ public class SidekickCpuController {
      * flow because its TailsCPU_Respawn path owns the approach sequence.
      */
     private void applyDespawnMarker() {
-        applyDespawnMarker(false);
-    }
-
-    /**
-     * @param fromStuckRespawnRoutine8 true when the marker warp is the S3K
-     *        flight-timer / off-screen stuck respawn reached from routine 8
-     *        ({@code loc_13F40} -> {@code bsr sub_13EFC} -> {@code sub_13ECA},
-     *        sonic3k.asm:26892,26877). After sub_13ECA returns, loc_13F40
-     *        continues and runs its facing block on the POST-warp x_pos
-     *        (sonic3k.asm:26901-26905), facing Tails toward the leader. The
-     *        death / boundary-kill marker paths (Kill_Character, sub_123C2)
-     *        do NOT run that block, so they keep sub_13ECA's cleared facing.
-     */
-    private void applyDespawnMarker(boolean fromStuckRespawnRoutine8) {
         boolean s3kCatchUpMarker = usesS3kCatchUpMarker();
         state = s3kCatchUpMarker
                 ? State.CATCH_UP_FLIGHT
@@ -3741,29 +3724,10 @@ public class SidekickCpuController {
         sidekick.setOnObject(false);
         sidekick.setPushing(false);
         sidekick.setLatchedSolidObjectId(0);
-        if (!s3kCatchUpMarker || !fromStuckRespawnRoutine8) {
-            // sub_13ECA writes status=Status_InAir (facing bit cleared). The death
-            // / boundary-kill marker paths (and S2's SPAWNING flow) leave it there,
-            // so Tails faces right.
-            sidekick.setDirection(Direction.RIGHT);
-        }
+        sidekick.setDirection(Direction.RIGHT);
         sidekick.setAir(true);
         sidekick.setCentreXPreserveSubpixel(resolveDespawnX());
         sidekick.setCentreYPreserveSubpixel((short) 0);
-        if (s3kCatchUpMarker && fromStuckRespawnRoutine8) {
-            // ROM sub_13ECA itself only writes status=Status_InAir (facing clear),
-            // but on the S3K stuck-respawn frame it is tail-called from routine 8
-            // (loc_13F40, sonic3k.asm:26892 bsr sub_13EFC -> sub_13ECA). loc_13F40
-            // then continues PAST the sub_13EFC call and runs its facing block on
-            // the POST-warp x_pos: bclr Status_Facing; if x_pos(a0) >= x_pos(a1)
-            // bset Status_Facing (sonic3k.asm:26901-26905). The despawn sentinel
-            // x_pos ($7F00) is always to the right of the leader, so Tails faces
-            // LEFT, and routine 2 (Tails_Catch_Up_Flying) leaves the bit untouched
-            // while parked off-screen.
-            int leaderX = leader != null ? (leader.getCentreX() & 0xFFFF) : 0;
-            int sentinelX = resolveDespawnX() & 0xFFFF;
-            sidekick.setDirection(sentinelX >= leaderX ? Direction.LEFT : Direction.RIGHT);
-        }
         sidekick.setDead(false);
         sidekick.setDeathCountdown(0);
         clearRespawnAnimationState();

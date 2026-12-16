@@ -30,6 +30,7 @@ import java.util.Objects;
 @ModApi
 public final class TerrainRehearsal implements AutoCloseable {
     private static final int WINDOW = 2048, MAX_WINDOWS = 18, MAX_PROPOSALS = 36;
+    private static final int MIN_WIDTH = 184, MIN_HEIGHT = 16, MIN_FEET_ROW = 16, MAX_DESTINATIONS = 128;
     private static final int LEG_LIMIT = 360, SETTLE_ROWS = 12, SOAK_ROWS = 30;
     private static final int TICK_BUDGET = 16_000, SENSOR_BUDGET = 2_000_000;
 
@@ -86,12 +87,14 @@ public final class TerrainRehearsal implements AutoCloseable {
         if (terrain == null) throw new IllegalStateException("section has no loaded native terrain");
         Objects.requireNonNull(module, "module");
         Objects.requireNonNull(art, "art");
-        if (destinations < 1) throw new IllegalArgumentException("destinations must be >= 1: " + destinations);
-        if (width < 1 || width > WINDOW)
-            throw new IllegalArgumentException("width must be in 1.." + WINDOW + ": " + width);
-        if (height < 1) throw new IllegalArgumentException("height must be >= 1: " + height);
-        if (feetRow < 1 || feetRow > height)
-            throw new IllegalArgumentException("feetRow must be in 1.." + height + ": " + feetRow);
+        if (destinations < 1 || destinations > MAX_DESTINATIONS)
+            throw new IllegalArgumentException("destinations must be in 1.." + MAX_DESTINATIONS + ": " + destinations);
+        if (width < MIN_WIDTH || width > WINDOW)
+            throw new IllegalArgumentException("width must be in " + MIN_WIDTH + ".." + WINDOW + ": " + width);
+        if (height < MIN_HEIGHT)
+            throw new IllegalArgumentException("height must be >= " + MIN_HEIGHT + ": " + height);
+        if (feetRow < MIN_FEET_ROW || feetRow > height)
+            throw new IllegalArgumentException("feetRow must be in " + MIN_FEET_ROW + ".." + height + ": " + feetRow);
         int size = terrain.getBlockPixelSize();
         int right = Math.min(Short.MAX_VALUE - width, Math.min(terrain.getMaxX() + 320,
                 terrain.getLayerWidthBlocks(PlaneRasterizer.FOREGROUND) * size));
@@ -258,17 +261,23 @@ public final class TerrainRehearsal implements AutoCloseable {
     private static List<Site> sites(Level terrain, LevelFloorScanner.Stage stage,
             StageplayGroundSurvey.FootingProbe footing, PlayablePlacementProfile profile,
             int destinations, int width, int feetRow) {
-        int margin = stage.width() >= 640 ? width / 2 : 128;
+        int margin = Math.max(92, stage.width() >= 640 ? width / 2 : 128);
         int span = stage.width() - 2 * margin;
+        if (span < 0) return List.of();
+        int[] floorArr = stage.floor();
         var sites = new ArrayList<Site>();
         for (int i = 0; i <= destinations; i++) {
-            int x = stage.x() + margin + span * i / destinations;
-            int floor = stage.floor()[x - stage.x()];
+            int x = stage.x() + margin + (int) ((long) span * i / destinations);
+            int centerIdx = x - stage.x();
+            if (centerIdx < 0 || centerIdx >= floorArr.length) return List.of();
+            int floor = floorArr[centerIdx];
             var seed = footing.near(x, floor - profile.yRadius());
             if (seed == null || !footing.exact(x, seed.y())) return List.of();
             int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
             for (int dx = -40; dx <= 88; dx += 4) {
-                var support = footing.near(x + dx, stage.floor()[x + dx - stage.x()] - profile.yRadius());
+                int probeIdx = centerIdx + dx;
+                if (probeIdx < 0 || probeIdx >= floorArr.length) return List.of();
+                var support = footing.near(x + dx, floorArr[probeIdx] - profile.yRadius());
                 if (support == null || Math.min(support.angle(), 256 - support.angle()) > 8) return List.of();
                 low = Math.min(low, support.surfaceY()); high = Math.max(high, support.surfaceY());
             }

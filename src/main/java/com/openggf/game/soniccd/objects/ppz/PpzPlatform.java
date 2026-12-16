@@ -4,7 +4,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.game.soniccd.objects.shared.SharedAttachedSpring;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -289,9 +288,9 @@ public final class PpzPlatform extends CdObject implements ReevaluatingSolidObje
 
     /** ObjPlatform_Destroy (:541-555): the saved-flags bit 7 is cleared, so the entry loads again when it is back in range. */
     private void destroyRespawnable() {
-        var objects = services().objectManager();
-        if (objects != null) ObjectLifetimeOps.removeSpawnFromActive(objects, spawn);
-        setDestroyed(true);
+        // Let removal clear the placement bit once. A normal destroy would
+        // mark this entry as consumed after the update returns.
+        setDestroyedByOffscreen();
     }
 
     @Override

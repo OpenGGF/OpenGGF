@@ -1,19 +1,21 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
-import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.graphics.GLCommand;
 import com.openggf.level.WaterSystem;
-import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.NativeObjectQueries;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
-import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectSlotLayout;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -104,7 +106,7 @@ public final class BuggernautBadnikInstance extends AbstractS3kBadnikInstance im
 
     // --- State ---
 
-    private enum State { HOVER, CHASE }
+    private enum State { WAIT_FOR_DRAW, INIT, HOVER, CHASE, DELETE }
 
     private State state;
     private int waitTimer;
@@ -118,42 +120,84 @@ public final class BuggernautBadnikInstance extends AbstractS3kBadnikInstance im
                 Sonic3kObjectArtKeys.HCZ_BUGGERNAUT, COLLISION_SIZE_INDEX, PRIORITY_BUCKET);
         this.mappingFrame = 0;
 
-        // Routine 0 → spawn baby and set up hover state
-        this.childCount = 0;
-        this.state = State.HOVER;
+        this.state = State.WAIT_FOR_DRAW;
         this.waitTimer = HOVER_TIMER;
         this.animIndex = 0;
     }
 
-    /**
-     * Late init: spawn the baby child once services are available.
-     * Called from the first update tick. ROM does this in routine 0 via
-     * {@code CreateChild1_Normal}. ROM init routine returns after spawning;
-     * hover logic starts on the NEXT frame (routine 2).
-     */
-    private boolean babySpawned;
+    private boolean placeholderVisible;
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        // Obj_WaitOffscreen (sonic3k.asm:180362-180393) draws with both
+        // radii set to $20. The first dispatch that sees the result only
+        // restores Obj_Buggernaut_Main. The next one initializes the family.
+        if (state == State.WAIT_FOR_DRAW) {
+            placeholderVisible = isWithinRenderSpriteBounds(0x20, 0x20);
+        }
+    }
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        if (isDestroyed()) return;
-
-        // Obj_WaitOffscreen parity: suppress logic until on-screen
-        if (!isOnScreenX()) return;
-
-        // Spawn baby on first visible frame (ROM: routine 0 init)
-        // ROM: routine 0 returns after spawning; hover runs next frame.
-        if (!babySpawned) {
-            spawnBaby();
-            babySpawned = true;
-            return;
-        }
-
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-
         switch (state) {
+            case WAIT_FOR_DRAW -> {
+                if (placeholderVisible) state = State.INIT;
+                return;
+            }
+            case INIT -> {
+                spawnBaby();
+                state = State.HOVER;
+            }
             case HOVER -> updateHover();
-            case CHASE -> updateChase(player);
+            case CHASE -> updateChase((AbstractPlayableSprite) playerEntity);
+            case DELETE -> {
+                ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+                return;
+            }
         }
+        // Obj_Buggernaut_Main always ends in Sprite_CheckDeleteTouch.
+        // loc_85088 releases the placement now and frees the slot on the
+        // next dispatch (sonic3k.asm:183778-183783,179103-179110,179039-179048).
+        if (!isInRange()) {
+            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+            state = State.DELETE;
+        }
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return state != State.WAIT_FOR_DRAW;
+    }
+
+    boolean runsMainRoutine() {
+        return !isDestroyed() && state != State.WAIT_FOR_DRAW && state != State.DELETE;
+    }
+
+    // ObjDat_Buggernaut (sonic3k.asm:183940-183944) replaces the square
+    // placeholder with the adult's own width and height.
+    @Override
+    public int getOnScreenHalfWidth() {
+        return state == State.WAIT_FOR_DRAW || state == State.INIT ? 0x20 : 0x10;
+    }
+
+    @Override
+    public int getOnScreenHalfHeight() {
+        return state == State.WAIT_FOR_DRAW || state == State.INIT ? 0x20 : 0x0C;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return state == State.HOVER || state == State.CHASE;
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (publishesTouchResponseListEntryThisFrame()) super.appendRenderCommands(commands);
     }
 
     // ── Routine 2: Hover ─────────────────────────────────────────────────
@@ -198,10 +242,9 @@ public final class BuggernautBadnikInstance extends AbstractS3kBadnikInstance im
      * </pre>
      */
     private void updateChase(AbstractPlayableSprite player) {
-        // tst.b render_flags(a0) / bpl.s locret_87A90
-        // ROM: when off-screen during chase, immediate rts — no animation,
-        // no timer decrement, no movement. Everything freezes.
-        if (!isOnScreenX()) return;
+        // Buggernaut_Chase (sonic3k.asm:183820-183831) tests the prior
+        // sprite pass on both axes before it advances movement or the timer.
+        if (!isWithinSolidContactBounds()) return;
 
         // Find_SonicTails + Change_FlipX
         AbstractPlayableSprite target = findNearestPlayer(player);
@@ -327,24 +370,10 @@ public final class BuggernautBadnikInstance extends AbstractS3kBadnikInstance im
     private void spawnBaby() {
         int babyX = currentX + BABY_SPAWN_X_OFFSET;
         int babyY = currentY;
-        BuggernautBabyInstance baby = spawnChild(
-                () -> new BuggernautBabyInstance(spawn, babyX, babyY, this));
-        if (!baby.isDestroyed() && baby.getSlotIndex() >= 0) {
-            childCount++;
-        }
-    }
-
-    /**
-     * Rewind recreate factory for {@link BuggernautBabyInstance}. The baby's
-     * constructor and the baby class are package-private, so the registry (in the
-     * parent package) reaches them through this public static bridge — mirroring
-     * {@code S3kBadnikProjectileInstance.forRewindRecreate}. The {@code parent} is
-     * relinked by object-reference restore; all other baby state is reapplied by the generic
-     * field capturer after recreate.
-     */
-    public static BuggernautBabyInstance recreateBabyForRewind(
-            ObjectSpawn ownerSpawn, int x, int y, BuggernautBadnikInstance parent) {
-        return new BuggernautBabyInstance(ownerSpawn, x, y, parent);
+        // Buggernaut_Init (sonic3k.asm:183791-183797) increments the
+        // adoption count even when CreateChild1_Normal found no slot.
+        spawnChild(() -> new BuggernautBabyInstance(spawn, babyX, babyY, this));
+        childCount++;
     }
 
     // ── Player proximity (Find_SonicTails) ───────────────────────────────
@@ -388,13 +417,12 @@ public final class BuggernautBadnikInstance extends AbstractS3kBadnikInstance im
      */
     static BuggernautBadnikInstance findAdoptiveParent(ObjectManager objectManager) {
         if (objectManager == null) return null;
-        Collection<ObjectInstance> objects = objectManager.getActiveObjects();
-        for (ObjectInstance obj : objects) {
-            if (obj instanceof BuggernautBadnikInstance parent
-                    && !parent.isDestroyed()
-                    && parent.childCount < MAX_CHILDREN) {
-                return parent;
-            }
+        // Buggernaut_Baby_FindAdoptiveParent (sonic3k.asm:183898-183920)
+        // checks main-routine owners in slot order, including the count limit.
+        for (int slot = ObjectSlotLayout.SONIC_3K.firstDynamicSlot();
+                slot < objectManager.getLastDynamicSlotExclusive(); slot++) {
+            var parent = NativeObjectQueries.liveAtSlot(objectManager, slot, BuggernautBadnikInstance.class);
+            if (parent != null && parent.runsMainRoutine() && parent.childCount < MAX_CHILDREN) return parent;
         }
         return null;
     }

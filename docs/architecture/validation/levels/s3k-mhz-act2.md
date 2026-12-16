@@ -1805,3 +1805,29 @@ passes, through the exact zero on pass 188. It checks the handle X
 where the two predicates first round to different angles. The solo
 Tails MHZ4 segment covers the next grab at f3731 and the following
 ride. Cold-route, other teams and native pixels remain open.
+
+## Pulley grab and boss damage during a flash
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPulleyLiftObjectInstance,TestMhzEndBossDefeatSignal,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet test`.
+
+A handle now checks the player on its own turn. Previously the lift
+sampled Tails before the intervening wind moved him in range. The cartridge
+tries two forward allocations at `loc_3E2B0` (sonic3k.asm:82400-82438).
+The test covers zero, one and two free slots, player ownership and destructive
+restore. In two solo Tails controller runs from the normal 320-pixel start,
+the late lift grabbed at inputs 25,488 and 25,528. Position including both
+fractions agrees with the cartridge for all 929 held inputs in each run
+and through release.
+
+During the boss chase the spike on the collision list must still disarm
+during the hit flash. `loc_76674` (sonic3k.asm:157511-157519) changes both
+bytes. `loc_76698` (sonic3k.asm:157521-157534) separately chooses which
+spike to draw and list. Sampling inputs 27,250 through 27,610 on both
+controllers found 32 and 33 flash passes with one extra damage source
+before the correction. Afterwards both bytes agreed on all 722 observations.
+
+The native V-int was 711 ahead of the fresh start throughout both boss
+windows. The two clocks picked opposite spikes on the next hit at 27,540
+or 27,580. Tails was between the spikes, so the knockback went in opposite
+directions. No clock was changed. These controls do not qualify the rest
+of the fight, other rosters or other widths.

@@ -2043,3 +2043,38 @@ had range-tested the current, swinging `x_pos`. The platform now reports its
 anchor as its out-of-range reference. `TestLrzSolidMovingPlatform` fails
 without the change.
 
+
+## Super Tails on the last bonus star update (2026-12-16)
+
+The solo Tails run touches the second Pachinko entrance at movie input
+387,039, row 9,401 of `lrz_2`. The first accepted star requests the restart.
+It and the later stars still finish `loc_2D4CA` through the movement and
+contact-list call (sonic3k.asm:61959-62053). The level loop checks for
+restart after processing the sprites (sonic3k.asm:7921-7928).
+
+Deleting the star on acceptance left slots 8, 10 and 11 in the list.
+Retaining slot 12 lets bird 103 keep that target at Y `$078D` and
+bird 105 orbit at Y `$077E`. Both used to finish one pixel too low.
+`TestMutatorStageAdmission` checks denial, two overlapping stars, a single
+accepted request, final movement and retirement on all three variants.
+The full run accepted one request on each of nine observed entrances.
+
+The comparison used existing native object observations, with separate
+standalone and continuous replays. It matched all 32,620 completed bird
+updates in Act 2 on each path. The raw comparison at row 1,294 still
+differs on slot 105 during an interrupted object pass. Its completed
+position is on the following lag row. The 41 lag-only and 88 frozen tail
+samples add no new object updates. Standalone and continuous target lists
+had different slot identities on 785 rows, with matching list lengths,
+cursor and observed bird motion.
+
+The boss segment matched 31,795 native bird observations, including
+10,876 through the previously reported row 8,938. The bonus restart clears
+the range containing `_unkF66C`. The recording exposes positions, not
+that cursor byte. No cursor import is needed to reproduce these results.
+
+Hydrocity 2 still has a distinct earlier allocation difference. At
+movie input 54,223 the engine stars occupy slots 10, 13, 18 and 22,
+against 13, 18, 22 and 23 on the cartridge. The second child's position
+matches the preceding native row. The touched star and player movement
+agreed. This check leaves that allocation order open.

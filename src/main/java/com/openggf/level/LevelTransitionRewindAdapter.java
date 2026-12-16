@@ -2,7 +2,7 @@ package com.openggf.level;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 
-/** Rewind owner for apparent act, sanctuary state and deferred fresh-level publication. */
+/** Rewind owner for apparent act, sanctuary state, initial title and deferred fresh-level publication. */
 final class LevelTransitionRewindAdapter
         implements RewindSnapshottable<LevelTransitionRewindAdapter.Snapshot> {
     static final String KEY = "level-transition";
@@ -27,6 +27,7 @@ final class LevelTransitionRewindAdapter
     @Override
     public Snapshot capture() {
         return new Snapshot(transitions.captureSanctuaryRewindState(),
+                transitions.captureInitialTitleRewindState(),
                 freshBoundary.captureForRewind(), transitions.sceneActExit,
                 level.isInitialControllerPollPrimed(), level.getApparentAct());
     }
@@ -34,6 +35,7 @@ final class LevelTransitionRewindAdapter
     @Override
     public void restore(Snapshot snapshot) {
         transitions.restoreSanctuaryRewindState(snapshot.sanctuary());
+        transitions.restoreInitialTitleRewindState(snapshot.initialTitle());
         freshBoundary.restoreForRewind(snapshot.freshBoundary());
         transitions.sceneActExit = snapshot.actExit();
         level.setInitialControllerPollPrimed(snapshot.initialControllerPollPrimed());
@@ -41,6 +43,7 @@ final class LevelTransitionRewindAdapter
     }
 
     record Snapshot(LevelTransitionCoordinator.SanctuaryRewindState sanctuary,
+                    LevelTransitionCoordinator.InitialTitleRewindState initialTitle,
                     FreshLevelTransitionBoundaryController.RewindState freshBoundary,
                     LevelSceneActAccess.Exit actExit, boolean initialControllerPollPrimed,
                     int apparentAct) {}

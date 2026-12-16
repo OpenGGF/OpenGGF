@@ -687,8 +687,9 @@ public final class LevelFrameStep {
 		// handlers. Event-owned camera motion after this point must not move the
 		// render/visibility camera until the next loop publication. A restart
 		// request branches to Level immediately after Process_Sprites, so that
-		// loop does not reach ScreenEvents at all.
-		if (!levelExitRequestedDuringObjects) {
+		// loop does not reach ScreenEvents at all. A camera driver has
+		// already published its copy, which can precede its live movement.
+		if (!levelExitRequestedDuringObjects && !cameraDrivenScroll) {
 		    camera.captureRenderCopy();
 		}
 		if (runsLevelScrollAndEvents && levelEvents != null

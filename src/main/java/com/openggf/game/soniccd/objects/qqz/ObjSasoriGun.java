@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.qqz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 /**
  * Sasori's gun, object $21 with secondary subtype 1 (loc_20D502, objects/r5/sasori.asm:288-294): a
@@ -10,15 +11,16 @@ import com.openggf.level.objects.ObjectSpawn;
  * deleted when its body is no longer object $21.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjSasoriGun extends QqzObject {
-    private final ObjSasori body;
+public final class ObjSasoriGun extends QqzObject implements SpawnRewindRecreatable {
     /** obj.var_2a: the body's slot ({@code move.w a0,obj.var_2a(a1)}, objects/r5/sasori.asm:71). */
-    private final int bodySlot;
+    private int bodySlot;
+
+    private ObjSasoriGun(ObjectSpawn spawn) {
+        super(spawn, "Sasori gun", 1);
+    }
 
     ObjSasoriGun(ObjSasori body) {
-        super(new ObjectSpawn(body.getX(), body.getY(), 0x21, body.getSpawn().subtype(), 0, false, 0),
-                "Sasori gun", 1);
-        this.body = body;
+        this(new ObjectSpawn(body.getX(), body.getY(), 0x21, body.getSpawn().subtype(), 0, false, 0));
         this.bodySlot = body.getSlotIndex();
         this.xRadius = 0x18;
         this.width = 0x18;

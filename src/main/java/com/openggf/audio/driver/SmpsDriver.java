@@ -412,6 +412,18 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
                 && access.fadeOutCompletesWithGlobalStop();
     }
 
+    @Override
+    public boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
+        return synthesizer instanceof SmpsDriverSessionAccess access
+                && access.checksRestoreFadeDelayFirst(source);
+    }
+
+    @Override
+    public boolean requestInServiceRestore(SmpsSourceDescriptor source) {
+        return synthesizer instanceof SmpsDriverSessionAccess access
+                && access.requestInServiceRestore(source);
+    }
+
     /** Installs the disabled-by-default complete-service diagnostic observer. */
     public void setServiceObserver(SmpsDriverServiceObserver observer) {
         serviceObserver = Objects.requireNonNull(observer, "observer");

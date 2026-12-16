@@ -1,6 +1,7 @@
 package com.openggf.level.resources;
 
 import com.openggf.data.Rom;
+import com.openggf.data.RomBorrowedViewAccess;
 import com.openggf.data.RomChannel;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.data.compression.KosinskiReader;
@@ -174,15 +175,19 @@ public final class KosinskiModuleQueue
         if (archives.size() >= CAPACITY) {
             return null;
         }
-        if (this.rom != null && this.rom != rom) {
+        if (!rom.isOpen()) throw new IOException("Cannot queue work from a closed ROM");
+        if (this.rom != null && !RomBorrowedViewAccess.sameSource(this.rom, rom)) {
             throw new IllegalArgumentException("A gameplay KosM queue cannot mix ROM owners");
         }
         ArchiveState queued = new ArchiveState(sourceAddress, -1,
                 destinationVramBytes, 0, 0, 0, 0, -1, false);
         boolean first = archives.isEmpty();
-        if (first) queued = initialize(queued, rom);
+        // The queue spans callbacks and rewind. A producer can close its handle immediately
+        // after admission, so retain an independent handle to the same immutable bytes.
+        Rom source = this.rom != null ? this.rom : RomBorrowedViewAccess.borrowedView(rom);
+        if (first) queued = initialize(queued, source);
         T admitted = java.util.Objects.requireNonNull(admission.get(), "paired module admission");
-        this.rom = rom;
+        this.rom = source;
         archives.addLast(queued);
         if (first) phase = Phase.READY_TO_START;
         return admitted;

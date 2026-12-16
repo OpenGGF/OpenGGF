@@ -209,7 +209,9 @@ If using a registry with Compose, change the image prefix and pull policy explic
 checked-in S1 GHZ1 BK2 controller inputs through the verifier's normal replay boot,
 requires natural completion, streams the resulting poses over a TLS relay room,
 uploads the real input recording, and waits for an independently running worker's
-accepted signed verdict. It never synthesizes a successful verdict.
+accepted signed verdict. The finish includes the lap and split times from
+the same replay as the streamed ghost. A missing split or an invented lap
+fails verification even when the input and ghost hashes match.
 
 Build the portable distribution, choose a new scratch path, and prepare the fixture
 **before starting its master**:

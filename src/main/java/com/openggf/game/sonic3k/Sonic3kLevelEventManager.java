@@ -64,7 +64,6 @@ import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesCnz2AInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesCnz2BInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesHcz2Instance;
-import com.openggf.game.sonic3k.objects.HCZConveyorBeltObjectInstance;
 import com.openggf.game.sonic3k.objects.HCZWaterRushObjectInstance;
 import com.openggf.game.sonic3k.objects.IczSnowboardArtLoader;
 import com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance;
@@ -1010,6 +1009,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
     }
 
+    // Knuckles_Gliding_HitWall and Knuckles_Wall_Climb both read
+    // Disable_wall_grab (sonic3k.asm:30812-30814, 31074-31076).
+    boolean isKnucklesWallGrabSuppressed() {
+        if (currentZone == Sonic3kZoneIds.ZONE_CNZ && currentAct == 0) {
+            return cnzEvents != null && cnzEvents.isWallGrabSuppressed();
+        }
+        return isKnucklesBgRiseWallGrabSuppressed();
+    }
+
     public boolean isKnucklesBgRiseWallGrabSuppressed() {
         return currentZone == Sonic3kZoneIds.ZONE_MGZ && currentAct == 1
                 && mgzEvents != null && mgzEvents.isKnucklesBgRiseWallGrabSuppressed();
@@ -1534,6 +1542,12 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * every character; {@code $300} and {@code $900} only when {@code Player_mode} is Knuckles.
      */
     private boolean usesLevelIntroPlayerRun(int zone, int act) {
+        // A hosted run can explicitly start with player control. The normal
+        // entrance actor locks the pad and writes Right independently of any
+        // held controls, including on a reload at a fenced lobby spawn.
+        if (!com.openggf.game.session.GameplayRunRouting.currentPolicy().zoneIntros()) {
+            return false;
+        }
         if (zone == Sonic3kZoneIds.ZONE_HPZ && act == 1) {
             return true;
         }
@@ -2592,7 +2606,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         HCZWaterSkimHandler.reset();
         HCZWaterRushObjectInstance.HCZBreakableBarState.reset();
         HCZWaterRushObjectInstance.HCZWaterRushPaletteCycleGate.reset();
-        HCZConveyorBeltObjectInstance.resetLoadArray();
         Aiz2BossEndSequenceState.reset();
         AizCollapsingLogBridgeObjectInstance.setDrawBridgeBurnActive(false);
         AizHollowTreeObjectInstance.resetTreeRevealCounter();

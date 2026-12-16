@@ -2,7 +2,9 @@ package com.openggf.audio.synth;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.audio.output.OpenAlPcmSink;
 import com.openggf.audio.smps.DacData;
+import com.openggf.audio.synth.fast.FastFmCores;
 import com.openggf.configuration.SettingTiming;
 import com.openggf.configuration.SonicConfiguration;
 import org.junit.jupiter.api.Test;
@@ -203,13 +205,9 @@ class TestSwitchableFmChip {
         int tailStart = switchFrames - 2205;
         double swEnergy = 0.0;
         double orEnergy = 0.0;
-        int maxStepDelta = 0;
         for (int i = tailStart; i < switchFrames; i++) {
             swEnergy += (double) outL[i] * outL[i] + (double) outR[i] * outR[i];
             orEnergy += (double) refL[i] * refL[i] + (double) refR[i] * refR[i];
-            if (i > tailStart) {
-                maxStepDelta = Math.max(maxStepDelta, Math.abs(outL[i] - outL[i - 1]));
-            }
         }
         double swRms = Math.sqrt(swEnergy / (2205.0 * 2.0));
         double orRms = Math.sqrt(orEnergy / (2205.0 * 2.0));
@@ -218,7 +216,112 @@ class TestSwitchableFmChip {
         double ratio = swRms / orRms;
         assertTrue(ratio > 0.5 && ratio < 2.0,
                 "post-switch RMS should match destination core level within 6 dB, ratio=" + ratio);
-        assertTrue(maxStepDelta < 16000, "no full-scale pop/click discontinuity, maxDelta=" + maxStepDelta);
+        // Include the request boundary, warmup, the entire fade and promotion on both channels.
+        int maxStepDelta = 0;
+        for (int i = 0; i < switchFrames; i++) {
+            int prevL = i == 0 ? swL[warmupFrames - 1] : outL[i - 1];
+            int prevR = i == 0 ? swR[warmupFrames - 1] : outR[i - 1];
+            maxStepDelta = Math.max(maxStepDelta, Math.abs(outL[i] - prevL));
+            maxStepDelta = Math.max(maxStepDelta, Math.abs(outR[i] - prevR));
+        }
+        assertTrue(maxStepDelta < 16000, "large sample discontinuity, maxDelta=" + maxStepDelta);
+    }
+
+    @Test
+    void liveSwitchMixesBothCoresThroughPromotionRegardlessOfRenderBlockSize() {
+        int rate = 44_100;
+        for (var source : FmCoreSelection.values()) {
+            int centered = checkLiveMix(source, rate, rate * 150 / 1000, false);
+            int stereo = checkLiveMix(source, rate, rate, true);
+            assertTrue(centered < rate / 2, source + " should exercise the correlation gate");
+            assertEquals(rate / 2, stereo, source + " should exercise the warmup timeout");
+        }
+    }
+
+    private static int checkLiveMix(FmCoreSelection source, int rate, int sustain, boolean splitPan) {
+        var target = source == FmCoreSelection.FAST ? FmCoreSelection.ACCURATE : FmCoreSelection.FAST;
+        String trial = source + " -> " + target + " after " + sustain + " frames";
+        var chip = new SwitchableFmChip(source);
+        chip.setOutputSampleRate(rate);
+        configureSustainedLfoChord(chip);
+        if (splitPan) {
+            // Pan the outer voices apart so channel swaps are observable.
+            chip.write(0, 0xB4, 0x83);
+            chip.write(0, 0xB6, 0x43);
+        }
+        chip.renderStereo(new int[sustain], new int[sustain]);
+        var beforeRequest = chip.captureSnapshot().inner();
+        chip.requestCore(target);
+        var request = chip.captureSnapshot();
+        var transition = request.transition();
+        assertEquals(SwitchableFmChip.TransitionPhase.WARMUP, transition.phase(), trial);
+        int timeout = rate / 2;
+        int fade = rate / 50;
+        assertEquals(timeout, transition.warmupTimeoutFrames(), trial);
+        assertEquals(fade, transition.crossfadeTotalFrames(), trial);
+
+        // Observe the exact promotion frame without assuming when the two waveforms correlate.
+        int frames = timeout + fade + 1;
+        int[][] single = new int[2][frames];
+        int promoted = renderInBlocks(chip, single, 1);
+        int start = promoted - fade;
+        assertTrue(start >= transition.corrWindowFrames() && start <= timeout, trial);
+        assertTrue(start == timeout || start % transition.corrWindowFrames() == 0, trial);
+        assertEquals(target, chip.activeCore(), trial);
+
+        // A cold standby has different oscillator history from a never-switched destination.
+        // Render the two real chips independently from their state at the request.
+        int[][] outgoing = renderCore(source, beforeRequest, frames);
+        int[][] incoming = renderCore(target, transition.standbySnapshot(), frames);
+        if (splitPan) {
+            assertFalse(Arrays.equals(outgoing[0], outgoing[1]), trial + " source must be stereo");
+            assertFalse(Arrays.equals(incoming[0], incoming[1]), trial + " standby must be stereo");
+        }
+        for (int channel = 0; channel < 2; channel++) {
+            int[] expected = outgoing[channel];
+            for (int i = start; i < promoted; i++) {
+                int weight = i - start + 1;
+                expected[i] = (int) (((long) expected[i] * (fade - weight)
+                        + (long) incoming[channel][i] * weight) / fade);
+            }
+            System.arraycopy(incoming[channel], promoted, expected, promoted, frames - promoted);
+            assertArrayEquals(expected, single[channel], trial + " channel " + channel);
+        }
+        for (int block : new int[]{512, OpenAlPcmSink.DEVICE_BUFFER_FRAMES, frames}) {
+            chip.restoreSnapshot(request);
+            int[][] actual = new int[2][frames];
+            int finishedBlock = renderInBlocks(chip, actual, block);
+            assertEquals(Math.min(frames, Math.ceilDiv(promoted, block) * block), finishedBlock, trial);
+            assertEquals(target, chip.activeCore(), trial);
+            assertArrayEquals(single[0], actual[0], trial + " left, block " + block);
+            assertArrayEquals(single[1], actual[1], trial + " right, block " + block);
+        }
+        return start;
+    }
+
+    private static int[][] renderCore(FmCoreSelection core, FmChip.Snapshot state, int frames) {
+        FmChip chip = core == FmCoreSelection.FAST ? new FastYm2612Chip(FastFmCores.newDsp()) : new Ym2612Chip();
+        chip.restoreSnapshot(state);
+        int[][] pcm = new int[2][frames];
+        chip.renderStereo(pcm[0], pcm[1]);
+        return pcm;
+    }
+
+    /** Return the end of the first block containing the promotion, in stereo frames. */
+    private static int renderInBlocks(SwitchableFmChip chip, int[][] pcm, int block) {
+        int[] left = new int[block];
+        int[] right = new int[block];
+        int promoted = -1;
+        for (int offset = 0; offset < pcm[0].length; offset += block) {
+            int length = Math.min(block, pcm[0].length - offset);
+            Arrays.fill(left, 0);
+            Arrays.fill(right, 0);
+            chip.renderStereo(left, right, length);
+            System.arraycopy(left, 0, pcm[0], offset, length);
+            System.arraycopy(right, 0, pcm[1], offset, length);
+            if (promoted < 0 && !chip.isSwitching()) promoted = offset + length;
+        }
+        return promoted;
     }
 
     @Test

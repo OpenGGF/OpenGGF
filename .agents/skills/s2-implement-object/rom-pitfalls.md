@@ -3980,6 +3980,19 @@ sample logic can preserve the original arithmetic.
 `Obj86_UpwardsType` (docs/kis2disasm/s2.asm:61630-61648) and
 `SlopedSolid_cont` (docs/kis2disasm/s2.asm:36917-36945).
 
+## Check the final Emerald separately from a checkpoint
+
+`loc_3603C` (s2.asm:72465-72484) walks the perspective data past the
+normal depth count. The first Emerald draw is already visible at depth
+53. Keep ordinary object culling intact. The animation index also leads
+the displayed frame until `loc_3539E` (s2.asm:71303-71341) reloads the
+timer. Check both values on the decision pass.
+
+A failed run goes directly from `loc_36142` (s2.asm:72567-72573) to
+`loc_35D6E` (s2.asm:72314-72336). The phrase uses slots after the
+Emerald, so each new letter can move on that same object pass.
+`Sonic2SpecialStageBootstrapCadenceTest` covers failure and success.
+
 ## Sample moving projectile hitboxes at the player-slot boundary (2026-12-01)
 
 TouchResponse reads the object coordinates from the last completed
@@ -4021,3 +4034,18 @@ A replacement renderer must receive the resident tiles immediately
 and the pending tiles only at service. Check two players using the same
 art and a rewind across player recreation. A comparison of transfer IDs
 alone cannot catch a write to a retired renderer.
+
+## Main sprite and child overlap in a launcher (16 December 2026)
+
+`BuildSprites_MultiDraw` (s2.asm:30664-30752) submits the main picture
+before walking the child records. The first sprite wins a shared pixel
+at equal priority. On object `$85`, draw the moving head first and keep
+the coil anchored. `Obj85_Up` (s2.asm:58070-58078) and
+`Obj85_Diagonal` (s2.asm:58224-58237) change the child frame at `$10`
+compression. The two diagonal frames use identical pieces on REV01.
+
+Compare the composite against each part alone and the same background
+without either part. Count pixels only where both parts contribute
+distinct colours. Assert at least one such pixel during compression and
+again during release. A frame index or a correct launch trajectory
+cannot prove the overlap.

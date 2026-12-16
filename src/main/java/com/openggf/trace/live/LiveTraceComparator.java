@@ -334,6 +334,8 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
                         sprite.getAnimationId(), sprite.getMappingFrame(),
                         sprite.getXSubpixelRaw(), sprite.getYSubpixelRaw(),
                         sprite.getRingCount(), engineFrameClock)
+                        .withPlayerState(TraceCharacterState.routineFromSprite(sprite),
+                                TraceCharacterState.statusByteFromSprite(sprite))
                         // Life count for the recorded life_count column. Absent
                         // outside a gameplay session, where -1 makes TraceBinder
                         // raise lives_present instead of dropping the comparison.

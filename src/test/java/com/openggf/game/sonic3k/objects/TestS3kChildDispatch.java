@@ -3,7 +3,9 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.AizCollapsingLogBridgeObjectInstance.CollapsingLogSegment;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -131,6 +133,79 @@ class TestS3kChildDispatch {
             support.update(13, main);
             assertEquals(113, support.getY());
         } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @Test
+    void fallingLogsRetireAfterTheSpritePassAndReplayTheRelease() {
+        var manager = manager();
+        try {
+            // loc_1AD54 (sonic3k.asm:36376-36410) accepts X < 320 + width and Y < 224 + height.
+            // AIZCollapsingLogBridge_InitPiece copies the display's full extents, even for one log.
+            var edge = logPiece(manager, 409, false);
+            var outside = logPiece(manager, 410, false);
+            var fire = logPiece(manager, 410, true);
+            manager.update(0, null, List.of(), 1, false);
+            manager.refreshPostCameraRenderState();
+            assertFalse(outside.isDestroyed(), "the last delay tick still draws an offscreen piece");
+            manager.update(0, null, List.of(), 2, false);
+            assertTrue(outside.isDestroyed(), "$5A wide normal log is beyond the right edge");
+            assertFalse(edge.isDestroyed());
+            assertFalse(fire.isDestroyed(), "$60 wide fire log is still visible at the same X");
+            for (int frame = 3; frame <= 5; frame++) {
+                manager.refreshPostCameraRenderState();
+                manager.update(0, null, List.of(), frame, false);
+            }
+            // Four MoveSprite passes add 0 + $38 + $70 + $A8 in 8.8 units.
+            assertEquals(232, fire.getY());
+            assertFalse(fire.isDestroyed(), "crossing the bottom edge still submits this turn");
+            manager.refreshPostCameraRenderState();
+            var rewind = manager.rewindSnapshottable();
+            var snapshot = rewind.capture();
+            camera.setY((short) 32);
+            for (int attempt = 0; attempt < 2; attempt++) {
+                if (attempt != 0) rewind.restore(snapshot);
+                var live = manager.activeObjectsOfType(CollapsingLogSegment.class);
+                assertEquals(2, live.size());
+                manager.update(0, null, List.of(), 6, false);
+                for (var piece : live) {
+                    assertEquals(233, piece.getY(), "the last move precedes retirement");
+                    assertTrue(piece.isDestroyed(), "a live camera change cannot undo the completed pass");
+                }
+                assertTrue(manager.occupiedDynamicSlotIdsWithReservations().isEmpty());
+            }
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    private static CollapsingLogSegment logPiece(ObjectManager manager, int x, boolean fire) {
+        String art = fire ? Sonic3kObjectArtKeys.AIZ_DRAW_BRIDGE_FIRE : Sonic3kObjectArtKeys.AIZ_COLLAPSING_LOG_BRIDGE;
+        return manager.createDynamicObject(() -> new CollapsingLogSegment(x, 231, 0, 1, art, fire));
+    }
+
+    @Test
+    void zeroDelayFirePieceUsesTheDisplaySlotsPreviousVisibility() {
+        boolean previous = AizCollapsingLogBridgeObjectInstance.isDrawBridgeBurnActive();
+        try {
+            for (int x : new int[] {415, 416}) {
+                var manager = manager();
+                var spawn = new ObjectSpawn(x, 96, Sonic3kObjectIds.AIZ_COLLAPSING_LOG_BRIDGE, 0x80, 0, false, 96);
+                AizCollapsingLogBridgeObjectInstance.setDrawBridgeBurnActive(false);
+                manager.createDynamicObject(() -> new AizCollapsingLogBridgeObjectInstance(spawn));
+                manager.update(0, null, List.of(), 1, false);
+                manager.refreshPostCameraRenderState();
+                int displaySlot = manager.activeObjectsOfType(AizCollapsingLogBridgeObjectInstance.DisplayChild.class)
+                        .getFirst().getSlotIndex();
+                AizCollapsingLogBridgeObjectInstance.setDrawBridgeBurnActive(true);
+                manager.update(0, null, List.of(), 2, false);
+                // Both first logs land inside the screen at x - $50. Only the display at 415 was visible.
+                assertEquals(x == 415, manager.occupiedDynamicSlotIds().containsKey(displaySlot));
+                assertEquals(x == 415 ? 6 : 5, manager.activeObjectsOfType(CollapsingLogSegment.class).size());
+            }
+        } finally {
+            AizCollapsingLogBridgeObjectInstance.setDrawBridgeBurnActive(previous);
             AbstractObjectInstance.resetCameraBoundsForTests();
         }
     }

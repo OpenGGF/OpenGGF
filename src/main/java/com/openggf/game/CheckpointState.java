@@ -135,7 +135,7 @@ public class CheckpointState implements RespawnState {
     /** Obj79_SaveData banks these values at checkpoint activation, not death. */
     public void saveRingState(int rings, int extraLifeFlags) {
         savedRings = rings & 0xFFFF;
-        savedRingExtraLifeFlags = extraLifeFlags & 0x06;
+        savedRingExtraLifeFlags = extraLifeFlags & 0x07;
     }
 
     public int getSavedRings() { return savedRings; }

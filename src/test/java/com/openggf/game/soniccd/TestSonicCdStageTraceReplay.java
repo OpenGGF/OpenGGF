@@ -5,6 +5,7 @@ import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.trace.AbstractTraceReplayTest;
 import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceFiles;
 import com.openggf.trace.replay.CdStageReplaySession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -69,6 +70,36 @@ class TestSonicCdStageTraceReplay extends AbstractTraceReplayTest {
     @Override
     protected Path findBk2File(Path dir) {
         return CdTestMedia.nativeFile(FIXTURE + "movie.bk2");
+    }
+
+    @Test
+    void oneExtraRingOnTheCompletedSampleFailsAtThePhysicalRow() throws Exception {
+        Path source = TraceFixtureRoot.resolve(Path.of("src/test/resources/traces/scd/R11A"));
+        Path changed = Files.createDirectory(tempDir.resolve("ring-control"));
+        for (String file : new String[]{"metadata.json", "movie.bk2", "aux_state.jsonl.gz",
+                "vint_service_timing.jsonl.gz"}) {
+            Files.copy(source.resolve(file), changed.resolve(file));
+        }
+        try (var reader = TraceFiles.openReader(source.resolve("physics.csv.gz"))) {
+            var rows = new java.util.ArrayList<>(reader.lines().toList());
+            String[] first = rows.get(1).split(",", -1);
+            String[] completed = rows.get(2).split(",", -1);
+            assertEquals(first[5], completed[5]);
+            assertNotEquals(completed[5], rows.get(3).split(",", -1)[5]);
+            completed[4] = "%04X".formatted(Integer.parseInt(completed[4], 16) + 1);
+            rows.set(2, String.join(",", completed));
+            Files.write(changed.resolve("physics.csv"), rows);
+        }
+        var replay = new AbstractTraceReplayTest() {
+            @Override protected GameId hostedGame() { return GameId.SCD; }
+            @Override protected int zone() { return SonicCdZoneRegistry.zoneIndex(CdStagePayload.R11A); }
+            @Override protected int act() { return SonicCdZoneRegistry.actIndex(CdStagePayload.R11A); }
+            @Override protected Path traceDirectory() { return changed; }
+            @Override protected Path reportOutputDir() { return tempDir.resolve("ring-reports"); }
+        };
+        AssertionError failure = assertThrows(AssertionError.class, replay::replayMatchesTrace);
+        assertTrue(failure.getMessage().contains("First error: frame 0 -- rings mismatch"), failure::getMessage);
+        assertTrue(failure.getMessage().contains("Totals: 1 error,"), failure::getMessage);
     }
 
     @Test

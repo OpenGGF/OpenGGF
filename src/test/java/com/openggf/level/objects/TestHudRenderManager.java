@@ -3,6 +3,9 @@ package com.openggf.level.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelState;
+import com.openggf.game.internal.HudLivesNumberProvider;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.Palette;
@@ -176,12 +179,53 @@ public class TestHudRenderManager {
     void lifeCountCanUseItsContainingHudPiecePaletteIndependentlyOfTheIcon() {
         HudFixture fixture = hudFixture(0, "0:00", 0, 3, false, false);
         fixture.hud().setHudPalettes(1, 0);
-        HudPaletteBridgeAccess.setLivesNumberPaletteLine(fixture.hud(), 1);
+        HudPaletteBridgeAccess.installLivesNumbers(fixture.hud(),
+                new Sonic3kGameModule().getGameService(HudLivesNumberProvider.class));
         fixture.hud().draw(fixture.levelState(), null);
         verify(fixture.graphicsManager()).renderPatternWithId(eq(223),
                 argThat(desc -> desc.getPaletteIndex() == 1), eq(56), eq(208));
         verify(fixture.graphicsManager()).renderPatternWithId(eq(0x28026),
                 argThat(desc -> desc.getPaletteIndex() == 0), eq(16), eq(200));
+    }
+
+    @Test
+    void onlyStockGameLivesUseTheRawTensTileFromTheRegisteredDebugBank() {
+        HudFixture fixture = hudFixture(0, "0:00", 0, 217, false, false);
+        var hud = fixture.hud();
+        HudPaletteBridgeAccess.installLivesNumbers(hud,
+                new Sonic3kGameModule().getGameService(HudLivesNumberProvider.class));
+        assertEquals(List.of(new Draw(227, 56, 208)), livesDraws(fixture),
+                "no neighbouring cache entry may stand in for missing debug art");
+        hud.setHexDigitsPatternIndex(700);
+        var nativeDigits = List.of(new Draw(711, 48, 208), new Draw(227, 56, 208));
+        assertEquals(nativeDigits, livesDraws(fixture));
+
+        var capped = List.of(new Draw(229, 48, 208), new Draw(229, 56, 208));
+        HudProfileAccess.install(hud, new HudProfile(HudProfile.stock().rows()));
+        assertEquals(capped, livesDraws(fixture));
+        HudProfileAccess.install(hud, HudProfile.stock());
+        HudProfileAccess.setHostLives(hud, 217);
+        assertEquals(capped, livesDraws(fixture));
+        HudProfileAccess.setHostLives(hud, -1);
+        HudProfileAccess.setHostProfile(hud, HudProfile.stock());
+        assertEquals(capped, livesDraws(fixture));
+        HudProfileAccess.setHostProfile(hud, null);
+        assertEquals(nativeDigits, livesDraws(fixture));
+    }
+
+    @Test
+    void sonic2KeepsItsExistingCounterEvenWithDebugArtLoaded() {
+        HudFixture fixture = hudFixture(0, "0:00", 0, 217, false, false);
+        fixture.hud().setHexDigitsPatternIndex(700);
+        HudPaletteBridgeAccess.installLivesNumbers(fixture.hud(),
+                new Sonic2GameModule().getGameService(HudLivesNumberProvider.class));
+        assertEquals(List.of(new Draw(229, 48, 208), new Draw(229, 56, 208)), livesDraws(fixture));
+    }
+
+    private static List<Draw> livesDraws(HudFixture fixture) {
+        fixture.draws().clear();
+        fixture.hud().draw(fixture.levelState(), null);
+        return fixture.draws().stream().filter(draw -> draw.y() == 208).toList();
     }
 
     @Test

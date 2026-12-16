@@ -9,6 +9,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -31,7 +32,8 @@ import java.util.List;
  * the same rotation interval.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     private enum Role { DOOR, UPPER, POLE }
 
     /** byte_20B924 (objects/r8/revolve_door.asm:103-110): the poles' start angles, indexed by the loop counter. */
@@ -41,7 +43,8 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
     /** PlayerRotateBackAnim/PlayerRotateFrontAnim (anims/player.asm:381-391): eight frames at delay 3, then $FD. */
     private static final int DONOR_ROTATION_UPDATES = 8 * (3 + 1) + 1;
 
-    private final Role role;
+    // A spawn alone constructs the lower door. Rewind must restore the upper door and pole roles too.
+    private Role role;
     private int routine;
     private int anim;
     private int mapFrame;
@@ -49,7 +52,9 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
     private int poleSaved;                       // oVar2E
     private boolean grabbed;                     // oVar2C bit 0
     private int donorRotationRemaining;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private boolean initialised;
 
     public MmzRevolveDoor(ObjectSpawn spawn) {
@@ -197,17 +202,20 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
 
     /** RevolveDoorObject_0_Routine8/RoutineA (objects/r8/revolve_door.asm:187-240). */
     private void updatePole(AbstractPlayableSprite player) {
-        initialised = true;
-        priority = 1;
-        width = 8;
-        yRadius = 0x50;
-        tileWord = MmzObjectArt.REVOLVE_DOOR_TILE;
-        mapFrame = 2;
+        if (!initialised) {
+            initialised = true;
+            priority = 1;
+            width = 8;
+            yRadius = 0x50;
+            tileWord = MmzObjectArt.REVOLVE_DOOR_TILE;
+            mapFrame = 2;
+        }
         boolean rotating = playerIsRotating(player);
         if (routine == 8) {
             if (!rotating) return;
             routine += 2;
             poleSaved = (poleAngle + 0x80) & 0xFF;
+            return; // RevolveDoorObject_0_Routine8 (objects/r8/revolve_door.asm:187-195) leaves X and layer alone.
         }
         if (routine == 0xA) {
             if (!rotating) {
