@@ -19,7 +19,8 @@ final class RingSlotAudit implements AutoCloseable {
 
     static RingSlotAudit open(Path source, Path output) throws IOException {
         if (source == null || output == null) return null;
-        Path root = Path.of("src/test/resources/traces").toAbsolutePath().normalize();
+        Path root = TraceFixtureRoot.resolve(Path.of("src/test/resources/traces"))
+                .toAbsolutePath().normalize();
         Path path = source.toAbsolutePath().normalize();
         if (!path.startsWith(root)) return null;
         var relative = root.relativize(path);
