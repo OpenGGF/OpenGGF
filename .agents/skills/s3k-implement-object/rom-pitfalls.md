@@ -1845,6 +1845,19 @@ bits while an exclusive engine profile cleared them.
 
 ---
 
+### A continued ride uses a different boundary
+
+The Carnival Night miniboss top accepts a new side contact at the
+inclusive edge. A player already riding the top loses the ride at
+`x_pos = top_x + d1`. `SolidObjectFull_1P` branches on unsigned **below**
+for a continuing ride. `loc_1DC98` clears the player's ride **and**
+the slot's per-player bit (sonic3k.asm:41061-41080). Clearing only the
+player makes the next pass skip the side contact. Check the first two
+updates off the top for each rider in `TestS3kCnz1MinibossCompletionEdge`.
+Keep this decision on the solid that owns the bit.
+
+---
+
 ## P52 -- Do not carry S2's approximate render height into S3K
 
 **S3K-specific:**
@@ -6262,6 +6275,16 @@ reshape the reference or fit the asset mapping to hide it. This table is S3K;
 the pointer-alias versus inferred-geometry lesson applies across games.
 Origin: Root Blue Sphere original-RGB mapping comparison,2026-10-17.
 
+
+## Keep the Hydrocity miniboss water slot through sign handoff
+
+`Obj_HCZMiniboss` (sonic3k.asm:139294-139304) allocates the column before
+the post's next orbit. An inline effect steals an update from the second
+bonus star. A reservation freed with the boss also ends a pass early.
+`loc_6A636` (sonic3k.asm:139945-139952) arms deletion on the water child.
+Check its next dispatch and rewind both sides of the handoff. Compare
+stars by birth order for a standalone entry and by slot after the full
+predecessor history. See `TestHczMinibossWaterChild`.
 
 ## HCZ carrier targets and release-owned camera bounds
 

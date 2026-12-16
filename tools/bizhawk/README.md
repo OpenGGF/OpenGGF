@@ -201,7 +201,7 @@ For example, regenerate the Carnival Night solo prefix with the first
 index, length and number of slots below. It includes the carrier.
 
 ```bash
-python3 - "$out/cnz.log" -1 2858 2 > "$out/native.txt" <<'PY'
+python3 - "$out/cnz.log" -1 3974 2 > "$out/native.txt" <<'PY'
 import hashlib, struct, sys
 
 path, first, length, players = sys.argv[1:]
@@ -228,7 +228,7 @@ print(digest.hexdigest(), file=sys.stderr)
 PY
 ```
 
-This produces `d65762070e00fa78225c3d1a62ddd6614ad54ad1d40ffc3c3275388947878dbd`.
+This produces `62041312c87f7a5ea96e1a3252fce2607f56dfca3de7aad4ccbacbaff7d7412a`.
 Enable `-Dopenggf.motion.show=cnz` in the corresponding queued Java route
 test, save its output in `$out/java.log` and run
 `diff -u "$out/native.txt" <(grep '^MOTION ' "$out/java.log")`.

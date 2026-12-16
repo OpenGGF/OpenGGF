@@ -688,6 +688,47 @@ write and the next airborne player update. The existing tests still check
 startup, falling pose persistence and ordinary terrain landing. The solo-Tails
 campaign exercises the native spring placement before the usual terrain landing.
 The other configuration and native-pixel obligations in this matrix remain open.
+## Miniboss water column and bonus star order (2026-12-16)
+
+In Act 1 the camera trigger creates a separate water column. The column
+takes the next free slot after the boss before the post creates its orbit.
+Folding the water into the boss left a slot free. A second bonus star then
+ran on the wrong pass and was one pixel out on its first update.
+
+`Obj_HCZMiniboss` (sonic3k.asm:139294-139304) calls
+`CreateChild1_Normal` (sonic3k.asm:177015-177022) with
+`ChildObjDat_6AD6E` (sonic3k.asm:140727-140730).
+`loc_6A636` (sonic3k.asm:139945-139952) reaches
+`Go_Delete_Sprite_2` (sonic3k.asm:179237-179240) on sign handoff.
+A reservation released with the parent failed the handoff check.
+The child must survive until its next dispatch. In the Tails return,
+slot 15 stays occupied through row 1,941 and is free on 1,942.
+All 1,943 observations of slot presence matched.
+
+`TestHczMinibossWaterChild` checks the actual trigger, allocation failure,
+post order and restored handoff. On `d39dffefeb` the test room admitted the
+four stars at 6, 7, 9 and 10. With the column the slots are 7, 9, 10 and 11.
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestHczMinibossWaterChild test`.
+
+| Act 1 segment | Inclusive rows | Incorrect star positions before | After | Bonus entry in continuous play |
+| --- | --- | --- | --- | --- |
+| Solo Tails `hcz_2` | 1,332–1,480 | 134 of 596 | 0 | Input 54,223, slots 13, 18, 22, 23 |
+| Knuckles `hcz_3` | 304–568 | 250 of 1,060 | 0 | Input 63,700, slots 15, 19, 22, 23 |
+
+These names denote sections of the recordings. All three standalone
+movement comparisons (1,483, 572 and 6,692 rows) already passed. Counting
+the stars by birth order exposed the difference. Absolute slots require
+the full predecessor history. Tails had defeated a Buggernaut and a
+Blastoid, and Knuckles a Blastoid. Standalone carried state omits those
+entries. The comparison did not import object slots or movement.
+
+With the final bonus-star update from `e5f111517d` applied separately,
+both continuous prefixes agreed through the entry itself, 600 of 600
+and 1,064 of 1,064 slot and coordinate samples. The boss still owns
+water movement and drawing. Rocket engines, exhaust, later debris and
+splash slots need separate work. The observations concern these two
+histories, without a claim about other widths or teams.
+
 ## Falling signpost terrain rebound
 
 After gravity and movement, `EndSign_CheckWall` tests the camera

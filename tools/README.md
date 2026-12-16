@@ -50,6 +50,7 @@ a navigation index. Nothing in the list was dropped.
 - [Shared-checkout integration](git/INTEGRATION.md): `integrate.py`
   holds a machine-local checkout lease across fail-fast delivery and preserves
   conflicts/staged work through explicit recovery and handoff (issue #256).
+- [Validation input comparison](testing/check_validation_inputs.py) checks a frozen Maven run against an exact PR merge and compiled candidate before [manual evidence reuse](testing/README.md#checking-validation-inputs) (issue #235).
 - [Skill mirror sync](git/sync_skills.py) regenerates the Claude Code
   `.claude/skills/` copy from canonical `.agents/skills/`; `--check` reports drift
   without writing (2026-11-03, single-source agent guidance).
@@ -107,6 +108,7 @@ a navigation index. Nothing in the list was dropped.
 
 - [Native Mutator stage probe](../src/main/java/com/openggf/tools/MutatorStageProbeTool.java): bounded registered-mod interactive native clocks, input admission and offline PCM for all three special stages and S3K bonus stages (2026-10-08 Mutator Lab expansion); [setup and limits](media/README.md#native-mutator-stage-observations).
 - [Owned Engine window capture](media/engine_window_capture.py): bounded X11 desktop video, Pulse monitor PCM and input-only JSON actions with isolated config, exact PID/title/visibility checks and owned cleanup (2026-10-07 Mutator Lab). See the [capture recipe](media/README.md).
+- [Capture evidence checks](media/compare_capture_evidence.py) compare a diagnostic with the production output or pair native and engine PNGs by observed clock for [human review](media/README.md#capture-evidence-checks). Derived from the AIZ2 ending investigation.
 - [Disassembly citation checker](disasm/disasm_citations.py): `check` verifies
   `file.asm:N-M` citations in code, tests and docs against the pinned (or `--rev checkout`/any)
   disassembly revision, using the label named beside each citation; `remap` carries citations

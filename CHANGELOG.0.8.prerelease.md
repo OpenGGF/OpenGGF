@@ -1485,6 +1485,10 @@ under the matching area heading; see the
   playing. The stop resets FM mode and lets new effects play again on the
   following service.
 
+- The Sonic 1 audio comparison now respects the extra-life jingle's
+  sound-effect block and uses the live stop command in Final Zone.
+  Both recordings now match every chip write.
+
 - **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
   pass before the new song starts. The closing pass skips slots claimed by
   active normal or special sound effects.
@@ -1576,6 +1580,10 @@ under the matching area heading; see the
   position and takes flight on his first CPU dispatch. Tails keeps flying
   and playing his flight sound after setting Sonic down. The carry cooldown
   starts at the cartridge value and advances during the team flight pass.
+  If the opening flight is skipped, Tails keeps his position and follows
+  Sonic's recorded path. Players who slip off the miniboss's spinning top
+  can hit its side on the next update. Knuckles can no longer cling to
+  the tunnel or arena wall while the wall lock is active.
 
 - **Angel Island Act 2:** defeating the miniboss sends four flickering pieces
   of wreckage falling from the ship, as on the cartridge.
@@ -1739,7 +1747,9 @@ under the matching area heading; see the
   leave the scene. Two gradual camera workers restore the vertical and
   horizontal bounds in their original order.
 
-- **Hydrocity miniboss results:** the retained signpost controller restores
+- **Hydrocity miniboss results:** the water column keeps its place in
+  the object list through the handoff. The bonus stars at the nearby
+  checkpoint now turn in the original order. The signpost controller restores
   Sonic and Tails to Wait in the original object order. The separate pad
   controller locks input before the restore and starts the underwater
   carriers when the title finishes.

@@ -263,6 +263,11 @@ reserved-slot execution, previous-frame visibility, and rewind of the
 display-only submissions. They exercise the same ordinary-level dispatch
 used by the Sky Chase Seg25 death tail.
 
+The [Hydrocity miniboss water column](../architecture/validation/levels/s3k-hcz1-sonic.md#miniboss-water-column-and-bonus-star-order-2026-12-16)
+keeps its slot through sign handoff. Tails and Knuckles match the native
+star positions before bonus entry. Standalone slot history, other child
+families and wider approaches remain separate checks.
+
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover
 both dispatch orders, a full object table and recreation between passes.
@@ -701,10 +706,13 @@ The [MGZ2 floating capsule and results](../architecture/validation/levels/s3k-mg
 have focused dispatch witnesses. The two maintained replays and the
 Sonic+Tails standalone segment reach their full comparison gates.
 
-The [CNZ1 completion matrix](../architecture/validation/levels/s3k-cnz-act1.md#re-authored-miniboss-completion-inputs--2026-12-03)
-records both seeded 320 px BizHawk replays and all five engine products
-through the Act 2 control handoff. All 14 completion and rewind cases pass
-with the replacement inputs.
+The [CNZ1 movement comparison](../architecture/validation/levels/s3k-cnz-act1.md#miniboss-movement-from-the-third-post-2026-12-16)
+covers four rosters at all five widths from a positioned start. The 45
+cases include the original Knuckles fall and nine repeated rewind checks
+per clear. At 320 the Tails and Knuckles movements match through Act 2
+control. The Sonic cases first differ during or after the reload.
+The [earlier five products](../architecture/validation/levels/s3k-cnz-act1.md#re-authored-miniboss-completion-inputs--2026-12-03)
+retain the previous inputs and results.
 
 The [CNZ1 end-sign allocation check](../architecture/validation/levels/s3k-cnz-act1.md#end-sign-allocation-frame--2026-12-04)
 pins the post-boss refresh fall-through and the full landing countdown.
@@ -1424,6 +1432,8 @@ The existing encounter and rewind test covers the ordinary queue and child
 graph. The powered Knuckles SOZ replay reaches the full comparison gate with
 an earlier ring and queue discrepancy. Broader route products and presentation
 coverage remain open. See the [trace frontier log](trace-frontier-log.md#2026-12-01--sandopolis-miniboss-kosm-admission).
+
+The SOZ2 [fixed boss inputs](../architecture/validation/levels/s3k-soz-act2.md#fixed-inputs-from-the-arena-to-lava-reef-2026-12-16) cover Knuckles at 800 and Tails at 400 and with Sonic 2 movement at 800 through the capsule, results and playable LRZ1.
 
 The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01) covers Sonic's ride and velocity at the edge of the native top surface.
 
