@@ -2,21 +2,21 @@
 
 The September reference needs Java 21. Release now uses Java 25, checks
 six cartridge images and the USA disc, and selects a different set of
-replays. This change proposes `d39dffefeb218c82620634a65cee683ecaf6a468`
-as the reference for the current inventory. Review the change before using
-it to qualify a release. A new pin never certifies a later candidate.
+replays. The [December review](#december-inventory-after-the-continuous-capture-update)
+proposes `73a2d618308dc0dedb72a8bcfc5cd8d95d9dd5e6` for the
+current inventory. A new pin never certifies a later candidate.
 
-## What changed
+## From September to the first December reference
 
 I ran the canonical `-Ptrace-replay` profile at
 `1f61f5746743938963113ea87ec561027e1569a4` with its own Java 21
-and again at the proposed reference with Java 25. Both used
+and again at `d39dffefeb218c82620634a65cee683ecaf6a468` with Java 25. Both used
 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay test`
 with the current launcher, surfaceless EGL and all seven verified files.
 Both checkouts had the local `kis2.gen` filename available. A host with only
 the path property needs a separate boot check.
 
-| Evidence | September | Proposed |
+| Evidence | September | First December run |
 | --- | ---: | ---: |
 | Installed trace directories | 399 | 442 |
 | Java files under `tests/trace` | 355 | 205 |
@@ -57,7 +57,7 @@ All 31 removed names previously passed. The replacements change the scope.
 | S2 special-stage finish | `207efc9db2` separates setup and queue clearing from results service. The fade must preserve both pending transfers. |
 
 The 149 additions include 145 passes, the opt-in July baseline and three
-external R52B controls. The latest run selected 144 policy reports,
+external R52B controls. The first December run selected 144 policy reports,
 including the two disc suites. Both installed CD stage replays and
 the 27 CD chain checks ran. The collector owned 283 trace reports.
 
@@ -81,6 +81,59 @@ directories are the EHZ 2 halfpipe continuation and the Sky Sanctuary
 cold entry. Git similarity connects multibonus HCZ metadata to Sky
 Sanctuary. Those are different routes. Changes inside retained directories
 still affect the fixture digest.
+
+## December inventory after the continuous capture update
+
+The proposed reference is `73a2d618308dc0dedb72a8bcfc5cd8d95d9dd5e6`.
+It includes the complete capture update from develop, the contact fixes,
+both Death Egg controls and the optional physical slot probe. Review
+those changes before accepting the pin. Keep this commit in the release
+history. A squash or rebase that drops it requires another review of the
+resulting commit and a fresh comparison.
+
+I ran the full `-Ptrace-replay` profile with seven verified media files
+at each revision below. Each run used Java 25 and its own output
+directory. I checked test identity, outcome, fixture digest, selected
+classes and the contents of all 283 owned reports.
+
+| Revision | Java sources under `tests/trace` | Test identities | Skipped | Failed or errored |
+| --- | ---: | ---: | ---: | ---: |
+| First December reference `d39dffefeb` | 205 | 968 | 8 | 0 |
+| Develop after #819 `acc9650853` | 207 | 977 | 8 | 0 |
+| Contact and movement #795 `ea06214c77` | 207 | 977 | 8 | 0 |
+| First combined run `8ded9fe151` | 207 | 977 | 8 | 0 |
+| Proposed reference `73a2d61830` | 209 | 977 | 8 | 0 |
+
+* Between the first two rows, 17 files under the trace root were added,
+  35 removed and 213 changed, with rename detection off. The
+  [native capture record](trace/2026-12-14-five-game-trace-validation.md)
+  describes those replacements. All 968 shared test identities retained
+  their outcomes. The nine new ones passed. They cover controller latches
+  during pause, gap and bonus transitions, contained launch failures and
+  unsigned special-stage fractions. Two probes for continuous runs entered
+  the source inventory.
+* Eight S2 special-stage reports gained both fractions for each player.
+  Three S1 and 21 S2 level reports gained both lead fractions. The LBZ2
+  report removed the unresolved Act 3 bank diagnostic. Its placement and
+  ring-history limits remain. No other report changed.
+* The contact changes made seven previously ignored sidekick status
+  differences errors. I checked the seven old tests against their
+  replacements and kept the 970 unchanged identities and outcomes.
+  The same 24 level reports also gained `routine` and `status_byte`.
+  The previously measured fields and values still agree.
+* The first combined run contained the Chainspike control from #827.
+  The comparator still rejected the larger rehearsal because the
+  original Death Egg comparison from #804 adds a separate source,
+  `TestS3kDezColdRoutes.java`. The slot probe repair from #828 adds
+  `TestSlotOccupancyProbe.java`. Both enter the source inventory.
+  Neither changes the selection for this profile. Run those controls
+  separately with `-Pfull-suite -Dtest=TestS3kDezColdRoutes,TestSlotOccupancyProbe`.
+
+At the proposed reference the fixture digest is
+`8d421354477af443efe5cc7fca02a563ed1200e71a034abd1341b9bc37a92a68`.
+The 157 suite executions, 977 test outcomes and 283 reports match
+`ea06214c77`. I retained the inventory check that rejected the first
+attempt. The reference is distinct from the commit updating the pin.
 
 ## Requalification
 
