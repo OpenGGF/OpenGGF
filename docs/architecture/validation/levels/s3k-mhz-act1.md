@@ -581,6 +581,23 @@ the player with y velocity -$100. The focused parachute regression covers this
 ordering; full cold-route, viewport/donor breadth and carry/landing rewind
 remain inherited obligations rather than certification from this component check.
 
+## Sparkles on the falling sign (16 December 2026)
+
+A sparkle gets one random draw on its own first update. It moves
+immediately, orbits the saved X and keeps its last draw before the
+deletion pass. Earlier a sparkle at 14,180 in the fresh 320-wide
+recording stayed at 17,320 instead of moving to 17,332. Its slot
+disappeared at 14,195 instead of 14,213.
+
+`TestS3kDefeatChildDispatch` checks this first move, both halves of
+the orbit, a sign with no free slot above it and a bump with and
+without room for the score label. It also follows an explosion
+controller through its final wait. Four controls failed before the
+change. The [Launch Base comparison](s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
+tests the shared sign on different routes. The 49 recorded exits
+cover gameplay, with no claim about pixel accuracy or movement
+under a different loading schedule.
+
 ## Miniboss damage flash — 2026-11-02
 
 `sub_75D80` / `sub_75DF4`, with `word_75E02` / `word_75E0A`, own the

@@ -15,8 +15,12 @@ import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.MultiBucketRenderable;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
@@ -136,6 +140,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     private int defeatWaitTimer = -1;
     private boolean pendingDefeatDispatch;
     private boolean defeatFlowSpawned;
+    private boolean independentChildren;
     private S3kBossExplosionController defeatExplosionController;
     private boolean defeatExplosionCreationPending;
     // Restored with the parent; rebinds to the separately restored session RNG.
@@ -260,6 +265,11 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             return;
         }
         if (defeated) {
+            if (independentChildren && defeatFlowSpawned) {
+                // loc_72584 leaves the Knuckles body pending deletion for one pass.
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
             updateDefeat();
             updateDynamicSpawn(getX(), getY());
             return;
@@ -299,18 +309,16 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     // ObjDat_LBZMiniboss priority $280 (sonic3k.asm:151971).
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
     /**
-     * ROM: the centre child (ChildObjDat_7296E -> loc_72596) takes word_72962 priority $200 through
-     * SetUp_ObjAttributes3 at loc_725B6 (sonic3k.asm:151613-151615, 151974-151975) and never
-     * rewrites it.
+     * The centre child at loc_725B6 (sonic3k.asm:151614-151618) retains
+     * the priority $200 from word_72962 (sonic3k.asm:151973-151975).
      */
     private static final int CENTER_PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x200);
     /**
-     * ROM: each arm child (ChildObjDat_72976/ChildObjDat_7297C, subtypes 0..$A) first takes
-     * word_72968 priority $180 at loc_7261C (sonic3k.asm:151664-151665, 151977-151978) and then,
-     * still in the same init dispatch, loc_727B0 writes word_727E2[subtype] (sonic3k.asm:151820,
-     * 151749-151750). loc_727B0 is re-run on every angle-table reset with the same subtype, and the
-     * detached sub_72910 -> loc_7279E flight (sonic3k.asm:151946-151957) leaves priority alone, so
-     * the word is fixed per link for the child's life. Indexed by link (subtype / 2).
+     * The arm setup loc_7261C (sonic3k.asm:151663-151668) first applies
+     * word_72968 (sonic3k.asm:151976-151978) at priority $180. In the same
+     * dispatch loc_727B0 (sonic3k.asm:151802-151805) selects the per-link
+     * priority from word_727E2 (sonic3k.asm:151817-151818). The subtype
+     * stays fixed across angle resets and detachment. Index by subtype / 2.
      */
     private static final int[] PANEL_PRIORITY_WORDS = {0x300, 0x380, 0x300, 0x380, 0x300, 0x280};
     private static final int[] PANEL_PRIORITY_BUCKETS = panelPriorityBuckets();
@@ -344,6 +352,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
 
     @Override
     public int[] extraRenderBuckets() {
+        if (independentChildren) return NO_EXTRA_BUCKETS;
         int mask = 0;
         for (PanelState panel : panels) {
             if (!panel.deleted && panel.priorityBucket() != PRIORITY_BUCKET) {
@@ -382,6 +391,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         if (bodyVisible && bucket == PRIORITY_BUCKET) {
             bossRenderer.drawFrameIndex(bodyFrame, getX(), getY(), false, false, BODY_PALETTE_LINE);
         }
+        if (independentChildren) return;
         for (PanelState panel : panels) {
             if (!panel.deleted && panel.priorityBucket() == bucket) {
                 bossRenderer.drawFrameIndex(panel.frame, panel.x, panel.y, false, false, BODY_PALETTE_LINE);
@@ -695,14 +705,15 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         }
         defeatWaitTimer = DEFEAT_WAIT_FRAMES;
         pendingDefeatDispatch = true;
-        defeatExplosionController = new S3kBossExplosionController(getX(), getY(), 0, services().rng());
-        // CreateChild1_Normal installs Obj_CreateBossExplosion after the live
-        // boss slot. Because that child slot is still ahead of the current
-        // Process_Sprites cursor, its zeroed Obj_Wait tail dispatches the first
-        // explosion in this same object pass. The following emission remains
-        // three complete child-slot turns later.
-        defeatExplosionController.dispatchCreation();
-        defeatExplosionCreationPending = true;
+        if (independentChildren) {
+            // loc_7289A (sonic3k.asm:151900-151907) creates a worker that
+            // continues even after the body becomes the sign controller.
+            spawnAfterCurrentSibling(() -> new ExplosionControl(getX(), getY()));
+        } else {
+            defeatExplosionController = new S3kBossExplosionController(getX(), getY(), 0, services().rng());
+            defeatExplosionController.dispatchCreation();
+            defeatExplosionCreationPending = true;
+        }
         // ROM Touch_Enemy sets status bit 7 on the final hit; loc_728C8/loc_72902
         // then unravel both arm chains one panel per frame.
         for (PanelState panel : panels) {
@@ -728,6 +739,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 spawnDefeatHandoff();
             }
         }
+        if (independentChildren) return;
         boolean explosionsDone = defeatExplosionController == null || defeatExplosionController.isFinished();
         if (defeatFlowSpawned && explosionsDone && allPanelsGone()) {
             setDestroyed(true);
@@ -771,10 +783,119 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         // ROM loc_72562 restores x_pos from $3C before Obj_EndSignControl, so the
         // signpost falls at the boss's home X. AfterBoss_LBZ shares AfterBoss_MHZ
         // and loads Pal_MHZ2's first line during the results (original game bug).
-        spawnChild(() -> new S3kBossDefeatSignpostFlow(
-                homeX, SIGNPOST_APPARENT_ACT,
+        if (!independentChildren) {
+            spawnChild(this::newSignControl);
+            return;
+        }
+        // loc_72578 jumps into Obj_EndSignControl in this very slot
+        // (sonic3k.asm:151581-151590). A separate later control slot also
+        // loses the sign and base's first dispatch when the sign is earlier.
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        ObjectLifetimeOps.deleteNoRespawn(this);
+        var flow = ObjectConstructionContext.construct(services(), this::newSignControl);
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), flow, slot);
+        flow.beginNativeReplacement(slot);
+    }
+
+    private S3kBossDefeatSignpostFlow newSignControl() {
+        return new S3kBossDefeatSignpostFlow(homeX, SIGNPOST_APPARENT_ACT,
                 S3kBossDefeatSignpostFlow.CleanupAction.LOAD_MHZ2_OBJECT_PALETTE,
-                0, 0, 0, 0, false, false, true));
+                0, 0, 0, 0, false, false, true);
+    }
+
+    static final class ExplosionControl extends AbstractS3kBossExplosionObjectInstance
+            implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        ExplosionControl(int x, int y) {
+            this(new ObjectSpawn(x, y, 0, 0, 0, false, 0));
+        }
+
+        ExplosionControl(ObjectSpawn spawn) {
+            super(spawn, "LBZMinibossExplosion");
+            setRomWorldPositioned(false);
+        }
+    }
+
+    /**
+     * loc_72400 creates the centre and two six-link chains in order
+     * (sonic3k.asm:151455-151470,151979-151988). A linked panel still uses
+     * the body's geometry for collision. On release its motion and $80 wait
+     * belong to its own slot, independently of the body's sign handoff.
+     */
+    static final class ArmPanel extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
+        private final SubpixelMotion.State motion;
+        private int ownerSlot;
+        private int entry;
+        private int frame;
+        private int priority;
+        private int detachedWait = -1;
+        private boolean pendingDelete;
+
+        ArmPanel(ObjectSpawn spawn) {
+            super(spawn, "LBZMinibossPanel");
+            motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
+        }
+
+        ArmPanel(LbzMinibossInstance owner, int index) {
+            this(new ObjectSpawn(owner.getX(), owner.getY(), 0,
+                    owner.panels.get(index).index << 1, 0, false, 0));
+            entry = index;
+            ownerSlot = owner.getSlotIndex();
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public boolean isHighPriority() { return true; }
+        @Override public int getPriorityBucket() { return priority; }
+        @Override public int getX() { return motion.x; }
+        @Override public int getY() { return motion.y; }
+
+        @Override
+        public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+            motion.x = (motion.x + offsetX) & 0xFFFF;
+            motion.y = (motion.y + offsetY) & 0xFFFF;
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (pendingDelete) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            if (detachedWait >= 0) {
+                // sub_72910 (sonic3k.asm:151946-151957) starts the flight.
+                // loc_7279E (sonic3k.asm:151796-151799) moves before waiting.
+                SubpixelMotion.moveSprite(motion, SubpixelMotion.S3K_GRAVITY);
+                pendingDelete = --detachedWait < 0;
+                return;
+            }
+            var owner = NativeSstSlotAccess.currentOwner(services().objectManager(), ownerSlot);
+            if (!(owner instanceof LbzMinibossInstance boss) || boss.defeatFlowSpawned) {
+                // Child_Draw_Sprite2 (sonic3k.asm:178178-178186) reaches
+                // Go_Delete_Sprite_2 (sonic3k.asm:179237-179241).
+                pendingDelete = true;
+                return;
+            }
+            var panel = boss.panels.get(entry);
+            panel.update();
+            frame = panel.frame;
+            priority = panel.priorityBucket();
+            motion.x = panel.x;
+            motion.y = panel.y;
+            if (panel.detached) {
+                motion.xSub = panel.xSub;
+                motion.ySub = panel.ySub;
+                motion.xVel = panel.xVel;
+                motion.yVel = panel.yVel;
+                detachedWait = panel.detachedLifeTimer;
+            }
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            if (isDestroyed() || pendingDelete) return;
+            var renderer = getRenderer(Sonic3kObjectArtKeys.LBZ_MINIBOSS);
+            if (renderer != null) renderer.drawFrameIndex(frame, getX(), getY(), false, false, BODY_PALETTE_LINE);
+        }
     }
 
     private boolean allPanelsGone() {
@@ -797,9 +918,21 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         for (int i = 0; i < PANEL_FRAMES.length; i++) {
             panels.add(new PanelState(false, i, true));
         }
+        independentChildren = getSlotIndex() >= 0;
+        if (independentChildren) {
+            for (int i = 0; i < panels.size(); i++) {
+                int index = i;
+                if (spawnChild(() -> new ArmPanel(this, index)).getSlotIndex() < 0) {
+                    // An unallocated arm contributes no contact region.
+                    for (; i < panels.size(); i++) panels.get(i).deleted = true;
+                    break;
+                }
+            }
+        }
     }
 
     private void updatePanels() {
+        if (independentChildren) return;
         for (PanelState panel : panels) {
             panel.update();
         }
@@ -829,8 +962,9 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     }
 
     /**
-     * Owns the folded native child slots. Rewind retains their ordered values,
-     * then constructs each nonstatic helper against the restored miniboss.
+     * The body owns the ordered collision geometry for both arm chains.
+     * Rewind constructs each nonstatic helper against the restored miniboss.
+     * Released children keep moving in their own slots from the release pose.
      * Keeping this final holder on the default capture path also preserves the
      * parent's scalar/motion/reference capture and AbstractObjectInstance state.
      */

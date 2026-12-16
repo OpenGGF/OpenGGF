@@ -1252,8 +1252,21 @@ On `40723bc89e` with the follow-up, [both sign slots](../architecture/validation
 survive the last draw on 4,848. [Jawz's impact](../architecture/validation/levels/s3k-hcz2.md#jawz-and-blade-impacts-2026-12-16)
 stays visible through 7,596. The ten segment checks, including five
 other Hydrocity segments and the Tails Sandopolis hold, pass alongside
-the AIZ inlet test. The earlier seven differences in where the sign or
-base first spawn still need separate allocation checks.
+the AIZ inlet test. Seven sign and base pairs started in different
+slots at this point.
+
+#### Launch Base sign and collapse follow-up, 16 December 2026
+
+The four [Launch Base pairs](../architecture/validation/levels/s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
+now occupy their recorded slots. At 12,045 on the team run, 25 and 26
+became 29 and 30. The comparison on `a0f0bf370f` with the corrections
+matched all 490 eligible dumps in the selected windows. Other rows
+still differ. On `d9916c49f4` with the changes, `--suite segment`
+passed all 48 ordinary sign selections and
+`-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace`
+passed the armed start. The [sparkle check](../architecture/validation/levels/s3k-mhz-act1.md#sparkles-on-the-falling-sign-16-december-2026)
+covers the first move and the final deletion pass. The other three
+pairs belong to the platform, rock and IceCap checks.
 
 ### 2026-12-03 — MHZ cap phase and arena helper contact
 
