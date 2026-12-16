@@ -1196,21 +1196,6 @@ and countdown value for AIZ1 and both HCZ bosses through the public update.
 Existing route, donor/team/viewport and native pixel qualification gaps remain;
 this local correction does not renew whole-act certification.
 
-## Music ownership follow-up (2026-11-02)
-
-The [cross-game music audit](../../audits/2026-11-02-music-transitions.md)
-records corrected native request IDs and/or level-restore selection affecting
-this route. Restoration selects the apparent playlist and P1 invincibility at
-the native boundary. These local checks do not requalify this matrix’s inherited
-route, viewport/donor/team, lifecycle or audible-comparison gaps.
-
-## Screen-event publication maintenance — 2026-11-16
-
-The [AIZ publication audit](../../audits/2026-11-16-s3k-aiz-event-publication.md)
-records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
-forest-loop picture preservation. Existing character, donor, team, viewport and
-native pixel obligations remain open; this local change does not certify an act.
-
 ## Knuckles and rings after a fatal hit
 
 The 16 December check uses the second Angel Island segment in the
@@ -1236,6 +1221,21 @@ The earlier camera result above covered a different property.
 The current full campaign also crosses the reload on the development
 base. Other death causes, alternate widths and final sprite pixels
 remain outside this ring comparison.
+
+## Music ownership follow-up (2026-11-02)
+
+The [cross-game music audit](../../audits/2026-11-02-music-transitions.md)
+records corrected native request IDs and/or level-restore selection affecting
+this route. Restoration selects the apparent playlist and P1 invincibility at
+the native boundary. These local checks do not requalify this matrix’s inherited
+route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Screen-event publication maintenance — 2026-11-16
+
+The [AIZ publication audit](../../audits/2026-11-16-s3k-aiz-event-publication.md)
+records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
+forest-loop picture preservation. Existing character, donor, team, viewport and
+native pixel obligations remain open; this local change does not certify an act.
 
 ## Saved-return bootstrap — 2026-12-01
 
