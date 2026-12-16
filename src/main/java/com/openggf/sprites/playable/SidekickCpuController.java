@@ -3415,20 +3415,22 @@ public class SidekickCpuController {
             beginLevelBoundaryKill();
             return;
         }
-        // ROM routine 8 (PANIC / loc_13F40, sonic3k.asm:26891) calls sub_13EFC
-        // and, after the off-screen-timeout respawn tail-calls sub_13ECA, falls
-        // through to its facing block (sonic3k.asm:26901-26905) on the post-warp
-        // x_pos. Routine 6 (NORMAL / loc_13D78, sonic3k.asm:26708) instead branches
-        // to loc_13EBE after the same respawn (object_control bit 7 -> bmi) and
-        // never runs a facing block, so it keeps sub_13ECA's cleared facing.
-        // The ordinary TailsCPU_CheckDespawn timeout calls sub_13ECA directly,
-        // even if the CPU dispatcher currently holds routine 8. Only the
-        // object/interact mismatch path originates inside loc_13F40's
-        // sub_13EFC call and therefore continues into its post-warp facing
-        // block.
-        boolean freedInteractSlot = cause == DespawnCause.FREED_INTERACT_SLOT;
-        boolean interactMismatch = freedInteractSlot || cause == DespawnCause.OBJECT_ID_MISMATCH;
-        applyDespawnMarker(state == State.PANIC && interactMismatch);
+        // sub_13EFC (sonic3k.asm:26856-26873) branches to the same marker
+        // routine on timeout and on a changed or freed ride. Save its caller
+        // before sub_13ECA replaces the CPU routine and clears the idle timer.
+        boolean resumePanic = state == State.PANIC && (cause == DespawnCause.OFF_SCREEN_TIMEOUT
+                || cause == DespawnCause.FREED_INTERACT_SLOT || cause == DespawnCause.OBJECT_ID_MISMATCH);
+        applyDespawnMarker();
+
+        // loc_13D78 (sonic3k.asm:26708-26713) exits on object_control $81.
+        // loc_13F40 (sonic3k.asm:26891-26905) instead tests the preserved
+        // movement fields and compares the post-warp X words without sign.
+        if (resumePanic && state == State.CATCH_UP_FLIGHT && leader != null
+                && sidekick.getMoveLockTimer() == 0 && !panicSpinDashFlagSet(sidekickCpuRulesOrNull())
+                && sidekick.getGSpeed() == 0) {
+            sidekick.setDirection((sidekick.getCentreX() & 0xFFFF) >= (leader.getCentreX() & 0xFFFF)
+                    ? Direction.LEFT : Direction.RIGHT);
+        }
     }
 
     /**
@@ -3700,20 +3702,6 @@ public class SidekickCpuController {
      * flow because its TailsCPU_Respawn path owns the approach sequence.
      */
     private void applyDespawnMarker() {
-        applyDespawnMarker(false);
-    }
-
-    /**
-     * @param fromStuckRespawnRoutine8 true when the marker warp is the S3K
-     *        flight-timer / off-screen stuck respawn reached from routine 8
-     *        ({@code loc_13F40} -> {@code bsr sub_13EFC} -> {@code sub_13ECA},
-     *        sonic3k.asm:26892,26877). After sub_13ECA returns, loc_13F40
-     *        continues and runs its facing block on the POST-warp x_pos
-     *        (sonic3k.asm:26901-26905), facing Tails toward the leader. The
-     *        death / boundary-kill marker paths (Kill_Character, sub_123C2)
-     *        do NOT run that block, so they keep sub_13ECA's cleared facing.
-     */
-    private void applyDespawnMarker(boolean fromStuckRespawnRoutine8) {
         boolean s3kCatchUpMarker = usesS3kCatchUpMarker();
         state = s3kCatchUpMarker
                 ? State.CATCH_UP_FLIGHT
@@ -3741,29 +3729,10 @@ public class SidekickCpuController {
         sidekick.setOnObject(false);
         sidekick.setPushing(false);
         sidekick.setLatchedSolidObjectId(0);
-        if (!s3kCatchUpMarker || !fromStuckRespawnRoutine8) {
-            // sub_13ECA writes status=Status_InAir (facing bit cleared). The death
-            // / boundary-kill marker paths (and S2's SPAWNING flow) leave it there,
-            // so Tails faces right.
-            sidekick.setDirection(Direction.RIGHT);
-        }
+        sidekick.setDirection(Direction.RIGHT);
         sidekick.setAir(true);
         sidekick.setCentreXPreserveSubpixel(resolveDespawnX());
         sidekick.setCentreYPreserveSubpixel((short) 0);
-        if (s3kCatchUpMarker && fromStuckRespawnRoutine8) {
-            // ROM sub_13ECA itself only writes status=Status_InAir (facing clear),
-            // but on the S3K stuck-respawn frame it is tail-called from routine 8
-            // (loc_13F40, sonic3k.asm:26892 bsr sub_13EFC -> sub_13ECA). loc_13F40
-            // then continues PAST the sub_13EFC call and runs its facing block on
-            // the POST-warp x_pos: bclr Status_Facing; if x_pos(a0) >= x_pos(a1)
-            // bset Status_Facing (sonic3k.asm:26901-26905). The despawn sentinel
-            // x_pos ($7F00) is always to the right of the leader, so Tails faces
-            // LEFT, and routine 2 (Tails_Catch_Up_Flying) leaves the bit untouched
-            // while parked off-screen.
-            int leaderX = leader != null ? (leader.getCentreX() & 0xFFFF) : 0;
-            int sentinelX = resolveDespawnX() & 0xFFFF;
-            sidekick.setDirection(sentinelX >= leaderX ? Direction.LEFT : Direction.RIGHT);
-        }
         sidekick.setDead(false);
         sidekick.setDeathCountdown(0);
         clearRespawnAnimationState();

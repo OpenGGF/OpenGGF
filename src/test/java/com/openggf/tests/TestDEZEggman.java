@@ -2,12 +2,13 @@ package com.openggf.tests;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import com.openggf.camera.Camera;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.sonic2.objects.bosses.Sonic2DEZEggmanInstance;
-import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -15,7 +16,6 @@ import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectSlotLayout;
 import com.openggf.level.objects.TestObjectServices;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.List;
 
@@ -300,23 +300,17 @@ public class TestDEZEggman {
         assertEquals(0x4FF, puff.getX(), "Deletion frame should not apply movement");
     }
 
-    @Test
-    public void openingBarrierWallStillStopsPlayerBeforeAnimationDeletesIt() {
-        ObjectInstance wall = newBarrierWall();
-        setIntField(wall, "wallState", 2); // WALL_STATE_OPENING
-        setIntField(wall, "openingFrameIndex", 3);
-        setIntField(wall, "openingAnimTimer", 0);
-
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    public void openingBarrierHoldsPushThroughTerminatorAndClearsItOnDeletion(int overlap) {
         TestablePlayableSprite player =
-                new TestablePlayableSprite("sonic", (short) 0x03E5, (short) 0x0160);
+                new TestablePlayableSprite("sonic", (short) 0x03E5, (short) 0x016C);
         player.setGameRulesForTest(GameRules.SONIC_2);
         player.setWidth(20);
         player.setHeight(38);
         player.setCentreX((short) 0x03E5);
-        player.setCentreY((short) 0x0160);
+        player.setCentreY((short) 0x016C);
         player.setAirForTest(false);
-        player.setXSpeed((short) 0x100);
-        player.setGSpeed((short) 0x100);
 
         MutableObjectServices services = new MutableObjectServices();
         Camera camera = mock(Camera.class);
@@ -328,7 +322,7 @@ public class TestDEZEggman {
         services.withCamera(camera);
         ObjectManager objectManager = new ObjectManager(
                 List.of(),
-                sonic2Registry(wall),
+                sonic2Registry(eggman),
                 0,
                 null,
                 null,
@@ -336,15 +330,52 @@ public class TestDEZEggman {
                 camera,
                 services);
         services.objectManager = objectManager;
-        ((AbstractObjectInstance) wall).setServices(services);
-        objectManager.addDynamicObject(wall);
+        eggman.setServices(services);
+        objectManager.addDynamicObject(eggman);
 
-        objectManager.update(0x0345, player, List.of(), 0, false, true, false);
+        // Spawn the child, enter proximity and count down the $18 pause to zero.
+        int tick = 0;
+        objectManager.update(0x0345, player, List.of(), tick++, false, true, true);
+        ObjectInstance wall = objectManager.getActiveObjects().stream()
+                .filter(obj -> obj.getSpawn().subtype() == 0xA8)
+                .findFirst().orElseThrow();
+        for (int i = 0; i <= 0x18; i++) {
+            objectManager.update(0x0345, player, List.of(), tick++, false, true, true);
+        }
+        assertTrue(player.getPushing(), "The closed barrier should hold the grounded player");
 
-        assertEquals(0x03E5, player.getCentreX(),
-                "ObjC6_State3_State2 calls SolidObject before AnimateSprite advances to State3");
-        assertEquals(0, player.getXSpeed(), "The last opening-frame wall contact must still zero x_vel");
-        assertEquals(0, player.getGSpeed(), "The last opening-frame wall contact must still zero ground_vel");
+        // The signal only changes the wall's routine. Its first solid check follows next tick.
+        player.setCentreX((short) 0x03E6);
+        player.setXSpeed((short) 0x100);
+        player.setGSpeed((short) 0x100);
+        objectManager.update(0x0345, player, List.of(), tick++, false, true, true);
+        assertEquals(0x03E6, player.getCentreX(), "No SolidObject call on Eggman's running signal");
+
+        // Ani_objC6 displays four frames for two ticks each.
+        for (int i = 0; i < 8; i++) {
+            objectManager.update(0x0345, player, List.of(), tick++, false, true, true);
+            assertEquals(0x03E5, player.getCentreX());
+            assertEquals(0, player.getXSpeed());
+            assertEquals(0, player.getGSpeed());
+            assertTrue(player.getPushing());
+        }
+
+        // SolidObject_AtEdge (s2.asm:35438-35450) preserves motion at zero overlap.
+        // A one-pixel overlap must still be corrected on the very last solid call.
+        player.setCentreX((short) (0x03E5 + overlap));
+        player.setXSpeed((short) 0x0C);
+        player.setGSpeed((short) 0x0C);
+        objectManager.update(0x0345, player, List.of(), tick++, false, true, true);
+        assertFalse(wall.isDestroyed(), "The $FA tick still runs SolidObject");
+        assertTrue(player.getPushing(), "The barrier holds push through the terminator");
+        assertEquals(0x03E5, player.getCentreX());
+        int expectedSpeed = overlap == 0 ? 0x0C : 0;
+        assertEquals(expectedSpeed, player.getXSpeed());
+        assertEquals(expectedSpeed, player.getGSpeed());
+
+        objectManager.update(0x0345, player, List.of(), tick, false, true, true);
+        assertTrue(wall.isDestroyed());
+        assertFalse(player.getPushing(), "State3 releases the player on deletion");
     }
 
     // ========================================================================
@@ -382,18 +413,6 @@ public class TestDEZEggman {
             field.setInt(target, value);
         } catch (Exception e) {
             throw new RuntimeException("Failed to set field: " + fieldName, e);
-        }
-    }
-
-    private static ObjectInstance newBarrierWall() {
-        try {
-            Class<?> wallClass = Class.forName(
-                    "com.openggf.game.sonic2.objects.bosses.Sonic2DEZEggmanInstance$BarrierWall");
-            Constructor<?> ctor = wallClass.getDeclaredConstructor(int.class, int.class);
-            ctor.setAccessible(true);
-            return (ObjectInstance) ctor.newInstance(0x03F8, 0x0160);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to construct DEZ barrier wall", e);
         }
     }
 

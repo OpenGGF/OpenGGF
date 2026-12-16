@@ -57,11 +57,17 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 
 ### Sonic 1
 
+The [contact follow-up](#cartridge-contact-and-partner-status-16-december-2026)
+covers the fatal hit, wall smash, teleport and both Scrap Brain edges.
+
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
 | `TestS1CompleteEmeraldRunChain` and standalone replays | All 66 fixtures passed. The 422,004 comparisons include 5,369 rows in seven presentation bridges. The credits demos have 30 rows outside the comparison windows. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 2 and Knuckles in Sonic 2
+
+The [barrier check](#cartridge-contact-and-partner-status-16-december-2026)
+keeps pushing through the last opening tick on both cartridges.
 
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
@@ -69,6 +75,9 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | `TestKis2CompleteEmeraldRunChain` and standalone replays | All 37 fixtures passed, with 249,859 rows compared. The lock-on run reaches Death Egg through all seven special stages. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 3 & Knuckles
+
+The [partner check](#cartridge-contact-and-partner-status-16-december-2026)
+covers Tails' offscreen facing and treats status differences as errors.
 
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
@@ -3824,3 +3833,40 @@ contains the timing evidence, checks at each boundary and control runs.
 * No recording in this inventory has a remaining replay failure.
   Unrecorded routes and comparisons outside the declared windows remain
   with the relevant level and presentation owners.
+
+### Cartridge contact and partner status (16 December 2026)
+
+Base `d39dffefeb`. The ordinary reports passed before the correction.
+A second, read-only check sampled the actor on each gameplay comparison.
+It found 442 lead and 26 partner status differences. The first affected
+rows in each group are below. No sampled movement field diverged.
+
+| Route | First row and field | Before → after |
+| --- | --- | ---: |
+| S1 emerald `lz1` | 3197, standing after a fatal hit | 199 → 0 |
+| S1 emerald `sbz2` and `sbz2_completerun` | 4099 and 1134, standing on a trapdoor or the crumbling floor | 12 → 0 |
+| S1 `ghz3_completerun` and `sbz2_completerun` | 2691 and 6435, pushing after smashing a wall or entering a teleporter | 228 → 0 |
+| S2 `seg28_dez1`, KiS2 `seg29_dez1` and S2 `dez_ending` | 1391, 1330 and 1558, pushing on the barrier's final solid tick | 3 → 0 |
+| S3K `aiz1_to_hcz_fullrun` | 16217, parked Tails facing right instead of left | 26 → 0 |
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-torture` with
+`-Dtest=TestS1CompleteEmeraldRunChain,TestS2CompleteEmeraldRunChain,TestS2DezEndingLevelSelectTraceReplay#replayMatchesTrace,TestS3kAizTraceReplay#replayMatchesTrace,TestS2Ehz1TraceReplay#replayMatchesTrace,TestTraceFleetTorture`,
+`-Dtrace.torture.filter=^s1/(ghz3|sbz2)_completerun$` and `test`
+selected seven cases. The segment localizer added the lock-on Death
+Egg and six S3K control paths. All 14 passed without skips on both
+sides. Across 609,249 paired lead and 368,387 paired partner samples,
+the status corrections changed no position word or fraction, speed,
+angle, air or roll value. This paired run still used the one-way floor
+with a separate landing-width override. A rising-player control then
+exposed the missing underside. `FFloor_Solid` (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:265-280)
+calls the full solid routine. Using that routine keeps the same
+shrinking landing interval and stops upward motion. Downward motion
+continues on the shipped branch.
+
+The final focused `-Pfull-suite` selection passed all 491 cases,
+including the two underside directions, the [parked partner](../architecture/validation/levels/s3k-aiz1-sonic.md#parked-partner-after-a-timeout-16-december-2026)
+and seven former exceptions in `TestTraceBinder`. The binder now
+compares partner status even when movement matches. The table includes
+diagnostics outside the ordinary report. An absent actor is excluded
+from movement pairs. Slot equality and support identity remain separate
+object-lifetime checks.

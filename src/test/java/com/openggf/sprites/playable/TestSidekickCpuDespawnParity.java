@@ -30,6 +30,8 @@ import com.openggf.sprites.managers.SpriteManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import java.util.Arrays;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -197,20 +199,64 @@ class TestSidekickCpuDespawnParity {
     }
 
     @Test
-    void s3kPanicOffscreenTimeoutUsesDirectMarkerFacing() {
+    void s3kPanicTimeoutFacesFromMarkerUntilCatchUpBegins() {
         TestableSprite sonic = new TestableSprite("sonic");
         TestableSprite tails = new TestableSprite("tails_p2");
         tails.setCpuControlled(true);
         tails.useGameRules(GameRules.SONIC_3K);
-        tails.setDirection(Direction.LEFT);
+        sonic.setCentreX((short) 0x0200);
+        tails.setCentreX((short) 0x0100);
+        tails.setDirection(Direction.RIGHT);
+        tails.setAnimationId(tails.resolveAnimationId(CanonicalAnimation.DUCK));
 
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
-        controller.forceStateForTest(SidekickCpuController.State.PANIC, 0);
+        controller.hydrateFromRomCpuState(0x08, 0, 299, 0, false, 0, 0);
+        tails.setRenderFlagOnScreen(false);
+        controller.update(62);
 
-        controller.despawn(SidekickCpuController.DespawnCause.OFF_SCREEN_TIMEOUT);
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals(0x7F00, tails.getCentreX());
+        assertEquals(Direction.LEFT, tails.getDirection(),
+                "Routine 8 compares the marker X with the leader after the timeout");
+        assertEquals(AbstractPlayableSprite.INPUT_DOWN | AbstractPlayableSprite.INPUT_JUMP,
+                controller.getDiagnosticGeneratedHeldInput());
 
-        assertEquals(Direction.RIGHT, tails.getDirection(),
-                "TailsCPU_CheckDespawn calls sub_13ECA directly and leaves status=Status_InAir");
+        controller.update(63);
+        assertEquals(Direction.LEFT, tails.getDirection(), "Routine 2 holds facing while waiting");
+        controller.update(64);
+        assertEquals(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, controller.getState());
+        assertEquals(sonic.getCentreX(), tails.getCentreX());
+        assertEquals(Direction.RIGHT, tails.getDirection(), "The catch-up snap writes status 2");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            // routine, ground velocity, move lock, spin dash, leader X
+            "6,  0, 0, false, 0x0200",
+            "8, -1, 0, false, 0x0200",
+            "8,  0, 1, false, 0x0200",
+            "8,  0, 0, true,  0x0200",
+            "8,  0, 0, false, 0x8000"
+    })
+    void s3kTimeoutKeepsMarkerFacingWhenPanicCannotTurnLeft(
+            int routine, int groundSpeed, int moveLock, boolean spindash, int leaderX) {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.setCpuControlled(true);
+        tails.useGameRules(GameRules.SONIC_3K);
+        sonic.setCentreX((short) leaderX);
+        tails.setDirection(Direction.LEFT);
+        tails.setGSpeed((short) groundSpeed);
+        tails.setMoveLockTimer(moveLock);
+        tails.setSpindash(spindash);
+
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.hydrateFromRomCpuState(routine, 0, 299, 0, false, 0, 0);
+        tails.setRenderFlagOnScreen(false);
+        controller.update(62);
+
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals(Direction.RIGHT, tails.getDirection());
     }
 
     @Test
