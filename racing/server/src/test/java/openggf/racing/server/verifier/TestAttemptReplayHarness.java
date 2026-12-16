@@ -7,7 +7,11 @@ import openggf.timeattack.TimeAttackLaunchRequest;
 import openggf.timeattack.GhostStore;
 import openggf.timeattack.TimeAttackRuntime;
 
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.AudioRules;
+import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.game.arena.MonitorRule;
+import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.arena.RaceClock;
 import com.openggf.game.arena.RaceEventResult;
 import com.openggf.game.arena.RaceSignal;
@@ -60,6 +64,16 @@ class TestAttemptReplayHarness {
         String fingerprint = AttemptReplayHarness.fingerprintForRom(rom);
         AttemptInputRecording original = recording(fingerprint, false);
         AttemptInputRecording doctored = recording(fingerprint, true);
+
+        // A worker can pick up an S3K job just after serving Sonic 2. Reject any
+        // attempt to decode the next cartridge through the previous profile.
+        AudioManagerInternalAccess.installMatchedSource(EngineServices.current().audio(), null,
+                new Sonic2AudioProfile() {
+                    @Override
+                    public SmpsLoader createSmpsLoader(Rom rom) {
+                        throw new AssertionError("the previous audio profile received the S3K cartridge");
+                    }
+                }, AudioRules.DEFAULT);
 
         AttemptReplayHarness.Result first = AttemptReplayHarness.replay(original, rom);
         var observed = new ArrayList<GhostFrame>();
@@ -173,10 +187,10 @@ class TestAttemptReplayHarness {
             assertTrue(rom.open(romPath.toString()));
             EngineContext services = EngineServices.current();
             services.roms().setRom(rom);
-            services.audio().setRom(rom);
             GameModule rootModule = services.romDetection().detectAndCreateModule(rom).orElseThrow();
             GameModule module = AttemptReplayHarness.resolveAttemptModuleForReplay(
                     services, rootModule, recording.start());
+            AttemptReplayHarness.installReplayAudio(services, rom, module);
             SessionManager.clear();
             var mode = SessionManager.openGameplaySession(rootModule, module,
                     StockGameDataSources.pinned(rom, rootModule), null);

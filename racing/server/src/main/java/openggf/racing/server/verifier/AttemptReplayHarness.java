@@ -89,7 +89,6 @@ public final class AttemptReplayHarness {
             EngineContext services = EngineServices.current();
             services.audio().setBackend(new com.openggf.audio.NullAudioBackend());
             services.roms().setRom(rom);
-            services.audio().setRom(rom);
             GameModule rootModule = services.romDetection().detectAndCreateModule(rom)
                     .orElseThrow(() -> new IllegalArgumentException("unsupported ROM"));
             if (!rootModule.getGameId().code().equals(recording.start().gameId())) {
@@ -98,6 +97,7 @@ public final class AttemptReplayHarness {
 
             GameModule module = resolveAttemptModuleForReplay(
                     services, rootModule, recording.start());
+            installReplayAudio(services, rom, module);
 
             if (recording.start().trackKind() == com.openggf.mods.run.TrackKind.ARENA)
                 return replayArena(recording, services, rootModule, frames, receipts);
@@ -332,6 +332,16 @@ public final class AttemptReplayHarness {
         } catch (java.io.IOException failure) {
             throw new IllegalArgumentException("ROM checksum failed", failure);
         }
+    }
+
+    /** Bind the new cartridge and decoder together, even on a reused worker. */
+    public static void installReplayAudio(EngineContext services, Rom rom, GameModule module) {
+        var audio = services.audio();
+        var profile = module.getAudioProfile();
+        com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(
+                audio, rom, profile, module.getPolicies().audio());
+        audio.setSoundMap(profile.getSoundMap());
+        audio.resetRingSound();
     }
 
     static GameModule resolveAttemptModuleForReplay(EngineContext services,
