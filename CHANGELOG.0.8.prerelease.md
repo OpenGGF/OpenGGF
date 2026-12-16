@@ -3332,9 +3332,10 @@ under the matching area heading; see the
   nonzero while failures persist. Targeted local media completion commands
   remain available.
 
-- **Game status and object coverage:** the player guide lists the current
+- **Game status and object coverage.** The player guide lists the current
   attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles
-  object checklist reflects the current registry coverage.
+  object scanner now finishes all 26 configured acts and includes Hidden
+  Palace's 43 placements in the [object checklist](S3K_OBJECT_CHECKLIST.md).
 
 - **Long gameplay sessions release old ROM work.** The hardware timing queue
   retires claimed jobs as rewind history moves past them. S3K results screens
