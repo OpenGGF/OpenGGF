@@ -1,5 +1,12 @@
 package com.openggf.tests;
 import com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig;
+import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
+import com.openggf.game.sonic2.audio.smps.Sonic2SmpsLoader;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 
 import com.openggf.game.GameServices;
 import org.junit.jupiter.api.Test;
@@ -8,14 +15,59 @@ import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.game.sonic2.audio.smps.Sonic2SmpsData;
 import com.openggf.audio.synth.VirtualSynthesizer;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TestSmpsInstrumentParsing {
+
+    @Test
+    void aTruncatedDriverCannotProduceAStockLoaderWithoutEnvelopes() {
+        try (var rom = Rom.fromReader(RomByteReader.fromBytes(new byte[32]), "truncated driver")) {
+            var failure = assertThrows(UncheckedIOException.class, () -> new Sonic2SmpsLoader(rom));
+            assertTrue(failure.getCause().getMessage().contains("sound driver layout"));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void musicAndEffectsResolvePsgTonesInDriverPointerOrder() {
+        try (Rom rom = new Rom()) {
+            assertTrue(rom.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
+            var loader = new Sonic2SmpsLoader(rom);
+            // zPSG_EnvTbl (s2.sounddriver.asm:3725-3735) selects tone 5
+            // before tone 6, despite their reversed storage order.
+            var oneUp = loader.loadMusic(Sonic2Music.EXTRA_LIFE.id);
+            var leaves = loader.loadSfx(Sonic2Sfx.LEAVES.id);
+            assertAll(
+                    () -> assertEquals(0, oneUp.psgEnvelopeByteAt(5, 0)),
+                    () -> assertEquals(3, leaves.psgEnvelopeByteAt(6, 0)));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void aFailedStockReadCannotMasqueradeAsAnAbsentSongOrEffect() throws IOException {
+        Sonic2SmpsLoader loader;
+        try (Rom source = new Rom()) {
+            assertTrue(source.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
+            try (Rom view = Rom.fromReader(RomByteReader.fromRom(source), "S2 music")) {
+                loader = new Sonic2SmpsLoader(view);
+            }
+        }
+
+        assertAll(
+                () -> assertThrows(UncheckedIOException.class, loader::cacheAllSfx),
+                () -> assertThrows(UncheckedIOException.class, () -> loader.loadMusic(Sonic2Music.EXTRA_LIFE.id)));
+    }
 
     static class MockSynthesizer extends VirtualSynthesizer {
         final List<String> writeLog = new ArrayList<>();

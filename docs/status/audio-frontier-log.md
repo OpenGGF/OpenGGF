@@ -87,6 +87,10 @@ capture is row 63, sample 504. Presentation cadence (one NTSC hardware frame
 per presentation) was corrected in the same week and is not the open PCM
 defect. Do not fit the residual with a CPU cost model.
 
+The [December Sonic 2 recheck](#2026-12-16--sonic-2-extra-life-note-cutoffs-and-psg-tones)
+supersedes the historical extra-life ticks above. The retired song
+comparison and the live return to Emerald Hill have separate results.
+
 ## Regression gates
 
 This table preserves the original comparison names. Several of those
@@ -201,6 +205,47 @@ the queued selection. The four non-window comparisons and 18 other
 window outcomes did not move. No historical pins were edited.
 
 Prepend measurements here, newest first. The rotation itself measured nothing.
+
+### 2026-12-16 — Sonic 2 extra life, note cutoffs and PSG tones
+
+I used Java 25 and REV01 on `acc9650853725f66aa8cbbafdcc04da42b338b48`
+plus the driver and table changes. The live regression selection is
+`python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestSonic2NoteFill,TestSmpsInstrumentParsing test`.
+The old comparison needs the archived test and the `audio/parity/s2/`
+files from before fixture retirement. Verify the compressed
+`s2-driver-state-w20107-23600.reference-v2.jsonl.gz` against
+`1fa3d0bdb032b0f23d84d807833878b0ea6cd491830e408d28e0a8c8315bf786`.
+Service zero has no song. Paired tick zero is service one.
+
+* On row 22997 the old player wrote PSG `$9A`. The reference and the
+  corrected player release FM channels 0, 1 and 4, write PSG `$9F` and
+  write nothing on 22998. `zNoteFillUpdate` (s2.sounddriver.asm:968-979)
+  consumes a continuing pass even if tempo held the duration. A tie
+  keeps the remaining fill unless a command reloads it. It suppresses
+  the FM key-off only. Both tracks rest on expiry.
+* The next discrepancy at 23065 came from reading tones 5 and 6 in
+  storage order. Stock music and effects now follow `zPSG_EnvTbl`
+  (s2.sounddriver.asm:3725-3764). I checked all 13 pointers against
+  the decoded drivers for REV01 and REV00. Failure to decode a stock
+  driver now stops loader creation. The original catch hid the failure
+  behind an empty envelope table.
+* In device-free playback of Emerald Hill followed by the 1-up, all
+  210 jingle services now match the compared state. All 1,080 active
+  FM and PSG observations also agree on fill and rest. All 209 write
+  groups **after** admission match up to the restore. Admission still
+  gives 175 writes against 431 at 22991. The music-only stimulus leaves
+  out two effects playing on the recording.
+* In the archived song comparison, state differences fell from 490 to
+  399 of 3,483 paired ticks. The first is now tick 3,084, row 23201,
+  `currentTempo`, reference `$9E`, engine `$CD`. That helper stays on the
+  retired jingle. Including writes, 2,144 ticks differ, down from 2,323.
+  The first remains tick zero. CPZ still matches all 719 paired write
+  groups and 720 states.
+
+The live restore is a separate measurement. At this revision it issues
+8 writes against 134 on the restore service and 153 against 20 on the
+next. The following 398 active-song states agree. There is no change
+here to the timing of the restore. No PCM or listening check is implied.
 
 ### Entry template
 
