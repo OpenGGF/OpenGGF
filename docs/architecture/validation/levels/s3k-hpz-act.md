@@ -93,6 +93,22 @@ with 62; Knuckles at 320px in 49,526 with 89. [LRZ Act2](s3k-lrz-act2.md) and th
 [boss-act matrix](s3k-lrz-boss.md) record their current source and exact checks.
 These endpoints are not joined to the fresh direct-HPZ→SSZ fixtures above.
 
+## Hosted entrances and campaign control
+
+`TestLobbyAreaRunHeadless` exercises the Time Attack lobby, including
+respawn, a neutral held pad for 180 inputs, HUD cover, the live level timer
+and release inside the camera fence. On `d39dffefeb` the automatic entrance
+forced Right and carried the player from $0F80 to $10C2 while the host held
+the pad. A run that disables zone intros now keeps control of the spawn.
+The Hidden Palace fight stays dormant. Normal Hidden Palace still installs
+the entrance actor and forces Right.
+
+The same test compares a normal start with a hosted reload for Knuckles
+in Carnival Night 1 and Lava Reef 1, and Sonic in Death Egg 1. It also
+keeps the Green Hill and Emerald Hill fence checks. These checks cover
+local hosted play. Network admission, a second client and complete acts
+are outside this fixture.
+
 ## Execution evidence
 
 Worktree `.worktrees/ai-hpz-bring-up`, all ROMs by absolute path, `maven_queue.py -Dmse=off`.

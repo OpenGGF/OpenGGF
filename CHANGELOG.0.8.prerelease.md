@@ -368,6 +368,8 @@ under the matching area heading; see the
   Rapid spindashes quieten faster, with charge and release counting together.
   Each player and move recovers independently. Your own sounds and races
   are unchanged.
+  The Hidden Palace lobby keeps the player at the spawn while the menu
+  holds the controls. The automatic run into the room stays in campaign play.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
