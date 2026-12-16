@@ -926,7 +926,8 @@ under the matching area heading; see the
   and Death Egg. The selected team returns when a later level supports it.
   Retrying Sky Chase resets the Tornado's direction and vertical scroll.
   Loading Sky Chase also starts the Tornado moving, as the cartridge does, so
-  the plane and its rider advance during the title card.
+  the plane and its rider advance during the title card. Shots now stay
+  active for their last visible frame at the left edge as the plane moves.
 
 - **Sonic 2** freezes level objects again when the player dies after a fresh
   level load. The load had left the player's routine at its cleared value,

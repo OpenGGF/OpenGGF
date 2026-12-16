@@ -6,6 +6,10 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.ZoneFeatureRenderer;
+import com.openggf.game.render.AdvancedRenderFrameState;
+import com.openggf.game.render.AdvancedRenderMode;
+import com.openggf.game.render.AdvancedRenderModeContext;
+import com.openggf.game.render.AdvancedRenderModeController;
 import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectRegistry;
@@ -63,6 +67,20 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     // WaterSurface1/Oil and WaterSurface2 (s2.constants.asm:1132-1139).
     private static final int FIRST_WATER_SURFACE_SLOT = 0x0E;
     private static final int SECOND_WATER_SURFACE_SLOT = 0x0F;
+
+    private static final AdvancedRenderMode SKY_CHASE_FOREGROUND_SCROLL = new AdvancedRenderMode() {
+        @Override
+        public String id() {
+            return "s2-scz-foreground-scroll";
+        }
+
+        @Override
+        public void contribute(AdvancedRenderModeContext context, AdvancedRenderFrameState.Builder builder) {
+            // SwScrl_SCZ (s2.asm:17895-17906) writes the new live X on every
+            // line. The uniform foreground path would use the earlier sprite copy.
+            builder.enablePerLineForegroundScroll();
+        }
+    };
 
     private final Sonic2WindTunnelProfile windTunnelProfile;
     private final CNZSlotMachineRenderer.ArtPresentation slotArtPresentation;
@@ -378,6 +396,13 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     }
 
     @Override
+    public void registerAdvancedRenderModes(AdvancedRenderModeController controller, int zoneIndex, int actIndex) {
+        if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
+            controller.register(SKY_CHASE_FOREGROUND_SCROLL);
+        }
+    }
+
+    @Override
     public void registerSpecialRenderEffects(SpecialRenderEffectRegistry registry, int zoneIndex, int actIndex) {
         if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_CNZ) {
             registry.register(cnzSlotOverlayEffect);
@@ -450,8 +475,8 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         if (zoneIndex != Sonic2ZoneConstants.ROM_ZONE_CNZ || cnzSlotMachineManager == null) {
             return;
         }
-        // Level_MainLoop runs RunObjects before DeformBgLayer (s2.asm:5095,
-        // 5098); DeformBgLayer dispatches LevEvents_CNZ and its SlotMachine
+        // Level_MainLoop (s2.asm:5095-5098) runs RunObjects before DeformBgLayer.
+        // DeformBgLayer dispatches LevEvents_CNZ and its SlotMachine
         // call (s2.asm:15175, 21511-21512). ObjD6 therefore observes the
         // previous SlotMachine result during this frame's object pass, while
         // SlotMachine reads the V_int_run_count published by that same pass.
