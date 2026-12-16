@@ -1,14 +1,12 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.level.objects.ObjectVisualFacing;
-
+import com.openggf.debug.DebugColor;
+import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
-import com.openggf.debug.DebugColor;
-import com.openggf.debug.DebugRenderContext;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -16,6 +14,7 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
@@ -29,7 +28,6 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 /**
  * Object 0x36 - HCZ Breakable Bar (Hydrocity Zone).
@@ -55,8 +53,6 @@ import java.util.logging.Logger;
  * sub_1EFA0 (horizontal capture), loc_1EEEC (vertical break), loc_1F09A (horizontal break).
  */
 public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
-
-    private static final Logger LOG = Logger.getLogger(HCZBreakableBarObjectInstance.class.getName());
 
     // ===== Art constants =====
     // ROM: make_art_tile(ArtTile_HCZMisc, 2, 0)
@@ -110,8 +106,8 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
     private static final int VERTICAL_DEBRIS_FRAME = 3;
     private static final int HORIZONTAL_DEBRIS_FRAME = 7;
 
-    // Debris spacing: each debris piece is 4 pixels apart along the bar axis
-    private static final int DEBRIS_SPACING = 4;
+    // The cartridge divides the half-extent by four. Adjacent pieces are eight pixels apart.
+    private static final int PIECE_HALF_SIZE = 4;
 
     // ===== Instance state =====
 
@@ -145,6 +141,8 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
     // Destruction state — ROM: $3A(a0)
     private boolean triggerBreak;
     private boolean broken;
+    private int debrisDelay;
+    private final SubpixelMotion.State debrisMotion = new SubpixelMotion.State(0, 0, 0, 0, 0, 0);
 
     public HCZBreakableBarObjectInstance(ObjectSpawn spawn) {
         super(spawn, "HCZBreakableBar");
@@ -195,7 +193,15 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        if (broken) return;
+        if (broken) {
+            stepFirstPiece();
+            if (!isWithinSolidContactBounds()) {
+                // loc_1EBAA (sonic3k.asm:42686-42693) clears the placement's
+                // saved bit when the original piece finally leaves the screen.
+                ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            }
+            return;
+        }
 
         AbstractPlayableSprite updatePlayer =
                 playerEntity instanceof AbstractPlayableSprite sprite ? sprite : null;
@@ -343,7 +349,10 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
         }
         // Tick cooldown for this player
         if (state.releaseCooldown > 0) {
+            // HCZBreakableBar_VerticalTryGrab and its horizontal counterpart
+            // (sonic3k.asm:42874-42878,43038-43042) return even on the last tick.
             state.releaseCooldown--;
+            return;
         }
 
         if (isHorizontal) {
@@ -358,8 +367,6 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
     private void updateVerticalCaptureForPlayer(AbstractPlayableSprite player, CaptureState state, int pi) {
         if (!state.captured) {
             // ROM: tst.b 2(a2) / subq.b #1,2(a2) — cooldown active, skip
-            if (state.releaseCooldown > 0) return;
-
             int playerX = player.getCentreX();
             int playerY = player.getCentreY();
 
@@ -389,10 +396,10 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
             // Player captured — ROM: allow up/down movement, clamp to extent
             int hangX = x + PLAYER_HANG_OFFSET;
             if (isRawDirectionHeld(player, AbstractPlayableSprite.INPUT_UP)) {
-                player.setY((short) (player.getY() - 1));
+                NativePositionOps.addYPosPreserveSubpixel(player, -1);
             }
             if (isRawDirectionHeld(player, AbstractPlayableSprite.INPUT_DOWN)) {
-                player.setY((short) (player.getY() + 1));
+                NativePositionOps.addYPosPreserveSubpixel(player, 1);
             }
             NativePositionOps.writeXPosPreserveSubpixel(player, hangX);
             clampPlayerVertical(player);
@@ -418,8 +425,6 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
 
     private void updateHorizontalCaptureForPlayer(AbstractPlayableSprite player, CaptureState state, int pi) {
         if (!state.captured) {
-            if (state.releaseCooldown > 0) return;
-
             int playerX = player.getCentreX();
             int playerY = player.getCentreY();
 
@@ -490,7 +495,7 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
      * ROM: sets (a2)=1, object_control=1, anim, bset d2,(_unkF7C7).
      *
      * @param player the sprite to capture
-     * @param pi     player index (0=P1, 1=P2) — maps to $32/$33 and _unkF7C7 bit
+     * @param pi     player index (0=P1, 1=P2) — selects the native capture byte at $32/$33
      * @param hangAnim animation ID ($11 vertical, $14 horizontal)
      */
     private void capturePlayer(AbstractPlayableSprite player, CaptureState state, int pi, int hangAnim) {
@@ -502,8 +507,15 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
         // ROM: move.b #$11,anim(a1) (or #$14 for horizontal)
         player.setAnimationId(hangAnim);
         player.setForcedAnimationId(hangAnim);
-        // ROM: bset d2,(_unkF7C7).w — blocks water tunnel capture while on bar
-        if (pi >= 0) HCZWaterRushObjectInstance.HCZBreakableBarState.setBit(pi);
+        // The range check reuses the bit index for the incoming coordinate.
+        // HCZBreakableBar_VerticalCheckPlayerRange (sonic3k.asm:42881-42925)
+        // saves Y, HCZBreakableBar_HorizontalCheckPlayerRange
+        // (sonic3k.asm:43045-43088) saves X. The byte write takes its low
+        // three bits before clamping. Release still uses the player index.
+        if (pi >= 0) {
+            int incoming = isHorizontal ? player.getCentreX() : player.getCentreY();
+            HCZWaterRushObjectInstance.HCZBreakableBarState.setBit(incoming & 7);
+        }
     }
 
     /**
@@ -528,9 +540,9 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
         int minY = y - halfExtent;
         int maxY = y + halfExtent;
         if (playerCY < minY) {
-            player.setY((short) (minY - player.getYRadius()));
+            NativePositionOps.writeYPosPreserveSubpixel(player, minY);
         } else if (playerCY > maxY) {
-            player.setY((short) (maxY - player.getYRadius()));
+            NativePositionOps.writeYPosPreserveSubpixel(player, maxY);
         }
     }
 
@@ -583,11 +595,7 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
             }
         }
 
-        // Spawn debris
         spawnDebris();
-
-        // Mark as remembered so it doesn't respawn
-        markRemembered();
     }
 
     // ROM: word_1F108 — vertical bar debris offsets (X, Y) relative to bar center.
@@ -615,46 +623,52 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
     };
 
     private void spawnDebris() {
-        int debrisFrame = isHorizontal ? HORIZONTAL_DEBRIS_FRAME : VERTICAL_DEBRIS_FRAME;
-        int baseXVel = isHorizontal ? HORIZONTAL_BREAK_X_VEL : VERTICAL_BREAK_X_VEL;
-        int baseYVel = isHorizontal ? HORIZONTAL_BREAK_Y_VEL : VERTICAL_BREAK_Y_VEL;
+        // HCZBreakableBar_SpawnDebris (sonic3k.asm:43165-43197) reuses the
+        // bar first. Only later pieces need a free slot after this one.
+        mappingFrame = isHorizontal ? HORIZONTAL_DEBRIS_FRAME : VERTICAL_DEBRIS_FRAME;
+        int xVel = isHorizontal ? HORIZONTAL_BREAK_X_VEL : VERTICAL_BREAK_X_VEL;
+        int yVel = isHorizontal ? HORIZONTAL_BREAK_Y_VEL : VERTICAL_BREAK_Y_VEL;
         int[][] offsets = isHorizontal ? HORZ_DEBRIS_OFFSETS : VERT_DEBRIS_OFFSETS;
-
-        // ROM: d1 = widthOrHeight >> 2, then subq #1 for dbf.
-        // dbf loops d1+1 times, so total count = widthOrHeight / 4.
-        // Size 0 (0x20): 8 pieces. Size 1 (0x30): 12. Size 2 (0x40): 16.
-        int debrisCount = widthOrHeight / 4;
-        if (debrisCount > offsets.length) debrisCount = offsets.length;
-
-        // ROM: sub_1F188 — first iteration uses the parent object itself (a0),
-        // subsequent iterations allocate new objects. In our engine, the parent
-        // is marked broken and stops rendering, so all pieces are children.
-        for (int i = 0; i < debrisCount; i++) {
+        widthPixels = heightPixels = 4;
+        debrisMotion.x = x + offsets[0][0];
+        debrisMotion.y = y + offsets[0][1];
+        debrisMotion.xVel = xVel;
+        debrisMotion.yVel = yVel;
+        debrisDelay = DEBRIS_DELAYS[0];
+        for (int i = 1; i < widthOrHeight / PIECE_HALF_SIZE; i++) {
             int childX = x + offsets[i][0];
             int childY = y + offsets[i][1];
-            int delay = (i < DEBRIS_DELAYS.length) ? DEBRIS_DELAYS[i] : 0;
-
-            BreakableBarDebris debris = new BreakableBarDebris(
-                    childX, childY, debrisFrame, baseXVel, baseYVel, delay);
-            spawnDynamicObject(debris);
+            int delay = DEBRIS_DELAYS[i];
+            var piece = spawnAfterCurrentSibling(() ->
+                    new BreakableBarDebris(childX, childY, mappingFrame, xVel, yVel, delay));
+            if (piece.isDestroyed()) break;
         }
+        // Both break routines run the first delay tick immediately with
+        // render_flags = $84 (sonic3k.asm:42944-42963,43110-43121,43181).
+        stepFirstPiece();
     }
 
-    private void markRemembered() {
-        try {
-            var om = services().objectManager();
-            ObjectLifetimeOps.markSpawnRemembered(om, spawn);
-        } catch (Exception e) {
-            // Safe fallback
-        }
+    private void stepFirstPiece() {
+        debrisDelay = advancePiece(debrisMotion, debrisDelay);
+        x = debrisMotion.x;
+        y = debrisMotion.y;
     }
 
-    // ===== Rendering =====
+    // HCZBreakableBar_Debris (sonic3k.asm:42959-42973) checks the last
+    // completed draw on delayed and moving turns alike.
+    private static int advancePiece(SubpixelMotion.State motion, int delay) {
+        if (delay > 0) return delay - 1;
+        SubpixelMotion.moveSprite2(motion);
+        motion.yVel = (short) (motion.yVel + DEBRIS_GRAVITY);
+        return 0;
+    }
+
+    @Override public boolean usesCustomOutOfRangeCheck() { return broken; }
+    @Override public int getOnScreenHalfWidth() { return widthPixels; }
+    @Override public int getOnScreenHalfHeight() { return heightPixels; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (broken) return;
-
         PatternSpriteRenderer renderer = getRenderer(ART_KEY);
         if (renderer != null) {
             renderer.drawFrameIndex(mappingFrame, x, y, false, false);
@@ -720,92 +734,54 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
     // Debris inner class
     // ===================================================================
 
-    /**
-     * Debris fragment spawned when the breakable bar is destroyed.
-     * Each fragment has an initial frame delay before it starts moving.
-     * Once moving, it applies gravity until it goes off screen.
-     * <p>
-     * ROM: sub_1F188 spawns children; loc_1EF3E handles debris update
-     * (frame delay countdown, MoveSprite2 + gravity of 8/frame).
-     */
+    /** An independent later piece of the bar, with the bar's original priority. */
     public static class BreakableBarDebris extends AbstractObjectInstance
             implements SpawnTrailingZeroIntsRewindRecreatable {
-
-        private int currentX;
-        private int currentY;
-        private int debrisFrame;
-        private int frameDelay;
+        private final int debrisFrame;
         private final SubpixelMotion.State motionState;
+        private int frameDelay;
+        private boolean firstTurn = true;
 
         public BreakableBarDebris(int spawnX, int spawnY, int debrisFrame,
                                   int xVel, int yVel, int frameDelay) {
-            super(new ObjectSpawn(spawnX, spawnY, Sonic3kObjectIds.HCZ_BREAKABLE_BAR,
-                    debrisFrame, 0, false, 0), "BreakableBarDebris");
-            this.currentX = spawnX;
-            this.currentY = spawnY;
-            this.debrisFrame = debrisFrame;
+            this(new ObjectSpawn(spawnX, spawnY, Sonic3kObjectIds.HCZ_BREAKABLE_BAR,
+                    debrisFrame, 0, false, 0), 0);
             this.frameDelay = frameDelay;
-            this.motionState = new SubpixelMotion.State(
-                    spawnX, spawnY, 0, 0, xVel, yVel);
+            motionState.xVel = xVel;
+            motionState.yVel = yVel;
         }
 
         private BreakableBarDebris(ObjectSpawn spawn, int ignored) {
             super(spawn, "BreakableBarDebris");
-            this.currentX = spawn.x();
-            this.currentY = spawn.y();
-            this.debrisFrame = spawn.subtype() & 0xFF;
-            this.frameDelay = 0;
-            this.motionState = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
+            debrisFrame = spawn.subtype() & 0xFF;
+            motionState = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
         }
 
-        @Override
-        public int getX() { return currentX; }
-
-        @Override
-        public int getY() { return currentY; }
+        @Override public int getX() { return motionState.x; }
+        @Override public int getY() { return motionState.y; }
+        @Override public int getOnScreenHalfWidth() { return 4; }
+        @Override public int getOnScreenHalfHeight() { return 4; }
+        @Override public boolean usesCustomOutOfRangeCheck() { return true; }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            // ROM: frame delay countdown before movement starts
-            if (frameDelay > 0) {
-                frameDelay--;
-                return;
+            frameDelay = advancePiece(motionState, frameDelay);
+            // The initial $84 supplies the first visible bit even at an edge.
+            if (!firstTurn && !isWithinSolidContactBounds()) {
+                ObjectLifetimeOps.expireDynamic(this);
             }
-
-            // ROM: jsr (MoveSprite2).l — apply velocity without gravity first
-            motionState.x = currentX;
-            motionState.y = currentY;
-            SubpixelMotion.moveSprite2(motionState);
-
-            // ROM: addi.w #8,y_vel(a1) — apply gravity to Y velocity
-            motionState.yVel += DEBRIS_GRAVITY;
-
-            currentX = motionState.x;
-            currentY = motionState.y;
-
-            // ROM: tst.b render_flags(a0) / bpl — delete when off screen
-            if (!isOnScreen(128)) {
-                setDestroyed(true);
-            }
+            firstTurn = false;
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HCZ_BREAKABLE_BAR);
+            PatternSpriteRenderer renderer = getRenderer(ART_KEY);
             if (renderer != null) {
-                renderer.drawFrameIndex(debrisFrame, currentX, currentY, false, false);
+                renderer.drawFrameIndex(debrisFrame, getX(), getY(), false, false);
             }
         }
 
-        @Override
-        public int getPriorityBucket() {
-            // ROM: move.w #$80,priority(a0) — debris gets low priority
-            return RenderPriority.clamp(1);
-        }
-
-        @Override
-        public boolean isPersistent() {
-            return !isDestroyed();
-        }
+        @Override public int getPriorityBucket() { return RenderPriority.clamp(PRIORITY); }
+        @Override public boolean isPersistent() { return !isDestroyed(); }
     }
 }

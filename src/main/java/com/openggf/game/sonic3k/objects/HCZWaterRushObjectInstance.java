@@ -307,7 +307,7 @@ public class HCZWaterRushObjectInstance extends AbstractObjectInstance implement
 
         public static void setState(int value) { state = value & 0xFF; }
         public static int getState() { return state; }
-        /** ROM: bset d2,(_unkF7C7).w — set individual player bit */
+        /** Capture uses the low three bits of the coordinate along the bar. */
         public static void setBit(int bit) { state |= (1 << bit); }
         /** ROM: bclr d2,(_unkF7C7).w — clear individual player bit */
         public static void clearBit(int bit) { state &= ~(1 << bit); }
