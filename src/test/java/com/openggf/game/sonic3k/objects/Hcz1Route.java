@@ -26,6 +26,7 @@ final class Hcz1Route extends Act1Route {
     private final ObjectSpawn lowerBridge;
     private final ObjectSpawn lowerShield;
     private final ObjectSpawn exitSpring;
+    private final ObjectSpawn upperBeltEnd;
     private final ObjectSpawn liftFan;
     private final ObjectSpawn liftButton;
     private final ObjectSpawn finalCurve;
@@ -57,6 +58,7 @@ final class Hcz1Route extends Act1Route {
         lowerBridge = landmark(spawns, Sonic3kObjectIds.COLLAPSING_BRIDGE, 0x84, 0);
         lowerShield = landmark(spawns, Sonic3kObjectIds.MONITOR, 7, 2);
         exitSpring = landmark(spawns, Sonic3kObjectIds.SPRING, 2, 3);
+        upperBeltEnd = landmark(spawns, Sonic3kObjectIds.HCZ_CONVEYOR_BELT, 0x0E, 1);
         liftFan = landmark(spawns, Sonic3kObjectIds.HCZ_CGZ_FAN, 0x69, 0);
         liftButton = landmark(spawns, Sonic3kObjectIds.BUTTON, 0x20, 1);
         finalCurve = landmark(spawns, Sonic3kObjectIds.PATH_SWAP, 5, 2);
@@ -230,8 +232,15 @@ final class Hcz1Route extends Act1Route {
                 }
             }
             if (stage == Stage.SPRING_ASCENT) {
-                mask = steer(live.getCentreX() + live.getXSpeed() / 16, finalCurve.x() + 32, 8)
-                        | (mask & 16);
+                // Holding Right rides the upper belt to its last tile. A fresh jump
+                // there clears the gap to the spring ledge. Jumping on contact falls short.
+                // HCZConveyorBelt_ApplyMovement (sonic3k.asm:66455-66470).
+                if (live.isObjectControlled() && live.getCentreX() < upperBeltEnd.x() - 16) {
+                    mask = 8;
+                } else {
+                    mask = steer(live.getCentreX() + live.getXSpeed() / 16, finalCurve.x() + 32, 8)
+                            | (mask & 16);
+                }
             }
             if (stage == Stage.FAN_BUTTON) {
                 mask = 8;

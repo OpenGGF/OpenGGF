@@ -818,3 +818,18 @@ shot earlier on the lower bridge. The controller jumps over it. The game
 receives the usual directional and jump buttons. The check at each width
 ends at arena admission. Only the 320 route continues to the reload.
 Borrowed characters and continuous Angel Island entry remain separate.
+
+At `3cb4bec48b`, ten checks stopped during the ascent. On the 320-wide
+route Sonic jumped as soon as he caught the upper belt, fell below the
+spring ledge and drowned. A direct retry that steered back towards the
+lower spring left him jumping between belts.
+
+The rightward belt ends at its second subtype `$0E` placement.
+HCZConveyor_BoundsData (sonic3k.asm:66332-66348) gives the same
+right edge. Holding Right carries Sonic along it.
+HCZConveyorBelt_ApplyMovement (sonic3k.asm:66455-66470) checks
+for a fresh jump press before moving Sonic along the belt.
+The controller now rides to the last tile before pressing Jump.
+I checked the Act 2 handoff at 320 and the arena lock at 800 with
+ordinary inputs. This changes only the test controller. The rewind
+windows, width list and reload checks are unchanged.
