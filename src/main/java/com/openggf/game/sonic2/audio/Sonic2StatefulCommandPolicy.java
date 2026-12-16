@@ -47,6 +47,13 @@ public final class Sonic2StatefulCommandPolicy implements SmpsStatefulCommandPol
     }
 
     @Override
+    public boolean stopsSfxInChannelOrder() {
+        // zStopSoundEffects (s2.sounddriver.asm:2344-2377, 2413-2418)
+        // walks the six physical SFX tracks, restoring music after each.
+        return true;
+    }
+
+    @Override
     public boolean stopsSfxWhenOverrideStarts() {
         // zPlayMusic calls zStopSoundEffects for every song under the
         // shipped ~~FixDriverBugs build (:1667-1672); the request path

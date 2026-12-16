@@ -1016,6 +1016,13 @@ public class SmpsSequencer implements CoordFlagContext {
         }
     }
 
+    /** Applies one dispatch's key adjustment to the fresh tracks before snapshotting. */
+    public void transposeSfxHeader(int semitones) {
+        for (Track track : tracks) {
+            track.keyOffset = wrapSignedByte(track.keyOffset + semitones);
+        }
+    }
+
     public void setSfxMode(boolean active) {
         this.sfxMode = active;
         int div = smpsData.getDividingTiming();
@@ -1575,7 +1582,7 @@ public class SmpsSequencer implements CoordFlagContext {
             nextEvent = Math.min(nextEvent, getSamplesUntilNextTempoFrame());
         }
 
-        boolean fillOnTies = usesS3kZ80Rules() || usesS2NoteFill();
+        boolean fillOnTies = usesS3kZ80Rules() || usesS2Z80Rules();
         boolean countsFill = config.isDirect68kDriver() || fillOnTies;
         for (Track t : tracks) {
             if (!t.active) {
@@ -1827,7 +1834,7 @@ public class SmpsSequencer implements CoordFlagContext {
                             }
                             return;
                         }
-                    } else if (t.type != TrackType.DAC && usesS2NoteFill()) {
+                    } else if (t.type != TrackType.DAC && usesS2Z80Rules()) {
                         // zNoteFillUpdate (s2.sounddriver.asm:968-979) runs on
                         // each continuing pass, even when TempoWait held the
                         // duration or a tie preserved the live countdown.
@@ -2873,7 +2880,7 @@ public class SmpsSequencer implements CoordFlagContext {
             // cfNoteFill (s2.sounddriver.asm:3191-3194) writes both bytes.
             // A following tie skips the usual reload in zFinishTrackUpdate
             // (s2.sounddriver.asm:947-957), so the command itself must rearm.
-            if (usesS2NoteFill()) t.fillCounter = t.fill;
+            if (usesS2Z80Rules()) t.fillCounter = t.fill;
         }
     }
 
@@ -2900,10 +2907,10 @@ public class SmpsSequencer implements CoordFlagContext {
     private void setPsgVolume(Track t) {
         if (t.pos < programView.dataLength()) {
             t.volumeOffset += programView.dataByteAt(t.pos++);
-            // S1 cfChangePSGVolume only mutates track RAM. The subsequent
-            // PSGDoVolFX in the same track update owns the one visible write
-            // (SD:2276-2279, 1813-1821).
-            if (!config.isDirect68kDriver()) {
+            // cfChangePSGVolume (s1.sounddriver.asm:2276-2279, s2.sounddriver.asm:3243-3246)
+            // only mutates track RAM in both drivers.
+            // The next PSG volume service writes the resulting attenuation.
+            if (!config.isDirect68kDriver() && !usesS2Z80Rules()) {
                 refreshVolume(t);
             }
         }
@@ -2959,7 +2966,7 @@ public class SmpsSequencer implements CoordFlagContext {
         return scaled;
     }
 
-    private boolean usesS2NoteFill() {
+    private boolean usesS2Z80Rules() {
         // OVERFLOW2 holds duration on no carry and still walks the track.
         // Preserve the separate direct-68k and split-tail driver rules.
         return config.getTempoMode() == SmpsSequencerConfig.TempoMode.OVERFLOW2

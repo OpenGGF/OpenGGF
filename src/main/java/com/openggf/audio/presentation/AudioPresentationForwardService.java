@@ -26,6 +26,9 @@ public interface AudioPresentationForwardService {
 
         void service(Consumer<AudioCommand> commandSink);
 
+        /** Signed semitone adjustment to the SFX header selected by this dispatch. */
+        default int sfxHeaderTranspose() { return 0; }
+
         /** Native control selected by this bridge, independent of music resolution. */
         default AudioPresentationCommand.NativePause nativePauseRequest() { return null; }
 

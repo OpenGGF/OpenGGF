@@ -1296,7 +1296,8 @@ public final class AudioPresentationProducer {
         if (resolvingBoundary == null || resolvingBatch != null) {
             throw new IllegalStateException("one request boundary produced multiple consequences");
         }
-        AudioPresentationCommandResolver.ResolutionBatch candidate = forwardResolver.beginResolutionBatch();
+        AudioPresentationCommandResolver.ResolutionBatch candidate =
+                forwardResolver.beginResolutionBatch(resolvingBoundary.sfxHeaderTranspose());
         resolvingBatch = candidate;
         try {
             resolvingResult = candidate.resolve(command);

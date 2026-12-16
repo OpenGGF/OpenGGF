@@ -64,6 +64,11 @@ public interface SmpsStatefulCommandPolicy {
         return false;
     }
 
+    /** Whether a global SFX stop releases the physical FM and PSG slots in order. */
+    default boolean stopsSfxInChannelOrder() {
+        return false;
+    }
+
     /** State and physical writes owned by the host's music-fade command. */
     default SmpsFadeOutEffects fadeOutEffects() {
         return SmpsFadeOutEffects.NONE;

@@ -12,6 +12,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2AudioRules;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.audio.Sonic2NativePausePolicy;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.Sonic2SoundRequestPipeline.DispatchKind;
 import com.openggf.game.sonic2.audio.Sonic2SoundRequestService.Dispatch;
@@ -264,6 +265,64 @@ class TestSonic2OneUpService {
         step();
         assertTrue(music(audio.shadowSmpsDriverSnapshotForTesting()).fade().active());
         assertRingDispatch(true); // +121
+    }
+
+    @Test
+    void immediateSongLoadStopsEffectsByChannelThenSilencesTheChipOnce() {
+        start(Sonic2Music.EMERALD_HILL);
+        audio.playSfx(Sonic2Sfx.SPINDASH_CHARGE.id); // FM5 admitted before FM4
+        step();
+        audio.playSfx(Sonic2Sfx.SPRING.id);
+        step();
+        step();
+        audio.playMusicMailboxNativeRequest(Sonic2Music.EXTRA_LIFE.nativeId);
+        assertRollbackOnWrite(1);
+        step();
+        // zInitMusicPlayback shares zFMSilenceAll and zPSGSilenceAll with
+        // zPauseMusic, including descending keys across both parts.
+        var silence = Sonic2NativePausePolicy.INSTANCE.pause().writes();
+        assertEquals(202, silence.size());
+        int start = java.util.Collections.indexOfSubList(writes, silence);
+        assertTrue(start > 0, "zInitMusicPlayback must follow the SFX releases");
+        assertEquals(start, java.util.Collections.lastIndexOfSubList(writes, silence));
+        assertEquals(List.of(4, 5, 2, 6, 1, 5, 0, 4), writes.subList(0, start + 6).stream()
+                .filter(w -> w instanceof SmpsChipWrite.Ym2612 ym && ym.register() == 0x28)
+                .map(w -> ((SmpsChipWrite.Ym2612) w).value()).toList());
+        assertEquals(new SmpsChipWrite.Ym2612(0, 0x28, 6), writes.get(start + silence.size()),
+                "the 1-up takes FM6 off before enabling DAC");
+    }
+
+    @Test
+    void successiveSpinChargesAdjustTheHeaderOnceAndRetryFromTheSameKey() {
+        start(Sonic2Music.EMERALD_HILL);
+        assertEquals(-2, spinChargeKey());
+        var first = audio.captureLogicalSnapshot();
+        assertEquals(-1, spinChargeKey());
+        var second = List.copyOf(writes);
+        assertEquals(0, spinChargeKey());
+        audio.restoreLogicalSnapshot(first);
+        audio.presentFrame(PresentationMode.SILENT);
+        audio.playSfx(GameSound.SPINDASH_CHARGE);
+        assertRollbackOnWrite(1);
+        step();
+        assertEquals(second, writes);
+        // zPlaySound_CheckSpindash (s2.sounddriver.asm:2152-2175) caps
+        // the extra key at 11. The charging service counts toward the 60
+        // invocations before the next rev starts over (:431-436).
+        for (int extra = 2; extra <= 11; extra++) assertEquals(extra - 2, spinChargeKey());
+        for (int i = 0; i < 58; i++) step();
+        assertEquals(9, spinChargeKey());
+        for (int i = 0; i < 59; i++) step();
+        assertEquals(-2, spinChargeKey());
+    }
+
+    private int spinChargeKey() {
+        audio.playSfx(GameSound.SPINDASH_CHARGE);
+        step();
+        return audio.shadowSmpsDriverSnapshotForTesting().sequencers().stream()
+                .filter(entry -> entry.sfx() && entry.source().id() == Sonic2Sfx.SPINDASH_CHARGE.id)
+                .findFirst().orElseThrow()
+                .snapshot().tracks().getFirst().keyOffset();
     }
 
     private void assertRingDispatch(boolean admitted) {

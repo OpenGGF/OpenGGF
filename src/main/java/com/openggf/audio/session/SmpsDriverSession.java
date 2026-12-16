@@ -1262,15 +1262,18 @@ public final class SmpsDriverSession implements AutoCloseable {
             // retain neither its tracks nor its old tempo for a later restore.
             clearOverrides();
         }
+        SmpsWriteProgram load = policy.beginMusicLoad();
+        if (!load.writes().isEmpty()) {
+            withPort(driverIdentity, port -> {
+                applyProgram(port, load);
+                return null;
+            });
+        }
         if (resolved.readiness().immediate()) {
             restoreLogicalWithoutWrites(transition.logical());
             applyCurrentLogicalControls();
             driver.firstMusicSequencer().seedPackageTempoOnActivation();
         } else {
-            withPort(driverIdentity, port -> {
-                applyProgram(port, policy.beginMusicLoad());
-                return null;
-            });
             restoreLogicalWithoutWrites(emptyLogicalSnapshot(
                     driver.captureSnapshot()));
         }
@@ -2004,7 +2007,7 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     private void stopAllSfx() {
         withPort(driverIdentity, port -> {
-            driver.stopAllSfx();
+            driver.stopAllSfx(configuration.statefulCommandPolicy().stopsSfxInChannelOrder());
             if (driver.firstMusicSequencer() == null) {
                 port.silenceOutput();
             }
