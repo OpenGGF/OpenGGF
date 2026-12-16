@@ -912,6 +912,10 @@ under the matching area heading; see the
   balances on top. A rolling player stays grounded when breaking a monitor
   after leaving its solid contact.
 
+- **Mystic Cave (Sonic 2)** keeps sliding spikes loaded until their wall
+  mount leaves the active area. Rings lost nearby now bounce on the same
+  updates as on the cartridge.
+
 - **Sonic 2 moving crates** keep their riders in place while the cartridge's
   visibility check skips a carry step.
 
