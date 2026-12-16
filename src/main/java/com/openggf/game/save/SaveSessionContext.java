@@ -3,6 +3,7 @@ package com.openggf.game.save;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Set;
 
 @com.openggf.game.ModApi
 public final class SaveSessionContext {
@@ -94,14 +95,20 @@ public final class SaveSessionContext {
                             RuntimeSaveContext context,
                             SaveSnapshotProvider snapshotProvider,
                             SaveManager saveManager) throws IOException {
+        requestSave(reason, context, snapshotProvider, saveManager, false);
+    }
+
+    private void requestSave(SaveReason reason, RuntimeSaveContext context, SaveSnapshotProvider snapshotProvider,
+                             SaveManager saveManager, boolean async) throws IOException {
         if (activeSlot == null) {
             return;
         }
         // Every provider receives the same persistence projection, so game-specific snapshot
         // implementations cannot accidentally serialize a destination-forced launch team.
         RuntimeSaveContext durableContext = context.withSaveSession(durableProjection());
-        saveManager.writeSlot(gameCode, activeSlot,
-                snapshotProvider.capture(reason, durableContext));
+        Set<String> fields = snapshotProvider instanceof com.openggf.game.internal.PartialSaveFields policy
+                ? policy.partialFields(reason) : Set.of();
+        saveManager.writeSnapshot(gameCode, activeSlot, snapshotProvider.capture(reason, durableContext), fields, async);
     }
 
     private SaveSessionContext durableProjection() {
@@ -113,18 +120,12 @@ public final class SaveSessionContext {
 
     /**
      * As {@link #requestSave} but hands the disk write to the save-writer
-     * thread; the snapshot itself is still captured and encoded here, on the
-     * caller's thread. For in-game saves issued from a frame.
+     * thread. The gameplay values are still frozen here on the caller's thread.
      */
     public void requestSaveAsync(SaveReason reason,
                                  RuntimeSaveContext context,
                                  SaveSnapshotProvider snapshotProvider,
                                  SaveManager saveManager) throws IOException {
-        if (activeSlot == null) {
-            return;
-        }
-        RuntimeSaveContext durableContext = context.withSaveSession(durableProjection());
-        saveManager.writeSlotAsync(gameCode, activeSlot,
-                snapshotProvider.capture(reason, durableContext));
+        requestSave(reason, context, snapshotProvider, saveManager, true);
     }
 }

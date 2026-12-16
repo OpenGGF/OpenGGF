@@ -1327,6 +1327,9 @@ under the matching area heading; see the
   and shows its four-frame sparkle. Sonic 2 and Knuckles in Sonic 2 award
   a Continue and show the mini-Sonic cue when the completed act bonus
   reaches 10,000 points. Earned Continues can be spent after game over.
+  Sonic 3 & Knuckles saves special-stage progress as results begin and
+  when a Hidden Palace crystal falls. Both updates keep your saved life
+  count and the level where you resume.
 
 - **Score extra lives:** Sonic 2, Knuckles in Sonic 2 and Sonic 3 & Knuckles
   award a life and play the 1-up jingle at each 50,000-point threshold.
