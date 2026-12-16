@@ -185,6 +185,7 @@ class TestGameplayModeContextRewindRegistry {
                 "controlled-native-presentation",
                 "gamestate",
                 "score-life-threshold",
+                "act-completion-signal",
                 "level-debug-placement",
                 com.openggf.game.internal.NativePauseRewindAccess.KEY,
                 "campaign-pause-continuation",
@@ -236,12 +237,12 @@ class TestGameplayModeContextRewindRegistry {
     }
 
     @Test
-    void exactlyTwentyFiveAtomicKeysAfterAttach() {
+    void exactlyTwentySixAtomicKeysAfterAttach() {
         GameplayModeContext ctx = buildAttachedContext();
         RewindRegistry registry = ctx.getRewindRegistry();
         CompositeSnapshot snapshot = registry.capture();
-        assertEquals(25, snapshot.entries().keySet().size(),
-                "Expected exactly 25 atomic adapters, got: " + snapshot.entries().keySet());
+        assertEquals(26, snapshot.entries().keySet().size(),
+                "Expected exactly 26 atomic adapters, got: " + snapshot.entries().keySet());
     }
 
     @Test
@@ -494,16 +495,22 @@ class TestGameplayModeContextRewindRegistry {
         RewindRegistry second = ctx.getRewindRegistry();
         assertNotNull(second);
         assertNotSame(first, second, "Re-attach should produce a new RewindRegistry instance");
-        assertEquals(25, second.capture().entries().keySet().size());
+        assertEquals(26, second.capture().entries().keySet().size());
         assertTrue(second.capture().containsKey("campaign-pause-continuation"),
                 "reattachment must retain the pending campaign pause continuation");
         assertTrue(second.capture().containsKey("sonic2.race-swap"),"reattachment must retain the timer/request adapter");
         var running = second.capture();
         previousState.setGamePaused(true);
         gameState2.setGamePaused(true);
+        previousState.setActCompletionSignalActive(true);
+        gameState2.setActCompletionSignalActive(true);
         second.restore(running);
         assertFalse(gameState2.isGamePaused(), "the new registry restores its current manager");
         assertTrue(previousState.isGamePaused(), "the new pause adapter must not retain the previous manager");
+        assertFalse(gameState2.isActCompletionSignalActive(),
+                "the new registry restores actCompletionSignalActive on its current manager");
+        assertTrue(previousState.isActCompletionSignalActive(),
+                "the new act-completion adapter must not retain the previous manager");
     }
 
     @Test

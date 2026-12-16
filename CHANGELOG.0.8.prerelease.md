@@ -1299,6 +1299,7 @@ under the matching area heading; see the
 - Rewinding across a seamless act handoff restores the act shown on title cards.
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
+- Rewind snapshots now capture and restore the act-completion signal (`act-completion-signal`), so restoring a snapshot taken before passing a signpost or capsule no longer leaves act completion latched on.
 
 - **Level select** in Sonic 1 REV01 accepts both Up, Down, Left, Right and
   the Japanese Up, Down, Down, Down, Left, Right. In Sonic 2, play
