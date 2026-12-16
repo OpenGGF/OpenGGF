@@ -646,6 +646,8 @@ under the matching area heading; see the
   applies gravity on the first gameplay pass.
   The act queues the miniboss body and log art on arena setup.
   The miniboss seeds its random sequence from the interrupt clock.
+  Pollen that starts level with the ground now gains speed immediately
+  and clears the screen in time for the next burst.
   Tree chips initialize on their birth pass and can hit players after their
   first movement pass.
   The defeated miniboss keeps its object slot for the signpost controller.
