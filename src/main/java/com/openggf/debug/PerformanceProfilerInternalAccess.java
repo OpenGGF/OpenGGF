@@ -5,7 +5,7 @@ public final class PerformanceProfilerInternalAccess {
     private PerformanceProfilerInternalAccess() {
     }
 
-    public static void releaseOwnerThread() {
-        PerformanceProfiler.getInstance().releaseOwnerThread();
+    public static void releaseOwnerThread(PerformanceProfiler profiler) {
+        profiler.releaseOwnerThread();
     }
 }
