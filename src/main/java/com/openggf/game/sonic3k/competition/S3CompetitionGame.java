@@ -104,5 +104,5 @@ public final class S3CompetitionGame extends Game {
     @Override public boolean relocateLevels(boolean unsafe) { return false; }
     @Override public boolean save(int index, Level level) { return false; }
     @Override public int[] getBackgroundScroll(int index, int x, int y) { return new int[]{0, 0}; }
-    @Override public Rom getRom() { return rom; }
+    @Override public Rom getRom() { return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom); }
 }

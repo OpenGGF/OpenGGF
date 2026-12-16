@@ -2603,6 +2603,10 @@ under the matching area heading; see the
   `requestsPresentationInterpolation` and reports the leftover hundredths of a
   tick.
 
+- A mod can close its view of the ROM without closing the game’s copy
+  or interrupting queued art loads. Terrain rehearsals check bounds before
+  placing a section, and detached sections keep their own mapping data.
+
 - Creator-authored zones spawn their objects in spatial order again. The
   retail object cursor stops at the first stored record beyond the camera
   window, which only suits cartridge layouts; a creator layout listing a far
