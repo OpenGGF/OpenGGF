@@ -786,6 +786,9 @@ records native helper creation, arm retirement, the retained control SST and
 independent explosion lifetime. Wider route, donor/viewport and native whole-boss
 rewind obligations remain inherited gaps.
 
+The [Angel Island Caterkiller Jr. check](../architecture/validation/levels/s3k-aiz2.md#caterkiller-jr-pulses-and-ring-loss-2026-12-16)
+covers the first visible pass, pulse lifetimes and the following Knuckles spill.
+
 AIZ2 ending animation (2026-11-02): [Knuckles and shield controls](../architecture/validation/levels/s3k-aiz2.md#ending-knuckles-and-shield-animation-2026-11-02)
 cover native script publication/cadence, deferred switches, elemental freeze,
 actual object recreation and forward replay. Fresh original-movie observations
