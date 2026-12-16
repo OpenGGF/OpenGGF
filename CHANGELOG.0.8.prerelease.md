@@ -66,6 +66,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Keep Sonic 2's player sprites intact when the animation changes. A new pose
+  could briefly show pieces of the previous one.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
   Knuckles, any combination you have installed, or **Custom**. The menu
   starts on the longest available run and shows its fight count. In
