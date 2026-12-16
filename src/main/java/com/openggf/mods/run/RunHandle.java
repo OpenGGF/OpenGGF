@@ -1,5 +1,6 @@
 package com.openggf.mods.run;
 
+import com.openggf.audio.GameSound;
 import com.openggf.game.ModApi;
 import com.openggf.game.ShieldType;
 import com.openggf.game.mutators.MonitorContent;
@@ -193,6 +194,15 @@ public interface RunHandle {
      * supplies, and retries load the destination at the arrival.
      */
     default boolean advanceEncounter(Encounter encounter) { return false; }
+
+    /** Opt in at level ready to movement audio for a hosted act without live rewind. */
+    default void enableGhostMovementAudio() { }
+
+    /** The main player's movement cue this step, or null. Read from afterStep. */
+    default GameSound localMovementSound() { return null; }
+
+    /** Play a movement cue for a stable remote player identity on the separate lobby mix. */
+    default void playGhostMovementSound(String player, GameSound sound) { }
 
     /** Ends the run and returns to the host. */
     void leave();

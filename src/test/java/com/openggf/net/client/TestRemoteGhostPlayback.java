@@ -157,7 +157,9 @@ class TestRemoteGhostPlayback {
         for (int i = 9; i < 60; i += 3) {
             playback.onEntry(entry(1, i, 3));
         }
-        RemoteGhostPlayback.RenderState state = playback.advance().orElseThrow();
+        var samples = new java.util.ArrayList<Integer>();
+        var state = playback.advance(frame -> samples.add(frame.x())).orElseThrow();
+        assertEquals(List.of(1, 2), samples);
         assertEquals(2, state.frame().x());
         assertFalse(state.snapped());
     }
@@ -169,9 +171,13 @@ class TestRemoteGhostPlayback {
         for (int i = 9; i < 120; i += 3) {
             playback.onEntry(entry(1, i, 3));
         }
-        RemoteGhostPlayback.RenderState state = playback.advance().orElseThrow();
+        var samples = new java.util.ArrayList<Integer>();
+        var state = playback.advance(frame -> samples.add(frame.x())).orElseThrow();
         assertTrue(state.snapped());
         assertEquals(119 - playback.delayFrames(), state.frame().x());
+        assertTrue(samples.isEmpty());
+        playback.advance(frame -> samples.add(frame.x()));
+        assertEquals(List.of(state.frame().x() + 1), samples);
     }
 
     @Test
@@ -189,6 +195,10 @@ class TestRemoteGhostPlayback {
         assertEquals(0.5f, playback.advance().orElseThrow().opacityScale());
         assertTrue(playback.isStalled());
         assertTrue(playback.delayFrames() > RemoteGhostPlayback.INITIAL_DELAY_FRAMES);
+        playback.onEntry(entry(1, 30, 3));
+        var resumed = playback.advance(frame -> fail("stale cue on resume")).orElseThrow();
+        assertTrue(resumed.snapped());
+        assertEquals(30, resumed.frame().x());
     }
 
     @Test

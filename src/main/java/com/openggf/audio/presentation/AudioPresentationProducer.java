@@ -119,10 +119,27 @@ public final class AudioPresentationProducer {
         sink.onReverseBoundary();
     }
 
+    private static final int MAX_PCM_OVERLAYS = 4;
+
+    private boolean canChangePcmOverlays() {
+        assertOwnerThread();
+        if (closed || presenting) return false;
+        // A failed close during presentation or off-thread must not strand a silent slot.
+        pcmOverlays.removeIf(ScenePcmSource::isClosed);
+        return true;
+    }
+
+    public boolean hasPcmOverlayCapacity() {
+        return canChangePcmOverlays() && pcmOverlays.size() < MAX_PCM_OVERLAYS;
+    }
+
+    public boolean pcmOverlaySlotsFull() {
+        return canChangePcmOverlays() && pcmOverlays.size() == MAX_PCM_OVERLAYS;
+    }
+
     /** Host-prepared additive voices; they share final PCM history, speaker and capture publication. */
     public void addPcmOverlay(ScenePcmSource source) {
-        assertOwnerThread(); assertOpen();
-        if (presenting || pcmOverlays.size() >= 4) throw new IllegalStateException("PCM overlay capacity unavailable");
+        if (!hasPcmOverlayCapacity()) throw new IllegalStateException("PCM overlay capacity unavailable");
         pcmOverlays.add(Objects.requireNonNull(source));
     }
 
