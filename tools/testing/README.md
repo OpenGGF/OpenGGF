@@ -119,6 +119,62 @@ python3 -m unittest discover -s tools/testing -p "test_*.py"
 python3 -m unittest discover -s tools/i18n -p "test_*.py"
 ```
 
+## Checking validation inputs
+
+Use `check_validation_inputs.py` only where existing policy permits reuse.
+It reads one completed queued Maven invocation. A match cannot waive required
+checks or establish a CI verdict. Keep the tested checkout frozen and use
+full PR head, base and actual checkout commit IDs from GitHub. Refresh all
+three for the candidate. A tested branch head must include the base.
+A merge must have exactly those parents in base-first order. The filtered
+version resource embeds the commit, so even a tree-identical new commit
+requires fresh validation.
+
+Start in an uncompiled clean checkout. In each checkout, prepare the same
+profile's generated resources and dependency classpath, and write
+`target/validation.env` with the actual nonsecret JDK, Maven, platform,
+renderer, media and other effective settings. Do not dump the environment.
+Add `--input PATH` for each additional plugin, fixture or generated input.
+Relative paths resolve in each checkout. Use a new external `$RUN` directory.
+
+```bash
+python3 tools/testing/maven_queue.py --no-roms -Dmse=off -B generate-resources \
+  dependency:build-classpath -DincludeScope=test -Dmdep.outputFile=target/validation.cp
+# Supply target/validation.env before taking the snapshot.
+proof=(python3 -B tools/testing/check_validation_inputs.py)
+pins=(--head "$PR_HEAD" --base "$PR_BASE" --commit "$TESTED_COMMIT")
+scope=(--coverage TestSonic3kDecodingUtils --log "$RUN/test.log")
+run=(python3 tools/testing/maven_queue.py --no-roms -Dmse=off -B -Dtest=TestSonic3kDecodingUtils test)
+"${proof[@]}" before "${pins[@]}" "${scope[@]}" -- "${run[@]}" > "$RUN/before.json" &&
+  "${run[@]}" > "$RUN/test.log" 2>&1
+```
+
+Only after success, prepare the candidate independently as above and run
+`python3 tools/testing/maven_queue.py --no-roms -Dmse=off -B test-compile` there. Never
+copy `target/`. From the frozen tested checkout, compare the live files.
+
+```bash
+"${proof[@]}" compare --before "$RUN/before.json" --candidate "$CANDIDATE" \
+  --head "$CURRENT_HEAD" --base "$CURRENT_BASE" --commit "$CURRENT_COMMIT" \
+  "${scope[@]}" -- "${run[@]}"
+```
+
+Use an exact `-Dtest` selection or a single `main`, `guards` or `trace` suite.
+For guards pass `--reports target/guard-reports`. Keep the argv and environment
+declarations accurate. The tool hashes them without executing the command.
+It checks Git (including hidden submodule edits), the POM's source and
+resource trees including racing and Boss Rush, Maven configuration,
+`target/generated-*`, `target/compiler-processors`, discovered media, ordered
+dependency bytes, compiled outputs and fresh Surefire evidence. A stale
+before file that omits any of these inputs cannot establish equivalence.
+Review actual coverage and suite skips separately. Rerun the selection if
+a focused test skipped, a media path was overridden, the evidence is
+incomplete or XML totals disagree. The tool also rejects compiled outputs
+touched after Surefire wrote its first report. If inputs changed during
+compilation, invalidate stale outputs and rebuild first. The check assumes
+exclusive checkouts and stable external inputs. It cannot detect every
+transient write or undeclared input.
+
 ## Rendered frame region comparisons
 
 `tools/testing/compare_frame_regions.py` checks lockstep stock, clean-baseline,
