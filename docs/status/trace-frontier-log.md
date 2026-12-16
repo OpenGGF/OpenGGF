@@ -78,6 +78,10 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
+The [placement checks](../architecture/validation/levels/s3k-lrz-act1.md#push-break-before-the-special-stage)
+and [IceCap activation checks](../architecture/validation/levels/s3k-icz-act1.md#freezer-activation-and-penguinator-contact-16-december-2026)
+track the 16 December object comparisons alongside the campaign results.
+
 ### Sonic CD
 
 | Replay | Latest recorded state | Recorded | Evidence |
@@ -3820,6 +3824,15 @@ lists the file digests, control runs, earlier failures and verification.
   zero. Angel Island returned to the saved apparent act, restoring
   `x_sub` to `$4100` at row 105 in the multibonus movie and `x_speed`
   to `$021C` at row 1169 in the Knuckles Super movie.
+* On 16 December the platform, rock and IceCap changes on
+  `fdb640574c` passed twelve `--suite segment` starts plus
+  `-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace`.
+  The queued focused checks passed 1,781 cases without skips.
+  The combined object comparison on `455842c6b4` moved the first
+  [Angel Island sign slot](../architecture/validation/levels/s3k-aiz2.md#first-falling-fragment-16-december-2026)
+  at 4,033 from 15 to 14, Lava Reef at 2,407 from 13 to 15 and
+  IceCap at 12,039 from 17 to 19. All three match the cartridge.
+  Remaining animal slots are recorded with the IceCap checks above.
 * The CD stage and chain checks passed all 34 fixtures. The Quartz
   continuation kept the same ring placement indices after restore.
   All 6,758 fallback placement searches disappeared.

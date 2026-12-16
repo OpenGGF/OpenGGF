@@ -71,6 +71,44 @@ class TestS3kBadnikRetirement {
         }
     }
 
+    @Test
+    void penguinatorRestoresItsEntryBeforeStartingPatrolEvenAfterRewind() {
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var manager = createManager(camera);
+        var spawn = new ObjectSpawn(320 + 0x20, 128, Sonic3kObjectIds.PENGUINATOR, 0, 0, false, 0);
+        var body = manager.createDynamicObject(() -> new PenguinatorBadnikInstance(spawn));
+        try {
+            manager.update(0, null, List.of(), 0, false);
+            manager.refreshPostCameraRenderState();
+            manager.update(0, null, List.of(), 1, false);
+            assertEquals(0, body.getCollisionFlags());
+
+            // Only the shaken sprite pass sees the placeholder's leftmost pixel.
+            camera.setShakeOffsets(1, 0);
+            manager.refreshPostCameraRenderState();
+            camera.setShakeOffsets(0, 0);
+            var rewind = manager.rewindSnapshottable();
+            var visible = rewind.capture();
+            manager.setRewindInPlaceRestoreEnabledForTest(false);
+            for (int pass = 0; pass < 2; pass++) {
+                if (pass != 0) rewind.restore(visible);
+                var enemy = manager.activeObjectsOfType(PenguinatorBadnikInstance.class).getFirst();
+                manager.update(0, null, List.of(), 2, false);
+                assertFalse(enemy.publishesTouchResponseListEntryThisFrame());
+                assertEquals(0, enemy.getCollisionFlags(), "restoring the caller has no touch response");
+                manager.refreshPostCameraRenderState();
+                manager.update(0, null, List.of(), 3, false);
+                assertTrue(enemy.publishesTouchResponseListEntryThisFrame());
+                assertEquals(0x1A, enemy.getCollisionFlags());
+                assertEquals(spawn.x(), enemy.getX(), "initialization has no acceleration");
+                manager.update(0, null, List.of(), 4, false);
+                assertEquals(spawn.x() - 1, enemy.getX(), "first leftward patrol step");
+            }
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
     private ObjectManager createManager(Camera camera) {
         var services = new TestObjectServices().withCamera(camera).withGameModule(new Sonic3kGameModule());
         var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(),

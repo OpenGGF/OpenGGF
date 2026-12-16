@@ -905,13 +905,42 @@ covers frost capture from the end boss's own children.
 
 ## Penguinator touch activation (2026-12-02)
 
-`TestS3kPenguinatorBadnik#publishesCollisionOnlyWhenTheNativePatrolInitializes`
-checks the dormant placeholder and the first patrol dispatch.
+The former `TestS3kPenguinatorBadnik#publishesCollisionOnlyWhenTheNativePatrolInitializes`
+checked the dormant placeholder and the first patrol dispatch.
 `Obj_WaitOffscreen` (sonic3k.asm:180362-180393) installs the temporary
 draw routine. `Penguinator_Init` (sonic3k.asm:190553-190557) sets the
 collision attributes. The standalone Sonic+Tails segment passes Tails
 through the waiting Penguinator's position while the camera is too far
 above it to activate the patrol.
+
+## Freezer activation and Penguinator contact (16 December 2026)
+
+The first visible pass restores the caller. The next pass sets up the
+object. The freezer first checks range on its **following** turn, using
+the current centre of the nearer player. Projecting X by another step
+fires a jet too early or adds a puff on exit.
+`TestS3kChildDispatch#freezerChecksTheCurrentPlayerCentreOnlyAfterSetup`
+checks a point on the boundary and a character already inside it.
+`TestS3kBadnikRetirement#penguinatorRestoresItsEntryBeforeStartingPatrolEvenAfterRewind`
+also exercises the one-pixel camera shake, touch registration and a
+restore that rebuilds the objects. The original patrol started one
+update early.
+
+Five IceCap recordings on the diagnostic combination `455842c6b4`
+with these changes, the separate capsule corrections and a read-only
+observer matched 952 puff times and positions. On the team run the
+sign and its stub occupy 19 and 21 at 12,039, previously 17 and 19.
+All 43 Penguinator defeats now match time and position, up from 25.
+On Knuckles at 12,984 and 13,221 the animal gets a lower slot and
+draws the next update. At 13,273 the higher slot still draws on the
+same update. This closed the last two random-state differences in
+92,446 observations on that combination.
+
+Allocation still differs. The explosion slot
+matched 31 times and the animal slot matched 32 times. On Tails at
+14,218 the animal moved from 9 to 16, with the expected slot 10
+already occupied by a path switch. The separate [Act 2 check](s3k-icz-act2.md#placed-freezers-and-the-act-transition)
+retains the limits on what was observed.
 
 ## Detached swinging platform stops sliding (2026-12-02)
 

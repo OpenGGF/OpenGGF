@@ -11,6 +11,8 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -27,6 +29,45 @@ class TestS3kChildDispatch {
         services.withDirectObjectManager(manager);
         manager.reset(0);
         return manager;
+    }
+
+    @Test
+    void abandonedPlatformFallsOnTheFirstPassAfterTheSolidCountdown() {
+        var manager = manager();
+        var rider = mock(AbstractPlayableSprite.class);
+        camera.setFocusedSprite(rider);
+        var spawn = new ObjectSpawn(128, 96, Sonic3kObjectIds.COLLAPSING_PLATFORM, 0, 0, false, 96);
+        var platform = manager.createDynamicObject(() -> new Sonic3kCollapsingPlatformObjectInstance(spawn));
+        try {
+            manager.forceRidingObjectForBootstrap(rider, platform);
+            platform.update(0, rider);
+            manager.clearRidingObject(rider);
+            // $38 starts at 7. Fragment zero then retains support for $30 dispatches.
+            for (int frame = 1; frame <= 8 + 0x30; frame++) {
+                platform.update(frame, rider);
+                manager.refreshPostCameraRenderState();
+            }
+            assertTrue(platform.isSolidFor(rider));
+            // MoveSprite adds the old velocity before applying $38 gravity.
+            for (int deltaY : new int[] {0, 0, 0, 1, 2}) {
+                platform.update(0, rider);
+                assertFalse(platform.isSolidFor(rider));
+                assertEquals(spawn.y() + deltaY, platform.getY());
+                manager.refreshPostCameraRenderState();
+            }
+            camera.setX((short) (spawn.x() + 0x3C));
+            manager.refreshPostCameraRenderState();
+            camera.setX((short) (camera.getX() + 1));
+            platform.update(0, rider);
+            assertFalse(platform.isDestroyed(), "previous render box still included the edge");
+            manager.refreshPostCameraRenderState();
+            int lastY = platform.getY();
+            platform.update(0, rider);
+            assertTrue(platform.isDestroyed());
+            assertEquals(lastY, platform.getY(), "offscreen fragment deletes before movement");
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
     }
 
     @Test
@@ -130,6 +171,37 @@ class TestS3kChildDispatch {
             assertEquals(112, support.getY());
             support.update(13, main);
             assertEquals(113, support.getY());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(shorts = {64, 65})
+    void freezerChecksTheCurrentPlayerCentreOnlyAfterSetup(short initialX) {
+        var manager = manager();
+        var player = mock(AbstractPlayableSprite.class);
+        camera.setFocusedSprite(player);
+        var spawn = new ObjectSpawn(128, 96, Sonic3kObjectIds.ICZ_FREEZER, 0, 0, false, 96);
+        var freezer = manager.createDynamicObject(() -> new IczFreezerObjectInstance(spawn));
+        try {
+            org.mockito.Mockito.when(player.getCentreX()).thenReturn(initialX);
+            org.mockito.Mockito.when(player.getXSpeed()).thenReturn((short) 0x100);
+            manager.refreshPostCameraRenderState();
+            int tick = 0;
+            freezer.update(tick++, player); // Obj_WaitOffscreen resumes the freezer.
+            freezer.update(tick++, player); // SetUp_ObjAttributes only.
+            if (initialX == 64) {
+                freezer.update(tick++, player); // Currently at $40, moving inward.
+                org.mockito.Mockito.when(player.getCentreX()).thenReturn((short) 65);
+            }
+            freezer.update(tick++, player);
+            assertTrue(manager.activeObjectsOfType(IczFreezerObjectInstance.CaptureCloud.class).isEmpty(),
+                    "only the first in-range check after setup starts the cycle");
+            org.mockito.Mockito.when(player.getXSpeed()).thenReturn((short) -0x100);
+            freezer.update(tick, player);
+            assertEquals(1, manager.activeObjectsOfType(IczFreezerObjectInstance.CaptureCloud.class).size(),
+                    "at $3F the next movement cannot cancel the first puff");
         } finally {
             AbstractObjectInstance.resetCameraBoundsForTests();
         }
