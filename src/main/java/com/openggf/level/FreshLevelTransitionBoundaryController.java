@@ -1,6 +1,9 @@
 package com.openggf.level;
 
+import com.openggf.game.internal.FreshLevelTitleBoundaryPublication;
 import com.openggf.game.internal.LevelStartCameraPosition;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.graphics.FadeManagerInternalAccess;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.sprites.Sprite;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -138,6 +141,19 @@ final class FreshLevelTransitionBoundaryController {
 
     void complete(LevelManager level) {
         completeReportingInitialPass(level);
+    }
+
+    void completeSkipped(LevelManager level, GameplayModeContext context) {
+        boolean fresh = isPending();
+        complete(level);
+        // The visible title releases revealLoadedLevel's hold when it installs
+        // the palette at loc_61DA (sonic3k.asm:7697-7701). A skipped title never
+        // enters that loop, so leaving the hold active blocks later level exits.
+        if (fresh && context != null && context.getLevelManager() == level
+                && level.activeGameModule().getTitleCardProvider() instanceof FreshLevelTitleBoundaryPublication title
+                && title.installsImmediateFreshLevelPalette()) {
+            FadeManagerInternalAccess.releaseHeldOverlayForImmediatePaletteLoad(context.getFadeManager());
+        }
     }
 
     /** {@link #complete}, reporting whether loc_6468's initial pass ran. */

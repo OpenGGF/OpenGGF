@@ -279,6 +279,13 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         holdOpaque(FadeState.HOLD_BLACK, FadeType.BLACK);
     }
 
+    void releaseHeldOverlayForImmediatePaletteLoad() {
+        if ((state == FadeState.HOLD_BLACK || state == FadeState.HOLD_WHITE)
+                && holdDuration == Integer.MAX_VALUE && onFadeComplete == null) {
+            clearOverlayForImmediatePaletteLoad();
+        }
+    }
+
     private void holdOpaque(FadeState holdState, FadeType type) {
         holdRestoredFrameForNextUpdate = false;
         state = holdState;
