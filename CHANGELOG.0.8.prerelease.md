@@ -774,7 +774,10 @@ under the matching area heading; see the
   returns from the powered transformation to the hidden pose.
 
 - Launch Base Act 1 arms the solo Knuckles and Tails ground launch on
-  the initial sprite pass, preserving the cartridge countdown.
+  the initial sprite pass, preserving the cartridge countdown. The bomb
+  strikes on the throw cue and the miniboss box opens in separate panels.
+  The signpost keeps its moving sparkles through their final turn and
+  shows the 100 points when a player knocks it back into the air.
 
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.

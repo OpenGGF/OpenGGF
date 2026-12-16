@@ -23,9 +23,8 @@ import java.util.stream.Stream;
  * using the source-level {@code extends} chain — the same mechanism used
  * by the project's existing guard tests (e.g. {@code TestObjectServicesMigrationGuard}).
  *
- * <p>No classpath scanning library or reflection is required; this intentionally
- * mirrors the existing source-scan approach so the tool stays consistent with
- * the rest of the guard infrastructure.
+ * <p>The source scan identifies candidate files. Reflection finds nested
+ * objects by their binary names when their enclosing types are available.
  */
 public final class ObjectClasspathScan {
 
@@ -41,7 +40,7 @@ public final class ObjectClasspathScan {
     private static final String BASE_CLASS_SIMPLE_NAME = "AbstractObjectInstance";
 
     private static final Pattern EXTENDS_PATTERN =
-            Pattern.compile("\\bclass\\s+\\w+\\s+extends\\s+(\\w+)");
+            Pattern.compile("\\bclass\\s+(\\w+)\\s+extends\\s+(\\w+)");
     private static final Pattern ABSTRACT_PATTERN =
             Pattern.compile("\\babstract\\s+class\\b");
 
@@ -75,13 +74,16 @@ public final class ObjectClasspathScan {
                                 String fqn = srcMain.relativize(path).toString()
                                         .replace('\\', '/').replace(".java", "").replace('/', '.');
                                 String simpleName = path.getFileName().toString().replace(".java", "");
-                                String extendsClass = detectExtends(content);
+                                Matcher declaration = EXTENDS_PATTERN.matcher(content);
+                                boolean found = declaration.find();
+                                String extendsClass = found ? declaration.group(2) : null;
+                                boolean outerExtends = found && simpleName.equals(declaration.group(1));
                                 boolean isAbstract = ABSTRACT_PATTERN.matcher(content).find();
-                                SourceEntry entry = new SourceEntry(fqn, simpleName, pkg, extendsClass, isAbstract);
+                                SourceEntry entry = new SourceEntry(fqn, outerExtends, pkg, extendsClass, isAbstract);
                                 entries.add(entry);
                                 // Last-write wins for simple-name lookup (packages don't share names
                                 // in practice; this is consistent with how the guard tests work)
-                                bySimpleName.put(simpleName, entry);
+                                if (outerExtends) bySimpleName.put(simpleName, entry);
                             } catch (IOException ignored) {
                             }
                         });
@@ -95,7 +97,12 @@ public final class ObjectClasspathScan {
                 continue;
             }
             if (isSubclassOf(entry, BASE_CLASS_SIMPLE_NAME, bySimpleName)) {
-                result.add(new SourceClass(entry.fqn(), entry.packagePath()));
+                // A holder can contain an object without being one itself.
+                // Keep scanning its children, but only register the declaration
+                // whose class name matches the source file.
+                if (entry.outerExtends()) {
+                    result.add(new SourceClass(entry.fqn(), entry.packagePath()));
+                }
                 // Step 2b: reflectively enumerate inner classes of this outer class.
                 // Inner/nested classes (e.g. static class FooChild extends AbstractObjectInstance
                 // declared inside BarObjectInstance.java) are never emitted by the file-based FQN
@@ -189,11 +196,6 @@ public final class ObjectClasspathScan {
         }
     }
 
-    private static String detectExtends(String content) {
-        Matcher m = EXTENDS_PATTERN.matcher(content);
-        return m.find() ? m.group(1) : null;
-    }
-
     private static boolean isSubclassOf(SourceEntry entry, String targetSimpleName,
                                         Map<String, SourceEntry> bySimpleName) {
         String parent = entry.extendsClass();
@@ -215,7 +217,7 @@ public final class ObjectClasspathScan {
 
     private record SourceEntry(
             String fqn,
-            String simpleName,
+            boolean outerExtends,
             String packagePath,
             String extendsClass,
             boolean isAbstract) {

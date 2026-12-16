@@ -75,8 +75,10 @@ public final class CutsceneKnucklesLbz1RangeHelper extends AbstractObjectInstanc
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        if (parent == null || parent.isDestroyed()) {
-            // The parent's native exit already released its captured participants.
+        // loc_627C6 (sonic3k.asm:129550-129553) sees the parent's bit 7
+        // immediately. CutsceneKnux_Delete (sonic3k.asm:128995-128996)
+        // removes this helper before it could take control again.
+        if (parent == null || parent.isDestroyed() || parent.deletePending()) {
             directedControlPlayers.clear();
             ObjectLifetimeOps.expireDynamic(this);
             return;
