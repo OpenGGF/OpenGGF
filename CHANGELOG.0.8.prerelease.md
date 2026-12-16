@@ -1364,6 +1364,20 @@ under the matching area heading; see the
   speed in ordinary stages, including during Knuckles' fast glide slide.
   Doomsday retains its continuous flight sparkles.
 
+- **Sonic 1** catches the outer landings on Scrap Brain trapdoors and
+  drops support as the crumbling floor recedes. A jump from underneath
+  now hits the remaining floor. Breaking through a wall or entering a
+  teleporter clears pushing. A fatal hit freezes moving level objects on
+  the next pass, preserving Sonic's final contact state.
+
+- **Sonic 2 and Knuckles in Sonic 2** keep the Death Egg barrier solid
+  through the last tick of its opening animation. Pushing clears when
+  the barrier disappears.
+
+- **Sonic 3 & Knuckles** keeps CPU Tails facing the leader after an
+  offscreen timeout during his spin dash recovery, subject to the same
+  speed and movement restrictions as the cartridge.
+
 - Sonic 1 and Sonic 3 & Knuckles special stages now award a Continue at 50
   rings and lives at 100 and 200 rings. Sonic 1's 1UP block grants a life
   and shows its four-frame sparkle. Sonic 2 and Knuckles in Sonic 2 award
@@ -3273,6 +3287,11 @@ under the matching area heading; see the
 
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.
+
+- Replays now report a CPU partner's different facing, pushing or
+  standing state as an error even if both players' motion matches.
+  Live and standalone replays also keep the lead player's routine and
+  contact flags when building their diagnostic reports.
 
 - Whole-run trace verification now advances each movie row once during the
   pre-load fade after a death.

@@ -5,6 +5,9 @@ import com.openggf.game.CheckpointState;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelState;
+import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
+import com.openggf.game.sonic1.objects.Sonic1SpikeObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
@@ -35,6 +38,42 @@ class TestCheckpointDeathRespawnTimer {
     @Nested @RequiresRom(SonicGame.SONIC_1)
     class Sonic1 {
         @Test void deathRespawnRestartsAtTheBankedTimer() throws Exception { respawn(false, 4); }
+
+        @Test void fatalSpikesFreezeWhileThePlayerFallsAndCountsDownToRestart() throws Exception {
+            var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+            fixture.stepIdleFrames(30);
+            var sonic = fixture.sprite();
+            var objects = GameServices.level().getObjectManager();
+            int startX = sonic.getCentreX();
+            int spikeY = sonic.getCentreY() + sonic.getYRadius() + 0x10;
+            // Upright spikes moving horizontally. A second dispatch would move
+            // them again and release the now-airborne rider.
+            var spikes = objects.createDynamicObject(() -> new Sonic1SpikeObjectInstance(
+                    new ObjectSpawn(startX, spikeY, Sonic1ObjectIds.SPIKES, 0x02, 0, false, spikeY)));
+            assertNotNull(spikes);
+            fixture.stepIdleFrames(1);
+            assertTrue(sonic.getDead());
+            assertEquals(startX + 8, spikes.getX());
+            assertEquals(-0x700, sonic.getYSpeed());
+            int killY = sonic.getCentreY();
+
+            fixture.stepIdleFrames(1);
+            assertEquals(killY - 7, sonic.getCentreY());
+            assertEquals(startX + 8, spikes.getX());
+            assertTrue(sonic.getAir());
+            assertTrue(sonic.isOnObject(), "KillSonic leaves obStatus bit 3 set during the fall");
+            assertEquals(spikes.getSlotIndex(), sonic.getInteractSlotIndex());
+
+            for (int i = 0; i < FRAME_LIMIT && !sonic.isInDeathRestartRoutine(); i++) {
+                fixture.stepIdleFrames(1);
+            }
+            assertTrue(sonic.isInDeathRestartRoutine());
+            int delay = sonic.getDeathCountdown();
+            fixture.stepIdleFrames(1);
+            assertEquals(delay - 1, sonic.getDeathCountdown());
+            assertTrue(sonic.isOnObject());
+            assertEquals(startX + 8, spikes.getX());
+        }
     }
 
     @Nested @RequiresRom(SonicGame.SONIC_2)

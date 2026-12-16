@@ -50,6 +50,12 @@ the owning audit or validation document; link it from the entry.
 
 ## Active frontiers
 
+The [cartridge contact checks](#cartridge-contact-and-partner-status-16-december-2026)
+cover Sonic 1's fatal hit, wall smash, teleport and both Scrap Brain
+edges, the last barrier push on both Sonic 2 cartridges and the facing
+of an offscreen Tails in Sonic 3 & Knuckles. The comparison reports
+routine and status differences even when the motion agrees.
+
 These results cover the installed recordings and their declared comparison
 windows. The [December validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 lists the exclusions, inputs and independent controls. For the previous
@@ -3833,3 +3839,65 @@ lists the file digests, control runs, earlier failures and verification.
   the movie clock. All 224,503 moving-ring samples matched after each
   level step. At seven inputs the cartridge was still inside an object
   pass. Eight ring samples differ at those physical interrupts.
+
+### Cartridge contact and partner status (16 December 2026)
+
+Base `d39dffefeb`. The ordinary reports passed before the correction.
+A second, read-only check sampled the actor on each gameplay comparison.
+It found 442 lead and 26 partner status differences. The first affected
+rows in each group are below. No sampled movement field diverged.
+
+| Route | First row and field | Before → after |
+| --- | --- | ---: |
+| S1 emerald `lz1` | 3197, standing after a fatal hit | 199 → 0 |
+| S1 emerald `sbz2` and `sbz2_completerun` | 4099 and 1134, standing on a trapdoor or the crumbling floor | 12 → 0 |
+| S1 `ghz3_completerun` and `sbz2_completerun` | 2691 and 6435, pushing after smashing a wall or entering a teleporter | 228 → 0 |
+| S2 `seg28_dez1`, KiS2 `seg29_dez1` and S2 `dez_ending` | 1391, 1330 and 1558, pushing on the barrier's final solid tick | 3 → 0 |
+| S3K `aiz1_to_hcz_fullrun` | 16217, parked Tails facing right instead of left | 26 → 0 |
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-torture` with
+`-Dtest=TestS1CompleteEmeraldRunChain,TestS2CompleteEmeraldRunChain,TestS2DezEndingLevelSelectTraceReplay#replayMatchesTrace,TestS3kAizTraceReplay#replayMatchesTrace,TestS2Ehz1TraceReplay#replayMatchesTrace,TestTraceFleetTorture`,
+`-Dtrace.torture.filter=^s1/(ghz3|sbz2)_completerun$` and `test`
+selected seven cases. The segment localizer added the lock-on Death
+Egg and six S3K control paths. All 14 passed without skips on both
+sides. Across 609,249 paired lead and 368,387 paired partner samples,
+the status corrections changed no position word or fraction, speed,
+angle, air or roll value. This paired run still used the one-way floor
+with a separate landing-width override. A rising-player control then
+exposed the missing underside. `FFloor_Solid` (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:265-280)
+calls the full solid routine. Using that routine keeps the same
+shrinking landing interval and stops upward motion. Downward motion
+continues on the shipped branch.
+
+The final focused `-Pfull-suite` selection passed all 491 cases,
+including the two underside directions, the [parked partner](../architecture/validation/levels/s3k-aiz1-sonic.md#parked-partner-after-a-timeout-16-december-2026)
+and seven former exceptions in `TestTraceBinder`. The binder now
+compares partner status even when movement matches. The table includes
+diagnostics outside the ordinary report. An absent actor is excluded
+from movement pairs. Slot equality and support identity remain separate
+object-lifetime checks.
+
+### Primary contact in the replay report
+
+The live observer used a formatted context without routine or status.
+The standalone path for Sonic 1 and 2 similarly reduced a complete
+snapshot to a display string and a few fields. A temporary negative
+control changed only comparison data after the step in Green Hill 1
+and Emerald Hill 1. Changing routine by XOR 4 on row 200 and status by
+XOR $20 on row 201 first produced no errors. Comparing the captured
+state directly reported exactly the two errors on each replay. The
+control is absent from ordinary runs. `LiveTraceComparatorTest` keeps
+independent motion-identical cases for the two fields. No recorded
+actor values feed the simulation.
+
+### 2026-12-16 — Contact checks on the updated cartridge recordings
+
+I merged `acc9650853` into the contact branch and tested `a5d00e844e`.
+Standalone comparisons retain the complete actor with position fractions,
+lives, routine, status and diagnostic context. The new movie and load
+identities remain in force. All 485 focused cases passed without skips.
+The queued `--suite trace-torture --forks 2 --fill-missing` sweep on each
+revision passed 442 recordings and 3,275,269 rows, with eight skipped
+profile cases in the first 1,034 and all 54 additional cases executed.
+These totals include presentation comparisons. They are separate from
+the direct ten-field sample counts above.

@@ -7,6 +7,14 @@ The cartridge checks cover [Sonic 2 level entry](../architecture/validation/leve
 [S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
 [Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)
 and the [ending handoff](../architecture/validation/levels/s3k-ending.md).
+The [cartridge contact checks](trace-frontier-log.md#cartridge-contact-and-partner-status-16-december-2026)
+cover the Green Hill 3 walls, fatal Labyrinth 1 spike contact, Scrap
+Brain 2 trapdoors, teleporter and crumbling floor, and the Death Egg
+barrier on both stock and lock-on routes. The [Angel Island pair](../architecture/validation/levels/s3k-aiz1-sonic.md#parked-partner-after-a-timeout-16-december-2026)
+keeps its facing during an offscreen timeout. These observations add
+focused checks to the inventory. Full act matrices and unrecorded
+team and rewind combinations remain open.
+
 The individual act matrices record other affected contacts and transitions.
 The [Sonic 2 graphics checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
 cover both all-emerald movies, both Emerald Hill halfpipes and the direct

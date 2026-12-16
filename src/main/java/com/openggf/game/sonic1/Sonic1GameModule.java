@@ -477,6 +477,13 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         }
         if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
             return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
+            // ExecuteObjects (_inc/ExecuteObjects.asm:10-15,38-55) samples obRoutine
+            // before slot 0. From the pass after a fatal hit, only the first 32
+            // slots execute. A frozen solid cannot clear the player's standing bit.
+            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
+                    com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead);
+        }
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
         if (type == TitleAttractDemo.class) return type.cast(attractProgram);
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)

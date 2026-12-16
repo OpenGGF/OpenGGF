@@ -71,6 +71,14 @@ public record EngineDiagnostics(
                 cameraX, cameraY, cursorIdx, leftCursorIdx, fwdCtr, bwdCtr, solidEvent,
                 xSub, ySub, ridingObject, standingSnapshot, animationId, mappingFrame, lives);
     }
+
+    /** Carry the live actor fields through a formatted playback snapshot. */
+    public EngineDiagnostics withPlayerState(int routine, int statusByte) {
+        return new EngineDiagnostics(routine, standOnSlot, standOnType, rings, statusByte,
+                cameraX, cameraY, cursorIdx, leftCursorIdx, fwdCtr, bwdCtr, solidEvent,
+                xSub, ySub, ridingObject, standingSnapshot, animationId, mappingFrame, lives);
+    }
+
     /** Backward-compatible constructor for diagnostics without animation capture. */
     public EngineDiagnostics(
             int routine, int standOnSlot, int standOnType, int rings, int statusByte,

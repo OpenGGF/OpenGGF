@@ -244,8 +244,9 @@ public class Sonic1BreakableWallObjectInstance extends AbstractObjectInstance
         // From disassembly: move.w obVelX(a1),obInertia(a1)
         player.setGSpeed(player.getXSpeed());
 
-        // From disassembly: bclr #5,obStatus(a0) / bclr #5,obStatus(a1)
-        // Clearing push status - handled implicitly by the engine
+        // Smash_Solid (.smash, _incObj/3C GHZ, SLZ Smashable Wall.asm:66-69)
+        // clears the push on this pass. A broken wall gets no later miss.
+        player.setPushing(false);
 
         // Spawn 8 fragments
         spawnFragments(fragSpeeds);
