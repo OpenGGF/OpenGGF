@@ -1019,7 +1019,8 @@ public class ObjectManager {
         // Stream objects for the next frame; counter-based S1 defers to the
         // post-camera placement pass, while S2 keeps its single exec->load pass.
         if (!counterBased) {
-            if (!execThenLoad || !population.slots.twoAxisCursorPlacement()) {
+            boolean loadInline = placement.loadsStoredEntriesInline();
+            if (!loadInline && (!execThenLoad || !population.slots.twoAxisCursorPlacement())) {
                 if (!competitionStreaming.active()) placement.update(cameraX);
             }
             if (execThenLoad && !population.slots.twoAxisCursorPlacement()
@@ -1032,6 +1033,10 @@ public class ObjectManager {
                     s2LatchedObjectManagerCameraX = cameraX;
                 }
                 cleanupDestroyedDynamicObjects();
+                if (loadInline && !competitionStreaming.active()) {
+                    // Release retired children before the cursor searches for a free slot.
+                    placement.updateAndLoad(cameraX, this::inlineCreateObject);
+                }
                 syncActiveSpawnsLoad(true);
             }
         }
@@ -1831,13 +1836,9 @@ public class ObjectManager {
      * that gap must materialize before the frame ends, matching ROM ObjPosLoad
      * timing.
      * <p>
-     * This method scans the gap region (between the old and new window right
-     * edges) and materializes any eligible spawns into the current frame's
-     * object table, WITHOUT updating the ObjectPlacementController's internal state
-     * (cursor, lastCameraChunk). This ensures that the primary ObjectPlacementController pass
-     * in the next frame still processes the chunk boundary normally
-     * (including left-edge removal), while the gap spawns already exist with
-     * ROM-accurate end-of-frame timing. Because this runs after
+     * Inline loaders commit the cursor here so the next frame sees the
+     * same chunk and does not allocate a second copy. The compatibility
+     * gap scanner leaves advancement to that next frame. Because this runs after
      * {@code ObjectManager.update(...)} for the current frame, the newly
      * created instances do not execute until the following frame's
      * ExecuteObjects pass.
@@ -1927,7 +1928,9 @@ public class ObjectManager {
             return true;
         } else {
             releaseSlot(preSlot);
-            return false;
+            // A missing factory is not a full slot table. Keep walking the
+            // stored list, preserving counter-based creation failure semantics.
+            return placement.loadsStoredEntriesInline();
         }
     }
 

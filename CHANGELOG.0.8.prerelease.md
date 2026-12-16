@@ -914,6 +914,10 @@ under the matching area heading; see the
   and reproduces the interrupted Super transformation that can occur after
   the HUD timer stops in REV00 and REV01.
 
+- **Sky Chase** can load a second copy of a moving enemy when the camera
+  doubles back while the first is still on screen. Sonic 2 and Knuckles in
+  Sonic 2 now load these enemies in the order stored on the cartridge.
+
 - **Sonic 2 monitors** use the cartridge's edge threshold when a player
   balances on top. A rolling player stays grounded when breaking a monitor
   after leaving its solid contact.

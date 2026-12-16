@@ -392,6 +392,14 @@ S2 Sky Chase Nebula bombs have slot-order and fall coverage.
 The KiS2 restart and stock level-select replays compare the first eligible
 touch. Bomb rewind and additional player configurations remain open.
 
+In Sky Chase, a turn back across the same placement can leave two moving
+enemies alive. The [returning placement checks](../../src/test/java/com/openggf/level/objects/TestSonic2ReturningPlacement.java)
+cover both cursor directions, retirement of either copy, a full table and
+rewind. The stock recording matches all 11,531 occupied ordinary slots on
+614 completed samples. Four more stock and lock-on comparisons cover the
+adjacent approaches and exits. Repeated forward allocation failures that
+shift the saved index into another record remain unverified.
+
 Hill Top seesaw landing speed and the lock-on Wing Fortress propeller have
 complete comparisons on the affected campaign routes. The
 [ring and object touch order check](../../src/test/java/com/openggf/game/sonic2/bumpers/TestNativeCompetitionTouchResponseOrder.java)
