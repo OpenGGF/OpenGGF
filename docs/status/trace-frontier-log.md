@@ -76,8 +76,10 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
-| Death Egg Act 1, fresh team starts | All three agree through the fatal hit, including both players' contact status. | 2026-12-16 | [Arm contact](#16-december-2026--the-last-death-egg-update-before-respawn) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+
+All three [fresh Death Egg starts](#16-december-2026--the-last-death-egg-update-before-respawn)
+agree through the fatal hit, including both players' contact status.
 
 ### Sonic CD
 
@@ -2675,6 +2677,17 @@ none added); its first mismatch moves from f969 to f1774. No newly divergent
 rows. The other classes in the 40-class selection are unchanged and fail
 the same 8 classes as the parent.
 
+#### 16 December 2026 — The last Death Egg update before respawn
+
+* On `dfe0ce7014` plus the changes in `bugfix/ai-death-object-contact`,
+  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segment -Dtest=TestTraceSegmentLocalizer -Dopenggf.trace.fixtureRoot=<capture-root> -Dtrace.segment=@<three-starts> test`
+  passed all three fresh recordings. Use the three `ssz` entries reached
+  through the selector with start delays of 80, 81 and 102.
+* At row 18,189 of the middle start, `status_byte` changed from 0A to 02,
+  `tails_status_byte` from 06 to 02 and `tails_rolling` from 1 to 0.
+  All three errors are gone. The [arm contact observations](../architecture/validation/levels/s3k-dez-act1.md#a-fatal-hit-on-the-miniboss-arm-16-december-2026)
+  cover the first death. The next route obligation is to survive it.
+
 ### 2026-12-04 — Standalone primary Bubble Shield through loc_6A4E
 
 `SpawnLevelMainSprites_SpawnPowerup` (sonic3k.asm:8299-8310) reaches
@@ -3789,17 +3802,6 @@ byte-identical, with the same failing cases and skips.
 - Knuckles f8824 KosM readiness row: hardware-timing finding, left for the
   timing contract owner.
 - Next owner: L13 (bundle 7).
-
-### 16 December 2026 — The last Death Egg update before respawn
-
-* On `dfe0ce7014` plus the changes in `bugfix/ai-death-object-contact`,
-  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segment -Dtest=TestTraceSegmentLocalizer -Dopenggf.trace.fixtureRoot=<capture-root> -Dtrace.segment=@<three-starts> test`
-  passed all three fresh recordings. Use the three `ssz` entries reached
-  through the selector with start delays of 80, 81 and 102.
-* At row 18,189 of the middle start, `status_byte` changed from 0A to 02,
-  `tails_status_byte` from 06 to 02 and `tails_rolling` from 1 to 0.
-  All three errors are gone. The [arm contact observations](../architecture/validation/levels/s3k-dez-act1.md#a-fatal-hit-on-the-miniboss-arm-16-december-2026)
-  cover the first death. The next route obligation is to survive it.
 
 ### December five-game sweep
 
