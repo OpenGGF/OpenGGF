@@ -335,10 +335,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
                             SmpsDriverServiceObserver.LifecycleSource.MUSIC_OVERRIDE));
         } else if (command instanceof RestoreMusicOverride) {
             if (restoreMusicOverride()) {
-                sfxInstantiation.observeLifecycle(
-                        SmpsDriverServiceObserver.LifecycleEvent.registry(
-                                SmpsDriverServiceObserver.LifecycleKind.RESTORE,
-                                SmpsDriverServiceObserver.LifecycleSource.MUSIC_OVERRIDE));
+                observeOverrideRestore();
             }
         } else if (command instanceof EndMusicOverride end) {
             endMusicOverride(end.musicId());
@@ -592,6 +589,25 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         activeMusic = overrideStack[--overrideCount];
         overrideStack[overrideCount] = null;
         pendingRestore = false;
+    }
+
+    /** Session handles are metadata only, so this leaves the PCM traversal intact. */
+    void completeInServiceRestore() {
+        assertOwnerThread();
+        if (!rendering || !activeMusicMetadataUsesSession() || overrideCount == 0
+                || !(overrideStack[overrideCount - 1].voice() instanceof SmpsMusicHandle)) {
+            throw new IllegalStateException("in-service music restore requires two SMPS handles");
+        }
+        restoreSessionMusic();
+        releaseOrHoldOverrideSfxAtRestore();
+        observeOverrideRestore();
+    }
+
+    private void observeOverrideRestore() {
+        sfxInstantiation.observeLifecycle(
+                SmpsDriverServiceObserver.LifecycleEvent.registry(
+                        SmpsDriverServiceObserver.LifecycleKind.RESTORE,
+                        SmpsDriverServiceObserver.LifecycleSource.MUSIC_OVERRIDE));
     }
 
     private void endSessionMusic(int musicId) {
@@ -1293,8 +1309,8 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
     /**
      * Models S1's {@code DoFadeIn} and S2's {@code zUpdateFadeIn} clearing the
      * fade-in flag once the counter has run down (s1.sounddriver.asm:1650,
-     * s2.sounddriver.asm:2740). The ROM clears it at the top of the service
-     * that follows the last step, ahead of that service's request cycle, so
+     * s2.sounddriver.asm:2740). The ROM clears it after the final wait,
+     * ahead of that service's request cycle, so
      * the engine evaluates it at each frame boundary and again at every SFX
      * admission: a request that arrives after the fade has completed is
      * admitted, whatever the flag said a frame earlier.
@@ -1308,7 +1324,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
 
     private boolean sfxBlockFadeInFinished() {
         return sfxBlockHeldThroughFadeIn && smpsSession != null
-                && !smpsSession.isMusicFadingIn()
+                && (!smpsSession.isMusicFadingIn() || smpsSession.musicFadeClearsBeforeNextRequest())
                 && !smpsSession.silentFadeInBlocksNextRequest();
     }
 

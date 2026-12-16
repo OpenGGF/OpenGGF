@@ -522,6 +522,29 @@ public final class SmpsDriverSession implements AutoCloseable {
             return configuration.statefulCommandPolicy().fadeOutCompletesWithGlobalStop();
         }
 
+        @Override
+        public boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
+            return source.kind() == SmpsSourceDescriptor.Kind.BASE_MUSIC
+                    && configuration.statefulCommandPolicy().checksRestoreFadeDelayFirst();
+        }
+
+        @Override
+        public boolean requestInServiceRestore(SmpsSourceDescriptor source) {
+            if (openOwner == null || logicalMaterialization || overrideCount == 0
+                    || source.kind() != SmpsSourceDescriptor.Kind.BASE_MUSIC) {
+                return false;
+            }
+            SavedOverride saved = overrideStack[overrideCount - 1];
+            if (saved.pendingService() != null) return false;
+            for (var entry : saved.logical().sequencers()) {
+                if (!entry.sfx() && entry.source().kind() == SmpsSourceDescriptor.Kind.BASE_MUSIC) {
+                    restoreTail = policy.inServiceRestoreTail(entry.smpsData().getChannels()).orElse(null);
+                    return restoreTail != null;
+                }
+            }
+            return false;
+        }
+
         private PortCapability currentPort() {
             requireActive();
             if (openOwner == null) {
@@ -580,6 +603,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     private int serviceInvocationCount;
     // Per-call outcome, not driver state: reset before every forward service.
     private boolean globalStopConsumedDuringService;
+    private SmpsWriteProgram restoreTail;
     private boolean transactionOpen;
     private boolean restoredMusicOverrideInMutation;
     private boolean logicalMaterialization;
@@ -816,6 +840,7 @@ public final class SmpsDriverSession implements AutoCloseable {
         requireInstalled();
         driver.clearTrackStopReceipt();
         globalStopConsumedDuringService = false;
+        restoreTail = null;
         serviceInvocationCount++;
         if (segaPcmTransport != null) {
             // S2/S3K block their Z80 driver inside the PCM loop. S1's
@@ -887,6 +912,14 @@ public final class SmpsDriverSession implements AutoCloseable {
                 driver.serviceOuterFrame();
                 return null;
             });
+        }
+        if (restoreTail != null) {
+            // The old sequencer has finished walking its own tracks. Replacing
+            // them now neither mutates the walk nor ticks the saved song.
+            SmpsWriteProgram tail = restoreTail;
+            restoreTail = null;
+            restoreOverride(true, tail);
+            return SmpsServiceOutcome.MUSIC_OVERRIDE_RESTORED;
         }
         emitDacIdleLoopEnableIfQueued();
         return globalStopConsumedDuringService
@@ -1355,10 +1388,21 @@ public final class SmpsDriverSession implements AutoCloseable {
         return silentFadeInServices != 0;
     }
 
+    /** zUpdateEverything (s2.sounddriver.asm:411-429) runs the fade before dispatch. */
+    public boolean musicFadeClearsBeforeNextRequest() {
+        requireInstalled();
+        SmpsSequencer music = driver.firstMusicSequencer();
+        return music != null && music.restoreFadeClearsBeforeNextRequest()
+                && pendingService == null && !fadeServiceHeld();
+    }
+
     /** The silent fade's last service clears the flag before dispatch. */
     public boolean silentFadeInBlocksNextRequest() {
-        return silentFadeInServices > 1 || (silentFadeInServices == 1
-                && (nativePause.paused() || nativePause.request() != null || segaPcmTransport != null));
+        return silentFadeInServices > 1 || (silentFadeInServices == 1 && fadeServiceHeld());
+    }
+
+    private boolean fadeServiceHeld() {
+        return nativePause.paused() || nativePause.request() != null || segaPcmTransport != null;
     }
 
     /**
@@ -2052,6 +2096,10 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private void restoreOverride(boolean natural) {
+        restoreOverride(natural, null);
+    }
+
+    private void restoreOverride(boolean natural, SmpsWriteProgram inServiceTail) {
         if (overrideCount == 0) {
             if (natural && suppressesSfxDuringOverride() && !releasesSfxSuppressionAtRestore()) {
                 stopMusic(false);
@@ -2076,15 +2124,20 @@ public final class SmpsDriverSession implements AutoCloseable {
                     saved.policy().prepareOverrideRestore(
                             driver.captureSnapshot(), saved.logical());
             restoreLogicalWithoutWrites(transition.logical());
-            pendingService = new PendingService(
-                    null, null, transition.firstServiceWrites(),
-                    saved.selectedDac(), SmpsLoadReadiness.immediatePlan(),
-                    new SmpsLoadReadiness.Context(
-                            driver.getRegion(),
-                            speedShoesEnabled), SmpsLoadReadiness.immediatePlan()
-                            .begin(new SmpsLoadReadiness.Context(
-                                    driver.getRegion(),
-                                    speedShoesEnabled)));
+            if (inServiceTail != null) {
+                withPort(driverIdentity, port -> {
+                    if (saved.selectedDac() != null) port.selectDac(saved.selectedDac());
+                    applyProgram(port, transition.firstServiceWrites());
+                    fadeInRestoredMusic();
+                    applyProgram(port, inServiceTail);
+                    return null;
+                });
+            } else {
+                var context = new SmpsLoadReadiness.Context(driver.getRegion(), speedShoesEnabled);
+                var plan = SmpsLoadReadiness.immediatePlan();
+                pendingService = new PendingService(null, null, transition.firstServiceWrites(),
+                        saved.selectedDac(), plan, context, plan.begin(context));
+            }
         }
         applyCurrentLogicalControls();
         if (transactionOpen) {

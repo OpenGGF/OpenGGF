@@ -1,6 +1,7 @@
 package com.openggf.audio.smps;
 
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
+import com.openggf.audio.rewind.SmpsSourceDescriptor;
 
 /**
  * Logical driver callbacks used by an SMPS sequencer independently of its
@@ -11,6 +12,16 @@ public interface SmpsSequencerHost {
 
     /** Host command ownership, independent of the source song's driver configuration. */
     default boolean fadeOutCompletesWithGlobalStop() {
+        return false;
+    }
+
+    /** Whether the restore delay runs before testing the remaining fade steps. */
+    default boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
+        return false;
+    }
+
+    /** Accepts a native restore for completion when the current track walk unwinds. */
+    default boolean requestInServiceRestore(SmpsSourceDescriptor source) {
         return false;
     }
 

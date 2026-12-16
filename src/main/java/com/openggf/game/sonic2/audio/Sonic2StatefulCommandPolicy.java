@@ -37,6 +37,13 @@ public final class Sonic2StatefulCommandPolicy implements SmpsStatefulCommandPol
     }
 
     @Override
+    public boolean checksRestoreFadeDelayFirst() {
+        // zUpdateFadeIn (s2.sounddriver.asm:2725-2745) checks FadeInDelay
+        // even with zero steps left, then releases the DAC and SFX together.
+        return true;
+    }
+
+    @Override
     public boolean stopsSfxWhenOverrideStarts() {
         // zPlayMusic calls zStopSoundEffects for every song under the
         // shipped ~~FixDriverBugs build (:1667-1672); the request path
