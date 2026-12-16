@@ -2490,9 +2490,6 @@ under the matching area heading; see the
 
 ## Modding and tools
 
-- Stageplay keeps the Emerald Hill drill in a posed boss when its original
-  position falls outside the source camera.
-
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.
@@ -2565,6 +2562,9 @@ under the matching area heading; see the
   runway encounter can crossfade to the next background during the run, including
   the destination's camera-driven art and entry deformation. Installing the next
   act clears the previous act's screen shake and dissolves from the displayed terrain.
+
+- Stageplay keeps the Emerald Hill drill in a posed boss when its original
+  position falls outside the source camera.
 
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
