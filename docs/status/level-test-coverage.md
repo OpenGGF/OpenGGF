@@ -64,6 +64,11 @@ The wider viewport, roster, donor and native presentation obligations remain ope
 Focused checks cover the
 [Launch Base tunnel exit](../architecture/validation/levels/s3k-lbz-act2.md#automatic-tunnel-exit-2026-12-01)
 and [Flying Battery transformation landing](../architecture/validation/levels/s3k-fbz-act1.md#super-transformation-on-a-landing-2026-12-01).
+The [Angel Island](../architecture/validation/levels/s3k-aiz1-sonic.md#release-route-checks-2026-12-16)
+and [Hydrocity](../architecture/validation/levels/s3k-hcz1-sonic.md#release-route-checks-2026-12-16)
+Act 1 matrices describe the 26 exact-candidate checks. Only Hydrocity arena
+admission spans all five menu widths.
+
 Hydrocity Knuckles animation has a fresh-entry witness for the first
 `Animate_Knuckles` dispatch and a slide-detach witness using the native
 animation profile. The [strict replay checks](trace-frontier-log.md#2026-12-02--hydrocity-knuckles-animation)
