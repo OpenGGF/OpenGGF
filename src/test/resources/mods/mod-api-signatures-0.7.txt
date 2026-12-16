@@ -1320,6 +1320,8 @@ CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$ObjectMode visible @c
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$ObjectPartPose visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$ObjectSourceKind visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$ObjectTarget visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$PlayerMode visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$PlayerModeKey visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$PuppetCommand visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$PuppetCommandKind visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.stageplay.StageplayDocument$PuppetTrack visible @com.openggf.game.ModApi
@@ -2766,10 +2768,12 @@ CONSTRUCTOR com.openggf.stageplay.StageplayDocument$ObjectKey public  <init>(int
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$ObjectKey public  <init>(int,double,double,int,int,com.openggf.stageplay.StageplayDocument$Facing,boolean,com.openggf.stageplay.StageplayDocument$Interpolation,com.openggf.stageplay.StageplayDocument$ObjectMode,java.util.List<com.openggf.stageplay.StageplayDocument$ObjectPartPose>)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$ObjectPartPose public  <init>(java.lang.String,int,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$ObjectTarget public  <init>(int,int,int,double,double)
+CONSTRUCTOR com.openggf.stageplay.StageplayDocument$PlayerModeKey public  <init>(int,com.openggf.stageplay.StageplayDocument$PlayerMode)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$PuppetCommand public  <init>(java.lang.String,int,com.openggf.stageplay.StageplayDocument$PuppetCommandKind,double,double,double,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$PuppetCommand public  <init>(java.lang.String,int,com.openggf.stageplay.StageplayDocument$PuppetCommandKind,double,double,double,int,com.openggf.stageplay.StageplayDocument$ObjectTarget,com.openggf.stageplay.StageplayDocument$WaitCondition,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$PuppetCommand public  <init>(java.lang.String,int,com.openggf.stageplay.StageplayDocument$PuppetCommandKind,double,double,double,int,com.openggf.stageplay.StageplayDocument$ObjectTarget,com.openggf.stageplay.StageplayDocument$WaitCondition,int,com.openggf.stageplay.StageplayDocument$RouteMotion)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$PuppetTrack public  <init>(java.lang.String,boolean,int,java.util.List<com.openggf.stageplay.StageplayDocument$PuppetCommand>)
+CONSTRUCTOR com.openggf.stageplay.StageplayDocument$PuppetTrack public  <init>(java.lang.String,boolean,int,java.util.List<com.openggf.stageplay.StageplayDocument$PuppetCommand>,java.util.List<com.openggf.stageplay.StageplayDocument$PlayerModeKey>)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$RouteMotion public  <init>(com.openggf.stageplay.StageplayDocument$StartAction,com.openggf.stageplay.StageplayDocument$TravelSpeed,com.openggf.stageplay.StageplayDocument$EndingAction,com.openggf.stageplay.StageplayDocument$EndingFacing)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$SceneChange public  <init>(java.lang.String,int,com.openggf.stageplay.StageplayDocument$SetSource,com.openggf.stageplay.StageplayDocument$Transition,int)
 CONSTRUCTOR com.openggf.stageplay.StageplayDocument$SetSource public  <init>(java.lang.String,int,int,java.lang.String,java.lang.String)
@@ -4742,6 +4746,7 @@ FIELD com.openggf.stageplay.StageplayDialogue public,static,final int PORTRAIT_R
 FIELD com.openggf.stageplay.StageplayDialogue public,static,final int PORTRAIT_SIZE
 FIELD com.openggf.stageplay.StageplayDocument public,static,final int FRAMES_PER_SECOND
 FIELD com.openggf.stageplay.StageplayDocument public,static,final int MAX_DURATION_FRAMES
+FIELD com.openggf.stageplay.StageplayDocument public,static,final int PREVIOUS_VERSION
 FIELD com.openggf.stageplay.StageplayDocument public,static,final int VERSION
 FIELD com.openggf.stageplay.StageplayDocument$AudioKind public,static,final com.openggf.stageplay.StageplayDocument$AudioKind MUSIC_STOP
 FIELD com.openggf.stageplay.StageplayDocument$AudioKind public,static,final com.openggf.stageplay.StageplayDocument$AudioKind ROM_MUSIC
@@ -4767,6 +4772,8 @@ FIELD com.openggf.stageplay.StageplayDocument$ObjectMode public,static,final com
 FIELD com.openggf.stageplay.StageplayDocument$ObjectMode public,static,final com.openggf.stageplay.StageplayDocument$ObjectMode PUPPET
 FIELD com.openggf.stageplay.StageplayDocument$ObjectSourceKind public,static,final com.openggf.stageplay.StageplayDocument$ObjectSourceKind LAYOUT_OBJECT
 FIELD com.openggf.stageplay.StageplayDocument$ObjectSourceKind public,static,final com.openggf.stageplay.StageplayDocument$ObjectSourceKind RELEASED_ANIMAL
+FIELD com.openggf.stageplay.StageplayDocument$PlayerMode public,static,final com.openggf.stageplay.StageplayDocument$PlayerMode LIVE
+FIELD com.openggf.stageplay.StageplayDocument$PlayerMode public,static,final com.openggf.stageplay.StageplayDocument$PlayerMode POSED
 FIELD com.openggf.stageplay.StageplayDocument$PuppetCommand public,static,final int SPINDASH_CHARGE_FRAMES
 FIELD com.openggf.stageplay.StageplayDocument$PuppetCommandKind public,static,final com.openggf.stageplay.StageplayDocument$PuppetCommandKind CROUCH
 FIELD com.openggf.stageplay.StageplayDocument$PuppetCommandKind public,static,final com.openggf.stageplay.StageplayDocument$PuppetCommandKind FACE_LEFT
@@ -4820,6 +4827,7 @@ FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final c
 FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final com.openggf.stageplay.StageplayTimeline$PuppetStatus INACTIVE
 FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final com.openggf.stageplay.StageplayTimeline$PuppetStatus MOVING
 FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final com.openggf.stageplay.StageplayTimeline$PuppetStatus PERFORMING
+FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final com.openggf.stageplay.StageplayTimeline$PuppetStatus POSED
 FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final com.openggf.stageplay.StageplayTimeline$PuppetStatus SATISFIED
 FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final com.openggf.stageplay.StageplayTimeline$PuppetStatus STOPPING
 FIELD com.openggf.stageplay.StageplayTimeline$PuppetStatus public,static,final com.openggf.stageplay.StageplayTimeline$PuppetStatus TARGET_UNAVAILABLE
@@ -15666,6 +15674,7 @@ METHOD com.openggf.stageplay.StageplayDocument public  com.openggf.stageplay.Sta
 METHOD com.openggf.stageplay.StageplayDocument public  com.openggf.stageplay.StageplayDocument withSize(int,int)
 METHOD com.openggf.stageplay.StageplayDocument public  com.openggf.stageplay.StageplayDocument withVoices(java.util.List<com.openggf.stageplay.StageplayDocument$SpeakerVoice>)
 METHOD com.openggf.stageplay.StageplayDocument public  com.openggf.stageplay.StageplayDocument withWorldCommands(java.util.List<com.openggf.stageplay.StageplayDocument$WorldCommand>)
+METHOD com.openggf.stageplay.StageplayDocument public  com.openggf.stageplay.StageplayDocument$PlayerMode playerModeAt(java.lang.String,int)
 METHOD com.openggf.stageplay.StageplayDocument public  com.openggf.stageplay.StageplayDocument$SetSource set()
 METHOD com.openggf.stageplay.StageplayDocument public  int durationFrames()
 METHOD com.openggf.stageplay.StageplayDocument public  int height()
@@ -15881,6 +15890,13 @@ METHOD com.openggf.stageplay.StageplayDocument$ObjectTarget public,final  boolea
 METHOD com.openggf.stageplay.StageplayDocument$ObjectTarget public,final  int hashCode()
 METHOD com.openggf.stageplay.StageplayDocument$ObjectTarget public,final  java.lang.String toString()
 METHOD com.openggf.stageplay.StageplayDocument$ObjectTarget public,static  com.openggf.stageplay.StageplayDocument$ObjectTarget none()
+METHOD com.openggf.stageplay.StageplayDocument$PlayerMode public,static  com.openggf.stageplay.StageplayDocument$PlayerMode valueOf(java.lang.String)
+METHOD com.openggf.stageplay.StageplayDocument$PlayerMode public,static  com.openggf.stageplay.StageplayDocument$PlayerMode[] values()
+METHOD com.openggf.stageplay.StageplayDocument$PlayerModeKey public  com.openggf.stageplay.StageplayDocument$PlayerMode mode()
+METHOD com.openggf.stageplay.StageplayDocument$PlayerModeKey public  int frame()
+METHOD com.openggf.stageplay.StageplayDocument$PlayerModeKey public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.stageplay.StageplayDocument$PlayerModeKey public,final  int hashCode()
+METHOD com.openggf.stageplay.StageplayDocument$PlayerModeKey public,final  java.lang.String toString()
 METHOD com.openggf.stageplay.StageplayDocument$PuppetCommand public  com.openggf.stageplay.StageplayDocument$ObjectTarget target()
 METHOD com.openggf.stageplay.StageplayDocument$PuppetCommand public  com.openggf.stageplay.StageplayDocument$PuppetCommandKind kind()
 METHOD com.openggf.stageplay.StageplayDocument$PuppetCommand public  com.openggf.stageplay.StageplayDocument$RouteMotion motion()
@@ -15897,9 +15913,15 @@ METHOD com.openggf.stageplay.StageplayDocument$PuppetCommand public,final  int h
 METHOD com.openggf.stageplay.StageplayDocument$PuppetCommand public,final  java.lang.String toString()
 METHOD com.openggf.stageplay.StageplayDocument$PuppetCommandKind public,static  com.openggf.stageplay.StageplayDocument$PuppetCommandKind valueOf(java.lang.String)
 METHOD com.openggf.stageplay.StageplayDocument$PuppetCommandKind public,static  com.openggf.stageplay.StageplayDocument$PuppetCommandKind[] values()
+METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  boolean handsBackAt(int)
 METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  boolean snapToFloor()
+METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  com.openggf.stageplay.StageplayDocument$PlayerMode modeAt(int)
+METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  com.openggf.stageplay.StageplayDocument$PuppetTrack withCommands(java.util.List<com.openggf.stageplay.StageplayDocument$PuppetCommand>)
+METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  com.openggf.stageplay.StageplayDocument$PuppetTrack withModes(java.util.List<com.openggf.stageplay.StageplayDocument$PlayerModeKey>)
 METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  int collisionPath()
+METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  int nextSwitch(int,int)
 METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  java.lang.String actorId()
+METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  java.util.List<com.openggf.stageplay.StageplayDocument$PlayerModeKey> modes()
 METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public  java.util.List<com.openggf.stageplay.StageplayDocument$PuppetCommand> commands()
 METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.stageplay.StageplayDocument$PuppetTrack public,final  int hashCode()
@@ -16714,6 +16736,8 @@ NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDo
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$ObjectPartPose
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$ObjectSourceKind
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$ObjectTarget
+NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$PlayerMode
+NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$PlayerModeKey
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$PuppetCommand
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$PuppetCommandKind
 NESTED com.openggf.stageplay.StageplayDocument com.openggf.stageplay.StageplayDocument$PuppetTrack
@@ -19671,6 +19695,8 @@ RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$ObjectTarget objectId i
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$ObjectTarget offsetX double
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$ObjectTarget offsetY double
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$ObjectTarget subtype int
+RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PlayerModeKey frame int
+RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PlayerModeKey mode com.openggf.stageplay.StageplayDocument$PlayerMode
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetCommand condition com.openggf.stageplay.StageplayDocument$WaitCondition
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetCommand frame int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetCommand holdFrames int
@@ -19685,6 +19711,7 @@ RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetCommand y double
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetTrack actorId java.lang.String
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetTrack collisionPath int
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetTrack commands java.util.List<com.openggf.stageplay.StageplayDocument$PuppetCommand>
+RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetTrack modes java.util.List<com.openggf.stageplay.StageplayDocument$PlayerModeKey>
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$PuppetTrack snapToFloor boolean
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$RouteMotion endingAction com.openggf.stageplay.StageplayDocument$EndingAction
 RECORD-COMPONENT com.openggf.stageplay.StageplayDocument$RouteMotion endingFacing com.openggf.stageplay.StageplayDocument$EndingFacing
@@ -20354,6 +20381,7 @@ TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$Interpolat
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$ObjectCommandKind SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$ObjectCommandKind>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$ObjectMode SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$ObjectMode>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$ObjectSourceKind SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$ObjectSourceKind>
+TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$PlayerMode SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$PlayerMode>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$PuppetCommandKind SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$PuppetCommandKind>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$StartAction SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$StartAction>
 TYPE enum public,static,final com.openggf.stageplay.StageplayDocument$Transition SUPER java.lang.Enum<com.openggf.stageplay.StageplayDocument$Transition>
@@ -21105,6 +21133,7 @@ TYPE record public,static,final com.openggf.stageplay.StageplayDocument$ObjectCo
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$ObjectKey SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$ObjectPartPose SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$ObjectTarget SUPER java.lang.Record
+TYPE record public,static,final com.openggf.stageplay.StageplayDocument$PlayerModeKey SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$PuppetCommand SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$PuppetTrack SUPER java.lang.Record
 TYPE record public,static,final com.openggf.stageplay.StageplayDocument$RouteMotion SUPER java.lang.Record
@@ -22450,6 +22479,8 @@ TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$ObjectMode @com.openggf.
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$ObjectPartPose @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$ObjectSourceKind @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$ObjectTarget @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$PlayerMode @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$PlayerModeKey @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$PuppetCommand @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$PuppetCommandKind @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.stageplay.StageplayDocument$PuppetTrack @com.openggf.game.ModApi

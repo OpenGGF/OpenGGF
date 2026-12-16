@@ -193,10 +193,13 @@ class TestStageplayRoutePlanner {
         for(int column=28;column<64;column++) {terrain.put(column,14,0xF001);terrain.put(column,15,0xF001);}
         var walk=new StageplayRouteRequest("hero",0,512,205,300,1024,120000,60000,1,null,1,RouteMotion.DEFAULT);
         try(var probe=probe(terrain.level)) {
-            // A diagnostic second search used to advise Run; the one search now just reports the stop.
+            // The shared search stops; the Stageplay front end then rehearses one bounded Run task.
             var initial=probe.capture();var slow=search(probe,walk);
             var stopped=assertInstanceOf(PlanResult.Stopped.class,slow);
             assertFalse(stopped.detail().contains("Spindash"),stopped.detail());
+            var advice=StageplayRoutePlanner.runAdvice(document(),walk,"sonic",probe,initial,stopped,()->false);
+            assertTrue(advice.matches("(?s).*terrain near x=[0-9]+: needs Run(?: and more Attempt frames)? \\(matched native-terrain probe reaches and settles\\).*"),advice);
+            assertFalse(advice.contains("Spindash"),advice);
             probe.restore(initial);var fast=rows(search(probe,request(512,205)));
             probe.restore(initial);assertNear(replayRows(probe,request(512,205),fast).getLast(),request(512,205));
         }
@@ -234,10 +237,15 @@ class TestStageplayRoutePlanner {
         var request =
                 new StageplayRouteRequest("hero", 0, 448, 237, 120, 128, 16000, 10000, 1, null, 1);
         try (var probe = probe(terrain.level)) {
+            var entry = probe.capture();
             var result = assertInstanceOf(PlanResult.Stopped.class, search(probe, request));
             assertTrue(result.reason() == StopReason.BUDGET_EXHAUSTED || result.reason() == StopReason.NO_PROGRESS,
                     result.toString());
             assertFalse(result.detail().contains("Spindash"),result.detail());
+            var advice = StageplayRoutePlanner.runAdvice(document(), request, "sonic", probe, entry, result, () -> false);
+            assertFalse(advice.contains("needs Run"), advice);
+            assertFalse(advice.contains("Spindash"), advice);
+            probe.restore(entry);
             assertNotEquals(448, probe.sample().x());
         }
     }

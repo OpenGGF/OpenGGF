@@ -124,7 +124,7 @@ check that art, sounds or levels exist; `simulate` and `render` do that.
 
 `timeline` writes one line per frame (or every `--every N` frames) with the
 time, the active set, the camera, keys, transitions, cues and `speech` (the
-voice blips, with the frame each character appears). Puppets are listed as
+voice blips, with the frame each character appears). Live players are listed as
 `UNRESOLVED` there, because their positions come from physics; use `simulate`
 for them.
 
@@ -146,10 +146,12 @@ frame, and writes JSON lines of `{frame, seconds, sample, cues}`. It needs a
 ROM flag for every game the scene uses. `--every N` only thins the output; the
 simulation still runs every frame.
 
-For each Puppet, `sample.puppets` gives its status, velocity, ground speed,
+For each Live player, `sample.puppets` gives its status, velocity, ground speed,
 whether it is airborne, and the active action's ID. Statuses are `IDLE`,
 `MOVING`, `STOPPING`, `ARRIVED` and `BLOCKED` (no progress; the action is not
-cancelled). A cast member hidden for the whole shot is `INACTIVE`.
+cancelled). A cast member hidden for the whole shot is `INACTIVE`, and a Live
+player inside a Posed interval is `POSED`: its position is the authored key's,
+and its velocity reads zero.
 
 `sample.world` adds the game's frame counters, ring placements and which have
 been collected, placed objects and their positions, and for each player:
@@ -229,7 +231,7 @@ decompile it to keep working in the screenplay.
 
 | Option | Default | Range |
 | --- | --- | --- |
-| `--frame` | 0 | A shot's first frame (objects: a visible Puppet key) |
+| `--frame` | 0 | A shot's first frame or a hand-back from Posed (objects: a visible Held key) |
 | `--start` | `WALK` | `WALK`, `JUMP`, `SPINDASH` |
 | `--travel` | `WALK` | `WALK`, `RUN` |
 | `--ending` | `GENTLE_STOP` | `GENTLE_STOP`, `HARD_STOP`, `OVERSHOOT` |
@@ -256,9 +258,24 @@ static-terrain probe proposes controller rows with the same steering as
 jumps where the terrain needs them. The live scene then replays those rows from
 the shot's first frame, and only that replay can verify the route. A verified
 player route is saved in the scene as a frozen input track (`inputTracks`,
-document version 9): the exact controller rows, replayed as recorded, with no
-commands inside its interval. A walk that fails is not retried at a run; plan
-again with `--travel RUN`. A passed check describes this exact input; later
+added in document version 9): the exact controller rows, replayed as recorded,
+with no commands inside its interval.
+
+A route may start at a hand-back from Posed as well as at a shot entry. The
+probe then starts in the air at the hand-back key's position with zero speed,
+as the scene does, and the window must end before the player's next switch to
+Posed.
+
+When a search stops without a route, the front end submits one bounded Run
+planning task of its own on the same static-terrain probe and entry, with a
+quarter of the request's node and tick budgets. Its window runs to the end of
+the shot or the actor's next key, at most 3600 frames. If running reaches and
+settles, the result message adds *terrain near x=N: needs Run* (N is where the
+stopped attempt got to), with *and more Attempt frames* when the Run route
+arrives after the request's `--frames`; a Run request that only needs more time
+says *needs more Attempt frames*. This is advice only: the rehearsal's rows are
+never offered or applied, and the shared planner itself runs no second search.
+Plan again with `--travel RUN` (and a larger `--frames`). A passed check describes this exact input; later
 edits, moving objects, water and level events can change the outcome.
 
 ### Motion details
@@ -288,11 +305,11 @@ farther destination.
 
 ### Object routes
 
-Object Puppets need a clearance box: `--half-width N --height N
+Held objects need a clearance box: `--half-width N --height N
 --foot-offset N`, with optional `--collision-path 0|1` and `--speed N` (pixels
 per frame, above 0, at most 16). An object route starts at a shot's first frame
-or at an existing visible Puppet key in the same shot, so an object can start
-**Free** for a moment before it is routed. The result, `VISUAL_TERRAIN`, is a
+or at an existing visible Held key in the same shot, so an object can start
+**Live** for a moment before it is routed. The result, `VISUAL_TERRAIN`, is a
 series of object `MOVE_TO` and `STOP` commands along the floor. It follows
 slopes and steps of up to 8 pixels, checked against the terrain on every frame;
 gaps, walls, larger steps, low ceilings, background-layer collision and moving
@@ -439,7 +456,7 @@ On macOS add `-XstartOnFirstThread` before `-cp`. On Linux, unset `DISPLAY` and
 
 ## Round trips between scene and screenplay
 
-`decompile` writes a version-7 screenplay that compiles back to the identical
+`decompile` writes a version-8 screenplay that compiles back to the identical
 scene, including unused styles, object parts, exact IDs and list order. It
 does not keep comments, formatting or your original shot names: shots come back
 as `shot0`, `shot1` and so on. Both editors' **Import screenplay** and
@@ -448,8 +465,11 @@ not change the save state or undo history.
 
 - Literal `id` fields on actions, cues and transitions keep their IDs; without
   them, IDs are generated.
-- `order` lists the IDs of `puppets`, `captions`, `audio`, `cameraEffects` and
-  `dialogue` in their saved order when that differs from shot order.
+- A `"mode": "POSED"` or `"mode": "LIVE"` field on a Live player's key records a
+  switch between Live and Posed at that frame.
+- `order` lists the IDs of `puppets` (Live players), `captions`, `audio`,
+  `cameraEffects` and `dialogue` in their saved order when that differs from
+  shot order.
 - A caption, line or shake belongs to the shot where it starts and may run into
   later shots; it is kept whole, so typing, animation and shake patterns
   survive.
@@ -466,12 +486,12 @@ python3 tools/stageplay/stageplay.py object-coverage --out coverage.json --forma
 
 `object-coverage` lists every object number for every level context of each
 game, with whether Stageplay can create it, whether its art loads, whether it
-can be directed as a Puppet or Pose, and why not. A registered object is not
+can be directed as Held or Posed, and why not. A registered object is not
 the same as one whose art is loaded and whose picture can be captured. Bosses
-that always appear at their arena show **Free: native arena position, anchor
+that always appear at their arena show **Live: native arena position, anchor
 ignored**, with the routine responsible. Objects whose directed appearance
 depends on a hardware sprite mask that cannot be kept are listed as appearance
-exclusions; direct a different appearance or keep them Free.
+exclusions; direct a different appearance or keep them Live.
 
 `--observations reviewed.json` appends reviewed samples (version-1 file, at
 most 10,000 entries, with source, ROM and scene hashes, mode, frame, evidence
@@ -483,9 +503,12 @@ covers only its exact context, frame and subtype.
 These details matter when you investigate a problem or write tools.
 
 - **One live world per shot.** Every shot starts a fresh copy of its level
-  with the real objects, rings, collision, timers and level events. Puppets get
-  controller input; nothing writes their position or velocity except the
-  shot's starting placement. Each performer uses its own game's movement rules
+  with the real objects, rings, collision, timers and level events. Live
+  players get controller input; nothing writes their position or velocity
+  except the shot's starting placement and a hand-back from Posed, which places
+  the player at its key with zero speed and lets the game's own checks decide
+  whether it lands. While Posed, the player sprite is hidden from the world and
+  the authored pose is drawn. Each performer uses its own game's movement rules
   over the shot's terrain.
 - **Isolated worlds.** Editor preview, simulation, routes, export and mod
   playback each run the scene in their own world. The editors' preview runs in
@@ -584,14 +607,14 @@ zone and act are registry indices, with the act index including the period
 player art and object preparation read that selected disc program. Workers
 reopen the verified media identity; disc files are not cartridge ROMs.
 
-The native entry title card finishes before Stageplay places its cast. Puppet
-movement and logical `FACE_LEFT` / `FACE_RIGHT` use native controller input.
+The native entry title card finishes before Stageplay places its cast. Live
+player movement and logical `FACE_LEFT` / `FACE_RIGHT` use native controller input.
 Player-ground queries accept `scd` / `sonic`; their terrain proposals still need
 landing verification. The CD example starts at centre x=800, away from entry.
 
-CD object Puppet/Pose pictures retain native tile priority and foreground
+CD Held/Posed object pictures retain native tile priority and foreground
 occlusion; disc-backed R11B canopy pixels include a foreground-bypass negative
-control. Poser body, animation and accessory lookup uses the current shot
+control. Posed player body, animation and accessory lookup uses the current shot
 program, including after a period change; unavailable accessory art stays absent.
 Scene `ROM_MUSIC` cues use CD native command IDs: `SCMD_R1AMUS` (15)
 selects CDDA track 3, and `SCMD_PASTMUS` uses the selected Past stage PCM bank.

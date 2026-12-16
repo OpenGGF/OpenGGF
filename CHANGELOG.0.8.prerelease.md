@@ -2517,6 +2517,28 @@ under the matching area heading; see the
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.
+
+- **Stageplay: Live, Held and Posed.** Every actor is now **Live** (the game
+  drives it) or **Posed** (you key it by hand), and objects can also be
+  **Held** (frozen and slid around). The F4 editor, menus, command-line help,
+  guides and the authoring skill use these names in place of Puppet, Poser,
+  Free and Pose. Saved files keep their existing field names, so 0.7 scenes
+  (version 9) and screenplays (version 7) load unchanged.
+  - A Live player can switch to Posed at a key and be handed back later. Posed
+    stops the game's physics and shows the player from your keys; the
+    hand-back restarts physics from the posed key's position with no speed,
+    and the game's own floor check decides on the next frame whether the
+    player lands or falls. In the editor, **Live actions** offers **Switch to
+    Posed here**, and a Posed player's key menu offers **Hand back to Live
+    here**. Screenplays write `"mode": "POSED"` or `"mode": "LIVE"` on the
+    key. Routes can start at a hand-back, and rewind, route rows and
+    screenplay round trips keep the switches. The scene format is now version
+    10 and the screenplay version 8.
+  - When a Walk route stops, the route diagnosis again says *terrain near
+    x=…: needs Run* (and *more Attempt frames* when needed). The Stageplay
+    front end works this out with one bounded Run rehearsal of its own; the
+    rehearsal is advice only and is never applied.
+
 - **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
   S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
   coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins

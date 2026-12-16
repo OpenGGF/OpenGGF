@@ -181,7 +181,7 @@ class TestStageplayPuppetWorkspace {
         var workspace=new StageplayWorkspace(() -> StageplayDocument.empty("s2",0,0,0,0,320,224)); workspace.activate(); add(workspace,true);
         var before=workspace.controller().document(); workspace.invoke(RECORD);
         assertFalse(workspace.recording()); assertEquals(before,workspace.controller().document());
-        assertTrue(workspace.menu().error().contains("Puppet preview"));
+        assertTrue(workspace.menu().error().contains("Live preview"));
     }
 
     @Test void shotPlacementVisibilityAndShotRemovalRemainValidAndUndoable() {

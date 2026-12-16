@@ -1044,8 +1044,8 @@ class TestStageplayObjectDirection {
                         UnsupportedRenderOrderException.class,
                         () ->
                                 new VisualTemplate( 0, 0, com.openggf.level.objects.ObjectVisualFacing.Basis.RIGHT, List.of(part), List.of(), List.of(), List.of()));
-        assertTrue(failure.getMessage().contains("use Free mode"));
-        assertTrue(failure.getMessage().contains("Puppet/Pose cannot preserve this render order"));
+        assertTrue(failure.getMessage().contains("use Live mode"));
+        assertTrue(failure.getMessage().contains("Held/Posed cannot preserve this render order"));
     }
 
     @Test
@@ -1269,7 +1269,7 @@ class TestStageplayObjectDirection {
                         () -> direction.captureDynamic(root));
         assertTrue(failure.getMessage().contains(root.getName()));
         assertTrue(failure.getMessage().contains("Obj_SpriteMask"));
-        assertTrue(failure.getMessage().contains("use Free mode"));
+        assertTrue(failure.getMessage().contains("use Live mode"));
         assertFalse(fixture.graphics.isSpriteSatCollectionActive());
         assertFalse(com.openggf.level.render.ObjectSpriteCapture.isObserving());
     }
