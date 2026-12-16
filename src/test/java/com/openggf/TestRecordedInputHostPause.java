@@ -7,6 +7,8 @@ import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.control.RecordedInputOwnership;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.GameMode;
 import org.junit.jupiter.api.Test;
@@ -118,6 +120,29 @@ class TestRecordedInputHostPause {
                 SonicConfigurationService.createStandalone(), false, false, false, playback, () -> false));
         org.mockito.Mockito.when(playback.isCurrentForcedStartPress()).thenReturn(false);
         assertFalse(GameLoopPauseInput.nativeStartEdge(input, playback));
+    }
+
+    @Test
+    void recordedPauseUsesThePreviousPollAndStillPublishesTheCurrentOne() {
+        var input = new InputHandler();
+        var playback = PlaybackDebugManager.getInstance();
+        var samples = new java.util.ArrayList<Bk2FrameInput>();
+        for (boolean held : new boolean[]{false, true, true, false, true, false}) {
+            samples.add(new Bk2FrameInput(samples.size(), 0, 0, held, "pad"));
+        }
+        var movie = new Bk2Movie(java.nio.file.Path.of("pause.bk2"), "logkey", java.util.Map.of(), samples, 1);
+        try (var lease = RecordedInputOwnership.acquire(input)) {
+            playback.startSession(movie, 0);
+            for (int i = 0; i < samples.size(); i++) {
+                input.setLogicalOverride(playback.getCurrentLogicalInputSnapshot());
+                assertEquals(i == 1 || i == 4, input.logical().player1().startPressed(), "pad " + i);
+                assertEquals(i == 2 || i == 5, GameLoopPauseInput.nativeStartEdge(input, playback), "loop " + i);
+                assertEquals(i, playback.getCursorFrame());
+                playback.onLevelFrameAdvanced();
+            }
+        } finally {
+            playback.endSession();
+        }
     }
 
     private static boolean nextPaused(GameMode mode, InputHandler input) {

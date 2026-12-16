@@ -225,6 +225,20 @@ The chart is simplified. The engine has more frame types than full and lag, and
 some rows carry no timing event. The point it shows is that recorded values go
 into the comparator, and scheduling selects existing engine work without copying its results.
 
+A recorded level pause keeps polling the controller while objects and
+the level clock stay still. Start acts on the last completed poll. The
+next poll supplies movement and replaces the button edges, including
+actions pressed during the pause. A successful pause wait advances the
+movie once. When the visual run driver owns that advance, the level
+leaves it to the driver. Host pause and movie transport controls remain
+separate.
+
+Between ordinary levels the destination can be visible before its
+load finishes. Step the unrecorded inputs up to the destination offset.
+At that offset the coordinator must accept the actual load receipt
+before the next comparison. Never skip the first input to wait for a
+missing receipt.
+
 If a trace replay test passes only because engine state is snapped back to
 ROM-correct values each frame, the engine has not been verified. The mismatch has
 been hidden. An honest test forces an engine fix.
@@ -452,6 +466,16 @@ from the final input frame; see the
 [five-manifest audit](../../architecture/audits/2026-10-29-s3k-campaign-terminal-certification.md)
 for the history. Do not fill missing observations by hand.
 
+A recorder can stop at a mode change after the last physics row.
+With no declared endpoint, the drivers replay only through the last
+recorded graphics observation in the terminal gap, if one exists.
+The window controls comparison coverage. The engine submits the work
+and the comparator checks the transfers and final ledger. The rest
+of the BK2 has no certified mode. The [cartridge launcher probe](../../../src/test/java/com/openggf/tests/trace/runs/CartridgeVisualRunProbe.java)
+exercises this path and the explicit endpoints through the production
+game loop. Run it with
+`python3 tools/testing/maven_queue.py -Dmse=off -Dtest=CartridgeVisualRunProbe test`.
+
 Segment entry kind comes only from the recorder's `level_entry_placement_source`
 (`start_table`, `starpost_restore`, `special_stage_restore`): the placement branch
 the ROM took when that segment's load began (S3K `loc_1BE46` /
@@ -640,28 +664,29 @@ Loads outside structural segments can additionally carry
 completion observations for that load. The producer publishes both initialization
 companions compressed; do not reconstruct timing input from interstitial
 `bk2_frame` provenance or recompress candidate payloads by hand.
-Use `gzip -9 -n hardware_timing.jsonl` when publishing new timing payloads;
-the native compression threshold and the helper below apply to physics and
-auxiliary payloads. Do not leave a plain timing sibling beside its gzip: the
-loader follows the existing trace-file policy and prefers the plain file.
-Compression changes storage only; strict v5 event and timing authority checks
-still apply to the decoded stream.
 
-Commit `aux_state.jsonl` and `physics.csv` payloads only in gzip-compressed form. The Java parser
-([`TraceData.load`](../../../src/main/java/com/openggf/trace/TraceData.java)) loads either form
-transparently. If a scratch producer emitted plain payloads, compress them before
-freezing the publication candidate:
+For a native publication, pass `--compress-threshold 0` where the profile
+supports it. The recorder then publishes physics, auxiliary state,
+`hardware_timing.jsonl` and `hardware_timing_interstitial.jsonl` as gzip,
+including empty streams. It verifies the decompressed bytes before
+publication. Keep only one representation of each stream. A plain copy
+beside a gzip file makes the candidate ambiguous.
+
+The original S3K complete movie has separate level folders and no run
+manifest. Store its unmodified movie timeline beside the shared BK2 in
+`_movies/<source_bk2>.timing/initialization_timing.jsonl.gz`. The
+standalone replay checks the attached movie and takes the level's
+physical window in memory. Do not publish excerpts or renumber events.
+
+The compression helper remains available for scratch diagnostics.
 
 ```powershell
 powershell -File tools/tracechaser/traces/compress-traces.ps1 -Path /absolute/scratch/candidate -Recurse -ThresholdBytes 0
 ```
 
-The script:
-
-- Walks `aux_state*.jsonl` and `physics*.csv` files.
-- Skips files below 1 MB (override with `-ThresholdBytes <bytes>`).
-- Compresses to `<file>.gz`, verifies the round-trip via SHA-256, and removes the uncompressed
-  source unless `-KeepOriginal` is set.
+The script recognises physics, auxiliary state, segment and interstitial
+timing. Its default threshold is 1 MiB. It checks the decompressed SHA-256
+and removes the original unless you pass `-KeepOriginal`.
 
 Complete [candidate validation and exact-byte publication](trace-v5-publication.md)
 before installing the frozen compressed files. Compression is part of that candidate;

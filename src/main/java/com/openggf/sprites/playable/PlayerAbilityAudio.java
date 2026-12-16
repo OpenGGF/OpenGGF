@@ -1,5 +1,6 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.game.CrossGameFeatureInternalAccess;
 
@@ -12,10 +13,11 @@ public interface PlayerAbilityAudio {
     }
 
     static void play(AbstractPlayableSprite player, GameSound sound, com.openggf.audio.AudioManager ordinaryAudio) {
+        if (ordinaryAudio != null) ordinaryAudio.observeMovementSound(player, sound);
         if (player.getPowerUpSpawner() instanceof PlayerAbilityAudio owner) owner.playAbilitySound(sound);
         else if (!CrossGameFeatureInternalAccess.playDonatedChargeSound(
                 player.currentCrossGameFeatures(), player, ordinaryAudio, sound)) {
-            ordinaryAudio.playSfx(sound);
+            AudioManagerInternalAccess.playObservedAbilitySound(ordinaryAudio, sound);
         }
     }
 }

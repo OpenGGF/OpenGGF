@@ -24,6 +24,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class S2SpecialStageExpectedComparisonTest {
 
     @Test
+    void bothPlayersUseUnsignedFractionsFromTheSelectedObjectPass() {
+        var fields = new HashMap<>(snapshot(799, 0).fields());
+        fields.put("sonic_ss_x_sub", 0xFFFF);
+        fields.put("sonic_ss_y_sub", 1);
+        fields.put("tails_ss_x_sub", 1);
+        var expected = SpecialStageExpectedState.from(frame(799, 0),
+                List.of(new TraceEvent.StateSnapshot(799, fields)));
+        var observed = engine(new PlayerState(128, 0xFFFF, 90, 2, 300, 64,
+                "NORMAL", 0, 1, 2, 0, 0, 0, 0));
+
+        var compared = AbstractS2SpecialStageTraceReplayTest.compareExpectedFrame(expected, observed);
+        assertEquals(Severity.MATCH, compared.get("sonic_ss_x_sub").severity());
+        assertEquals("65535", compared.get("sonic_ss_x_sub").expected());
+        assertEquals(Severity.ERROR, compared.get("sonic_ss_y_sub").severity());
+        assertEquals(Severity.ERROR, compared.get("tails_ss_x_sub").severity());
+        assertEquals(Severity.MATCH, compared.get("tails_ss_y_sub").severity());
+    }
+
+    @Test
     void f799EngineThreeRingsMatchesAtomicRunObjectsEndInsteadOfMidPassCsv() {
         SpecialStageTraceFrame csv = frame(799, 1);
         SpecialStageExpectedState expected = SpecialStageExpectedState.from(csv,
@@ -54,7 +73,7 @@ class S2SpecialStageExpectedComparisonTest {
 
         Map<String, FieldComparison> compared =
                 AbstractS2SpecialStageTraceReplayTest.compareExpectedFrame(
-                        expected, engine(new PlayerState(-6, -14, 0x006E, 64,
+                        expected, engine(new PlayerState(-6, 0, -14, 0, 0x006E, 64,
                                 "NORMAL", 0, 1, 2, 0, 0, 0, 0)));
 
         assertEquals(Severity.MATCH, compared.get("sonic_ss_x").severity());
@@ -68,7 +87,7 @@ class S2SpecialStageExpectedComparisonTest {
 
         Map<String, FieldComparison> compared =
                 AbstractS2SpecialStageTraceReplayTest.compareExpectedFrame(
-                        expected, engine(new PlayerState(0, 0, -6, 64,
+                        expected, engine(new PlayerState(0, 0, 0, 0, -6, 64,
                                 "NORMAL", 0, 1, 2, 0, 0, 0, 0)));
 
         assertEquals(Severity.ERROR, compared.get("sonic_ss_z").severity());
@@ -82,7 +101,7 @@ class S2SpecialStageExpectedComparisonTest {
 
         Map<String, FieldComparison> compared =
                 AbstractS2SpecialStageTraceReplayTest.compareExpectedFrame(
-                        expected, engine(new PlayerState(0, 0, 0x006E, 64,
+                        expected, engine(new PlayerState(0, 0, 0, 0, 0x006E, 64,
                                 "NORMAL", 0, 1, 2, 4, 0, 0, 0)));
 
         FieldComparison rings = compared.get("sonic_rings");
@@ -102,7 +121,7 @@ class S2SpecialStageExpectedComparisonTest {
                         12, 0, 7, 4, 0, 2, 5, 7, 0, 0, 4, 0xFF,
                         sonic, character(128, 90, 300)),
                 List.of());
-        PlayerState engineSonic = new PlayerState(0, 0, 0x6E, 64,
+        PlayerState engineSonic = new PlayerState(0, 0, 0, 0, 0x6E, 64,
                 "NORMAL", 0, 1, 2, 0, 0, 0, 0);
 
         Map<String, FieldComparison> compared =
@@ -127,7 +146,7 @@ class S2SpecialStageExpectedComparisonTest {
 
         Map<String, FieldComparison> compared =
                 AbstractS2SpecialStageTraceReplayTest.compareExpectedFrame(
-                        expected, engine(new PlayerState(0, 0, 0x6E, 64,
+                        expected, engine(new PlayerState(0, 0, 0, 0, 0x6E, 64,
                                 "NORMAL", 0, 1, 2, 0, 0, 0, 0)));
 
         assertEquals(Severity.ERROR, compared.get("sonic_hurt_timer").severity());
@@ -156,9 +175,9 @@ class S2SpecialStageExpectedComparisonTest {
                 List.of(snapshot(799, 0)));
         Sonic2SpecialStageComparisonState mismatched = new Sonic2SpecialStageComparisonState(
                 12, 5, 8, 5, 10, 7, 0, 0, 10, 0, false,
-                new PlayerState(128, 90, 300, 64, "NORMAL", 0, 1, 2,
+                new PlayerState(128, 0, 90, 0, 300, 64, "NORMAL", 0, 1, 2,
                         0, 0, 0, 0),
-                new PlayerState(128, 90, 300, 64, "NORMAL", 0, 1, 2,
+                new PlayerState(128, 0, 90, 0, 300, 64, "NORMAL", 0, 1, 2,
                         0, 0, 0, 0));
 
         Map<String, FieldComparison> compared =
@@ -342,16 +361,16 @@ class S2SpecialStageExpectedComparisonTest {
     private static Sonic2SpecialStageComparisonState engine(int rings,
                                                              int playerAnimFrameTimer,
                                                              int ringsToGo) {
-        PlayerState player = new PlayerState(128, 90, 300, 64, "NORMAL", 0, 1, 2,
+        PlayerState player = new PlayerState(128, 0, 90, 0, 300, 64, "NORMAL", 0, 1, 2,
                 rings, 0, 0, 0);
-        PlayerState tails = new PlayerState(128, 90, 300, 64, "NORMAL", 0, 1, 2,
+        PlayerState tails = new PlayerState(128, 0, 90, 0, 300, 64, "NORMAL", 0, 1, 2,
                 0, 0, 0, 0);
         return new Sonic2SpecialStageComparisonState(12, 5, 7, 4, 58,
                 playerAnimFrameTimer, ringsToGo, rings, 9, 0, false, player, tails);
     }
 
     private static Sonic2SpecialStageComparisonState engine(PlayerState sonic) {
-        PlayerState tails = new PlayerState(128, 90, 300, 64, "NORMAL", 0, 1, 2,
+        PlayerState tails = new PlayerState(128, 0, 90, 0, 300, 64, "NORMAL", 0, 1, 2,
                 0, 0, 0, 0);
         return new Sonic2SpecialStageComparisonState(12, 5, 7, 4, 10,
                 0, 0, 0, 4, 0, false, sonic, tails);

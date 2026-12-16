@@ -46,9 +46,9 @@ import java.util.Objects;
  *       via {@code TestEnvironment.configureRomFixture(rom)} (selects the
  *       {@code Sonic2GameModule}, wires {@code GameServices.rom()} and a fresh
  *       gameplay mode).</li>
- *   <li>Set {@code MAIN_CHARACTER_CODE="sonic"} + {@code SIDEKICK_CHARACTER_CODE
- *       ="tails"} on {@code GameServices.configuration()} (done in this ctor)
- *       so {@code setupPlayers()} spawns the recorded Sonic+Tails team.</li>
+ *   <li>Rebind the verified cartridge catalogue after the reset. Resolve the
+ *       recorded team through the production patch resolver before stage
+ *       setup so solo Knuckles gets his lock-on provider.</li>
  *   <li>{@code provider.initializeStage(index, TRACE_ACCURATE)} →
  *       {@code manager.reset()} + {@code manager.initialize(index)} (loads the
  *       SS data from ROM while retaining observable startup cadence).</li>

@@ -17,6 +17,8 @@ Usage:
 """
 
 import argparse
+import csv
+import gzip
 import json
 from pathlib import Path
 
@@ -66,13 +68,19 @@ def scan_inventory(traces_root=DEFAULT_TRACES_ROOT):
     }
 
 
-def _read_observations(directory, sweep, fixtures):
+def _read_observations(directory, sweep, fixtures, traces_root):
     """Group by installed path. Rebased indices and zone names are not identities."""
     by_fixture = {}
+    expected = Path(traces_root).resolve()
     for path in sorted(directory.glob('*.jsonl')):
         row = json.loads(path.read_text(encoding='utf-8'))
         if row['sweep'] != sweep:
             continue
+        # Pre-existing reports establish coverage of the installed set only.
+        # A candidate typically has exactly the same paths and frame counts.
+        source = row.get('fixture_root', str(DEFAULT_TRACES_ROOT))
+        if not isinstance(source, str) or not source.strip() or Path(source).resolve() != expected:
+            raise ValueError(f'{path}: fixture root {source!r} does not match {traces_root!s}')
         fixture = row['fixture']
         if fixture not in fixtures:
             raise ValueError(f'{path}: unknown fixture {fixture!r}')
@@ -88,16 +96,88 @@ def _read_observations(directory, sweep, fixtures):
     return by_fixture
 
 
-def _fixture_result(fixture, attempts, special=False):
+def _physics_rows(directory):
+    files = [directory / name for name in ('physics.csv', 'physics.csv.gz') if (directory / name).is_file()]
+    if len(files) != 1:
+        return
+    read = gzip.open if files[0].suffix == '.gz' else open
+    with read(files[0], 'rt', encoding='utf-8', newline='') as stream:
+        yield from csv.DictReader(stream)
+
+
+def _installed_special_stage(root, run, index):
+    stage = run['segments'][index]
+    name = stage.get('dir')
+    if not isinstance(name, str) or not name or name == '..' or Path(name).name != name:
+        return False
+    path = root / name / 'metadata.json'
+    if not path.is_file():
+        return False
+    meta = json.loads(path.read_text(encoding='utf-8'))
+    if (run.get('game') not in ('s1', 's2', 's3k') or not run.get('run_id') or not run.get('source_bk2')
+            or meta.get('trace_profile') != run['game'] + '_special_stage'
+            or type(meta.get('segment_index')) is not int or meta['segment_index'] != index
+            or any(meta.get(k) != run.get(k) for k in ('game', 'run_id', 'source_bk2'))
+            or meta['trace_profile'] != stage.get('trace_profile')
+            or any(type(stage.get(k)) is not int or stage[k] < 0
+                   or type(meta.get(k)) is not int or meta[k] != stage[k]
+                   for k in ('special_stage_index', 'bk2_frame_offset', 'trace_frame_count'))):
+        return False
+    count = 0
+    for count, row in enumerate(_physics_rows(path.parent), 1):
+        if row.get('frame') != str(count - 1) or not row.get('input') or not row.get('lag'):
+            return False
+    return (count > 0 and count == stage['trace_frame_count']
+            and stage['bk2_frame_offset'] + count <= run['segments'][index + 1].get('bk2_frame_offset', -1))
+
+
+def _presentation_bridge(directory, frames):
+    """A special-stage exit with no further gameplay tick after its first row."""
+    manifest = directory.parent / 'run_manifest.json'
+    if frames < 2 or not manifest.is_file():
+        return False
+    run = json.loads(manifest.read_text(encoding='utf-8'))
+    segments = run.get('segments', [])
+    # S1 level metadata omits run_id and segment_index. The movie and
+    # physical offset still identify the destination of the stage exit.
+    level = json.loads((directory / 'metadata.json').read_text(encoding='utf-8'))
+    if (level.get('game') != run.get('game') or level.get('source_bk2') != run.get('source_bk2')
+            or type(level.get('bk2_frame_offset')) is not int):
+        return False
+    if not any(
+            type(i := edge['to_segment']) is int and 0 < i < len(segments)
+            and type(edge['from_segment']) is int and edge['from_segment'] == i - 1
+            and edge['entry_kind'] == 'stage_exit'
+            and segments[i - 1]['kind'] == 'special_stage' and segments[i]['kind'] == 'level'
+            and segments[i]['dir'] == directory.name and segments[i]['trace_frame_count'] == frames
+            and segments[i]['bk2_frame_offset'] == level['bk2_frame_offset']
+            and _installed_special_stage(directory.parent, run, i - 1)
+            for edge in run.get('transitions', [])):
+        return False
+    counter = None
+    count = 0
+    for count, row in enumerate(_physics_rows(directory), 1):
+        value = row.get('gameplay_frame_counter')
+        if not value or (counter is not None and counter != value):
+            return False
+        counter = value
+    return count == frames
+
+
+def _fixture_result(fixture, attempts, inventory):
     # Overlapping attempts count once. Retain every divergence and distinguish
     # observations of dynamic art alone from full comparisons. A bridge
     # compares every presentation row under the native input/queue/art contract.
     replays = [r for r in attempts if r['lane'] != 'dynamic_art']
     frames = max((r['compared'] for r in replays), default=0)
     lanes = {r['lane'] for r in replays}
-    live = bool(lanes & {'chain', 'presentation', 'special'})
+    special = fixture in inventory['_specials']
+    if 'presentation' in lanes and not _presentation_bridge(
+            Path(inventory['traces_root']) / fixture, inventory['_fixtures'][fixture]):
+        raise ValueError(f'{fixture}: unexpected presentation comparison')
     if 'special' in lanes and not special:
         raise ValueError(f'{fixture}: unexpected special-stage comparison')
+    live = bool(lanes & {'chain', 'presentation', 'special'})
     if any(r['errors'] for r in attempts):
         status = 'failed'
     elif not replays:
@@ -114,7 +194,7 @@ def _fixture_result(fixture, attempts, special=False):
     return {'fixture': fixture, 'game': fixture.split('/', 1)[0],
             'frames': frames, 'status': status,
             'chain': live,
-            'presentation': any(r['lane'] == 'presentation' for r in attempts),
+            'presentation': 'presentation' in lanes,
             'attempts': [{k: r[k] for k in ('lane', 'compared', 'complete', 'errors')} for r in attempts]}
 
 
@@ -153,8 +233,8 @@ def summarize_reports(reports_dir, traces_root=DEFAULT_TRACES_ROOT, sweep=None):
     if sweep is None and marker.is_file():
         sweep = marker.read_text(encoding='utf-8').strip()
     if sweep:
-        observations = _read_observations(coverage, sweep, fixtures)
-        entries = [_fixture_result(name, attempts, name in inventory['_specials'])
+        observations = _read_observations(coverage, sweep, fixtures, traces_root)
+        entries = [_fixture_result(name, attempts, inventory)
                    for name, attempts in sorted(observations.items())]
         missing = sorted(fixtures.keys() - observations.keys())
     else:

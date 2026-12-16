@@ -10,6 +10,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameMode;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.debug.playback.PlaybackInputBridge;
 import com.openggf.game.LevelInputOverlay;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.GameServices;
@@ -178,6 +179,13 @@ final class GameLoopPauseInput {
 
     /** The original Start path supplies recorded edges independently of campaign cheats. */
     static boolean nativeStartEdge(InputHandler input, PlaybackDebugManager playback) {
+        // LevelLoop (sonic3k.asm:7916-7921) reaches Pause_Game before the
+        // ordinary controller read. Pause_Main (sonic3k.asm:1557-1575) and
+        // Pause_ChkStart (sonic3k.asm:1603-1617) inspect the last completed
+        // poll. The upcoming poll still supplies the level's logical input.
+        if (playback.isDriving(GameMode.LEVEL)) {
+            return PlaybackInputBridge.wasStartPressedBeforePoll(playback);
+        }
         return playback.isCurrentForcedStartPress()
                 || (RecordedInputOwnership.active(input) && input.logical().player1().startPressed());
     }

@@ -33,7 +33,7 @@ import java.util.function.BooleanSupplier;
 import static org.lwjgl.glfw.GLFW.*;
 
 /**
- * Records the Time Attack lobby level through the ordinary first-boot UI: the rendered player
+ * Records the Time Attack lobby with the setup guide skipped. The rendered player
  * hosts a LAN room for GAME and lands in that game's lobby level behind the lobby menu; three
  * protocol peers join with international names and looks, ready up and walk the lobby as lobby
  * presence (replaying the rendered player's own recent poses at an offset, so their animation is

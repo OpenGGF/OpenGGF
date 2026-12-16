@@ -114,13 +114,13 @@ final class MgzEndBossKnuxDrillChild extends AbstractObjectInstance implements R
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        // Logical controller for the nested loc_6C9E8 choreography. The
-        // priority-bearing visual SSTs are MgzEndBossRenderChild instances;
-        // drawing frame 2 here would duplicate the native angled child.
+        // loc_6CA12 initializes the nested tip itself with word_6D788
+        // (sonic3k.asm:143357-143363). Its choreography and art share a slot.
+        if (!parent.isDestroyed()) parent.appendCompositeChild(MgzEndBossRenderChild.ROLE_DRILL_HEAD);
     }
 
-    @Override public boolean isHighPriority() { return true; }
-    @Override public int getPriorityBucket() { return 6; }
+    @Override public boolean isHighPriority() { return false; }
+    @Override public int getPriorityBucket() { return parent.compositePriority(MgzEndBossRenderChild.ROLE_DRILL_HEAD); }
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }
 

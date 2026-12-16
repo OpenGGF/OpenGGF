@@ -15,7 +15,7 @@ public final class FbzMissileLauncherObjectInstance
                                              0x100, 0xE0, 0xC0,  0xE0};
   private final int interval, burst, phase;
   private final boolean companion;
-  private boolean initialized, armed, cooling, targeting;
+  private boolean initialized, waitingForDisplay = true, armed, cooling, targeting;
   private int burstRemaining, timer, trajectoryIndex, liveImpacts;
   public FbzMissileLauncherObjectInstance(ObjectSpawn s) {
     super(s, "FBZMissileLauncher");
@@ -39,6 +39,17 @@ public final class FbzMissileLauncherObjectInstance
                                     spawn.rawYWord()),
                     this));
     }
+    // loc_3C526 tests the completed Render_Sprites flag only until it
+    // changes the routine to loc_3C534. Later bursts, including the return
+    // from loc_3C622, run while the launcher remains horizontally loaded
+    // (sonic3k.asm:80193-80204,80250-80251,80264-80269).
+    if (waitingForDisplay) {
+      if (!ObjectDrawInternalAccess.completedSpritePassOnScreen(this)) {
+        coarseCull();
+        return;
+      }
+      waitingForDisplay = false;
+    }
     if (cooling) {
       if (--timer < 0) {
         cooling = false;
@@ -53,7 +64,7 @@ public final class FbzMissileLauncherObjectInstance
       // Keeping these clock domains separate preserves the native projectile
       // burst phase across trace bootstrap, lag, and seamless transitions.
       int levelFrame = resolveLevelFrameCounter(vIntRunCount);
-      if (((levelFrame + phase) & 0xFF) != 0 || !isOnScreen(0x20)) {
+      if (((levelFrame + phase) & 0xFF) != 0) {
         coarseCull();
         return;
       }

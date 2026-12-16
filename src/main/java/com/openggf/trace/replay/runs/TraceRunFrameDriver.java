@@ -3,9 +3,11 @@ package com.openggf.trace.replay.runs;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceExecutionPhase;
+import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.TraceReplayRowPolicy;
 import com.openggf.trace.replay.runs.TraceRunReplayWalker.SegmentExecutionPolicy;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -153,6 +155,34 @@ public final class TraceRunFrameDriver {
 
     public boolean currentRowIsObservedLag() {
         return currentStep != null && currentStep.observedLagRow();
+    }
+
+    public boolean currentGapInterruptIsMasked() {
+        return currentDisposition() == Disposition.SHARED_GAP
+                && currentStep.observedLagRow() && !currentStep.observedVblankCounterAdvance();
+    }
+
+    /**
+     * The admission and interrupt censuses end immediately before the
+     * destination. The source can finish its presentation inside that range.
+     * Never shift either census to the moment the engine closed the source.
+     */
+    public static Step gapStep(TraceRunManifest.Transition exit, int destinationOffset, int movieRow) {
+        boolean lag = exit != null && inOddRun(exit.gapAdmissionRuns(), destinationOffset, movieRow);
+        boolean masked = exit != null && inOddRun(exit.gapUnservicedVintRuns(), destinationOffset, movieRow);
+        if (masked && !lag) {
+            throw new IllegalStateException("Unserviced interrupt on an admitted gap row " + movieRow);
+        }
+        return new Step(Disposition.SHARED_GAP, movieRow, false, false, false, !masked, lag);
+    }
+
+    private static boolean inOddRun(List<Integer> runs, int end, int row) {
+        if (row >= end) return false;
+        for (int i = runs.size() - 1; i >= 0; --i) {
+            end = Math.subtractExact(end, runs.get(i));
+            if (row >= end) return (i & 1) != 0;
+        }
+        return false;
     }
 
     public boolean defersBoundaryCommitAfterCurrentRow() {
