@@ -191,8 +191,9 @@ under the matching area heading; see the
   life icon shows it where the game has that icon. Super becomes a team state:
   each member takes its own Super or Hyper form and colours, and a member without
   one shows a gold shield. A refused switch waits briefly, then plays the game's
-  error sound.
-  It is off by default and unavailable in trace replay and recording,
+  error sound. In Sonic 1 the air countdown checks the follower list only
+  when the leader changes, so title cards can finish before the team is ready.
+  Heroes mode is off by default and unavailable in trace replay and recording,
   Competition, Time Attack, and special and bonus stages. Rewind restores the
   controlled member. In Sonic 3 & Knuckles a Heroes team counts two shield art
   banks per member at launch, so at most 56 members fit. See

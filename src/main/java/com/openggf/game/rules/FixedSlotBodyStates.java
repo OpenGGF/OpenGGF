@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Keeps a native fixed per-player-slot sidecar's state (the air countdown controllers:
@@ -45,13 +46,27 @@ public final class FixedSlotBodyStates {
      */
     public void follow(List<?> newOwners, List<?> followers,
                        SlotState... slots) {
+        follow(newOwners, () -> followers, slots);
+    }
+
+    /**
+     * As {@link #follow(List, List, SlotState...)}, reading the follower roster only when a previous
+     * slot owner left its slot this frame. Ordinary play keeps each slot's owner, so it never asks for
+     * the roster, as the native controllers never do.
+     */
+    public void follow(List<?> newOwners, Supplier<? extends List<?>> followers,
+                       SlotState... slots) {
         boolean moved = false;
-        for (int i = 0; i < owners.length; i++) {
+        List<?> followerBodies = null;
+        for (int i = 0; i < owners.length && !moved; i++) {
             Object previous = owners[i];
-            if (previous != null && previous != newOwners.get(i)
-                    && (newOwners.contains(previous) || followers.contains(previous))) {
+            if (previous == null || previous == newOwners.get(i)) continue;
+            if (newOwners.contains(previous)) {
                 moved = true;
+                continue;
             }
+            if (followerBodies == null) followerBodies = followers.get();
+            if (followerBodies.contains(previous)) moved = true;
         }
         if (moved) {
             Map<Object, byte[]> byBody = new IdentityHashMap<>();
