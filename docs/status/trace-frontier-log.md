@@ -100,6 +100,7 @@ water child closes both gaps. Absolute slots require the earlier act history.
 | Fresh Death Egg from the original movie | Sonic and Tails agree through 17,685 at 320. The campaign beam hits one step sooner on 17,686. | 2026-12-16 | [Cold route](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Recollected loose rings | In 95 pickups the slot now frees on update +25, up from +21. All 64 matching native lifetimes agree. The four checked controller streams retained player motion. | 2026-12-16 | [Sparkle and slot check](../../src/test/java/com/openggf/game/sonic3k/TestS3kLostRingSparkle.java) |
+| Fixed-input S3K captures | The final gameplay state survives both a death and input exhaustion on a fresh level start. | 2026-12-16 | [Capture checks](#fixed-input-cartridge-closure) |
 
 The [solo Mushroom Hill carrier](../architecture/validation/levels/s3k-mhz-act1.md#temporary-carrier-on-solo-entry-16-december-2026)
 now retains its cooldown on input 20, stops on input 54 and leaves the
@@ -3861,6 +3862,25 @@ covers a resize and replay. The production change also completed all
 including 5,369 presentation rows. The synthetic resize exercises an
 edge outside those ordinary recordings. The engine keeps its existing
 logical lower-bound arithmetic for the unbounded camera sentinel.
+
+### Fixed-input cartridge closure
+
+On 16 December the [local capture](../../tools/bizhawk/README.md#capture-the-last-playable-input)
+based on `312aa5a88d` omitted the last played input when the complete-run
+writer reached the end of the stream. Sandopolis team died on input
+15,103 with eight intervening holds. The last row now records that death
+at 15,111. All earlier rows are retained. A separate Sonic run from
+Mushroom Hill preserved the earlier segment byte for byte after
+decompression and added the final input to the Flying Battery segment.
+
+The Death Egg interval exported 39,979 polls from 39,984 movie inputs.
+The unpolled offsets were 16,449, 17,383, 18,671, 19,370 and 39,825.
+The exported controller log matched the independent transport. On
+re-entry with 81 menu waits the physics, auxiliary and work timing
+streams matched after decompression. The route needs the same menu
+selection host. The recorder rejects a positioned input and cannot
+supply a campaign's carried state. Keep these runs separate from the
+canonical sweep.
 
 ### December five-game sweep
 
