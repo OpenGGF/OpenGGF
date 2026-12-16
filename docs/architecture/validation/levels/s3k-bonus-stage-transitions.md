@@ -2599,3 +2599,31 @@ The matched segment replay with the saved Pachinko shields enabled
 clears both ring groups in solo Tails Pachinko 2 and both groups in
 each of Knuckles Super Pachinko 3 and 4. The other nine Pachinko
 reports match the baseline byte for byte.
+
+## Slot Machine Continue and return
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestS3kSlotContinue,TestS3kSlotBonusStageRuntime,TestBonusStageTransitionCoordinator test`.
+`loc_4BE10` (sonic3k.asm:99217-99225) checks the bank after the layout
+pickup. The cage uses `loc_1AA02` (sonic3k.asm:35902-35927). It gives
+rings without testing bit 0. Bits 1 and 2 govern the 100 and 200 life awards.
+
+The power-on Knuckles Super Emeralds movie gave the same observations
+twice. Input indices are zero based. The first visit entered with 156 rings
+and flags 2. At input 88,314, ring 159 changed the flags to 3 and
+Continues from 4 to 5. Lives stayed at 15.
+
+| Second visit | Input | Rings | Flags | Lives | Continues |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Entry | 402286 | 37 | 0 | 53 | 15 |
+| Cage payout | 403436 | 50 | 0 | 53 | 15 |
+| Layout ring at (1257, 1176) | 403776 | 71 | 1 | 53 | 16 |
+| Last interior step | 404357 | 75 | 1 | 53 | 16 |
+| Return with saved rings 75 and flags 1 | 404358 | 75 | 1 | 53 | 16 |
+
+A local observer on `slots_2` agreed with the cartridge on all 2,072
+interior samples for X, Y, ring count, flags, level frame and changes in
+lives and Continues. Standalone starts at 3 lives and 0 Continues and
+cannot certify the first visit's carried flags. `TestS3kSlotContinue`
+covers a real Knuckles Sandopolis round trip at 320, rewind, Continue
+wrap, checkpoint and a second visit. It positions a layout pickup to
+exercise the threshold. Other rosters and widths remain separate checks.

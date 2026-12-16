@@ -135,6 +135,16 @@ public class Sonic3kBonusStageCoordinator extends AbstractBonusStageCoordinator
 
     @Override
     public void onDeferredSetupComplete() {
+        // All three interiors restore Saved_extra_life_flags alongside the
+        // entry rings. See loc_4BA32 (sonic3k.asm:98781-98786),
+        // loc_6A8A (sonic3k.asm:8374-8382) and
+        // Obj_GumballMachine (sonic3k.asm:127458-127469).
+        var entry = getSavedState();
+        var level = GameServices.levelOrNull();
+        if (entry != null && getActiveType() != BonusStageType.NONE
+                && level != null && level.getLevelGamestate() != null) {
+            level.getLevelGamestate().setRingExtraLifeFlags(entry.savedExtraLifeFlags());
+        }
         if (getActiveType() != BonusStageType.SLOT_MACHINE) {
             return;
         }

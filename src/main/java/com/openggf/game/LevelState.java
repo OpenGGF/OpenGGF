@@ -33,10 +33,10 @@ public interface LevelState {
      */
     void setRings(int rings);
 
-    /** ROM Extra_life_flags bits used by GiveRing's first 100/200 awards. */
+    /** ROM Extra_life_flags. Bit 0 records a Continue, bits 1 and 2 the 100/200-ring lives. */
     default int getRingExtraLifeFlags() { return 0; }
 
-    /** Restores/updates ROM Extra_life_flags for ring-threshold awards. */
+    /** Restores the complete set of ring award bits. */
     default void setRingExtraLifeFlags(int flags) { }
 
     /**

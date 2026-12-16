@@ -923,6 +923,10 @@ boundaries, including retained lease and complete registered-world replay. This
 does not close scaled pixels, shared scratch/DMA source lifetime, native
 presentation, intermediate viewport/donor/team breadth or cold-route obligations.
 
+The [Slot Machine Continue and return](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return)
+check covers a real repeat visit, a checkpoint and rewind. Standalone
+bonus playback cannot prove incoming award flags.
+
 Slot retained-plane restore (2026-10-17): the [R7G qualification](../architecture/validation/levels/s3k-bonus-stage-transitions.md#r7g-actual-captured-plane-inlet-and-bounded-repair-qualification--2026-10-17)
 adds a genuine matched old-red/green with the actual stored parallax checkpoint,
 then all five maintained portal pilots pass, including twice-forward world

@@ -76,6 +76,7 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Knuckles Super `slots_2` | A cage payout crossed 50 at row 1150. The pickup at 1490 awarded a Continue. X, Y and award deltas agree over 2,072 active samples. | 2026-12-16 | [Both visits and return](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic CD

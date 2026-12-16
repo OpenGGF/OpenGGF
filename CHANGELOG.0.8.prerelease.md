@@ -783,6 +783,9 @@ under the matching area heading; see the
   Pachinko's energy beams follow the level clock, preserving the order
   in which the board allocates objects and attracted rings. A spent
   reward orb stays collidable until its slot runs the delete routine.
+  In the Slot Machine, collecting a layout ring with at least 50 rings
+  after the pickup awards a Continue once. Cage payouts can take you over
+  50 before that pickup. The checkpoint remembers the award on return.
 
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.

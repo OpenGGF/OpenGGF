@@ -89,9 +89,11 @@ visible on the sidekick's native slot, with replay coverage across a resize.
   uses the live byte for two tile lookups even in No Save. Test the ROM's
   overflow tiles before closing this gap.
 - The rotating Slot Machine bonus stage's `loc_4BE10` (sonic3k.asm:99218-99225)
-  awards a Continue upon reaching 50 rings. Java's separate bonus-stage ring
-  path increments a deferred life instead. Close this gap when a native route
-  verifies the Continue count and life count before and after the bonus stage.
+  awards a Continue on the first qualifying layout pickup. On the second
+  [Knuckles visit](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return)
+  the cage crossed 50 without awarding it. The live
+  entry, checkpoint and return preserve all three award bits. Standalone
+  playback of a mid-run bonus still lacks the earlier level's award flags.
 
 
 ## Standalone S&K Chaos Special Stage layouts
