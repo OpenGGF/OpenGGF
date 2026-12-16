@@ -173,6 +173,11 @@ under the matching area heading; see the
   Switching games reuses the audio rewind buffer and works with sound
   disabled. Time Attack keeps the usual act entrances. Native builds
   load the shared Sonic 3 & Knuckles Data Select screen on demand.
+- In Sonic 1, Sonic 2 and Sonic 3 & Knuckles, Data Select checks the slot
+  again when you start. If the save becomes unreadable, the selected
+  team or destination changes or an empty slot fills, the game returns
+  to the menu and leaves your progress alone. Competition also keeps
+  existing records when it cannot read or verify them.
 - **Live FM core switching:** Changing `audio.fmCore` (`fast` ↔ `accurate`) now
   takes effect live without restarting the game. `SwitchableFmChip` tracks the
   live register image with zero steady-state buffering, primes a standby core in
