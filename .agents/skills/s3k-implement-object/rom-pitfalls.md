@@ -6206,6 +6206,16 @@ the pointer-alias versus inferred-geometry lesson applies across games.
 Origin: Root Blue Sphere original-RGB mapping comparison,2026-10-17.
 
 
+## Keep the Hydrocity miniboss water slot through sign handoff
+
+`Obj_HCZMiniboss` (sonic3k.asm:139294-139304) allocates the column before
+the post's next orbit. An inline effect steals an update from the second
+bonus star. A reservation freed with the boss also ends a pass early.
+`loc_6A636` (sonic3k.asm:139945-139952) arms deletion on the water child.
+Check its next dispatch and rewind both sides of the handoff. Compare
+stars by birth order for a standalone entry and by slot after the full
+predecessor history. See `TestHczMinibossWaterChild`.
+
 ## HCZ carrier targets and release-owned camera bounds
 
 `loc_6A80C` captures `Camera_X_pos + $A0` once in the carrier word `$3A`;

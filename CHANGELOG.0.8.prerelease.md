@@ -1647,7 +1647,9 @@ under the matching area heading; see the
   leave the scene. Two gradual camera workers restore the vertical and
   horizontal bounds in their original order.
 
-- **Hydrocity miniboss results:** the retained signpost controller restores
+- **Hydrocity miniboss results:** the water column keeps its place in
+  the object list through the handoff. The bonus stars at the nearby
+  checkpoint now turn in the original order. The signpost controller restores
   Sonic and Tails to Wait in the original object order. The separate pad
   controller locks input before the restore and starts the underwater
   carriers when the title finishes.

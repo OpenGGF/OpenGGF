@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -267,6 +268,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private boolean defeatRenderComplete;
     private boolean crossedWaterThisPass;
     private boolean waterPaletteLoaded;
+    @RewindCapturedReference(reason = "The miniboss signals its own water column at the sign handoff.")
+    private WaterColumn waterColumn;
     private int waterEffectRoutine;
     private int waterEffectFrame;
     private int waterEffectAnimFrame;
@@ -583,7 +586,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         AbstractPlayableSprite player = playerEntity instanceof AbstractPlayableSprite aps ? aps : null;
         lastVIntRunCount = vIntRunCount;
         updateWaterLevel();
-        ensureWaterEffectPalette();
 
         switch (state.routine) {
             case ROUTINE_INIT -> updateInit();
@@ -613,6 +615,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         }
 
         updateRocketOrbit();
+        ensureWaterEffectPalette();
         updateWaterEffect();
         vortexBubbles.removeIf(AbstractObjectInstance::isDestroyed);
         updateCustomFlash();
@@ -626,6 +629,14 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         state.routine = ROUTINE_WAIT_TRIGGER;
         NativeViewportFraming.approachArena(services().camera(), ARENA_LOCK_X, ARENA_LOCK_X);
         services().camera().setMinY((short) TRIGGER_MIN_Y);
+        // Obj_HCZMiniboss (sonic3k.asm:139294-139304) creates one water child via
+        // ChildObjDat_6AD6E (sonic3k.asm:140727-140730) and CreateChild1_Normal (sonic3k.asm:177015-177022).
+        // loc_6A542 (sonic3k.asm:139865-139870) positions the column on its first dispatch.
+        var column = spawnChild(() -> new WaterColumn(new ObjectSpawn(
+                getWaterEffectX(), getWaterEffectY(), spawn.objectId(), 0, 0, false, getWaterEffectY())));
+        if (column.getSlotIndex() >= 0 && !column.isDestroyed()) {
+            waterColumn = column;
+        }
     }
 
     private void updateWaitTrigger() {
@@ -803,15 +814,18 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         state.xVel = 0;
         state.yVel = 0;
         vortexActive = true;
+        crossedWaterThisPass = true;
+        setWait(VORTEX_TIME, WaitCallback.END_VORTEX);
+        if (!isWaterEffectVisible()) {
+            return;
+        }
         waterEffectRoutine = WATER_EFFECT_ROUTINE_WINDUP;
         waterEffectAnimFrame = 0;
         waterEffectAnimTimer = 1;
         waterEffectFrame = WATER_EFFECT_BASE_FRAME;
-        crossedWaterThisPass = true;
-        // loc_6A57C starts the fan; BossRotate belongs to the later pull loop.
+        // loc_6A57C (sonic3k.asm:139888-139898) starts the fan and bubbles in the water child.
         services().playSfx(Sonic3kSfx.FAN_BIG.id);
         spawnVortexBubbleBatch();
-        setWait(VORTEX_TIME, WaitCallback.END_VORTEX);
     }
 
     private void endVortex() {
@@ -992,8 +1006,37 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
 
         // Obj_EndSignControl sets parent bit 4. Later slots run loc_6A636
         // and Child_Draw_Sprite2 only after the helper's allocation.
+        if (waterColumn != null) {
+            waterColumn.signHandoff = true;
+            waterColumn = null;
+        }
         releaseTrackedVortexPlayersOnWaterEffectDelete();
         deleteVortexBubbles();
+    }
+
+    /** The column draws and pulls through the boss, but outlives its slot replacement. */
+    static final class WaterColumn extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private boolean signHandoff;
+        private boolean deletePending;
+
+        private WaterColumn(ObjectSpawn spawn) {
+            super(spawn, "HCZMinibossWater");
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            // loc_6A636 (sonic3k.asm:139945-139952) calls Go_Delete_Sprite_2 (sonic3k.asm:179237-179240).
+            // Delete_Current_Sprite (sonic3k.asm:36148-36150) runs on the next pass.
+            if (deletePending) {
+                ObjectLifetimeOps.expireDynamic(this);
+            } else if (signHandoff) {
+                deletePending = true;
+            }
+        }
     }
 
     static final class DefeatExplosion extends AbstractS3kBossExplosionObjectInstance
@@ -1254,6 +1297,10 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
 
     @Override
     public void onUnload() {
+        if (waterColumn != null) {
+            ObjectLifetimeOps.expireDynamic(waterColumn);
+            waterColumn = null;
+        }
         deleteVortexBubbles();
         releaseVortexPlayers();
     }
@@ -2013,10 +2060,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     }
 
     private boolean isWaterEffectVisible() {
-        if (defeatHandoffStarted || defeatRenderComplete) {
-            return false;
-        }
-        return state.routine >= ROUTINE_WAIT_TRIGGER || isCameraInTriggerWindow();
+        return waterColumn != null && !waterColumn.isDestroyed() && !defeatHandoffStarted && !defeatRenderComplete;
     }
 
     /**
