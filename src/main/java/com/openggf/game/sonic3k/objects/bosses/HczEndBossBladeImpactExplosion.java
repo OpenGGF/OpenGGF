@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.objects.HczImpactExplosionAnimation;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -16,18 +17,14 @@ import java.util.List;
 public final class HczEndBossBladeImpactExplosion extends AbstractBossChild
         implements TouchResponseProvider, RewindRecreatable {
     private static final int HURT_COLLISION = 0x8B;
-    private static final int FRAME_DELAY = 7;
     private static final int NON_HURTING_FRAME = 3;
-    private static final int FINAL_FRAME = 5;
 
     private final HczEndBossInstance boss;
-    private boolean initialized;
-    private int mappingFrame;
-    private int frameTimer = FRAME_DELAY;
+    private final HczImpactExplosionAnimation animation = new HczImpactExplosionAnimation();
 
     public HczEndBossBladeImpactExplosion(HczEndBossInstance boss, int x, int y) {
         // HCZEndBossExplosion_ObjData priority $80 (sonic3k.asm:142248-142251), applied by
-        // HCZEndBossExplosion_Init's SetUp_ObjAttributes (sonic3k.asm:141596-141598).
+        // HCZEndBossExplosion_Init (sonic3k.asm:141596-141598).
         super(boss, "HCZEndBossBladeImpactExplosion", RenderPriority.fromS3kWord(0x80), 0);
         this.boss = boss;
         currentX = x;
@@ -55,30 +52,14 @@ public final class HczEndBossBladeImpactExplosion extends AbstractBossChild
         if (!beginUpdate(vIntRunCount)) {
             return;
         }
-        if (boss.isDefeatSignal()) {
-            ObjectLifetimeOps.expireDynamic(this);
-            return;
-        }
-        // loc_6B77C publishes mapping frame 0 on its setup dispatch. The next
-        // slot dispatch begins byte_6BF02's pre-decrement animation.
-        if (!initialized) {
-            initialized = true;
-            return;
-        }
-        frameTimer--;
-        if (frameTimer >= 0) {
-            return;
-        }
-        frameTimer = FRAME_DELAY;
-        mappingFrame++;
-        if (mappingFrame >= FINAL_FRAME) {
+        if (boss.isDefeatSignal() || !animation.advance(services())) {
             ObjectLifetimeOps.expireDynamic(this);
         }
     }
 
     @Override
     public int getCollisionFlags() {
-        return mappingFrame < NON_HURTING_FRAME && !isDestroyed() ? HURT_COLLISION : 0;
+        return animation.mappingFrame() < NON_HURTING_FRAME && !isDestroyed() ? HURT_COLLISION : 0;
     }
 
     @Override
@@ -104,6 +85,6 @@ public final class HczEndBossBladeImpactExplosion extends AbstractBossChild
             return;
         }
         services().renderManager().getExplosionRenderer()
-                .drawFrameIndex(mappingFrame, currentX, currentY, false, false);
+                .drawFrameIndex(animation.mappingFrame(), currentX, currentY, false, false);
     }
 }

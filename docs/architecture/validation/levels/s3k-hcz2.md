@@ -1517,6 +1517,29 @@ Run the Knuckles segment above, `s3k/hcz_completerun` and
 Carnival Night floor bubbler checks. A forced transition and the recorded
 routes do not cover every roster, a new cold approach or a full slot table.
 
+## Jawz and blade impacts (2026-12-16)
+
+`HCZEndBossExplosion_Main` (sonic3k.asm:141596-141612) publishes touch
+only for mapping frames 0–2. The raw script repeats frame zero after
+initialization. In Knuckles multibonus `hcz_2`, slot 21 first draws on
+7,555 at (2,864, 304), changes frames on 7,564, 7,572, 7,580 and
+7,588, still draws on 7,596 and frees on 7,597. The collision byte
+alone cannot establish contact. `TestHydrocityBadnikDispatch` checks
+the actual touch window, the final draw and restore for both producers.
+It also sends a blade past the camera to a dry or submerged floor.
+
+The independent comparison on `13e2844a9b` covered `s3k/hcz_completerun`,
+multibonus `hcz_2` and `hcz_6`, Knuckles super emeralds `hcz_7`,
+Sonic and Tails `hcz_3` and solo Tails `hcz_6`. All six replay gates
+passed both times, comparing 69,123 of 71,785 planned rows. Originally
+58 of 68 impacts appeared and 51 occupied the recorded slot. Correcting
+the animation alone recovered the lifetime of those 58. Allowing the
+blades to finish falling offscreen recovered the ten missing impacts.
+All 66 blade and two Jawz explosions now match by creation row, slot,
+position, final draw at +41 and absence at +42. The script implies 25
+harmful and 17 harmless updates. Touch coverage comes from the focused
+tests. These recordings do not cover every roster or viewport.
+
 ## Spinning-column animation handoff (2026-12-02)
 
 `TestS3kHczSpinningColumn` checks that capture publishes the twist mapping

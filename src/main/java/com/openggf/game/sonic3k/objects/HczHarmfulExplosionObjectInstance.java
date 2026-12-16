@@ -24,44 +24,33 @@ public final class HczHarmfulExplosionObjectInstance extends AbstractObjectInsta
 
     // HCZEndBossExplosion_ObjData: collision_flags = $8B (HURT, size index $0B).
     private static final int HURT_COLLISION_FLAGS = 0x8B;
-    // HCZEndBossExplosion_Anim: delay 7, frames 0, 0, 1, 2, 3, 4, then $F4.
-    private static final int FRAME_DELAY = 7;
     private static final int NON_HURTING_FRAME = 3;
-    private static final int FINAL_FRAME = 5;
     // HCZEndBossExplosion_ObjData: priority $80.
     private static final int PRIORITY_BUCKET = 1;
 
-    private boolean initialized;
-    private int mappingFrame;
-    private int frameTimer = FRAME_DELAY;
+    private final HczImpactExplosionAnimation animation = new HczImpactExplosionAnimation();
 
     public HczHarmfulExplosionObjectInstance(int x, int y) {
         super(new ObjectSpawn(x, y, 0, 0, 0, false, 0), "HCZHarmfulExplosion");
     }
 
     @Override
-    public void update(int vIntRunCount, PlayableEntity player) {
-        // The setup dispatch publishes mapping frame 0 and falls through to
-        // Draw_And_Touch_Sprite; animation begins on the next SST dispatch.
-        if (!initialized) {
-            initialized = true;
-            return;
-        }
+    public boolean usesCustomOutOfRangeCheck() {
+        // HCZEndBossExplosion_Main (sonic3k.asm:141605-141612) only animates,
+        // publishes touch and draws. The animation owns offscreen retirement too.
+        return true;
+    }
 
-        frameTimer--;
-        if (frameTimer >= 0) {
-            return;
-        }
-        frameTimer = FRAME_DELAY;
-        mappingFrame++;
-        if (mappingFrame >= FINAL_FRAME) {
+    @Override
+    public void update(int vIntRunCount, PlayableEntity player) {
+        if (!animation.advance(services())) {
             ObjectLifetimeOps.expireDynamic(this);
         }
     }
 
     @Override
     public int getCollisionFlags() {
-        return !isDestroyed() && mappingFrame < NON_HURTING_FRAME
+        return !isDestroyed() && animation.mappingFrame() < NON_HURTING_FRAME
                 ? HURT_COLLISION_FLAGS
                 : 0;
     }
@@ -100,6 +89,6 @@ public final class HczHarmfulExplosionObjectInstance extends AbstractObjectInsta
             return;
         }
         services().renderManager().getExplosionRenderer()
-                .drawFrameIndex(mappingFrame, spawn.x(), spawn.y(), false, false);
+                .drawFrameIndex(animation.mappingFrame(), spawn.x(), spawn.y(), false, false);
     }
 }
