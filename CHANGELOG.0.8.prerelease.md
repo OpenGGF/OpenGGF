@@ -943,10 +943,12 @@ under the matching area heading; see the
   preserve live display slots through rewind, even when the object table fills
   or a display group retires early.
 
+- **IceCap’s breakable ice** hurts the player when the ice takes its turn.
+  Rings earlier in the object list finish moving towards the lightning shield
+  before the player loses it.
+
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
-  Rings drawn to a lightning shield now finish their turn before a later
-  ice spike breaks the shield.
 
 - **Eggman monitors in Sonic 3 & Knuckles** roll back the player's vertical
   movement before an accepted hit and knock the player away from the contents.
