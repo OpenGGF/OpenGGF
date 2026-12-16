@@ -1426,6 +1426,8 @@ graph. The powered Knuckles SOZ replay reaches the full comparison gate with
 an earlier ring and queue discrepancy. Broader route products and presentation
 coverage remain open. See the [trace frontier log](trace-frontier-log.md#2026-12-01--sandopolis-miniboss-kosm-admission).
 
+The SOZ2 [fixed boss inputs](../architecture/validation/levels/s3k-soz-act2.md#fixed-inputs-from-the-arena-to-lava-reef-2026-12-16) cover Knuckles at 800 and Tails at 400 and with Sonic 2 movement at 800 through the capsule, results and playable LRZ1.
+
 The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01) covers Sonic's ride and velocity at the edge of the native top surface.
 
 The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.md#bridge-collapse-rider-release-2026-12-01) covers retained standing on the conversion frame and release on the following collapse-wave dispatch.
