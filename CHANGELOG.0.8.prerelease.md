@@ -2668,7 +2668,9 @@ under the matching area heading; see the
 ## Modding and tools
 
 - **Mod API release checks** now build sample manifests for the current API
-  and check retired and future versions separately. The publication guide
+  and check retired and future versions separately. The catalog probe follows
+  the starter range. Linux and Windows build the same runtime control for
+  the exact version being packaged. The publication guide
   includes Boss Rush and both JAR paths in the ROM art example.
 
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
