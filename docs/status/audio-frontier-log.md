@@ -34,33 +34,33 @@ generated the requests.
 
 | Game | Oracle / parity status | Open defect | Regression gate |
 | --- | --- | --- | --- |
-| Sonic 1 | Sound-test GHZ music MATCH, 14,690 ticks. Sound-test SFX MATCH, 1,967 ticks. GHZ1 gameplay v3 MATCH, 2,562 ticks. Second gameplay source MATCH, 5,257 ticks. Per-song run windows: 8 of 20 MATCH, six songs (`0x81`, `0x82`, `0x84`, `0x8A`, `0x8C`, `0x91`). | Twelve run windows stay red at the pins in `S1RunWindowPins`. Dominant classes are a tick-0 override or frequency mismatch, act-clear tempo at tick 360, and the boss window at tick 4,646. | `TestS1SoundTestMusicAudioDriverOracle`, `TestS1SoundTestSfxAudioDriverOracle`, `TestS1GameplayAudioDriverOracle`, `TestS1GameplayRun2AudioDriverOracle`, `TestS1RunWindowAudioDriverOracle` |
+| Sonic 1 | Sound-test GHZ music MATCH, 14,690 ticks. Sound-test SFX MATCH, 1,967 ticks. GHZ1 gameplay v3 MATCH, 2,562 ticks. Second gameplay source MATCH, 5,257 ticks. Nine of 20 song windows match across seven IDs (`0x81`, `0x82`, `0x84`, `0x88`, `0x8A`, `0x8C`, `0x91`). | Eleven windows still differ. Most start with an override, frequency or write difference. Act Clear first differs at tick 360 and Final Zone at tick 4,647. | `TestS1ParityCommandAdmission` and the [archived comparisons](#sonic-1-per-song-windows-that-are-not-match) |
 | Sonic 2 | Driver-state window rows 10,150–12,400 MATCH on state and writes, 2,198 services (`TestS2DriverStateOracle`). CPZ window MATCH, 719 ticks with writes (`TestS2CpzDriverStateOracle`). Request-aware driver comparison MATCH, 698 ticks, when the explicit ROM and BK2 properties are set (`TestS2RequestAwareOracleRawStream`). | The 1-up restore window is measurement-only. `TestS2OneUpRestoreDriverStateOracle` prints the comparison and rejects an invalid report; it does not pin MATCH. The 2026-09-07 history recorded state at tick 2,880 (`PSG1.volFlutter`) and writes at tick 0. Re-measure before treating those ticks as current. | The MATCH assertions above. A move in either direction is a frontier change. |
 | Sonic 3 & Knuckles | Full AIZ1 intro oracle is pinned, not green. Native PCM title-start is a separate tier: the last recorded window (2026-10-17) matched stereo frames 0–42 and differed at packet 43. | Service 2,409, `MUS_PSG1.overridden`, reference `true`, engine `false`. PCM residual owners named in that entry: cold boot before `Title_Screen`, the interrupt-masked decompression span, and Z80 service time inside the frame. Native's four 68k power-on PSG writes stay unmatched. | `TestS3kOracleRequestSidecarWiring#theFullOraclePinsTheNextSfxWriteFrontier` (service 2,409). Service stream MATCH through 1,690 is `theServiceStreamMatchesThroughCollapseAdmission`. |
 | Sonic CD | No SMPS driver-oracle row has been recorded in this log. CD audio checks live with the CD tests, including `TestCdPcmDriverNative` (parsed notes and streaming state against native PRG-RAM). | None recorded here. A measured CD driver frontier belongs in [Recent entries](#recent-entries-post-rotation). | Add a pin in the same change as the log entry. Do not infer coverage from the CD playback tests. |
 
 ### Sonic 1 per-song windows that are not MATCH
 
-Authoritative pins: `S1RunWindowPins`. A window that moves fails until this log
-and that table change together. Eight windows MATCH end to end; these do not.
+These are the eleven remaining windows from the December rerun. The
+archived `S1RunWindowPins` at `4dc3f63510` predates the improvements
+to extra life and Final Zone. Its two old assertions fail on this rerun.
 
 | Song | Window | Pinned first difference |
 | --- | --- | --- |
 | `0x87` invincibility | `w015-id87` | tick 0, `PSG3.overridden`, reference true, engine false |
 | `0x83` Marble | `w016-id83` | tick 0, `PSG1.overridden`, reference true, engine false |
-| `0x85` Star Light | `w030-id85` | tick 0, `PSG1.base_frequency`, reference 922, engine 854 |
-| `0x88` extra life | `w058-id88` | tick 34, `PSG1.overridden`, reference false, engine true |
-| `0x84` Spring Yard, interrupted by a 1-up | `w059-id84` | tick 0, `GLOBAL.fade_active`, reference true, engine false |
+| `0x85` Spring Yard | `w030-id85` | tick 0, `PSG1.base_frequency`, reference 922, engine 854 |
+| `0x84` Star Light, interrupted by a 1-up | `w059-id84` | tick 0, `GLOBAL.fade_active`, reference true, engine false |
 | `0x8E` act clear | `w062-id8E`, `w072-id8E` | tick 360, `GLOBAL.tempo_timeout`, reference 1, engine 2 |
 | `0x86` Scrap Brain | `w076-id86` | tick 0, missing YM2612 write (port 1, register 177, value 53) |
 | `0x86` Scrap Brain | `w080-id86` | tick 0, `PSG1.overridden`, reference true, engine false |
-| `0x92` emerald | `w077-id92` | tick 0, `FM5.overridden`, reference true, engine false |
-| `0x8D` boss | `w081-id8D` | tick 4,646, YM2612 port 0 register 40, reference value 2, engine value 5 |
+| `0x92` Drowning | `w077-id92` | tick 0, `FM5.overridden`, reference true, engine false |
+| `0x8D` Final Zone | `w081-id8D` | tick 4,647, `GLOBAL.tempo_timeout`, reference 255, engine 0 |
 | `0x8B` ending | `w082-id8B` | tick 0, YM2612 write order differs |
 
 `0x84` also has a later window, `w061-id84`, at MATCH. `0x81` Green Hill,
 `0x82` Labyrinth, `0x8A` title (72 ticks) and `0x91` credits are MATCH in every
-committed window of those songs. `0x8C` special stage is MATCH.
+archived window of those songs. `0x8C` Boss and `0x88` Extra Life match.
 
 The 2026-09-07 S1/S2 entries closed two live-path gaps: the 1-up restore
 resends each playing FM voice, and new SFX are refused through the jingle and
@@ -89,10 +89,10 @@ defect. Do not fit the residual with a CPU cost model.
 
 ## Regression gates
 
-These tests are the gates named above. They live under
-`src/test/java/com/openggf/tools/audio/parity/`. Each comparison gate that is
-green also corrupts a reference byte and requires the comparator to report
-that tick, so a vacuous green fails.
+This table preserves the original comparison names. Several of those
+tests and their recordings have since left the main tree. For the
+archived Sonic 1 comparisons use the [December reproduction notes](#2026-12-16--sonic-1-command-replay).
+The current main suite runs the focused command checks.
 
 | Gate | Holds |
 | --- | --- |
@@ -100,7 +100,8 @@ that tick, so a vacuous green fails.
 | `TestS1SoundTestSfxAudioDriverOracle` | Sound-test SFX, 1,967 ticks, MATCH |
 | `TestS1GameplayAudioDriverOracle` | `s1-gameplay-ghz1-reference.v3`, 2,562 ticks, MATCH |
 | `TestS1GameplayRun2AudioDriverOracle` | Second GHZ1 gameplay source, 5,257 ticks, MATCH |
-| `TestS1RunWindowAudioDriverOracle` | Every committed per-song window equals `S1RunWindowPins` |
+| `TestS1ParityCommandAdmission` | Reject ordinary and special effects during the 1-up and exercise the live global stop in the diagnostic host. |
+| Archived `TestS1RunWindowAudioDriverOracle` | Twenty per-song windows with two changed outcomes since the historical pins. |
 | `TestS2DriverStateOracle` | Rows 10,150–12,400, 2,198 services, MATCH |
 | `TestS2CpzDriverStateOracle` | CPZ window, 719 ticks with writes, MATCH |
 | `TestS2RequestAwareOracleRawStream` | 698 driver ticks, MATCH, when the ROM and BK2 paths are supplied |
@@ -130,6 +131,41 @@ pin. If they disagree, the test source wins, and this page is updated to match
 it in the same change.
 
 ## Recent entries (post-rotation)
+
+### 2026-12-16 — Sonic 1 command replay
+
+I reran the comparisons on Java 25 with REV01 on
+`acc9650853725f66aa8cbbafdcc04da42b338b48` plus the command host
+changes. Run `python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestS1ParityCommandAdmission test`
+for the two direct checks. Both failed before the change.
+
+* In `w058-id88` the recording observes sound requests at entry to
+  `Sound_PlaySFX` (s1.sounddriver.asm:978-979) and
+  `Sound_PlaySpecial` (s1.sounddriver.asm:1118-1119). The 1-up can
+  still refuse the request. Applying the live rule removed the PSG1
+  override difference at 34. All 210 services and 522 writes match.
+* In `w081-id8D` the global stop at 4,646 used to write 239 times.
+  `StopAllSound` (s1.sounddriver.asm:1461-1482) clears the driver
+  before silencing the channels. The live stop program gives all 36
+  expected writes. Across 4,671 services all 20,024 writes, requests
+  and track states match. In the last 24 silent services the reference
+  tempo counts down from 255 to 232. The stopped engine has no song
+  sequencer and reports zero.
+* In `w062-id8E` and `w072-id8E` all track states and chip writes
+  match. At 360 the timer falls from 3 to 1 on the recording and to 2
+  in the engine. `UpdateMusic` (s1.sounddriver.asm:169-176) counts
+  once per invocation. Each recorded sample spans two emulator frames.
+  An earlier probe in `d617f1e1fb` counted two invocations in that
+  interval. These recordings omit that count. I left timing unchanged.
+
+To repeat the larger check in a disposable tree, use the five archived
+Sonic 1 oracle classes in the table above, `S1RunWindowPins` and
+`TestS1OneUpRestoreRom` from `4dc3f63510`. Use the matching
+`audio/parity/s1/` files from `718c3311f2^` under a separate fixture
+root and verify their byte counts and SHA-256 values against
+`external-fixtures-v1.json`. Include the audio-reference tests in
+the queued selection. The four non-window comparisons and 18 other
+window outcomes did not move. No historical pins were edited.
 
 Prepend measurements here, newest first. The rotation itself measured nothing.
 

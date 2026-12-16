@@ -1485,6 +1485,10 @@ under the matching area heading; see the
   playing. The stop resets FM mode and lets new effects play again on the
   following service.
 
+- The Sonic 1 audio comparison now respects the extra-life jingle's
+  sound-effect block and uses the live stop command in Final Zone.
+  Both recordings now match every chip write.
+
 - **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
   pass before the new song starts. The closing pass skips slots claimed by
   active normal or special sound effects.
