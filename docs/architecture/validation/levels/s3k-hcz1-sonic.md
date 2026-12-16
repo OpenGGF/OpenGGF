@@ -779,3 +779,15 @@ checks both travel directions inside the camera bounds. The
 checks the later landing and results timing. Sonic+Tails HCZ2 retains
 its existing complete gate. Wider route, donor, roster, viewport and
 rewind-configuration obligations remain open.
+
+## Release route checks (2026-12-16)
+
+The [local release pilot](../../../project/release-publishing.md#local-exact-candidate-rom-qualification)
+starts native Sonic and Tails in Act 1. It checks ten live rewind
+windows, outgoing reload and arena admission at the five menu widths
+320, 352, 400, 528 and 800. The opening recording gives way to live
+controller inputs. At 528 and 800 a ringless approach can meet a Blastoid
+shot earlier on the lower bridge. The controller jumps over it. The game
+receives the usual directional and jump buttons. The check at each width
+ends at arena admission. Only the 320 route continues to the reload.
+Borrowed characters and continuous Angel Island entry remain separate.

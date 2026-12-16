@@ -156,7 +156,8 @@ mutable development; only the strict `--run` invocation binds qualification.
 The strict mode reuses the committed
 `tools/testing/aiz-hcz-route-obligations.json` inventory: 26 meaningful native
 Sonic+Tails cases across six classes, covering independent AIZ1/HCZ1 routes,
-seven AIZ1 and ten HCZ1 rewind spots, five HCZ1 arena widths, and both outgoing
+seven AIZ1 and ten HCZ1 rewind spots, HCZ1 arena admission at all five menu widths
+(320, 352, 400, 528 and 800), and both outgoing
 reload boundaries. It does not permit a substituted inventory or old `--reports`.
 It enforces HEAD equality, a clean checkout (optional research submodules
 excluded), committed build/source contents, and no ignored extra source/fixture
@@ -186,11 +187,32 @@ coverage. Completion of these other gates, review of permitted skips and known
 trace failures, matching the eventual pushed SHA, and authorization to publish
 remain procedural: this local tool is not a GitHub status or publication gate.
 
+### Media on the private fixture runner
+
+Set repository variables to absolute paths on the runner. Both manual trace
+jobs use the same [media check](../../tools/testing/release_media.py).
+The three primary cartridges use `SONIC1_ROM_PATH`, `SONIC2_ROM_PATH` and
+`S3K_ROM_PATH`. Also provide `SONIC1_REV00_ROM_PATH`, `SONIC2_REV00_ROM_PATH`,
+`KIS2_ROM_PATH` and `SONICCD_DISC_PATH` (USA CHD v5). These seven files are
+required for the complete release selection. The local route pilot needs only
+the locked-on S3&K cartridge. Never upload game media as evidence.
+
+Run `python3 tools/testing/release_media.py` with those variables exported
+to verify the cartridge hashes and CHD header before dispatch. The disc
+reader verifies the full image when opened. The test runner uses
+surfaceless EGL. A missing graphics context is a failure. Regional disc
+layouts and external native recordings are separate optional inputs.
+Review the skip receipt and both trace receipts, including the actual
+first failures, before accepting the candidate. Check the
+[baseline migration](../architecture/validation/2026-12-16-release-trace-baseline.md)
+before updating the pin. Any change to the selected tests or trace payloads
+requires a fresh comparison and review.
+
 ## Bundled first-party mods
 
 JVM and native distributions carry the first-party mods listed in the `openggf.bundled.mods`
 property of `pom.xml` (comma-separated project directories in the `examples/` layout;
-currently `racing/time-attack` and `examples/mica-and-talon`). During `package`, `BundledModPackager` compiles each project against
+currently `racing/time-attack`, `bossrush/boss-rush` and `examples/mica-and-talon`). During `package`, `BundledModPackager` compiles each project against
 the engine build, packages it with the `ggfmod` validator, and rejects warnings except internal API
 references in examples on the supported-consumption migration list. It writes the jars to `target/bundled/`, and pins their id, version, file, size and
 SHA-256 in `META-INF/openggf/bundled-mods.json` inside the engine classes. The
@@ -201,9 +223,11 @@ executable (inside `Contents/MacOS` on macOS). The
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
 The release workflow also builds `OpenGGF-universal-all-mods.jar` with
-`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack and the top-level
+`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level
 projects under `examples/`. Add new top-level mods to its project list. Time Attack
-starts enabled, and the other mods are available to enable in the Mod Manager.
+and Boss Rush start enabled in both editions. The Mod Manager can enable the
+other mods. Each distribution must carry the shared first-party MIT text in
+`LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
 with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
@@ -267,12 +291,21 @@ reporting the macOS package published, then refresh the website cache if needed.
 
 ## When `release` is skipped
 
-Inspect the run's event, branch, commit, and required `build` and
-`universal-jar` job results. Manual-dispatch runs skip publication by design,
-and pull requests do not start the Release workflow at all. A failed or cancelled dependency can skip publication
-on a push run. Older commits may still contain the former manual-only gate;
-re-running an old run uses that old workflow definition. Deliver the current
-workflow to `master` to trigger automatic publishing.
+Check the event, ref, SHA and dependency results. Publication requires a
+non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
+and Linux) and `universal-jar` (both editions) jobs. The separate
+`build-macos` job may fail. Cancellation or a skipped build blocks release.
+A tag lookup must confirm absence with exit code 2. Investigate any transport
+failure and check for a partial release before retrying.
+
+The publisher checks the required archives, including the shared mod licence,
+before creating the tag. When the API is published it also checks that the
+creator kit carries this clean commit, engine and API versions, all required
+members and matching file digests. Confirm each download against the run,
+including the kit and any macOS package. Never delete or reuse a published tag.
+
+Manual dispatch skips publication. Pull requests do not start Release.
+Rerunning an older run uses its original workflow definition.
 
 A manual dispatch can opt into the additional `rom-validation`
 job with `validate_roms=true` and a configured `release-fixtures` runner.
