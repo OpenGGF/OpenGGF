@@ -677,20 +677,6 @@ write and the next airborne player update. The existing tests still check
 startup, falling pose persistence and ordinary terrain landing. The solo-Tails
 campaign exercises the native spring placement before the usual terrain landing.
 The other configuration and native-pixel obligations in this matrix remain open.
-## Falling signpost terrain rebound
-
-After gravity and movement, `EndSign_CheckWall` tests the camera
-edge and then terrain on the side the signpost is moving toward
-(sonic3k.asm:176507-176533). A hit reverses X velocity and retains
-the position and its fraction.
-
-`TestS3kSignpostInstance#fallingSignpostReflectsFromTerrainBeforeTheCameraEdge`
-checks both travel directions inside the camera bounds. The
-[paired Knuckles HCZ4 replay](../../../status/trace-frontier-log.md#2026-12-03--falling-signpost-terrain-rebound-in-hydrocity)
-checks the later landing and results timing. Sonic+Tails HCZ2 retains
-its existing complete gate. Wider route, donor, roster, viewport and
-rewind-configuration obligations remain open.
-
 ## Miniboss water column and bonus star order (2026-12-16)
 
 In Act 1 the camera trigger creates a separate water column. The column
@@ -731,3 +717,17 @@ and 1,064 of 1,064 slot and coordinate samples. The boss still owns
 water movement and drawing. Rocket engines, exhaust, later debris and
 splash slots need separate work. The observations concern these two
 histories, without a claim about other widths or teams.
+
+## Falling signpost terrain rebound
+
+After gravity and movement, `EndSign_CheckWall` tests the camera
+edge and then terrain on the side the signpost is moving toward
+(sonic3k.asm:176507-176533). A hit reverses X velocity and retains
+the position and its fraction.
+
+`TestS3kSignpostInstance#fallingSignpostReflectsFromTerrainBeforeTheCameraEdge`
+checks both travel directions inside the camera bounds. The
+[paired Knuckles HCZ4 replay](../../../status/trace-frontier-log.md#2026-12-03--falling-signpost-terrain-rebound-in-hydrocity)
+checks the later landing and results timing. Sonic+Tails HCZ2 retains
+its existing complete gate. Wider route, donor, roster, viewport and
+rewind-configuration obligations remain open.
