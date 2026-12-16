@@ -513,6 +513,12 @@ signpost. Wing Fortress's catapult checks cover the jump pass, the next
 pass after contact clears, and the stored standing mask after rewind.
 Other approach timings and continuous-run entry remain open.
 
+The [moving platform check](../architecture/validation/levels/s2-wfz-platforms.md)
+compares the first allocation, landing and carry in both directions,
+plus the catapult's launch, return and second trip.
+Three recordings cover nearby platforms in Sonic 2 and lock-on play.
+Folding with two riders and a full object table remain open.
+
 Wing Fortress exercises the laser case opening script and restart through
 both stock WFZ replays and the KiS2 replay covering the boss fight. The KiS2
 Tornado checks cover the airborne input lock, the scripted jump and profile

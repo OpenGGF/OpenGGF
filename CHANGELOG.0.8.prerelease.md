@@ -1029,7 +1029,9 @@ under the matching area heading; see the
   The Wing Fortress docking sequence restores the original jump and landing
   order and the last player update before Death Egg.
   The Wing Fortress grabber preserves Sonic's horizontal subpixel position
-  while he hangs.
+  while he hangs. The small rising and falling platforms now use the
+  same height for the rider and the visible deck. The catapult starts
+  back on the launch turn and keeps its fractional position between trips.
 
 - **Sonic 2** now checks for character art when starting directly with
   saved sidekicks. A lone Knuckles selection falls back to Tails when
