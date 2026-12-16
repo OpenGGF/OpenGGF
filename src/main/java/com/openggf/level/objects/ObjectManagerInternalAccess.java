@@ -17,6 +17,16 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** An admission whose animation starts without clearing a previous first step. */
+    public interface AnimationStepReceiver {
+        void inheritAnimationStep(int remainingTicks);
+    }
+
+    /** Only the departing owner can leave a completed first step for the next admission. */
+    public static void leaveAnimationStep(ObjectManager manager, AbstractObjectInstance source, int remainingTicks) {
+        if (manager != null) manager.leaveAnimationStep(source, remainingTicks);
+    }
+
     /** Heroes mode: moves the leader-role touch-response overlap buffer to the new leader. */
     public static void handOverTouchResponseMainRole(ObjectManager manager, com.openggf.game.PlayableEntity oldLeader,
                                                      com.openggf.game.PlayableEntity newLeader) {

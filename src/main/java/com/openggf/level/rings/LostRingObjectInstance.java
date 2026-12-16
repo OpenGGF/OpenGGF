@@ -20,6 +20,7 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.NativeSpriteSubmissionAccess;
 import com.openggf.level.objects.NativeSpriteSubmissionSource;
 import com.openggf.level.objects.ObjectServices;
@@ -56,7 +57,7 @@ import java.util.List;
  */
 public class LostRingObjectInstance extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable, RomWorldPositionedObject,
-        NativeSpriteSubmissionSource, SpriteState {
+        NativeSpriteSubmissionSource, SpriteState, ObjectManagerInternalAccess.AnimationStepReceiver {
 
     /** ROM Obj37 collision_flags while uncollected: $40 SPECIAL + size index $07. */
     public static final int LOST_RING_COLLISION_FLAGS = 0x47;
@@ -80,6 +81,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     private boolean collected;
     private boolean collectionRoutineStarted;
     private int sparkleStartFrame = -1;
+    private int inheritedAnimationDelay = -1;
     private int lastFrameCounter;
     private boolean romRenderFlagForFloorProbe = true;
     private boolean deferFirstPhysicsUpdate;
@@ -443,10 +445,19 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         return true;
     }
 
+    @Override
+    public void inheritAnimationStep(int remainingTicks) {
+        // RLoss_Count (_incObj/25, 37 Rings.asm:234-270) initializes a bouncing
+        // ring without resetting the animation cursor or its timer.
+        if (!independentLifetime && !nativeDisplaySubmissions) inheritedAnimationDelay = remainingTicks;
+    }
+
     /** Object-loop entry: one ring physics step. */
     public void updateMovement() {
         // Deferred Obj37_Init reaches Obj37_Main in this same owner pass.
-        if (nativeDisplayOwned() && spillAnimation != null) retainedMappingFrame = spillAnimation.frame();
+        if (spillAnimation != null && (directSharedSpillFrame || inheritedAnimationDelay >= 0 || nativeDisplayOwned())) {
+            retainedMappingFrame = spillAnimation.frame();
+        }
         stepPhysics(0x18 /* GRAVITY */, true);
     }
 
@@ -567,7 +578,9 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         // movement. ChangeRingFrame runs later, so BuildSprites must retain
         // that scalar through late global animation, paused draws and rewind.
         if (!collected) {
-            if (nativeDisplaySubmissions || nativeDisplayOwned()) {
+            // RLoss_Bounce (_incObj/25, 37 Rings.asm:314-315) also copies the
+            // global frame before motion. The slot phase only controls floor probes.
+            if (directSharedSpillFrame || inheritedAnimationDelay >= 0 || nativeDisplaySubmissions || nativeDisplayOwned()) {
                 SpillAnimationState animation = spillAnimation;
                 ObjectServices services = servicesOrNull();
                 if (animation == null && services != null && services.ringManager() != null) {
@@ -708,7 +721,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     }
 
     /** Obj37_Init (s2.asm:25153-25159): bit7 starts set before the first floor probe. */
-    void initializeNativeDisplayState() {
+    void initializeNativeDisplayState(boolean synchronizedSpin) {
+        directSharedSpillFrame = synchronizedSpin;
         if (nativeDisplayOwned()) {
             retainedMappingFrame = 0;
             com.openggf.level.objects.ObjectDrawInternalAccess.commitNativeDisplayVisibility(this, true);
@@ -1028,7 +1042,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
 
     private void appendRingArt(RingManager ringManager) {
         if (collected) {
-            drawSparkle(ringManager);
+            if (inheritedAnimationDelay >= 0) drawInheritedSparkle(ringManager);
+            else drawSparkle(ringManager);
             return;
         }
         if (retainedMappingFrame >= 0) {
@@ -1042,6 +1057,21 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         int spinFrame = independentLifetime ? (independentInitialLifetime-lifetime)/4 + phaseOffset
                 : (animation != null ? animation.frame() : 0) + (directSharedSpillFrame ? 0 : phaseOffset);
         ringManager.drawRingFrameAt(getX(), getY(), spinFrame);
+    }
+
+    // RLoss_Sparkle (_incObj/25, 37 Rings.asm:366-373) calls AnimateSprite on
+    // the unchanged animation ID. Retain the last bounce picture until the
+    // timer underflows, then read entry 1. afRoutine still displays the last
+    // picture on the turn immediately before RLoss_Delete.
+    private void drawInheritedSparkle(RingManager rings) {
+        if (sparkleStartFrame < 0 || rings.getSparkleFrameCount() <= 0) return;
+        int elapsed = lastFrameCounter - sparkleStartFrame;
+        if (elapsed < inheritedAnimationDelay) {
+            rings.drawRingFrameAt(getX(), getY(), Math.max(0, retainedMappingFrame));
+            return;
+        }
+        int step = 1 + (elapsed - inheritedAnimationDelay) / rings.getSparkleFrameDelay();
+        rings.drawSparkleAt(getX(), getY(), Math.min(step, rings.getSparkleFrameCount() - 1));
     }
 
     private LostRingDisplayProfile.Priority layerDisplayPriority() {
@@ -1095,6 +1125,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         }
         int elapsed = Math.max(0, frameCounter - sparkleStartFrame);
         int totalDuration = ringManager.getSparkleFrameCount() * ringManager.getSparkleFrameDelay() + 1;
+        if (inheritedAnimationDelay >= 0) totalDuration += inheritedAnimationDelay - ringManager.getSparkleFrameDelay();
         return elapsed >= totalDuration;
     }
 

@@ -483,6 +483,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, true, 0, com.openggf.game.GameId.S1));
         if (type == com.openggf.game.internal.StandingInputPolicy.class)
             return type.cast(com.openggf.game.internal.StandingInputPolicy.UP_FIRST);
+        if (type == com.openggf.game.internal.LostRingDisplayProfile.Spin.class)
+            return type.cast(com.openggf.game.internal.LostRingDisplayProfile.Spin.CONTINUOUS);
         if (type == com.openggf.data.RetailRomRevision.class) return (T) retailRomRevision;
         if (type == com.openggf.game.internal.DyingSolidPushPolicy.class) {
             return retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00

@@ -32,6 +32,7 @@ import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -145,6 +146,7 @@ public class ObjectManager {
     private final List<ObjectRenderParts.RenderEntry>[] unifiedBuckets = new ArrayList[BUCKET_COUNT];
     boolean bucketsDirty = true;
     private final ObjectNativeSstWord2C nativeSstWord2C;
+    private final Map<Integer, Integer> pendingAnimationSteps = new HashMap<>();
     private final NativeSpriteSubmissionQueue nativeSpriteSubmissions =
             new NativeSpriteSubmissionQueue(() -> bucketsDirty = true);
     // Presentation binding only. RingManager owns its live DTOs and rewind state.
@@ -564,6 +566,7 @@ public class ObjectManager {
         deferredDynamicExecThisFrame.clear();
         runtimeState.clearPostExecDynamicSpawns();
         population.clearNativeReservationsAndExecution();
+        pendingAnimationSteps.clear();
         slotRetirement.clearOwners();
         Arrays.fill(playerCentreAtSlotStartValid, false);
         cachedActiveObjects.clear();
@@ -4293,8 +4296,23 @@ public class ObjectManager {
         population.clearPlaced();
     }
 
+    void leaveAnimationStep(AbstractObjectInstance source, int remainingTicks) {
+        int slot = objectCallbacks.slotIndex(source);
+        if (isManagedDynamicSlot(slot) && currentNativeSstOwner(slot) == source) {
+            pendingAnimationSteps.put(slot, remainingTicks);
+        }
+    }
+
     private void projectPublishedPopulationIdentity(ObjectInstance instance, boolean firstIdentity) {
         nativeSstWord2C.projectPublished(instance, firstIdentity);
+        // A reservation is not an occupant. Every new admission consumes the step,
+        // including actors whose own initialization overwrites the animation.
+        if (firstIdentity && !pendingAnimationSteps.isEmpty() && instance instanceof AbstractObjectInstance object) {
+            Integer remaining = pendingAnimationSteps.remove(objectCallbacks.slotIndex(object));
+            if (remaining != null && instance instanceof ObjectManagerInternalAccess.AnimationStepReceiver receiver) {
+                objectCallbacks.run(instance, () -> receiver.inheritAnimationStep(remaining));
+            }
+        }
     }
 
     private void populateDynamicFallbackScratch() {
@@ -4423,7 +4441,7 @@ public class ObjectManager {
                                 : ObjectManagerSnapshot.TouchResponseOverlapState.empty(),
                         population.nextIdentityOrdinal(),
                         collisionResponseList.captureRewindState(population.identities::get),
-                        sineCosineInputFraction, actors.occupancy().overflowBits());
+                        sineCosineInputFraction, actors.occupancy().overflowBits(), pendingAnimationSteps);
             }
 
             @Override
@@ -4438,6 +4456,7 @@ public class ObjectManager {
         initialDispatch.retireState();
         rewind.clearPendingPlayerBindings();
         sineCosineInputFraction = s.sineCosineInputFraction();
+        pendingAnimationSteps.clear();
         RewindCaptureContext rewindContext = rewind.restorePopulation(s, () -> {
             frameCounter = s.frameCounter();
             vblaCounter = s.vblaCounter();
@@ -4446,6 +4465,7 @@ public class ObjectManager {
             bucketsDirty = s.bucketsDirty();
             markActiveObjectCachesDirty();
         });
+        pendingAnimationSteps.putAll(s.pendingAnimationSteps());
         RewindIdentityTable restoreTable = rewindContext.requireIdentityTable();
 
         if (s.placement() != null) {
