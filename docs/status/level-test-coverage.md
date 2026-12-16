@@ -248,6 +248,15 @@ also verified the VDP priority of all seven Obj58 frames after art publication.
 The shared-art check does not cover full defeat routes for other bosses,
 additional viewports and teams, or a rewind through the defeat sequence.
 
+[Sky Chase camera checks](../../src/test/java/com/openggf/game/sonic2/scroll/TestSkyChaseCameraCopy.java)
+cover the last visible pixel of a Turtloid shot and the adjacent miss,
+the first descent, reversal, stop and rewind. Across five stock and
+lock-on segments the live camera matches on 29,229 rows. The sprite
+camera matches the preceding completed update on all 29,224 comparable
+rows. The first update of each segment lacks that comparison. The checks
+cover the foreground scroll words. Pixel comparisons and the remaining
+reverse-travel placement differences are open.
+
 Sky Chase ride transfers and Wing Fortress arena initialization add focused
 checks for the Tornado's post-jump vertical tick, the case trigger boundaries,
 and the platform and spike slot dispatches. Both stock level-select fixtures
