@@ -7047,3 +7047,17 @@ A ring attracted by a lightning shield already has an object slot, speed
 and fractional position. The ring status table alone cannot reconstruct
 its next step. Transfer the live object once and let the ordinary slot
 pass advance it.
+
+## A carried platform can still use its original placement (16 December 2026)
+
+`FBZ1BGE_Normal` (sonic3k.asm:108859-108867) carries live objects.
+`Offset_ObjectsDuringTransition` (sonic3k.asm:104212-104227) moves their
+position words. `Obj_FBZFloatingPlatform` (sonic3k.asm:78195-78204)
+stores separate origin words in `$44/$46`. `loc_3A616`
+(sonic3k.asm:78232-78234) still uses the earlier X for retirement and
+`loc_3A620` (sonic3k.asm:78237-78244) bobs from the saved Y.
+
+Update the live position and dynamic spawn together. If a rewind
+rebuilds the object from that new spawn, preserve the origin separately.
+Exercise the next object pass after reconstruction. An assertion on the
+boundary position alone would miss a platform that now stays in range.

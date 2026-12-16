@@ -814,7 +814,6 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzDisappearingPlatformObjectInstance", "animation"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzDisappearingPlatformObjectInstance", "mask"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzDisappearingPlatformObjectInstance", "offset"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzFloatingPlatformObjectInstance", "anchorX"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzFloatingPlatformObjectInstance", "movementMode"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzFloatingPlatformObjectInstance", "phase"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzMagneticPlatformObjectInstance", "maximumRise"), RewindFieldPolicy.TRANSIENT),
