@@ -280,6 +280,11 @@ under the matching area heading; see the
   comparison windows. Sonic 2 keeps the controls locked through title
   cards and checks the last graphics transfer out of Death Egg. The
   halfpipe checks now include both players’ fractional positions.
+- In Sonic CD's Metallic Madness, the revolving door holds its poles
+  still while it grabs the player. The boss uses the player's animation
+  countdown to pick where its panel falls. Rewinding a grab restores
+  all three poles.
+
 - Sonic CD rings now reconnect to their original placements after a
   restore. Rings at the same position keep separate collection bits,
   and the replay no longer searches the layout again on every frame.

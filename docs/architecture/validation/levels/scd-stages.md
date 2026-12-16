@@ -533,6 +533,34 @@ after Amy. It caps R83D at row 5576, before the native player is hurt on
 5577. The remaining rows, boss slots, and stage exits need native assertions.
 [`TestMmzPlayerMovies`](../../../../src/test/java/com/openggf/game/soniccd/TestMmzPlayerMovies.java#L57-L76).
 
+### Revolving door and boss panel, 16 December 2026
+
+The current ending campaign enters R83D after R81A and R82A. It checks a
+different path from the two local stage-select movies above.
+
+* The turnstile arms in RevolveDoorObject_0_Routine8
+  (objects/r8/revolve_door.asm:187-195). At row 1,482 its three poles
+  stay at X 2,467, 2,412 and 2,440. Movement starts on the following
+  update. The extra step on entry had displaced 168 nearby positions.
+  The grab and release test also restores the poles, animation and
+  layer from a snapshot taken during the grab.
+* At row 4,406 the mobile ends its pass with the player at X 3,847 and
+  animation countdown 21. Reading the art size selected X 3,760.
+  The live countdown selects X 3,776. All 163 nearby observations at
+  4,482–4,644 now agree. The native recordings of the two stage-select
+  fights show two distinct pattern offsets at the latch. The controls
+  exercise four choices, damaging contact and rewind.
+
+The three stages in the 40,214-input movie contributed 23,066 physical
+stage rows. A read-only check found no difference in 112,388 nearby
+slot positions or 22,406 completed player, camera and ring rows.
+R83D accounts for 1,569 nearby door and 5,545 nearby boss observations.
+The first 22 changed panel positions are outside the proximity window.
+[The regression checks](../../../../src/test/java/com/openggf/game/soniccd/objects/boss/mmz/TestMmzObjectMotion.java)
+use the USA disc and the production objects. The two local fights
+supplied selector evidence only. Their historical end limits above
+remain open.
+
 ## Unreachable in shipped data
 
 - **Palmtree Panic waterfall.** The Present object index calls `$04` an
