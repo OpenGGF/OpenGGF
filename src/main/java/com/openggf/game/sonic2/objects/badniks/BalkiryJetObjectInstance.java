@@ -6,6 +6,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -64,7 +65,7 @@ public class BalkiryJetObjectInstance extends AbstractObjectInstance implements 
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         // ROM: cmp.b id(a1),d0 / bne.w JmpTo65_DeleteObject
         if (parent.isDestroyed()) {
-            setDestroyed(true);
+            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
 
