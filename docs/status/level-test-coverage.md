@@ -3740,6 +3740,10 @@ MHZ1 miniboss flame immunity (2026-12-01): the
 records both flame child checks and the shielded Sonic/Tails replay.
 Broader boss lifecycle, team, viewport and pixel coverage remains open.
 
+The [Mushroom Hill pulley and boss checks](../architecture/validation/levels/s3k-mhz-act2.md#pulley-grab-and-boss-damage-during-a-flash)
+cover intervening wind, capacity, restored handles and spike damage during
+hit flash. Opposite interrupt parity can still reverse the next knockback.
+
 MHZ2 cap rearm (2026-12-01): the
 [Act 2 matrix](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-rearm--2026-12-01)
 records the bounce restart, rewind and Sonic/Tails standalone replay.
