@@ -72,6 +72,7 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
 | `TestS2CompleteEmeraldRunChain` and standalone replays | All 61 fixtures passed, with 455,460 rows compared. The stock REV01 movie exercises 27 measured loads and all 34 art windows. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Sonic 2 stage one, Emerald approach | Both decisions matched 2,217 completed passes on ring totals, speed and release. The failure message matched all 1,360 letter observations. | 2026-12-16 | [Final ring check](../architecture/designs/2026-10-22-s2-special-stage-slot-topology.md#stage-one-at-the-final-ring-check-2026-12-16) |
 | `TestKis2CompleteEmeraldRunChain` and standalone replays | All 37 fixtures passed, with 249,859 rows compared. The lock-on run reaches Death Egg through all seven special stages. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 3 & Knuckles

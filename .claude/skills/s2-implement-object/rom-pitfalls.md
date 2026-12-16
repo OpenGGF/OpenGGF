@@ -3980,6 +3980,19 @@ sample logic can preserve the original arithmetic.
 `Obj86_UpwardsType` (docs/kis2disasm/s2.asm:61630-61648) and
 `SlopedSolid_cont` (docs/kis2disasm/s2.asm:36917-36945).
 
+## Check the final Emerald separately from a checkpoint
+
+`loc_3603C` (s2.asm:72465-72484) walks the perspective data past the
+normal depth count. The first Emerald draw is already visible at depth
+53. Keep ordinary object culling intact. The animation index also leads
+the displayed frame until `loc_3539E` (s2.asm:71303-71341) reloads the
+timer. Check both values on the decision pass.
+
+A failed run goes directly from `loc_36142` (s2.asm:72567-72573) to
+`loc_35D6E` (s2.asm:72314-72336). The phrase uses slots after the
+Emerald, so each new letter can move on that same object pass.
+`Sonic2SpecialStageBootstrapCadenceTest` covers failure and success.
+
 ## Sample moving projectile hitboxes at the player-slot boundary (2026-12-01)
 
 TouchResponse reads the object coordinates from the last completed
