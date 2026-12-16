@@ -3698,6 +3698,12 @@ The [Mushroom Hill pulley and boss checks](../architecture/validation/levels/s3k
 cover intervening wind, capacity, restored handles and spike damage during
 hit flash. Opposite interrupt parity can still reverse the next knockback.
 
+The [Mushroom Hill capsule checks](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-and-opening-order-2026-12-16)
+cover the independent button, allocation under pressure and recreation
+of a partly opened capsule. The three recorded routes include both solo
+leads and Sonic with Tails. Alternate widths and the other zones still
+need their own contact comparisons.
+
 MHZ2 cap rearm (2026-12-01): the
 [Act 2 matrix](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-rearm--2026-12-01)
 records the bounce restart, rewind and Sonic/Tails standalone replay.
