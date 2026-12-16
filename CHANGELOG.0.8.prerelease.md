@@ -881,7 +881,13 @@ under the matching area heading; see the
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
-  Palmtree Panic and Quartz Quadrant Present replays.
+  Palmtree Panic and Quartz Quadrant Present replays. Playback now flags
+  a single missing or extra ring on a completed stage update.
+
+- **Palmtree Panic** platforms return when you double back. Water doors
+  spawn the splash and rings keep moving during time warps. In Quartz
+  Quadrant the scorpion fires on time, and its gun and missiles survive
+  rewind along with nearby spikes and flowers.
 
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame

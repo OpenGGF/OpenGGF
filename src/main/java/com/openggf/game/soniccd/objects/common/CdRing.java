@@ -158,9 +158,11 @@ public final class CdRing extends CdObject
     }
 
     @Override
-    protected boolean despawnsByCheckObjDespawn() {
-        // ObjRing_Main's own check against oVar32, the entry's X (Ring/Main.asm:214-224); not while sparkling.
-        return state == State.MAIN;
+    public boolean isCustomOutOfRange(int cameraX) {
+        // ObjRing_Main (Ring/Main.asm:214-232) tests the anchor and jumps
+        // straight to DrawObject. It skips DespawnObjTimeWarp, even during
+        // a live warp. A collected sparkle bypasses the range test too.
+        return state == State.MAIN && outsideDespawnRange(anchorX, cameraX, renderFlagOnScreen());
     }
 
     @Override protected int despawnX() { return anchorX; }

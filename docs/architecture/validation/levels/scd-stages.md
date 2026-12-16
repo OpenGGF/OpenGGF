@@ -431,6 +431,35 @@ rows have no lag. The lossless PNGs are user-local, under
 `rehost-boss-wwz/{R63C,R63D}-fades/pictures/`, indexed by trace row.
 The cartridge palette upload paths need their own displayed-frame checks.
 
+## Palmtree Panic and Quartz Quadrant object order (2026-12-16)
+
+`TestSonicCdRunChain` reconstructs the native dynamic slots from
+appearance and removal events. It applies every physical row in a
+repeated counter before comparing the final slot owners and nearby
+coordinates. These tests only read the native rows. They do not set
+the game's object state.
+
+- In the Palmtree Panic boss route, Act 2, the door creates the splash
+  with ID `$0B` on row 2,026. The platform at (0x252E, 0x0292) leaves at
+  3,134 and returns in slot 47 at 3,152. The earlier version kept its
+  placement consumed. The past and future routes now clear the nine
+  other objects at the warp while keeping rings on their own range check.
+  A first attempt also retired rings, losing 580 nearby samples.
+- The Quartz Quadrant scorpion starts each countdown during setup.
+  At movie input 9,506 the gun now reaches (5823, 926). The missile takes
+  slot 35 on act row 2,199, two steps earlier. All 176 recorded nearby
+  discrepancies cleared across 7,006 completed passes. The saved-run
+  rewind check also covers the gun, shot, retracting spikes and flowers.
+- `TestSonicCdStageTraceReplay` changes one ring on the completed sample
+  of the first Palmtree Panic pass. The former comparison silently passed.
+  The new comparison reports one error at physical row zero. This covers
+  stock stage and campaign playback. An interrupt during a pass can still
+  expose a different intermediate position or clock.
+
+The tests exercise the installed recordings on the USA disc. Other
+regions, all possible stage entries and the final pixels of the splash
+are outside these checks.
+
 ## Palmtree Panic campaign Amy Rose (hosted)
 
 R11A hosts Amy (`$2F`) and her hearts
