@@ -27,9 +27,8 @@ from zipfile import BadZipFile, ZipFile
 import report as core
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'testing'))
-from category_artifacts import stop_process_tree
+from diagnostic_process import agent_lease, handle_termination, owned_process
 from compare_release_traces import completed_summary, fresh
-from maven_queue import handle_termination
 
 _spec = importlib.util.spec_from_file_location('parity_trace_report_validator',
     Path(__file__).resolve().parents[1] / 'testing/validate-trace-reports.py')
@@ -37,6 +36,7 @@ validator = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = validator
 _spec.loader.exec_module(validator)
 
+MAX_LOG_BYTES = 16 * 1024 * 1024
 UNIT = 'completed existing trace gate'
 PRODUCER_ID = 'native-trace-gate-v1'
 ROM_PROPERTIES = {'s1': 'sonic1.rom.path', 's2': 'sonic2.rom.path', 's3k': 's3k.rom.path'}
@@ -292,21 +292,18 @@ def collect_results(gates, surefire, trace, log_path, exit_code, started):
 
 
 def run_maven(command, root, log_path, environment):
-    with log_path.open('w') as log:
-        process = subprocess.Popen(command, cwd=root, env=environment, text=True,
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=os.name == 'posix')
+    lease = agent_lease()
+    with log_path.open('w') as log, owned_process(
+            command, cwd=root, env=environment, text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, leases=() if lease is None else (lease,), grace=15) as process:
         size = 0
-        try:
-            for line in process.stdout:
-                size += len(line.encode())
-                core.require(size <= 16 * 1024 * 1024, 'native measurement exceeded its bounded diagnostic log')
-                log.write(line)
-                if line.startswith(('Waiting for ', 'Worktree build/test lock acquired', 'Maven slot acquired')):
-                    print(line.rstrip(), file=sys.stderr, flush=True)
-            return process.wait()
-        except BaseException:
-            stop_process_tree(process)
-            raise
+        for line in process.stdout:
+            size += len(line.encode())
+            core.require(size <= MAX_LOG_BYTES, 'native measurement exceeded its bounded diagnostic log')
+            log.write(line)
+            if line.startswith(('Waiting for ', 'agent-run:')):
+                print(line.rstrip(), file=sys.stderr, flush=True)
+        return process.wait()
 
 
 def measure(root, games, rom_paths, environment):
@@ -321,14 +318,27 @@ def measure(root, games, rom_paths, environment):
     gates = selected_gates(catalogue, games)
     source = core.source_identity(root, producers)
     inputs = verify_inputs(root, gates, rom_paths)
+    scratch = environment.get('OGGF_SCRATCH_ROOT')
+    if scratch:
+        core.require(Path(scratch).is_absolute() and Path(scratch).is_dir() and
+                     not any(c in scratch for c in ('"', '\n', '\r')),
+                     'OGGF_SCRATCH_ROOT must be an absolute temporary directory')
     target = root / 'target/parity-native'
     target.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='run-', dir=target) as temporary:
+    with tempfile.TemporaryDirectory(prefix='run-', dir=target) as temporary, \
+            tempfile.TemporaryDirectory(prefix='java-', dir=scratch or temporary) as java_tmp:
         directory = Path(temporary).resolve()
         surefire, trace, log = directory / 'surefire', directory / 'trace', directory / 'maven.log'
-        command = [sys.executable, str(root / 'tools/testing/maven_queue.py'), '-Dmse=off', '-Ptrace-replay',
-                   '-Dtest=' + ','.join(g.class_name + '#' + g.method for g in gates), '-Dtrace.verification=all',
-                   '-Dopenggf.surefire.reports=' + str(surefire), '-Dopenggf.trace.reports=' + str(trace)]
+        command = [sys.executable, str(root / 'tools/testing/maven_queue.py')]
+        if agent_lease() is not None:
+            command.append('--no-agent-run')
+        else:
+            # The cold compile and the trace profile's 2 GiB fork share this allocation.
+            command.extend(['--cores', '4', '--mem', '4G', '--est', '3m'])
+        command += ['-Dmse=off', '-Ptrace-replay',
+                    '-Dtest=' + ','.join(g.class_name + '#' + g.method for g in gates), '-Dtrace.verification=all',
+                    '-Dopenggf.surefire.reports=' + str(surefire), '-Dopenggf.trace.reports=' + str(trace),
+                    '-Dopenggf.test.tmpdir=' + java_tmp, '-Djava.io.tmpdir=' + java_tmp]
         command.extend('-D' + ROM_PROPERTIES[game] + '=' + str(rom_paths[game]) for game in games)
         command.append('test')
         started = time.time_ns()

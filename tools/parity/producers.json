@@ -4,7 +4,7 @@
     {
       "id": "native-trace-gate-v1",
       "adapter_path": "tools/parity/measure_native.py",
-      "adapter_sha256": "980211693da889bf9dd1e147608be014cd4b211f7e57d2e6306b0dba16212b4b",
+      "adapter_sha256": "f9b82ebcaa020c5047643766a0f9be820d6940f3776690d91761d47cdeeaf9c2",
       "evidence_kinds": [
         "native-state"
       ]
