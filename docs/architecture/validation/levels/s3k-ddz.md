@@ -909,5 +909,16 @@ after entry. The original `dez2-through-ddz` inputs are unchanged.
 Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestCaptureDoomsdayExit test`.
 The lifecycle test `TestLevelManagerInitialPresentationPlcLifecycle`
 also covers black and white, timed holds, callbacks, non-fresh entries
-and deferred palettes. This is a positioned route. Ordinary visible
-entry and other rosters retain their own checks.
+and deferred palettes.
+
+The same class plays `dez1-team-through-ending-320.bk2` from the real
+Act 1 spawn. Sonic and CPU Tails start with seven Super Emeralds and
+zero rings. The 71,120 P1 inputs pass through Act 2, the final arena
+and Doomsday. Additional neutral steps load the ending. The old
+`dez-sonic-tails-cold-ddz-320.bk2` recording is unchanged.
+
+A separate check with the historical verifier at `4dc3f63510` exercised
+80 full-registry windows of 45 frames across the three recordings and
+two prefixes of the team run. The live history reset at the arena load
+and a seek to zero stayed in that arena. These are engine route and
+rewind checks. They do not establish cartridge motion or pixel parity.

@@ -1830,5 +1830,6 @@ f29992.
 
 The [Doomsday capture regression](s3k-ddz.md#releasing-the-incoming-hold-for-capture-16-december-2026)
 drives the final approach, fight and flight from a declared solo Sonic
-position at 320 and 800. It checks the actual destination load. Earlier
-parts of the act and other configurations remain separate obligations.
+position at 320 and 800. The native-width team run enters from Act 1,
+continues through the full act and reaches the same ending load. The
+other rosters and a wide incoming route remain separate obligations.

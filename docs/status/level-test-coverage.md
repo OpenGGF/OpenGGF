@@ -2618,8 +2618,9 @@ retain further roster/mechanic/cold-route/native limits.
 
 
 [Death Egg to Doomsday](../architecture/validation/levels/s3k-dez-act2.md#incoming-doomsday-and-ending-loads-16-december-2026)
-now has two positioned solo routes that reach the ending load after
-skipping the fresh presentation. A pending exit by itself fails the check.
+now has two positioned solo routes and a [team run from Act 1](../architecture/validation/levels/s3k-dez-act1.md#team-route-into-the-ending-16-december-2026)
+that reach the ending load after skipping the fresh presentation.
+A pending exit by itself fails the check.
 
 SOZ/DDZ incoming-world follow-up (2026-10-14): the older death drivers use
 one production fade owner and pending-render service. SOZ's300 solo and90

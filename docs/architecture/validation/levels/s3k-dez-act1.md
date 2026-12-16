@@ -1204,3 +1204,11 @@ uses a managed child across the coarse unload boundary and verifies its
 collision-list registration through parent retirement. The solo Tails SSZ
 standalone replay now matches the DEZ1 boss reversion. Its next mismatch is
 DEZ2 movement at f17056.
+
+## Team route into the ending (16 December 2026)
+
+The [incoming Doomsday check](s3k-ddz.md#releasing-the-incoming-hold-for-capture-16-december-2026)
+starts at the ordinary Act 1 spawn at 320 pixels with seven Super Emeralds
+and a CPU partner. The first 17,930 inputs take the team through the
+seamless act handoff. The rest cover the final arena, flight and ending
+load. This covers one inventory and roster with presentation skipped.
