@@ -55,6 +55,10 @@ windows. The [December validation](../architecture/validation/trace/2026-12-14-f
 lists the exclusions, inputs and independent controls. For the previous
 table and its references to the pinned ledger, see this file at `831ee6dc39`.
 
+The [last star update in Lava Reef](../architecture/validation/levels/s3k-lrz-act2.md#super-tails-on-the-last-bonus-star-update-2026-12-16)
+now agrees for both birds at row 9,401. The separate boss comparison
+matched 31,795 native observations on each entry path (2026-12-16).
+
 ### Sonic 1
 
 | Replay | Latest recorded state | Recorded | Evidence |

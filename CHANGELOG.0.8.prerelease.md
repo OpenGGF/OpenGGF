@@ -968,7 +968,8 @@ under the matching area heading; see the
   slot, counts touch-list entries whose object a later slot cleared, and lets
   go of a target the last sprite pass left off screen. A bonus star's
   on-screen flag uses its own 8-pixel width and no height, so the Flickies
-  skip a star just past the screen edge. An object that skips
+  skip a star just past the screen edge. On entering a bonus stage, the
+  stars finish their last orbit so the Flickies still see the right targets. An object that skips
   drawing keeps its last on-screen flag, so the Flickies ignore the
   never-drawn Toxomister cloud. Attracted rings join the touch list in slot
   order, so a Flicky in a later slot counts them. An enemy a Flicky destroys
