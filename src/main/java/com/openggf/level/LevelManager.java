@@ -3632,7 +3632,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // presentation's animation/PLC tail runs, just as the visible owner
         // reaches loc_6468 before LevelLoop. Otherwise ordinary frames run
         // against the temporary zeroed player slots indefinitely.
-        freshLevelTransitionBoundary.complete(this);
+        freshLevelTransitionBoundary.completeSkipped(this, SessionManager.getCurrentGameplayMode());
         // A consumed request already ran the owner's init through the
         // presentation path, so this boundary queues no entry art.
         completeSkippedInitialTitleCardPresentation(false);

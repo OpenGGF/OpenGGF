@@ -2758,6 +2758,10 @@ under the matching area heading; see the
   capabilities. Installed mutator catalogs now allocate less during ordinary
   play, including when all mutators are disabled.
 
+- Gameplay capture can now reach the ending after a flight through
+  Doomsday with the opening presentation skipped. The outgoing
+  black screen used to block the next level change.
+
 - **Gameplay capture rewind direction:** `GameplayCaptureTool` accepts several
   `--rewind FRAME:LENGTH[:half|normal|double]` windows, each holding the configured
   speed modifier with the rewind key, and pins the capture's rewind budget with
