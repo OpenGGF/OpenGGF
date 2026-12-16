@@ -72,6 +72,10 @@ S3K character events have focused ROM-backed checks for the
 and [LBZ1 camera adjustment](../architecture/validation/levels/s3k-lbz-act1.md).
 The act matrices retain their route, viewport and configuration obligations.
 
+The [IceCap miniboss and snow checks](../architecture/validation/levels/s3k-icz-act1.md#miniboss-slots-and-snow-after-rewind-2026-12-16)
+cover partial allocations, interruption during the rise, defeat and rewind
+after the emitter retires. Team freezer state remains a separate comparison.
+
 IceCap object maintenance (2026-12-01) adds focused checks for the
 [swing return and ice-cube balance](../architecture/validation/levels/s3k-icz-act1.md#swing-return-and-ice-cube-balance-2026-12-01).
 The wider viewport, roster, donor and native presentation obligations remain open.

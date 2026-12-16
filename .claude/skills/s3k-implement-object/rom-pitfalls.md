@@ -1094,6 +1094,20 @@ the later near Batbot loaded, shifting the complete-run allocation order
 
 ---
 
+## IceCap miniboss child counts under slot pressure
+
+`loc_711EC` (sonic3k.asm:149771-149782) asks for eight orbs and six
+shards. Only successful allocations receive an update. Derive the active
+arrays from the admitted slots before drawing random numbers or building
+touch regions. Compare the empty, partial and full families after a
+destructive restore. The body can outlive the debris if cleanup waits on
+an explosion controller that never found a slot.
+
+When a rising orb steps in the wrong direction, compare the low bit of
+`V_int_run_count` at `loc_7151E` (sonic3k.asm:150065-150074). One
+interrupt between object passes can change that bit independently of
+the orb's age. `TestIczMinibossSlots` covers both failure modes.
+
 ## P27 -- Animation callbacks own child allocation and routine handoff
 
 **Symptom.** A child object becomes visible or interactive dozens of frames

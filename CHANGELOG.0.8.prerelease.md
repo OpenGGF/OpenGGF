@@ -983,6 +983,10 @@ under the matching area heading; see the
 
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
+  The miniboss's rising orbs now follow the vertical interrupt count. Only
+  orbs and shards that found a free slot can move or hit the player. The
+  defeated boss can leave even when there is no room for its explosions.
+  Rewind keeps falling snow after the pile that produced it is gone.
 
 - **Eggman monitors in Sonic 3 & Knuckles** roll back the player's vertical
   movement before an accepted hit and knock the player away from the contents.
