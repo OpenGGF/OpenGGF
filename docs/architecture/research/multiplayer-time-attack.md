@@ -63,10 +63,9 @@ than touching gameplay directly. Outbound connections use bounded serial writers
 The current bundled Create Room flow requests **unverified rooms with at most
 8 players**. The server/protocol also supports verified RELAY rooms and up to
 256 RELAY players. Those capabilities are broader than the current creation UI;
-DIRECT is capped at 8. Remote poses remain cosmetic in every mode. Because an
-unverified room has no independent gameplay authority, it retains finish claims
-only for trust accrual and bounded operator spot checks; it does not publish
-those claims as shared standings, pages, ranks or round-end results.
+DIRECT is capped at 8. Casual rooms share client claims as `UNVERIFIED`
+standings. The [0.8 security assessment](../audits/2026-12-16-multiplayer-security-08.md)
+records the discrepancy with the Time Attack browser and lobby wording.
 
 ## Three nested lifetimes
 
@@ -302,9 +301,12 @@ sequenceDiagram
     end
     alt Natural act completion
         Mod->>Mod: Retain input body, publish valid improved local ghost
-        Mod->>Room: AttemptFinish(time, first/finish frames, input/ghost hashes)
-        Room-->>Mod: Verified room: pending standings / rank and recording request
-        Room->>Room: Unverified room: retain claim only for trust / optional spot check
+        Mod->>Room: AttemptFinish(time, start/finish, laps, splits, input/ghost hashes)
+        alt Verified improvement
+            Room-->>Mod: Pending standings, rank and recording request
+        else Casual finish
+            Room-->>Peers: Standings labelled UNVERIFIED
+        end
         Mod->>Engine: After tally, restart if race window is still open
     else Death or manual retry
         Mod->>Room: AttemptReset, abandon current pose stream
@@ -314,15 +316,15 @@ sequenceDiagram
 
 Attempt time is `finishFrame - firstInputFrame`. Spawn idle, reload fade and the
 post-death countdown do not add timed input frames. The host accepts an eligible
-finish only for the matching active attempt with its streamed finish evidence;
-verified standings keep improvements rather than every completed run. Unverified
-claims never become peer-visible competitive standings because every field in an
-unverified finish remains controlled by its sender.
+finish only for the matching active attempt with its streamed finish evidence.
+Verified standings keep improvements. In casual rooms the host shares
+unverified standings, pages, ranks and results with participants. A client
+claim can pass the host's checks without an independent replay.
 
 Input recording and live pose streaming are separate products. Inputs can be
-uploaded for replay. Poses are cosmetic presentation data with a stream hash;
-they never drive another player's gameplay. Lobby presence uses its own pose
-stream between rounds. Communication travels through room control messages,
+uploaded for replay. Peers render the pose stream as ghosts. In swap-enabled
+Competition the host also uses validated observations to select a partner
+and issue a swap command. Lobby presence uses its own pose stream between rounds. Communication travels through room control messages,
 subject to effective room chat mode and sender limits; local filtering remains
 presentation policy. See [communication](../../../racing/README.md#communication).
 
@@ -330,10 +332,9 @@ presentation policy. See [communication](../../../racing/README.md#communication
 
 Verified RELAY rooms request verification for accepted improvements. Unverified
 master RELAY rooms can select top-time spot checks when a matching verifier is
-available (default top claim, rate-limited per identity), but those claims are not
-published as standings. Plain manual LAN has no operator replay verifier and no
-shared competitive standings; peers still receive live cosmetic ghosts and
-coarse attempt status.
+available (default top claim, rate-limited per identity). The result can
+affect sanctions. The room's standings remain unverified. Manual LAN also
+shares unverified standings and runs without an operator verifier.
 
 ### Verification exchange
 
@@ -353,7 +354,7 @@ sequenceDiagram
     Master-->>Worker: Lease one job and supply recording
     Worker->>Worker: Check blob and metadata, replay input only with matching build/ROM
     Note over Worker: Heartbeat liveness while replay runs, fixed lease still applies
-    Worker->>Worker: Compare finish, first/finish frames, timed frames and ghost hash
+    Worker->>Worker: Compare outcome, clock, laps, splits, swaps and ghost hash
     Worker->>Master: Signed PASS, FAIL_* or VOID_VERIFIER_UNAVAILABLE
     Master->>Master: Check signature + lease owner, complete and persist verdict
     Master-->>Room: Route result to exact participant / attempt / recording
@@ -366,8 +367,8 @@ sequenceDiagram
 flowchart TD
     Check{"Verification outcome"}
     Check -->|"Exact natural finish, timing and ghost hash"| Pass["PASS<br/>Persist signed verdict, retain verified fallback"]
-    Check -->|"Blob/decode, metadata, unfinished replay, timing or ghost mismatch"| Fail["FAIL_*<br/>Persist failure, reject claim, sanction identity"]
-    Check -->|"Replay failureReason / infrastructure failure result"| Void["VOID_VERIFIER_UNAVAILABLE<br/>No cheating sanction, reject pending claim"]
+    Check -->|"Invalid blob or metadata, divergent race event, unfinished replay, timing or ghost mismatch"| Fail["FAIL_*<br/>Persist failure, reject claim, sanction identity"]
+    Check -->|"Infrastructure failure or replay unavailable"| Void["VOID_VERIFIER_UNAVAILABLE<br/>No cheating sanction, reject pending claim"]
     Upload["Upload deadline missed"] --> NoUpload["VOID_NO_UPLOAD<br/>No cheating sanction"]
     Throw["Fault thrown out of worker cycle"] --> Retry["No verdict, bounded retry backoff<br/>Expired lease can requeue job"]
     Pass --> Best["Recompute shown best and standings"]
@@ -384,9 +385,9 @@ flowchart TD
 | `VOID_VERIFIER_UNAVAILABLE` | Persist a void without sanction, including a worker's reported infrastructure failure, queue/stall expiry or expiration of an uploaded unresolved claim. |
 | Thrown survivable cycle fault | No verdict; loop retries with 2-to-30-second exponential backoff. Worker-scoped `StackOverflowError` and `LinkageError` follow this path. Fatal JVM errors such as `OutOfMemoryError` end the process. |
 
-Replay `failureReason` is currently a non-sanctioning void; an unfinished replay
-with no infrastructure failure is divergent evidence. This distinction is owned
-by `VerifierWorker.decide`, not inferred from an exception message.
+In `VerifierWorker.decide`, replay failure reason `race event diverged`
+counts as divergence. Other non-null failure reasons are infrastructure
+voids. An unfinished replay with no infrastructure failure counts as divergence.
 
 Rejecting a candidate restores another pending candidate or an earlier verified
 best; without either, its row disappears. Superseded claims retain their own
@@ -399,7 +400,7 @@ unverified room.
 
 | Boundary | Default / owner |
 | --- | --- |
-| Round countdown / finish-in-transit grace | 3 s / 2 s; `HostRoundEngine`. No new attempt starts after the host deadline. |
+| Round countdown / finish-in-transit grace | 3 s for Time Attack, configured countdown for Competition, then 2 s finish grace in either mode. `HostRoundEngine` owns the clock. |
 | Results linger / vote | 10 s / 15 s; `HostRoundEngine`. |
 | Upload deadline | Verified 15 s; spot-check 180 s; `MasterConfig`. |
 | Additional pending-results hold | Verified upload window + `verdictGraceMillis` (default 10 s): 25 s extra at default settings. |

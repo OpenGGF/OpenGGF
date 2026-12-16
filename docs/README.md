@@ -53,6 +53,8 @@ Architecture artifacts are classified by the question they answer:
   maps components, room and attempt lifecycles, connection routes, verification
   outcomes and cleanup, with separate integration diagrams.
 - [Audits](architecture/audits/) — what state is the project currently in?
+  The [0.8 multiplayer security assessment](architecture/audits/2026-12-16-multiplayer-security-08.md)
+  covers public rooms, verifier operators and launch checks.
   See the [mod example friction review](architecture/audits/2026-11-09-mod-example-friction.md)
   for confirmed creator burdens and the alternatives chosen.
   The [interactive source atlas](architecture/audits/project-source-atlas.html)
