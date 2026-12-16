@@ -1,5 +1,6 @@
 package com.openggf.tests.objects;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -8,10 +9,12 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.objects.S2ObjectWindowing;
+import com.openggf.game.sonic2.objects.SlidingSpikesObjectInstance;
 import com.openggf.camera.Camera;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSlotLayout;
@@ -52,7 +55,7 @@ public class TestS2MarkObjGoneUnloadDecision {
     private static final int HALF_WIDTH = 0x100;
 
     private ObjectManager objectManager;
-    private ObjectServices objectServices;
+    private StubObjectServices objectServices;
 
     @BeforeEach
     public void setUp() {
@@ -79,6 +82,44 @@ public class TestS2MarkObjGoneUnloadDecision {
     @AfterEach
     public void tearDown() {
         SessionManager.clear();
+    }
+
+    @Test
+    void slidingSpikesRetireOnTheObjectManagerCrossing() {
+        // The post-camera loader crosses $0780 after this object pass. A new
+        // platform must still see the wall mount's slot occupied on that pass.
+        var spikes = slidingSpikesAt(0x06B0);
+        objectManager.postCameraPlacementUpdate(0x077F);
+        GameServices.camera().setX((short) 0x0782);
+        objectManager.update(0x0782, null, List.of(), 1, false);
+        assertTrue(isLive(spikes), "RunObjects still sees the previous coarse camera");
+        objectManager.postCameraPlacementUpdate(0x0782);
+        objectManager.update(0x0782, null, List.of(), 2, false);
+        assertFalse(isLive(spikes), "the mount is now behind the loaded window");
+    }
+
+    @Test
+    void slidingSpikesStayLoadedWhenTheMovingTipCrossesTheBoundary() {
+        var spikes = slidingSpikesAt(0x0680);
+        var player = new com.openggf.sprites.playable.Sonic("sonic", (short) 0, (short) 0);
+        player.setCentreX((short) 0x0600);
+        player.setCentreY((short) 0x05B0);
+        player.setAir(false);
+        GameServices.camera().setX((short) 0x077F);
+        objectManager.postCameraPlacementUpdate(0x077F);
+        objectManager.update(0x077F, player, List.of(), 1, false);
+        objectManager.update(0x077F, player, List.of(), 2, false);
+        assertEquals(0x067F, spikes.getX(), "the spike has started moving");
+        assertTrue(isLive(spikes), "the wall mount remains in range");
+    }
+
+    private SlidingSpikesObjectInstance slidingSpikesAt(int x) {
+        objectServices.withPlayerQuery(
+                new ObjectPlayerQuery(() -> null, List::of));
+        var spikes = new SlidingSpikesObjectInstance(
+                new ObjectSpawn(x, 0x05B0, 0x76, 0, 0, false, 0), "Sliding spikes");
+        objectManager.addDynamicObject(spikes);
+        return spikes;
     }
 
     @Test
