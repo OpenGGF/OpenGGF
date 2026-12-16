@@ -1215,6 +1215,10 @@ under the matching area heading; see the
   Sonic 1 special-stage results show the playing character's own continue
   icon beside CONTINUE, as its continue screen does, instead of mini-Sonic.
 
+- **Sonic 3 & Knuckles lives above 99** show the same two tiles as
+  the cartridge, including the symbols it draws in the tens position.
+  This works in No Save too.
+
 - **Controllers with newer firmware are recognised.** The engine now ships the
   SDL_GameControllerDB mapping table on top of GLFW's own, honours
   `SDL_GAMECONTROLLERCONFIG`, and maps a controller whose firmware is newer

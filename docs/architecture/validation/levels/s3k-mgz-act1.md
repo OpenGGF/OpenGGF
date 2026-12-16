@@ -851,3 +851,19 @@ The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-gar
 checks the subsequent airborne side contact in the Mega movie.
 Both maintained MGZ replays stay green. Wider route, donor, viewport,
 roster and rewind-configuration obligations remain open.
+
+## Lives counter above 99
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestS3kHudLives,TestHudRenderManager test`.
+The 320-pixel check boots solo Sonic without a save slot, lets the
+opening fade finish and advances the HUD for each count. At 100 lives,
+pixel (48, 208) first differed when the two cells saturated at 99.
+
+`HUD_Lives` (sonic3k.asm:18185-18238) divides the live byte by ten.
+Quotients 10 through 25 address all sixteen patterns immediately
+following the decimal font, starting at `ArtUnc_DebugDigits`
+(sonic3k.asm:18244-18249). The check compares both cells against
+the ROM and same-frame background for 22 counts and the restored
+three lives. It includes 255 and the low byte of 256. It checks
+game-state snapshot restoration. Full route rewind and saving at
+the end of a special stage are separate checks.
