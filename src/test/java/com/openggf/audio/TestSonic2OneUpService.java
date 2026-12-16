@@ -144,6 +144,84 @@ class TestSonic2OneUpService {
         }
     }
 
+    @Test
+    void restoreFadeWritesTheNoiseTrackVolumeEvenWhenItsEnvelopeIsHolding() {
+        start(Sonic2Music.EMERALD_HILL);
+        advanceToRestore();
+        step();
+        boolean sawStep = false, sawWait = false;
+        for (int i = 0; i < 120; i++) {
+            var song = music(audio.shadowSmpsDriverSnapshotForTesting());
+            var noise = song.tracks().getLast();
+            step();
+            if (!noise.noiseMode() || noise.resting() || !noise.envHold() || noise.duration() <= 1
+                    || noise.volumeOffset() > 0x0F || noise.envValue() == 0) continue;
+            var levels = writes.stream().filter(w -> w instanceof SmpsChipWrite.Psg psg
+                    && (psg.value() & 0xF0) == 0xF0).toList();
+            if (song.fade().delayCounter() == 0) {
+                // zUpdateFadeIn (s2.sounddriver.asm:2725-2780) bypasses the envelope.
+                assertEquals(List.of(new SmpsChipWrite.Psg(0xF0 | (noise.volumeOffset() - 1))), levels);
+                sawStep = true;
+            } else {
+                assertTrue(levels.isEmpty(), "zVolEnvHold leaves the channel alone between fade steps");
+                sawWait = true;
+            }
+        }
+        assertTrue(sawStep && sawWait, "exercise both paths below saturation");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 120})
+    void anotherOneUpSavesTheCurrentFadeStepAndResumesItsWait(int elapsed) {
+        start(Sonic2Music.EMERALD_HILL);
+        start(Sonic2Music.EXTRA_LIFE);
+        var openingWrites = List.copyOf(writes);
+        var opening = music(audio.shadowSmpsDriverSnapshotForTesting());
+        advanceJingleToRestore();
+        step();
+        for (int i = 0; i < elapsed; i++) step();
+        var before = audio.captureLogicalSnapshot();
+        var song = music(before.presentation().smpsLogical());
+        step();
+        var expected = music(audio.shadowSmpsDriverSnapshotForTesting()).fade();
+        var expectedWrites = new ArrayList<SmpsChipWrite>();
+        if (elapsed == 0) {
+            assertFalse(writes.isEmpty());
+            expectedWrites.addAll(writes);
+        }
+        int firstJingleWrite = expectedWrites.size() + 1;
+        expectedWrites.addAll(openingWrites);
+
+        audio.restoreLogicalSnapshot(before);
+        AudioManagerInternalAccess.playRingExtraLife(audio);
+        if (elapsed == 0) {
+            assertRollbackOnWrite(1);
+            assertRollbackOnWrite(firstJingleWrite);
+        }
+        step();
+        var jingle = audio.shadowSmpsDriverSnapshotForTesting();
+        assertEquals(Sonic2Music.EXTRA_LIFE.id, jingle.sequencers().getFirst().source().id());
+        assertEquals(1, jingle.savedOverrides().size());
+        var saved = music(jingle.savedOverrides().getFirst().logical());
+        // zUpdateEverything (s2.sounddriver.asm:411-429) steps the fade before
+        // zPlayMusic saves the interrupted song, with no intervening track walk.
+        assertEquals(expected, saved.fade());
+        assertEquals(song.tempoAccumulator(), saved.tempoAccumulator());
+        assertEquals(opening.tempoAccumulator(), music(jingle).tempoAccumulator());
+        assertEquals(expectedWrites, writes, "one fade pass followed by one jingle start");
+
+        advanceJingleToRestore();
+        step();
+        var restored = music(audio.shadowSmpsDriverSnapshotForTesting());
+        assertEquals(0x28, restored.fade().steps());
+        assertEquals(expected.delayCounter(), restored.fade().delayCounter());
+        var fm = saved.tracks().get(1);
+        assertEquals(fm.volumeOffset() + 0x28 - expected.steps(), restored.tracks().get(1).volumeOffset());
+        for (int service = 1; service < 120 + expected.delayCounter(); service++) step();
+        assertRingDispatch(false);
+        assertRingDispatch(true);
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void firstRingDispatchFollowsAllFortyFadeStepsAndTheirWaits(boolean loaded) {
@@ -214,6 +292,10 @@ class TestSonic2OneUpService {
 
     private void advanceToRestore() {
         start(Sonic2Music.EXTRA_LIFE);
+        advanceJingleToRestore();
+    }
+
+    private void advanceJingleToRestore() {
         // ExtraLife_DAC ends with smpsFade. TempoWait (s2.sounddriver.asm:596-619)
         // holds durations on a non-carry, even at one tick remaining.
         for (int i = 0; i < 900; i++) {

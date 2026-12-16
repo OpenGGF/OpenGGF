@@ -413,9 +413,9 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     }
 
     @Override
-    public boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
+    public RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
         return synthesizer instanceof SmpsDriverSessionAccess access
-                && access.checksRestoreFadeDelayFirst(source);
+                ? access.restoreFadeRules(source) : RestoreFadeRules.DEFAULT;
     }
 
     @Override

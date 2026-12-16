@@ -1,5 +1,7 @@
 package com.openggf.audio.session;
 
+import com.openggf.audio.smps.SmpsSequencerHost.RestoreFadeRules;
+
 import java.util.Objects;
 
 /**
@@ -46,9 +48,9 @@ public interface SmpsStatefulCommandPolicy {
         return true;
     }
 
-    /** Wait out the final restore delay before clearing the fade ahead of the request queue. */
-    default boolean checksRestoreFadeDelayFirst() {
-        return false;
+    /** How the host services the saved song's fade when an override ends. */
+    default RestoreFadeRules restoreFadeRules() {
+        return RestoreFadeRules.DEFAULT;
     }
 
     /**

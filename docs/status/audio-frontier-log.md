@@ -149,9 +149,8 @@ compare from the jingle's E4 command. Exclude YM $2A sample writes.
   their order. The resumed tracks first advance on 23202.
 * Both production entry paths agree for all 399 observed services on
   positions and durations for the nine represented tracks, tempo,
-  fade steps, wait, active flag and DAC mute. There are still 159
-  differing write groups, starting at 23214. That count includes no
-  PCM comparison. No existing archive threshold moved.
+  fade steps, wait, active flag and DAC mute. The initial music-only
+  comparison had 159 differing write groups, starting at 23214.
 * `zUpdateFadeIn` (s2.sounddriver.asm:2725-2745) finishes two waits
   after the last volume step. Independent ring requests from a common
   saved state were refused at +120 and played on the left at +121.
@@ -159,8 +158,36 @@ compare from the jingle's E4 command. Exclude YM $2A sample writes.
   are controls derived from the driver listing. They are absent from
   the historical window.
 * Got Emerald uses FM6 where Emerald Hill uses DAC. Both restore their
-  own selection. Overlapping 1-ups during an earlier fade remain
-  unmeasured.
+  own selection.
+
+### Fade writes and repeated awards
+
+`zUpdateFadeIn` (s2.sounddriver.asm:2725-2780) uses the PSG track
+volume directly. At 23214 the held envelope hid the final $FF write
+on PSG3. With the direct volume path, both music requests now match
+all 1,800 ordered non-sample writes across 23201–23379. The control
+that omits effects retains 134 differing groups starting at 23380.
+
+I replayed the original movie from power-on on REV01 and checked the
+accepted requests against all 124 effect markers and 3,484 recorded
+driver images. Replaying all 127 transferred commands, or just adding
+the eight effects in the restore interval to the music test, matched
+all 399 services and all 3,091 ordered writes excluding YM $2A. Removing
+the effects reproduced the same 134 differences. The combined check
+on `67b53048a6` with the fade changes also includes the note-fill and
+tone-pointer corrections. All 209 post-admission jingle services match.
+The admission itself and 39 earlier services still differ. This check
+excludes PCM, PAL timing and audio output devices.
+
+For a repeated award, `zUpdateEverything` (s2.sounddriver.asm:411-429)
+processes the old fade before the music backup. `cfFadeInToPrevious`
+(s2.sounddriver.asm:3084-3155) keeps its remaining wait. The recording
+has only one award. The extra production controls in
+`TestSonic2OneUpService` start a second award at +1, +2 and +3. All
+three save 39 steps left with waits of 2, 1 and 0. The next restore
+starts 40 steps with that wait. The controls also cover failure during
+the write and retry from the saved state. A repeated award over silence
+remains a separate check.
 
 ## Recent entries (post-rotation)
 
