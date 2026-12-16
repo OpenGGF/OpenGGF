@@ -20,11 +20,9 @@ import java.util.List;
 /**
  * Owns lost-ring scattering and the deferred spawn queue behind it.
  *
- * <p>A hit taken inside an object's own tick cannot scatter its rings there:
- * the ROM's ring owner claims its object slots on the following pass. This
- * collaborator holds the queued spawns between those two passes, together with
- * the slots reserved on the object manager so the owner lands where the ROM
- * puts it.
+ * <p>Native damage can admit a live ring owner whose slot determines when
+ * the rest of the spill runs. Queued spawns instead retain their reservations
+ * here until the deferred pass.
  */
 final class LevelLostRingSpawnCoordinator
         implements RewindSnapshottable<LevelLostRingSpawnCoordinator.Snapshot> {
@@ -50,7 +48,11 @@ final class LevelLostRingSpawnCoordinator
         if (scatter.beyondNativeLimit()) {
             RingManagerInternalAccess.spawnLostRingsBeyondNativeLimit(
                     levelManager.ringManager, player, scatter.count(), frameCounter);
-        } else if (ownerDeltaX16_16 != 0) {
+        } else if (ownerDeltaX16_16 != 0
+                || (ObjectManagerInternalAccess.dispatchesPlainSpillOwner(levelManager.objectManager)
+                    && ObjectManagerInternalAccess.isDispatchingObjectSlots(levelManager.objectManager))) {
+            // Touch_ChkHurt2 (s2.asm:29494-29512) can hit from a later slot.
+            // RunNextObject (s2.asm:29844-29846) reaches a lower owner only on the next pass.
             RingManagerInternalAccess.admitNativeSpillOwner(
                     levelManager.ringManager, player, scatter.count(), ownerDeltaX16_16);
         } else {

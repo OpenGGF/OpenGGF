@@ -43,6 +43,29 @@ public final class ObjectManagerInternalAccess {
         return manager.allocateLostRingSpillSlot(previousSlot);
     }
 
+    /**
+     * HurtCharacter (s2.asm:85604-85622) claims one slot. Obj37_Init
+     * (s2.asm:25125-25147) allocates the rest with plain AllocateObject during
+     * RunObjects, before Level_MainLoop (s2.asm:5095-5112) loads placed objects.
+     * The matching KiS2 c336fede routines are in docs/kis2disasm/s2.asm at
+     * lines 88901-88923, 25725-25747 and 5418-5435 respectively.
+     * Competition has its own processed range and native participant banks.
+     */
+    public static boolean dispatchesPlainSpillOwner(ObjectManager manager) {
+        if (manager == null) return false;
+        var slots = manager.population().slots;
+        if (slots == ObjectSlotLayout.SONIC_2) return true;
+
+        // HurtSonic (docs/s1disasm/_incObj/Sonic ReactToItem.asm:375-385)
+        // writes one owner. ExecuteObjects (docs/s1disasm/_inc/ExecuteObjects.asm:10-30)
+        // reaches RLoss_Count (docs/s1disasm/_incObj/25, 37 Rings.asm:234-254)
+        // while higher slots still hold the objects due to retire on this pass.
+        // The spawner-first counter layout has a separate damage/dispatch order.
+        return slots == ObjectSlotLayout.SONIC_1
+                && manager.placement.isCounterBasedRespawn()
+                && !manager.placement.spawnerBeforeObjectPass();
+    }
+
     public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
         if (manager != null) manager.publishAttractedRingTouchSlot(slot);
     }
