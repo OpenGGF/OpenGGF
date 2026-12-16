@@ -119,10 +119,14 @@ public final class AudioPresentationProducer {
         sink.onReverseBoundary();
     }
 
+    public boolean hasPcmOverlayCapacity() {
+        assertOwnerThread();
+        return !closed && !presenting && pcmOverlays.size() < 4;
+    }
+
     /** Host-prepared additive voices; they share final PCM history, speaker and capture publication. */
     public void addPcmOverlay(ScenePcmSource source) {
-        assertOwnerThread(); assertOpen();
-        if (presenting || pcmOverlays.size() >= 4) throw new IllegalStateException("PCM overlay capacity unavailable");
+        if (!hasPcmOverlayCapacity()) throw new IllegalStateException("PCM overlay capacity unavailable");
         pcmOverlays.add(Objects.requireNonNull(source));
     }
 

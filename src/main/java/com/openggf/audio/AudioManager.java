@@ -420,26 +420,23 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     private RemoteMovementAudio movementAudio;
+    private final MovementClip.Cache movementClips = new MovementClip.Cache();
 
     @EngineOnly
     public void observeMovementSound(Object player, GameSound sound) {
         if (movementAudio != null) movementAudio.observe(player, sound);
     }
 
-    /** Prepare only the hosted act's stock movement cues. Unsupported moves stay silent. */
+    /** Optional, per-act overlay. A busy producer can be retried on the next step. */
     @EngineOnly
     public RemoteMovementAudio openMovementAudio(Object player) {
-        if (movementAudio != null) throw new IllegalStateException("Movement audio already active");
+        if (movementAudio != null) return null;
         presentationBinding.ensureShadowPresentation();
-        var base = sourcePublication.base();
-        var clips = new EnumMap<GameSound, short[]>(GameSound.class);
-        for (GameSound sound : RemoteMovementAudio.MOVEMENT) {
-            Integer id = soundMap == null ? null : soundMap.get(sound);
-            if (id != null && base.loader() != null) {
-                clips.put(sound, MovementClip.render(base.profile(), base.loader(), base.dac(), id, outputSampleRate()));
-            }
-        }
         var producer = presentationBinding.shadowProducer;
+        if (!producer.hasPcmOverlayCapacity()) return null;
+        var base = sourcePublication.base();
+        var clips = movementClips.prepare(base.generation(), outputSampleRate(),
+                presentationBinding.shadowTuning.region(), soundMap, base.profile(), base.loader(), base.dac());
         var mix = new RemoteMovementAudio(player, clips, retiring -> {
             producer.removePcmOverlay(retiring);
             movementAudio = null;
@@ -492,6 +489,8 @@ public class AudioManager implements MusicRestoreSink {
                 // DecodedPcm copies caller-owned samples; later mutations cannot alter an admitted asset.
                 samples.put(key, new com.openggf.audio.presentation.DecodedPcm(key, value.channels(), value.sampleRate(), value.samples()));
             }
+            // All four scene slots remain available to Stageplay and mods.
+            if (movementAudio != null && !producer.hasPcmOverlayCapacity()) movementAudio.close();
             producer.addPcmOverlay(overlay);
         }
 
@@ -3028,6 +3027,7 @@ public class AudioManager implements MusicRestoreSink {
         this.soundMap = null;
         diagnosticInstallation.reset();
         logicalPublication.setRingLeft(true);
+        movementClips.clear(); // Source generations restart at zero on reset.
         this.rewindReplaySuppressionDepth = 0;
         this.audioFrameOwnedExternally = false;
         this.audioFrameAdvanced = false;
@@ -3658,6 +3658,7 @@ public class AudioManager implements MusicRestoreSink {
             heldReverseRestore.invalidatePreparation();
             captureLeases.detachLiveCaptureAudioHandleForRebuild();
             resetShadowRestoreIntent();
+            if (movementAudio != null) movementAudio.close();
             adoptPresentationGraph(prepared.staged());
             if (nativeCompatiblePcmCapture != null) nativeCompatiblePcmSessions++;
             ensureShadowPresentation(sourcePublication.base(), outputSampleRate(), shadowFrameRate,

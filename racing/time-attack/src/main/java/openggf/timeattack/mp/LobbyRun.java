@@ -74,8 +74,8 @@ public final class LobbyRun implements RunHost {
     @Override
     public void onLevelReady(RunLevelStart start) {
         // Every load (launch, act restart) starts a fresh presence stream at the lobby spawn.
-        if (handle != null) handle.enableGhostMovementAudio();
         coordinator.beginLobbyPresence();
+        if (handle != null) handle.enableGhostMovementAudio();
     }
 
     @Override

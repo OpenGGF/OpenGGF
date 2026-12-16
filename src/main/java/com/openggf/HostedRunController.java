@@ -549,7 +549,7 @@ final class HostedRunController {
 
     /** Captures player 1's admitted input for the step about to execute. */
     void beforeStep(InputHandler input) {
-        if (handle != null && handle.movementAudio != null) handle.movementAudio.beginStep();
+        if (handle != null) handle.beginMovementStep();
         var gameState = GameServices.gameStateOrNull();
         if (gameState != null) {
             gameState.setBossDefeatConfirmedThisStep(false);
@@ -925,12 +925,28 @@ final class HostedRunController {
 
         private boolean active = true;
         private boolean levelReady;
+        private boolean movementAudioRequested;
         private RemoteMovementAudio movementAudio;
 
         @Override public void enableGhostMovementAudio() {
-            if (active && levelReady && !spec.policy().liveRewind() && movementAudio == null) {
-                movementAudio = GameServices.audio().openMovementAudio(loadoutPlayer());
+            if (active && levelReady && !spec.policy().liveRewind()) {
+                movementAudioRequested = true;
             }
+        }
+
+        private void beginMovementStep() {
+            if (!movementAudioRequested) return;
+            // A producer change or a higher-priority scene can retire this act's overlay.
+            if (movementAudio == null || movementAudio.isClosed()) {
+                try {
+                    movementAudio = GameServices.audio().openMovementAudio(loadoutPlayer());
+                } catch (IllegalStateException | IllegalArgumentException failure) {
+                    closeMovementAudio();
+                    LOGGER.log(Level.WARNING, "Movement audio unavailable for this act", failure);
+                    return;
+                }
+            }
+            if (movementAudio != null) movementAudio.beginStep();
         }
 
         @Override public GameSound localMovementSound() {
@@ -942,6 +958,7 @@ final class HostedRunController {
         }
 
         private void closeMovementAudio() {
+            movementAudioRequested = false;
             if (movementAudio != null) {
                 movementAudio.close();
                 movementAudio = null;

@@ -1,5 +1,9 @@
 package com.openggf;
 
+import com.openggf.audio.AudioManager;
+import com.openggf.audio.GameSound;
+import com.openggf.game.GameServices;
+import com.openggf.game.recording.RecordingMainPlayerResolver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
@@ -41,6 +45,45 @@ class TestHostedRunController {
     private static final RunSpec SPEC = new RunSpec("s3k", 0, 0, "sonic", GameplayRunPolicy.isolatedAct());
 
     private final HostedRunController controller = new HostedRunController(mock(SonicConfigurationService.class));
+
+    @Test
+    void lobbyReacquiresAudioAfterProducerResetAndSurvivesPreparationFailure() {
+        var audio = com.openggf.audio.AudioManagerInternalAccess.createDeviceFreePresentation();
+        var player = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
+        var input = new InputHandler();
+        try (var services = org.mockito.Mockito.mockStatic(GameServices.class);
+             var players = org.mockito.Mockito.mockStatic(RecordingMainPlayerResolver.class)) {
+            services.when(GameServices::audio).thenReturn(audio);
+            var level = mock(com.openggf.level.LevelManager.class);
+            var sprites = mock(com.openggf.sprites.managers.SpriteManager.class);
+            services.when(GameServices::levelOrNull).thenReturn(level);
+            services.when(GameServices::spritesOrNull).thenReturn(sprites);
+            players.when(() -> RecordingMainPlayerResolver.resolve(org.mockito.Mockito.any(), org.mockito.Mockito.any()))
+                    .thenReturn(player);
+            var spec = new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.competition());
+            var handle = controller.begin(spec, new RunHost() { });
+            controller.onLevelReady(false);
+            handle.enableGhostMovementAudio();
+            for (int i = 0; i < 2; i++) {
+                controller.beforeStep(input);
+                audio.observeMovementSound(player, GameSound.JUMP);
+                assertEquals(GameSound.JUMP, handle.localMovementSound());
+                audio.resetState();
+            }
+            var unavailable = mock(AudioManager.class);
+            org.mockito.Mockito.when(unavailable.openMovementAudio(player)).thenThrow(new IllegalStateException("cue"));
+            services.when(GameServices::audio).thenReturn(unavailable);
+            controller.beforeStep(input);
+            controller.beforeStep(input);
+            org.mockito.Mockito.verify(unavailable).openMovementAudio(player);
+            assertNull(handle.localMovementSound());
+            assertTrue(handle.isActive());
+            assertNull(controller.consumeLeave());
+            controller.end(RunEndReason.LEFT);
+        } finally {
+            audio.destroy();
+        }
+    }
 
     @Test
     void competitionContinuesAcrossFocusLossButOrdinaryRunCanSuspend() {

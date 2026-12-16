@@ -16,6 +16,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
     private final Object performer;
     private final Map<GameSound, Voice> voices = new EnumMap<>(GameSound.class);
     private final Voice[] channels;
+    private final float[] block = new float[2048 * 2];
     private final Consumer<RemoteMovementAudio> detach;
     private GameSound local;
     private long step;
@@ -54,9 +55,30 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
 
     @Override
     public void render(short[] target, int frames) {
-        for (Voice voice : channels) {
-            voice.mix(target, frames * 2, volume);
+        for (int offset = 0; offset < frames * 2; offset += block.length) {
+            int count = Math.min(block.length, frames * 2 - offset);
+            java.util.Arrays.fill(block, 0, count, 0f);
+            int used = 0;
+            for (Voice voice : channels) used = Math.max(used, voice.mix(block, count));
+            if (used == 0) continue;
+
+            // One stereo gain for the summed voices. Local PCM never passes through the limiter.
+            int localPeak = 0;
+            float remotePeak = 0;
+            for (int i = 0; i < used; i++) {
+                localPeak = Math.max(localPeak, Math.abs((int) target[offset + i]));
+                remotePeak = Math.max(remotePeak, Math.abs(block[i]));
+            }
+            if (remotePeak == 0) continue;
+            float gain = Math.min(volume, Math.max(0, Short.MAX_VALUE - localPeak) / remotePeak);
+            for (int i = 0; i < used; i++) {
+                target[offset + i] += (short) Math.round(block[i] * gain);
+            }
         }
+    }
+
+    public boolean isClosed() {
+        return closed;
     }
 
     @Override
@@ -93,7 +115,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
             cursor = 0;
         }
 
-        void mix(short[] target, int count, float volume) {
+        int mix(float[] target, int count) {
             int end = Math.min(count, samples.length - cursor);
             for (int i = 0; i < end; i++) {
                 float sample = samples[cursor] * gain;
@@ -102,11 +124,9 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
                     sample = old + (sample - old) * (cursor / 2) / CROSSFADE_FRAMES;
                 }
                 cursor++;
-                // Only the remote contribution consumes remaining headroom. Never scale local PCM.
-                int room = Short.MAX_VALUE - Math.abs((int) target[i]);
-                float headroom = Math.max(0, room) / (float) Short.MAX_VALUE;
-                target[i] += (short) Math.round(sample * volume * headroom);
+                target[i] += sample;
             }
+            return end;
         }
     }
 }
