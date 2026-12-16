@@ -94,6 +94,7 @@ water child closes both gaps. Absolute slots require the earlier act history.
 | Fresh Mushroom Hill team | The landing burst retires on the native slot pass. The next RNG difference is the boss clock read at 29,454. | 2026-12-16 | [Pollen](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst) |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Tails in Mushroom Hill Act 2 | Held movement matched on both late lifts. Hit flash disarms both spikes. The next knockback depends on interrupt parity. | 2026-12-16 | [Lift and spike checks](../architecture/validation/levels/s3k-mhz-act2.md#pulley-grab-and-boss-damage-during-a-flash) |
+| S3K upright capsule | The button has its own slot. All 27 animals and 21 explosion draws match across three recorded Mushroom Hill openings. | 2026-12-16 | [Opening order](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-and-opening-order-2026-12-16) |
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | IceCap miniboss and snow | Three segments passed. All 27 reconstructions retained actor and random state. Earlier freezer differences on the team route remain open. | 2026-12-16 | [Miniboss slots and snow](../architecture/validation/levels/s3k-icz-act1.md#miniboss-slots-and-snow-after-rewind-2026-12-16) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
@@ -3504,6 +3505,24 @@ has its own interrupt clock. No counter was fitted or imported.
 Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPollenParticle,TestS3kMhzSpillRecollection test`.
 The recording's earlier ring count differences remain outside the
 isolated motion test. No canonical fixture changed.
+
+### 16 December 2026 — Mushroom Hill capsule opening
+
+Starting at `7be4d49382` on `bugfix/ai-mhz-egg-capsule`, the button
+occupied no separate slot on the solo Sonic route at row 25413.
+On the opening pass the nine animals also advanced the random state.
+The [three recorded openings](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-and-opening-order-2026-12-16)
+now agree on the first free button slot and all seven successful
+explosion draws per capsule. This comparison includes the earlier
+route repairs and uses observed readiness for submitted load jobs.
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestS3kUprightCapsuleRelease test`
+checks actual contact, failed allocations and forced restoration. A separate
+`-Ptrace-segment -Dtest=TestTraceSegmentLocalizer -Dtrace.segment=@<list>`
+run passed all 308,528 compared rows in eleven existing segments. They
+cover the complete-run AIZ, FBZ, HCZ, CNZ, ICZ, MHZ and SOZ directories,
+multi-bonus Knuckles HCZ 6 and Super Knuckles HCZ 7, MGZ 2 and FBZ 4.
+The estimate-only Mushroom Hill approach remains a separate check.
 
 ### 2026-12-04 - Standalone Mushroom Hill leaves through the titleless Hidden Palace load
 
