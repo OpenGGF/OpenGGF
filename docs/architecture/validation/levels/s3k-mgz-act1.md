@@ -822,6 +822,27 @@ covers the earlier activation and the later grounded side contact.
 Broader route, viewport, roster and rewind-configuration obligations
 remain open.
 
+## Enemy retirement and ring floor checks (2026-12-16)
+
+`TestS3kBadnikRetirement` exercises the head across a chunk boundary
+and the parent leaving the active range, including forced reconstruction
+and a returning camera. Mantis and its head keep their slots until
+24,970 in the team recording. Ring three takes slot 10 at 24,990.
+The previous slot 15 ran a floor check on the wrong pass
+on row 25,028. With the correction Y is 2,161 and vertical velocity
+is 88. In the Tails movie, Bubbles still occupies slot 5 during the
+skid dust allocation at 13,003. The dust takes 13, Spiker's parts take
+17–19 and the second ring takes 13 on 13,031. The same retirement
+order fixes the team's spill at 31,070.
+
+The team and Tails comparisons went from 378 and 258 divergent
+moving-ring rows to zero. Across those segments and the Tails and
+Knuckles controls, all 59,292 moving samples and three pending owners
+match by physical input and slot. The two control streams were
+byte-identical before and after. The comparison covered 81,684 rows.
+It excludes the separate sparkle lifetime after collection. On the
+base without that correction 176 sparkle observations were missing.
+
 ## Trigger-platform Push release
 
 The moving platform calls `SolidObjectFull` from `loc_346BE`

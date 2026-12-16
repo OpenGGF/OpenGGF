@@ -17,6 +17,92 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestS3kBadnikRetirement {
     @Test
+    void mantisHeadUsesParentStatusAcrossChunkEdgeAndRewind() {
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var manager = createManager(camera);
+        var spawn = new ObjectSpawn(128, 128, Sonic3kObjectIds.MANTIS, 0, 0, false, 0);
+        var body = manager.createDynamicObject(() -> new MantisBadnikInstance(spawn));
+        try {
+            activate(manager);
+            var head = manager.getActiveObjects().stream().filter(o -> o != body).findFirst().orElseThrow();
+            assertEquals(119, head.getX());
+            var slots = manager.occupiedDynamicSlotIds();
+            assertEquals(2, slots.size());
+
+            // Back edge $80 excludes the head, but the body is still in its first chunk.
+            camera.setX((short) 256);
+            manager.update(256, null, List.of(), 3, false);
+            assertEquals(slots, manager.occupiedDynamicSlotIds());
+            assertNotEquals(0, body.getCollisionFlags());
+
+            camera.setX((short) 384);
+            manager.update(384, null, List.of(), 4, false);
+            assertEquals(slots, manager.occupiedDynamicSlotIds());
+            assertFalse(body.publishesTouchResponseListEntryThisFrame());
+            assertEquals(0, body.getCollisionFlags());
+            var rewind = manager.rewindSnapshottable();
+            var retiring = rewind.capture();
+            manager.update(384, null, List.of(), 5, false);
+            assertTrue(manager.getActiveObjects().isEmpty());
+
+            manager.setRewindInPlaceRestoreEnabledForTest(false);
+            rewind.restore(retiring);
+            assertEquals(slots, manager.occupiedDynamicSlotIds());
+            // Returning to the window must not cancel an installed delete.
+            camera.setX((short) 0);
+            manager.update(0, null, List.of(), 5, false);
+            assertTrue(manager.getActiveObjects().isEmpty());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @Test
+    void bubblesReservesItsSlotAfterDriftingOutWhileWaitingObjectRetiresImmediately() {
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var manager = createManager(camera);
+        var spawn = new ObjectSpawn(128, 128, Sonic3kObjectIds.BUBBLES_BADNIK, 0, 0, false, 0);
+        var live = manager.createDynamicObject(() -> new BubblesBadnikInstance(spawn));
+        try {
+            activate(manager);
+            assertNotEquals(0, live.getCollisionFlags());
+            var waiting = manager.createDynamicObject(() -> new BubblesBadnikInstance(
+                    new ObjectSpawn(127, 128, Sonic3kObjectIds.BUBBLES_BADNIK, 0, 0, false, 0)));
+            int waitingSlot = waiting.getSlotIndex();
+            camera.setX((short) 256);
+            manager.update(256, null, List.of(), 3, false);
+            assertEquals(127, live.getX(), "test the post-move X, not the spawn");
+            assertFalse(manager.getActiveObjects().contains(waiting));
+            assertTrue(manager.getActiveObjects().contains(live));
+            assertEquals(0, live.getCollisionFlags());
+            assertFalse(live.publishesTouchResponseListEntryThisFrame());
+            var rewind = manager.rewindSnapshottable();
+            var retiring = rewind.capture();
+            int liveSlot = live.getSlotIndex();
+            var later = manager.createDynamicObject(() -> new BubblesBadnikInstance(spawn));
+            assertEquals(waitingSlot, later.getSlotIndex());
+            manager.update(256, null, List.of(), 4, false);
+            assertFalse(manager.getActiveObjects().contains(live));
+
+            manager.setRewindInPlaceRestoreEnabledForTest(false);
+            rewind.restore(retiring);
+            assertEquals(Sonic3kObjectIds.BUBBLES_BADNIK, manager.objectIdInSlot(liveSlot));
+            camera.setX((short) 0);
+            manager.update(0, null, List.of(), 4, false);
+            assertTrue(manager.getActiveObjects().isEmpty());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    private static void activate(ObjectManager manager) {
+        manager.update(0, null, List.of(), 0, false);
+        manager.refreshPostCameraRenderState();
+        manager.update(0, null, List.of(), 1, false);
+        manager.update(0, null, List.of(), 2, false);
+    }
+
+    @Test
     void mantisHeadStopsDrawingBeforeItsSlotIsReusable() {
         var manager = createManager(new Camera(SonicConfigurationService.createStandalone()));
         var spawn = new ObjectSpawn(128, 128, Sonic3kObjectIds.MANTIS, 0, 0, false, 0);
