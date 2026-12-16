@@ -843,6 +843,37 @@ This adds bounded publication/rewind obligations, not additional route, donor,
 team or visual certification. Existing matrix gaps above remain open.
 
 
+## Controller routes into playable Act 2 (2026-12-16)
+
+[These fixed BK2s](../../../../src/test/resources/routes/s3k) start with
+the normal Act 1 actors. Row 0 primes input. The test advances once per
+subsequent P1 row and never restores movement from a reference. It checks
+the roster, live camera width, boss defeat and ordinary movement past
+X 700 in Act 2. Each named restore check compares all registered world
+state, replays the same inputs and returns to the original run.
+
+| Movie | Inputs | Act 2 index in Java | Exact movement prefix at 320 |
+| --- | ---: | ---: | --- |
+| `mhz1-sonic-fresh-320` | 15,382 | 14,424 | Entire input, solo leader |
+| `mhz1-tails-cold-release-320` | 21,140 | 19,881 | 20,543 observations |
+| `mhz1-team-cold-complete-320` | 31,375 | 30,600 | Entire input, both players |
+| `mhz1-sonic-cold-release-800` | 12,681 | 11,606 | Engine width test only |
+
+The three 320-pixel act changes agree with the cartridge. Tails first
+moves differently at input 20,543. The engine starts walking at X speed
+12 while the cartridge is still at rest. Solo Sonic's ring reset is one
+poll early at 14,989. The new run agrees on every other ring count in the
+15,382-input solo file. Tails and team recollect different loose rings
+from 8,352 and 15,363. See the [longer runs](s3k-mhz-act2.md#both-acts-from-the-first-controller-poll-2026-12-16)
+for the phase controls and exact movement definition.
+
+The 800 route includes the lower and upper loops, vine, pulley, every
+miniboss hit, incoming camera centring and release. Its first movement
+difference from playing the same buttons at 320 is a reversed Y speed at
+2,956. The original-width cartridge remains in Act 1 after those inputs.
+The wide route establishes completion with that particular camera.
+Neither the solo entry nor the team run covers Knuckles or donor moves.
+
 ## Sticky vine with donated movement
 
 `TestMhzStickyVineObjectInstance` checks the native charge delay and a sideways
