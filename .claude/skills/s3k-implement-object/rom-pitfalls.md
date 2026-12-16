@@ -6901,6 +6901,15 @@ coordinates, including those sign/edge controls; do not clear inertia from an
 object-specific trace row or alter the shared default for unrelated callers.
 
 
+## A bonus request leaves the other stars in the sprite pass
+
+Check the contact list after the request. `loc_2D4CA`
+(sonic3k.asm:61959-62053) falls through to movement and registration.
+The request blocks duplicate entry. It leaves the touched star and its
+siblings visible to later slots until the restart. In Lava Reef 2,
+dropping slot 12 one pass early changed two Super Tails targets even
+though the player entered the right bonus stage.
+
 ## Starpost bonus invitation eligibility is independent of Chaos Emerald completion
 
 `sub_2D028` (sonic3k.asm:61648-61692) checks contact and checkpoint order,

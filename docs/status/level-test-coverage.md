@@ -2125,6 +2125,10 @@ corridor in 41,922 inputs with no deaths and 25 Act2 full-registry replay spots.
 Fresh capture matches the candidate. Later Act2/Act3/HPZ completion and breadth
 remain open; see the LRZ Act2 matrix for commands and evidence limits.
 
+The [Super Tails target check](../architecture/validation/levels/s3k-lrz-act2.md#super-tails-on-the-last-bonus-star-update-2026-12-16)
+covers the last star movement before a Pachinko restart, including the
+standalone and continuous boss entries.
+
 Tails LRZ2 completion (2026-09-25): the [cold solo completion](../architecture/validation/levels/s3k-lrz-act2.md#tails-cold-act2-completion-2026-09-25)
 reaches the real boulder handoff and boss act in59,712 inputs,zero deaths.
 The new test passes60 later Act2 full-registry replay spots, supplementing25
