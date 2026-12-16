@@ -1,5 +1,11 @@
 # FBZ Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The launcher releases the player on its native dispatch. The ring check
+depends on the order of object slots, including any rings already attracted
+to a shield. Scrolling vertically past a chain must leave its slot occupied
+until the horizontal range test fails.
+
 Shield transition follow-up (2026-11-02): the exact-SST reload retains the
 collected shield. A dormant Insta-Shield must defer registration while that
 shared fixed slot is occupied. The parameterized
@@ -908,3 +914,42 @@ load-regardless-of-Y bit. The native solo Tails segment keeps them in slots
 37-63. The engine pipe deleted itself with a vertical on-screen test, which
 moved every later allocation down by two slots and changed the spilled rings'
 slot-phased floor checks.
+
+## Sonic and Tails through the act transition (16 December 2026)
+
+`TestFbzActTransitionRoutes` selects each menu preset with donor off.
+It starts a fresh Act 1 at `($0060,$076C)`, checks CPU Tails' leader,
+and runs the pending initial sprite pass before the first input.
+The five recordings in `src/test/resources/routes/s3k/` contain only
+the first controller's buttons. They were authored on `d39dffefeb`
+with the floating platform fix using the historical cold-route driver
+from `4dc3f63510`. The driver handles moving platforms and the approach
+to the boss. The test reads the resulting movies without that driver.
+
+| Width | Movie | Pad rows to released Act 2 |
+| ---: | --- | ---: |
+| 320 | `fbz1-team-cold-released-fbz2-320.bk2` | 27,564 |
+| 352 | `fbz1-team-cold-released-fbz2-352.bk2` | 25,016 |
+| 400 | `fbz1-team-cold-released-fbz2-400.bk2` | 25,553 |
+| 528 | `fbz1-team-cold-released-fbz2-528.bk2` | 28,760 |
+| 800 | `fbz1-team-cold-released-fbz2-800.bk2` | 26,126 |
+
+Each replay reaches the miniboss, six scripted impacts, defeat, signpost,
+results and released Act 2 control without losing the player.
+`InputLogAuthorTool` round-tripped all five and a separate decoder
+matched every mask. At 352 the earlier controller missed a rotating
+platform. The 528 route approaches the falling platform on the right,
+takes a short hop to the chain and waits for the carousel arm. These
+are route choices. Only the 800 crossing exposed the missing platform
+offset. No gameplay branch selects inputs by width.
+
+`TestFbzFloatingPlatformTransition` checks the carried object at slot
+35 through the real offset operation. Its live X changes from `$2CE0`
+to `$FEE0`. The original range anchor stays at `$2CE0`. Recreating
+the platform at this boundary must preserve that anchor and produce
+the same next bob and removal.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pfbz-routes -Dtest=TestFbzActTransitionRoutes test`
+with the locked-on ROM. The recordings establish cold route completion
+for this team. They provide no native movement oracle for extended
+widths and cover neither the rest of Act 2 nor other rosters.

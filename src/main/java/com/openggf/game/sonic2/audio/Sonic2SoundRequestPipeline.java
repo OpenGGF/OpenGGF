@@ -41,6 +41,7 @@ public final class Sonic2SoundRequestPipeline<P> {
     private int spindashExtraFrequencyIndex;
     private boolean spindashActive;
     private int savedOneUpSfxPriorityValue;
+    private int savedOneUpVoiceTablePointer;
     private boolean oneUpPlaying;
 
     /** Models {@code PlayMusic}: primary then overwrite fallback ({@code s2.asm:1520-1528}). */
@@ -113,12 +114,16 @@ public final class Sonic2SoundRequestPipeline<P> {
         return new BridgeResult<>(music, transfers);
     }
 
+    boolean readyForRequest() {
+        return queueToPlay.requestByte() == READY;
+    }
+
     /**
      * Runs one {@code zCycleQueue} admission pass without a sequencer; scan, clear, priority,
      * equality and one-result return follow {@code s2.sounddriver.asm:1496-1550}.
      */
     public CycleResult<P> cycleQueue() {
-        if (queueToPlay.requestByte() != READY) {
+        if (!readyForRequest()) {
             return new CycleResult<>(DecisionKind.BUSY, null, List.of());
         }
         if (queue0.requestByte() == 0 && queue1.requestByte() == 0 && queue2.requestByte() == 0) {
@@ -162,8 +167,8 @@ public final class Sonic2SoundRequestPipeline<P> {
     }
 
     /**
-     * Releases {@code QueueToPlay} at the ROM dispatch boundary and reports only deterministic
-     * request selection. Playback ownership remains {@link DispatchKind#NOT_YET_DISPATCHED}.
+     * Selects a request at the ROM dispatch boundary. Only IDs reaching the driver's
+     * ready write release {@code QueueToPlay}. Playback remains with the caller.
      * Dispatch ranges and command/no-op gaps are {@code s2.sounddriver.asm:1555-1600}; ring,
      * gloop and spindash transforms are {@code :2116-2178}.
      */
@@ -173,12 +178,18 @@ public final class Sonic2SoundRequestPipeline<P> {
 
     DispatchResult<P> dispatchQueuedRequest(boolean sfxBlocked) {
         QueueToPlayState<P> queued = queueToPlay;
-        if (queued.requestByte() == READY) {
+        int requestByte = queued.requestByte();
+        if (requestByte == READY) {
             return new DispatchResult<>(DispatchKind.NOTHING_TO_DISPATCH, 0, 0, null, 0);
         }
+        if (requestByte > 0 && requestByte < READY) {
+            // zPlaySoundByIndex (s2.sounddriver.asm:1555-1565) returns before releasing the
+            // queue. CheckCheats (s2.asm:12901-12911) sends $3F for 15 continues in the
+            // shipped fixBugs=0 build. The fixed branch sends the playable jingle instead.
+            return new DispatchResult<>(DispatchKind.IGNORED_UNDEFINED_ID, requestByte, requestByte,
+                    queued.payload(), 0);
+        }
         queueToPlay = readyQueue();
-
-        int requestByte = queued.requestByte();
         if (requestByte >= 0xF1 && requestByte <= 0xF7) {
             return new DispatchResult<>(DispatchKind.IGNORED_UNDEFINED_ID, requestByte, requestByte,
                     queued.payload(), 0);
@@ -243,37 +254,51 @@ public final class Sonic2SoundRequestPipeline<P> {
 
     /** Models the post-save 1-up-start clear of the global priority latch. */
     public void onOneUpStarted() {
-        savedOneUpSfxPriorityValue = sfxPriorityValue;
+        // zPlayMusic (s2.sounddriver.asm:1677-1680,1704-1712) skips the save on retrigger.
+        if (!oneUpPlaying) {
+            savedOneUpSfxPriorityValue = sfxPriorityValue;
+            savedOneUpVoiceTablePointer = voiceTablePointer;
+        }
         oneUpPlaying = true;
         sfxPriorityValue = 0;
     }
 
     void onOneUpRestored() {
         if (oneUpPlaying) {
-            // cfFadeInToPrevious copies back the priority in the saved region
+            // cfFadeInToPrevious copies back the priority and voice table in the saved region
             // (s2.sounddriver.asm:1706-1722,3084-3090,3150-3155).
             sfxPriorityValue = savedOneUpSfxPriorityValue;
+            voiceTablePointer = savedOneUpVoiceTablePointer;
             oneUpPlaying = false;
         }
     }
 
-    public void onOrdinaryMusicStarted() {
+    /**
+     * zPlayMusic (s2.sounddriver.asm:1667-1734) replaces the previous song outside a 1-up.
+     * zClearTrackPlaybackMem (s2.sounddriver.asm:2553-2570) also clears the song state.
+     */
+    void clearMusicState() {
+        voiceTablePointer = 0;
         oneUpPlaying = false;
         savedOneUpSfxPriorityValue = 0;
+        savedOneUpVoiceTablePointer = 0;
         sfxPriorityValue = 0;
     }
 
     /**
-     * Models only the mailbox fields reset by {@code zInitMusicPlayback}.
+     * Models the mailbox fields touched by {@code zInitMusicPlayback} and {@code zBGMLoad}.
      *
      * <p>Shipped {@code fixBugs = 0} fails to preserve {@code Queue2}; the fixed branch backs it
      * up and restores it. The clear of {@code zAbsVar} also drops {@code StopMusic} and the full
      * {@code VoiceTblPtr}; the ordinary music-load path preserves {@code SFXPriorityVal}. See
-     * {@code docs/s2disasm/s2.sounddriver.asm:2580-2655}.</p>
+     * {@code docs/s2disasm/s2.sounddriver.asm:2580-2655}. Then zBGMLoad installs the new
+     * header's pointer (s2.sounddriver.asm:1802-1810). Its low byte determines whether
+     * the fourth bridge transfer can consume a second music request.</p>
      */
-    public void onMusicPlaybackInitialized() {
+    void onMusicPlaybackInitialized(int songVoiceTablePointer) {
+        checkPointer(songVoiceTablePointer);
         stopMusic = 0;
-        voiceTablePointer = 0;
+        voiceTablePointer = songVoiceTablePointer;
         queueToPlay = readyQueue();
         queue2 = emptySlot();
     }
@@ -283,7 +308,7 @@ public final class Sonic2SoundRequestPipeline<P> {
         return new Snapshot<>(music0, sfx0, sfx1, sfx2, music1, queue0, queue1, queue2,
                 queueToPlay, stopMusic, voiceTablePointer, sfxPriorityValue, ringSpeaker, gloopFlag,
                 spindashPlayingCounter, spindashExtraFrequencyIndex, spindashActive,
-                savedOneUpSfxPriorityValue, oneUpPlaying);
+                savedOneUpSfxPriorityValue, savedOneUpVoiceTablePointer, oneUpPlaying);
     }
 
     /** Restores a validated snapshot atomically and without producing an event. */
@@ -309,11 +334,12 @@ public final class Sonic2SoundRequestPipeline<P> {
         spindashExtraFrequencyIndex = snapshot.spindashExtraFrequencyIndex();
         spindashActive = snapshot.spindashActive();
         savedOneUpSfxPriorityValue = snapshot.savedOneUpSfxPriorityValue();
+        savedOneUpVoiceTablePointer = snapshot.savedOneUpVoiceTablePointer();
         oneUpPlaying = snapshot.oneUpPlaying();
     }
 
     private MusicBridgeResult<P> bridgeMusic() {
-        if (queueToPlay.requestByte() != READY) {
+        if (!readyForRequest()) {
             return new MusicBridgeResult<>(MusicBridgeKind.DEFERRED, 0, null);
         }
         SlotState<P> source = music0.requestByte() != 0 ? music0 : music1;
@@ -322,6 +348,12 @@ public final class Sonic2SoundRequestPipeline<P> {
             return new MusicBridgeResult<>(MusicBridgeKind.IDLE, 0, null);
         }
         clearSource(sourceSlot);
+        if (source.requestByte() == READY) {
+            // Sound Test 00 writes $80, the driver's idle value. Consume the
+            // request without displacing a pending SFX (sndDriverInput,
+            // s2.asm:1301-1305 and zUpdateEverything, s2.sounddriver.asm:420-429).
+            return new MusicBridgeResult<>(MusicBridgeKind.IDLE, 0, null);
+        }
         if (source.requestByte() == PAUSE) {
             stopMusic = 0x7F;
             return new MusicBridgeResult<>(MusicBridgeKind.PAUSE, source.requestByte(), source.payload());
@@ -489,7 +521,7 @@ public final class Sonic2SoundRequestPipeline<P> {
                               int stopMusic, int voiceTablePointer, int sfxPriorityValue, int ringSpeaker,
                               int gloopFlag, int spindashPlayingCounter, int spindashExtraFrequencyIndex,
                               boolean spindashActive, int savedOneUpSfxPriorityValue,
-                              boolean oneUpPlaying) {
+                              int savedOneUpVoiceTablePointer, boolean oneUpPlaying) {
         public Snapshot {
             requireSlot(music0, "Music0");
             requireSlot(sfx0, "SFX0");
@@ -503,9 +535,8 @@ public final class Sonic2SoundRequestPipeline<P> {
                 throw new IllegalArgumentException("QueueToPlay must not be null");
             }
             checkByte(stopMusic, "StopMusic");
-            if (voiceTablePointer < 0 || voiceTablePointer > 0xFFFF) {
-                throw new IllegalArgumentException("VoiceTblPtr must be an unsigned 16-bit value");
-            }
+            checkPointer(voiceTablePointer);
+            checkPointer(savedOneUpVoiceTablePointer);
             checkByte(sfxPriorityValue, "SFXPriorityVal");
             checkByte(ringSpeaker, "ring speaker");
             checkByte(gloopFlag, "gloop flag");
@@ -585,6 +616,12 @@ public final class Sonic2SoundRequestPipeline<P> {
     private static void requireSlot(SlotState<?> slot, String name) {
         if (slot == null) {
             throw new IllegalArgumentException(name + " must not be null");
+        }
+    }
+
+    private static void checkPointer(int pointer) {
+        if (pointer < 0 || pointer > 0xFFFF) {
+            throw new IllegalArgumentException("VoiceTblPtr must be an unsigned 16-bit value");
         }
     }
 

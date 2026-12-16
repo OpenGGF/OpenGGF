@@ -7,22 +7,20 @@
     "s3k_observations": "S3K request observations sidecar property (optional measurement input)",
     "s1_bizhawk_reference": "local deterministic Sonic 1 BizHawk reference capture (optional measurement input)",
     "audio_reference_files": "AudioReferenceGenerator output for AudioRegressionTest (optional measurement input)",
-    "s3k_gumball_roundtrip": "Recorded three-segment S3K AIZ gumball round-trip fixture at src/test/resources/traces/s3k/runs/s3k-aiz-gumball-roundtrip; explicitly declare absent only after checking the directory is absent.",
-    "s3k_pachinko_roundtrip": "Recorded three-segment S3K AIZ pachinko round-trip fixture at src/test/resources/traces/s3k/runs/s3k-aiz-pachinko-roundtrip; explicitly declare absent only after checking the directory is absent.",
     "soniccd_media": "-Dsoniccd.media.root directory holding the user's Sonic CD disc images (optional user media; declared present only for an explicit media root). Rules on this input are the regional, CUE-layout, CHD-comparison and media-root-native tests",
     "soniccd_disc": "the user's Sonic CD (USA) disc as -Dsoniccd.disc.path (the queued wrappers discover the root CHD) or under -Dsoniccd.media.root (optional user media; declared present when the launch supplies either)",
     "soniccd_native": "-Dsoniccd.native.root BizHawk Sonic CD reference captures and traces (optional measurement input; tests also look beside the media root)"
   },
   "rules": [
     {
-      "match": "com.openggf.game.soniccd.TestSonicCdR11ACanonicalTrace#replayMatchesTrace",
+      "match": "com.openggf.game.soniccd.TestSonicCdStageTraceReplay#canonicalStage(CdStagePayload)[1]",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "Canonical R11A replay requires the user-supplied USA disc."
     },
     {
-      "match": "com.openggf.game.soniccd.TestSonicCdR51ACanonicalTrace#replayMatchesTrace",
+      "match": "com.openggf.game.soniccd.TestSonicCdStageTraceReplay#canonicalStage(CdStagePayload)[2]",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
@@ -360,7 +358,7 @@
     {
       "match": "com.openggf.tests.trace.TestTraceBaselineRegression#knownRedTraceFrontiersDoNotRegress",
       "category": "opt-in-gate",
-      "evidence": "src/test/java/com/openggf/tests/trace/TestTraceBaselineRegression.java:39",
+      "evidence": "src/test/java/com/openggf/tests/trace/TestTraceBaselineRegression.java:41",
       "allowed_when_absent": null,
       "note": "Explicit report-backed trace baseline audit; run the trace sweep then set -Dtrace.baseline.enabled=true."
     },
@@ -370,20 +368,6 @@
       "evidence": "src/test/java/com/openggf/tests/trace/TestTraceDataAuxSchemaPerformance.java:27",
       "allowed_when_absent": null,
       "note": "Explicit aux-schema performance benchmark; -Dopenggf.trace.auxSchemaBenchmark=true."
-    },
-    {
-      "match": "com.openggf.tests.trace.runs.TestS3kBonusRoundTripChain#gumballRoundTrip",
-      "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/tests/trace/runs/TestS3kBonusRoundTripChain.java:36",
-      "allowed_when_absent": "s3k_gumball_roundtrip",
-      "note": "Not-yet-recorded three-segment fixture documented in class Javadoc (:20-24); requires explicit s3k_gumball_roundtrip=false after verifying src/test/resources/traces/s3k/runs/s3k-aiz-gumball-roundtrip is absent. Declare true when supplied."
-    },
-    {
-      "match": "com.openggf.tests.trace.runs.TestS3kBonusRoundTripChain#pachinkoRoundTrip",
-      "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/tests/trace/runs/TestS3kBonusRoundTripChain.java:43",
-      "allowed_when_absent": "s3k_pachinko_roundtrip",
-      "note": "Not-yet-recorded three-segment fixture documented in class Javadoc (:20-24); requires explicit s3k_pachinko_roundtrip=false after verifying src/test/resources/traces/s3k/runs/s3k-aiz-pachinko-roundtrip is absent. Declare true when supplied."
     },
     {
       "match": "com.openggf.tests.trace.runs.TestTraceRunActivePayloadPerformance#allSegmentsStayWithinFixedDescriptorAndInstalledCaps",

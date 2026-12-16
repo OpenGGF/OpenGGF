@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
@@ -50,7 +51,7 @@ import java.util.logging.Logger;
  *   <li>2 = fading out (reverting) - timer 3, retreat 6 bytes, stop at 0</li>
  * </ul>
  */
-public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController, PoweredSpindashReleaseProfile, OrdinarySuperControl {
+public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController, PoweredSpindashReleaseProfile, OrdinarySuperControl, NativeSuperReversionPolicy {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kSuperStateController.class.getName());
 
     private static final short[] SUPER_TAILS_SPINDASH_SPEEDS = {
@@ -1312,6 +1313,23 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
                 player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
                 superAnimSet, normalAnimSet);
+    }
+
+    @Override
+    public boolean preservesActiveObjectControl() {
+        // SonicKnux_SuperHyper.revertToNormal resets the form, mappings,
+        // animation history and speed profile (sonic3k.asm:23650-23676).
+        // A capsule's Set_PlayerEndingPose still owns object_control until
+        // the level event calls Restore_PlayerControl.
+        return true;
+    }
+
+    @Override
+    public boolean preservesCurrentAnimation() {
+        // SonicKnux_SuperHyper.revertToNormal writes prev_anim only
+        // (sonic3k.asm:23650-23664). The current ability still owns anim,
+        // including a glide broken by a hit in the previous player slot.
+        return true;
     }
 
     @Override

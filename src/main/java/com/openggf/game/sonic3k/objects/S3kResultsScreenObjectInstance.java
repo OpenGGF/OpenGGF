@@ -249,20 +249,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             return;
         }
 
-        // Calculate bonuses from current game state (ROM lines 62550-62578)
-        calculateBonuses();
-
-        // Fade out current music immediately (ROM line 62513)
-        fadeOutMusic();
-
         // Rewind restoration reconstructs a scalar shell, then rebinds the
         // captured hardware ordinals after GenericFieldCapturer restores them.
         if (!ObjectConstructionContext.isRewindActiveRestore()) {
             resultsArtLoadPending = true;
         }
-
-        LOG.fine(() -> String.format("S3K results init: character=%s act=%d timeBonus=%d ringBonus=%d",
-                character, act, timeBonus, ringBonus));
     }
 
     @Override
@@ -417,7 +408,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         var levelGamestate = services().levelGamestate();
         int elapsedSeconds = (levelGamestate != null) ? levelGamestate.getElapsedSeconds() : 0;
 
-        // Pause the timer (ROM line 62550)
+        // Obj_LevelResultsInit clears Update_HUD_timer before reading Timer.
         if (levelGamestate != null) {
             levelGamestate.pauseTimer();
         }
@@ -494,10 +485,13 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                 resultsArtLoadDispatchDeferred = true;
                 return;
             }
-            // Obj_LevelResultsInit runs on the first dispatch after the SST
-            // is allocated.  Keep the ROM's one-frame gap between the object
-            // publication and its three Kosinski submissions.
+            // Obj_LevelResultsInit (sonic3k.asm:62557-62630) runs when the
+            // allocated slot is reached. Stopping the timer at allocation
+            // would make SonicKnux_SuperHyper revert one player pass early
+            // when the results slot has already run (sonic3k.asm:23615-23622).
+            fadeOutMusic();
             loadArt();
+            calculateBonuses();
             resultsArtLoadPending = false;
         }
         if (!updateCreateGate()) {
@@ -963,7 +957,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                         && carriedTitleResetAdditionalDispatches
                                 == com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE;
                 if (fbzCarriedTitleOwner || aizAct1MinibossTitleHandoff || nativeCarriedTitleWait) {
-                    nativeTitleChildrenOwned = aizAct1MinibossTitleHandoff || nativeCarriedTitleWait;
+                    // loc_2DD06 turns the retained results slot into Obj_TitleCard
+                    // in Flying Battery too. Its four children occupy real slots
+                    // while the next act's layout starts streaming
+                    // (sonic3k.asm:62753-62764,62209-62256).
+                    nativeTitleChildrenOwned = true;
                     // loc_2DD06 only replaces this SST's code pointer. The
                     // following Process_Sprites pass runs Obj_TitleCardInit.
                     carriedTitlePhase = CarriedTitlePhase.TITLE_CARD_INIT;
@@ -1049,8 +1047,12 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                 if (releaseDispatches < 0) {
                     s3kTitleCard.requestPreloadedActCameraReleaseOnComplete();
                 } else if (releaseDispatches > 0) {
+                    // Obj_TitleCardWait2 raises End_of_level_flag on its
+                    // own turn. A preceding Obj_EndSignControlDoStart has
+                    // already polled it and can dispatch Change_Act2Sizes
+                    // only next pass (sonic3k.asm:62310-62325,180484-180505).
                     s3kTitleCard.requestPreloadedActCameraReleaseOnComplete(
-                            releaseDispatches);
+                            releaseDispatches + (lowerSlotEndSignControlOwnsRestore() ? 1 : 0));
                 }
             }
             if (pendingAizTitleHandoff && !retainedSstTitleOwner) {

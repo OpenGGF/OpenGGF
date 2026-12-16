@@ -1,20 +1,22 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
-import com.openggf.sprites.playable.PlayableArchetype;
-
-import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.objects.HczHarmfulExplosionObjectInstance;
-import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Knuckles;
+import com.openggf.sprites.playable.PlayableArchetype;
+
+import java.util.List;
 
 /**
  * S3K Obj $93 - Jawz (HCZ Act 2).
@@ -62,6 +64,7 @@ public final class JawzBadnikInstance extends AbstractS3kBadnikInstance
     private boolean publishedTouchResponseListEntryThisFrame;
     private int animTimer = ANIM_RESET_DELAY;
     private int collisionProperty;
+    private boolean deletePending;
 
     public JawzBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Jawz",
@@ -72,7 +75,8 @@ public final class JawzBadnikInstance extends AbstractS3kBadnikInstance
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         publishedTouchResponseListEntryThisFrame = false;
-        if (isDestroyed()) {
+        if (deletePending) {
+            ObjectLifetimeOps.destroyLatched(this);
             return;
         }
 
@@ -137,11 +141,11 @@ public final class JawzBadnikInstance extends AbstractS3kBadnikInstance
             return;
         }
         if (!isAttacking(player)) {
-            // loc_878E8 creates HCZEndBoss_ExplosionChild through
-            // CreateChild1_Normal, then deletes Jawz. The child retains $8B
-            // hurt collision through mapping frame 2.
+            // Jawz_CheckPlayerAttack (sonic3k.asm:183635-183642) creates the
+            // harmful explosion, then Go_Delete_Sprite (sonic3k.asm:179227-179230)
+            // schedules deletion. A spill before our next turn still skips this slot.
             spawnChild(() -> new HczHarmfulExplosionObjectInstance(currentX, currentY));
-            ObjectLifetimeOps.destroyLatched(this);
+            deletePending = true;
             return;
         }
 
@@ -177,7 +181,14 @@ public final class JawzBadnikInstance extends AbstractS3kBadnikInstance
         // Obj_Jawz cannot expose ObjDat_Jawz's $D7 until its saved entry
         // reaches SetUp_ObjAttributes after Obj_WaitOffscreen returns
         // (sonic3k.asm:183616-183622,183654-183658).
-        return initialized ? COLLISION_FLAGS : 0;
+        return initialized && !deletePending ? COLLISION_FLAGS : 0;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (!deletePending) {
+            super.appendRenderCommands(commands);
+        }
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 
+import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ShieldType;
 import com.openggf.game.solid.ContactKind;
@@ -303,8 +304,15 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         }
     }
 
+    // loc_215B2 (sonic3k.asm:45724-45738) tests Super_Sonic_Knux_flag.
+    // Knuckles qualifies by character. Tails_Transform sets Super_Tails_flag
+    // (sonic3k.asm:28712-28722), so Tails still needs a fast roll.
+    private static boolean hasSuperWallBreak(AbstractPlayableSprite player) {
+        return CharacterKey.SONIC.equals(player.characterKey()) && player.isSuperSonic();
+    }
+
     private boolean checkStandardBreak(AbstractPlayableSprite player) {
-        if (player.isSuperSonic()) {
+        if (hasSuperWallBreak(player)) {
             return true;
         }
         if (isKnuckles(player, true)) {
@@ -330,7 +338,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         // The roll-animation and speed gates still apply to the shield case.
         // The homing-attack mutator's strike arrives as if spindashed in: like a grounded push,
         // the roll-animation and speed gates still decide the break.
-        return player.isSuperSonic()
+        return hasSuperWallBreak(player)
                 || isKnuckles(player, true)
                 || player.hasShield() && player.getShieldType() == ShieldType.FIRE
                 || com.openggf.game.mutators.HomingAttackRuntime.striking(services().worldSession(), player);
@@ -362,7 +370,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
             return false;
         }
         return switch (config.breakMode) {
-            case STANDARD -> player.isSuperSonic()
+            case STANDARD -> hasSuperWallBreak(player)
                     || isKnuckles(player, true)
                     || player.getAnimationId() == ANIM_ROLL
                             && Math.abs(player.getXSpeed()) >= BREAK_SPEED_THRESHOLD;
@@ -415,7 +423,12 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
         if (config.breakMode == BreakMode.KNUCKLES_ONLY
                 && isKnuckles(player, false) && player.getDoubleJumpFlag() == GLIDE_ACTIVE) {
             player.setDoubleJumpFlag(GLIDE_FALLING);
+            // loc_218EE (sonic3k.asm:46009-46024) replaces the active glide
+            // animation after this pass's mapping. Hand the next pass back
+            // to the drop animation, as on a breakable rock.
             player.setAnimationId(KNUCKLES_FALL_FROM_GLIDE_ANIM);
+            player.setForcedAnimationId(KNUCKLES_FALL_FROM_GLIDE_ANIM);
+            player.setAbilityMappingFrameControl(false);
             if (player.getXSpeed() >= 0) {
                 player.setDirection(Direction.RIGHT);
             } else {

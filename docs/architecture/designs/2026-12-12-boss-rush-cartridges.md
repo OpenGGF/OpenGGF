@@ -12,6 +12,21 @@ while the new zone scrolls in from ahead, then run into the new arena. The clock
 stopped from the killing hit or native resolution until the next native trigger.
 Only the first launch, death recovery and exit may use the scene fade.
 
+## Palette isolation during preparation, 15 December
+
+IceCap 1 and Lava Reef 3 can resolve an event colour before the first
+draw. Deferring texture uploads alone still let a worker reserve and clear
+rows in the outgoing game. The destination now owns its CPU palettes,
+donor and sidekick roster, appearance rows and both fade generations from
+assembly through sprite staging. Setup rehearsals discard the same private
+owners. Only the render thread adopts the prepared rows and atlas, before
+calling the live host. It clears a retiring bank before reusing its rows.
+
+`TestPreparedLevelPaletteDeferral` compares each destination's first GPU
+palette with a synchronous entry and checks the outgoing colours through
+cancellation. It also exercises a delayed release, restored fade, failed
+host callback and render-thread cleanup after an invalid worker discard.
+
 ## Continuous approach spike, 12–13 December
 
 The owner approved a continuous track after the first handoff prototype.
@@ -1130,7 +1145,7 @@ that owns the fight. Paired fights have two splits and one retry point.
 | Hydrocity 2 | 3F10 / 07EC | 44F0 / 036C | Waterline and submarine palette |
 | Marble Garden 1 | 2C80 / 0EBC | Shared | Pillar approach |
 | Marble Garden 2 | 3C00 / 073C | 3C00 / 007C | Airborne fight or the other drilling machine |
-| Carnival Night 1 | 31B0 / 022C | Shared | Spin top breaks the floor |
+| Carnival Night 1 | 3160 / 022C | Shared | Spin top breaks the floor; enters on the visible corridor ahead of the Plane B tunnel |
 | Carnival Night 2 | 4780 / 02EC | Shared | Late height limits, no teleporter |
 | IceCap 1 | 0630 / 0370 | 0690 / 096E | First fight on act 2 terrain |
 | IceCap 2 | 43B0 / 06B0 | Shared | 128 pixels of flat ice before the room |
@@ -1262,7 +1277,7 @@ different arrivals.
 | Sandopolis 1, 2 | 4260/9EC, 5010/72C | same | The first approach begins past the priority switch. Use its front layer through the golem fight. |
 | Lava Reef 1 | 2AD0/7B4 | same | The paths divide after the hand. |
 | Lava Reef 2, Hidden Palace | 980/36C, F30/42C | — | The boss map starts on the descent. Run and jump the rocks before the duel in the next room. |
-| Sky Sanctuary | 170/86C, 1670/42C, 19C0/66C | C0/4AC → Super Mecha Sonic | Three camera heights on the main path. Knuckles sees the crane and stays in the same room for both fights. |
+| Sky Sanctuary | 170/86C (112 px lead-in), 1670/42C, 19C0/66C | C0/4AC → Super Mecha Sonic | Three camera heights on the main path. Sky Sanctuary 1 starts its join at $100 so the post clears 426 px before the $160 lock. Knuckles sees the crane and stays in the same room for both fights. |
 | Death Egg 1, 2 | 34D0/2EC, 3480/32C | — | Exit from either deck when gravity returns. |
 | Giant Eggman Robo → chase | 30/CD | — | The native walk crosses a floor made of objects. Tails finishes at the escape ship. |
 | The Doomsday | 5140/EC, Sonic only | — | Run off the track into the flight lane. Steer into the pursuit after the missile phase. |
@@ -2213,6 +2228,29 @@ the split comparisons, page number and buttons in the scene's own
 type. Those rows have no corresponding stock tally. An unrecognised
 revision still gets complete text results without guessing at offsets.
 
+### Results layout on 15 December
+
+The letters in the Sonic 3 & Knuckles TOTAL graphic sit on the same
+baseline as the digits. The ball starts 36 pixels to their right and
+10 pixels above them. See word_2F332 (General/Sprites/Results/Map - Results.asm:82-85).
+The old 40 × 16 crop took only the letter row, leaving a sliver of the
+ball. Keep all 52 × 26 pixels of the mapped frame and reserve the space
+above the letters when placing the last split. The 80-pixel table holds
+six 13-pixel NameFont lines. Eight rows left only ten pixels each and
+crowded the descenders into the next line. The eleven Sonic 2 encounters
+still fit on two pages, with TOTAL and the controls fixed at both widths.
+
+The stock words share one line above the splits. The page number and
+mode sit in the divider below the title. The gold rule keeps the one-pixel
+shadow used by the text heading. Art_Hud (sonic.asm:4339-4340),
+Art_Hud (s2.asm:88564-88566) and ArtUnc_HUDDigits (sonic3k.asm:18241-18243)
+supply the colon. Its lower dot spans rows 7–9 including the shadow.
+Moving those three rows down two pixels gives the hundredths separator
+the same baseline as the clock on the runway.
+
+The results screen reads the completed run and its prior personal best.
+Rearranging those entries does not change the clock or update a record.
+
 ### HUD verification on 13 December
 
 These measurements describe the first HUD build. For the current clock
@@ -3058,6 +3096,63 @@ so it can supply the next repeat without a second lookup. Recheck the
 source after any gap, partial cell or live edit. The test limits lookups
 to one period plus one per cell, compares a changed block and its next
 repeat with a fresh build, and checks the original image after rewind.
+
+## Pit stop cadence, 15 December
+
+Owner ruling (Farrell, 2026-12-15): Boss Rush should not offer a pit
+stop (a staged rest room with native monitors and a paused clock) after
+every boss. The default is every few bosses.
+
+### Ruleset setting and cadence rule
+
+Setup adds a **Pit stops** setting directly above **Rest stop supplies**
+with four values:
+
+| Setting | Code | Cadence |
+| --- | --- | --- |
+| Every boss | (unsuffixed) | After every boss except the final boss |
+| Every 2nd boss | `-p2` | After every 2nd boss, plus right before the final boss |
+| Every 3rd boss *(default)* | `-p3` | After every 3rd boss, plus right before the final boss |
+| Off | `-p0` | Never |
+
+For a route of $N$ encounters indexed $0 \dots N - 1$, a pit stop is due
+after defeating encounter $i$ (moving to $i + 1$) if and only if:
+
+- the setting is not `Off`,
+- $0 \le i < N - 1$ (never after the final boss), and
+- $i + 1 = N - 1$ (right before the final boss) **or** $(i + 1) \bmod k = 0$
+  for cadence $k \in \{1, 2, 3\}$.
+
+Because each boss transition evaluates a single boolean, when the cadence
+and the before-final rule coincide (such as a 2-boss run on `Every boss`,
+a 3-boss run on `Every 2nd boss`, a 4-boss run on `Every 3rd boss`, or the
+7-, 31- and 49-boss routes), the before-final stop never doubles up with a
+cadence stop.
+
+### Direct joins, supplies and records
+
+When no pit stop is due, `BossRushRun` skips opening a stop room and lets
+the runner travel directly from the outgoing runway (or live linked
+corridor) into the next arena. The engine still suspends `RaceClock` on
+`startRunway` / `startLinkedApproach`, publishes the prepared destination
+on the same steady-stride boundary, and resumes the fight clock on the
+next native arena trigger, preserving the seamless join and 0 / 4 / 15 s
+worker-wait determinism.
+
+Existing supply rules (**Restock** / **Shared stock**, shield choices and
+native monitor breaks) are unchanged except where stops occur. **Shared
+stock** carries across skipped transitions and counts only stops that
+actually appear. **Carry into Final Boss** still applies once on entry to
+the final boss or linked final pair regardless of whether a pit stop opens.
+
+In setup, **Rest stop supplies** sits indented beneath **Pit stops** and
+dims while **Pit stops** is `Off` (remaining editable). Nine setup rows
+fit above the footer at 320×224 using an 18-pixel row pitch. Local record
+fingerprints preserve the unsuffixed key for `Every boss`, append
+`-p2`, `-p3` or `-p0` for the other values, and use a fixed `none`
+supplies token when `Pit stops` is `Off` so `Restock` and `Shared stock`
+share the same record, staying within scene storage's 64-character
+filename limit (worst case 63 characters for Knuckles S3K with `BIGARM`).
 
 ## Earlier handoff prototype
 

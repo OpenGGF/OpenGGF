@@ -9,11 +9,14 @@
   "trace_frame_count": 3997,
   "start_x": "0x2770",
   "start_y": "0x03F0",
+  "level_entry_placement_source": "starpost_restore",
+  "last_star_post_hit": 5,
+  "level_entry_ram": {"saved_last_star_pole_hit": 5, "saved_x_pos": 10096, "saved_y_pos": 1001, "saved_ring_count": 80, "saved_timer": 141057, "saved_art_tile": 1920, "saved_solid_bits": 3085, "saved_camera_x_pos": 9926, "saved_camera_y_pos": 857, "saved_camera_bg_x_pos": 0, "saved_camera_bg_y_pos": 0, "saved_camera_bg2_x_pos": 0, "saved_camera_bg2_y_pos": 0, "saved_camera_bg3_x_pos": 0, "saved_camera_bg3_y_pos": 0, "saved_water_level": 0, "saved_water_routine": 0, "saved_water_move": 0, "saved_extra_life_flags": 0, "saved_camera_max_y_pos": 1056, "saved_dynamic_resize_routine": 0, "life_count": 7, "extra_life_flags": 0, "ring_count": 195, "timer": 143885, "camera_x_pos": 0, "camera_y_pos": 0, "camera_x_pos_p2": 299892736, "camera_y_pos_p2": 51118080},
   "characters": ["sonic", "tails"],
   "main_character": "sonic",
   "sidekicks": ["tails"],
   "rng_seed": "0x00000000",
-  "recording_date": "2026-08-19",
+  "recording_date": "2026-12-15",
   "recorder": "native-bizhawk-headless",
   "recorder_version": "3.0",
   "trace_schema": 5,
@@ -26,5 +29,5 @@
   "run_id": "s2-sonic-tails-complete-emeralds",
   "segment_index": 11,
   "rom_checksum": "",
-  "notes": "Entry placement and checkpoint ID observed at PreLevel from Last_star_pole_hit ($FFFE30) in a BizHawk 2.11 recapture of source_bk2 with TraceChaser 216150cfc."
+  "notes": ""
 }

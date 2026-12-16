@@ -3,17 +3,17 @@ package com.openggf.game.sonic1.objects.badniks;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
-import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectDrawInternalAccess;
 import com.openggf.level.objects.NativeSpriteSubmissionAccess;
 import com.openggf.level.objects.NativeSpriteSubmissionSource;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnCoordinateZeroPairRewindRecreatable;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.objects.SubpixelMotion;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.PlayableEntity;
 
 import com.openggf.debug.DebugColor;
@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * Bomb Shrapnel child object (subtype 6) - Flying debris pieces after the bomb fuse expires.
  * <p>
- * Based on docs/s1disasm/_incObj/5F Bomb Enemy.asm, Bom_End routine (routine 6).
+ * Based on Bom_Shrapnel (_incObj/5F Badnik - Walking Bomb.asm:211-220).
  * <p>
  * Each shrapnel piece flies with predefined X/Y velocity from Bom_ShrSpeed, with
  * gravity applied each frame (addi.w #$18,obVelY). The shrapnel hurts Sonic on
@@ -34,7 +34,7 @@ import java.util.List;
  */
 public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
         implements TouchResponseProvider, SpawnCoordinateZeroPairRewindRecreatable,
-        NativeSpriteSubmissionSource {
+        NativeSpriteSubmissionSource, SpritePassSubmission {
 
     // From disassembly: move.b #$98,obColType(a1)
     // $80 = HURT category, $18 = size index (width 4, height 4)
@@ -60,7 +60,6 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
     private int yVelocity;
     private final SubpixelMotion.State motionState;
     private int animTickCounter;
-    private boolean destroyed;
     private boolean renderXFlip;
     private boolean renderYFlip;
     // Non-final so the generic rewind field capturer records it like the other
@@ -114,7 +113,9 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
         // Keep their cleared obFrame until the first Bom_Shrapnel pass; the
         // in-place fuse instead enters its animation immediately below.
         this.animTickCounter = deferFirstMove ? -1 : 0;
-        this.destroyed = false;
+        // .firstShrapnel (_incObj/5F Badnik - Walking Bomb.asm:191-203)
+        // seeds bit 7 on every piece, including later slots outside the view.
+        ObjectDrawInternalAccess.seedObjectRenderVisibility(this);
         this.deferFirstMove = deferFirstMove;
     }
 
@@ -124,6 +125,14 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
         // fuse-slot-reuse first piece moves the same frame. See the deferring
         // constructor's Javadoc for the ROM citation.
         return deferFirstMove;
+    }
+
+    @Override
+    public boolean submitsToSpritePass() {
+        // Bom_Main (_incObj/5F Badnik - Walking Bomb.asm:30-33) returns without
+        // DisplaySprite for a new higher slot. BuildSprites (_inc/BuildSprites.asm:27-38)
+        // can clear the seeded bit only once Bom_Shrapnel has queued the piece.
+        return animTickCounter >= 0 && !isDestroyed();
     }
 
     /** Complete the native in-place fuse-to-shrapnel fallthrough in the current SST. */
@@ -167,8 +176,7 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (destroyed) {
+        if (isDestroyed()) {
             return;
         }
 
@@ -182,24 +190,14 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
         // SpeedToPos + gravity: apply velocity then add gravity
         advanceMotion();
 
-        // ROM Bom_Shrapnel deletes via the render flag, not a raw camera margin:
-        //   tst.b obRender(a0) / bpl.w DeleteObject
-        // (docs/s1disasm/_incObj/5F Badnik - Walking Bomb.asm:218-219). obRender
-        // bit 7 is set by BuildSprites when the sprite's box overlaps the screen
-        // (X bound [cam-obActWid, cam+320+obActWid), obActWid=12 for the shrapnel;
-        // docs/s1disasm/_inc/BuildSprites.asm:47-58). The engine previously used
-        // isOnScreenX(160) (raw [cam-160, cam+480]) which keeps shrapnel alive far
-        // longer than ROM, changing the FindFreeObj survival set (SLZ3 f3249).
-        // isWithinOnScreenRenderBounds() is the ROM obRender bit-7 render-box test.
-        if (!isWithinOnScreenRenderBounds()) {
-            destroyed = true;
+        // Bom_Shrapnel (_incObj/5F Badnik - Walking Bomb.asm:211-220)
+        // reads the last completed BuildSprites result after moving and
+        // animating. Crossing the edge can clear that bit only on the next build.
+        animTickCounter++;
+        if (!isWithinSolidContactBounds()) {
             setDestroyed(true);
             return;
         }
-
-        // Bom_Shrapnel (_incObj/5F Badnik - Walking Bomb.asm:211-220):
-        // the regular pass queues once, after its render-bit deletion test.
-        animTickCounter++;
         NativeSpriteSubmissionAccess.submit(services().objectManager(), this, getPriorityBucket());
     }
 
@@ -219,7 +217,7 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        if (destroyed) {
+        if (isDestroyed()) {
             return 0;
         }
         // obColType = $98: HURT category ($80) + size index $18
@@ -235,10 +233,8 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public boolean isPersistent() {
-        // ROM Bom_Shrapnel keeps the shrapnel only while obRender bit 7 is set
-        // (the render-box on-screen test, same bound as the self-delete above);
-        // align the keep-alive with that bound, not the raw isOnScreenX(160).
-        return !destroyed && isWithinOnScreenRenderBounds();
+        // Let Bom_Shrapnel consume the retained bit after its final move.
+        return !isDestroyed();
     }
 
     /**
@@ -258,7 +254,7 @@ public class Sonic1BombShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (destroyed) {
+        if (isDestroyed()) {
             return;
         }
 

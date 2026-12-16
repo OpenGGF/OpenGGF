@@ -180,6 +180,12 @@ public class DivergenceReport {
 
     public List<DivergenceGroup> errors() { return errors; }
     public List<DivergenceGroup> warnings() { return warnings; }
+    /** Rows with at least one field, including structural checks, counted once. */
+    public int comparedFrameCount() {
+        return (int) allComparisons.stream()
+                .filter(comparison -> !comparison.fields().isEmpty())
+                .mapToInt(FrameComparison::frame).distinct().count();
+    }
     public boolean hasErrors() { return totalErrorCount() > 0; }
     public boolean hasWarnings() { return totalWarningCount() > 0; }
 

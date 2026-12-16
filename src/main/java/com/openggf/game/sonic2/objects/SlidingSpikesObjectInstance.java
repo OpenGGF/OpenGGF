@@ -34,7 +34,7 @@ import java.util.List;
  * Sliding Spikes (Object 0x76) - MCZ.
  * <p>
  * A spike block that slides out of the wall when the player approaches.
- * Based on Obj76 in the Sonic 2 disassembly (s2.asm lines 55203-55335).
+ * Based on Obj76 in the Sonic 2 disassembly (s2.asm:55828-55945).
  * <p>
  * Behavior:
  * - Mode 0 (subtype=0): Waiting - detects player approach
@@ -56,8 +56,8 @@ public class SlidingSpikesObjectInstance extends AbstractObjectInstance
     private static final boolean DEBUG_VIEW_ENABLED = staticDebugViewEnabled();
     private static final DebugOverlayManager OVERLAY_MANAGER = staticDebugOverlay();
 
-    // Constants from disassembly (Obj76_InitData at s2.asm:55221-55225)
-    // The ROM defines a table lookup for subtypes (s2.asm:55236-55242),
+    // Constants from disassembly (Obj76_InitData at s2.asm:55840-55845)
+    // The ROM defines a table lookup for subtypes (s2.asm:55855-55863),
     // but all original S2 layouts use subtype 0. This single entry is sufficient.
     private static final int WIDTH_PIXELS = 0x40;  // 64 pixels (half-width for collision)
     private static final int Y_RADIUS = 0x10;      // 16 pixels
@@ -136,14 +136,6 @@ public class SlidingSpikesObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Off-screen despawn check (MarkObjGone2 behavior from s2.asm:55280-55282)
-        // Uses baseX (objoff_34) for the check, not currentX - the spike's spawn
-        // position determines despawn, not its current sliding position
-        if (!isBasePositionOnScreen()) {
-            setDestroyed(true);
-            return;
-        }
-
         if (currentSubtype == 0) {
             // Mode 0: Waiting - check for player approach
             checkForPlayers(playerEntity);
@@ -180,7 +172,7 @@ public class SlidingSpikesObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getBalanceWidthPixels() {
-        return WIDTH_PIXELS; // Obj76_SubObjData width_pixels=$40, s2.asm:55719-55737
+        return WIDTH_PIXELS; // Obj76_InitData (s2.asm:55840-55845)
     }
 
     @Override
@@ -214,7 +206,7 @@ public class SlidingSpikesObjectInstance extends AbstractObjectInstance
     /**
      * Check if any player is within detection range and trigger sliding.
      * <p>
-     * From Obj76_CheckPlayers (s2.asm lines 55909-55913):
+     * From Obj76_CheckPlayers (s2.asm:55909-55913):
      * The disassembly checks both MainCharacter and Sidekick:
      *   lea (MainCharacter).w,a1
      *   bsr.s Obj76_CheckPlayer
@@ -235,7 +227,7 @@ public class SlidingSpikesObjectInstance extends AbstractObjectInstance
     /**
      * Check if a single player is within detection range and trigger sliding.
      * <p>
-     * From Obj76_CheckPlayer (s2.asm lines 55907-55926):
+     * From Obj76_CheckPlayer (s2.asm:55914-55933):
      * - Player must be on ground (status.player.in_air = 0)
      * - X distance check: (player_x - object_x + 0xC0) must be < 0x80
      *   (subtract 0x100 if object is x_flipped)
@@ -289,7 +281,7 @@ public class SlidingSpikesObjectInstance extends AbstractObjectInstance
     /**
      * Slide the spike block out of the wall.
      * <p>
-     * From Obj76_SlideOut (s2.asm lines 55929-55938):
+     * From Obj76_SlideOut (s2.asm:55936-55945):
      * - If remaining_movement > 0: decrement by 1, move x_pos by -1 (or +1 if x_flipped)
      */
     private void slideOut() {
@@ -389,34 +381,12 @@ public class SlidingSpikesObjectInstance extends AbstractObjectInstance
         return DEBUG_VIEW_ENABLED && OVERLAY_MANAGER.isEnabled(DebugOverlayToggle.OVERLAY);
     }
 
-    /**
-     * Check if the BASE position (spawn point) is on screen.
-     * <p>
-     * ROM Obj76 ends every frame with {@code move.w objoff_34(a0),d0;
-     * jmpto MarkObjGone2} (docs/s2disasm/s2.asm:55722-55723), using objoff_34
-     * (the original x_pos captured in Obj76_Init, s2.asm:55681) — NOT the current
-     * sliding x_pos. This anchors despawn to the spike's wall mount, not its tip.
-     * <p>
-     * MarkObjGone2 (docs/s2disasm/s2.asm:30231-30248) deletes the object when:
-     * <pre>(x &amp; $FF80) - Camera_X_pos_coarse_back &gt; $80 + roundToNextMultiple(screen_width,$80) + $80</pre>
-     * where {@code Camera_X_pos_coarse_back = (Camera_X_pos - $80) &amp; $FF80}, the
-     * subtract is a 16-bit {@code sub.w} and the compare is an unsigned {@code bhi}.
-     * At native 320px width the limit is {@code $80 + $180 + $80 = $280}.
-     */
-    private boolean isBasePositionOnScreen() {
-        // MarkObjGone2 (s2.asm:30237-30248): native 2P banks own retirement.
-        if (com.openggf.game.competition.NativeCompetitionRoster.from(services().worldSession()) != null) {
-            return true;
-        }
-        var camera = services().camera();
-        if (camera == null) {
-            return true;  // Assume on-screen if no camera
-        }
-        int baseAligned = baseX & 0xFF80;
-        int cameraCoarseBack = (camera.getX() - 0x80) & 0xFF80;
-        int dist = (baseAligned - cameraCoarseBack) & 0xFFFF;
-        int roundedWidth = (viewportWidth() + 0x7F) & ~0x7F;
-        int limit = 0x80 + roundedWidth + 0x80;
-        return dist <= limit;
+    @Override
+    public int getOutOfRangeReferenceX() {
+        // Obj76_Init saves the wall mount (s2.asm:55847-55864). After the
+        // slide, loc_28EC2 (s2.asm:55899-55901) passes it to MarkObjGone2
+        // (s2.asm:30237-30248). The manager already owns the coarse camera
+        // latched by ObjectsManager_Main (s2.asm:33032-33036).
+        return baseX;
     }
 }

@@ -13,8 +13,10 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectDrawInternalAccess;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -177,8 +179,9 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean usesCollisionHalfWidthForTopLanding() {
-        // loc_2AE98/loc_2AF06 load width_pixels(a0) directly into d1 before
-        // SolidObjectTop (sonic3k.asm:59339-59346,59381-59388). Unlike
+        // AIZCollapsingLogBridge_LogSolid (sonic3k.asm:59344-59351) and
+        // AIZCollapsingLogBridge_FireSolid (sonic3k.asm:59386-59393)
+        // pass width_pixels(a0) directly in d1 to SolidObjectTop. Unlike
         // SolidObjectFull callers, this path does not add $B and must not be
         // narrowed again by the shared landing-width correction.
         return true;
@@ -188,8 +191,8 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
     public boolean rejectsZeroDistanceTopSolidLanding(PlayableEntity player) {
         // Both the normal bridge at loc_2AE98 and the fire bridge at loc_2AF06
         // call the same SolidObjectTop -> loc_1E42E entry. It accepts only
-        // negative overlap d0 in [-16,-1]; cmpi.w #-$10,d0 / blo rejects
-        // d0 == 0 for either subtype (sonic3k.asm:42088-42108).
+        // negative overlap d0 in [-16,-1]. The comparison at loc_1E45A
+        // (sonic3k.asm:42044-42053) rejects d0 == 0 for either subtype.
         return true;
     }
 
@@ -226,10 +229,9 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (!displayChildAllocated) {
-            // Obj_AIZCollapsingLogBridge init (sonic3k.asm:59285-59308 normal,
-            // 59290-59318 fire): AllocateObjectAfterCurrent gives the six logs their
-            // own display SST (loc_2AEB4) and stores its address in $3C. The parent
-            // never calls Draw_Sprite. Init then branches into loc_2AE70/loc_2AEE2
+            // Obj_AIZCollapsingLogBridge (sonic3k.asm:59238-59330) allocates the six logs'
+            // display SST after the parent and stores its address in $3C. The parent
+            // never calls Draw_Sprite. Init then branches into LogMain or FireMain
             // in the same pass. A failed allocation (bne) leaves the logs undrawn.
             displayChildAllocated = true;
             spawnChild(() -> new DisplayChild(this));
@@ -244,9 +246,8 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
             collapseStartedThisFrame = true;
         }
         if (state == STATE_IDLE && isFireBridge && drawBridgeBurnActive) {
-            // loc_2AEE2 initializes the fire drawbridge collapse and falls
-            // through directly into loc_2AF06/SolidObjectTop in the same
-            // object routine (sonic3k.asm:59371-59388).
+            // AIZCollapsingLogBridge_FireMain (sonic3k.asm:59376-59393)
+            // initializes the collapse and falls through to FireSolid in the same pass.
             startCollapse();
             collapseStartedThisFrame = true;
             fireCollapseSolidFrame = true;
@@ -348,14 +349,13 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
                     segmentX[i], y, segmentFrame[i], delay, artKey, isFireBridge);
             segment.brittleWarning = brittleSupportTicks != 0;
             if (i == 0 && display != null) {
-                // sub_2AFFE (sonic3k.asm:59526-59533): movea.w $3C(a0),a3 / movea.l a3,a1
-                // writes the first falling log into the display SST itself; it runs
-                // later in this pass because that SST follows the parent.
-                int displaySlot = ObjectLifetimeOps.detachSlotForTransfer(display);
+                // AIZCollapsingLogBridge_SpawnPieces (sonic3k.asm:59491-59519) clears
+                // the multi-draw bit but preserves the display's on-screen bit. A zero-delay
+                // first piece tests it later in this same pass, before its first draw.
+                ObjectManagerInternalAccess.retypeSstInPlace(objManager, display, segment);
                 display.setDestroyed(true);
-                ObjectLifetimeOps.addReplacementAtTransferredSlot(objManager, segment, displaySlot);
             } else {
-                // loc_2B016: AllocateObjectAfterCurrent for the other five logs.
+                // AIZCollapsingLogBridge_AllocateNextPiece: the other five have a draw delay.
                 spawnDynamicObject(segment);
             }
             if (brittleSupportTicks == 0) {
@@ -447,9 +447,9 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
     }
 
     void publishKnockOffAnimationState(AbstractPlayableSprite player) {
-        // sub_2AF9C runs after the player's Animate pass and writes only
-        // prev_anim=Run. An unchanged Walk byte therefore restarts on the next
-        // player slot (sonic3k.asm:59495-59505).
+        // AIZCollapsingLogBridge_DropPlayer (sonic3k.asm:59476-59481) writes
+        // only prev_anim=Run after the player's Animate pass. An unchanged
+        // Walk byte therefore restarts on the next player slot.
         player.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.RUN.id());
     }
 
@@ -546,7 +546,7 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
     /**
      * ROM loc_2AEB4: the bridge's display SST. Init copies the parent's mappings, art,
      * width, priority $200 and the six log positions and frames into its sub-sprites,
-     * then it only runs Sprite_OnScreen_Test (sonic3k.asm:37342-37355): Draw_Sprite
+     * then it only runs Sprite_OnScreen_Test (sonic3k.asm:37302-37318): Draw_Sprite
      * inside the coarse window, otherwise Delete_Current_Sprite. It has no respawn
      * entry. sub_2AFFE reuses this SST as the first falling log.
      */
@@ -614,6 +614,16 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
         }
 
         @Override
+        public int getOnScreenHalfWidth() {
+            return (spawn.subtype() & 0x80) != 0 ? FIRE_HALF_WIDTH : NORMAL_HALF_WIDTH;
+        }
+
+        @Override
+        public int getOnScreenHalfHeight() {
+            return HEIGHT_PIXELS;
+        }
+
+        @Override
         public int getPriorityBucket() {
             return RenderPriority.clamp(PRIORITY);
         }
@@ -637,7 +647,6 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
     public static class CollapsingLogSegment extends AbstractObjectInstance implements RewindRecreatable {
 
         private static final int GRAVITY = 0x38;
-        private static final int OFF_SCREEN_MARGIN = 128;
         private static final int FIRE_ANIM_FRAME_DELAY = 3;
         private static final int FIRE_ANIM_FIRST_FRAME = 3;
         private static final int FIRE_ANIM_LAST_FRAME = 7;
@@ -696,6 +705,18 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
             return motion.y;
         }
 
+        // AIZCollapsingLogBridge_InitPiece (sonic3k.asm:59505-59512) copies the
+        // entire bridge's width_pixels and height_pixels into every piece.
+        @Override
+        public int getOnScreenHalfWidth() {
+            return isFireVariant ? FIRE_HALF_WIDTH : NORMAL_HALF_WIDTH;
+        }
+
+        @Override
+        public int getOnScreenHalfHeight() {
+            return HEIGHT_PIXELS;
+        }
+
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
             if (isDestroyed()) {
@@ -723,7 +744,10 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
 
             SubpixelMotion.objectFall(motion, GRAVITY);
 
-            if (!isOnScreen(OFF_SCREEN_MARGIN)) {
+            // AIZCollapsingLogBridge_LogPieceFall (sonic3k.asm:59365-59373) and
+            // AIZCollapsingLogBridge_FirePieceMove (sonic3k.asm:59416-59424) test
+            // the previous Render_Sprites result after moving, before resubmission.
+            if (!ObjectDrawInternalAccess.completedSpritePassOnScreen(this)) {
                 setDestroyed(true);
             }
         }

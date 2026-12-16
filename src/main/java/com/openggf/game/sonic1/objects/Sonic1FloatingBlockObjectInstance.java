@@ -377,8 +377,14 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getOutOfRangeReferenceX() {
+        // FBlock_Action checks fb_origX. FBlock_HorizontalSYZ3 advances that
+        // anchor with the travelling block (docs/s1disasm/_incObj/56 SYZ, SLZ Floating Blocks and LZ Doors.asm:152-167,369-372).
+        return origX;
+    }
+
+    @Override
     public boolean isPersistent() {
-        // out_of_range.w DeleteObject,fb_origX(a0)
         boolean movingRevision01TunnelBlock = syz3TunnelRealBlock && activated
                 && com.openggf.game.sonic1.Sonic1RomProfile.isKnownRetail(tryServices())
                 && !com.openggf.game.sonic1.Sonic1RomProfile.isRev00(tryServices());

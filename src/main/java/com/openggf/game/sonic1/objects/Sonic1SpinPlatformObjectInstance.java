@@ -453,15 +453,15 @@ public class Sonic1SpinPlatformObjectInstance extends AbstractObjectInstance
      *
      * <p>The variant split is the subtype's bit 7, the same ROM byte the class
      * already reads for {@link #isSpinner} -- {@code tst.b obSubtype(a0) /
-     * bpl.s Spin_Trapdoor} at {@code :46}.
+     * bpl.s Spin_Trapdoor} at {@code :41-42}.
      *
      * <p>Supplied here rather than at {@link #getBalanceWidthPixels()} because
-     * both ROM consumers want the byte: {@code BuildSprites}' horizontal cull
+     * the ROM also reads this byte for {@code BuildSprites}' horizontal cull
      * (docs/s1disasm/_inc/BuildSprites.asm:49-58) and {@code Sonic_Balance}
      * (docs/s1disasm/_incObj/01 Sonic.asm:423). Obj69 is full-solid, so the
      * balance accessor inherits this one. The collision widths are authored
      * separately -- {@code #128/2+sonic_solid_width} = {@code $4B} for the
-     * trapdoor at {@code :85} -- and are unchanged.
+     * trapdoor at {@code :83} -- and are unchanged.
      *
      * <p>Without the override the inherited 16 made the player balance anywhere
      * more than 12px from the centre of a 128-wide trapdoor, where the ROM's
@@ -470,6 +470,15 @@ public class Sonic1SpinPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public int getOnScreenHalfWidth() {
         return isSpinner ? SPINNER_ACT_WIDTH : TRAPDOOR_ACT_WIDTH;
+    }
+
+    @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // Solid_Landed (_incObj/sub SolidObject.asm:316-326) reloads obActWid.
+        // Spin_Main (_incObj/69 SBZ Spinning Platforms and Trapdoors.asm:27-46)
+        // ships with FixBugs=0 ($80 trapdoor, $10 spinner). The corrected $40
+        // would reject part of the trapdoor's $4B initial collision span.
+        return getOnScreenHalfWidth();
     }
 
     @Override

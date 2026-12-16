@@ -10,9 +10,12 @@ public final class ScopedPaletteGraphicsAccess {
     }
     public static final class Bank {
         private final GraphicsManager graphics;private final Object owner;private final int base;private final long generation;
-        private boolean released;
+        private final PaletteTextureOwner residency;
+        private volatile boolean released;
         private Bank(GraphicsManager graphics,Object owner,int base) {
-            this.graphics=graphics;this.owner=owner;this.base=base;generation=graphics.paletteTextures().scopedPaletteGeneration(owner);
+            this.graphics=graphics;this.owner=owner;this.base=base;
+            residency=graphics.paletteTextures();
+            generation=residency.scopedPaletteGeneration(owner);
         }
     }
     public static Bank acquire(GraphicsManager graphics,Object owner,PaletteView[] palettes) {
@@ -20,7 +23,8 @@ public final class ScopedPaletteGraphicsAccess {
     }
     public static boolean valid(Bank bank,GraphicsManager graphics,Object owner) {
         engineCaller();return bank!=null&&!bank.released&&bank.graphics==graphics&&bank.owner==owner
-                &&graphics.paletteTextures().scopedPaletteBankValid(owner,bank.base,bank.generation);
+                &&!bank.residency.deferChange()
+                &&bank.residency.scopedPaletteBankValid(owner,bank.base,bank.generation);
     }
     public static int base(Bank bank,GraphicsManager graphics,Object owner) {
         engineCaller();if(!valid(bank,graphics,owner))throw new IllegalArgumentException("Palette bank belongs to another owner, generation or render host");
@@ -33,7 +37,7 @@ public final class ScopedPaletteGraphicsAccess {
         engineCaller();if(bank==null)return;
         if(bank.owner!=owner)throw new IllegalArgumentException("Palette bank belongs to another owner");
         if(!bank.released) {
-            if(valid(bank,bank.graphics,owner))bank.graphics.paletteTextures().releaseScopedPaletteBank(owner);
+            bank.residency.releaseScopedPaletteBank(owner,bank.generation);
             bank.released=true;
         }
     }

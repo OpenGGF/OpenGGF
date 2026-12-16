@@ -1,5 +1,11 @@
 # S3K Hidden Palace sanctuary coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+On return from the special stage the small emerald and teleporter jobs can
+cross the segment boundary. The successor’s first two matching module events
+identify the outstanding pair. Both jobs still have to complete in the
+engine.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -883,3 +889,35 @@ boundary guards. Every physical selection checks the live grounded standing
 owner through two forced-recreation eight-tick replay cycles. Ordinary
 jump-off still becomes airborne and retires its old ride. The inherited
 route/configuration/presentation and initial-camera gaps above remain open.
+
+## Special stage saves and the falling crystal (2026-12-16)
+
+`TestS3kSpecialStageSave` boots the locked-on cartridge, opens Data Select
+and starts a new file or No Save. The results cases place the player at
+the edge of each ring cell. They check the last pickup, entry to the tally,
+return to the level and a load from the slot in a new session. They use
+controlled grids and do not measure an uninterrupted Blue Sphere route.
+
+| Case | At the results boundary | After returning |
+| --- | --- | --- |
+| Active file, clear | Six lives in play. The slot keeps five and records 99 Continues. | The new session restores five lives, 99 Continues, stage index one and the first Emerald. |
+| Active file, failure | The slot keeps five lives and records two Continues. | The new session restores five lives, two Continues and index one without the Emerald. |
+| No Save, clear | Six lives and 100 Continues in play. | The slot stays empty. |
+
+The separate crystal test makes the saved and running levels different.
+A full save in Angel Island sets the destination to Hydrocity. The player
+enters a placed giant ring of subtype `$81` with one Chaos Emerald.
+At `loc_90EFC` (sonic3k.asm:198378-198392) that crystal changes from
+state one to two. The active file must keep Hydrocity, its progress code
+and four lives, record ring mask two and store the new Emerald state.
+Five lives remain in play. The Continue count used to stay at 100.
+It now becomes 99 in play and on disk. No Save still keeps 100 in play.
+
+`SaveGame_SpecialStage` (sonic3k.asm:15966-16004) runs before results
+art at `loc_2DF8C` (sonic3k.asm:63072-63099). A second save on return
+would overwrite progress with counters deliberately changed during the
+tally. `SaveGame_LivesContinues` (sonic3k.asm:16011-16037) updates only
+the two counters. Replacing the whole record at either point used to
+send the player back to Angel Island. `TestSaveManager` covers a preceding
+queued write, mutation after submission, read failure, altered checksum
+and deletion. The test file lives in a temporary save root.

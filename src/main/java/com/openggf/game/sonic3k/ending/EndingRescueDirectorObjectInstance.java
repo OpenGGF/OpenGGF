@@ -208,9 +208,12 @@ public final class EndingRescueDirectorObjectInstance extends AbstractObjectInst
         // so ObjectManager's global SST indices are 8 and 48.
         services().objectManager().createDynamicObjectAtSlot(()->new Actor(Actor.TORNADO,getSlotIndex()),8);
         services().objectManager().createDynamicObjectAtSlot(()->new Actor(Actor.MASTER,getSlotIndex()),48);
-        ending().art().queueModule(services(),S3kEndingResources.MASTER_EMERALD,0x52E);
-        ending().art().queueModule(services(),S3kEndingResources.ENDING_PLANE,0x1E3);
-        ending().art().queueModule(services(),S3kEndingResources.ENDING_PLANE_EXTRA,0x26E);
+        // loc_5D9B8 (sonic3k.asm:123744-123755) submits all three during
+        // placement. The rescue scene's first LevelLoop still owns the FIFO.
+        var art = ending().art();
+        art.queueEntryModule(services(), S3kEndingResources.MASTER_EMERALD, 0x52E);
+        art.queueEntryModule(services(), S3kEndingResources.ENDING_PLANE, 0x1E3);
+        art.queueEntryModule(services(), S3kEndingResources.ENDING_PLANE_EXTRA, 0x26E);
     }
     private void tickRescueRide(){
         if((timer=(short)(timer-1))==0)ending().setFlag(1);setX(getX()+2);

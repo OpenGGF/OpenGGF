@@ -104,26 +104,34 @@ final class GameLoopTitleCardLifecycle {
         }
         host.lockTitleControls(true);
 
-        // Initialize the title card manager
-        if (provider() != null) {
+        TitleCardProvider card = provider();
+        if (card != null) {
             if (freshBoundary) {
-                provider().initializeFreshLevelTransition(zoneIndex, actIndex);
+                card.initializeFreshLevelTransition(zoneIndex, actIndex);
             } else {
-                provider().initialize(zoneIndex, actIndex);
+                card.initialize(zoneIndex, actIndex);
             }
         }
 
-        // ScreenInit can already own the camera through Scroll_lock (SSZ1_ScreenInit
-        // sets $F49 before Obj_57C1E positions the player). A forced player snap would
-        // override that scripted origin and clamp it against the arrival's $BC0 bound.
-        if (!freshBoundary && !host.camera().getFrozen()) {
-            host.camera().updatePosition(true);
-        }
+        frameTitleCamera(freshBoundary, card);
 
         // Notify listener of mode change
         host.notifyModeChanged(oldMode);
 
         LOGGER.info("Entered Title Card for zone " + zoneIndex + " act " + actIndex);
+    }
+
+    private void frameTitleCamera(boolean freshBoundary, TitleCardProvider card) {
+        // ScreenInit can already own the camera through Scroll_lock (SSZ1_ScreenInit
+        // sets $F49 before Obj_57C1E positions the player). A forced player snap would
+        // override that scripted origin and clamp it against the arrival's $BC0 bound.
+        // The clock-only wait also leaves the level's own framing in place.
+        // loc_62CC precedes Get_LevelSizeStart, and loc_6468 through loc_64DC
+        // never re-centres or min-clamps that origin (sonic3k.asm:7769-7792,7880-7908).
+        if (!freshBoundary && !host.camera().getFrozen()
+                && (card == null || !card.shouldAdvanceVblankClockDuringLockedPhase())) {
+            host.camera().updatePosition(true);
+        }
     }
 
     void startPendingInLevelTitleCard() {
@@ -136,11 +144,7 @@ final class GameLoopTitleCardLifecycle {
         if (host.sprites() == null) {
             return;
         }
-        for (var sprite : host.sprites().getAllSprites()) {
-            if (sprite instanceof AbstractPlayableSprite playable) {
-                playable.setControlLocked(locked);
-            }
-        }
+        NativeTitleCardIteration.lockPlayers(host.sprites(), locked);
     }
 
     void exitTitleCard() {

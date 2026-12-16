@@ -1,5 +1,6 @@
 package com.openggf.trace.catalog;
 
+import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.tests.trace.TraceV5RunFixture;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,28 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestTraceCatalogRunDiscovery {
+
+    @Test
+    void unindexedCompleteRunLevelNeedsItsOwnDirectoryAndMovieSpan(@TempDir Path temp)
+            throws IOException {
+        Path run = Path.of("src/test/resources/traces/s1/runs/s1-sonic-complete-withemeralds");
+        Path level = run.resolve("ghz1");
+        Path file = level.resolve("metadata.json");
+        TraceMetadata entry = TraceMetadata.load(file);
+        assertNull(entry.segmentIndex());
+        assertEquals(run.resolve(entry.sourceBk2()), TraceCatalog.resolveRunSegmentBk2(level, entry));
+        assertNull(TraceCatalog.resolveRunSegmentBk2(run.resolve("ghz2"), entry));
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var copy = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(file.toFile());
+        Path changed = temp.resolve("metadata.json");
+        copy.put("bk2_frame_offset", entry.bk2FrameOffset() + 1);
+        mapper.writeValue(changed.toFile(), copy);
+        assertNull(TraceCatalog.resolveRunSegmentBk2(level, TraceMetadata.load(changed)));
+        copy.put("bk2_frame_offset", entry.bk2FrameOffset()).put("run_id", "another-run");
+        mapper.writeValue(changed.toFile(), copy);
+        assertNull(TraceCatalog.resolveRunSegmentBk2(level, TraceMetadata.load(changed)));
+    }
 
     @Test
     void discoversGeneratedV5RunWithoutHidingIndividualSegments(@TempDir Path tracesRoot)

@@ -157,7 +157,9 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
         }
         if (!initialized && isKnucklesPlayer()) {
             spawnSwitchChildOnce();
-            setDestroyed(true);
+            // loc_6311A calls Go_Delete_Sprite. Child init can still
+            // read this slot until its next dispatch (sonic3k.asm:130344-130347,179227-179230).
+            deleteOnNextDispatch = true;
             return;
         }
         if (!initialized && lastStarPostHitAtOrPastCutscene()) {
@@ -256,7 +258,10 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             return;
         }
         switchChildSpawned = true;
-        spawnFreeChild(() -> new Mhz2KnucklesRouteSwitchChild(this));
+        // Both loc_6311A and loc_63134 use CreateChild1_Normal, which
+        // searches forward and dispatches the switch in this object pass
+        // (sonic3k.asm:130344-130365,177015-177023).
+        spawnChild(() -> new Mhz2KnucklesRouteSwitchChild(this));
     }
 
     private void routineCameraLock(PlayableEntity playerEntity) {

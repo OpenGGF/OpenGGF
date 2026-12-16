@@ -49,10 +49,13 @@ final class BossRushSonic3k {
                         : fight("MGZ2", "Marble Garden 2", 2, 1, 1, 0x3C00, 0x73C, 6,
                         out(0x3C80, 0x3E80, 0x3900, 0x4000, 0x750), Tier.ZONE),
                 // Obj_CNZMiniboss (sonic3k.asm:144893-144917), Obj_CNZEndBoss (sonic3k.asm:145866-145897).
-                // The gates at $31E0 and $4760 (word_6E476, sonic3k.asm:145862-145864)
-                // can close with the wide camera still easing in. Extend each entrance
-                // by a whole native bank so the foot of the post clears the picture.
-                fight("CNZ1", "Carnival Night 1", 3, 0, 0, 0x31B0, 0x22C, 7, 128,
+                // CNZ1 column $3180 (blk $F6, chunk $2C2) is invisible collision over Plane B's
+                // CNZ1_BossLevelScroll tunnel (sonic3k.asm:107767-107781); enter on the visible
+                // native corridor at $3160 (blk $39) so the join has real floor art and clears
+                // the $31E0 wide lock without a lead-in. CNZ2's gate at $4760 (word_6E476,
+                // sonic3k.asm:145862-145864) can close with the wide camera still easing in, so
+                // extend its entrance by one native bank.
+                fight("CNZ1", "Carnival Night 1", 3, 0, 0, 0x3160, 0x22C, 7,
                         out(0x3260, 0x3400, 0x2E00, 0x3800, 0x300), Tier.MINI),
                 fight("CNZ2", "Carnival Night 2", 3, 1, 1, 0x4780, 0x2EC, 8, 128,
                         out(0x47E0, 0x4880, 0x4500, 0x4C00, 0x300), Tier.ZONE),
@@ -137,7 +140,9 @@ final class BossRushSonic3k {
                 fight("HPZ", "Hidden Palace", 22, 1, 1, 0xF30, 0x42C, 20,
                         out(0x10E0, 0x1100, 0xC00, 0x1A00, 0x440), Tier.SPECIAL),
                 // sub_575EA (sonic3k.asm:116244-116388) locks the three rooms at different heights.
-                fight("SSZG", "Sky Sanctuary 1", 10, 0, 0, 0x170, 0x86C, 21, 80,
+                // Start the GHZ replica's join at $100 (leadIn 112) so the entire post clears the
+                // wide viewport before the $160 camera lock engages.
+                fight("SSZG", "Sky Sanctuary 1", 10, 0, 0, 0x170, 0x86C, 21, 112,
                         out(0x160, 0x200, 0, 0x900, 0x880), Tier.MINI),
                 fight("SSZM", "Sky Sanctuary 2", 10, 0, 0, 0x1670, 0x42C, 21, 192,
                         out(0x1660, 0x1680, 0x1200, 0x1B00, 0x440), Tier.MINI),

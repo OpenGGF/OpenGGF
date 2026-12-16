@@ -11,21 +11,33 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.objects.common.CdFlower;
+import com.openggf.game.soniccd.objects.common.CdRing;
+import com.openggf.game.soniccd.objects.ppz.PpzPlatform;
+import com.openggf.game.soniccd.objects.qqz.ObjNoroNoro;
+import com.openggf.game.soniccd.objects.qqz.ObjNoroSpikes;
+import com.openggf.game.soniccd.objects.qqz.ObjSasori;
+import com.openggf.game.soniccd.objects.qqz.ObjSasoriGun;
+import com.openggf.game.soniccd.objects.qqz.ObjSasoriMissile;
+import com.openggf.game.soniccd.objects.shared.ObjHDoorSplash;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.game.soniccd.special.CdSpecialStageResults;
 import com.openggf.game.soniccd.special.CdSpecialStageSession;
 import com.openggf.game.soniccd.title.CdTitleScreen;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.tests.SessionInvocationExtension;
+import com.openggf.tests.trace.TraceFleetCoverage;
+import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.tools.RecordingFrameDriver;
-import com.openggf.trace.ToleranceConfig;
-import com.openggf.trace.TraceBinder;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -40,7 +52,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -55,6 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * lifecycle through every edge. Assert exact physical destination entry and
  * compare the source and destination through the final movie row.
  */
+@ExtendWith(SessionInvocationExtension.class)
 class TestSonicCdRunChain {
     @TempDir
     Path temporaryDirectory;
@@ -64,7 +81,8 @@ class TestSonicCdRunChain {
     void campaignMovieCrossesItsNativeBoundary(String name) throws Exception {
         Path discPath = CdTestMedia.usaCue();
         Path run = runRoot().resolve(name);
-        replayCampaign(run, discPath);
+        var palms = new CdStageObjectCheck(CdStagePayload.R11A);
+        replayCampaign(run, discPath, null, () -> palms.requireSeen(CdRing.class), palms);
         if (name.equals("act-clear")) {
             replayCampaign(run, discPath, "PROFILED");
             rejectsAlteredStageLoadCount(run, discPath);
@@ -73,7 +91,9 @@ class TestSonicCdRunChain {
 
     @Test
     void bossMovieAdvancesToNextRound() throws Exception {
-        replayCampaign(runRoot().resolve("boss-to-next-round"), CdTestMedia.usaCue());
+        var palms = new CdStageObjectCheck(CdStagePayload.R12A);
+        replayCampaign(runRoot().resolve("boss-to-next-round"), CdTestMedia.usaCue(), null,
+                () -> palms.requireSeen(ObjHDoorSplash.class, PpzPlatform.class), palms);
     }
 
     @Test
@@ -218,18 +238,22 @@ class TestSonicCdRunChain {
             replay.installDiscWork(com.openggf.game.session.SessionManager.getCurrentGameplayMode());
             try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
                 var movie = replay.movie();
+                BitSet compared = new BitSet();
                 while (!replay.isComplete()) {
                     int row = replay.movieRow();
                     var previous = row == 0 ? null : movie.getFrame(row - 1);
                     Runnable step = () -> stepProgram(loop, movie.getFrame(row), previous);
-                    String mismatch = replay.segmentComplete()
+                    boolean transition = replay.segmentComplete();
+                    String mismatch = transition
                             ? replay.stepTitleTransitionRow(screen, step)
                             : replay.stepTitleRow(screen, step);
                     assertNull(mismatch, "Sonic CD opening return mismatch");
+                    if (!transition || !replay.segmentComplete() || replay.isComplete()) compared.set(row);
                 }
                 replay.verifyDiscWorkComplete();
                 assertEquals(movie.getFrameCount(), replay.movieRow());
                 assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+                recordCompletedRun(directory, manifest, compared);
             }
         }
     }
@@ -305,7 +329,65 @@ class TestSonicCdRunChain {
 
     @Test
     void savedCampaignMovie() throws Exception {
-        replayCampaign(savedRun(), CdTestMedia.usaCue());
+        Path run = savedRun();
+        var patrol = new CdStageObjectCheck(CdStagePayload.R51A);
+        var quartz = new CdStageObjectCheck(CdStagePayload.R52A);
+        replayCampaign(run, CdTestMedia.usaCue(), null, () -> {
+            if (run.equals(runRoot().resolve("quartz-full"))) {
+                patrol.requireSeen(ObjSasori.class, ObjSasoriGun.class);
+                quartz.requireSeen(ObjSasori.class, ObjSasoriGun.class, ObjSasoriMissile.class,
+                        ObjNoroNoro.class, ObjNoroSpikes.class, CdFlower.class);
+                checkQuartzRestore();
+            }
+        }, patrol, quartz);
+    }
+
+    private static final Set<Class<?>> QUARTZ_ACTORS = Set.of(ObjSasori.class, ObjSasoriGun.class,
+            ObjSasoriMissile.class, ObjNoroNoro.class, ObjNoroSpikes.class, CdFlower.class);
+
+    // The saved run ends with both enemy families, a live shot and flowers from defeated enemies.
+    // After checking the entire movie, compare one more turn of those actors across restore.
+    private static void checkQuartzRestore() {
+        var objects = GameServices.level().getObjectManager();
+        objects.validateRewindReferenceClosure();
+        var rewind = objects.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        var slots = objects.occupiedDynamicSlotIdsWithReservations();
+        var next = advanceQuartzActors();
+        assertEquals(QUARTZ_ACTORS, next.stream().map(QuartzActor::type).collect(Collectors.toSet()));
+        rewind.restore(snapshot);
+        objects.validateRewindReferenceClosure();
+        assertEquals(slots, objects.occupiedDynamicSlotIdsWithReservations());
+        assertEquals(next, advanceQuartzActors());
+    }
+
+    private record QuartzActor(int slot, Class<?> type, int x, int y, int flowerAnimation) {}
+
+    private static List<QuartzActor> advanceQuartzActors() {
+        var objects = GameServices.level().getObjectManager();
+        var actors = objects.getActiveObjects().stream()
+                .filter(o -> QUARTZ_ACTORS.contains(o.getClass()))
+                .map(AbstractObjectInstance.class::cast)
+                .filter(o -> !o.isDestroyed())
+                .sorted(Comparator.comparingInt(AbstractObjectInstance::getSlotIndex)).toList();
+        for (var actor : actors) {
+            int x = actor.getX();
+            actor.update(objects.getVblaCounter() + 1, GameServices.sprites().getMainPlayable());
+            if (actor instanceof ObjSasoriMissile shot) {
+                // SasoriObject_0_RoutineC (objects/r5/sasori.asm:210-235) sets collision and speed.
+                // loc_20D51A (objects/r5/sasori.asm:298-304) adds that speed every turn.
+                assertEquals(0xB2, shot.getCollisionFlags());
+                assertEquals(3, Math.abs(shot.getX() - x));
+            } else if (actor instanceof ObjNoroSpikes spikes) {
+                // NoroNoroObject_0_Routine4 (objects/r5/noro_noro.asm:56-93).
+                assertEquals(0xB0, spikes.getCollisionFlags());
+            } else if (actor instanceof CdFlower flower) {
+                assertTrue(flower.anim() >= 0, "A planted flower must have its stage animation");
+            }
+        }
+        return actors.stream().filter(o -> !o.isDestroyed())
+                .map(o -> new QuartzActor(o.getSlotIndex(), o.getClass(), o.getX(), o.getY(),
+                        o instanceof CdFlower flower ? flower.anim() : -1)).toList();
     }
 
     @Test
@@ -449,7 +531,9 @@ class TestSonicCdRunChain {
     }
 
     private static Path runRoot() {
-        return Path.of(System.getProperty("soniccd.run.root", "src/test/resources/traces/scd/runs"));
+        String directory = System.getProperty("soniccd.run.root");
+        return directory == null ? TraceFixtureRoot.resolve(Path.of("src/test/resources/traces/scd/runs"))
+                : Path.of(directory);
     }
 
     private Path copyWithAlteredSpecialObservation(Path source) throws IOException {
@@ -509,6 +593,11 @@ class TestSonicCdRunChain {
     }
 
     private static void replayCampaign(Path directory, Path discPath, String loadTimeMode) throws Exception {
+        replayCampaign(directory, discPath, loadTimeMode, () -> {});
+    }
+
+    private static void replayCampaign(Path directory, Path discPath, String loadTimeMode,
+                                       Runnable afterReplay, CdStageObjectCheck... objectChecks) throws Exception {
         String name = directory.getFileName().toString();
         var manifest = TraceRunManifest.load(directory.resolve("run_manifest.json"));
         Path movie = directory.resolve(manifest.sourceBk2());
@@ -557,8 +646,7 @@ class TestSonicCdRunChain {
             }
             if (!savedRun) replay.installDiscWork(runtime);
             try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
-                var binder = savedRun || attract ? new TraceBinder(ToleranceConfig.DEFAULT)
-                        : CdStageTraceComparison.binder();
+                var binder = CdStageTraceComparison.binder();
                 var movieInputs = first.movie();
                 Bk2FrameInput previous = recordedTitle || replay.movieRow() == 0 ? null
                         : movieInputs.getFrame(replay.movieRow() - 1);
@@ -568,6 +656,7 @@ class TestSonicCdRunChain {
                 String firstMismatch = null;
                 int gapRows = 0;
                 int lostVInts = 0;
+                BitSet compared = new BitSet();
                 var scene = activeModule.getGameService(CdSceneCoordinator.class);
                 while (!replay.isComplete()) {
                     int cursor = replay.movieRow();
@@ -578,6 +667,7 @@ class TestSonicCdRunChain {
                         String mismatch = replay.stepTitleRow(screen, () -> stepProgram(loop, input, prior));
                         previous = input;
                         assertNull(mismatch, "Sonic CD title mismatch");
+                        compared.set(cursor);
                         continue;
                     }
                     if (replay.segmentComplete() && (attract || replay.isEndingReturn()) && replay.isTransitionToTitle()) {
@@ -585,6 +675,7 @@ class TestSonicCdRunChain {
                         var prior = previous;
                         assertNull(replay.stepTitleTransitionRow(screen, () -> stepProgram(loop, input, prior)),
                                 "Sonic CD attract title return mismatch");
+                        if (!replay.segmentComplete() || replay.isComplete()) compared.set(cursor);
                         previous = input;
                         continue;
                     }
@@ -617,6 +708,7 @@ class TestSonicCdRunChain {
                         } else {
                             String mismatch = replay.commitSpecialProgramRow(special, results);
                             assertNull(mismatch, "Sonic CD special program mismatch");
+                            compared.set(cursor);
                             continue;
                         }
                     }
@@ -629,6 +721,7 @@ class TestSonicCdRunChain {
                         previous = input;
                         String mismatch = replay.commitSpecialProgramRow(special(loop), results(loop));
                         assertNull(mismatch, "Sonic CD special program mismatch");
+                        compared.set(cursor);
                         continue;
                     }
                     var stage = replay.stage();
@@ -680,17 +773,34 @@ class TestSonicCdRunChain {
                         }
                     }
                     var comparison = CdStageTraceComparison.compareRow(binder, stage.trace(), row, sonic);
-                    if (comparison != null && comparison.hasError() && firstMismatch == null) {
+                    if (comparison == null) continue;
+                    compared.set(cursor);
+                    if (comparison.hasError() && firstMismatch == null) {
                         firstMismatch = stage.payload() + " at BK2 row " + cursor + " " + comparison.divergentFields();
                         System.out.println("First Sonic CD level mismatch: " + firstMismatch);
+                    }
+                    for (var check : objectChecks) {
+                        if (firstMismatch != null) break;
+                        firstMismatch = check.mismatch(stage, row);
                     }
                 }
                 replay.verifyDiscWorkComplete();
                 assertEquals(movieInputs.getFrameCount(), replay.movieRow());
                 assertNull(firstMismatch, "Sonic CD run comparison mismatch");
+                afterReplay.run();
+                recordCompletedRun(directory, manifest, compared);
                 System.out.printf("%s verified destination entry and consumed %d BK2 rows after cold launch%n",
                         name, replay.movieRow() - manifest.segments().getFirst().bk2FrameOffset());
             }
+        }
+    }
+
+    private static void recordCompletedRun(Path directory, TraceRunManifest manifest, BitSet compared)
+            throws IOException {
+        for (var segment : manifest.segments()) {
+            int first = segment.bk2FrameOffset();
+            int count = compared.get(first, first + segment.traceFrameCount()).cardinality();
+            TraceFleetCoverage.record(directory.resolve(segment.dir()), "chain", count, true, 0);
         }
     }
 

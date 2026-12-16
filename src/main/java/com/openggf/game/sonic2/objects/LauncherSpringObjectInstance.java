@@ -1093,32 +1093,14 @@ public class LauncherSpringObjectInstance extends BoxObjectInstance
         boolean hFlip = isLeftFacing();
         boolean vFlip = (spawn.renderFlags() & 0x2) != 0;
 
-        // ROM uses multi-sprite rendering:
-        // Main sprite: body (frame 1 or 5 for vibration toggle) - moves with compression
-        // Sub-sprite: plunger base (frame 2 or 3 based on compression) - stays at ORIGINAL position
-        //
-        // ROM behavior (obj85_a.asm / obj85_b.asm):
-        // - Init sets sub2_y_pos ONCE to baseY + 0x20 (vertical) or baseY (diagonal)
-        // - Only main sprite y_pos updates during compression
-        // - Sub-sprite position is NEVER touched after initialization
-        //
-        // Render order: Sub-sprite FIRST (behind), main sprite SECOND (in front).
-        // VDP hardware gives lower sprite indices higher priority - main sprite should be on top.
-
-        // Sub-sprite: plunger base (frame 2 if compression < 0x10, frame 3 otherwise)
-        // CRITICAL: Sub-sprite stays at ORIGINAL base position, not compressed position!
-        // This creates the visual effect of the main body compressing toward the fixed plunger base.
-        int subFrame = (compression >= 0x10) ? 3 : 2;
-        if (isDiagonal()) {
-            // Diagonal: sub-sprite at original base position
-            renderer.drawFrameIndex(subFrame, baseX, baseY, hFlip, vFlip);
-        } else {
-            // Vertical: sub-sprite at original base position + 32 pixels (ROM: baseY + $20)
-            renderer.drawFrameIndex(subFrame, baseX, baseY + 0x20, hFlip, vFlip);
-        }
-
-        // Main sprite (head) drawn last - appears on top (higher priority)
+        // BuildSprites_MultiDraw (s2.asm:30710-30752) emits the main sprite
+        // before its children. The first submitted sprite wins an overlap.
         renderer.drawFrameIndex(mainSpriteFrame, currentSpriteX, currentSpriteY, hFlip, vFlip);
+
+        // Obj85_Up (s2.asm:58070-58078) and Obj85_Diagonal (s2.asm:58224-58237)
+        // change the coil mapping at $10. Its anchor stays fixed as the head moves.
+        int subFrame = compression >= 0x10 ? 3 : 2;
+        renderer.drawFrameIndex(subFrame, baseX, isDiagonal() ? baseY : baseY + 0x20, hFlip, vFlip);
     }
 
     @Override

@@ -370,7 +370,7 @@ records the architecture, validation and remaining coverage limits.
 ### Recording a lobby demonstration
 
 `racing-server capture-lobby OUTPUT REPOSITORY_ROOT GAME` (GAME `s1`, `s2` or `s3k`) drives the
-same display-free Engine through Extras > Time Attack, hosts a LAN room for GAME, and records its
+display-free Engine through Extras > Time Attack with the setup guide skipped, hosts a LAN room for GAME, and records its
 lobby level: three loopback protocol peers with international names and looks join, ready up and
 walk beside the player (replaying the player's own recent poses at an offset, so their animation
 is the game's own); the player readies, hides the menu, runs both ways, brings the menu back and
@@ -381,8 +381,8 @@ synthetic.
 
 ### Recording a capacity demonstration
 
-`racing-server capture-video OUTPUT REPOSITORY_ROOT 256 [WINDOW_SECONDS] [RECORDED_ROUTE]` records
-the actual Engine's fresh-start legal screen, master title, Extras, Time Attack,
+`racing-server capture-video OUTPUT REPOSITORY_ROOT 256 [WINDOW_SECONDS] [ROUTE_OR_DIR]` skips
+the setup guide and records the legal screen, master title, Extras, Time Attack,
 browser, full relay lobby, countdown and natural Green Hill Act 1 finish. Build
 the engine and its bundled Time Attack mod before the server CLI; set
 `-Dopenggf.installDir` to the engine install directory containing `bundled/` when
@@ -391,20 +391,26 @@ Launch from a fresh owned directory outside the repository, with `DISPLAY` and
 `WAYLAND_DISPLAY` unset. The supplied repository root provides the original S1
 World REV01 ROM and maintained `ghz1_fullrun.bk2` controller input (offset 840).
 
-The visible player runs the real ROM-backed engine from its ordinary start. The
-other 255 authenticated protocol clients retime poses from a separate fresh
-ROM-backed playback of the same controller movie, with paired faster/slower
-timelines and smooth surges. The visible player finishes near the middle, while
-ghosts enter, leave and return to its viewport. Their finish claims remain
-synthetic and unverified; this does not run 256 engine simulations. The route
-export subprocess uses no-device audio and never supplies state to gameplay. Established admission identities and a low-cost creation
-proof are seeded only for this loopback demonstration; the normal per-address and
-256-player limits remain enabled. The production renderer still limits visible
-nearby ghosts. The tool requires natural player completion and every accepted
-standings row, a middle finish, and actual rendered-ghost/viewport churn, then
-verifies owned socket/proxy shutdown. The compact multiplayer HUD reserves the
-stock score/time/rings and lives areas, shows only three nearby rows, and keeps
-completion panels clear of the act card.
+The visible player always drives the maintained movie. By default the 255
+authenticated clients replay a separate recording of that movie. Passing one
+route file replaces the recording. Both use paired faster and slower timelines
+with smooth surges. The tool checks for a middle finish and for ghosts entering,
+leaving and returning to the viewport.
+
+For distinct runs, invoke `openggf.racing.server.tools.TimeAttackRouteTool` with
+`REPOSITORY_ROOT OUTPUT_DIR --batch MOVIE_DIR` on the server classpath. Each
+BK2 must match the maintained movie through frame 839. Start with an empty
+output directory and pass it as `ROUTE_OR_DIR` once recording succeeds. Bots
+cycle through the ghost files in filename order, one start per frame, at
+recorded speed. Choose a round window long enough for the last start and
+slowest run. The placing and visibility changes depend on the recordings.
+
+Both modes use unverified protocol clients. Only the camera player runs the
+engine during capture. The route recorder uses no-device audio and supplies
+no gameplay state. The demonstration seeds established identities and a
+low-cost creation proof for loopback use. The usual address, room and live
+ghost limits apply. The tool requires natural player completion and every
+standings row, then checks socket and proxy shutdown.
 
 Outputs are `gameplay-silent.mp4` (30 fps), stereo `audio.pcm`, `chapters.csv`,
 `state.csv` (including rendered and viewport-eligible ghost transitions), stills

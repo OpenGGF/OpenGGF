@@ -58,10 +58,10 @@ class TestS3kSonicTailsCompleteEmeraldRunPrefix extends AbstractRunChainTest {
         assertChainReplayThroughSegmentRow(RUN_DIR, 5, 1);
     }
 
-    /** Includes the first fresh-zone title/Nemesis wait and its destination publication. */
+    /** Includes the fresh-zone title wait, all Hydrocity returns and Tails' capsule pose. */
     @Test
-    void aiz1ThroughHczLoadBoundary() throws Exception {
-        assertChainReplayThroughSegmentRow(RUN_DIR, 9, 1);
+    void aiz1ThroughHczCapsuleIntoMarbleGarden() throws Exception {
+        assertChainReplayThroughSegmentRow(RUN_DIR, 16, 1);
     }
 
 }

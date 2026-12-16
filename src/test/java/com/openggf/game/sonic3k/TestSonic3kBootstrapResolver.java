@@ -150,8 +150,11 @@ public class TestSonic3kBootstrapResolver {
             checkpoint.restoreStarPostActivationMark(1);
             checkpoint.restoreFromSaved(0x800, 0x400, 0x780, 0x300, 0);
             assertEquals(Sonic3kLoadBootstrap.Mode.INTRO, Sonic3kBootstrapResolver.resolve(0, 0).mode());
+            var features = GameServices.module().getZoneFeatureProvider();
+            assertTrue(features.shouldSuppressInitialTitleCard(0, 0));
 
             checkpoint.restoreFromSaved(0x800, 0x400, 0x780, 0x300, 1);
+            assertFalse(features.shouldSuppressInitialTitleCard(0, 0));
             Sonic3kLoadBootstrap bootstrap = Sonic3kBootstrapResolver.resolve(0, 0);
 
             assertEquals(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, bootstrap.mode());

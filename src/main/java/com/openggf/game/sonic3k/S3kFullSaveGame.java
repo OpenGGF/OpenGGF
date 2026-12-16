@@ -1,11 +1,12 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.session.WorldSession;
 import com.openggf.level.objects.ObjectServices;
 
-/** Runtime semantics of the ROM's full SaveGame, distinct from persistence-only requests. */
+/** Runtime semantics of the cartridge's full and partial save routines. */
 public final class S3kFullSaveGame {
     /**
      * Marks the synchronous capture of a request made by {@link #complete}. Only SaveGame
@@ -39,6 +40,16 @@ public final class S3kFullSaveGame {
         } finally {
             if (!alreadyCapturing) SAVE_GAME.remove();
         }
+    }
+
+    /**
+     * SaveGame_SpecialStage (sonic3k.asm:15966-16004) shares the slot gates with SaveGame.
+     * Only the Continue byte is capped and copied back into live state. The ring mask survives.
+     */
+    public static void saveSpecialStage(WorldSession world, GameStateManager state, Runnable request) {
+        if (!hasNativeSaveSlot(world)) return;
+        NativeGameStateOps.capContinues(state, 99);
+        request.run();
     }
 
     /** SaveGame, SaveGame_SpecialStage and SaveGame_LivesContinues share these gates. */

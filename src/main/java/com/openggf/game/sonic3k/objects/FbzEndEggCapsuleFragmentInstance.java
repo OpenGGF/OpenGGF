@@ -8,7 +8,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
 
-/** One of the five constant-velocity {@code ChildObjDat_86B7A} fragments. */
+/** One of the five gravity-driven {@code ChildObjDat_86B7A} capsule fragments. */
 public final class FbzEndEggCapsuleFragmentInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable {
     private static final int[][] VELOCITIES = {{0x100,-0x100},{-0x200,-0x200},{0x200,-0x200},{-0x300,-0x200},{0x300,-0x200}};

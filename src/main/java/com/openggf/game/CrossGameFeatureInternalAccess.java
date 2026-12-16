@@ -21,6 +21,14 @@ public final class CrossGameFeatureInternalAccess {
         return donation.suppliesCharacter(character);
     }
 
+    /** Creator keys and unknown names still go through the registry's own resolution and fallback. */
+    public static boolean supportsConfiguredSidekick(DonorCapabilities host, String code) {
+        var character = CrossGameFeatureProvider.builtinArchetype(code);
+        return character == null || host.getPlayableCharacters().contains(character)
+                || (CrossGameFeatureProvider.isActive() && suppliesCharacter(GameServices.crossGameFeatures(),
+                        CharacterKey.builtin(code.trim().toLowerCase(java.util.Locale.ROOT))));
+    }
+
     public static boolean playDonatedChargeSound(CrossGameFeatureProvider donation, AbstractPlayableSprite player,
                                                   AudioManager audio, GameSound sound) {
         return donation.playDonatedChargeSound(player, audio, sound);

@@ -1,5 +1,10 @@
 # S2 Hill Top act 1: partial Sonic matrix
 
+[Recorded level setup, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The stock movie verifies the block-map and animated-art loads on both sides
+of the first sprite assembly. The setup check follows the live playable
+roster across each return.
+
 Canonical slot: `HILL_TOP_1`, engine zone 4 / act 0. This is a local regression
 matrix under the [level standard](../../../guide/contributing/level-test-standard.md),
 not an act-completion certificate. Evidence and exact commands are in the

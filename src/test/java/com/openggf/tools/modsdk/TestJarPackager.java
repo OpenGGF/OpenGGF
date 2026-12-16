@@ -11,6 +11,7 @@ import java.util.TimeZone;
 import java.util.jar.JarFile;
 import com.openggf.io.ModInputLimits;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -130,14 +131,14 @@ class TestJarPackager {
                 version: 1.0.0
                 authors: [Test]
                 description: Deterministic package fixture
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: "%s"
                 type: patch
                 baseGame: s2
                 dependencies: []
                 audioOverrides: {}
                 artOverrides: {}
                 patternWindows: 1
-                """);
+                """.formatted(CURRENT_API_RANGE));
         return root;
     }
 }

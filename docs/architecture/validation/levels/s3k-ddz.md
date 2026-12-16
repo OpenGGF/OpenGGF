@@ -1,5 +1,10 @@
 # S3K The Doomsday Zone coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The flight controller queues its entry art before the first level loop. The
+last boss requests the named level exit that starts the rescue. Check the
+queue at entry and the destination at exit.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -880,3 +885,40 @@ greater-than-one difference from `native/compare_trace.py` stays at capture
 frame 10080, as the captures leave DDZ. All 10,130 engine state CSV rows agree
 with raw-19. This comparison covers the selected crops and seeded route.
 Broader whole-scene pixel, viewport and team coverage remains open.
+
+## Releasing the incoming hold for capture (16 December 2026)
+
+The live transition into Doomsday requests a fresh entrance with the
+outgoing image held black. Visible entry installs the palette at
+`loc_61DA` (sonic3k.asm:7697-7701). Skipping the presentation reached
+gameplay with that hold still active. The player could defeat the boss,
+but the next transition waited forever. The skip now releases only the
+indefinite black or white hold of the same fresh, immediate-palette
+entry. A timed fade or pending callback keeps its owner.
+
+`TestCaptureDoomsdayExit` starts solo Sonic in Death Egg Act 2 at
+`($34B0,$0300)`, seven Super Emeralds, 200 rings and no donor. The
+two `dez2-sonic-flight-exit-<width>.bk2` inputs under
+`src/test/resources/routes/s3k/` use the normal capture session. They
+contain 26,321 rows at 320 pixels and 25,667 at 800. The check services
+render-thread work, verifies the incoming hold, observes released flight
+with a new ring counter and follows neutral input after the final request
+until the engine actually loads the ending. No gameplay state is injected
+after entry. The original `dez2-through-ddz` inputs are unchanged.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestCaptureDoomsdayExit test`.
+The lifecycle test `TestLevelManagerInitialPresentationPlcLifecycle`
+also covers black and white, timed holds, callbacks, non-fresh entries
+and deferred palettes.
+
+The same class plays `dez1-team-through-ending-320.bk2` from the real
+Act 1 spawn. Sonic and CPU Tails start with seven Super Emeralds and
+zero rings. The 71,120 P1 inputs pass through Act 2, the final arena
+and Doomsday. Additional neutral steps load the ending. The old
+`dez-sonic-tails-cold-ddz-320.bk2` recording is unchanged.
+
+A separate check with the historical verifier at `4dc3f63510` exercised
+80 full-registry windows of 45 frames across the three recordings and
+two prefixes of the team run. The live history reset at the arena load
+and a seek to zero stayed in that arena. These are engine route and
+rewind checks. They do not establish cartridge motion or pixel parity.

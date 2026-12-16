@@ -1,5 +1,11 @@
 # FBZ Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The capsule and its fragments allocate and retire independently. Check the
+order of contact, release and the first results pass.
+For a spill from the egg prison, check the allocated ring slot and first
+floor bounce before the later pickup.
+
 Capsule ownership maintenance (2026-11-02): the fixed capsule shares native
 opening writes, body drawing and body sprite/plane priority. Its separate button,
 five fragments, nine animals and explosion controller retain their native SST
@@ -559,3 +565,39 @@ clears `_unkFAA8`. After that, `loc_7092A` stops writing it. S3K writes
 engine wrote only its current minimum and kept an older easing target, which
 pulled the left edge back 2 px per frame. The camera then followed Knuckles
 left ($2FDA against native $2FDC). The write now moves the target with it.
+
+## Fresh approaches to Sandopolis (16 December 2026)
+
+`TestFbzActTransitionRoutes` loads Act 2 independently at the native
+start ($60,$5EC) with no rings, via the menu presets and a fresh level
+lifecycle. Its six movies contain 139,291 P1 inputs in total. P2 stays
+neutral. The Sonic and Tails cases keep the CPU follower and Knuckles
+runs alone. All six use the stock cartridge without a donor.
+
+| Input in `src/test/resources/routes/s3k/` | Inputs |
+| --- | ---: |
+| `fbz2-knuckles-cold-soz1-320.bk2` | 24,926 |
+| `fbz2-team-cold-soz1-320.bk2` | 23,273 |
+| `fbz2-team-cold-soz1-352.bk2` | 23,308 |
+| `fbz2-team-cold-soz1-400.bk2` | 23,310 |
+| `fbz2-team-cold-soz1-528.bk2` | 23,821 |
+| `fbz2-team-cold-soz1-800.bk2` | 20,653 |
+
+The player walks left to the visible limit and returns to the start
+before proceeding. The right-hand combat limit belongs to the native
+arena even in a wider view. The test checks the loaded cage, launcher,
+chain, elevator, opening door, magnetic field placement and retirement,
+ball clearance, crane and camera lock. At 528 a shorter charge clears
+the rising ball. Knuckles releases the buttons after defeat to avoid
+gliding into the arm.
+
+The boss goes from eight hits remaining to zero. The capsule opens,
+the arena releases, and the forced walk requests Sandopolis Act 1 with
+the original roster intact. The check ends at that request. A separate
+[Act 1 route](s3k-fbz-act1.md#sonic-and-tails-through-the-act-transition-16-december-2026)
+reaches playable Act 2. Neither supplies a continuous two-act recording
+or a cartridge reference for the wider views. Other rosters and donors
+remain open.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pfbz-routes test`
+with the locked-on ROM to execute all eleven cases.

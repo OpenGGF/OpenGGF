@@ -2,7 +2,7 @@ package com.openggf.game.internal;
 
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-/** Host rules for the fixed dust emitter on a glide landing. */
+/** Host rules for the fixed dust emitter shared by a skid and a glide landing. */
 public record GlideLandingDustPolicy(boolean emitsUnderwater) {
     public static boolean hasAirForDust(AbstractPlayableSprite player) {
         var drowning = player.getDrowningController();

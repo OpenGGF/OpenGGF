@@ -10,12 +10,14 @@ import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator;
 import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator.RuntimeGap;
 import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator.RuntimeTerminalTail;
 import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator.StructuralOrder;
+import com.openggf.trace.replay.runs.TraceRunReplayWalker;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTraceRunDynamicArtGapComparator {
@@ -46,6 +48,22 @@ class TestTraceRunDynamicArtGapComparator {
                 "run_gap.edge[0].forwarded_completion"));
         assertTrue(comparison.fields().containsKey(
                 "run_gap.destination.initial_ledger_fingerprint"));
+    }
+
+    @Test
+    void rejectsCompletionForTheSameTransferWhenTheNativeQueueDiscardedIt() {
+        var pending = descriptor(7, "sonic", 4, "segment", request(0x50000, 4));
+        var manifest = manifest(List.of(expectedGap(10, pending, "discarded", 111, 0,
+                List.of(pending), List.of())), null);
+        var correct = runtimeGap(List.of(pending), List.of(actualGap(10, pending,
+                "discarded", 111, 0, List.of(7L), List.of())));
+        var completed = runtimeGap(List.of(pending), List.of(actualGap(10, pending,
+                "completed", 111, 0, List.of(7L), List.of())));
+
+        assertFalse(TraceRunDynamicArtGapComparator.compare(120, manifest, 0, correct).hasError());
+        var wrong = TraceRunDynamicArtGapComparator.compare(120, manifest, 0, completed);
+        assertTrue(wrong.hasErrorInField("run_gap.edge[0].phase"));
+        assertFalse(wrong.hasErrorInField("run_gap.edge[0].transfer_id"));
     }
 
     @Test
@@ -118,6 +136,27 @@ class TestTraceRunDynamicArtGapComparator {
                 120, manifest, 0, actual);
 
         assertFalse(comparison.hasError(), comparison.divergentFields()::toString);
+    }
+
+    @Test
+    void terminalGapExtendsComparisonOnlyThroughItsLastSampleWithoutAnEndMode() {
+        var transfer = descriptor(7, "sonic", 4, "run_gap", request(0x50000, 4));
+        var declared = terminalManifest(List.of(
+                expectedGap(10, transfer, "submitted", 110, 0, List.of(), List.of(transfer)),
+                expectedGap(11, transfer, "completed", 112, 0, List.of(transfer), List.of())));
+        var recording = new TraceRunManifest(declared.game(), declared.runId(),
+                declared.sourceBk2(), declared.romChecksum(), declared.segments(), declared.transitions(),
+                declared.dynamicArtGapTransitions(), TraceRunManifest.ExpectedMovieEndMode.UNSPECIFIED);
+        var gap = TraceRunReplayWalker.planRecordedTerminalTail(recording, 120);
+        assertEquals(110, gap.tailStart());
+        assertEquals(3, gap.rowsToReplay());
+        assertFalse(gap.shouldAssertExpectedMode());
+        assertThrows(IllegalArgumentException.class,
+                () -> TraceRunReplayWalker.planRecordedTerminalTail(recording, 112));
+
+        var endpoint = TraceRunReplayWalker.planRecordedTerminalTail(declared, 120);
+        assertEquals(10, endpoint.rowsToReplay());
+        assertTrue(endpoint.shouldAssertExpectedMode());
     }
 
     @Test

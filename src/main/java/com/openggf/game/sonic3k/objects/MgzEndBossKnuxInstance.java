@@ -10,6 +10,8 @@ import com.openggf.game.sonic3k.objects.bosses.S3kSharedBossCameraGate;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.level.objects.NativeLevelExitInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TouchResponseResult;
@@ -33,7 +35,9 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     @Override
     public void releasePlayersForVisualDirection() {
         for (var player : visualControlOwners.players()) {
-            restorePlayerControl(player);
+            ObjectControlState.none().applyTo(player);
+            visualControlOwners.relinquish(player).setControlLocked(false);
+            player.setForcedInputMask(0);
         }
         visualControlOwners.clear();
     }
@@ -56,7 +60,6 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private static final int RESET_X = 0x3E18;
     private static final int RESET_Y = -0x58;
     private static final int INVULNERABLE_FRAMES = 0x20;
-    private static final int DEFEAT_EXPLOSION_FRAMES = 0xB3;
 
     // Obj_MGZEndBossKnux -> loc_6C6F4 -> loc_6C702. These are native
     // code-pointer phases, separate from the fight's routine byte.
@@ -72,16 +75,11 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private int collapseEmissionCount;
     private int defeatTimer;
     private boolean capsuleSpawned;
-    private boolean resultsComplete;
     private boolean completionReady;
-    private boolean drillChildSpawned;
-    private boolean openingChildrenSpawned;
-    private boolean defeatFadeStarted;
+    private boolean fatalHitPending;
     private boolean defeatLocEntered;
     private boolean postResultsContinuation;
     private int postResultsInputTimer;
-    private int postResultsStallTimer;
-    private int postResultsLastX;
     private MotionSeed pendingFirstMotionSeed;
     private MotionSeed pendingSecondMotionSeed;
     private MotionSeed fa82MotionSeed;
@@ -119,16 +117,11 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         collapseEmissionCount = 0;
         defeatTimer = 0;
         capsuleSpawned = false;
-        resultsComplete = false;
         completionReady = false;
-        drillChildSpawned = false;
-        openingChildrenSpawned = false;
-        defeatFadeStarted = false;
+        fatalHitPending = false;
         defeatLocEntered = false;
         postResultsContinuation = false;
         postResultsInputTimer = 0;
-        postResultsStallTimer = 0;
-        postResultsLastX = 0;
         pendingFirstMotionSeed = null;
         pendingSecondMotionSeed = null;
         fa82MotionSeed = null;
@@ -154,23 +147,35 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         if (state.invulnerable && --state.invulnerabilityTimer <= 0) {
             state.invulnerable = false;
         }
+        if (state.defeated) {
+            updateDefeat();
+            return;
+        }
+        // loc_6C702 dispatches the current motion before loc_6D61E tests
+        // the property cleared by the player (sonic3k.asm:143092-143098).
+        updateAttack();
+        if (fatalHitPending) {
+            fatalHitPending = false;
+            state.defeated = true;
+            // loc_6D66A installs Wait_FadeToLevelMusic. BossDefeated_StopTimer
+            // seeds $2E (sonic3k.asm:144513-144516,180905-180912).
+            defeatTimer = 0x3F;
+            stopLevelTimerOnBossDefeat();
+            if (services().gameState() != null) {
+                services().gameState().setBossDefeatConfirmedThisStep(true);
+                services().gameState().addScore(1000);
+            }
+        }
+    }
+
+    private void updateAttack() {
         if (nativeRoutine == ROUTINE_INIT) {
-            openingChildrenSpawned = true;
-            drillChildSpawned = true;
-            spawnChild(() -> new MgzEndBossKnuxDrillChild(this));
+            initializePilotArt();
             enter(ROUTINE_OPENING_WAIT, INITIAL_TIMER);
             return;
         }
         if (nativeRoutine == ROUTINE_OPENING_WAIT) {
             if (--nativeTimer < 0) enter(ROUTINE_WAIT_FOR_CHILD, 0);
-            return;
-        }
-        if (openingChildrenSpawned && !drillChildSpawned && !childReady) {
-            drillChildSpawned = true;
-            spawnChild(() -> new MgzEndBossKnuxDrillChild(this));
-        }
-        if (state.defeated) {
-            updateDefeat();
             return;
         }
         switch (nativeRoutine) {
@@ -238,8 +243,15 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     }
 
     @Override
+    public boolean isPersistent() {
+        // loc_6C8F4 keeps the defeated object as the results waiter even
+        // after the camera has left its spawn (sonic3k.asm:143247-143272).
+        return defeatLocEntered;
+    }
+
+    @Override
     public boolean isHidden() {
-        return admissionPhase != ACTIVE || super.isHidden();
+        return admissionPhase != ACTIVE || defeatLocEntered || super.isHidden();
     }
 
     @Override
@@ -278,13 +290,22 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             MotionSeed seed = queuedSeed;
             int offsetIndex = Math.floorMod(seed.tableOffset() >> 1, DROP_OFFSETS.length);
             int velocityIndex = Math.floorMod(seed.angle() >> 1, FULL_VELOCITIES.length);
-            boolean flip = offsetIndex == 1 || offsetIndex == 2 || offsetIndex == 4 || offsetIndex == 5;
+            // loc_6D51A halves the selector again for byte_6D5A0 (sonic3k.asm:144385-144433).
+            boolean flip = (offsetIndex >> 1) == 1 || (offsetIndex >> 1) == 2;
+            setDrillPose(seed.angle(), flip);
             state.x = seed.baseX() + DROP_OFFSETS[offsetIndex][0];
             state.y = seed.baseY() + DROP_OFFSETS[offsetIndex][1];
             state.xFixed = state.x << 16; state.yFixed = state.y << 16;
             state.xVel = FULL_VELOCITIES[velocityIndex][0] >> 1;
             state.yVel = FULL_VELOCITIES[velocityIndex][1] >> 1;
             if (flip) state.xVel = -state.xVel;
+            // loc_6D576 also allocates a fresh emitter on entry to each
+            // drop. These are separate from both mid-drop collapse cues.
+            services().playSfx(Sonic3kSfx.COLLAPSE.id);
+            int cameraY = services().camera().getY();
+            boolean highBand = state.y > cameraY + 0x70;
+            int emitterY = cameraY + (highBand ? 0xC8 : 0x18);
+            spawnChild(() -> new MgzEndBossKnuxCollapseEmitter(state.x, emitterY, highBand));
             if (routine == ROUTINE_FIRST_DROP) pendingFirstMotionSeed = null;
             else pendingSecondMotionSeed = null;
         }
@@ -339,6 +360,15 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
                 cameraX + 0xA8 + displacement, 0x00F8);
     }
 
+    // loc_6C7A0 switches the attacking subtype to 0. loc_6C81A sets 2
+    // (sonic3k.asm:143144-143162,143186-143196). The angled joint, not
+    // the body centre, retires the matching trail as the boss passes.
+    boolean passedDrillTrail(boolean upward, int y) {
+        boolean second = nativeRoutine < ROUTINE_FIRST_WAIT || nativeRoutine >= ROUTINE_SECOND_DROP;
+        if (second != upward) return false;
+        return upward ? angledDrillY() - 8 <= y : angledDrillY() + 8 >= y;
+    }
+
     public int getNativeRoutineForTesting() { return nativeRoutine; }
     public int getNativeTimerForTesting() { return nativeTimer; }
     public int getCollapseEmissionCountForTesting() { return collapseEmissionCount; }
@@ -353,34 +383,25 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             return;
         }
         state.hitCount--;
+        if (state.hitCount <= 0) {
+            state.hitCount = 0;
+            fatalHitPending = true;
+            return;
+        }
         state.invulnerable = true;
         state.invulnerabilityTimer = INVULNERABLE_FRAMES;
         services().playSfx(Sonic3kSfx.BOSS_HIT.id);
-        if (state.hitCount <= 0) {
-            state.hitCount = 0;
-            state.defeated = true;
-            defeatTimer = DEFEAT_EXPLOSION_FRAMES;
-            if (services().gameState() != null) {
-                // loc_6D66A (sonic3k.asm:144513-144516) enters the Knuckles defeat sequence.
-                services().gameState().setBossDefeatConfirmedThisStep(true);
-                services().gameState().addScore(1000);
-            }
-            services().playSfx(Sonic3kSfx.EXPLODE.id);
-            spawnChild(() -> new S3kBossExplosionChild(state.x, state.y));
-        }
     }
 
     private void updateDefeat() {
-        if (!defeatFadeStarted) {
-            defeatFadeStarted = true;
+        // Wait_FadeToLevelMusic reloads the timer and jumps directly to
+        // loc_6C890. Obj_Wait then owns the full 120 passes before loc_6C8B4
+        // (sonic3k.asm:179747-179761,143224-143251).
+        if (!defeatLocEntered) {
+            if (--defeatTimer >= 0) return;
+            defeatLocEntered = true;
             spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(Sonic3kMusic.MGZ2.id));
             defeatTimer = (2 * 60) - 1;
-            return;
-        }
-        if (!defeatLocEntered) {
-            if (defeatTimer-- > 0) return;
-            defeatLocEntered = true;
-            defeatTimer = DEFEAT_EXPLOSION_FRAMES;
             for (int i = 0; i < 3; i++) {
                 int debrisIndex = i;
                 spawnChild(() -> new MgzEndBossKnuxDefeatPart(new ObjectSpawn(
@@ -388,15 +409,8 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             }
             return;
         }
-        if (defeatTimer > 0) {
-            defeatTimer--;
-            if ((defeatTimer & 7) == 0) {
-                services().playSfx(Sonic3kSfx.EXPLODE.id);
-                spawnChild(() -> new S3kBossExplosionChild(state.x, state.y));
-            }
-            return;
-        }
         if (!capsuleSpawned) {
+            if (--defeatTimer >= 0) return;
             capsuleSpawned = true;
             // loc_6C8B4 clears Boss_flag before AllocateObject, including the
             // exhausted-slot outcome. Resume MGZ AniPLC at this same boundary.
@@ -405,7 +419,10 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
                 events.setBossActive(false);
             }
             services().gameState().setCurrentBossId(0);
-            spawnFreeChild(() -> new MgzEndBossKnuxEggCapsuleInstance(this, new ObjectSpawn(
+            // loc_6C8B4 (sonic3k.asm:143232-143255) sets the wait flag even
+            // on allocation failure. The results screen clears it (sonic3k.asm:62748-62757).
+            services().gameState().setEndOfLevelActive(true);
+            spawnFreeChild(() -> new MgzEndBossKnuxEggCapsuleInstance(new ObjectSpawn(
                     getCapsuleX(), getCapsuleY(), Sonic3kObjectIds.EGG_CAPSULE, 0, 0, false, 0)));
             if (services().camera() != null) {
                 services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
@@ -415,11 +432,13 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             }
             return;
         }
-        if (resultsComplete) {
-            if (!postResultsContinuation) beginPostResultsContinuation();
+        if (postResultsContinuation) {
             updatePostResultsContinuation();
-        } else if (services().camera() != null) {
-            services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
+        } else {
+            if (services().camera() != null) {
+                services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
+            }
+            if (!services().gameState().isEndOfLevelActive()) beginPostResultsContinuation();
         }
     }
 
@@ -431,18 +450,29 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             camera.setScrollLocked(true);
             camera.setMaxX((short) (camera.getMaxX() + 0x30));
         }
-        lockPlayerAfterResults(services().playerQuery().mainPlayerOrNull());
-        PlayableEntity main = services().playerQuery().mainPlayerOrNull();
-        postResultsLastX = main == null ? 0 : main.getCentreX() & 0xFFFF;
+        if (services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite main) {
+            // loc_6C8F4 calls Restore_PlayerControl for P1, then clears the
+            // logical pad and locks it (sonic3k.asm:143251-143264,180452-180462).
+            S3kBossDefeatSignpostFlow.restoreNativePlayerControl(main);
+            main.clearLogicalInputState();
+            main.setForcedInputMask(0);
+            visualControlOwners.acquire(main).setControlLocked(true);
+        }
     }
 
     private void updatePostResultsContinuation() {
         PlayableEntity main = services().playerQuery().mainPlayerOrNull();
-        publishPostResultsInput(main);
         int cameraX = services().camera() == null ? 0 : NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
-        if (main != null && (main.getCentreX() & 0xFFFF) < cameraX + 0x150) return;
+        if (main == null || (main.getCentreX() & 0xFFFF) < cameraX + 0x150) {
+            publishPostResultsInput(main);
+            return;
+        }
         completionReady = true;
         if (services().camera() != null) services().camera().setScrollLocked(false);
+        // loc_6C932 branches to loc_6D13C at the right edge. Only this
+        // exit selects CNZ1 (sonic3k.asm:143266-143271,143963-143966).
+        NativeLevelExitInternalAccess.exitAct(services(), () ->
+                NativeLevelExitInternalAccess.requestNamedLevelAdvance(services(), Sonic3kZoneIds.ZONE_CNZ, 0));
         ObjectLifetimeOps.destroyLatched(this);
     }
 
@@ -450,14 +480,6 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private void publishPostResultsInput(PlayableEntity player) {
         if (!(player instanceof AbstractPlayableSprite sprite)) return;
         int input = AbstractPlayableSprite.INPUT_RIGHT;
-        int currentX = sprite.getCentreX() & 0xFFFF;
-        if (currentX == postResultsLastX) postResultsStallTimer++;
-        else postResultsStallTimer = 0;
-        postResultsLastX = currentX;
-        if (postResultsStallTimer >= 0x10) {
-            postResultsInputTimer = 0x1F;
-            postResultsStallTimer = 0;
-        }
         if (postResultsInputTimer > 0) {
             postResultsInputTimer--;
             input |= AbstractPlayableSprite.INPUT_JUMP;
@@ -466,38 +488,13 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             postResultsInputTimer = 0x1F;
             input |= AbstractPlayableSprite.INPUT_JUMP;
         }
-        // loc_86334 (sonic3k.asm:181382-181396) sets the pressed byte only on a
-        // pushing frame; the held-A pulse that follows has an empty pressed byte.
-        int pressed = sprite.getPushing() ? AbstractPlayableSprite.INPUT_JUMP : 0;
+        // loc_86334 (sonic3k.asm:181382-181396) presses RIGHT every pass.
+        // A is pressed on push, then held for the remainder of the pulse.
+        int pressed = AbstractPlayableSprite.INPUT_RIGHT
+                | (sprite.getPushing() ? AbstractPlayableSprite.INPUT_JUMP : 0);
         PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(sprite), input, pressed);
         sprite.setLogicalInputState(false, false, false, true,
-                (input & AbstractPlayableSprite.INPUT_JUMP) != 0, pressed != 0);
-    }
-
-    private void lockPlayerAfterResults(PlayableEntity player) {
-        if (player instanceof AbstractPlayableSprite sprite) {
-            ObjectControlState.none().applyTo(sprite);
-            sprite.setForcedInputMask(0);
-            visualControlOwners.acquire(sprite).setControlLocked(true);
-        }
-    }
-
-    private void restorePlayerControlAfterResults() {
-        restorePlayerControl(services().playerQuery().mainPlayerOrNull());
-        restorePlayerControl(services().playerQuery().nativeP2OrNull());
-    }
-
-    private void restorePlayerControl(PlayableEntity player) {
-        if (player instanceof AbstractPlayableSprite sprite) {
-            ObjectControlState.none().applyTo(sprite);
-            visualControlOwners.relinquish(sprite).setControlLocked(false);
-            sprite.setForcedInputMask(0);
-        }
-    }
-
-    /** Event/capsule handoff corresponding to the ROM's cleared _unkFAA8 flag. */
-    public void signalResultsComplete() {
-        resultsComplete = true;
+                (input & AbstractPlayableSprite.INPUT_JUMP) != 0, sprite.getPushing());
     }
 
     public boolean isCapsuleSpawnedForTesting() { return capsuleSpawned; }

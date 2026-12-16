@@ -79,6 +79,13 @@ public final class BossRushTestDriver implements ModScene {
         return records.load(settings, route).total();
     }
 
+    public int storedFullGameTotal(String gamesCode) {
+        var preset = java.util.Arrays.stream(BossRushGames.values())
+                .filter(g -> g.code.equals(gamesCode)).findFirst().orElseThrow();
+        var fullSettings = settings.withGames(preset);
+        return records.load(fullSettings, fullSettings.route()).total();
+    }
+
     public String encounterGame(int index) {
         return route.get(index).gameId();
     }
@@ -193,10 +200,29 @@ public final class BossRushTestDriver implements ModScene {
 
     public boolean startsRunway() { return run.startsRunway(); }
 
+    public boolean inFight() { return run.inFight(); }
+
     public BossRushTestDriver withComparisonTimes(int total, int... splits) {
         comparisonTotal = total;
         comparisonSplits = splits.clone();
         return this;
+    }
+
+    public BossRushTestDriver withPitStops(String mode) {
+        settings = settings.withPitStops(BossRushSettings.PitStops.valueOf(mode));
+        return this;
+    }
+
+    public boolean pitStopDueAfter(int encounterIndex) {
+        return run.pitStopAfter(encounterIndex);
+    }
+
+    public String currentEncounterId() {
+        return run.currentEncounter().id();
+    }
+
+    public String pitStops() {
+        return settings.pitStops().name();
     }
 
     @Override
@@ -416,5 +442,9 @@ public final class BossRushTestDriver implements ModScene {
 
     public List<Integer> splitFrames() {
         return run.splits().stream().map(BossRushRun.Split::frames).toList();
+    }
+
+    public List<String> splitIds() {
+        return run.splits().stream().map(s -> s.encounter().id()).toList();
     }
 }

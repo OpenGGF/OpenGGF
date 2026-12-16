@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomWorldPositionedObject;
 
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
@@ -33,7 +34,8 @@ import java.util.List;
  * from the chain and slide after the early-swing release threshold.
  */
 public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
-        implements MultiPieceSolidProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements MultiPieceSolidProvider, RewindRecreatable, RomWorldPositionedObject,
+        ObjectVisualFacing.NonDirectional {
 
     private enum Phase { IDLE, SWING_PENDING, SWINGING, FALLING, SLIDING, STOPPED }
 
@@ -430,6 +432,15 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
                 LOWER_PARAMS.groundHalfHeight(), 0.2f, 1.0f, 0.2f);
         ctx.drawRect(getPieceX(PIECE_UPPER), getPieceY(PIECE_UPPER), UPPER_PARAMS.halfWidth(),
                 UPPER_PARAMS.groundHalfHeight(), 0.2f, 0.7f, 1.0f);
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int dx, int dy) {
+        // Offset_ObjectsDuringTransition moves x_pos/y_pos, leaving the
+        // swing's saved pivot and the separate fractional words alone.
+        x = (x + dx) & 0xFFFF;
+        y = (y + dy) & 0xFFFF;
+        updateDynamicSpawn(x, y);
     }
 
     @Override

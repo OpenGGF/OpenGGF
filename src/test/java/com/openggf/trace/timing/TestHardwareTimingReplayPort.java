@@ -554,6 +554,72 @@ class TestHardwareTimingReplayPort {
     }
 
     @Test
+    void interruptedFinalChildIsAdmittedOnceAheadOfItsParentAndRewinds() {
+        var harness = harness(true, 1, 31);
+        var service = harness.service;
+        var parent = harness.handle;
+        var child = service.submit(submission(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, true, 1, 32));
+        var port = port(harness.authority, edge(18, POST_OBJECTS, parent), edge(18, PRE_MAIN_LOOP, child));
+        service.service(POST_OBJECTS);
+        service.service(PRE_MAIN_LOOP);
+        port.beginRawFrame(18);
+        assertFalse(port.resumeInterruptedChild(parent, child));
+        service.service(VINT_SERVICE);
+        port.apply(VINT_SERVICE);
+        var before = service.capture();
+        var progress = port.capture();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            if (attempt != 0) {
+                service.restore(before);
+                port.restore(progress);
+            }
+            assertFalse(service.isReady(child));
+            assertTrue(port.resumeInterruptedChild(parent, child));
+            assertFalse(port.resumeInterruptedChild(parent, child));
+            assertTrue(service.isReady(child));
+            assertFalse(service.isReady(parent));
+            assertEquals(0, port.capture().edgeCursor());
+            var afterChild = port.capture();
+            port.restore(afterChild);
+            assertFalse(port.resumeInterruptedChild(parent, child));
+            service.claim(child);
+            service.service(POST_OBJECTS);
+            port.apply(POST_OBJECTS);
+            assertTrue(service.isReady(parent));
+            assertEquals(2, port.capture().edgeCursor());
+            service.service(PRE_MAIN_LOOP);
+            port.apply(PRE_MAIN_LOOP);
+            assertEquals(2, port.capture().consumedIdentities().size());
+            assertTrue(port.capture().unmatchedCompletions().isEmpty());
+        }
+    }
+
+    @Test
+    void finalChildRequiresBothExactIdentitiesInTheCurrentRepresentedRow() {
+        for (int variant = 0; variant < 5; variant++) {
+            var harness = harness(true, 1, 31);
+            var service = harness.service;
+            var parent = harness.handle;
+            var child = service.submit(submission(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, true, 1, 32));
+            var post = new HardwareCompletionEdge(18, POST_OBJECTS, parent.kind(), parent.ordinal(),
+                    variant == 0 ? fingerprint('1') : parent.submissionFingerprint());
+            var pre = new HardwareCompletionEdge(variant == 1 ? 19 : 18, PRE_MAIN_LOOP, child.kind(),
+                    child.ordinal(), variant == 2 ? fingerprint('2') : child.submissionFingerprint());
+            var port = variant == 3 ? port(harness.authority, pre) : port(harness.authority, post, pre);
+            service.service(POST_OBJECTS);
+            service.service(PRE_MAIN_LOOP);
+            port.beginRawFrame(18);
+            service.service(VINT_SERVICE);
+            port.apply(VINT_SERVICE);
+            if (variant == 4) port.enterUnrepresentedGap();
+            assertFalse(port.resumeInterruptedChild(parent, child));
+            assertFalse(service.isReady(child));
+            assertFalse(service.isReady(parent));
+            assertTrue(port.capture().consumedIdentities().isEmpty());
+        }
+    }
+
+    @Test
     void suppressedRowCompletionReleasesOnlyCurrentPreMainLoopHead() {
         ReplayHarness harness = harness(false, 1, 49);
         harness.service.service(POST_OBJECTS);

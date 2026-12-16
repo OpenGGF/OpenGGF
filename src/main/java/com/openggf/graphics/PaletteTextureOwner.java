@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static com.openggf.level.LevelConstants.COLORS_PER_PALETTE;
 import static com.openggf.platform.gl.GL.*;
@@ -25,6 +26,14 @@ final class PaletteTextureOwner {
     private static final UnderwaterPaletteUploadOps OPEN_GL_UNDERWATER_PALETTE_UPLOAD_OPS =
             new OpenGlUnderwaterPaletteUploadOps();
     private final GraphicsManager graphics;
+    private volatile Thread glThread;
+    private boolean preparing;
+    private PaletteView[] preparedWater;
+    private PaletteView preparedWaterLine0;
+    // The retiring world can close on the worker. It may request a release,
+    // but a row stays reserved until its owner actually clears it on the GL thread.
+    private final ConcurrentLinkedQueue<Runnable> frameChanges = new ConcurrentLinkedQueue<>();
+    private boolean draining;
     // Draw-only GPU projection. Native CPU banks and V-int upload generations are untouched.
     private PaletteView[] drawPaletteRows;
     private Integer drawPaletteTexture;
@@ -49,6 +58,7 @@ final class PaletteTextureOwner {
     }
 
     void withDrawPalette(PaletteView[] rows, Runnable draw) {
+        if (preparing) throw new IllegalStateException("Draw during level preparation");
         if (drawPaletteRows != null) throw new IllegalStateException("Nested palette projection");
         if (rows == null || rows.length != 4 || Arrays.stream(rows).anyMatch(Objects::isNull))
             throw new IllegalArgumentException("A palette projection requires four rows");
@@ -156,7 +166,68 @@ final class PaletteTextureOwner {
 
 
     PaletteTextureOwner(GraphicsManager graphics) {
+        this(graphics, false);
+    }
+
+    PaletteTextureOwner(GraphicsManager graphics, boolean preparing) {
         this.graphics = graphics;
+        this.preparing = preparing;
+    }
+
+    void bindRenderThread(Thread thread) {
+        glThread = thread;
+    }
+
+    boolean isOffGlThread() {
+        Thread owner = glThread;
+        return owner != null && Thread.currentThread() != owner
+                && graphics.paletteGlInitialized() && !graphics.paletteHeadlessMode();
+    }
+
+    /** Run a change on the owning side, never write through a foreign build scope. */
+    boolean deferChange() {
+        return isOffGlThread() || graphics.paletteTextures() != this;
+    }
+
+    void enqueueChange(Runnable change) {
+        frameChanges.add(change);
+    }
+
+    void drainFrameChanges() {
+        if (deferChange()) throw new IllegalStateException("Palette residency requires its owning thread");
+        if (draining || frameChanges.isEmpty()) return;
+        draining = true;
+        try {
+            Runnable change;
+            while ((change = frameChanges.poll()) != null) change.run();
+        } finally {
+            draining = false;
+        }
+    }
+
+    /** All CPU rows and the two fade generations already belong to this world.
+     * Only renderer preferences and context wiring survive the change of game. */
+    void inheritRenderer(PaletteTextureOwner previous) {
+        glThread = previous.glThread;
+        displayColorProfile = previous.displayColorProfile;
+        displayColorExpansion = previous.displayColorExpansion;
+        underwaterPaletteUploadOps = previous.underwaterPaletteUploadOps;
+        preparing = false;
+    }
+
+    void uploadPreparedRows() {
+        drainFrameChanges();
+        for (int row = 0; row < lastCachedPaletteLines.length; row++) {
+            PaletteView line = lastCachedPaletteLines[row];
+            if (line != null) uploadPaletteRow(line, row, row);
+        }
+        Arrays.fill(pendingPaletteUploads, false);
+        appearancePaletteRows.publish();
+        if (preparedWater != null) {
+            cacheUnderwaterPaletteTexture(preparedWater, preparedWaterLine0);
+            preparedWater = null;
+            preparedWaterLine0 = null;
+        }
     }
 
     // Read separately by the typed host adapter to preserve cast/sampling order.
@@ -181,6 +252,7 @@ final class PaletteTextureOwner {
 	}
 
 	void setDisplayColorProfile(DisplayColorProfile displayColorProfile) {
+        if (preparing) throw new IllegalStateException("Renderer configuration during level preparation");
         var next = displayColorProfile != null ? displayColorProfile : DisplayColorProfile.RAW_RGB;
         if (this.displayColorProfile == next) return;
 		this.displayColorProfile = next;
@@ -200,6 +272,7 @@ final class PaletteTextureOwner {
 
 	/** Changes only uploaded RGB; native palette bytes, fades and pending V-int writes retain ownership. */
 	void setDisplayColorExpansion(DisplayColorExpansion expansion) {
+        if (preparing) throw new IllegalStateException("Renderer configuration during level preparation");
 		DisplayColorExpansion next = expansion == null ? DisplayColorExpansion.FULL : expansion;
 		if (displayColorExpansion == next) return;
 		displayColorExpansion = next;
@@ -231,6 +304,7 @@ final class PaletteTextureOwner {
 
 
 	int scopedPaletteBank(Object owner,PaletteView[] palettes) {
+        drainFrameChanges();
 		if(owner==null || palettes==null || palettes.length!=4 || java.util.Arrays.stream(palettes).anyMatch(java.util.Objects::isNull))
 			throw new IllegalArgumentException("A scoped palette bank needs an owner and exactly four ROM palette lines");
 		var lease=scopedPaletteOwners.get(owner);
@@ -240,7 +314,7 @@ final class PaletteTextureOwner {
 		}
 		for(int line=0;line<4;line++) cacheImmediatePaletteTexture(palettes[line],lease.base()+line);
         // A trusted resolver may upload between draws while the atlas unit is active.
-        PatternRenderCommand.resetFrameState();
+        if (!preparing) PatternRenderCommand.resetFrameState();
         scopedUnderwaterDirty=true;
 		return lease.base();
 	}
@@ -250,8 +324,13 @@ final class PaletteTextureOwner {
 		return lease!=null && lease.base()==base && lease.generation()==generation
 				&& RenderContext.scopedPaletteBankValid(lease.token(),base);
 	}
-	void releaseScopedPaletteBank(Object owner) {
-		var lease=scopedPaletteOwners.get(owner);if(lease==null) return;
+    void releaseScopedPaletteBank(Object owner, long generation) {
+        if (deferChange()) {
+            enqueueChange(() -> releaseScopedPaletteBank(owner, generation));
+            return;
+        }
+        var lease = scopedPaletteOwners.get(owner);
+        if (lease == null || lease.generation() != generation) return;
         try {
 			if(RenderContext.scopedPaletteBankValid(lease.token(),lease.base())) {
 				for(int line=lease.base();line<lease.base()+4;line++) {
@@ -271,21 +350,33 @@ final class PaletteTextureOwner {
             scopedPaletteOwners.remove(owner,lease);
         } finally {
 			underwaterPaletteContentKeyValid=false;
-            PatternRenderCommand.resetFrameState();
+            if (!preparing) PatternRenderCommand.resetFrameState();
             scopedUnderwaterDirty=true;
         }
 	}
     void bindScopedPaletteWorld(Object world) {
+        if (deferChange()) {
+            enqueueChange(() -> bindScopedPaletteWorld(world));
+            return;
+        }
+        drainFrameChanges();
         if(scopedPaletteWorld!=null && scopedPaletteWorld!=world)clearScopedUnderwaterBasis();
         scopedPaletteWorld=world;
     }
     void clearScopedUnderwaterBasis(Object world) {
+        if (deferChange()) {
+            enqueueChange(() -> clearScopedUnderwaterBasis(world));
+            return;
+        }
+        drainFrameChanges();
         if(scopedPaletteWorld==world) { clearScopedUnderwaterBasis();scopedPaletteWorld=null; }
     }
     private void clearScopedUnderwaterBasis() {
         scopedUnderwaterBasis=null;scopedUnderwaterDirty=false;underwaterCompositionLines=0;
     }
     void refreshScopedUnderwaterResidency() {
+        if (preparing) throw new IllegalStateException("Draw during level preparation");
+        drainFrameChanges();
         var basis=scopedUnderwaterBasis;
         if(basis!=null && (scopedUnderwaterDirty || underwaterCompositionLines!=RenderContext.getTotalPaletteLines())) {
             composeUnderwaterPaletteTexture(basis.rows(),basis.normalLine0(),basis);
@@ -318,7 +409,7 @@ final class PaletteTextureOwner {
 
 	/** Appearance rows were reserved or released: draws and the water texture see new rows. */
 	void appearanceRowsChanged() {
-		PatternRenderCommand.resetFrameState();
+		if (!preparing) PatternRenderCommand.resetFrameState();
 		scopedUnderwaterDirty = true;
 	}
 
@@ -365,6 +456,7 @@ final class PaletteTextureOwner {
 	}
 
 	void flushPendingPaletteUploads() {
+        drainFrameChanges();
 		displayedPaletteFadeHeld = false;
 		if (paletteFadePublicationPending) {
 			paletteFadePublicationPending = false;
@@ -400,6 +492,7 @@ final class PaletteTextureOwner {
 	}
 
 	private void uploadPaletteRow(PaletteView palette, int paletteId, int fadeLineId) {
+        if (preparing) return;
 		if (graphics.paletteHeadlessMode() || !graphics.paletteGlInitialized()) {
 			// In headless mode (or before GL initialization), record that the palette was cached
 			paletteTextureMap.put("palette_" + paletteId, -1);
@@ -584,6 +677,7 @@ final class PaletteTextureOwner {
 
     /** Draw-only reveal: preserve native fade requests, publication gates and rewind state. */
     void withoutDisplayedPaletteFade(Runnable draw) {
+        if (preparing) throw new IllegalStateException("Draw during level preparation");
         var saved = captureDisplayedPaletteFade();
         boolean held = displayedPaletteFadeHeld;
         try {
@@ -666,7 +760,7 @@ final class PaletteTextureOwner {
 	 * game cannot render a frame with another game's stale palette rows.
 	 */
 	void clearPaletteTextures() {
-		discardPaletteTextures(true);
+		discardPaletteTextures(!preparing);
 	}
 
 	/**
@@ -676,10 +770,14 @@ final class PaletteTextureOwner {
 	 * so the first palette upload raises GL_INVALID_OPERATION in glTexSubImage2D.
 	 */
 	void forgetPaletteTexturesOfPreviousContext() {
+        if (preparing) throw new IllegalStateException("Renderer configuration during level preparation");
 		discardPaletteTextures(false);
 	}
 
 	private void discardPaletteTextures(boolean deleteGlTextures) {
+        frameChanges.clear();
+        preparedWater = null;
+        preparedWaterLine0 = null;
 		invalidateScopedPaletteBanks();
 		RenderContext.lowerScopedPaletteHighWater();
         clearScopedUnderwaterBasis();scopedPaletteWorld=null;
@@ -718,10 +816,19 @@ final class PaletteTextureOwner {
 		combinedPaletteTextureId = null;
 		currentPaletteTextureHeight = 0;
 		underwaterPaletteTextureId = null;
-		graphics.clearUnderwaterPaletteSelection();
-		palettePixels = null;
-        paletteUploadBuffer = null;
-        drawPaletteUploadBuffer = null;
+		if (!preparing) graphics.clearUnderwaterPaletteSelection();
+		if (palettePixels != null) {
+			MemoryUtil.memFree(palettePixels);
+			palettePixels = null;
+		}
+		if (paletteUploadBuffer != null) {
+			MemoryUtil.memFree(paletteUploadBuffer);
+			paletteUploadBuffer = null;
+		}
+		if (drawPaletteUploadBuffer != null) {
+			MemoryUtil.memFree(drawPaletteUploadBuffer);
+			drawPaletteUploadBuffer = null;
+		}
 		if (underwaterPaletteUploadBuffer != null) {
 			MemoryUtil.memFree(underwaterPaletteUploadBuffer);
 			underwaterPaletteUploadBuffer = null;
@@ -738,12 +845,18 @@ final class PaletteTextureOwner {
 	}
 
 	void setUnderwaterPaletteUploadOps(UnderwaterPaletteUploadOps uploadOps) {
+        if (preparing) throw new IllegalStateException("Renderer configuration during level preparation");
 		underwaterPaletteUploadOps = Objects.requireNonNull(uploadOps);
 	}
 
 
 
 	Integer cacheUnderwaterPaletteTexture(PaletteView[] palettes, PaletteView normalLine0) {
+        if (preparing) {
+            preparedWater = palettes == null ? null : palettes.clone();
+            preparedWaterLine0 = normalLine0;
+            return null;
+        }
         if (drawPaletteRows != null) return drawPaletteTexture();
 		if (graphics.paletteHeadlessMode() && underwaterPaletteUploadOps == OPEN_GL_UNDERWATER_PALETTE_UPLOAD_OPS) {
 			return null;

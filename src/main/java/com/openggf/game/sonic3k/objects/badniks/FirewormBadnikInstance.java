@@ -5,6 +5,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -50,6 +51,7 @@ public final class FirewormBadnikInstance extends AbstractObjectInstance
     private boolean awake;
     /** ROM {@code routine(a0)} 4: the head has been created and this slot is finished. */
     private boolean spawned;
+    private boolean pendingOffscreenDelete;
 
     public FirewormBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Fireworm");
@@ -73,7 +75,8 @@ public final class FirewormBadnikInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        if (spawned) {
+        if (pendingOffscreenDelete) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             return;
         }
         // Obj_WaitOffscreen returns through loc_85B02 before the real code
@@ -86,8 +89,23 @@ public final class FirewormBadnikInstance extends AbstractObjectInstance
         }
         if (!awake) {
             awake = true;
-            return;
+        } else if (!spawned) {
+            trySpawnHead(playerEntity);
         }
+        // Obj_Fireworm ends every active routine, even the idle routine 4,
+        // at Sprite_CheckDelete. loc_85094 leaves Delete_Current_Sprite in
+        // this slot until its next dispatch (sonic3k.asm:196297-196335,179033-179048).
+        pendingOffscreenDelete = !isInRangeAt(getCentreX());
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // loc_85AFC deletes the waiting placeholder immediately. Once it
+        // releases, the active tail owns retirement (sonic3k.asm:180370-180393).
+        return waitingRoutineReleased;
+    }
+
+    private void trySpawnHead(PlayableEntity playerEntity) {
         // loc_8F77A: Find_SonicTails leaves d2 = |x distance| to the NEARER of the two players.
         if (nearestHorizontalDistance(playerEntity) >= SPAWN_DISTANCE) {
             return;

@@ -2,6 +2,7 @@ package com.openggf.trace.timing;
 
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareTimingBoundaryObserver;
+import com.openggf.game.timing.HardwareWorkHandle;
 
 import java.util.Objects;
 
@@ -29,6 +30,11 @@ public final class TraceHardwareTimingBoundaryObserver
     @Override
     public boolean holdsOrdinaryLevelModuleStep() {
         return replayPort.holdsOrdinaryLevelModuleStep();
+    }
+
+    @Override
+    public boolean resumeInterruptedChild(HardwareWorkHandle parent, HardwareWorkHandle child) {
+        return replayPort.resumeInterruptedChild(parent, child);
     }
 
     /** Applies only a compiled completion on the latched suppressed row. */

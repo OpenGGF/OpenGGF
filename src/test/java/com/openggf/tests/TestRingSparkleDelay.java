@@ -25,7 +25,7 @@ public class TestRingSparkleDelay {
     }
 
     @Test
-    public void testS3kSparkleDelayIs5() {
+    public void customSheetRetainsExplicitFiveTickSparkleDelay() {
         RingSpriteSheet sheet = buildSheet(8, 5, 4, 4);
         assertEquals(5, sheet.getSparkleFrameDelay());
     }

@@ -289,6 +289,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 31. [HCZ1 direct water art — bounded physical publication coverage](#hcz1-direct-water-art--bounded-physical-publication-coverage) — Other
 32. [Knuckles full-chain first-return pose — 2026-10-29](#knuckles-full-chain-first-return-pose--2026-10-29) — Other
 33. [Locked-on level-select presentation](#locked-on-level-select-presentation) — Engine feature
+34. [Moving rings during an interrupted object pass](#moving-rings-during-an-interrupted-object-pass) — Hardware limit
 
 ---
 
@@ -523,11 +524,25 @@ capture rather than being moved across clock/RNG reads. Qualification is tracked
 in the [synchronous-load design and evidence](architecture/designs/2026-11-03-synchronous-load-vint-accounting.md);
 its current implementation checkpoints are not a full-route certification.
 
-Special-stage startup is outside this Level-load phase contract. Its masked
-initialization can leave an earlier global-clock error even when the following
-Level load preserves its own native interval. The independent-movie observation
-and exact remaining offset are recorded in the same design artifact; absolute
-clock continuity through that startup is not certified.
+Special-stage startup has a separate timing stream. The first wait and
+the interrupt placements around startup now have direct observations
+in all four locked-on campaign movies. A later level load cannot correct
+an earlier clock error. The engine still owns the stage selection,
+timers and random-number generator. See the
+[timing contract](architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
+
+The [December campaign](architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+also distinguishes a prepared job's completion from a pending step of
+the level loop. In the older Sonic and Tails movie, an interrupt during
+the mapping read at `$4EA5E` postponed the module step by one service.
+In the Knuckles movie, two identical Launch Base module requests
+remained pending while a direct job finished. Counting that as a third
+module completion was an error in the recorder. The engine still has
+to submit both requests and match their individual completions.
+
+The earlier partial campaigns below are historical observations.
+The [frontier log](status/trace-frontier-log.md#active-frontiers)
+records the current replay results.
 
 ### Verification
 
@@ -968,9 +983,19 @@ dust, which buys nothing the tile rebase doesn't already give us.
 
 **Kind:** Hardware limit
 
-**Status:** bounded, permanent modelling limit. One asymmetric comparison-side excusal, added 2026-08-10 in
-`LoadQueueComparisonProjection`. It fires exactly once across the current fixture set
-(AIZ complete run, frame 6349, direct job ordinal 36) and nowhere in CNZ or MHZ.
+The original in-progress comparison in `LoadQueueComparisonProjection`
+applied once in the 10 August inventory, on Angel Island complete-run
+frame 6349, direct job 36. It concerns a job which will finish later.
+
+A separate [retirement window](architecture/validation/trace/2026-12-14-five-game-trace-validation.md#the-last-direct-queue-slot-during-retirement)
+appears in the December recordings. `Process_Kos_Queue_EndReached`
+writes the two end cursors, clears bit 15 and then decrements the count
+(sonic3k.asm:2970-2975). An interrupt after both cursor writes
+and before the decrement can show one finished slot. Only a completion on this
+same row, the exact retired production job and both matching end
+cursors permit comparison at that boundary. The comparison represents
+the slot just before the decrement with bit 15 clear. It leaves the
+recorded state and the production queue untouched.
 
 ### The compared field is not "prepared"
 
@@ -1051,6 +1076,21 @@ behaviour is cited.
 
 
 
+
+## Moving rings during an interrupted object pass
+
+**Hardware limit.** The engine completes an object pass before sampling
+its moving rings. On the cartridge a vertical interrupt can occur before
+the later slots move. In the original Sonic and Tails movie this left
+slot 17 waiting in Marble Garden on six inputs and slots 71 and 72
+waiting on one Mushroom Hill input. On all seven inputs the same
+`Process_Sprites` call returned after the interrupt with the level
+counter unchanged (sonic3k.asm:7922-7927).
+
+The [ring comparison](architecture/validation/trace/2026-12-14-five-game-trace-validation.md#moving-rings-in-the-continuous-movie)
+retains these differences on the physical inputs. Compare the positions,
+fractions and velocities again at the end of each step to distinguish
+them from persistent motion errors.
 
 ## SEGA Chant Mailbox and Sub-Frame Timing
 

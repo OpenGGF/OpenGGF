@@ -22,6 +22,8 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
@@ -299,9 +301,8 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         state.y -= 0x40;
         if (isKnuckles(playerEntity)) {
             boolean mirrored = randomIndex < 4;
-            int cameraX = services().camera() != null ? NativeViewportFraming.nativeX(services().camera()) : state.x;
-            int cameraY = services().camera() != null ? services().camera().getY() : state.y;
-            spawnChild(() -> new KnucklesSpikePlatformChild(this, mirrored, cameraX, cameraY));
+            spawnChild(() -> new KnucklesSpikePlatformChild(
+                    new ObjectSpawn(state.x, state.y, 0, 0, mirrored ? 1 : 0, false, 0)));
         }
     }
 
@@ -413,8 +414,10 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     private void enterReturnSwing() {
         state.routine = ROUTINE_RETURN_SWING;
         routineTimer = RETURN_SWING_TIME;
+        // MGZMiniboss_StartSwingReturn calls Swing_Setup1. It resets
+        // velocity and direction but keeps the fraction left by MoveSprite2
+        // (sonic3k.asm:185080-185084,136899-136905).
         swingVelocity = SWING_MAX_VELOCITY;
-        ySubpixel = 0;
         swingDirectionDown = false;
     }
 
@@ -1137,7 +1140,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     }
 
     private static final class KnucklesSpikePlatformChild extends AbstractObjectInstance
-            implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider {
+            implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, RomObjectCodePointerProvider {
 
         /**
          * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -1159,13 +1162,14 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         private static final int HALF_HEIGHT = 0x30;
         private static final int SIDE_PADDING = 0x0B;
 
+        private static final int SETUP_PENDING = -2;
+        private static final int SETUP_COMPLETE = -1;
         private static final int ROUTINE_RISE = 0;
         private static final int ROUTINE_WAIT = 2;
         private static final int ROUTINE_SWING = 4;
         private static final int ROUTINE_WAIT_END = 6;
         private static final int ROUTINE_DESCEND = 8;
-        private MgzMinibossInstance parent;
-        private boolean mirrored;
+        private static final int DISPLACE_PENDING = 10;
         private int baseY;
         private int currentX;
         private int currentY;
@@ -1181,44 +1185,52 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
 
         private KnucklesSpikePlatformChild(ObjectSpawn spawn) {
             super(spawn, "MgzKnucklesSpikePlatform");
-            this.parent = null;
-            this.mirrored = spawn.subtype() != 0;
             this.currentX = spawn.x();
             this.currentY = spawn.y();
             this.baseY = spawn.y();
+            this.routine = SETUP_PENDING;
         }
 
-        private KnucklesSpikePlatformChild(MgzMinibossInstance parent, boolean mirrored, int cameraX, int cameraY) {
-            super(new ObjectSpawn(parent.state.x, parent.state.y, 0, 0, mirrored ? 1 : 0, false, 0),
-                    "MgzKnucklesSpikePlatform");
-            this.parent = parent;
-            this.mirrored = mirrored;
-            this.currentX = cameraX + 0x30 + (mirrored ? 0xE0 : 0);
-            this.currentY = cameraY + 0xF0;
-            this.baseY = currentY;
-            this.routine = ROUTINE_RISE;
-            this.timer = 0x0F;
-        }
-
-        @Override
-        public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            MgzMinibossInstance liveParent = RewindRecreateObjectLinks.nearestLiveObject(
-                    ctx, MgzMinibossInstance.class);
-            if (liveParent == null) {
-                return null;
-            }
-            ObjectSpawn spawn = ctx.spawn();
-            boolean capturedMirrored = spawn != null && spawn.subtype() != 0;
-            return new KnucklesSpikePlatformChild(liveParent, capturedMirrored, 0, 0);
+        private boolean mirrored() {
+            // MGZMiniboss_StartDropFromCeiling sets render_flags.0, leaving
+            // subtype zero for both directions (sonic3k.asm:185009-185016).
+            return (getSpawn().renderFlags() & 1) != 0;
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (parent.isDestroyed()) {
-                setDestroyed(true);
+            // loc_888A6 tests the platform's own flag. It keeps moving
+            // and carrying riders even after the boss slot has retired.
+            // loc_88A18 sets bit 4 after the last two-pixel move. The
+            // final SolidObjectFull still runs. On the next dispatch
+            // loc_88942 displaces riders and deletes the platform
+            // (sonic3k.asm:185182-185196,185233-185235,185318-185324).
+            if (routine == DISPLACE_PENDING) {
+                var manager = services().objectManager();
+                for (var rider : services().playerQuery().playersFor(
+                        ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+                    if (manager.hasObjectStandingBit(rider, this)) {
+                        manager.releaseRidingObject(rider, this);
+                        rider.setOnObject(false);
+                        rider.setAir(true);
+                    }
+                }
+                ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-
+            // loc_88864 installs loc_888A6 and returns. Only its next
+            // dispatch runs sub_88976, SolidObjectFull and drawing
+            // (sonic3k.asm:185162-185198,185272-185278).
+            if (routine == SETUP_PENDING) {
+                currentX = NativeViewportFraming.nativeX(services().camera()) + 0x30 + (mirrored() ? 0xE0 : 0);
+                currentY = services().camera().getY() + 0xF0;
+                baseY = currentY;
+                timer = 0x0F;
+                routine = SETUP_COMPLETE;
+                updateDynamicSpawn(currentX, currentY);
+                return;
+            }
+            if (routine == SETUP_COMPLETE) routine = ROUTINE_RISE;
             switch (routine) {
                 case ROUTINE_RISE -> updateRise();
                 case ROUTINE_WAIT -> updateWait();
@@ -1251,7 +1263,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
                 return;
             }
             routine = ROUTINE_SWING;
-            xVel = mirrored ? -0x100 : 0x100;
+            xVel = mirrored() ? -0x100 : 0x100;
             yVel = PLATFORM_SWING_MAX_VELOCITY;
             swingDirectionDown = false;
             timer = 0xDF;
@@ -1287,8 +1299,13 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         private void updateDescend() {
             currentY += 2;
             if (currentY >= baseY) {
-                setDestroyed(true);
+                routine = DISPLACE_PENDING;
             }
+        }
+
+        @Override
+        public boolean isSolidFor(PlayableEntity player) {
+            return routine >= ROUTINE_RISE;
         }
 
         @Override
@@ -1303,14 +1320,16 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
 
         @Override
         public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-            if (playerEntity == null || playerEntity.getInvulnerable()) {
+            // loc_888A6 consumes only the side bits in the upper word of
+            // d6, releasing the push latch even above the spike band
+            // (sonic3k.asm:185196-185221).
+            if (playerEntity == null || !contact.touchSide()) {
                 return;
             }
-            int playerY = playerEntity.getCentreY();
-            if (playerY - currentY + 0x28 < 0) {
-                return;
+            services().objectManager().solidContacts().releaseObjectPushLatch(playerEntity, this);
+            if (playerEntity.getCentreY() - currentY + 0x28 >= 0) {
+                S3kSolidContactDamage.hurt(services(), playerEntity, currentX, frameCounter);
             }
-            playerEntity.applyHurt(currentX);
         }
 
         @Override
@@ -1325,11 +1344,12 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (routine < ROUTINE_RISE) return;
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MGZ_MOVING_SPIKE_PLATFORM);
             if (renderer == null) {
                 return;
             }
-            renderer.drawFrameIndex(mappingFrame, currentX, currentY, mirrored, false);
+            renderer.drawFrameIndex(mappingFrame, currentX, currentY, mirrored(), false);
         }
 
         @Override

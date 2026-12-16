@@ -604,6 +604,7 @@ public class Sonic3kSpecialStagePlayer {
     public int getAngle() { return angle; }
     public int getVelocity() { return velocity; }
     public int getRate() { return rate; }
+    public int getRateTimer() { return rateTimer; }
     public int getTurning() { return turning; }
     public boolean isAdvancing() { return advancing; }
     public boolean isStarted() { return started; }

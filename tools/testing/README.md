@@ -24,7 +24,9 @@ tools/testing/install-hooks.sh
 | `python3 tools/testing/maven_queue.py --suite guards` | Structural/architectural guards (`-Pguards`, shared ArchUnit class graph, bytecode & policy invariants) |
 | `python3 tools/testing/maven_queue.py --suite trace` | Canonical clean-boot trace replay chains, prefixes, round-trips and Sonic CD traces (`-Ptrace-replay`) |
 | `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2` | Full trace fleet torture sweep across ALL games (S1, S2, KiS2, S3K, Sonic CD), R6+R7 chains, and all standalone fixtures (`-Ptrace-torture`, 442 fixtures / 3.31M frames) plus compared-frame ledger |
+| `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing` | Replay missing cartridge members independently in the same sweep. Require live and standalone comparisons of each cartridge special stage in a run. Missing, incomplete, art-only or divergent results fail the sweep. |
 | `python3 tools/testing/maven_queue.py --suite segment --segment <dir>` | On-demand single-segment trace localizer (`TestTraceSegmentLocalizer`, `-Ptrace-segment`) |
+| `python3 tools/testing/maven_queue.py --suite segment --segment @target/cold.list` | Replay each listed level from a new session. Generate the list with [the fleet summary](../../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet) after a complete sweep. |
 | `python3 tools/testing/maven_queue.py --suite i18n` | UI i18n catalog unit tests, integrity check (`catalogs.py check`), and non-blocking translation gap warnings (`catalogs.py warn-gaps`) |
 | `python3 tools/testing/maven_queue.py --suite all --forks 2` | Compile once, then run `main`, `guards`, and `i18n` |
 
@@ -52,6 +54,21 @@ inside an owned allocation). Every worktree keeps its own `target/` directory
 and `target/.openggf-worktree.lock`; do not share build trees across worktrees
 or delete lock files while a command is running.
 
+The old `--lean` switch is retired. Remove it and run the same queued command.
+A single `-Dtest` still allows Maven to compile every test source. If javac
+runs out of heap during `testCompile`, check the build JVM settings in
+`MAVEN_OPTS`. A test fork running out of heap points to Surefire instead.
+Its `surefire.argLine` defaults to `-Xmx3g` in the main build and `-Xmx2g`
+in the trace replay profile. The `--mem` reservation covers the whole process
+tree. It does not change either heap limit.
+
+For a clean focused build, allow room for compilation. For example, on
+Java 25 at `d39dffefeb`, `-Dtest=TestMasterTitleScreenAudio test` ran
+eight cases after compiling 6,045 main and 2,583 test sources. The process
+tree peaked at 3.53 GiB here, above the focused default of 3 GiB.
+`--mem 4160M` reserves extra room for a similar run. Check the observed
+peak before choosing a budget for another checkout.
+
 ### ROM and disc discovery
 
 `tools/testing/rom_inputs.py` identifies verified `.gen` images by SHA-1 and
@@ -71,8 +88,26 @@ discovery for that invocation.
   and compares candidate evidence against `release-trace-baseline.txt`.
 - `tools/testing/summarize_trace_torture.py`: reports the full committed trace
   fleet inventory (`--inventory`: 442 fixtures / 3.31M frames) and summarizes
-  compared and zero-error frame counts in millions from `target/trace-reports/`
-  (`--reports target/trace-reports [--json summary.json]`).
+  compared and zero-error frame counts from `target/trace-reports/`
+  (`--reports target/trace-reports [--json summary.json] [--require-complete]`).
+  The queued suite assigns a fresh sweep ID. Each installed path counts once,
+  using the largest measured comparison count across attempts. An incomplete
+  chain or an error in any attempt stays visible even when an isolated retry
+  passes. Each run member needs a live comparison. If only its independent
+  replay ran, the summary reports it as incomplete. Presentation-only
+  bridges verify input, queue and art rows separately.
+  Legacy reports without fixture identity cannot establish fleet coverage.
+  Use the [window audit](../../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet)
+  to reconcile the count for each attempt with the recorded frames.
+  After the sweep, run the frozen July comparison against its owned
+  reports with `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestTraceBaselineRegression -Dtrace.baseline.enabled=true test`.
+  Pass the same `-Dopenggf.trace.reports` value if the sweep used a custom path.
+  For isolated diagnostics, `--suite segment` accepts a cartridge fixture,
+  a run directory, or `@path` with one fixture per line. Each starts fresh.
+  A presentation bridge has no independent gameplay start. The localizer
+  fails that member and names its run, including when selected through a
+  list or run directory. Use `python3 tools/testing/maven_queue.py --suite trace`
+  to check release run chains, including the bridge's input, queues and art.
 - `tools/testing/validate-trace-reports.py`: validates V5 trace report JSON.
 - `tools/testing/checked_commit.py`: verifies staged scope, seven policy
   trailers, and `Co-authored-by` lines before running `git commit`.
@@ -86,6 +121,62 @@ Run all Python tooling tests:
 python3 -m unittest discover -s tools/testing -p "test_*.py"
 python3 -m unittest discover -s tools/i18n -p "test_*.py"
 ```
+
+## Checking validation inputs
+
+Use `check_validation_inputs.py` only where existing policy permits reuse.
+It reads one completed queued Maven invocation. A match cannot waive required
+checks or establish a CI verdict. Keep the tested checkout frozen and use
+full PR head, base and actual checkout commit IDs from GitHub. Refresh all
+three for the candidate. A tested branch head must include the base.
+A merge must have exactly those parents in base-first order. The filtered
+version resource embeds the commit, so even a tree-identical new commit
+requires fresh validation.
+
+Start in an uncompiled clean checkout. In each checkout, prepare the same
+profile's generated resources and dependency classpath, and write
+`target/validation.env` with the actual nonsecret JDK, Maven, platform,
+renderer, media and other effective settings. Do not dump the environment.
+Add `--input PATH` for each additional plugin, fixture or generated input.
+Relative paths resolve in each checkout. Use a new external `$RUN` directory.
+
+```bash
+python3 tools/testing/maven_queue.py --no-roms -Dmse=off -B generate-resources \
+  dependency:build-classpath -DincludeScope=test -Dmdep.outputFile=target/validation.cp
+# Supply target/validation.env before taking the snapshot.
+proof=(python3 -B tools/testing/check_validation_inputs.py)
+pins=(--head "$PR_HEAD" --base "$PR_BASE" --commit "$TESTED_COMMIT")
+scope=(--coverage TestSonic3kDecodingUtils --log "$RUN/test.log")
+run=(python3 tools/testing/maven_queue.py --no-roms -Dmse=off -B -Dtest=TestSonic3kDecodingUtils test)
+"${proof[@]}" before "${pins[@]}" "${scope[@]}" -- "${run[@]}" > "$RUN/before.json" &&
+  "${run[@]}" > "$RUN/test.log" 2>&1
+```
+
+Only after success, prepare the candidate independently as above and run
+`python3 tools/testing/maven_queue.py --no-roms -Dmse=off -B test-compile` there. Never
+copy `target/`. From the frozen tested checkout, compare the live files.
+
+```bash
+"${proof[@]}" compare --before "$RUN/before.json" --candidate "$CANDIDATE" \
+  --head "$CURRENT_HEAD" --base "$CURRENT_BASE" --commit "$CURRENT_COMMIT" \
+  "${scope[@]}" -- "${run[@]}"
+```
+
+Use an exact `-Dtest` selection or a single `main`, `guards` or `trace` suite.
+For guards pass `--reports target/guard-reports`. Keep the argv and environment
+declarations accurate. The tool hashes them without executing the command.
+It checks Git (including hidden submodule edits), the POM's source and
+resource trees including racing and Boss Rush, Maven configuration,
+`target/generated-*`, `target/compiler-processors`, discovered media, ordered
+dependency bytes, compiled outputs and fresh Surefire evidence. A stale
+before file that omits any of these inputs cannot establish equivalence.
+Review actual coverage and suite skips separately. Rerun the selection if
+a focused test skipped, a media path was overridden, the evidence is
+incomplete or XML totals disagree. The tool also rejects compiled outputs
+touched after Surefire wrote its first report. If inputs changed during
+compilation, invalidate stale outputs and rebuild first. The check assumes
+exclusive checkouts and stable external inputs. It cannot detect every
+transient write or undeclared input.
 
 ## Rendered frame region comparisons
 

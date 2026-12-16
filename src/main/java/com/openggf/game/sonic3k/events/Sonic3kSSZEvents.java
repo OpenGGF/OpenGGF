@@ -415,12 +415,16 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
         if (levelManager == null) {
             return false;
         }
+        // SSZ1_ScreenInit (sonic3k.asm:115897-115903) and Tails_Init
+        // (sonic3k.asm:26195) see the saved-entry flag. A bonus portal
+        // clears the live index at loc_2D4CA (sonic3k.asm:61959-61970),
+        // then loc_61076 (sonic3k.asm:127808-127818) restores the saved
+        // post before setup. The level load publishes that distinction.
+        // Positioned checkpoint starts can restore the post directly before
+        // the initial object pass, without a full saved-entry load.
         var checkpoint = levelManager.getCheckpointState();
-        // ScreenInit tests Last_star_post_hit, restored by Load_Starpost_Settings.
-        // The activation mark models the persistent post/respawn history instead;
-        // a death reload restores the checkpoint index before any post executes,
-        // while that separate activation record can still be empty.
-        return checkpoint != null && checkpoint.getLastCheckpointIndex() > 0;
+        return levelManager.getTransitions().isLastStarPostHitSet()
+                || (checkpoint != null && checkpoint.getLastCheckpointIndex() > 0);
     }
 
     /**
@@ -437,6 +441,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
         if (player == null) {
             return;
         }
+        boolean runwayApproach = com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(levelManager());
         int cameraX = nativeFramedCameraX(camera);
         int playerY = player.getCentreY() & 0xFFFF;
         if (cameraX >= FINAL_ARENA_CAMERA_X && playerY < FINAL_ARENA_PLAYER_Y) {
@@ -458,7 +463,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
                 openBounds(state, camera);
                 return;
             }
-            ghzBand(state, camera, player, playerY);
+            ghzBand(state, camera, player, playerY, runwayApproach);
             return;
         }
         mtzBand(state, camera, player, playerY);
@@ -475,9 +480,13 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
      * Same treatment, same reason, as {@code HczMinibossInstance.nativeFramedCameraX}.
      */
     private int nativeFramedCameraX(Camera camera) {
+        return Math.max(0, signedNativeFramedCameraX(camera));
+    }
+
+    private int signedNativeFramedCameraX(Camera camera) {
         int focusExcess = Math.max(0, DeadzoneGeometry.rightEdge(camera.getWidth())
                 - DeadzoneGeometry.rightEdge(NATIVE_SCREEN_WIDTH));
-        return (camera.getX() + focusExcess) & 0xFFFF;
+        return camera.getX() + focusExcess;
     }
 
     /** {@code loc_5761C}-{@code loc_57674}: the {@code word_5778A}/{@code word_5779A} bands. */
@@ -490,7 +499,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             camera.setMaxYTarget((short) LEVEL_MAX_Y);
             return;
         }
-        int playerX = player.getCentreX() & 0xFFFF;
+        int playerX = Math.max(0, player.getCentreX());
         int minY = bandValue(MIN_Y_BAND, playerX);
         // cmp.w d0,d2 / bhi: the band only pulls Camera_min_Y down to or below the camera.
         if (minY <= cameraY) {
@@ -515,7 +524,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
 
     /** {@code loc_57686}-{@code loc_576E8}. */
     private void ghzBand(SszZoneRuntimeState state, Camera camera,
-                         AbstractPlayableSprite player, int playerY) {
+                         AbstractPlayableSprite player, int playerY, boolean runwayApproach) {
         int flag = state.eventsBgByte(EV_GHZ_BOSS);
         if (flag < 0) {
             openBounds(state, camera);
@@ -525,14 +534,32 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             return;
         }
         if (state.eventsBgByte(EV_GHZ_LOCK) == 0) {
+            int signedNativeX = signedNativeFramedCameraX(camera);
+            // Feature divergence (hosted runway only; stock path unchanged):
+            // loc_57686 (sonic3k.asm:116311-116335) writes Camera_min_X_pos = $160 and
+            // Camera_max_X_pos = $19A0 up front, then gates the lock on an exact
+            // cmpi.w #$160,(Camera_X_pos).w / bne.w match for a right-to-left approach.
+            // On a left-to-right hosted runway approach near the GHZ room (keeping distant
+            // SSZE approaches at $19C0 / $66C on the native $19A0 corridor regardless of
+            // runner Y), leave minX unwritten until the lock actually fires, cap maxX at
+            // $160, and admit the lock on signedNativeX >= $160 so airborne or past-$160
+            // crossings neither close a premature left wall nor miss the lock.
+            boolean ghzRunwayApproach = runwayApproach
+                    && signedNativeX < GHZ_LOCK_CAMERA_X + NATIVE_SCREEN_WIDTH;
             projectPreliminaryArenaBounds(state);
-            camera.setMinX((short) GHZ_PRE_LOCK_MIN_X);
-            camera.setMaxX((short) GHZ_PRE_LOCK_MAX_X);
+            if (!ghzRunwayApproach) {
+                camera.setMinX((short) GHZ_PRE_LOCK_MIN_X);
+            }
+            camera.setMaxX((short) (ghzRunwayApproach ? GHZ_LOCK_CAMERA_X : GHZ_PRE_LOCK_MAX_X));
+            boolean cameraAtGate = ghzRunwayApproach
+                    ? signedNativeX >= GHZ_LOCK_CAMERA_X
+                    : nativeFramedCameraX(camera) == GHZ_LOCK_CAMERA_X;
             if (playerY < GHZ_LOCK_PLAYER_Y
-                    || nativeFramedCameraX(camera) != GHZ_LOCK_CAMERA_X
+                    || !cameraAtGate
                     || player.getAir()) {
                 return;
             }
+            camera.setMinX((short) GHZ_PRE_LOCK_MIN_X);
             camera.setMaxX((short) GHZ_LOCK_CAMERA_X);
             camera.setMinY((short) GHZ_ARENA_Y);
             camera.setMaxYTarget((short) GHZ_ARENA_Y);
@@ -557,7 +584,7 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
                 new ObjectSpawn(
                         // addi.w #$110,d0 is an offset from the ROM's 320-pixel left edge; the
                         // lock fixes Camera_max_X_pos, not the wider viewport's left edge.
-                        (nativeFramedCameraX(camera)
+                        (Math.min(nativeFramedCameraX(camera), GHZ_LOCK_CAMERA_X)
                                 + SszGhzBossObjectInstance.SPAWN_CAMERA_X_OFFSET) & 0xFFFF,
                         (camera.getY() + SszGhzBossObjectInstance.SPAWN_CAMERA_Y_OFFSET) & 0xFFFF,
                         0, 0, 0, false, 0)));

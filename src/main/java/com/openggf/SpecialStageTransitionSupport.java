@@ -7,6 +7,7 @@ import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameId;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.InLevelTitleCardCoordinator;
 import com.openggf.game.RespawnState;
@@ -19,6 +20,7 @@ import com.openggf.level.WaterSystem;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
+import java.util.function.Supplier;
 
 final class SpecialStageTransitionSupport {
     private SpecialStageTransitionSupport() {}
@@ -59,6 +61,54 @@ final class SpecialStageTransitionSupport {
         return request.forcedStageIndex() != null
                 ? request.forcedStageIndex()
                 : provider.consumeStageIndexForEntry(gameState);
+    }
+
+    record StageSelection(int entryCursor, int playedStage) {}
+
+    static StageSelection selectStage(SpecialStageEntryRequest request, SpecialStageProvider provider,
+                                      GameStateManager gameState) {
+        // Recorders sample the entry cursor before the provider searches.
+        // A retry can select a different layout (sub_85B0 / loc_8606,
+        // sonic3k.asm:10874-10895). Keep rewards and results on the played stage.
+        int cursor = request.forcedStageIndex() != null
+                ? request.forcedStageIndex() : gameState.getCurrentSpecialStageIndex();
+        return new StageSelection(cursor, resolveStageIndex(request, provider, gameState));
+    }
+
+    /**
+     * The special-stage identity a recorded run segment is cut on: the value
+     * {@code Current_Special_Stage} held when the ROM entered
+     * {@code GameModeID_SpecialStage}, held constant for the whole recorded
+     * segment.
+     *
+     * <p>The ROM's byte is not constant across that segment. A won stage
+     * increments it inside the stage itself, in the same block that raises
+     * {@code SS_Check_Rings_flag} ({@code addi_.b #1,(Current_Special_Stage).w},
+     * docs/s2disasm/s2.asm:72467-72477), and it is zeroed only on a later entry
+     * once it reaches 7 (s2.asm:6538-6540). The run recorder samples it once, at
+     * the first {@code GameModeID_SpecialStage} frame
+     * ({@code S2RunCaptureRunner.StartSsSegment}), so a segment's recorded
+     * {@code special_stage_index} is that pre-increment number for the whole
+     * segment, results tail included.
+     *
+     * <p>The engine splits that one ROM mode into {@code SPECIAL_STAGE} plus
+     * {@code SPECIAL_STAGE_RESULTS}, and entering results deinitialises the
+     * stage manager ({@code SpecialStageProvider#resetForResults}), dropping its
+     * scratch stage index back to 0. Reading the live provider during the
+     * results tail therefore reports 0 for every stage -- which only happened to
+     * match the recorded identity for stage 0. The results phase belongs to the
+     * stage captured at the exit boundary, so use that exit value on direct entry. A level entry
+     * retains its original cursor even if the provider played a different layout.
+     */
+    static Integer recordedStageIdentity(GameMode mode, Integer entryCursor, int resultsStage,
+                                         Supplier<SpecialStageProvider> activeProvider) {
+        if (mode == GameMode.SPECIAL_STAGE_RESULTS) {
+            return entryCursor != null ? entryCursor : resultsStage;
+        }
+        if (mode != GameMode.SPECIAL_STAGE) return null;
+        if (entryCursor != null) return entryCursor;
+        var provider = activeProvider.get();
+        return provider != null ? provider.getCurrentStage() : null;
     }
 
     static void publishRewardIfLoopOwned(

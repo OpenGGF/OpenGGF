@@ -241,6 +241,50 @@ public final class HardwareTimingReplayPort
         return true;
     }
 
+    /**
+     * A frame-end sample serializes POST before PRE. If the very same
+     * parent and its outstanding final child both retired, the prior PRE
+     * tail returned after VInt and before this iteration's POST. Reuse
+     * that child's edge once, leaving POST at its ordinary service point.
+     */
+    boolean resumeInterruptedChild(HardwareWorkHandle parent, HardwareWorkHandle child) {
+        requireActive();
+        if (rawFrameLatch == null || initializationGap
+                || lastAppliedBoundary != HardwareServiceBoundary.VINT_SERVICE
+                || parent.kind() != HardwareWorkKind.KOS_MODULE_QUEUE
+                || child.kind() != HardwareWorkKind.KOS_DECOMPRESSION_QUEUE
+                || edgeCursor + 1 >= schedule.edges().size()) {
+            return false;
+        }
+        HardwareCompletionEdge module = nextEdge();
+        HardwareCompletionEdge direct = schedule.edges().get(edgeCursor + 1);
+        if (!matchesCurrentEdge(module, HardwareServiceBoundary.POST_OBJECTS, parent)
+                || !matchesCurrentEdge(direct, HardwareServiceBoundary.PRE_MAIN_LOOP, child)
+                || consumedIdentities.contains(identity(direct))) {
+            return false;
+        }
+        authority.admitRecordedDeferredCompletion(
+                direct.boundary(), direct.kind(), direct.ordinal(), direct.submissionFingerprint());
+        consumedIdentities.add(identity(direct));
+        return true;
+    }
+
+    private boolean matchesCurrentEdge(HardwareCompletionEdge edge,
+                                       HardwareServiceBoundary boundary, HardwareWorkHandle handle) {
+        return edge.rawFrame() == rawFrameLatch && edge.boundary() == boundary
+                && edge.kind() == handle.kind() && edge.ordinal() == handle.ordinal()
+                && edge.submissionFingerprint().equals(handle.submissionFingerprint());
+    }
+
+    private void advanceCursor() {
+        edgeCursor++;
+        // Validation guarantees unique identities. Only an interrupted
+        // final child may already be consumed ahead of its parent.
+        if (nextEdge() != null && consumedIdentities.contains(identity(nextEdge()))) {
+            edgeCursor++;
+        }
+    }
+
     private void consumeAtBoundary(
             HardwareServiceBoundary boundary,
             boolean suppressedRow) {
@@ -256,7 +300,7 @@ public final class HardwareTimingReplayPort
             }
             try {
                 if (suppressedRow) {
-                    authority.admitRecordedSuppressedRowCompletion(
+                    authority.admitRecordedDeferredCompletion(
                             boundary,
                             next.kind(),
                             next.ordinal(),
@@ -287,7 +331,7 @@ public final class HardwareTimingReplayPort
                 consumedIdentities.remove(identity);
                 throw failure;
             }
-            edgeCursor++;
+            advanceCursor();
             if (boundary.isDiscWork()) return;
         }
     }
@@ -624,7 +668,7 @@ public final class HardwareTimingReplayPort
         unmatchedCompletions.add(
                 describe(edge) + ": unconsumed hardware completion edge "
                         + where + "; " + productionStateFor(edge));
-        edgeCursor++;
+        advanceCursor();
     }
 
     /**

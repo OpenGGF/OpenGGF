@@ -16637,6 +16637,22 @@
       "reviewed": false
     }
   },
+  "settings.key.audio_fm_core_toggle_key.label": "Scorciatoia per cambiare chip FM",
+  "@settings.key.audio_fm_core_toggle_key.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a592a6caa5f04c7c5d5044a322931b06772055883e17d0688d56cebc9c945b13",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_fm_core_toggle_key.help": "Scorciatoia di debug facoltativa per alternare le modalità Veloce e Accurato durante il gioco. Nessun tasto assegnato per impostazione predefinita.",
+  "@settings.key.audio_fm_core_toggle_key.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c78abf6a8f72dca43e4be115156c2180c4e9784c2602de7b964625a63486d191",
+      "reviewed": false
+    }
+  },
   "settings.key.level_select_key.label": "Scorciatoia della selezione del livello",
   "@settings.key.level_select_key.label": {
     "x-openggf": {

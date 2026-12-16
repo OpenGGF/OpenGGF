@@ -1629,8 +1629,10 @@ public class MGZTopPlatformObjectInstance extends AbstractObjectInstance
             if (dist < -0x0E) return;
             posY += dist;
         } else {
-            // ROM loc_34EBA: drop gap capped at min(|x_vel.byte| + 4, $E).
-            int maxDrop = Math.min(Math.abs((byte) xVel) + 4, 0x0E);
+            // loc_34EBA reads the signed high byte at x_vel(a0) before
+            // negating it (sonic3k.asm:71764-71786). A negative fractional
+            // velocity therefore rounds down before taking its magnitude.
+            int maxDrop = Math.min(Math.abs((byte) (xVel >> 8)) + 4, 0x0E);
             if (dist <= maxDrop) {
                 posY += dist;
             } else {

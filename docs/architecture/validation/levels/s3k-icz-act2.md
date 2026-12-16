@@ -1,5 +1,10 @@
 # S3K IceCap Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The test follows the boss through the cockpit handoff, the button's first
+solid contact and results exit. The score sign and capsule button cannot
+share the parent's update.
+
 ## Results exit animation — 2026-12-02
 
 `loc_71DE2` (sonic3k.asm:150818-150827) restores the native player pair

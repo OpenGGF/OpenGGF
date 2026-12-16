@@ -213,9 +213,14 @@ kill plane. ROM compares centre Y (`y_pos(a0)`).
 against `getCentreY()` not `getY()`. Same for X-axis side boundaries:
 `getCentreX()` not `getX()`.
 
-**ROM citation.** S3K bottom-kill is gated by `Tails_LevelBound`-analog
-inside the S3K Tails/Knuckles AI; search `sonic3k.asm` for level-boundary
-labels.
+**ROM citation.** `Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483)
+and `sub_15716` (sonic3k.asm:29257-29273) read the live camera
+limits on the player's slot. With normal gravity, equality at
+`Camera_max_Y_pos + $E0` is safe. In reverse gravity equality at the
+upper limit kills. A resize can place the live word between the
+controller's cached copy and the camera target. Keep that distinction
+when testing both sides of a restore. Sonic 2 has its own
+`Tails_Max_Y_pos` in `Tails_Boundary_CheckBottom` (s2.asm:40280-40296).
 
 **Originating commit (S2).** `4361de0e8 fix(s2): sidekick level-bound
 bottom kill uses centre Y to match ROM` (fix applied universally for CPU
@@ -876,6 +881,19 @@ re-collection after adding delayed spill ordering and the `sub_24280` Y rewind).
 
 ---
 
+## Why picked-up rings can free a slot four steps early
+
+`Ani_RingSparkle` (sonic3k.asm:35884-35887) gives a delay of five.
+`loc_1AC00` (sonic3k.asm:36206-36215) pre-decrements, so each mapping
+lasts six passes. Elapsed-frame drawing needs six. A counter that already
+tests underflow, such as a lightning pickup's, reloads five.
+
+Check the slot again after all four frames. On pass +24 the `$FC` command
+advances the routine and leaves the mapping intact at `loc_1AC68`
+(sonic3k.asm:36254-36260). The caller still draws the ring. Only the
+following dispatch runs `loc_1A7E4` (sonic3k.asm:35705-35712) and frees
+the slot. `TestS3kLostRingSparkle` checks both the final tiles and reuse.
+
 ## P20 -- `SolidObjectFull`/`SolidObject_cont` right edge is inclusive when the ROM reject is `bhi`
 
 **Pattern.** S3K solid helpers that route through the standard
@@ -1088,6 +1106,20 @@ the later near Batbot loaded, shifting the complete-run allocation order
 ---
 
 ---
+
+## IceCap miniboss child counts under slot pressure
+
+`loc_711EC` (sonic3k.asm:149771-149782) asks for eight orbs and six
+shards. Only successful allocations receive an update. Derive the active
+arrays from the admitted slots before drawing random numbers or building
+touch regions. Compare the empty, partial and full families after a
+destructive restore. The body can outlive the debris if cleanup waits on
+an explosion controller that never found a slot.
+
+When a rising orb steps in the wrong direction, compare the low bit of
+`V_int_run_count` at `loc_7151E` (sonic3k.asm:150065-150074). One
+interrupt between object passes can change that bit independently of
+the orb's age. `TestIczMinibossSlots` covers both failure modes.
 
 ## P27 -- Animation callbacks own child allocation and routine handoff
 
@@ -1810,6 +1842,19 @@ f5916, Sonic reaches `x_pos = prison_x + $2B`; ROM retains both P1 pushing
 bits while an exclusive engine profile cleared them.
 
 **Originating commit.** `<pending: FBZ complete-run trace f5917>`.
+
+---
+
+### A continued ride uses a different boundary
+
+The Carnival Night miniboss top accepts a new side contact at the
+inclusive edge. A player already riding the top loses the ride at
+`x_pos = top_x + d1`. `SolidObjectFull_1P` branches on unsigned **below**
+for a continuing ride. `loc_1DC98` clears the player's ride **and**
+the slot's per-player bit (sonic3k.asm:41061-41080). Clearing only the
+player makes the next pass skip the side contact. Check the first two
+updates off the top for each rider in `TestS3kCnz1MinibossCompletionEdge`.
+Keep this decision on the solid that owns the bit.
 
 ---
 
@@ -4904,6 +4949,15 @@ the priority carry. This applies across S1/S2/S3K mapping consumers that use the
 same word-addition path.
 
 
+## End the carry before selecting the temporary fly-off
+
+When Sonic lands after jumping free, `loc_14016` (sonic3k.asm:26963-26986)
+clears Tails' speed before the temporary and permanent paths separate.
+Keep the existing flight timer through that step. In solo play, check
+`Tails_FlyingSwimming` (sonic3k.asm:27610-27627) before scheduling a
+second carry update on release. A correct leader track can hide a
+mistimed partner exit.
+
 ## Post-solid movement is not the next checkpoint's carry delta
 
 SOZ pushable rock (`Obj_SOZPushableRock`, `$40546`; `loc_405D8`) pushes itself
@@ -5409,6 +5463,22 @@ retaining the slots alone leaves null gameplay links. Register each owning edge
 explicitly and clone captured arrays. Reconstruction must not allocate children,
 run gameplay init or consume shared RNG. Snapshot the defeat explosion helper
 and rebind its RNG separately from its parent-child links.
+
+## A moving player can reach a handle after its parent runs
+
+A child with an apparent fixed offset can sample a later player position.
+Mushroom Hill's lift reserves the left and then the right handle at
+`loc_3E2B0` (sonic3k.asm:82400-82438). A failed allocation skips the remaining
+attempts. Each admitted handle runs `loc_3E472` (sonic3k.asm:82552-82580)
+in its own slot. Compare player words before the lift, after any wind and
+at each handle. Recreate the slot and its parent link together on rewind.
+`TestMhzPulleyLiftObjectInstance` checks all three allocation outcomes.
+
+Similarly a child can have a collision byte without a collision list entry.
+At `loc_76674` (sonic3k.asm:157511-157519) both boss spikes clear their
+collision bytes on a hit flash. The separate `loc_76698`
+(sonic3k.asm:157521-157534) branch selects one by V-int parity during a
+dash. A visible, listed spike can still be harmless.
 
 ## Route selection can retire a parent before its switch child dispatch
 
@@ -6206,6 +6276,16 @@ the pointer-alias versus inferred-geometry lesson applies across games.
 Origin: Root Blue Sphere original-RGB mapping comparison,2026-10-17.
 
 
+## Keep the Hydrocity miniboss water slot through sign handoff
+
+`Obj_HCZMiniboss` (sonic3k.asm:139294-139304) allocates the column before
+the post's next orbit. An inline effect steals an update from the second
+bonus star. A reservation freed with the boss also ends a pass early.
+`loc_6A636` (sonic3k.asm:139945-139952) arms deletion on the water child.
+Check its next dispatch and rewind both sides of the handoff. Compare
+stars by birth order for a standalone entry and by slot after the full
+predecessor history. See `TestHczMinibossWaterChild`.
+
 ## HCZ carrier targets and release-owned camera bounds
 
 `loc_6A80C` captures `Camera_X_pos + $A0` once in the carrier word `$3A`;
@@ -6844,6 +6924,15 @@ coordinates, including those sign/edge controls; do not clear inertia from an
 object-specific trace row or alter the shared default for unrelated callers.
 
 
+## A bonus request leaves the other stars in the sprite pass
+
+Check the contact list after the request. `loc_2D4CA`
+(sonic3k.asm:61959-62053) falls through to movement and registration.
+The request blocks duplicate entry. It leaves the touched star and its
+siblings visible to later slots until the restart. In Lava Reef 2,
+dropping slot 12 one pass early changed two Super Tails targets even
+though the player entered the right bonus stage.
+
 ## Starpost bonus invitation eligibility is independent of Chaos Emerald completion
 
 `sub_2D028` (sonic3k.asm:61648-61692) checks contact and checkpoint order,
@@ -6961,6 +7050,16 @@ for another loading delay. A regression should enter from a real externally
 owned in-level card and verify the new bonus card progresses.
 
 
+## Preserve the last submitted draw during a geyser burst
+
+The new debris and spray start with bit 7 set. After the first dispatch,
+use the preceding sprite pass, including for a stationary surface effect.
+The crossing pass can change the routine without retiring the child.
+`HCZGeyserSpray_Fall` and `HCZGeyserSpray_OnWater` (sonic3k.asm:65100-65125)
+consume that change on different passes. Keep the debris animation timer
+and both motion fractions across the waterline. Exercise the right edge
+and a forced recreation with `TestHCZWaterWallChildren`.
+
 ## Saved water height does not replace movement state (2026-11-04)
 
 Both `Load_Starpost_Settings` saved-block paths (sonic3k.asm:61800-61856)
@@ -7009,6 +7108,15 @@ the remaining path movements. An engine ownership-generation check can leave
 ordinary physics frozen after release. Native final dispatch and cleanup on
 engine unload or roster change need their own release semantics.
 
+## Apply the first gravity step even at zero burst speed
+
+The Mushroom Hill landing table can exactly cancel the random upward
+impulse. `loc_3DC18` (sonic3k.asm:81846-81853) adds the rising gravity
+step unconditionally and then branches on its sign. The first floating
+pass uses the smaller step. Missing the initial addition delays retirement,
+which can block the next pollen spawn and change a later enemy's random
+draw. Check speed immediately and position after the subpixel carry.
+
 ## Keep a palette-owned release outside the preceding object pass
 
 `Sonic_Transform` (sonic3k.asm:23521-23527) arms the palette countdown and
@@ -7029,3 +7137,35 @@ Super flag can be set while both bits are clear. A powered Sonic just
 released by the LBZ elevator still admits a catch-up warp. Check an
 unpowered leader with status bit 7 set and a powered leader with both bits
 clear, with no controller-2 button edge in either case.
+
+## Keep the allocator, first dispatch and handoff separate
+
+`CreateChild1_Normal` (sonic3k.asm:177015-177044) starts its search
+after the parent. A global allocation can instead reuse an earlier slot.
+When a boss jumps into another routine in its own slot, retain that slot
+for the new owner. A new child in a higher slot can still run this pass.
+A child in a lower one waits for the next pass. Compare the slot of the
+last writer as well as the value at the end of a frame. An earlier
+results object can release control before a later capsule button checks
+the solid. Moving the button to the parent's update loses that contact.
+
+For transitions that call `Offset_ObjectsDuringTransition`
+(sonic3k.asm:104212-104227), check the actual live objects at the move.
+A ring attracted by a lightning shield already has an object slot, speed
+and fractional position. The ring status table alone cannot reconstruct
+its next step. Transfer the live object once and let the ordinary slot
+pass advance it.
+
+## A carried platform can still use its original placement (16 December 2026)
+
+`FBZ1BGE_Normal` (sonic3k.asm:108859-108867) carries live objects.
+`Offset_ObjectsDuringTransition` (sonic3k.asm:104212-104227) moves their
+position words. `Obj_FBZFloatingPlatform` (sonic3k.asm:78195-78204)
+stores separate origin words in `$44/$46`. `loc_3A616`
+(sonic3k.asm:78232-78234) still uses the earlier X for retirement and
+`loc_3A620` (sonic3k.asm:78237-78244) bobs from the saved Y.
+
+Update the live position and dynamic spawn together. If a rewind
+rebuilds the object from that new spawn, preserve the origin separately.
+Exercise the next object pass after reconstruction. An assertion on the
+boundary position alone would miss a platform that now stays in range.

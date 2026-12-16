@@ -5,7 +5,6 @@ Constructor <com.openggf.graphics.RenderContext.<init>(com.openggf.game.GameId, 
 Field <com.openggf.audio.AudioManager$BaseAudioSource.rom> has type <com.openggf.data.Rom> in (AudioManager.java:0)
 Field <com.openggf.graphics.GraphicsManager.backgroundRenderer> has type <com.openggf.level.render.BackgroundRenderer> in (GraphicsManager.java:0)
 Field <com.openggf.graphics.GraphicsManager.reusableReplayDesc> has type <com.openggf.level.PatternDesc> in (GraphicsManager.java:0)
-Field <com.openggf.graphics.RenderContext.donorContexts> has generic type <java.util.Map<com.openggf.game.GameId, com.openggf.graphics.RenderContext>> with type argument depending on <com.openggf.game.GameId> in (RenderContext.java:0)
 Field <com.openggf.graphics.RenderContext.gameId> has type <com.openggf.game.GameId> in (RenderContext.java:0)
 Field <com.openggf.graphics.RenderContext.palettes> depends on component type <com.openggf.level.Palette> in (RenderContext.java:0)
 Field <com.openggf.graphics.RenderContext.palettes> has type <[Lcom.openggf.level.Palette;> in (RenderContext.java:0)

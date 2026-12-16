@@ -794,13 +794,17 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
             for (int i = 0; i < DEBRIS_COUNT; i++) {
                 int[] velocity = VELOCITY_INDEX[i];
                 int debrisSubtype = i * 2;
+                // CreateChild1_Normal adds the signed offsets in ChildObjDat_8AAEA
+                // before the child selects its velocity (sonic3k.asm:177027-177039,188757-188782).
+                int childX = getX() - 12 + (i % 4) * 8;
+                int childY = getY() - 8 + (i / 4) * 8;
                 if (engineSidekickExtension) {
                     IceDebris child = new IceDebris(
-                            getX(), getY(), debrisSubtype, velocity[0], velocity[1]);
+                            childX, childY, debrisSubtype, velocity[0], velocity[1]);
                     services().objectManager().addRewindableAuxiliaryDynamicObject(child);
                 } else {
                     spawnChild(() -> new IceDebris(
-                            getX(), getY(), debrisSubtype, velocity[0], velocity[1]));
+                            childX, childY, debrisSubtype, velocity[0], velocity[1]));
                 }
             }
         }

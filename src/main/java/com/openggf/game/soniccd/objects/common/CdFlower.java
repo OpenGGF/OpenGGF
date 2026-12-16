@@ -1,10 +1,10 @@
 package com.openggf.game.soniccd.objects.common;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -13,19 +13,22 @@ import java.util.List;
  * (subtype 0) whose saved flags have bit 6 set starts grown (routine 4, animation 3); otherwise it
  * is a seed (tile $6D7, animation 0) that falls 2 pixels a frame to the floor, then plants
  * (animation 1, oYRadius $30). Tile $A6D7, priority 1; {@code oSubtype2} non-zero clears the
- * tile priority. A badnik's explosion becomes a flower with subtype 1 (Explosion/Main.asm:98-106).
+ * tile priority. A badnik's explosion becomes a flower with subtype 1
+ * (ObjExplosion_Done, Level/_Objects/Explosion/Main.asm:98-106).
  *
  * <p>The animation scripts advance to routine 6 (growing, tile $26D7, animation 2), then 8 (grown).
  * The planted seed's {@code flowerCount}/{@code flowerPosBuf} write (Flower/Main.asm:72-80) is
  * time-travel state and is not hosted; the shared respawn "remembered" bit stands for bit 6.
  */
-public final class CdFlower extends CdObject implements ObjectVisualFacing.NonDirectional {
+public final class CdFlower extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private enum Routine { INIT, SEED, ANIMATE, GROWING, DONE }
 
     /** {@code oFlowerLoPrio} ({@code oSubtype2}); -1 reads the layout entry's at init. */
     private int loPriority;
     private Routine routine = Routine.INIT;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
 
     public CdFlower(ObjectSpawn spawn) {

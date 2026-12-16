@@ -126,7 +126,6 @@ class TestSpawnRewindRecreatableCleanup {
             "com.openggf.game.sonic3k.objects.bosses.HczEndBossGeyserCutscene",
             "com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleInstance",
             "com.openggf.game.sonic3k.objects.bosses.IczEndBossEggCapsuleInstance",
-            "com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance$IczEndBossRobotnikEscapeShip",
             "com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance");
 
     private static final List<String> POINTS_RECREATORS = List.of(

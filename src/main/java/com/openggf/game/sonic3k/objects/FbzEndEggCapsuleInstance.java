@@ -29,7 +29,6 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
         super.releasePlayersForVisualDirection();
     }
 
-    private static final int[] FRAGMENT_X = {0, -0x10, 0x10, -0x18, 0x18};
     private static final int[] ANIMAL_X = {0, -8, 8, 0x10, -0x10, -0x18, 0x18, -4, 4};
 
     private boolean initialized;
@@ -85,14 +84,8 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
     private void spawnReleaseGraphOnce() {
         if (releaseGraphAttempted) return;
         releaseGraphAttempted = true;
-        for (int i = 0; i < FRAGMENT_X.length; i++) {
-            int index = i;
-            fragmentAttempts++;
-            FbzEndEggCapsuleFragmentInstance fragment = spawnChild(() -> new FbzEndEggCapsuleFragmentInstance(new ObjectSpawn(
-                    getX() + FRAGMENT_X[index], getY() - 8, Sonic3kObjectIds.EGG_CAPSULE,
-                    index << 1, 0, false, 0)));
-            if (i == 0) firstFragmentSlot = fragment.getSlotIndex();
-        }
+        firstFragmentSlot = spawnOpeningFragments();
+        fragmentAttempts += fragmentOffsets().length;
         for (int i = 0; i < ANIMAL_X.length; i++) {
             int index = i;
             spawnChild(() -> new FbzEndEggCapsuleAnimalInstance(new ObjectSpawn(
@@ -184,7 +177,6 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
         drawCapsuleBody();
     }
 
-    static int[] fragmentOffsets() { return FRAGMENT_X.clone(); }
     static int[] animalOffsets() { return ANIMAL_X.clone(); }
     void signalButtonPressedForTest() { signalButtonPressed(); }
     boolean resultsAllocationAttemptedForTest() { return resultsAllocationAttempted; }

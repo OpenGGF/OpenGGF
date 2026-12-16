@@ -75,18 +75,21 @@ final class LevelPreparedLoads {
         }
     }
 
-    /** Bind global cartridge state and present the graphics prepared by the private world. */
-    static void publishHostedEntry(LevelManager manager, com.openggf.graphics.PreparedLevelGraphics art) {
+    /** The session has changed. Its atlas, palette and planes now belong to the renderer. */
+    static void installHostedGraphics(LevelManager manager, com.openggf.graphics.PreparedLevelGraphics art) {
+        art.install(() -> {
+            manager.tilemapManager.uploadForegroundTilemap();
+            manager.tilemapManager.uploadBackgroundTilemap();
+        });
+    }
+
+    static void publishHostedEntry(LevelManager manager) {
         manager.gameModule.onLevelLoad();
         manager.resizeBackgroundColumns();
         manager.initBackgroundRenderer();
         if (manager.graphicsManager.getUiRenderPipeline() != null) {
             manager.graphicsManager.getUiRenderPipeline().setHudRenderManager(manager.hudRenderManager);
         }
-        art.install(() -> {
-            manager.tilemapManager.uploadForegroundTilemap();
-            manager.tilemapManager.uploadBackgroundTilemap();
-        });
     }
 
     Game hostedGame(GameModule module, GameDataSource source) {

@@ -1,5 +1,10 @@
 # S3K Mushroom Hill Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+Check the sloped mushroom platform while the parachute still controls the
+player. An act return with a retained respawn table must preserve confirmed
+enemy defeats.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -546,6 +551,27 @@ route breadth remain inherited gaps. Flame graph restoration/forward replay
 is covered separately by `TestS3kMhzMinibossFlameGraphRewind`.
 The damage flash follow-up now uses the ROM four-colour table below.
 
+## First movement of a level pollen burst
+
+`TestMhzPollenParticle` exercises a burst whose initial vertical speed
+is zero. The first and fourth entries of `word_3DB50`
+(sonic3k.asm:81771-81777) can cancel the random impulse exactly.
+`loc_3DC18` (sonic3k.asm:81846-81853) moves the particle and then adds
+four times the gravity step before testing the sign. The slower drift
+starts on the next dispatch.
+
+A native 320-pixel check with the paired `mhz1-team-cold-complete-320.bk2`
+opening found a level burst at input 27,685. Slot 8 had speed 12 after
+its first dispatch and crossed the bottom edge on 27,747. The previous
+build left the speed at zero and retired it one pass late. That kept
+the population cap closed at 27,749.
+
+With only this change on `d39dffefeb`, the random state agrees for
+inputs 0 through 29,453. The miniboss then seeds from its own interrupt
+clock. The live clocks differ at that boundary. The comparison supplies
+no clock or random state to the engine. Earlier ring recovery counts,
+including input 15,363, remain a separate question.
+
 ## Mushroom parachute landing correction — 2026-11-02
 
 `loc_3F678` calls `SonicKnux_DoLevelCollision` after copying the carried
@@ -863,6 +889,27 @@ their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
 standalone replay exercises the shielded overlap at frame 616 and agrees
 through frame 1078. Full act, other teams and widths, native pixels and
 broader boss lifecycle coverage remain inherited obligations.
+
+## Temporary carrier on solo entry (16 December 2026)
+
+With `mhz1-sonic-fresh-320.bk2`, the player jumps out on input 20. The
+temporary partner keeps the full cooldown on that pass. In
+`Tails_FlyingSwimming` (sonic3k.asm:27610-27627), solo Sonic skips the
+second carry update. On landing, `loc_14016` (sonic3k.asm:26963-26986)
+stops Tails before the game chooses temporary fly-off or normal follow.
+
+On `d39dffefeb`, input 54 left Tails moving at (280, 424). The
+cartridge has (0, 8) after flight gravity. The corrected run keeps the
+current flight timer until the next pass. The previous render bit clears
+at 88 and the slot retires at 89, formerly 98. A native comparison at
+320 matched the active partner's movement, animation, status, routine
+and cooldown. The same opening on a second solo recording agreed.
+
+Run `TestSidekickCpuDespawnParity` to exercise the release and landing
+independently. A six-movie before/after check covered 173,317 input rows
+with unchanged lead movement, camera, rings, lives and clocks. It covered
+Sonic, Tails and the pair. This establishes the temporary flight and its
+exit, independent of the later act and the continuous-campaign entry.
 
 ## 2026-12-03 — Solo Sonic 320 native requalification
 

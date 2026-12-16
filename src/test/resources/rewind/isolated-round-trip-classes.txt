@@ -331,10 +331,12 @@ com.openggf.game.sonic3k.objects.AizCollapsingLogBridgeObjectInstance$DisplayChi
 com.openggf.game.sonic3k.objects.AizDisappearingFloorObjectInstance
 com.openggf.game.sonic3k.objects.AizDrawBridgeObjectInstance
 com.openggf.game.sonic3k.objects.AizDrawBridgeObjectInstance$BridgeExplosion
+com.openggf.game.sonic3k.objects.AizDrawBridgeObjectInstance$DisplayGroup
 com.openggf.game.sonic3k.objects.AizDrawBridgeObjectInstance$FallingBridgeSegment
 com.openggf.game.sonic3k.objects.AizEmeraldScatterInstance
 com.openggf.game.sonic3k.objects.AizEndBossDebrisChild
 com.openggf.game.sonic3k.objects.AizEndBossInstance
+com.openggf.game.sonic3k.objects.AizEndBossShipChild$DefeatExplosionController
 com.openggf.game.sonic3k.objects.AizFallingLogObjectInstance
 com.openggf.game.sonic3k.objects.AizFallingLogObjectInstance$FallingLogChild
 com.openggf.game.sonic3k.objects.AizFallingLogObjectInstance$SplashChild
@@ -403,6 +405,7 @@ com.openggf.game.sonic3k.objects.CorkFloorObjectInstance
 com.openggf.game.sonic3k.objects.CorkFloorObjectInstance$CorkFloorFragment
 com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance
 com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz2Instance
+com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz2Instance$BlockingChild
 com.openggf.game.sonic3k.objects.CutsceneKnucklesCnz2AInstance
 com.openggf.game.sonic3k.objects.CutsceneKnucklesCnz2BInstance
 com.openggf.game.sonic3k.objects.CutsceneKnucklesHcz2Instance
@@ -591,6 +594,7 @@ com.openggf.game.sonic3k.objects.Hcz2CutsceneButtonInstance
 com.openggf.game.sonic3k.objects.HczHarmfulExplosionObjectInstance
 com.openggf.game.sonic3k.objects.HczMinibossInstance
 com.openggf.game.sonic3k.objects.HczMinibossInstance$VortexBubbleChild
+com.openggf.game.sonic3k.objects.HczMinibossInstance$WaterColumn
 com.openggf.game.sonic3k.objects.HpzBossExplosionSpawnerObjectInstance
 com.openggf.game.sonic3k.objects.HpzCollapseBlockFragmentObjectInstance
 com.openggf.game.sonic3k.objects.HpzCollapseBlockObjectInstance
@@ -618,6 +622,7 @@ com.openggf.game.sonic3k.objects.IczMinibossExplosionControllerChild
 com.openggf.game.sonic3k.objects.IczMinibossInstance
 com.openggf.game.sonic3k.objects.IczMinibossPostBossPaletteController
 com.openggf.game.sonic3k.objects.IczPathFollowPlatformObjectInstance
+com.openggf.game.sonic3k.objects.IczPathFollowPlatformObjectInstance$IceSupport
 com.openggf.game.sonic3k.objects.IczPathFollowPlatformObjectInstance$IczPlatformBreakDebris
 com.openggf.game.sonic3k.objects.IczSegmentColumnObjectInstance
 com.openggf.game.sonic3k.objects.IczSegmentColumnObjectInstance$BreakDebris
@@ -741,6 +746,7 @@ com.openggf.game.sonic3k.objects.MgzMinibossInstance
 com.openggf.game.sonic3k.objects.MgzMinibossInstance$CeilingDebrisChild
 com.openggf.game.sonic3k.objects.MgzMinibossInstance$CeilingSpireChild
 com.openggf.game.sonic3k.objects.MgzMinibossInstance$DefeatFragmentChild
+com.openggf.game.sonic3k.objects.MgzMinibossInstance$KnucklesSpikePlatformChild
 com.openggf.game.sonic3k.objects.MgzMinibossInstance$MgzBossCameraScrollHelper
 com.openggf.game.sonic3k.objects.Mhz1CutsceneButtonInstance
 com.openggf.game.sonic3k.objects.Mhz1CutsceneDoorInstance
@@ -944,6 +950,7 @@ com.openggf.game.sonic3k.objects.badniks.BuggernautBabyInstance
 com.openggf.game.sonic3k.objects.badniks.BuggernautBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.ButterdroidBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.CaterkillerJrBodyInstance
+com.openggf.game.sonic3k.objects.badniks.CaterkillerJrBodyInstance$Pulse
 com.openggf.game.sonic3k.objects.badniks.CaterkillerJrHeadInstance
 com.openggf.game.sonic3k.objects.badniks.ChainspikeBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.ChainspikeBadnikInstance$ChainspikeChild
@@ -1000,6 +1007,7 @@ com.openggf.game.sonic3k.objects.badniks.SparkleBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.SparkleBadnikInstance$SparkleLightningWarningChild
 com.openggf.game.sonic3k.objects.badniks.SparkleBadnikInstance$SparkleProjectileChild
 com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance
+com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance$MaceRetirement
 com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance$SpikebonkerMace
 com.openggf.game.sonic3k.objects.badniks.SpikerBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.SpikerBadnikInstance$SpikerSideLauncherChild
@@ -1033,7 +1041,6 @@ com.openggf.game.sonic3k.objects.bosses.IczEndBossEggCapsuleInstance
 com.openggf.game.sonic3k.objects.bosses.IczEndBossEggCapsuleInstance$IczEndBossResultsScreenObjectInstance
 com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance
 com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance$IczEndBossDefeatDebrisChild
-com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance$IczEndBossRobotnikEscapeShip
 com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance
 com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$LbzFinalBossResultsScreenObjectInstance
 com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2EggCapsuleInstance

@@ -2206,6 +2206,7 @@ public class Sonic3kConstants {
     // Verified with RomOffsetFinder against the S&K-side label:
     //   ArtKosM_CNZTeleport -> 0x159CAE, 512-byte decompressed payload.
     public static final int ART_KOSM_CNZ_TELEPORT_ADDR = 0x159CAE;
+    public static final int ARTTILE_CNZ_TELEPORT = 0x0500; // ArtTile_CNZTeleport, sonic3k.constants.asm:1253
 
     // Map_SSZHPZTeleporter - shared mapping table used by both Obj_CNZTeleporterMain
     // and Obj_TeleporterBeam for the CNZ teleporter route. The include file exposes

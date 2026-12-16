@@ -59,7 +59,10 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Object_respawn_table` bit 0 of broken monitors (kept table only) | `ObjectManager.markRemembered` on the monitor placement, in `importAfterLevelInit` | **derived, not imported**: monitor breaks recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept respawn table](#kept-respawn-table-broken-monitors) |
 | `Ring_status_table` consumed layout rings (kept table only) | `RingManager.restoreRingStatusTable` on the matching layout rings, in `importAfterLevelInit` | **derived, not imported**: `ring_consumed` events recorded in the earlier level segments of the same zone and act, back to the load that last cleared the table; see [Kept ring-status table](#kept-ring-status-table-consumed-rings) |
 | `AIZ_vine_angle` | `AizVineAngleProvider.restoreAizVineAngleWord`, in `importAfterLevelInit` | **derived, not imported**: $180 per `ChangeRingFrame` call since power-on, counted from every earlier level and bonus segment's recorded `Level_frame_counter`; see [Session-lived vine angle](#session-lived-vine-angle) |
-| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0, the Player 1 slot labelled `"sonic"` whatever the main) |
+| `Object_respawn_table` bit 7 of destroyed placements (kept table only) | `ObjectLifetimeOps.removeSpawnFromActive` on the unique layout placement | Reconstruct [who occupied the same slot](#kept-respawn-table-for-defeated-enemies-and-broken-terrain) from earlier changes since the last table clear. |
+| `Camera_X_pos` fraction | `CameraSubpixelAccess` on standalone entry | Low word of the PreLevel observation. Level initialization writes the integer part. |
+| `Act3_timer` | `LevelContinuationCarry` at the first eligible destination | Complete PreLevel continuation bank with the native flag set. The destination consumes the bank once. |
+| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | First `interact_state` on row 0. Require the Player 1 slot label or the recorded solo character. |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
 
@@ -75,6 +78,22 @@ that state.
 `Respawn_table_keep` is set. `Clear_SpriteRingMem`
 (`sonic3k.asm:37988-38018`) releases live object latches and finalizes
 pending ring consumption before the return.
+
+On 15 December 2026 the user approved the `d8f44c242d` camera import
+for a standalone start-table entry only if the preceding level, load or
+recording cannot supply the inherited fraction. Continuous play and a
+recorded load prefix keep the camera they produced. At a cold start there
+is no preceding camera. Physics, auxiliary and checkpoint coordinates
+contain only integer X. An earlier entry's fraction can change during play.
+
+The PreLevel latch observes the inherited long before `Get_LevelSizeStart`
+writes the integer word at `loc_1BF8C` (sonic3k.asm:38298-38300). In
+Doomsday, `loc_82964` adds to the long (sonic3k.asm:175103-175108).
+Only the low word of
+`camera_x_pos` contributes, once. The engine keeps its own integer position
+and any scrolling the load already performed. If the observation is missing,
+the camera keeps its cold start. In the solo Tails movie, Death Egg starts
+with `$7B00` and Doomsday inherits `$0B00` after the escape scroll.
 
 ### Why row 0 for the shield and path bits
 
@@ -152,8 +171,8 @@ level ends it: the act-2 results' full `SaveGame` clears the array
 
 The 2026-12-01 user ruling says the object respawn and ring-status tables are
 not imported as values; they are reconstructed by replaying the ROM's own
-writes from recorded events. Broken monitors are the part of
-`Object_respawn_table` the fixtures record.
+writes from recorded events. A monitor break and a confirmed enemy
+defeat leave different bits in `Object_respawn_table`.
 
 The table is cleared by the object manager's first `Load_Sprites` pass
 (loc_1B6CA, sonic3k.asm:37469-37478) unless `Respawn_table_keep` is still set
@@ -179,10 +198,39 @@ against the loaded level's monitor placements and applied in
 before the first object pass builds a monitor. Run-chain continuations keep
 the engine's live table and never come here.
 
-Unresolved, and listed in `unresolved()`:
+### Kept respawn table for defeated enemies and broken terrain
 
-- Bit 7 of objects deleted without `bclr #7`, such as destroyed badniks, has
-  no recorded deletion cause.
+An offscreen deletion usually clears bit 7. A defeated enemy can leave it
+set. For Cluckoid, Spiker and Spikebonker, the recorded slot history can establish
+which path ran. The waiting placeholder (`loc_85AD2`) yields its original
+position. Its continuation must be the matching enemy at the same position
+in the same slot. The next recorded owner must be `Obj_Explosion` or its
+first active routine `loc_1E66E`. The explosion can be at the enemy's new
+position. The earlier placement still owns the bit.
+
+Sky Sanctuary's EggRobo can also leave the bit set. The waiting object
+resumes at `loc_9151E`. The fighter at `loc_9159A` must turn into an
+explosion. The fly-by at `loc_91526` has a single exit at `loc_91570`,
+which deletes the object without clearing the bit. Only a later removal
+of that same fly-by qualifies (sonic3k.asm:198550-198608).
+
+Breakable terrain uses the same placement table. The rock, wall and cork
+each replace their own slot with a specific fragment. Its first recorded
+position can already differ from the intact placement. Match the intact
+position and both routines. A nearby fragment alone proves nothing.
+
+The original slot keeps its respawn address through the explosion or the
+first moving fragment. Require a later removal of that same owner. A live
+fragment at the transition causes `Clear_SpriteRingMem` to clear bit 7
+(sonic3k.asm:37988-37999). Other pieces can disappear independently.
+
+An unrelated owner, missing predecessor or non-increasing frame breaks
+the chain. Reconstruction uses only changes since the last clear in the
+matching zone and act. It requires one placement by ID and original
+position in the active S3KL or SKL layout.
+The normal destruction path keeps that placement from spawning. It never
+creates an explosion on entry or writes the monitor's bit 0. Other unproven
+bit 7 causes remain in `unresolved()`.
 
 ### Kept ring-status table: consumed rings
 
@@ -274,7 +322,7 @@ was added.
 
 | import | verdict |
 |---|---|
-| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import, on the start-table entry the bonus stages use; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries and on KiS2 special-stage returns; stock S2 clears them. |
+| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload. The import reads the manifest's `rings_before` on the start-table entry. The bonus entry hands that count to the provider. S3K returns and the [KiS2 checkpoint paths](#s2-family-checkpoint-entry) have separate rules. |
 | `seedSegmentEntrySolidBits` (row-0 path bits) | **Moved** under the import. These are carried `Saved_solid_bits`/`Saved2_solid_bits`. |
 | `seedSegmentEntryVelocity` (row-0 angle, `anim`, `prev_anim`, `mapping_frame`) | **Removed.** These are not carried state. `Level` clears `Object_RAM` on every load (loc_60DE, sonic3k.asm:7649-7651), so row 0 holds what `SpawnLevelMainSprites` and frame 0 compute. The method's comment claimed they "survive the load"; the clear contradicts it. Measured: with the seed removed, the full `-Ptrace-replay-r7` and `-Ptrace-segments` profiles were identical in every class (status, error count, first error) to the same tree with the seed kept. The engine already computes these values. |
 
@@ -318,8 +366,28 @@ its mean is 1664 while the fresh target is 1280. It fails on the old target
 write and passes when only the mean is restored. Continuous bonus returns
 use the same mean-only rule through their production owner.
 
-Not imported: `Saved*_camera_X/Y_pos` for the entry camera itself (owned by the
-policy-B placement), `Saved*_art_tile` (priority bit) and the zone/act words.
+The declared placement still owns the entry camera. The import leaves the
+art priority, loaded zone, loaded act and apparent zone alone.
+
+### Apparent act on a standalone checkpoint return
+
+At `Level` (sonic3k.asm:7571-7580) the current zone and act identify the
+terrain. The apparent act can differ across a seamless transition.
+`CheckLevelForWater` (sonic3k.asm:9787-9795) reads both before the level
+events see the player. For example, Knuckles may return to Angel Island
+Act 2 terrain with Act 1 still displayed.
+
+On 15 December 2026 the user approved the apparent act at standalone
+entry. The import checks the observed placement branch against
+`special_bonus_entry_flag` and the return bit of `last_star_post_hit`.
+It uses only the selected `Saved` or `Saved2` block. The post number and
+destination must match the recording and the loaded ROM level. The
+apparent word must name that same zone and a valid act no later than
+the loaded act. If any check fails, direct-entry initialization stands.
+On a difference, set the apparent act once and run the level's existing
+water initialization before the camera and events. The saved mean and
+full-screen flag still apply after those initializers. A continuous run
+carries its own apparent act.
 
 ### Derived versus recorded
 
@@ -416,6 +484,8 @@ The native observations are:
 | Tails `hpz22` | 255 | 127 | 199453 |
 | Sonic+Tails `dez23_8` | 255 | 163 | 335625 |
 | Tails `dez23_8` | 255 | 86 | 264719 |
+| Legacy Sonic+Tails `hpz22_completerun` | 255 | 144 | 267044 |
+| Legacy Sonic+Tails `dez_completerun` | 255 | 1 | 405557 |
 
 The later `hpz22_2` checkpoint entries observe zero flag/bank and continue to
 restore Saved rings335/68. Ordinary fresh MGZ observes zero flag/bank too;
@@ -435,16 +505,32 @@ The December 2 rulings add the ring and shield words. At standalone level
 entry, `TraceSegmentCarriedStateImport` may stage an observed
 `act3_ring_count` when the recorded `act3_flag` is a nonzero byte.
 A zero or missing flag makes the recorded word ineligible, including a
-stale nonzero word. The timer is comparison data and its presence is
-irrelevant to ring admission. `LevelContinuationCarry` stages the ring
-word without writing the live count. The destination event consumes it
-once and the transition snapshot captures its lifecycle for rewind.
+stale nonzero word. Ring admission is independent of timer admission.
+`LevelContinuationCarry` stages the word without writing the live count.
+The destination event consumes it once and the transition snapshot
+captures its lifecycle for rewind.
 The same exits save Player 1's `status_secondary` to
 `Saved2_status_secondary`, which loc_69E0 (sonic3k.asm:8311-8355) reads during
 the destination load. Under the same flag condition a recorded
 `saved2_status_secondary` gives its fire, lightning or bubble shield through
 the load's own restore; an unrecorded word gives none. All four recorded
-Act 3 entries above hold `$21`, a lightning shield.
+Act 3 entries in the two manifest runs hold `$21`, a lightning shield.
+
+On 14 December 2026 the user approved the observed `act3_timer` once on
+standalone entry with a complete continuation bank. The first PreLevel
+latch must supply a nonzero byte flag, an unsigned ring word (zero is
+valid), and a minute word from 0 to 9 followed by second and frame bytes
+from 0 to 59. A missing or malformed timer contributes no time. There
+is no fallback to live counters, row zero or the length of the previous
+stage. The same destination event consumes a nonzero timer and resumes
+the clock. A continuous run always uses its own saved time.
+
+On the original standalone movie, the latch at raw frame 380390 reads
+`$00041324` (4 minutes, 19 seconds, 36 frames) for the Lava Reef boss.
+Starting the clock at zero added 39 frames to the tally. At frame 459443
+the Death Egg boss receives `$00063035` (6 minutes, 48 seconds, 53 frames).
+`TestS3kLegacyCompleteRunEntryProvenance` pins those observations.
+`TestTraceSegmentCarriedStateResolution` covers the eligibility rules.
 
 The December 3 amendment admits the primary `Saved_status_secondary` bank
 where loc_69E0 restores it. The standalone carry takes only its Bubble arm,
@@ -456,10 +542,12 @@ A surviving Fire or Lightning primary wins at loc_69E0, so Saved2 is not read
 for an Act 3 entry with one. Native BizHawk callbacks show Knuckles HCZ4
 (BK2 64461) and solo Tails HCZ3 (BK2 55301) leave loc_6A4E with `$41` and the
 Bubble Shield. Lightning (loc_6A28) is also restored natively, for example
-Knuckles AIZ4 and HCZ2. Player 1's recorded entry row carries it: the
-recorder labels the Player 1 slot `"sonic"` whatever the main character
-(s3k-aux-events.md section 3.10), so the entry shield is read from that row,
-not from a row named after the main. A restored Lightning Shield no longer
+Knuckles AIZ4 and HCZ2. Both layouts emit Player 1 first. The earlier
+writer always labelled that slot
+`"sonic"`. The current writer follows `Player_mode` and names a solo
+Tails or Knuckles (SpawnLevelMainSprites, sonic3k.asm:8389-8426 and
+s3k-aux-events.md section 3.10). A sidekick row cannot supply these bits.
+A restored Lightning Shield no longer
 attracts rings the predecessor already collected, because the kept
 `Ring_status_table` is rebuilt (see
 [Kept ring-status table](#kept-ring-status-table-consumed-rings)).
@@ -524,14 +612,22 @@ continuous run keeps the checkpoint bank earned during gameplay.
 `Obj79_LoadData` loads `Saved_Ring_count`
 (kis2disasm/s2.asm:47978-47985). Stock S2 clears `Ring_count` on the next
 instruction, and the `gameRevision<>3` conditional removes that clear in KiS2.
-A cold KiS2 special-stage return (`stage_exit`) therefore imports the manifest's
-`rings_after` once. `RingRules.checkpointRestoresSavedRings()` is the gate, so a
-stock return keeps its zero.
+A standalone KiS2 special-stage return (`stage_exit`) imports the manifest's
+`rings_after` once. On 15 December 2026 the user approved the saved ring
+count after a KiS2 death. A `death_restart` may use the same field when the
+destination level and act agree and the observed `starpost_restore` names
+the same nonzero checkpoint as the inbound transition. Reject a missing
+or out-of-range count. The death frame's ring count is irrelevant.
+`RingRules.checkpointRestoresSavedRings()` keeps stock S2 at zero.
+Start-table restarts have no saved post. Continuous runs keep their own bank.
 
 The same routine reloads `Saved_Solid_bits` (s2.asm:44788), which `Obj02_Init`
 (s2.asm:38929) copies to the sidekick. A cold S2-family special-stage return
-imports the recorded path pair. A death restart or level advance has no
-`stage_exit` transition and imports neither value.
+imports the recorded path pair. The recorder labels the slots `sonic`
+and `tails` even when Knuckles occupies Player 1. Reading the first slot
+keeps the secondary path (`$0E0F`) on the Chemical Plant return.
+Death restarts and level advances leave
+the collision path to the level loader.
 
 ## S2-family emerald count
 

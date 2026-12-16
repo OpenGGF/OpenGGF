@@ -255,6 +255,69 @@ class CreatorKitTest(unittest.TestCase):
                     for name in ("ModTestKit", "DeterministicInput", "CreatorTestLauncher"):
                         jar.writestr("com/openggf/mods/testing/" + name + ".class", b"class fixture")
 
+    def mica_bundle(self, *, omit=None, wrong_digest=False):
+        project = self.root / "examples/mica-and-talon"
+        manifest = project / "src/main/resources/META-INF/openggf-mod.yaml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("id: mica-and-talon\nbaseGame: any\n")
+        surface = project / "art/mica/portrait/hero.png"
+        surface.parent.mkdir(parents=True)
+        surface.write_bytes(b"original art")
+        (surface.parent / "player.gen").write_bytes(b"private")
+        stale = self.root / "target/bundled-mod-resources/examples/mica-and-talon/art"
+        stale.mkdir(parents=True)
+        (stale / "mica.ggfp").write_bytes(b"stale")
+        (stale / "config.yaml").write_bytes(b"private")
+        art = {f"art/{hero}{variant}.ggfp": b"GGFP\x00\x02\x00\x04fixture"
+               for hero in ("mica", "talon") for variant in ("", "-powered-s2", "-powered-s3k")}
+        art["art/mica/portrait/hero.png"] = surface.read_bytes()
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as mod:
+            for name, data in art.items():
+                if name != omit:
+                    mod.writestr(name, data)
+            mod.writestr("micaandtalon/MicaMod.class", b"compiled")
+            mod.writestr("network-defaults.properties", b"distribution only")
+        data = packed.getvalue()
+        record = dict(id="mica-and-talon", file="mica-and-talon-0.1.0.jar", size=len(data),
+                      sha256="0" * 64 if wrong_digest else hashlib.sha256(data).hexdigest())
+        with zipfile.ZipFile(self.root / "target/OpenGGF-0.7.prerelease-jar-with-dependencies.jar", "a") as engine:
+            engine.writestr("META-INF/openggf/bundled-mods.json", json.dumps(dict(formatVersion=1, mods=[record])))
+            engine.writestr("openggf-bundled/" + record["file"], data)
+        return art
+
+    def test_mica_export_uses_pinned_sheets_and_authored_surfaces_only(self):
+        art = self.mica_bundle()
+        entries = kit.collect(self.root, "abcdef123456")
+        prefix = "examples/mica-and-talon/src/main/resources/"
+        self.assertEqual(art, {key[len(prefix):]: data for key, data in entries.items()
+                               if key.startswith(prefix) and not key.startswith(prefix + "META-INF/")})
+        hashes = json.loads(entries["creator-kit.json"])["sha256"]
+        for name, data in art.items():
+            self.assertEqual(hashlib.sha256(data).hexdigest(), hashes[prefix + name])
+
+    def test_mica_export_rejects_incomplete_sheet_set(self):
+        self.mica_bundle(omit="art/talon-powered-s3k.ggfp")
+        with self.assertRaisesRegex(ValueError, "talon-powered-s3k.ggfp"):
+            kit.collect(self.root, "abcdef123456")
+
+    def test_mica_export_rejects_stale_surface(self):
+        self.mica_bundle()
+        (self.root / "examples/mica-and-talon/art/mica/portrait/hero.png").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "stale.*hero.png"):
+            kit.collect(self.root, "abcdef123456")
+
+    def test_mica_export_rejects_unpinned_nested_jar(self):
+        self.mica_bundle(wrong_digest=True)
+        with self.assertRaisesRegex(ValueError, "differs from the engine manifest"):
+            kit.collect(self.root, "abcdef123456")
+
+    def test_mica_export_rejects_removed_surface_even_when_engine_still_contains_it(self):
+        self.mica_bundle()
+        (self.root / "examples/mica-and-talon/art/mica/portrait/hero.png").unlink()
+        with self.assertRaisesRegex(ValueError, "removed.*hero.png"):
+            kit.collect(self.root, "abcdef123456")
+
     def test_reproducible_archive_hash_inventory_and_no_generated_assets(self):
         project = self.root / "examples/demo"
         (project / "src/main/resources/META-INF").mkdir(parents=True)
@@ -269,6 +332,7 @@ class CreatorKitTest(unittest.TestCase):
         self.assertIn(b"$env:JAVA_HOME", entries["ggfmod.ps1"])
         manifest = json.loads(entries["creator-kit.json"])
         self.assertEqual("candidate", manifest["apiStatus"])
+        self.assertIn(b"Mutable unpublished Mod API 0.7.0 candidate.", entries["examples/demo/README.md"])
         self.assertFalse(manifest["sourceDirty"])
         for name, digest in manifest["sha256"].items():
             self.assertEqual(hashlib.sha256(entries[name]).hexdigest(), digest)
@@ -293,6 +357,9 @@ class CreatorKitTest(unittest.TestCase):
         self.assertEqual("0.8.0", manifest["apiVersion"])
         self.assertIn(b"Published Mod API 0.8.0", entries["README.md"])
         self.assertNotIn(b"unpublished", entries["README.md"])
+        example = entries["examples/tide-circuit/README.md"]
+        self.assertIn(b"Published Mod API 0.8.0", example)
+        self.assertNotIn(b"mutable candidate", example)
 
     def test_rejects_mismatched_stale_and_unlabelled_dirty_artifacts(self):
         self.artifacts(commit="old")

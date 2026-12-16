@@ -12,6 +12,10 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
+- [Cartridge launcher probe](../src/test/java/com/openggf/tests/trace/runs/CartridgeVisualRunProbe.java) replays the nine installed cartridge runs through the production launcher, including title, gap and terminal comparisons. Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=CartridgeVisualRunProbe test` with the verified cartridges.
+- [Native S3K run probe](../src/test/java/com/openggf/tests/trace/runs/S3kNativeRunProbe.java) checks a complete run against its movie, including loads, pause waits and the recorded ending. Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=S3kNativeRunProbe -Dopenggf.probe.run=/path/to/run -Dopenggf.probe.movie=/path/to/movie.bk2 test`. Omit the movie option for the standard shared movie layout. Add `-Dopenggf.probe.polls=/path/to/new.csv` for a post-step log of the cursor, clocks, pending loads, players and moving rings.
+- [S3K poll comparison](traces/compare_s3k_run_polls.py) checks that CSV against every input of a level-only V5 run. The [moving-ring comparison](traces/compare_s3k_run_rings.py) also takes the original BK2, native endpoint log and ring CSV.gz. It reports interrupted inputs separately from completed steps and fails on any difference. See [the December audit](../docs/architecture/validation/trace/2026-12-14-five-game-trace-validation.md#moving-rings-in-the-continuous-movie).
+
 - [Boss Rush gallery verifier](modding/verify_boss_rush_panels.py) checks each unscaled guide panel against the RGB pixels of a Boss Rush test capture. Pass the diagnostics root and one or more gallery PNGs. Requires Pillow.
 - [Boss Rush runway](../src/test/java/com/openggf/TestHostedCartridgeHandoff.java) measures a cold cartridge change with delayed preparation, motion, audio and EGL frames. [Runway timing](../src/test/java/com/openggf/TestRunwayTiming.java) compares two completed fights across different worker delays. [Runway background](../src/test/java/com/openggf/TestRunwayBackgroundContinuity.java) compares 900 waiting frames at each width with an independent native Green Hill render. See the [isolated run](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#reproducing-the-continuous-track) for inputs and limits. Originated in the 13 December 2026 approach spike.
 - [Boss arena survey](../src/test/java/com/openggf/level/BossArenaSurvey.java) reports settled walls and the widest difference between their noise margins. Add `-Dopenggf.test.trackArenas=true` to the [wide route checks](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#wide-boss-arenas). Originated in the 14 December 2026 Angel Island framing review.
@@ -46,6 +50,7 @@ a navigation index. Nothing in the list was dropped.
 - [Shared-checkout integration](git/INTEGRATION.md): `integrate.py`
   holds a machine-local checkout lease across fail-fast delivery and preserves
   conflicts/staged work through explicit recovery and handoff (issue #256).
+- [Validation input comparison](testing/check_validation_inputs.py) checks a frozen Maven run against an exact PR merge and compiled candidate before [manual evidence reuse](testing/README.md#checking-validation-inputs) (issue #235).
 - [Skill mirror sync](git/sync_skills.py) regenerates the Claude Code
   `.claude/skills/` copy from canonical `.agents/skills/`; `--check` reports drift
   without writing (2026-11-03, single-source agent guidance).
@@ -69,9 +74,31 @@ a navigation index. Nothing in the list was dropped.
 
 - [TAS evidence reports](tas_audit/README.md) preserve the original publication census and render reviewed binary scenario verdicts; the [Gens SOZ observer](gens/README.md) records read-only input-owner, completed-player and collision-response boundaries (2026-10-26 TAS audit).
 
+- [Cartridge movie diagnostic](bizhawk/README.md#movie-endpoint-diagnostic)
+  checks an input stream from power-on and can sample native movement for
+  both player slots. [Compare dropped rings](bizhawk/README.md#compare-every-dropped-ring-by-slot)
+  in S1, S2, lock-on and S3K by slot and input using the
+  [comparison script](bizhawk/compare_ring_slots.py), physical capture
+  and per-visit replay files. [Compare player samples](bizhawk/compare_movie_motion.py)
+  with ordinary V5 records using the BK2, completed log and movement CSV.
+  Both tools originated in the December 2026 gameplay audit.
+
+- [S3K ring comparison](bizhawk/README.md#compare-the-14-standalone-s3k-gameplay-recordings)
+  pairs [standalone observations](traces/SpillSampleAudit.java) with the
+  native movie using [an offline check](bizhawk/compare_spill_motion.py).
+  It distinguishes loss position, slot allocation, bounce timing and
+  actor movement. Originated in the December 2026 release audit.
+
+- [Movement sample audit](traces/MovementSampleAudit.java) counts complete,
+  partial and differing movement rows per actor from live `FrameComparison`
+  results. See the [December 2026 audit](../docs/architecture/audits/2026-12-15-develop-release-readiness.md#reproduce-the-movement-counts)
+  for call sites, actor prefixes and controls. Use in a disposable checkout.
+
 - [Stock native-clock diagnostic reader](tracechaser/bizhawk-headless/README.md#stock-native-clock-diagnostic-adapter): preserves reviewed stock-core identity/access checks and raw scalar copying with explicit inputs; dormant, with no recorder/gameplay/readiness wiring or qualified phase origin (2026-10-17 S3K ending timing investigation).
 
 - [ColdCampaign pool journal](../src/test/java/com/openggf/tools/ColdCampaignPoolJournal.java): opt-in **maintained-driver-call protocol**, with no installed campaign instrumentation. The tested R30 typed extension adds all Animal/EggRobo phase transitions and last actual removal snapshots to bounded raw SST ownership, explicit input/restore keys and sample/write passivity checks; source-epoch absence and motion-only limits stay explicit. The [existing plan](../docs/architecture/plans/2026-10-13-s3k-playable-completion.md#r30r34-matched-typed-pool-evidence-and-preservation--2026-10-17) records both803/781c arms, post-footer qualification and reversible markers (R32–R34).
+
+- [S3K controller route observer](bizhawk/README.md#fixed-controller-movement-from-a-declared-start) compares both players from the Mushroom Hill level start or a positioned Carnival Night approach, including every movement fraction and speed.
 
 - [S2 fixed-tail pressure diagnostic](bizhawk/README.md#s2-fixed-tail-pressure-diagnostic): original-ROM headless instruction/RAM observations with declared last-slot/two-parent setup, empty/live/reinstalled fixed targets and physical retirement; comparison-only, finite coverage (2026-10-24 Sideways ownership research).
 - [Stageplay capture](../src/main/java/com/openggf/tools/StageplayCaptureTool.java): render a saved `.stageplay` scene with supplied ROMs to synchronized lossless MKV; see [render](../docs/guide/creating/stageplay-authoring.md#render). [Stageplay HUD pictures](../src/test/java/com/openggf/editor/project/TestStageplayHudPictures.java) use explicit `-Dopenggf.stageplay.hudPictures=true`, surfaceless EGL and an absolute S2 REV01 ROM path, writing `target/stageplay-hud/` for visual review; desktop has its equivalent `TestStageplayChromePictures` in OpenGGF Editor. The guide screenshots in `docs/guide/creating/images/stageplay/` are 256-colour palette PNGs reduced from these pictures (plus `TestStageplayRouteOverlayPictures`); refresh them from the same tests when the UI changes. Origin: 2026-10-21 Stageplay delivery.
@@ -96,10 +123,12 @@ a navigation index. Nothing in the list was dropped.
 - [S2 load CPU costs](timing/s2_load_costs.py): micro-executes original REV01 Kosinski streams, ring expansion/sorting and initial BG drawing for EHZ/CPZ/ARZ; reports partial CPU costs with unresolved interrupt/FIFO/device terms, never elapsed gameplay timing (2026-10-22 S2 chain-pacing research, `44c1d674004c`).
 - [S2 track CPU costs](timing/s2_track_costs.py): executes four persistent original-ROM SSTrack_Draw slices, recording ordered VDP/PNT writes and restore/forward state against an independent raw-PNT reader; CPU component evidence only, without DMA/FIFO/device or complete-frame timing authority (2026-10-22 S2 chain-pacing research, `44c1d674004c`).
 - [S3K load-time fingerprint inversion](timing/s3k-instruction-ledgers/kos/invert_fingerprints.py): resolves `s3k-fast-v1.json`/`s3k-v1.json` Kos submission fingerprints to ROM Kosinski descriptors, including KosM module children (184 of 184 at `00f8ab78a`) (2026-10-16 kos46 R7); [usage](timing/s3k-instruction-ledgers/README.md#kos).
+- [S3K interrupt comparison](traces/check_s3k_interrupts.py) matches native and installed movie windows, checks physics identity and lists every partial pass and module hold with its return PC and row hash. See the [December 2026 validation](../docs/architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-3--knuckles).
 - [Single-module KosM identity lookup](traces/identify_kosm_fingerprint.py): resolves opaque module-queue hashes using reference assets that uniquely match the original ROM, at most 17 candidate compressed ends by default, and 2,048 native tile destinations. Descriptor identity does not prove a production submission or authorize readiness. Origin: the missing DEZ entry batch behind the SSZ-labeled C4 abort (2026-11-04). Usage: `python3 tools/traces/identify_kosm_fingerprint.py --rom <original-s3k-rom> --assets docs/skdisasm --fingerprint <sha256> --output <lookup.json>`; repeat `--fingerprint` for additional hashes.
 
 - [Native Mutator stage probe](../src/main/java/com/openggf/tools/MutatorStageProbeTool.java): bounded registered-mod interactive native clocks, input admission and offline PCM for all three special stages and S3K bonus stages (2026-10-08 Mutator Lab expansion); [setup and limits](media/README.md#native-mutator-stage-observations).
 - [Owned Engine window capture](media/engine_window_capture.py): bounded X11 desktop video, Pulse monitor PCM and input-only JSON actions with isolated config, exact PID/title/visibility checks and owned cleanup (2026-10-07 Mutator Lab). See the [capture recipe](media/README.md).
+- [Capture evidence checks](media/compare_capture_evidence.py) compare a diagnostic with the production output or pair native and engine PNGs by observed clock for [human review](media/README.md#capture-evidence-checks). Derived from the AIZ2 ending investigation.
 - [Disassembly citation checker](disasm/disasm_citations.py): `check` verifies
   `file.asm:N-M` citations in code, tests and docs against the pinned (or `--rev checkout`/any)
   disassembly revision, using the label named beside each citation; `remap` carries citations
@@ -123,6 +152,12 @@ a navigation index. Nothing in the list was dropped.
   measures production discovery, validation and registration at explicit bounded
   catalog/asset shapes. Origin: mod framework readiness, 2026-10-07; see
   [probe limits and acceptance](../docs/modding/tools/scalability.md).
+
+- [Mod API consumption audit](modding/ModApiConsumptionAudit.java) compares the
+  matching creator kit and signature pin, then lists pinned members rejected by
+  the strict creator contract. The header gives the JDK 25 commands. Review
+  each exclusion before a freeze. Success means the scan completed with a
+  matching pin. Originated in the [December 2026 release audit](../docs/architecture/audits/2026-12-15-develop-release-readiness.md).
 
 - [Sitar Hero S2 native reference](../src/test/java/com/openggf/mods/code/SitarHeroS2NativeProgram.java) (test scope): independently interprets supplied S2 ROM control flow, saved duration/frequency and service cadence; `TestSitarHeroS2SongCatalogue` compares complete requested attack streams and natural ends (2026-10-07 full-song catalogue).
 
@@ -175,6 +210,7 @@ The following `com.openggf.tools` CLIs. Maven examples quote each `-D...` proper
 | `AgentWorkflowTool` | Preflight checklist for an object task: zone-set resolution, registry status, RomOffsetFinder commands, required guards, docs. | `mvn exec:java "-Dexec.mainClass=com.openggf.tools.AgentWorkflowTool" "-Dexec.args=object s3k MHZ 0x8A"` |
 | `RomArtIntakeTool` | S3K ROM-backed art/mapping/PLC intake; wraps `RomOffsetFinder --game s3k`. Flags (caution, not a hard reject) `s3.asm`-sourced labels (Sonic 3 standalone / S3L half) — it classifies by source file, since a label search carries no ROM offset. Prefer an S&K equivalent; if an object has none, the S3-half reference is legitimate (rare; verify). Recommends StandaloneArtEntry vs LevelArtEntry and `Sonic3kConstants` / `Sonic3kPlcArtRegistry` hints. Processes multiple labels. | `mvn exec:java "-Dexec.mainClass=com.openggf.tools.RomArtIntakeTool" "-Dexec.args=ArtNem_AIZSwingVine Map_AIZSwingVine"` |
 | `ObjectScaffoldTool` | Guard-friendly object/badnik skeleton + JUnit5 test shell (no `getInstance()`, no ctor `services()`, no `addDynamicObject`/`setDestroyed`; center-coord note). `--game s3k --badnik` emits the `...sonic3k.objects.badniks` package extending `AbstractS3kBadnikInstance`. | `mvn exec:java "-Dexec.mainClass=com.openggf.tools.ObjectScaffoldTool" "-Dexec.args=--game s3k --class MhzFooObjectInstance --id 0x8A --badnik"` |
+| `TraceWindowAuditTool` | Recounts comparison windows from V5 recordings and checks every full and standalone attempt in a fleet summary, including bonus departures. | [Run the fleet audit](../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet) after exporting the sweep JSON. |
 | `TraceTriageTool` | Reads the exact report printed by the replay, its sibling context and optional compressed aux; explains first divergence, completion and reference limits. Comparison-only. | Copy the emitted `triage:` command; start at [diagnose one replay](../docs/guide/contributing/testing.md#diagnose-one-trace-replay). |
 | `ZoneSpecNormalizerTool` | Normalizes an `s3k-zone-analysis` spec into the stable 13-section layout (palette cycling vs mutation kept separate; `(not analyzed)` placeholders for gaps). | `mvn exec:java "-Dexec.mainClass=com.openggf.tools.ZoneSpecNormalizerTool" "-Dexec.args=<path-to-zone-analysis-spec.md>"` |
 | `TraceBenchmarkTool` | Replays a trace headlessly with no pacing and reports per-subsystem frame-time percentiles, for comparing JVMs or catching a performance regression. Writes a JSON report. Never quote its numbers without checking the trajectory digest matched. | `mvn exec:java "-Dexec.mainClass=com.openggf.tools.TraceBenchmarkTool" "-Dexec.args=--trace aiz1 --json target/bench/temurin21-g1.json"` |
@@ -218,6 +254,8 @@ of the 2026-11-29 frame-deadline probe kit.
 | `tools/audio/native-pcm/generate_vectors.sh` | Regenerates the native-compatible PCM component vectors from Genesis Plus GX's own `ym3438.c`, `blip_buf.c`, `eq.c` and `psg.c`, linked from an external BizHawk `427556b5` checkout whose files are SHA-256-verified. The self-authored driver `gpgx_pcm_vectors.c` replays the committed `strobes.csv` and `psg_writes.csv`. Origin: round-2 lane pcm-output, 2026-10-16; it regenerates the committed vectors byte for byte. | `generate_vectors.sh build <gpgx-core> <build-dir>` (compiler lease), then `generate_vectors.sh run <build-dir> src/test/resources/audio/native-compatible-pcm/v1 <out-dir>` (runtime lease) |
 
 ## Test harness helpers
+
+- [Trace fleet summary](testing/summarize_trace_torture.py) joins the installed fixture paths to a single queued sweep. Use `--reports target/trace-reports --require-complete` to check for missing, incomplete or divergent replays. Add `--cold-list target/cold.list` to select the cartridge levels and bonus stages for separate [standalone checks](../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet). See the [December 2026 five-game check](../docs/architecture/validation/trace/2026-12-14-five-game-trace-validation.md).
 
 - [`TestSecondStrikeHczAirRecovery`](../src/test/java/com/openggf/tools/TestSecondStrikeHczAirRecovery.java) preserves the fixed, positioned HCZ1 maker114 oxygen hop/return and natural child-recreation/full-world suffix replay. Supply an actual paired jar with `-Dsecondstrike.hcz.air.mod=...`, the original S3K ROM and isolated EGL through the normal test queue; an outer owned-process deadline is separate from JUnit's limit (Second Strike, 2026-10-16).
 
@@ -393,7 +431,7 @@ of the 2026-11-29 frame-deadline probe kit.
 
 - `com.openggf.tools.RuntimeEngineVisualControl`: lossless production-presented framebuffer and PCM qualification with compiled controller plans; separate from runtime acceptance timing (2026-10-12 performance series).
 
-- `tools/performance/run_isolated.py`: OS-leased exclusion of linked-worktree builds/tests plus a bypass-process guard for prebuilt measurements; writes an isolation audit (2026-10-13 P5 timing correction). Exclusive test admission precedes a separate active-build lease; idle retained category worktrees do not block it (2026-10-16 queue liveness correction).
+- [Isolated measurements](performance/run_isolated.py) run a prebuilt Linux batch under `agent-run --exclusive`. The launcher locks its own worktree before admission and drains active builds after admission. Idle peer worktrees remain available. It writes an audit and rejects interference detected through `/proc`. Run it directly, outside another allocation. Size the reservation with `--cores`, `--mem` and `--estimate-seconds`.
 - `tools/performance/MultiplayerJfrSummary.java`: streams real multiplayer JFR recordings into bounded component/thread attribution, with explicit traffic/capture windows, separate Java/native samples, estimated allocation weights and thresholded socket observations (2026-10-21 Time Attack capacity investigation). Compile before acquiring a measurement lease; run the prebuilt summary class with a bounded heap.
 
 - [S2 competition divergence diagnostic](../src/test/java/com/openggf/game/sonic2/competition/view/DebugSonic2CompetitionDivergence.java): test-scope production-host replay of original 2P BK2 controllers against completed native CSV rows; `s2comp.refs` (external native-reference directory), `s2comp.route` (one movie stem) and `s2comp.out` (report directory) select inputs and output, `s2comp.instrument=true` adds the touch-response observer and nearby objects to each frontier row, and `s2comp.exclude` lists columns left out of the gameplay comparison (default `vint`). Absent inputs skip cleanly, raw clock offsets remain separate, no hydration; comparison stops before the first native repeated-LFC/advancing-V-int lag row (unsupported CPU overrun), without re-alignment (2026-11-07/08 lane F). Results: [S2 Competition plan](../docs/architecture/plans/2026-11-07-s2-competition-parity.md#native-state-comparisons).
@@ -413,8 +451,9 @@ of the 2026-11-29 frame-deadline probe kit.
 
 - [Ground-wall sensor witness](../src/test/java/com/openggf/physics/GroundWallSensorWitness.java): test-only passive lexical wall-owner observer; live collision/playable and copied-data sink, exact pooled FG/BG/combined results before pure terrain lookups, unchanged real return and other probe callers. Origin: [HCZ R8 selected-plane observation, 2026-10-17](../docs/architecture/audits/trace/2026-10-14-s3k-monkey-dude-sst.md#r8-lexical-wall-owner-observer-and-actual7134-bg-result--2026-10-17); no standalone test or gameplay API.
 
-- `TimeAttackCapacityVideoTool` (`racing-server capture-video`): display-free actual first boot, master browser, full relay lobby and ROM-backed natural GHZ1 completion beside authenticated simulated peers; video/PCM, chapters and observed state are written to an owned external capture directory (2026-10-21 capacity demonstration).
-- `TimeAttackLobbyVideoTool` (`racing-server capture-lobby OUTPUT ROOT s1|s2|s3k`): display-free first boot into a hosted LAN room's lobby level with three loopback peers (international names/looks, lobby presence replaying the player's own poses at an offset); records the menu over the level, ready, hidden-menu play, menu return and the round hand-over as stills, `lobby.mp4` and `state.csv` with received lobby ghost positions (2026-10-22 lobby-level lane).
+- `TimeAttackRouteTool ROOT OUTPUT.ghost [MOVIE.bk2]` records GHZ1 poses from BK2 row 840 to natural completion (October 2026 capacity demonstration). The default movie is `ghz1_fullrun`. Other movies must match its first 840 input frames. Use `ROOT EMPTY_OUTPUT_DIR --batch MOVIE_DIR` to record each top-level BK2 in a fresh JVM. Each movie gets a matching `.ghost` file and log. Check for success before using the directory.
+- `TimeAttackCapacityVideoTool` (`racing-server capture-video OUTPUT ROOT PLAYERS [WINDOW_SECONDS] [ROUTE_OR_DIR]`) skips the setup guide and records startup, the master browser, full relay lobby and natural GHZ1 completion. The camera player always drives `ghz1_fullrun`. One route (the default) keeps the original surges around the camera. With multiple `.ghost` files, bots take turns in filename order, starting one frame apart and playing every pose at recorded speed. Supply at most one route per bot and allow time for the slowest route plus the stagger. These are authenticated test clients replaying poses, with unverified finishes.
+- `TimeAttackLobbyVideoTool` (`racing-server capture-lobby OUTPUT ROOT s1|s2|s3k`): skips the setup guide and records a hosted LAN room's lobby level with three loopback peers (international names/looks, lobby presence replaying the player's own poses at an offset); records the menu over the level, ready, hidden-menu play, menu return and the round hand-over as stills, `lobby.mp4` and `state.csv` with received lobby ghost positions (2026-10-22 lobby-level lane).
 
 Stageplay's `level`, `catalog`, `simulate` and live offscreen preview/capture owners
 support reproducible native ensemble routes; see the [authoring guide](../docs/guide/creating/stageplay-authoring.md#simulate)

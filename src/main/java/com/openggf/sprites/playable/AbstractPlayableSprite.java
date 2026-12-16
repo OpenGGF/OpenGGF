@@ -600,9 +600,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         /** Resolved native animation ID for CanonicalAnimation.BUBBLE. -1 if unsupported. */
         private int bubbleAnimId = -1;
         /**
-         * When true, object code owns mapping_frame updates for this player.
-         * Animation manager still handles flip state and controllers, but does not
-         * overwrite mapping_frame.
+         * An object controlling the player's mapping frame also owns its render flips.
+         * Ability-controlled frames still take facing and gravity from the animator.
          */
         // Package access: PlayableSpriteInternalAccess reads the bit-1 owner alone (engine-internal, not Mod API).
         boolean objectMappingFrameControl = false;

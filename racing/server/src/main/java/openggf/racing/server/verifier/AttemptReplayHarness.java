@@ -89,7 +89,6 @@ public final class AttemptReplayHarness {
             EngineContext services = EngineServices.current();
             services.audio().setBackend(new com.openggf.audio.NullAudioBackend());
             services.roms().setRom(rom);
-            services.audio().setRom(rom);
             GameModule rootModule = services.romDetection().detectAndCreateModule(rom)
                     .orElseThrow(() -> new IllegalArgumentException("unsupported ROM"));
             if (!rootModule.getGameId().code().equals(recording.start().gameId())) {
@@ -98,6 +97,7 @@ public final class AttemptReplayHarness {
 
             GameModule module = resolveAttemptModuleForReplay(
                     services, rootModule, recording.start());
+            installReplayAudio(services, rom, module);
 
             if (recording.start().trackKind() == com.openggf.mods.run.TrackKind.ARENA)
                 return replayArena(recording, services, rootModule, frames, receipts);
@@ -171,6 +171,9 @@ public final class AttemptReplayHarness {
                     if(swaps.consumeSignal()==com.openggf.game.arena.RaceSignal.SWAP_REQUEST)requests.add(simulated);
                     checkApplied(recording,simulated,swaps.consumeApplied());
                 }
+                // TimeAttackRuntime stops before recording or sampling the
+                // input that voids an attempt. A finish still owns its frame.
+                if (attempt.phase() == TimeAttackAttempt.Phase.VOID) break;
                 GhostFrame ghostFrame = withRespawn(com.openggf.mods.run.NativePlayerPose.capture(player)
                         .toGhostFrame(false, Math.clamp(checkpointIndex + 1,0,15)), respawn);
                 respawn = false;
@@ -183,8 +186,7 @@ public final class AttemptReplayHarness {
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
                     respawn = true;
                 }
-                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED
-                        || attempt.phase() == TimeAttackAttempt.Phase.VOID) {
+                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) {
                     break;
                 }
             }
@@ -301,11 +303,12 @@ public final class AttemptReplayHarness {
                     if(swaps.consumeSignal()==com.openggf.game.arena.RaceSignal.SWAP_REQUEST)requests.add(simulated);
                     checkApplied(recording,simulated,swaps.consumeApplied());
                 }
+                if (attempt.phase() == TimeAttackAttempt.Phase.VOID) break;
                 var ghost = withRespawn(com.openggf.mods.run.NativePlayerPose.fromArena(step.pose()).toGhostFrame(false,
                         Math.clamp(step.race().currentLap(),0,15)),arena.respawned());
                 GhostFrameCodec.encode(ghost,bytes,0); hash.update(bytes); frames.accept(ghost);
                 simulated++; previous = mask;
-                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED || attempt.phase() == TimeAttackAttempt.Phase.VOID) break;
+                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) break;
             }
             return new Result(attempt.phase() == TimeAttackAttempt.Phase.FINISHED,attempt.clockStartFrame(),
                     attempt.finishFrame(),attempt.phase() == TimeAttackAttempt.Phase.FINISHED ? attempt.finalTimeFrames() : -1,
@@ -329,6 +332,16 @@ public final class AttemptReplayHarness {
         } catch (java.io.IOException failure) {
             throw new IllegalArgumentException("ROM checksum failed", failure);
         }
+    }
+
+    /** Bind the new cartridge and decoder together, even on a reused worker. */
+    public static void installReplayAudio(EngineContext services, Rom rom, GameModule module) {
+        var audio = services.audio();
+        var profile = module.getAudioProfile();
+        com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(
+                audio, rom, profile, module.getPolicies().audio());
+        audio.setSoundMap(profile.getSoundMap());
+        audio.resetRingSound();
     }
 
     static GameModule resolveAttemptModuleForReplay(EngineContext services,

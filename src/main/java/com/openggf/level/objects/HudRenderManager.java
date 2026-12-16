@@ -128,6 +128,7 @@ public class HudRenderManager {
     private PatternDesc iconPatternDesc = new PatternDesc(0x8000);
     private PatternDesc hudPatternDesc = new PatternDesc(0xA000);
     private PatternDesc livesNumberPatternDesc = iconPatternDesc;
+    private com.openggf.game.internal.HudLivesNumberProvider nativeLivesNumbers;
     private int iconPaletteLine;
     private Palette livesPaletteOverride;
     private boolean characterLifeIcon;
@@ -207,8 +208,10 @@ public class HudRenderManager {
         this.livesNumberPatternDesc = iconPatternDesc;
     }
 
-    void setLivesNumberPaletteLine(int paletteLine) {
+    void installLivesNumbers(com.openggf.game.internal.HudLivesNumberProvider provider) {
+        int paletteLine = provider.paletteLine();
         if (paletteLine < 0 || paletteLine > 3) throw new IllegalArgumentException("HUD palette line must be 0-3");
+        nativeLivesNumbers = provider;
         livesNumberPatternDesc = new PatternDesc(0x8000 | (paletteLine << 13));
     }
 
@@ -628,20 +631,25 @@ public class HudRenderManager {
     }
 
     private void drawLives(int lives, int numDrawX, int line2Y, int maxDigits, int hudOrigin) {
-        int camX = camera.getXWithShake();
-        int camY = camera.getYWithShake();
-
         if (livesNumbersPatternIndex <= 0) {
             return;
         }
+        int right = hudOrigin + numDrawX + camera.getXWithShake();
+        int y = line2Y + camera.getYWithShake();
+        // An authored profile, even one with the same rows, retains HudRow's saturation contract.
+        if (nativeLivesNumbers != null && profile == HudProfile.stock() && hostProfile == null
+                && hostLives < 0 && !bonusStageHudLayout) {
+            int tens = nativeLivesNumbers.tensPattern(lives, livesNumbersPatternIndex, hexDigitsPatternIndex);
+            if (tens >= 0) renderSafe(tens, livesNumberPatternDesc, right - 8, y);
+            int units = nativeLivesNumbers.unitsPattern(lives, livesNumbersPatternIndex);
+            renderSafe(units, livesNumberPatternDesc, right, y);
+            return;
+        }
         int digitCount = numberToDigits(saturateNumeric(lives, maxDigits), numericDigits);
-        // Native Hud_Lives writes the tens and units into the last two bottom
-        // cells of the name piece: x48/x56. The units anchor stays x56 for 0..9.
-        int firstDigitX = numDrawX - (digitCount - 1) * 8;
+        int firstDigitX = right - (digitCount - 1) * 8;
         for (int i = 0; i < digitCount; i++) {
             int digit = numericDigits[i];
-            renderSafe(livesNumbersPatternIndex + digit, livesNumberPatternDesc,
-                    hudOrigin + firstDigitX + camX + (i * 8), line2Y + camY);
+            renderSafe(livesNumbersPatternIndex + digit, livesNumberPatternDesc, firstDigitX + i * 8, y);
         }
     }
 

@@ -10,6 +10,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameMode;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.debug.playback.PlaybackInputBridge;
 import com.openggf.game.LevelInputOverlay;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.GameServices;
@@ -46,6 +47,11 @@ final class GameLoopPauseInput {
         if (nativeOwner != null && playback.isDriving(mode.get())) {
             // Publication is idempotent; ordinary admission retains cursor ownership.
             publishPlayback.run();
+            recordedNativeOwnsPause = nativeOwner.handleInput(input);
+        } else if (nativeOwner != null && TraceSessionLauncher.isTerminalTailRow()
+                && input.hasLogicalOverride()) {
+            // The physical driver already published this movie row. The native
+            // ending still polls Start after the last compared gameplay row.
             recordedNativeOwnsPause = nativeOwner.handleInput(input);
         }
         boolean ownsPause = recordedNativeOwnsPause || handleOverlay(mode.get(), input, userPaused)
@@ -173,6 +179,13 @@ final class GameLoopPauseInput {
 
     /** The original Start path supplies recorded edges independently of campaign cheats. */
     static boolean nativeStartEdge(InputHandler input, PlaybackDebugManager playback) {
+        // LevelLoop (sonic3k.asm:7916-7921) reaches Pause_Game before the
+        // ordinary controller read. Pause_Main (sonic3k.asm:1557-1575) and
+        // Pause_ChkStart (sonic3k.asm:1603-1617) inspect the last completed
+        // poll. The upcoming poll still supplies the level's logical input.
+        if (playback.isDriving(GameMode.LEVEL)) {
+            return PlaybackInputBridge.wasStartPressedBeforePoll(playback);
+        }
         return playback.isCurrentForcedStartPress()
                 || (RecordedInputOwnership.active(input) && input.logical().player1().startPressed());
     }

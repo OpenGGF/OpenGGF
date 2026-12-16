@@ -12,7 +12,7 @@ import com.openggf.level.scroll.compose.ScrollEffectComposer;
 
 /**
  * ROM-accurate implementation of SwScrl_SCZ (Sky Chase Zone scroll routine).
- * Reference: s2.asm SwScrl_SCZ at lines 17815-17876
+ * Reference: SwScrl_SCZ (s2.asm:17847-17908).
  *
  * SCZ is unique because the camera is driven by the Tornado's velocity
  * rather than following the player. The scroll handler directly modifies
@@ -63,9 +63,7 @@ public class SwScrlScz extends AbstractZoneScrollHandler implements CameraDriven
     public boolean advanceCameraForFrame(Camera camera, int actId) {
         // DeformBgLayer (s2.asm:15117-15123) follows the cursor instead of the Tornado.
         if (LevelDebugPlacement.isActiveFor(camera.getFocusedSprite())) return false;
-        // ROM: LevEvents_SCZ is reached from SwScrl_SCZ before the camera words
-        // are advanced by Tornado_Velocity_X/Y. Keep this in gameplay logic so
-        // headless trace replay and rendering observe the same camera state.
+        // DeformBgLayer dispatches the events before the zone scroll routine.
         if (actId == 0) {
             updateLevelEvents(camera);
         }
@@ -74,8 +72,12 @@ public class SwScrlScz extends AbstractZoneScrollHandler implements CameraDriven
         // tracking in SCZ, but still runs RunDynamicLevelEvents (s2.asm:20329-20364)
         // before SwScrl_SCZ moves the camera. Ease the live limit from the pre-scroll Y.
         camera.updateBoundaryEasing();
-        camera.setX((short) (camera.getX() + tornadoVelocityX));
-        camera.setY((short) (camera.getY() + tornadoVelocityY));
+        // loc_C4D0 (s2.asm:15174-15184) publishes the camera words used by
+        // BuildSprites before SwScrl_SCZ (s2.asm:17847-17879) moves the
+        // live camera used by object placement and horizontal scrolling.
+        camera.captureRenderCopy();
+        camera.setXAfterRenderCopy((short) (camera.getX() + tornadoVelocityX));
+        camera.setYAfterRenderCopy((short) (camera.getY() + tornadoVelocityY));
 
         if (tornadoVelocityX != 0) {
             bgXPos32 += 0x8000;
@@ -115,7 +117,7 @@ public class SwScrlScz extends AbstractZoneScrollHandler implements CameraDriven
      * Update SCZ level events (ROM: LevEvents_SCZ Act 1).
      * Controls Tornado velocity based on camera position thresholds.
      *
-     * Reference: s2.asm lines 21793-21847
+     * Reference: LevEvents_SCZ_Routine1 through RoutineNull (s2.asm:21842-21879).
      *
      * Routine 0 (init): Set velX=1, velY=0, advance immediately
      * Routine 1 (fly right): When cameraX >= $1180, set velX=-1, velY=1

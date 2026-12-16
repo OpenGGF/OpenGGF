@@ -76,7 +76,7 @@ final class NativeLevelLoadController {
             if (requestedSetup != InitialProcessSpritesLifecycle.NONE) {
                 manager.spriteManager.setFrameCounter(0);
             }
-            manager.publishInitialProcessSpritesLifecycle(requestedSetup);
+            publishPendingSetup(manager, ctx);
             if (loadMode == LevelLoadMode.FULL) {
                 manager.completedProductionLoadGeneration = Math.incrementExact(
                         manager.completedProductionLoadGeneration);
@@ -144,6 +144,15 @@ final class NativeLevelLoadController {
         }
     }
 
+    private static void publishPendingSetup(LevelManager manager, LevelLoadContext context) {
+        // A resumable profile can already have published and consumed this pass.
+        // Publishing NONE again would erase loc_64DC's held-button baseline
+        // before the first LevelLoop poll (sonic3k.asm:7906-7918).
+        if (!LevelLoadRuntimeAccess.initialObjectsConsumed(context)) {
+            manager.publishInitialProcessSpritesLifecycle(context.requestedInitialProcessSpritesLifecycle());
+        }
+    }
+
     private void finishInitialization() {
         var current = initialization;
         if (current == null || !current.attempt.isComplete()) return;
@@ -172,7 +181,7 @@ final class NativeLevelLoadController {
             current.attempt.resume(admission);
             if (!current.attempt.isComplete()) return;
             manager.writeCurrentLevel(current.context.getLevel());
-            manager.publishInitialProcessSpritesLifecycle(current.context.requestedInitialProcessSpritesLifecycle());
+            publishPendingSetup(manager, current.context);
             current.completion.run();
             cleanupStarted = true;
             current.cleanup.run();
@@ -238,6 +247,12 @@ final class NativeLevelLoadController {
     boolean deferRuntimeCompletion(LevelManager manager, LevelLoadContext context, LevelLoadMode mode,
                                    com.openggf.game.LevelLoadCause cause) {
         if (pending == null) return false;
+        if (cause == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD
+                && context.isShowTitleCard() && context.isQueueFreshLevelRuntimeArt()) {
+            // A restart re-enters the current level directly, without the
+            // zone-change helper that normally arms the title boundary.
+            manager.freshLevelTransitionBoundary.beginNativeContinuation();
+        }
         pending.completion = () -> {
             if (mode != LevelLoadMode.PREVIEW_CAPTURE) manager.applyPersistedEditorEdits();
             manager.restoreCheckpointRuntimeState(context);

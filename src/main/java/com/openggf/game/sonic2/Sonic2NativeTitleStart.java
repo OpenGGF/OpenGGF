@@ -13,6 +13,8 @@ import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
 import com.openggf.sprites.managers.PlayableAnimationInternalAccess;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
+import com.openggf.sprites.playable.PlayableArchetype;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -21,7 +23,8 @@ import java.util.List;
 import java.util.Objects;
 
 final class Sonic2NativeTitleStart implements AutoCloseable {
-    private static final int MAIN_PLAYER_ID = 0x01;
+    private static final int SONIC_ID = 0x01;
+    private static final int TAILS_ID = 0x02;
     private static final int TITLE_OBJECT_ID = 0x34;
 
     private final LevelManager level;
@@ -31,6 +34,8 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
     private final Sonic2InitialTitleObjects objects;
     private Sonic2Level prefix;
     private Runnable preparedArt;
+    private int preparedPlayer;
+    private boolean dispatchSidekick;
     private TitleCardManager.InitialTitleObjectPass titleObjects;
     private boolean titleObjectsDispatched;
     private boolean preTitleDisplayPending;
@@ -74,6 +79,10 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                         steps.get("AssembleNativeSidekickRoster"), new InitStep("InitObjectSystem",
                                 steps.get("InitObjectSystem").romRoutine(),
                                 () -> initializeTitleObjectSystem(steps.get("InitObjectSystem"))),
+                        // The native title path selects individual load steps.
+                        // Clear remaining requests before Level_LoadPal and the
+                        // first title wait (s2.asm:4857-4860).
+                        steps.get("DiscardPendingPlayerDma"),
                         // Level_InitWater (s2.asm:4826-4902) prepares water and
                         // its palette before the title waits and LoadZoneTiles.
                         steps.get("InitWater"),
@@ -87,36 +96,46 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                                     }
                                 })))));
         program.tileDecode().appendSections(leading, () -> prefix, title);
+        var terrain = new InitStep("LoadNativeTerrain",
+                "LoadZoneTiles return, maps and collision (s2.asm:4937-4945)", this::materializeTerrain);
+        var setup = new ArrayList<InitStep>();
+        if (program.maps() != null) {
+            leading.add(phase(Phase.LEVEL_SETUP, program.maps(), List.of(terrain)));
+        } else {
+            setup.add(terrain);
+        }
+        setup.addAll(List.of(steps.get("InitGameplayState"), steps.get("InitZoneFeatures"),
+                steps.get("InitArt"), steps.get("InitBackgroundRenderer"),
+                steps.get("InitPlayerAndCheckpoint"), steps.get("RestoreCheckpoint"),
+                steps.get("SpawnPlayer"), steps.get("ResetPlayerState"), steps.get("InitCamera"),
+                steps.get("ResetSkyChaseScroll"), steps.get("InitLevelEvents"),
+                steps.get("SpawnSidekick"), steps.get("InitNativePlayerSpeedWords")));
         leading.addAll(List.of(
-                phase(Phase.LEVEL_SETUP, program.setup(), List.of(
-                        new InitStep("LoadNativeTerrain",
-                                "LoadZoneTiles return, maps and collision (s2.asm:4937-4945)",
-                                this::materializeTerrain),
-                        steps.get("InitGameplayState"), steps.get("InitZoneFeatures"),
-                        steps.get("InitArt"), steps.get("InitBackgroundRenderer"),
-                        steps.get("InitPlayerAndCheckpoint"), steps.get("RestoreCheckpoint"),
-                        steps.get("SpawnPlayer"), steps.get("ResetPlayerState"), steps.get("InitCamera"),
-                        steps.get("ResetSkyChaseScroll"), steps.get("InitLevelEvents"),
-                        steps.get("SpawnSidekick"), steps.get("InitNativePlayerSpeedWords"))),
+                phase(Phase.LEVEL_SETUP, program.setup(), setup),
                 phase(Phase.INITIAL_PLACEMENT, program.placement(), List.of(
                         steps.get("InstallWaterSurfaceObjects"), steps.get("InitRings"),
                         new InitStep("PrepareNativePlacement",
                                 "Level_FromCheckpoint (s2.asm:4980-5008) populates the first RunObjects pass", () -> {
                                     NativeLevelLoadAccess.prepareInitialObjects(level);
                                     NativeLevelLoadAccess.playerAssemblyReady(level);
-                                }))),
-                phase(Phase.INITIAL_OBJECTS, program.callbacks().inputs(MAIN_PLAYER_ID, Sonic2InitialObjectInputs.Cut.DISPATCH),
-                        List.of(new InitStep("DispatchInitialMainPlayer",
-                                "RunObjects reaches the main player first (s2.asm:29805-29819)",
-                                this::dispatchMainPlayer)))));
-        List<Section> tail = List.of(phase(Phase.INITIAL_PRESENTATION, program.presentation(),
-                List.of(new InitStep("BuildInitialSpriteTable",
-                                "Level_FromCheckpoint (s2.asm:4980-5009) builds sprites after RunObjects", () -> {
-                            NativeLevelLoadAccess.prepareInitialCpuSprites(level);
-                            GameServices.level().initAnimatedContent();
-                            title.completeLockedIteration();
-                            completed.run();
-                        }))));
+                                })))));
+        InitStep build = new InitStep("BuildInitialSpriteTable",
+                "Level_FromCheckpoint (s2.asm:5007-5009) builds sprites after RunObjects", () -> {
+            NativeLevelLoadAccess.prepareInitialCpuSprites(level);
+            title.prepareTitleCardPresentation();
+        });
+        InitStep animate = new InitStep("LoadInitialAnimatedArt",
+                "AniArt_Load (s2.asm:86115-86123) selects the zone's first animation", () -> {
+            GameServices.level().initAnimatedContent();
+            title.completePreparedLockedIteration();
+            completed.run();
+        });
+        // The stock level can take a dry Vint0 during AniArt_Load and
+        // publish the newly built table. Lock-on owns a single operation.
+        List<Section> tail = program.animation() == null
+                ? List.of(phase(Phase.INITIAL_PRESENTATION, program.presentation(), List.of(build, animate)))
+                : List.of(phase(Phase.INITIAL_PRESENTATION, program.presentation(), List.of(build)),
+                        phase(Phase.INITIAL_PRESENTATION, program.animation(), List.of(animate)));
         return new NativeLevelLoadPlan(leading, this::nextCallback, tail);
     }
 
@@ -158,9 +177,12 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
 
     private void loadPrefix() {
         try {
-            prefix = ((Sonic2) level.getGame()).loadFreshLevelPrefix(entry.getLevelIndex());
+            prefix = ((Sonic2) level.getGame()).loadFreshLevelPrefix(entry.getLevelIndex(), program.maps() != null);
             entry.setLevel(prefix);
             NativeLevelLoadAccess.installPrefix(level, prefix);
+            // Level (s2.asm:4772-4773) clears the level clock after the
+            // display mask. Only Level_MainLoop (s2.asm:5092) increments it.
+            NativeLevelLoadAccess.clearGameplayEpoch(level);
             title.deferInitialSetup();
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
@@ -180,9 +202,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
         var sprites = GameServices.sprites();
         var player = sprites.getMainPlayable();
         if (player == null) throw new IllegalStateException("No main player in the prepared level");
-        if (!sprites.getSidekicks().isEmpty()) {
-            throw new IllegalStateException("This initial pass has no qualified second player dispatch yet");
-        }
+        dispatchSidekick = !sprites.getSidekicks().isEmpty();
         level.prepareTouchResponseSnapshots();
         // Obj01_Init's addq.b #2,routine(a0) (s2.asm:36179-36180; lock-on
         // docs/kis2disasm/s2.asm:37780-37781) replaces the routine byte that
@@ -191,17 +211,44 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
         // from RunObjects' dead-player check (s2.asm:29805-29822).
         player.setObjectRoutineOverride(null);
         preparedArt = PlayableAnimationInternalAccess.prepareInitialNativeDplc(
-                player.getAnimationManager(), sprites::updateWithoutInput);
+                player.getAnimationManager(), () -> SpriteManagerInternalAccess.runInitialTitlePlayer(sprites, player));
+    }
+
+    private void dispatchSecondPlayer() {
+        var sprites = GameServices.sprites();
+        var sidekick = sprites.getSidekicks().getFirst();
+        sidekick.setObjectRoutineOverride(null);
+        preparedPlayer = TAILS_ID;
+        preparedArt = PlayableAnimationInternalAccess.prepareInitialNativeDplc(
+                sidekick.getAnimationManager(), () -> SpriteManagerInternalAccess.runInitialTitlePlayer(sprites, sidekick));
     }
 
     private Section nextCallback() {
+        if (preparedPlayer == 0) {
+            // InitPlayers_Alone (s2.asm:5201-5214) puts Obj02 in the first
+            // slot for Tails alone. Resolve both cuts after roster assembly.
+            var leader = Objects.requireNonNull(GameServices.sprites().getMainPlayable(), "prepared leader");
+            preparedPlayer = PlayableArchetype.isTails(leader) ? TAILS_ID : SONIC_ID;
+            return phase(Phase.INITIAL_OBJECTS,
+                    program.callbacks().inputs(preparedPlayer, Sonic2InitialObjectInputs.Cut.DISPATCH),
+                    List.of(new InitStep("DispatchInitialMainPlayer",
+                            "RunObjects reaches the main player first (s2.asm:29805-29819)",
+                            this::dispatchMainPlayer)));
+        }
         if (preparedArt != null) {
             var art = preparedArt;
             preparedArt = null;
             return phase(Phase.INITIAL_OBJECTS,
-                    program.callbacks().inputs(MAIN_PLAYER_ID, Sonic2InitialObjectInputs.Cut.PLAYABLE_ART_PUBLICATION),
+                    program.callbacks().inputs(preparedPlayer, Sonic2InitialObjectInputs.Cut.PLAYABLE_ART_PUBLICATION),
                     List.of(new InitStep("SubmitInitialPlayableArt",
                             "The player routine tail submits its DPLC (s2.asm:36261-36265)", art)));
+        }
+        if (dispatchSidekick) {
+            dispatchSidekick = false;
+            return phase(Phase.INITIAL_OBJECTS,
+                    program.callbacks().inputs(TAILS_ID, Sonic2InitialObjectInputs.Cut.DISPATCH),
+                    List.of(new InitStep("DispatchInitialSidekick",
+                            "RunObjects visits Obj02 after Obj01 (s2.asm:29805-29819)", this::dispatchSecondPlayer)));
         }
         if (!titleObjectsDispatched) {
             if (titleObjects == null) {

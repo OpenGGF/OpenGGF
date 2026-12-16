@@ -574,7 +574,8 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
                 // loc_81CA4 (sonic3k.asm:173905-173911): StartNewLevel $D01 is Doomsday's exit to
                 // the ending; an isolated act completes here instead.
                 com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
-                        () -> services().requestZoneAndAct(0x0D, 1, true));
+                        () -> com.openggf.level.objects.NativeLevelExitInternalAccess
+                                .requestNamedLevelAdvance(services(), 0x0D, 1));
                 deleteNow();
             }
             default -> throw new IllegalStateException("DDZ end boss exit routine " + routine);

@@ -40,6 +40,7 @@ final class GameLoopSpecialStageLifecycle {
     private int ssRingsCollected;
     private boolean ssEmeraldCollected;
     private int ssStageIndex;
+    private Integer armedStageIndex;
     private EmeraldRewardKind activeSpecialStageRewardKind = EmeraldRewardKind.CHAOS_EMERALD;
     private int resultsFrameCounter = 0;
     private boolean returningFromSpecialStage = false;
@@ -107,6 +108,7 @@ final class GameLoopSpecialStageLifecycle {
         ssRingsCollected = 0;
         ssEmeraldCollected = false;
         ssStageIndex = 0;
+        armedStageIndex = null;
         activeSpecialStageRewardKind = EmeraldRewardKind.CHAOS_EMERALD;
         resultsFrameCounter = 0;
         returningFromSpecialStage = false;
@@ -160,6 +162,7 @@ final class GameLoopSpecialStageLifecycle {
     }
 
     void updateSpecialStageResultsMode() {
+        if (SpecialStageFrameExecution.serviceSkippedResultsFrame(host)) return;
         if (resultsExitFadeCompleted && continuesResultsLoadAfterFadeWait()) {
             // The final fade interrupt has already run. Continue Level now,
             // without inventing another results scan or physical wait.
@@ -357,9 +360,7 @@ final class GameLoopSpecialStageLifecycle {
             audioManager.fadeOutMusic();
         }
 
-        // Determine which stage to enter
-        final int stageIndex = SpecialStageTransitionSupport.resolveStageIndex(
-                request, ssProvider, host.gameState());
+        var selection = SpecialStageTransitionSupport.selectStage(request, ssProvider, host.gameState());
         activeSpecialStageRewardKind = request.rewardKind();
 
         // The provider owns the entry white-out; preserve the level's last
@@ -367,8 +368,9 @@ final class GameLoopSpecialStageLifecycle {
         if (screenAlreadyFaded) {
             fadeManager.cancel();
         }
-        host.doEnterSpecialStage(ssProvider, stageIndex, fadeFromBlack);
-        LOGGER.info("Entered Special Stage " + (stageIndex + 1)
+        host.doEnterSpecialStage(ssProvider, selection.playedStage(), fadeFromBlack);
+        armedStageIndex = selection.entryCursor();
+        LOGGER.info("Entered Special Stage " + (selection.playedStage() + 1)
                 + " revealing from " + (fadeFromBlack ? "black" : "white"));
     }
 
@@ -404,6 +406,7 @@ final class GameLoopSpecialStageLifecycle {
     private void doEnterSpecialStage(SpecialStageProvider ssProvider, int stageIndex, boolean fadeFromBlack,
             SpecialStageStartupPolicy startupPolicy, EmeraldRewardKind rewardKind,
             SpecialStageEntryWhiteOut completedWhiteOut) {
+        armedStageIndex = null;
         // Clear the transition freeze flag (now we're in special stage mode)
         specialStageTransitionPending = false;
         activeSpecialStageRewardKind = rewardKind;
@@ -533,39 +536,9 @@ final class GameLoopSpecialStageLifecycle {
         }
     }
 
-    /**
-     * The special-stage identity a recorded run segment is cut on: the value
-     * {@code Current_Special_Stage} held when the ROM entered
-     * {@code GameModeID_SpecialStage}, held constant for the whole recorded
-     * segment.
-     *
-     * <p>The ROM's byte is not constant across that segment. A won stage
-     * increments it inside the stage itself, in the same block that raises
-     * {@code SS_Check_Rings_flag} ({@code addi_.b #1,(Current_Special_Stage).w},
-     * docs/s2disasm/s2.asm:72467-72477), and it is zeroed only on a later entry
-     * once it reaches 7 (s2.asm:6538-6540). The run recorder samples it once, at
-     * the first {@code GameModeID_SpecialStage} frame
-     * ({@code S2RunCaptureRunner.StartSsSegment}), so a segment's recorded
-     * {@code special_stage_index} is that pre-increment number for the whole
-     * segment, results tail included.
-     *
-     * <p>The engine splits that one ROM mode into {@code SPECIAL_STAGE} plus
-     * {@code SPECIAL_STAGE_RESULTS}, and entering results deinitialises the
-     * stage manager ({@code SpecialStageProvider#resetForResults}), dropping its
-     * scratch stage index back to 0. Reading the live provider during the
-     * results tail therefore reports 0 for every stage -- which only happened to
-     * match the recorded identity for stage 0. The results phase belongs to the
-     * stage captured at the exit boundary, so report that instead.
-     */
     Integer recordedSpecialStageIdentity(GameMode observedMode) {
-        if (observedMode == GameMode.SPECIAL_STAGE_RESULTS) {
-            return ssStageIndex;
-        }
-        if (observedMode != GameMode.SPECIAL_STAGE) {
-            return null;
-        }
-        SpecialStageProvider provider = host.activeProvider();
-        return provider != null ? provider.getCurrentStage() : null;
+        return SpecialStageTransitionSupport.recordedStageIdentity(
+                observedMode, armedStageIndex, ssStageIndex, host::activeProvider);
     }
 
     /**
@@ -594,7 +567,8 @@ final class GameLoopSpecialStageLifecycle {
         int totalEmeralds = host.gameState().getEmeraldCount();
         // Native results creation stays bound to this executing provider and world.
         resultsScreen = prepared != null ? prepared : com.openggf.game.sonic3k.specialstage.S3kSpecialStageWorldAccess.createResults(
-                ssProvider, host.boundGameplayContext(), ssRingsCollected, ssEmeraldCollected, ssStageIndex, totalEmeralds);
+                ssProvider, host.boundGameplayContext(), ssRingsCollected, ssEmeraldCollected, ssStageIndex, totalEmeralds,
+                () -> host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE));
 
         if (resultsScreen == null) {
             resultsScreen = NoOpResultsScreen.INSTANCE;
@@ -684,6 +658,9 @@ final class GameLoopSpecialStageLifecycle {
     void doExitResultsScreen() {
         // Clean up results screen
         boolean nativeResultsReturn = activeSpecialStageProvider instanceof NativeSpecialStageResultsSetup;
+        // The native results owner already handled its save before the first tally frame.
+        boolean saveOnReturn = !com.openggf.game.sonic3k.specialstage.S3kSpecialStageWorldAccess
+                .isNativeWorldCreation(activeSpecialStageProvider);
         resultsScreen = null;
         host.deregisterSpecialStageAdapter();
         activeSpecialStageProvider = NoOpSpecialStageProvider.INSTANCE;
@@ -729,7 +706,7 @@ final class GameLoopSpecialStageLifecycle {
                 GameMode old = host.changeMode(GameMode.LEVEL);
                 host.notifyModeChanged(old);
                 startResultsReturnFadeIn();
-                host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
+                if (saveOnReturn) host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
             });
             return;
         }
@@ -774,12 +751,9 @@ final class GameLoopSpecialStageLifecycle {
         // (BonusStageTransitionCoordinator.restoreReturnState); the
         // special-stage return is the second implementation of the same contract
         // and was missing it.
-        int returnStarPostActivationMark = -1;
         RespawnState checkpointBeforeReturnReload = host.level().getCheckpointState();
-        if (checkpointBeforeReturnReload != null) {
-            returnStarPostActivationMark =
-                    checkpointBeforeReturnReload.getStarPostActivationMark();
-        }
+        int retainedStarPostMark = checkpointBeforeReturnReload == null
+                ? -1 : checkpointBeforeReturnReload.getStarPostActivationMark();
         // The reload's title card is presented below by this method, so the
         // load must request it (keeping the queued initial PLCs live for the
         // card's locked loop) rather than model an omitted presentation.
@@ -792,7 +766,6 @@ final class GameLoopSpecialStageLifecycle {
             com.openggf.level.NativeLevelLoadAccess.afterAttempt(cleanupLevel,
                     () -> cleanupLevel.setResultsReturnCardOwnedByCaller(false));
         }
-        int retainedStarPostMark = returnStarPostActivationMark;
         com.openggf.level.NativeLevelLoadAccess.afterPlayerAssembly(host.level(), () -> {
             if (retainedStarPostMark >= 0) {
                 RespawnState checkpointAfterReturnReload = host.level().getCheckpointState();
@@ -816,7 +789,7 @@ final class GameLoopSpecialStageLifecycle {
             host.notifyModeChanged(oldMode);
             com.openggf.level.NativeLevelLoadAccess.afterCompletion(host.level(), () -> {
                 startResultsReturnFadeIn();
-                host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
+                if (saveOnReturn) host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
             });
             LOGGER.info("Exited Results Screen directly into the HPZ sanctuary hub"
                     + " (stage=" + ssStageIndex + ", success=" + ssEmeraldCollected + ")");
@@ -845,8 +818,10 @@ final class GameLoopSpecialStageLifecycle {
         // Reveal the title card from the exit fade's colour. Without this, the overlay
         // persists indefinitely because completeFade() sees no new fade was started.
         com.openggf.level.NativeLevelLoadAccess.afterTitlePrefix(host.level(), this::startResultsReturnFadeIn);
-        com.openggf.level.NativeLevelLoadAccess.afterCompletion(host.level(),
-                () -> host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE));
+        if (saveOnReturn) {
+            com.openggf.level.NativeLevelLoadAccess.afterCompletion(host.level(),
+                    () -> host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE));
+        }
 
         LOGGER.info("Exited Results Screen, entering Title Card for zone " + zoneIndex + " act " + actIndex);
     }

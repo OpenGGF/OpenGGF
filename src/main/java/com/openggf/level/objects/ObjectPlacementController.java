@@ -412,13 +412,13 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * rule. The copy is a new identity bound to the source's layout index, so each copy keeps its own registration.
      */
     ObjectSpawn untrackedLiveCopy(ObjectSpawn source) {
+        if (!counterBasedRespawn && (!loadsStoredEntriesInline() || source.ownerModId() != null
+                || source.layoutIndex() < 0)) return null;
         int index = untrackedEntriesSpawnWhileLive && !source.respawnTracked() ? getSpawnIndex(source) : -1;
         if (index < 0) return null;
         ObjectSpawn copy = identityCopy(source);
         spawnIndexMap.put(copy, index);
-        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
-            noncanonicalIndexKeys.add(copy);
-        }
+        noncanonicalIndexKeys.add(copy);
         return copy;
     }
 
@@ -1221,9 +1221,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             // the live coarse X and keeps the existing layout cursors.
             lastScrollBackward = cameraChunk < lastCameraChunk;
             if (lastScrollBackward) {
-                if (cameraChunk >= UNLOAD_BEHIND) {
-                    spawnBackwardCountered(cameraChunk);
-                }
+                spawnBackwardCountered(cameraChunk);
                 trimRightCountered(cameraChunk);
             } else {
                 spawnForwardCountered(cameraChunk);
@@ -1413,10 +1411,23 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (!persistsDestruction(spawn)) {
             return;
         }
-        remembered.set(index);
         if (instance.shouldStayActiveWhenRemembered()) {
-            stayActive.set(index);
+            rememberActiveShell(index);
+        } else {
+            remembered.set(index);
         }
+    }
+
+    void rememberActiveShell(int index) {
+        // An in-place shell can outlive the layout that assigned its
+        // respawn_addr. Load_Sprites clears the full Object_respawn_table
+        // (sonic3k.asm:37472-37479, sonic3k.constants.asm:357), even when
+        // the next act has fewer placements. Only its retained bit is
+        // addressed here. Loading still requires a real layout entry.
+        int capacity = Math.max(objState.length, spawns.size());
+        java.util.Objects.checkIndex(index, twoAxisCursorPlacement ? Math.max(0x300, capacity) : capacity);
+        remembered.set(index);
+        stayActive.set(index);
     }
 
     /**
@@ -1717,7 +1728,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     }
 
     private void discardOccurrenceIndices() {
-        if (twoAxisCursorPlacement && !nativeUpfrontActive && !noncanonicalIndexKeys.isEmpty()) {
+        if (!noncanonicalIndexKeys.isEmpty()) {
             for (ObjectSpawn key : noncanonicalIndexKeys) {
                 Integer idx = spawnIndexMap.get(key);
                 if (idx != null && spawns.get(idx) != key) {
@@ -1762,18 +1773,40 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         objState[respawnIndex] |= 0x80;
     }
 
-    void forgetTwoAxisOccurrence(ObjectSpawn occurrence) {
-        if (!twoAxisCursorPlacement || nativeUpfrontActive) return;
-        spawnToCounter.remove(occurrence);
-        int index = getSpawnIndex(occurrence);
-        if (index >= 0 && spawns.get(index) != occurrence) {
+    void forgetOccurrence(ObjectSpawn occurrence) {
+        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
+            spawnToCounter.remove(occurrence);
+        }
+        if (noncanonicalIndexKeys.remove(occurrence)) {
             spawnIndexMap.remove(occurrence);
-            noncanonicalIndexKeys.remove(occurrence);
+        }
+    }
+
+    void restoreUntrackedCopies(Iterable<ObjectSpawn> live) {
+        if (!untrackedEntriesSpawnWhileLive) return;
+        for (ObjectSpawn key : live) {
+            if (key.respawnTracked() || spawnIndexMap.containsKey(key)) continue;
+            // A snapshot holds each copy's exact key, including the authored
+            // layout index. Rebuild only the derived source lookup.
+            int source = spawns.indexOf(key);
+            if (source < 0) continue;
+            spawnIndexMap.put(key, source);
+            noncanonicalIndexKeys.add(key);
         }
     }
 
     int twoAxisYRespawnIndex(ObjectSpawn source) {
         return bwdCounter + getSpawnIndex(source) - leftCursorIndex;
+    }
+
+    /**
+     * Ordinary one-axis retail loader. ObjectsManager_Main (s2.asm:33032-33065,
+     * 33101-33120) visits a record once per cursor crossing. An extra gap scan
+     * would issue the same untracked allocation again on the next object pass.
+     */
+    boolean loadsStoredEntriesInline() {
+        return untrackedEntriesSpawnWhileLive && usesStoredOrder() && execThenLoadPlacement
+                && !counterBasedRespawn && !twoAxisCursorPlacement && !nativeUpfrontActive;
     }
 
     private void spawnForward(int cameraX) {
@@ -1783,7 +1816,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         // the loop continues when right_edge > object_x, i.e., object_x < right_edge.
         // Objects exactly AT the right boundary are NOT loaded — strict less-than.
         while (cursorIndex < spawns.size() && spawns.get(cursorIndex).x() < spawnLimit) {
-            trySpawn(cursorIndex);
+            if (!trySpawn(cursorIndex, inlineCallback)) break;
             cursorIndex++;
         }
     }
@@ -1850,8 +1883,8 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             if (windowStart >= previous.x()) {
                 break;
             }
+            if (!trySpawn(leftCursorIndex - 1, inlineCallback)) break;
             leftCursorIndex--;
-            trySpawn(leftCursorIndex);
         }
     }
 
@@ -1877,7 +1910,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         trySpawn(index, null);
     }
 
-    private void trySpawn(int index, SpawnCallback callback) {
+    private boolean trySpawn(int index, SpawnCallback callback) {
         ObjectSpawn spawn = spawns.get(index);
         // Clear dormant: this spawn is being re-considered by the non-counter
         // placement (spawnForward advancing the cursor, refreshWindow rebuilding
@@ -1889,16 +1922,26 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         // at line ~2614, trimLeftCountered at line ~2596, trimRightCountered at line ~2679).
         dormant.clear(index);
         if (remembered.get(index) && !stayActive.get(index)) {
-            return;
+            return true;
         }
         // Don't respawn if destroyed while still in the window
         if (destroyedInWindow.get(index)) {
-            return;
+            return true;
         }
         active.add(spawn);
         queueCursorLoad(index);
         if (callback != null) {
             boolean created = callback.tryCreate(spawn, -1);
+            if (!created && loadsStoredEntriesInline()) {
+                // ChkLoadObj sets the saved bit before allocation (s2.asm:33598-33610).
+                // .fullSST restores the backward index, so the retry sees that
+                // same bit (s2.asm:33064-33079). ObjectsManager_GoingForward
+                // retains its increment (s2.asm:33111-33120): do not suppress
+                // this entry on forward retry using the previous index's bit.
+                active.remove(spawn);
+                if (lastScrollBackward && spawn.respawnTracked()) remembered.set(index);
+                return false;
+            }
             if (twoAxisCursorPlacement) {
                 // Post-camera extension may see an S3K entry before it is
                 // vertically loadable. ROM loc_1BA92 falls through without
@@ -1913,6 +1956,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 }
             }
         }
+        return true;
     }
 
     private void queueCursorLoad(int index) {
@@ -2129,6 +2173,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * from the left as the camera scrolls backward.
      */
     private void spawnBackwardCountered(int oplChunk) {
+        // OPL_MovedLeft (_inc/ObjPosLoad.asm:123-131) skips only this scan on
+        // borrow. The cursor never crosses X = 0, even with a live unflagged entry.
+        if (oplChunk < UNLOAD_BEHIND) return;
         int leftEdge = oplChunk - UNLOAD_BEHIND;
         // ROM: `cmp.w -6(a0),d6; bge.s stop` → continues when leftEdge < prev.x
         while (leftCursorIndex > 0) {
@@ -2364,20 +2411,12 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * edges; backward scans use the old/new left edges and descend through the
      * placement list, matching the ROM's right-to-left backward ObjPosLoad pass.
      * <p>
-     * In counter mode, this is a full forward scan that advances the cursor
-     * and updates lastCameraChunk/lastCameraX, because counter values must
-     * not be assigned twice (the next frame's update would see the already-
-     * updated cursor and skip re-processing).
-     * <p>
-     * In non-counter mode, cursor and lastCameraChunk are NOT updated,
-     * preserving the primary placement pass's ability to process the chunk
-     * boundary normally on the next frame.
+     * Counter-based and stored inline loaders commit the cursor in this pass:
+     * assigning the same counter or allocating a live copy twice is observable.
+     * Other loaders retain the gap scan and advance in the primary pass.
      */
     void extendForPostCamera(int postCameraX, SpawnCallback callback) {
-        if (counterBasedRespawn) {
-            // ROM parity: S1's ObjPosLoad runs AFTER DeformLayers (camera).
-            // Inline creation eliminates the one-frame pipeline delay
-            // between cursor advancement and instance creation.
+        if (counterBasedRespawn || loadsStoredEntriesInline()) {
             updateAndLoad(postCameraX, callback);
             return;
         }

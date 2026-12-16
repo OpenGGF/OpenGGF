@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.resources;
 
 import com.openggf.data.Rom;
 import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareTimingBoundaryObserver;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
@@ -83,7 +84,8 @@ public final class S3kKosModuleQueue {
                 rom, source, destinationPatternAddress, false);
     }
 
-    public HardwareWorkHandle queueForIczSeamlessHandoff(
+    /** A live archive that may still be in this FIFO on the next level's first turn. */
+    public HardwareWorkHandle queueForLevelHandoff(
             Rom rom,
             int source,
             int destinationPatternAddress) throws IOException {
@@ -493,6 +495,32 @@ public final class S3kKosModuleQueue {
         }
         descriptors.putIfAbsent(handle, preparation.descriptor);
         return preparation;
+    }
+
+    /**
+     * LevelLoop can take VInt on the return path from Process_Kos_Queue,
+     * before Wait_VSync. Process_Kos_Module_Queue can retire the parent
+     * later in this iteration only if the entire direct FIFO drained first
+     * (sonic3k.asm:2734-2788,7919-7940). Offer the existing dependency
+     * only. Its normal POST step still owns the claim and parent preparation.
+     */
+    void finishInterruptedDecompression(HardwareTimingBoundaryObserver observer) {
+        if (directQueue.physicalQueueSize() != 1 || observer == HardwareTimingBoundaryObserver.NO_OP) {
+            return;
+        }
+        for (HardwareWorkHandle parent : timing.pendingHandles()) {
+            if (parent.kind() != HardwareWorkKind.KOS_MODULE_QUEUE || timing.isReady(parent)) {
+                continue;
+            }
+            S3kKosModulePreparation head = preparationFor(parent);
+            HardwareWorkHandle child = head.activeChild;
+            if (child != null && head.completedModules + 1 == head.descriptor.moduleCount()
+                    && directQueue.isSoleServicedEntry(child)
+                    && observer.resumeInterruptedChild(parent, child)) {
+                directQueue.retireReadyEntries();
+            }
+            return;
+        }
     }
 
     int physicalQueueSize() {

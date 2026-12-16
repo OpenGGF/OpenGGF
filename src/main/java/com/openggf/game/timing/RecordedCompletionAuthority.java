@@ -48,14 +48,15 @@ public interface RecordedCompletionAuthority {
             String submissionFingerprint);
 
     /**
-     * Admits a loop-tail completion whose visibility was recorded on a
-     * suppressed held-counter row after that row's VInt service.
+     * Admits a prepared loop tail deferred until after the current VInt.
+     * The replay port proves either a suppressed held-counter row or the
+     * paired final child and parent of an interrupted ordinary loop.
      *
      * <p>This capability bypasses only the ordinary last-serviced-boundary
      * equality. The replay port must prove a compiled current-row
      * {@link HardwareServiceBoundary#PRE_MAIN_LOOP} edge before invoking it.
      */
-    void admitRecordedSuppressedRowCompletion(
+    void admitRecordedDeferredCompletion(
             HardwareServiceBoundary boundary,
             HardwareWorkKind kind,
             long ordinal,

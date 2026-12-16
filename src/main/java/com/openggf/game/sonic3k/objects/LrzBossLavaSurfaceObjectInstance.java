@@ -6,6 +6,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.LevelLostRingSpawnInternalAccess;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -71,11 +72,19 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
             if (player.isCpuControlled()) player.applyHurt(getX(), DamageCause.NORMAL);
             else {
                 boolean rings = player.getRingCount() > 0;
-                if (rings && !player.hasShield()) services().spawnLostRings(player, frameCounter);
+                boolean spilling = rings && !player.hasShield();
+                // sub_24280 restores the lava object, leaving a1 at the slot
+                // HurtCharacter allocated. loc_5A0D6 adds the current there
+                // (sonic3k.asm:49258-49263,21109-21121,120011-120015).
+                if (spilling && player instanceof AbstractPlayableSprite sprite) {
+                    LevelLostRingSpawnInternalAccess.admitDisplacedSpill(
+                            services().levelManager(), sprite, frameCounter, boss.lavaFlow());
+                }
                 player.applyHurtOrDeath(getX(), DamageCause.NORMAL, rings);
+                if (spilling) return;
             }
         }
-        // The current still applies after a burn, shield exemption or end-of-level gate.
+        // A shield or skipped burn leaves the current targeting the rider.
         if (player instanceof AbstractPlayableSprite sprite) NativePositionOps.addXPos16_16(sprite, boss.lavaFlow());
     }
 

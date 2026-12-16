@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlayerControlOwners;
@@ -10,6 +11,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /** Common fixed-capsule ROM state; native child graphs and results continuations remain adapters. */
 public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstance {
+    private static final int[] FRAGMENT_X = {0, -0x10, 0x10, -0x18, 0x18};
     private final PlayerControlOwners nativeP2ControlOwners = new PlayerControlOwners();
     protected boolean opened;
     protected int mappingFrame;
@@ -38,6 +40,25 @@ public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstan
     }
 
     protected boolean locksNativeP2CpuOnOpen() { return true; }
+
+    /**
+     * loc_865EA (sonic3k.asm:181657-181666) creates ChildObjDat_86B7A
+     * (sonic3k.asm:182279-182291) before the animals.
+     */
+    protected final int spawnOpeningFragments() {
+        int firstSlot = -1;
+        for (int i = 0; i < FRAGMENT_X.length; i++) {
+            int index = i;
+            var fragment = spawnChild(() -> new FbzEndEggCapsuleFragmentInstance(new ObjectSpawn(
+                    getX() + FRAGMENT_X[index], getY() - 8, Sonic3kObjectIds.EGG_CAPSULE,
+                    index << 1, 0, false, 0)));
+            if (i == 0) firstSlot = fragment.getSlotIndex();
+        }
+        return firstSlot;
+    }
+
+    static int[] fragmentOffsets() { return FRAGMENT_X.clone(); }
+
     @Override public void releasePlayersForVisualDirection() {
         for (var player : nativeP2ControlOwners.players()) {
             if (player.getCpuController() != null) player.getCpuController().setController2SignedLocked(false);

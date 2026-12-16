@@ -33,9 +33,16 @@ baseline-update commit and pick the next target rather than weakening the rule.
 
 | Rule | Committed allowance and unit | Target in that unit | Trigger |
 |------|------------------------------|---------------------|---------|
-| `low_level_layers_do_not_depend_on_runtime_layers` | 123 records | Hold at 123 at qualified contract boundaries | GPU commands/backends consume scalars; decoded art providers own their complete contracts; retain typed GM ingress and the four SAT callback-adapter records |
+| `low_level_layers_do_not_depend_on_runtime_layers` | 122 records | Hold at 122 at qualified contract boundaries | GPU commands/backends consume scalars; decoded art providers own their complete contracts; retain typed GM ingress and the four SAT callback-adapter records |
 | `shared_layers_do_not_depend_on_game_specific_packages` | 0 records | Hold at 0 records | Master-title ROM preview decoding/composition now belongs to game-owned providers (`DefaultPowerUpSpawner` visual object creation moved behind `GameModule` factories, 2026-08-28) |
 | `per_game_packages_do_not_cross_depend` | 11 member dependencies in 2 grouped slice records | Hold at 11 explicit host-donation members | Menu animation now has a shared owner; remove donation members only through a separate host/donor contract migration |
+
+2026-12-15: preparing a level now keeps donor contexts in a private roster.
+The existing public lookup resolves the game and passes an allocated context
+to the registry. This retires the `RenderContext.donorContexts` field's
+`Map<GameId, RenderContext>` dependency. The remaining 122 records include
+the same five reviewed audio signatures and 117 inherited records. The
+registry adds no gameplay types to its declarations.
 
 2026-09-03: the two `AudioManager -> Rom.readBytes` SEGA-boot PCM edges were
 solved and the frozen entry pruned. `GameAudioProfile.loadSegaPcm(Object)` now
@@ -352,7 +359,7 @@ keys; they are not the accounting source. These counts do not evaluate the live
 production dependency graph. Update the matching documentation when committed
 records intentionally change.
 
-- `low_level_layers_do_not_depend_on_runtime_layers`: 123
+- `low_level_layers_do_not_depend_on_runtime_layers`: 122
 - `shared_layers_do_not_depend_on_game_specific_packages`: 0
 - `per_game_packages_do_not_cross_depend`: 2
 - `runtime_owned_framework_packages_do_not_access_global_service_roots`: 0

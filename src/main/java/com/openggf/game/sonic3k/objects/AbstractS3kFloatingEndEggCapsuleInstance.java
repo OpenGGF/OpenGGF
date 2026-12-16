@@ -69,7 +69,7 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
     private boolean opened;
     private boolean buttonTriggered;
 
-    private final PlayerControlOwners resultControlOwners = new PlayerControlOwners();
+    protected final PlayerControlOwners resultControlOwners = new PlayerControlOwners();
     private boolean resultsStarted;
     private boolean releaseTriggered;
     private int postOpenTimer;

@@ -1,5 +1,10 @@
 # S3K Hydrocity Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The capsule button must retain its slot relative to the results object. On
+the control-release pass, a still-standing player can be pushed by the later
+button.
+
 ## End-boss water column and hurt timer
 
 `HCZEndBossColumn_ProcessPlayer` tests the player's hurt-invulnerability
@@ -1477,6 +1482,19 @@ Y to its single remaining Y discrepancy at frame 5119. Both complete
 their planned gates. The tests cover these route and contact obligations
 on the original recordings. Wider viewport, donor, and configuration
 products retain their existing coverage obligations.
+## Act change and air bubbles (2026-12-16)
+
+In the [Knuckles recording](s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
+all 2,563 air bubble positions after the act change matched, including
+duplicates. The slots differed on 1,222 observations. The cartridge keeps
+earlier placements at the change on local row 4,156. The engine frees
+them, so the wall gets slot 4 instead of 7 and the next bubble gets
+slot 6 instead of 11. Treat the positions and the allocation order as
+separate results. Retain the standard `s3k/hcz_completerun` control and
+the two Carnival Night 2 floor bubbler slot checks when changing the shared
+bubble code. The Jawz check in `TestHydrocityBadnikDispatch` requires the
+exploding parent to stay until its next dispatch.
+
 ## Spinning-column animation handoff (2026-12-02)
 
 `TestS3kHczSpinningColumn` checks that capture publishes the twist mapping
@@ -1526,3 +1544,16 @@ retirement. The Sonic and Tails control and the boss graph rewind tests
 exercise the related encounter paths. Other viewport, donor, and
 configuration obligations retain their existing scope. See the
 [paired replay](../../../status/trace-frontier-log.md#2026-12-03--hydrocity-platform-wait-and-rider-release).
+
+## Fan platforms during creator callbacks (2026-12-16)
+
+`TestHostedFanRewind` loads Hydrocity 2 and a packaged test mod. A creator
+callback asks the native registry for the fan at (10640, 672) and a submerged
+fan. The player stands on the platform while the test captures its dynamic
+identity in the solid registry. After forced reconstruction, the platform and
+bubble belong to the game. The creator object keeps its original class loader.
+The test advances ten more frames and compares all rewind entries. A helper
+constructed directly by the restored mod still faults against that mod.
+
+The fixture positions Sonic and builds the fans through the live registry.
+It does not enable the unpublished Typing course or certify its full route.

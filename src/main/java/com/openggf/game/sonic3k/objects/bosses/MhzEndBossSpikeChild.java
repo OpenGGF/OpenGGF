@@ -18,9 +18,8 @@ import java.util.List;
  * Alternating spike child for S3K {@code Obj_MHZEndBoss}.
  *
  * <p>ROM reference: {@code ChildObjDat_76982 -> loc_7665E}. The two children
- * refresh from parent-relative offsets, expose {@code collision_flags=$8B}
- * only while parent {@code $38} bit 6 is set, and alternate active frames via
- * {@code V_int_run_count} parity with nonzero subtype inverted.
+ * refresh from parent-relative offsets and disarm while the boss flashes.
+ * During a dash they take turns drawing and publishing to the touch list.
  */
 public final class MhzEndBossSpikeChild extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable {
@@ -39,6 +38,7 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
     private int x;
     private int y;
     private int collisionFlags;
+    private boolean submitted;
 
     private MhzEndBossSpikeChild() {
         this(new ObjectSpawn(0, 0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
@@ -75,6 +75,7 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        submitted = false;
         if (parent == null) {
             return; // An unhydrated recreation shell cannot consume owner state.
         }
@@ -85,7 +86,14 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
             return;
         }
         refreshFromParent();
-        collisionFlags = resolveCollisionFlags(vIntRunCount);
+        // loc_76674 (sonic3k.asm:157511-157519) checks the parent's status
+        // bit 6, set and cleared by the hit flash, on BOTH spike slots.
+        collisionFlags = parent.getState().invulnerable ? 0 : ACTIVE_COLLISION_FLAGS;
+        // loc_76698 (sonic3k.asm:157521-157534) independently selects the
+        // slot to list and draw, even while its collision byte is zero.
+        boolean oddFrame = (vIntRunCount & 1) != 0;
+        submitted = (parent.getCustomFlag(DASH_PHASE_FLAG_OFFSET) & DASH_PHASE_FLAG) != 0
+                && (subtype == 0 ? !oddFrame : oddFrame);
         updateDynamicSpawn(x, y);
     }
 
@@ -94,13 +102,9 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
         y = parent.getY() + yOffset;
     }
 
-    private int resolveCollisionFlags(int vIntRunCount) {
-        if ((parent.getCustomFlag(DASH_PHASE_FLAG_OFFSET) & DASH_PHASE_FLAG) == 0) {
-            return 0;
-        }
-        boolean oddFrame = (vIntRunCount & 1) != 0;
-        boolean subtypeActive = subtype == 0 ? !oddFrame : oddFrame;
-        return subtypeActive ? ACTIVE_COLLISION_FLAGS : 0;
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return submitted;
     }
 
     @Override
@@ -150,7 +154,7 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (collisionFlags == 0) {
+        if (!submitted) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS);

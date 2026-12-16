@@ -33,6 +33,7 @@ import java.util.Optional;
  */
 public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchStageControls, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
         com.openggf.game.internal.NativeSpecialStageStartup,
+        com.openggf.game.internal.NativeSpecialStageResultsClock,
         com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
     @Override public Directions touchDirections() { return Directions.FORWARD_AND_HORIZONTAL; }
 
@@ -74,6 +75,16 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchS
     @Override
     public SpecialStageViewport getSpecialStageViewport() {
         return viewport;
+    }
+
+    @Override
+    public boolean awaitsResultsEntryVblank() {
+        // loc_84C2 (sonic3k.asm:10773-10780) and loc_853E (sonic3k.asm:10809-10813)
+        // both wait before Process_Sprites. The results loop continues this
+        // clock at loc_2E24C (sonic3k.asm:63243-63256).
+        // NativeSpecialStageStartup owns the masked setup and first wait
+        // separately. Neither goes through the ordinary stage scan.
+        return true;
     }
 
     @Override
@@ -389,12 +400,6 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchS
         try {
             var rom = world.getDataSource().rom().orElseThrow(
                     () -> new IOException("Special-stage results world ROM is unavailable"));
-            // loc_2DF8C calls SaveGame_SpecialStage before results setup
-            // (sonic3k.asm:63072-63093). Only an active slot caps Continue_count
-            // (SaveGame_SpecialStage / loc_C524, sonic3k.asm:15966-15999).
-            if (com.openggf.game.sonic3k.S3kFullSaveGame.hasNativeSaveSlot(world)) {
-                com.openggf.game.NativeGameStateOps.capContinues(context.getGameStateManager(), 99);
-            }
             return new S3kSpecialStageResultsPreparation(rom, character,
                     S3kRuntimeArtCoordinator.from(context.runtimeArtCoordinator()).moduleQueue(),
                     com.openggf.game.session.WorldPlcLifecycleAccess.require(world,

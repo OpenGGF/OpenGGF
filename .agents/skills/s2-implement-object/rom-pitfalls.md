@@ -3980,6 +3980,19 @@ sample logic can preserve the original arithmetic.
 `Obj86_UpwardsType` (docs/kis2disasm/s2.asm:61630-61648) and
 `SlopedSolid_cont` (docs/kis2disasm/s2.asm:36917-36945).
 
+## Check the final Emerald separately from a checkpoint
+
+`loc_3603C` (s2.asm:72465-72484) walks the perspective data past the
+normal depth count. The first Emerald draw is already visible at depth
+53. Keep ordinary object culling intact. The animation index also leads
+the displayed frame until `loc_3539E` (s2.asm:71303-71341) reloads the
+timer. Check both values on the decision pass.
+
+A failed run goes directly from `loc_36142` (s2.asm:72567-72573) to
+`loc_35D6E` (s2.asm:72314-72336). The phrase uses slots after the
+Emerald, so each new letter can move on that same object pass.
+`Sonic2SpecialStageBootstrapCadenceTest` covers failure and success.
+
 ## Sample moving projectile hitboxes at the player-slot boundary (2026-12-01)
 
 TouchResponse reads the object coordinates from the last completed
@@ -3993,3 +4006,46 @@ existing projectile-order error.
 `Touch_CheckCollision` (s2.asm:85222-85252),
 `Obj55_Laser_Main` (s2.asm:69004-69012), and
 `Obj55_Main_Init` (s2.asm:68408-68421).
+
+## Check which work a setup interrupt can see
+
+Stock `Level_TtlCard` loads the block maps before the animated blocks
+(s2.asm:4937-4945). Later, `Level_FromCheckpoint` (s2.asm:5007-5009) runs
+objects, builds the sprite table and calls `AniArt_Load` in that order.
+A dry Vint0 during the last call can publish the new table. Combining
+the two calls can leave all the player coordinates correct and still
+lose the first art transfer. Check which table the interrupt saw, then
+compare the two playable dispatches in slot order. `InitPlayers_Alone`
+(s2.asm:5201-5214) can put Obj02 in the first slot. Resolve the roster
+before choosing the call sites for the two dispatches. Check lock-on's
+own sequence separately.
+
+## Preserve the last tile when the game clears the queue
+
+In Sonic 2 a requested mapping can change without a tile transfer.
+The shipped special-stage setup clears four bytes beyond shared RAM
+(s2.asm:6590-6611), so the queue head is zero even though the pointer
+reset belongs to the disabled fix. The results load also clears the
+queue (s2.asm:6759-6761). An intervening fade leaves the last tile
+visible. Never publish a pending frame from the draw call.
+
+For rewind, identify the bank by runtime player slot and art owner.
+A replacement renderer must receive the resident tiles immediately
+and the pending tiles only at service. Check two players using the same
+art and a rewind across player recreation. A comparison of transfer IDs
+alone cannot catch a write to a retired renderer.
+
+## Main sprite and child overlap in a launcher (16 December 2026)
+
+`BuildSprites_MultiDraw` (s2.asm:30664-30752) submits the main picture
+before walking the child records. The first sprite wins a shared pixel
+at equal priority. On object `$85`, draw the moving head first and keep
+the coil anchored. `Obj85_Up` (s2.asm:58070-58078) and
+`Obj85_Diagonal` (s2.asm:58224-58237) change the child frame at `$10`
+compression. The two diagonal frames use identical pieces on REV01.
+
+Compare the composite against each part alone and the same background
+without either part. Count pixels only where both parts contribute
+distinct colours. Assert at least one such pixel during compression and
+again during release. A frame index or a correct launch trajectory
+cannot prove the overlap.

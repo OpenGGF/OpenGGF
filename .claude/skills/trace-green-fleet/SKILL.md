@@ -19,8 +19,17 @@ the measurement procedure in `trace-replay-bug-fixing`:
 
 - Canonical accuracy chains: `python3 tools/testing/maven_queue.py --suite trace --forks 2`
 - Single-segment localization (no new wrapper classes): `python3 tools/testing/maven_queue.py --suite segment <relative-dir>` (`TestTraceSegmentLocalizer`)
-- Full-fleet torture sweep (all 442 fixtures / 3.31M frames, R6 + R7 + standalone): `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 [--filter REGEX]`
-- Frame-ledger summary from existing reports: `python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports [--json <out.json>]`
+- Run both release profiles and check every installed fixture with `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing`.
+- Check the latest sweep with `python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete`. Add `--json <out.json>` for the attempts behind each result.
+
+For diagnosis, omit `--fill-missing` and use `--filter REGEX` to narrow the
+standalone torture class. A full sweep replays missing cartridge members
+independently. Each cartridge special stage in a run needs both a live
+gameplay comparison and a dedicated replay of the same window. Count that
+window once. A dynamic-art match alone cannot qualify a stage.
+An independent replay cannot clear a continuous failure. Check the Maven
+verdict and skips as well as fixture coverage. Report unique compared rows
+and presentation rows separately from the inventory's raw frame count.
 
 The ordinary suite is not a trace sweep.
 

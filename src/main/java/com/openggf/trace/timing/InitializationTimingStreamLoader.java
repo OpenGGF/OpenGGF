@@ -12,7 +12,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
+import com.openggf.trace.catalog.TraceCatalog;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,8 +32,20 @@ public final class InitializationTimingStreamLoader {
 
     private InitializationTimingStreamLoader() { }
 
+    private static Path companion(Path directory, String name) throws IOException {
+        Path path = TraceFiles.resolve(directory, name);
+        if (path != null && path.getFileName().toString().equals(name)
+                && Files.isRegularFile(directory.resolve(name + ".gz"))) {
+            throw rejected(path, "both plain and gzip timing streams exist");
+        }
+        return path;
+    }
+
     public static InitializationTimingSchedule load(Path traceDirectory, TraceMetadata metadata) throws IOException {
-        Path path = TraceFiles.resolve(traceDirectory, FILE_NAME);
+        return loadLocal(TraceFiles.resolve(traceDirectory, FILE_NAME), metadata);
+    }
+
+    private static InitializationTimingSchedule loadLocal(Path path, TraceMetadata metadata) throws IOException {
         if (path == null) return InitializationTimingSchedule.empty();
         if (!Integer.valueOf(5).equals(metadata.traceSchema())) {
             throw rejected(path, "trace_schema must be integer 5");
@@ -40,11 +54,88 @@ public final class InitializationTimingStreamLoader {
         return loadBounded(path, metadata.traceFrameCount(), false);
     }
 
+    /**
+     * A level recording can end inside the following load. Preserve the
+     * recorder's full movie stream on disk. A standalone start takes only
+     * its own physical window. A continuous handoff keeps the run's ordinals.
+     */
+    public static InitializationTimingSchedule loadStandaloneLevel(
+            Path directory, TraceMetadata metadata, com.openggf.debug.playback.Bk2Movie movie) throws IOException {
+        return loadStandaloneLevel(directory, metadata, movie.getSourcePath(), movie.getFrameCount(),
+                movie.getHeaderMetadata().get("SHA1"));
+    }
+
+    static InitializationTimingSchedule loadStandaloneLevel(
+            Path directory, TraceMetadata metadata, Path movie, int movieFrames, String movieRomChecksum)
+            throws IOException {
+        var local = loadLocal(companion(directory, FILE_NAME), metadata);
+        directory = directory.toAbsolutePath().normalize();
+        Path parent = directory.getParent();
+        if (parent == null) return local;
+        Path path = parent.resolve("run_manifest.json");
+        if (Files.notExists(path)) {
+            return standaloneMovieWindow(directory, metadata, movie, movieFrames, movieRomChecksum, local);
+        }
+        if (metadata.segmentIndex() == null || companion(parent, FILE_NAME) == null) {
+            return local;
+        }
+        var run = TraceRunManifest.load(path);
+        run.validate(parent);
+        int index = metadata.segmentIndex();
+        if (index < 0 || index >= run.segments().size()) {
+            throw rejected(path, "standalone segment index is outside the run");
+        }
+        var segment = run.segments().get(index);
+        if (!"level".equals(segment.kind())) return local;
+        if (local.hasRecordedInput()) throw rejected(path, "standalone and movie timing both present");
+        // The clock bootstrap and the timing window must refer to the same
+        // movie, including when a shared recording shadows a run-local copy.
+        Path declared = TraceCatalog.resolveRunBk2(parent, run);
+        if (movie == null || !run.matchesLevelMember(index, directory, metadata)
+                || !run.sourceBk2().equals(movie.getFileName().toString())
+                || declared == null || !Files.isSameFile(movie, declared)) {
+            throw rejected(path, "standalone recording does not match its manifest and movie");
+        }
+        return window(path, metadata, movieFrames, loadRun(parent, run, movieFrames));
+    }
+
+    /** Older complete runs have separate level directories and one shared BK2, without a manifest. */
+    private static InitializationTimingSchedule standaloneMovieWindow(Path directory, TraceMetadata metadata,
+            Path movie, int movieFrames, String movieRomChecksum, InitializationTimingSchedule local)
+            throws IOException {
+        String name = metadata.sourceBk2();
+        if (name == null || !name.endsWith(".bk2") || name.contains("/") || name.contains("\\")) return local;
+        Path shared = directory.getParent().resolve("_movies");
+        Path path = companion(shared.resolve(name + ".timing"), FILE_NAME);
+        if (path == null) return local;
+        if (local.hasRecordedInput()) throw rejected(path, "standalone and movie timing both present");
+        Path declared = TraceCatalog.resolveStandaloneClockBk2(directory, metadata, movieRomChecksum);
+        if (!Integer.valueOf(5).equals(metadata.traceSchema()) || !"s3k".equals(metadata.game())
+                || !"complete_run".equals(metadata.traceProfile())
+                || metadata.runId() != null || metadata.segmentIndex() == null || metadata.segmentIndex() < 0
+                || declared == null || !declared.equals(shared.resolve(name))
+                || movie == null || !Files.isSameFile(movie, declared)
+                || !metadata.equals(TraceMetadata.load(directory.resolve("metadata.json")))) {
+            throw rejected(path, "standalone recording does not match its shared movie");
+        }
+        return window(path, metadata, movieFrames, loadBounded(path, movieFrames, false));
+    }
+
+    private static InitializationTimingSchedule window(Path path, TraceMetadata metadata,
+            int movieFrames, InitializationTimingSchedule schedule) throws IOException {
+        int first = metadata.bk2FrameOffset();
+        int count = metadata.traceFrameCount();
+        if (first < 0 || count <= 0 || first > movieFrames - count) {
+            throw rejected(path, "standalone recording extends past its movie");
+        }
+        return schedule.standaloneWindow(first, first + count);
+    }
+
     /** Run-root namespace: absolute zero-based BK2 rows, including segment gaps. */
     public static InitializationTimingSchedule loadRun(Path runDirectory, TraceRunManifest manifest,
                                                        int movieFrameCount) throws IOException {
         java.util.Objects.requireNonNull(manifest, "validated V5 manifest");
-        Path path = TraceFiles.resolve(runDirectory, FILE_NAME);
+        Path path = companion(runDirectory, FILE_NAME);
         if (path == null) return InitializationTimingSchedule.empty();
         if (movieFrameCount < 0) throw rejected(path, "movie frame count must not be negative");
         // TraceRunManifest's strict reader owns the V5 manifest contract. No
@@ -56,7 +147,7 @@ public final class InitializationTimingStreamLoader {
     public static InitializationTimingSchedule loadSpecialStageRun(Path runDirectory,
             TraceRunManifest manifest, int movieFrameCount) throws IOException {
         java.util.Objects.requireNonNull(manifest, "validated V5 manifest");
-        Path path = TraceFiles.resolve(runDirectory, SPECIAL_STAGE_FILE_NAME);
+        Path path = companion(runDirectory, SPECIAL_STAGE_FILE_NAME);
         if (path == null) return InitializationTimingSchedule.empty();
         return loadBounded(path, movieFrameCount, true);
     }

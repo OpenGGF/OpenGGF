@@ -28,73 +28,15 @@ import java.util.List;
 import java.util.logging.Logger;
 
 /**
- * CNZ Act 1 miniboss base, promoted to {@link AbstractBossInstance}.
+ * Carnival Night Act 1 miniboss. The base dispatches one routine, samples
+ * the cleared arena height, rotates its palette, then checks player and top
+ * hits (Obj_CNZMinibossStart, sonic3k.asm:144933-144942).
  *
- * <p>ROM anchors:
- * {@code Obj_CNZMiniboss}, {@code Obj_CNZMinibossInit},
- * {@code Obj_CNZMinibossLower}, and {@code Obj_CNZMinibossLower2}
- * in {@code sonic3k.asm} (dispatch table at line 144874).
- *
- * <p>Workstream D Task 3 moves the Task 7 scaffold onto the shared boss
- * base so downstream tasks (T4-T6) can add the 8-routine state machine,
- * per-hit coil behaviour, and defeat sequencer without re-threading the
- * boss-state plumbing. This commit preserves the Task 7 seams that the
- * headless harness depends on:
- * <ul>
- *   <li>{@link #onArenaChunkDestroyed()} still arms the base-lowering
- *       handoff for one 0x20-pixel arena row-clear signal.</li>
- *   <li>{@link #getCentreX()}/{@link #getCentreY()} mirror the boss
- *       position held in {@link com.openggf.level.objects.boss.BossStateContext}.</li>
- *   <li>{@link #appendRenderCommands(List)} renders the current raw-animation
- *       mapping frame from the CNZ miniboss art sheet.</li>
- * </ul>
- *
- * <p>Hit count is seeded from
- * {@link Sonic3kConstants#CNZ_MINIBOSS_REAL_HITS} (ROM
- * {@code Obj_CNZMinibossInit} — {@code sonic3k.asm:144958},
- * {@code move.b #4,$45(a0)}).
- *
- * <p>Workstream D Task 4 layers in the first three dispatch-table routines
- * from {@code CNZMiniboss_Index} (sonic3k.asm:144944):
- * {@code Obj_CNZMinibossInit} (routine 0, line 144885),
- * {@code Obj_CNZMinibossLower} (routine 2, line 144898) and
- * {@code Obj_CNZMinibossMove} (routine 4, line 144912), plus the
- * {@code Obj_CNZMinibossGo2}/{@code Obj_CNZMinibossGo3} {@code $34(a0)}
- * post-wait callbacks (lines 144903/144918).
- *
- * <p>Workstream D Task 5 extends the dispatch with the next three routines
- * and their {@code $34(a0)} callbacks, keeping the ROM dispatch table
- * canonical (sonic3k.asm:144939..144882):
- * <ul>
- *   <li>routine 6 — duplicate Move slot entered by
- *       {@code Obj_CNZMinibossCloseGo} (sonic3k.asm:144992). The Move
- *       body keeps swinging while the wait-timer cadence ({@code $9F}
- *       from Go3, then {@code $13F}) fires
- *       {@code Obj_CNZMinibossChangeDir} (sonic3k.asm:145005) to
- *       negate {@code x_vel}.</li>
- *   <li>routine 8 — {@code Obj_CNZMinibossOpening} (sonic3k.asm:145011),
- *       a {@code Animate_RawMultiDelay} body. Without the full S3K
- *       animation pipeline the engine models it as a finite wait whose
- *       {@code $34} callback is {@code Obj_CNZMinibossOpenGo}
- *       (sonic3k.asm:145010), which advances to routine A and sets
- *       {@code $38} bit 6 (Open state).</li>
- *   <li>routine A — {@code Obj_CNZMinibossWaitHit} (sonic3k.asm:145024).
- *       Gates on {@code btst #6,status(a0)}; if clear the body
- *       {@code rts} (no timer tick, no position update). On hit the
- *       handler {@code loc_6DB4E} (sonic3k.asm:145030) clears
- *       {@code $38} bit 6, installs the closing animation, writes
- *       {@code $34 = Obj_CNZMinibossCloseGo}, and advances routine to
- *       C. Routine C's body stays deferred to T6; T5 only performs the
- *       transition write.</li>
- * </ul>
- *
- * <p>Task 5 also relocates {@link #tickWait()} from a global dispatch
- * tail into the individual routine bodies that match the ROM's
- * {@code Obj_Wait} tail (Lower, Move, Opening). This mirrors the AIZ
- * miniboss pattern (see {@code AizMinibossInstance}) and removes the
- * 1-frame early-dispatch skew that T4 left pending — a wait timer
- * written by a {@code $34} callback now decrements the first time on
- * the subsequent frame, not the same frame it was set.
+ * <p>Obj_CNZMinibossInit seeds four real hits separately from the collision
+ * property (sonic3k.asm:144955-144960). The top reports individual impacts.
+ * A change in the height published by the screen event suspends the current
+ * routine for a 32-pixel descent, preserving its wait and callback
+ * (CNZMiniboss_MoveDown, sonic3k.asm:145578-145588).
  */
 public final class CnzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
@@ -275,6 +217,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
      * {@code move.b $42(a0),routine(a0)}).
      */
     private int lower2PreviousRoutine;
+    private int observedClearedHeight;
 
     /**
      * Tracks whether {@link #onDefeatStarted()} has already fired.
@@ -345,9 +288,9 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         if (cnz != null) {
             cnz.enterMinibossArenaFromObjectSlot();
             if (!cnz.isMinibossStartReleased()) {
-                // ROM Obj_CNZMiniboss stays fully dormant during the camera-lock
-                // approach and the Obj_Wait 2-second delay (sonic3k.asm:144829-144845):
-                // its first routine only compares Camera_X_pos with $31E0 and rts-es,
+                // Obj_CNZMiniboss (sonic3k.asm:144893-144918) stays dormant
+                // during the camera-lock approach and the two-second wait.
+                // Obj_MonitorMain (sonic3k.asm:40525-40542) animates after both
                 // whatever the camera position when the slot was loaded. It renders
                 // nothing and does NOT set up the boss sprite until
                 // Obj_CNZMinibossGo installs Obj_CNZMinibossStart after the wait.
@@ -361,10 +304,10 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
                 return;
             }
             if (pendingStartReleaseHandoff) {
-                // ROM: Obj_Wait calls Obj_CNZMinibossGo, which only installs
-                // Obj_CNZMinibossStart this update (sonic3k.asm:144903-144916).
-                // Obj_CNZMinibossInit dispatches on the following object update.
+                // Obj_CNZMinibossGo installs the start routine for the next
+                // pass, but allocates the scroll worker now (sonic3k.asm:144920-144930).
                 pendingStartReleaseHandoff = false;
+                cnz.startMinibossScroll();
                 diagnosticSkippedStartGate = true;
                 return;
             }
@@ -418,6 +361,12 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
                 LOG.fine(() -> "CNZ miniboss: unhandled routine "
                         + Integer.toHexString(routine));
             }
+        }
+        // Obj_CNZMinibossStart calls CNZMiniboss_MoveDown between routine
+        // dispatch and palette rotation (sonic3k.asm:144933-144942,145578-145588).
+        if (cnz != null && cnz.getDestroyedArenaRows() != observedClearedHeight) {
+            observedClearedHeight = cnz.getDestroyedArenaRows();
+            onArenaChunkDestroyed();
         }
         tickTimedSparkClock();
         // Obj_CNZMinibossStart (sonic3k.asm:144933-144942) runs the palette
@@ -1073,40 +1022,15 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     }
 
     /**
-     * ROM: Obj_CNZMinibossEndGo (sonic3k.asm:145066):
-     * <pre>
-     *   move.l #Obj_EndSignControlAwaitStart,(a0)
-     *   clr.b  (Boss_flag).w
-     *   jsr    (AfterBoss_Cleanup).l
-     *   lea    (PLC_EndSignStuff).l,a1
-     *   jmp    (Load_PLC_Raw).l
-     * </pre>
-     *
-     * <p>Final defeat step: clears the global {@code Boss_flag}, kicks off
-     * the post-boss cleanup pass, and loads the end-sign PLC. The engine
-     * only mirrors the {@code Boss_flag} clear here (plus the
-     * wall-grab release which is the inverse of the arena-entry
-     * {@code setWallGrabSuppressed(true)}) — {@code AfterBoss_Cleanup} and
-     * {@code PLC_EndSignStuff} are owned by the wider CNZ event / PLC
-     * systems and land in T10/T11.
+     * Obj_CNZMinibossEndGo clears Boss_flag before the end sign
+     * (sonic3k.asm:145066-145071). AfterBoss_CNZ returns immediately
+     * (sonic3k.asm:176675-176678), leaving the wall lock to CNZ1BGE_DoTransition.
      */
     private void onEndGo() {
         Sonic3kCNZEvents cnz = getCnzEvents();
         if (cnz != null) {
-            // ROM sonic3k.asm:145063 — clr.b (Boss_flag).w.
             cnz.setBossFlag(false);
-            // Inverse of the arena-entry setWallGrabSuppressed(true) in
-            // Sonic3kCNZEvents#handleAct1Entry; re-enables wall-grab now
-            // that the boss fight is over and the post-boss transition
-            // will be driven by the existing Events_fg_5 / BG_FG_REFRESH
-            // chain.
-            cnz.setWallGrabSuppressed(false);
         }
-        // ROM sonic3k.asm:145064 — jsr (AfterBoss_Cleanup).l — deferred to
-        // the post-boss zone event flow (T10/T11 — music restart, camera
-        // unlock handled by Sonic3kCNZEvents).
-        // ROM sonic3k.asm:145065-145066 — PLC_EndSignStuff load — deferred
-        // to the PLC slice (T10/T11).
     }
 
     /**
@@ -1437,7 +1361,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
      * against {@code $3C(a0)} and, when it changes, stores the current
      * routine in {@code $42(a0)}, enters {@code Obj_CNZMinibossLower2}, and
      * seeds {@code $43(a0) = $1F}; {@code Lower2} then lowers one pixel per
-     * update (sonic3k.asm:145573-145580, 145037-145046). The top-piece
+     * update (sonic3k.asm:145578-145588, 145037-145046). The top-piece
      * block explosion only writes the impact coordinate and visual child
      * (sonic3k.asm:145269-145289); this hook represents the later
      * {@code Events_bg+$04} row-clear observation.
@@ -1446,8 +1370,6 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         lower2PreviousRoutine = state.routine;
         state.routine = ROUTINE_LOWER2;
         lower2Counter = LOWERING_STEP_PIXELS - 1;
-        waitTimer = -1;
-        waitCallback = WaitCallback.NONE;
     }
 
     public boolean isOpenForTopHit() {

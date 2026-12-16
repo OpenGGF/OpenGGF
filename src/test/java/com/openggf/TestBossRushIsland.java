@@ -29,6 +29,7 @@ import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
+import com.openggf.level.Pattern;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.level.RunwayGroundCheck;
@@ -610,14 +611,222 @@ class TestBossRushIsland extends BossRushClassicRoute {
             // The last cell of the incoming bank used to survive until
             // loc_71420 (sonic3k.asm:149954-149962) started a palette
             // controller with no world position during the defeat.
-            play("knuckles", BossRushTestDriver.cartridges("knuckles", "CNZ1", "CNZ2", "ICZ1K", "ICZ2"));
+            play("knuckles", BossRushTestDriver.cartridges("knuckles", "CNZ1", "CNZ2", "ICZ1K", "ICZ2")
+                    .withPitStops("EVERY_BOSS"));
+        });
+    }
+
+    @Test
+    void carnivalNightJoinUsesVisibleCorridorAndBoundsApproach() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "CNZ1").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            int stopped = loop.hostedRuns.hudTimeFrames();
+            var level = GameServices.level();
+            int floorRow = (player().getCentreY() + player().getStandYRadius() + 1) & ~15;
+            for (int x = 0x3160; x < 0x3180; x += Pattern.PATTERN_WIDTH) {
+                int drawn = level.getForegroundTileDescriptorFromTilemapAtWorld(x, floorRow);
+                int patternIndex = drawn & 0x7FF;
+                assertNotEquals(0, patternIndex, "CNZ1 drawn join floor tile is blank at 0x" + Integer.toHexString(x));
+                var pattern = level.getCurrentLevel().getPattern(patternIndex);
+                assertNotNull(pattern, "CNZ1 drawn join floor pattern at 0x" + Integer.toHexString(x));
+                boolean opaque = false;
+                for (int py = 0; py < Pattern.PATTERN_HEIGHT && !opaque; py++) {
+                    for (int px = 0; px < Pattern.PATTERN_WIDTH; px++) {
+                        if (pattern.getPixel(px, py) != 0) {
+                            opaque = true;
+                            break;
+                        }
+                    }
+                }
+                assertTrue(opaque, "CNZ1 drawn join floor has no visible pixels at 0x" + Integer.toHexString(x));
+            }
+            int startX = player().getCentreX();
+            int frames = 0;
+            input.handleKeyEvent(right, GLFW_PRESS);
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "CNZ1 approach stays off the clock");
+                stepProtected();
+                frames++;
+            }
+            assertTrue(driver.step != null && driver.step.bossArenaActive(), "CNZ1 arena triggered");
+            assertTrue(frames <= 95, "CNZ1 approach took too many frames: " + frames);
+            assertTrue(player().getCentreX() - startX <= 550,
+                    "CNZ1 approach distance too large: " + (player().getCentreX() - startX));
+            assertTrue(0x3160 - GameServices.camera().getX() < -24,
+                    "CNZ1 post cleared viewport before arena trigger: joinScreenX=" + (0x3160 - GameServices.camera().getX()));
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "CNZ1 trigger stays off the clock");
+            resolve("CNZ1", 2);
+        });
+    }
+
+    @Test
+    void skySanctuaryApproachKeepsRunnerInFrameAndUnmaskedUntilLock() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            int stopped = loop.hostedRuns.hudTimeFrames();
+            var probe = new RunwayBackgroundProbe();
+            var camera = GameServices.camera();
+            assertTrue(player().getCentreX() < 0x160,
+                    "SSZG runner did not teleport into room on initial approach: x=" + player().getCentreX());
+            assertTrue(camera.getMinX() < 0,
+                    "SSZG left bound stayed open across initial approach, got " + camera.getMinX());
+            assertTrue(probe.arenaMask().left() <= 0, "no left static band past SSZG join on initial approach");
+            int previousX = player().getCentreX();
+            boolean locked = false;
+            int frames = 0;
+            input.handleKeyEvent(right, GLFW_PRESS);
+            while (frames < 160 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "SSZG approach stays off the clock");
+                if (!locked) {
+                    int x = player().getCentreX();
+                    int dx = x - previousX;
+                    assertTrue(dx >= 0 && dx <= 8,
+                            "SSZG runner teleported by " + dx + " px at frame " + frames);
+                    assertTrue(player().getXSpeed() > 0, "SSZG runner kept forward speed at frame " + frames);
+                    assertTrue(x >= camera.getX() && x < camera.getX() + camera.getWidth(),
+                            "SSZG runner stayed inside frame at x=" + x + " cam=" + camera.getX());
+                    if (camera.getMinX() == 0x160 && camera.getMaxX() == 0x160) {
+                        locked = true;
+                        int joinScreenX = 0x100 - camera.getX();
+                        assertTrue(joinScreenX < -24,
+                                "SSZG post cleared viewport before $160 lock: joinScreenX=" + joinScreenX);
+                    } else {
+                        assertTrue(camera.getMinX() < 0,
+                                "SSZG left bound stayed open before $160 lock, got " + camera.getMinX());
+                        assertTrue(probe.arenaMask().left() <= 0,
+                                "no left static band past SSZG join at frame " + frames);
+                    }
+                    previousX = x;
+                }
+                stepProtected();
+                frames++;
+            }
+            assertTrue(locked, "SSZG reached native $160 lock");
+            assertTrue(driver.step != null && driver.step.bossArenaActive(), "SSZG arena triggered");
+            assertTrue(frames <= 135, "SSZG approach took too many frames: " + frames);
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames(), "SSZG trigger stays off the clock");
+            resolve("SSZG", 2);
+        });
+    }
+
+    @Test
+    void skySanctuaryApproachStartingPastLockStillClampsAndSpawnsBoss() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZG runway approach must still be active");
+            var camera = GameServices.camera();
+            int focusExcess = Math.max(0, com.openggf.camera.DeadzoneGeometry.rightEdge(camera.getWidth())
+                    - com.openggf.camera.DeadzoneGeometry.rightEdge(WIDTH));
+            // Position the camera so the very first GHZ-band tick reads signedNativeX > $160.
+            camera.setX((short) (0x164 - focusExcess));
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player(), 0x204);
+            player().setAir(false);
+            buttons(0);
+            stepProtected();
+            assertEquals(0x160, camera.getMinX(), "SSZG must lock minX to $160 when arriving past $160");
+            assertEquals(0x160, camera.getMaxX(), "SSZG must clamp maxX to $160 instead of opening to $19A0");
+            int frames = 0;
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                assertEquals(0x160, camera.getMaxX(), "SSZG maxX stayed clamped at $160 until spawn");
+                stepProtected();
+                frames++;
+            }
+            assertTrue(driver.step != null && driver.step.bossArenaActive(),
+                    "SSZG boss must still spawn when the approach camera reads just past $160");
+            resolve("SSZG", 2);
+        });
+    }
+
+    @Test
+    void skySanctuaryAirborneCrossingKeepsMinXOpenUntilLockFires() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZG").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZG runway approach must still be active");
+            var camera = GameServices.camera();
+            int focusExcess = Math.max(0, com.openggf.camera.DeadzoneGeometry.rightEdge(camera.getWidth())
+                    - com.openggf.camera.DeadzoneGeometry.rightEdge(WIDTH));
+            // Cross $160 while airborne: minX must remain open until the lock actually fires.
+            camera.setX((short) (0x164 - focusExcess));
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player(), 0x204);
+            com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player(), 0x820);
+            player().setAir(true);
+            player().setYSpeed((short) -0x200);
+            buttons(0);
+            stepProtected();
+            assertTrue(player().getAir(), "runner should still be airborne on first past-$160 tick");
+            assertTrue(camera.getMinX() < 0x160,
+                    "SSZG minX must stay open while airborne past $160, got " + camera.getMinX());
+            assertEquals(0x160, camera.getMaxX(), "SSZG maxX stays clamped at $160");
+            int frames = 0;
+            boolean locked = false;
+            while (frames < 120 && !(driver.step != null && driver.step.bossArenaActive())) {
+                if (player().getAir() && !locked) {
+                    assertTrue(camera.getMinX() < 0x160,
+                            "SSZG minX closed before landing at frame " + frames + ": " + camera.getMinX());
+                }
+                stepProtected();
+                if (camera.getMinX() == 0x160 && camera.getMaxX() == 0x160) {
+                    locked = true;
+                }
+                frames++;
+            }
+            assertTrue(locked, "SSZG lock must write minX and maxX together once grounded");
+            assertTrue(driver.step != null && driver.step.bossArenaActive(),
+                    "SSZG boss must spawn after landing");
+            resolve("SSZG", 2);
+        });
+    }
+
+    @Test
+    void sszeApproachWithLowRunnerYKeepsMaxXOpen() throws Exception {
+        installed = List.of("s1", "s3k");
+        withViewport(426, 240, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "GHZ", "SSZE").withPitStops("OFF"));
+            approach("GHZ");
+            resolve("GHZ");
+            depart("GHZ");
+            assertTrue(LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level()),
+                    "SSZE runway approach must still be active");
+            var camera = GameServices.camera();
+            int initialCamX = camera.getX();
+            assertTrue(initialCamX > 0x1000,
+                    "SSZE approach should start near the Mecha Sonic room, got camX=0x"
+                            + Integer.toHexString(initialCamX));
+            // Drop runner into the GHZ lock Y range [$7C0, $880) while far east on SSZE.
+            com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player(), 0x800);
+            buttons(0);
+            stepProtected();
+            assertTrue(camera.getMaxX() >= 0x19A0,
+                    "SSZE approach with low runner Y must keep maxX open, got 0x"
+                            + Integer.toHexString(camera.getMaxX()));
+            assertTrue(camera.getX() > 0x1000,
+                    "SSZE camera must not snap left to $160, got 0x"
+                            + Integer.toHexString(camera.getX()));
         });
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {
-        exercise(character, BossRushTestDriver.island(character), false);
+        exercise(character, BossRushTestDriver.island(character).withPitStops("EVERY_BOSS"), false);
     }
 
     @ParameterizedTest
@@ -627,7 +836,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             // The ordinary Sonic route also holds the two backgrounds
             // through 1,200 steps so we exercise the full-height readback.
             if (output != null) output = Files.createDirectories(output.resolve("tall"));
-            play(runner, BossRushTestDriver.cartridges(runner, ids.split("[+]")));
+            play(runner, BossRushTestDriver.cartridges(runner, ids.split("[+]")).withPitStops("EVERY_BOSS"));
         });
     }
 
@@ -636,7 +845,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             "sonic,LBZ1+LBZ2+BEAM", "knuckles,LBZ1K+LBZ2K+BIGARM", "sonic,FBZ1+FBZ2+HANG+AIZ1",
             "sonic,SKDEZ2+GIANT+CHASE", "knuckles,LRZ1+SSZK+SUPER", "tails,LRZ1+LRZ3", "tails,LRZ3+HPZ", "sonic,AIZ1+DDZ"})
     void retryWithRestStopShield(String character, String ids) throws Exception {
-        exercise(character, BossRushTestDriver.cartridges(character, ids.split("[+]")), true);
+        exercise(character, BossRushTestDriver.cartridges(character, ids.split("[+]")).withPitStops("EVERY_BOSS"), true);
     }
 
     @ParameterizedTest
@@ -644,7 +853,64 @@ class TestBossRushIsland extends BossRushClassicRoute {
     void restrictTheWholeFinalPair(String character, String source, String first, String second) throws Exception {
         noFinalCarry = true;
         prefix = "none-";
-        exercise(character, BossRushTestDriver.finale(character, "NONE", source, first, second), false);
+        exercise(character, BossRushTestDriver.finale(character, "NONE", source, first, second)
+                .withPitStops("EVERY_BOSS"), false);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"sonic,LBZ2,BEAM", "knuckles,LBZ2K,BIGARM"})
+    void linkedDirectJoinMatchesEveryBossSplitStart(String character, String first, String second) throws Exception {
+        int[] everyBoss = runLinkedPairAndMeasureSplitStart(character, first, second, "EVERY_BOSS");
+        int[] off = runLinkedPairAndMeasureSplitStart(character, first, second, "OFF");
+        assertArrayEquals(everyBoss, off, first + "->" + second
+                + " [defeatFrame, secondFightStartFrame, firstSplit, secondSplit, total]: "
+                + java.util.Arrays.toString(everyBoss) + " vs " + java.util.Arrays.toString(off));
+    }
+
+    private int[] runLinkedPairAndMeasureSplitStart(String character, String first, String second, String pitStops)
+            throws Exception {
+        int[] metrics = new int[5];
+        try {
+            withGame(false, () -> {
+                open(BossRushTestDriver.cartridges(character, first, second).withPitStops(pitStops));
+                segment = pitStops + "-" + character + "-" + first;
+                approachIsland(first);
+                resolve(first, 1);
+                metrics[0] = GameServices.level().getFrameCounter();
+                int clockAfterFirst = loop.hostedRuns.hudTimeFrames();
+                leave(first, true, false);
+                segment = pitStops + "-" + character + "-" + second;
+                // Drive the linked approach using the live level frame counter so both
+                // modes feed identical inputs on every world frame and observe the exact
+                // frame BossRushRun transitions APPROACH -> FIGHT for the second boss.
+                input.handleKeyEvent(right, GLFW_PRESS);
+                for (int i = 0; i < 4500 && !driver.inFight(); i++) {
+                    assertEquals(clockAfterFirst, loop.hostedRuns.hudTimeFrames(),
+                            second + " clock must stay paused until arena trigger");
+                    if (second.equals("BEAM")) {
+                        int f = GameServices.level().getFrameCounter();
+                        input.handleKeyEvent(jump, f % 83 >= 20 && f % 83 < 64 ? GLFW_PRESS : GLFW_RELEASE);
+                    }
+                    stepProtected();
+                }
+                assertTrue(driver.inFight(), second + " entered FIGHT phase");
+                metrics[1] = GameServices.level().getFrameCounter();
+                assertEquals(clockAfterFirst, loop.hostedRuns.hudTimeFrames(),
+                        second + " trigger frame itself is untimed");
+                input.handleKeyEvent(jump, GLFW_RELEASE);
+                resolve(second, 2);
+                awaitVictoriousExit("linked pair " + pitStops);
+                assertTrue(driver.result().cleared());
+                assertEquals(List.of(first, second), driver.splitIds());
+                metrics[2] = driver.splitFrames().get(0);
+                metrics[3] = driver.splitFrames().get(1);
+                metrics[4] = driver.result().totalFrames();
+                assertEquals(metrics[2] + metrics[3], metrics[4]);
+            });
+        } finally {
+            close();
+        }
+        return metrics;
     }
 
     @ParameterizedTest
@@ -722,10 +988,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
         boot(false, games);
         openSetup(BossRushTestDriver.menu(games));
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Sonic 3 & Knuckles alone
         for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Knuckles
-        for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         startMenuRun();
         assertEquals("s3k", driver.ready.spec().gameId());
         assertEquals("knuckles", driver.ready.spec().character());
@@ -734,6 +1001,171 @@ class TestBossRushIsland extends BossRushClassicRoute {
         segment = "setup-knuckles";
         approachIsland("AIZ1K");
         resolve("AIZ1K", 1);
+    }
+
+    @Test
+    void customThreeBossCrossGameRouteFromMenu() throws Exception {
+        installed = List.of("s1", "s2", "s3k");
+        prefix = "custom-3boss-";
+        withGame(() -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            captureMenu("setup");
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Open Custom Route picker
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add GHZ (index 0)
+            for (int i = 0; i < 7; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add EHZ (index 7)
+            for (int i = 0; i < 10; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add AIZ1 (index 17)
+            captureMenu("picker");
+
+            // Switch to Route pane, test live grab/reorder on EHZ, then restore order and start.
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (cursor on AIZ1, index 2)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);    // EHZ (index 1)
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Grab EHZ
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);    // Move EHZ to index 0
+            captureMenu("picker-reorder");
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Move EHZ back to index 1
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Place EHZ
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // AIZ1 (index 2)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 3)
+            startMenuRun();
+
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1"), driver.encounterIds());
+            assertEquals("s1", driver.ready.spec().gameId());
+            var original = driver.handle;
+
+            approach("GHZ");
+            resolve("GHZ");
+            assertEquals(List.of("GHZ"), driver.splitIds());
+            depart("GHZ");
+
+            approach("EHZ");
+            resolve("EHZ");
+            assertEquals(List.of("GHZ", "EHZ"), driver.splitIds());
+            depart("EHZ");
+
+            segment = prefix + "AIZ1";
+            approachIsland("AIZ1");
+            resolve("AIZ1", 3);
+            assertTrue(driver.handle.bossDefeatPlaying(), "final hit freezes clock while Fire Breath explodes");
+            awaitVictoriousExit("custom 3-boss route returns to results");
+
+            assertSame(original, driver.handle);
+            assertEquals(1, driver.loads);
+            assertTrue(driver.result().cleared());
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1"), driver.splitIds());
+            int sum = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(sum, driver.result().totalFrames());
+            assertEquals(sum, driver.storedTotal(), "custom route saves its own record");
+            assertEquals(-1, driver.storedFullGameTotal("s123"), "full-game ALL record stays isolated");
+            assertEquals(-1, driver.storedFullGameTotal("s1"), "full-game S1 record stays isolated");
+            buttons(0);
+            tick();
+            captureMenu("results");
+
+            // Fresh Boss Rush setup visit loads the persisted custom route directly without reopening the picker.
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);   // Start run
+            startMenuRun();
+            assertEquals(List.of("GHZ", "EHZ", "AIZ1"), driver.encounterIds());
+            assertEquals(sum, driver.previousBestTotal(), "persisted custom route restores its PB");
+        });
+    }
+
+    @Test
+    void customAngelIslandToDoomsdayFromMenu() throws Exception {
+        installed = List.of("s3k");
+        prefix = "custom-aiz-ddz-";
+        withGame(() -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);  // Custom
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Open Custom Route picker
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Add AIZ1 (index 0)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);    // Wrap to DDZ (last in Sonic's S3K catalog)
+            pressPad(GLFW_GAMEPAD_BUTTON_X);          // Add DDZ
+            captureMenu("picker");
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (cursor on DDZ, index 1)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 2)
+            startMenuRun();
+
+            assertEquals(List.of("AIZ1", "DDZ"), driver.encounterIds());
+            assertEquals("s3k", driver.ready.spec().gameId());
+
+            segment = prefix + "AIZ1";
+            approachIsland("AIZ1");
+            assertEquals(3, driver.handle.playerRings());
+            resolve("AIZ1", 1);
+            leave("AIZ1", false, true);
+
+            segment = prefix + "DDZ";
+            flight = true;
+            approachIsland("DDZ");
+            assertTrue(player().isSuperSonic(), "Doomsday starts in Super Sonic powered flight");
+            assertEquals(50, driver.handle.playerRings(), "Doomsday enforces the 50-ring entry floor");
+            save("entered");
+            resolve("DDZ", 2);
+            awaitVictoriousExit("AIZ1 -> DDZ returns to results");
+
+            assertTrue(driver.result().cleared());
+            assertEquals(1, driver.loads);
+            assertEquals(List.of("AIZ1", "DDZ"), driver.splitIds());
+            int sum = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(sum, driver.result().totalFrames());
+            assertEquals(sum, driver.storedTotal());
+            assertEquals(-1, driver.storedFullGameTotal("s3k"), "custom AIZ1->DDZ stays separate from full S3K");
+        });
+    }
+
+    @Test
+    void customRevisitCartridgeRouteFromMenu() throws Exception {
+        installed = List.of("s1", "s2");
+        prefix = "custom-revisit-";
+        withGame(() -> {
+            openSetup(BossRushTestDriver.menu(installed));
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Open Custom Route picker
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add GHZ (index 0)
+            for (int i = 0; i < 7; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add EHZ (index 7)
+            for (int i = 0; i < 6; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            pressPad(GLFW_GAMEPAD_BUTTON_X);         // Add MZ (index 1)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Route pane (MZ, index 2)
+            pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);  // Start run (index 3)
+            startMenuRun();
+
+            assertEquals(List.of("GHZ", "EHZ", "MZ"), driver.encounterIds());
+            assertEquals("s1", driver.ready.spec().gameId());
+            var original = driver.handle;
+
+            approach("GHZ");
+            resolve("GHZ");
+            assertEquals(List.of("GHZ"), driver.splitIds());
+            depart("GHZ");
+
+            approach("EHZ");
+            resolve("EHZ");
+            assertEquals(List.of("GHZ", "EHZ"), driver.splitIds());
+            depart("EHZ");
+
+            approach("MZ");
+            resolve("MZ");
+            awaitVictoriousExit("s1 -> s2 -> s1 revisit returns to results");
+
+            assertSame(original, driver.handle);
+            assertEquals(1, driver.loads);
+            assertTrue(driver.result().cleared());
+            assertEquals(List.of("GHZ", "EHZ", "MZ"), driver.splitIds());
+            int sum = driver.splitFrames().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(sum, driver.result().totalFrames());
+            assertEquals(sum, driver.storedTotal());
+            assertEquals(-1, driver.storedFullGameTotal("s12"), "custom revisit route stays separate from S1+S2");
+        });
     }
 
     @ParameterizedTest
@@ -747,9 +1179,9 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void dieAfterCrossing(boolean restart) throws Exception {
         openSetup(BossRushTestDriver.menu(installed));
         if (restart) {
-            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Life loss
-            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         }
         captureMenu("setup");
         startMenuRun();
@@ -858,15 +1290,16 @@ class TestBossRushIsland extends BossRushClassicRoute {
         if (fromSetup) {
             openSetup(run);
             if (character.equals("tails")) {
-                for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+                for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
                 pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
-                for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+                for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
             }
             captureMenu("setup");
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
             captureMenu("games");
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             startMenuRun();
+            assertEquals("EVERY_3RD", driver.pitStops());
             assertEquals(character, driver.ready.spec().character());
         } else {
             open(run);
@@ -1202,6 +1635,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         int stopped = loop.hostedRuns.hudTimeFrames();
         var source = GameServices.level();
         int oldCamera = GameServices.camera().getX();
+        boolean expectedStop = driver.pitStopDueAfter(driver.splitFrames().size() - 1);
         // Exercise real worker back-pressure for the two underwater exits
         // and the rooms where an arena plane ends inside a moving viewport.
         boolean delay = id.equals("LRZ3") || switch (segment) {
@@ -1209,7 +1643,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
             default -> false;
         };
         try (var hold = delay ? PreparedLevelWorkerTestSync.holdWorker() : null) {
-            visitStop(source, stopped, linked, delay);
+            if (expectedStop) {
+                visitStop(source, stopped, linked, delay);
+            } else {
+                passDirectRunway(id, source, stopped, linked, delay);
+            }
             if (segment.endsWith("CHASE")) {
                 var camera = GameServices.camera();
                 assertTrue(oldCamera > camera.getMaxX(), "the moving arena has outrun the finite exit");
@@ -1225,6 +1663,49 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
         if (delay) PreparedLevelWorkerTestSync.awaitSubmittedWork();
         crossJoin(source, stopped, launchesFlight);
+    }
+
+    private void passDirectRunway(String id, LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
+        if (segment.endsWith("-SOZ2") && GameServices.camera().getWidth() > WIDTH) {
+            var camera = GameServices.camera();
+            for (int i = 0; i < 32; i++) {
+                int previous = camera.getX();
+                stepProtected();
+                assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop"));
+                assertTrue(Math.abs(camera.getX() - previous) <= camera.getFastScrollCap());
+            }
+            assertArenaFramed("SOZ2 defeat");
+        }
+        for (int t = 0; t <= 1200; t++) {
+            assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop after " + id));
+            assertNull(driver.stopView(), () -> status("unexpected stop view after " + id));
+            assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
+            if (linked && !driver.currentEncounterId().equals(id)) {
+                assertSame(source, GameServices.level());
+                return;
+            }
+            if (!linked && (source != GameServices.level() || LevelFrameRuntimeAccess.onRunwayStrip(source))) {
+                if (source == GameServices.level()) {
+                    if (!segment.endsWith("CHASE")) assertFalse(player().isOnObject(), () -> status("retired mount"));
+                    RunwayGroundCheck.departure(segment);
+                    if (segment.endsWith("SKDEZ2")) {
+                        assertFalse(GameServices.gameState().isReverseGravityActive());
+                        assertEquals(lowerDeck, player().getCentreY() >= 0x270, "exercise both sides of the gravity room");
+                    }
+                    if (!delay) {
+                        for (int s = 0; s < 4 && source == GameServices.level(); s++) {
+                            stepProtected();
+                            assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop after " + id));
+                            assertEquals(stopped, loop.hostedRuns.hudTimeFrames());
+                        }
+                        if (source == GameServices.level()) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                    }
+                }
+                return;
+            }
+            stepProtected();
+        }
+        fail(status("direct runway did not open after " + id));
     }
 
     private void visitStop(LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {

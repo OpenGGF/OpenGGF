@@ -9,6 +9,7 @@ import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
@@ -67,6 +68,7 @@ public class AizRideVineObjectInstance extends AbstractObjectInstance
     };
     private final AizVineHandleLogic.State handle = new AizVineHandleLogic.State();
     private boolean childSlotsReserved;
+    private int handleExecutionSlot = -1;
 
     private State state = State.WAIT_FOR_GRAB;
     private int rootAngle;
@@ -133,6 +135,16 @@ public class AizRideVineObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getExecutionSlotIndex() {
+        // Obj_AIZRideVine rewrites its last child as the handle
+        // (sonic3k.asm:46155-46184). The handle positions a swinging rider
+        // (AIZRideVineHandle_PositionHeldPlayer, sonic3k.asm:46707-46723)
+        // after any intervening platform's solid pass. Keep the parent
+        // slot for lifetime and reservation ownership, as on the giant vine.
+        return handleExecutionSlot >= 0 ? handleExecutionSlot : super.getExecutionSlotIndex();
+    }
+
+    @Override
     public boolean isPersistent() {
         // loc_21F38 always applies the root's coarse-X cull, then deletes the
         // complete child chain before Delete_Current_Sprite. The handle grab
@@ -173,17 +185,21 @@ public class AizRideVineObjectInstance extends AbstractObjectInstance
         childSlotsReserved = true;
         ObjectServices svc = tryServices();
         if (svc != null && svc.objectManager() != null) {
-            svc.objectManager().allocateChildSlotsAfter(
+            int[] slots = svc.objectManager().allocateChildSlotsAfter(
                     spawn, getReservedChildSlotCount(), getSlotIndex());
+            handleExecutionSlot = slots[slots.length - 1];
         }
     }
 
     @Override
     public void onUnload() {
         clearGrabbedPlayers();
+        if (handleExecutionSlot >= 0 && tryServices() != null) {
+            ObjectLifetimeOps.releaseParentSlotKeepingChildren(services().objectManager(), this);
+        }
         if (spawn.layoutIndex() < 0 && childSlotsReserved) {
             for (int i = 0; i < getReservedChildSlotCount(); i++) {
-                com.openggf.level.objects.ObjectLifetimeOps.freeReservedChildSlot(services().objectManager(), spawn, i);
+                ObjectLifetimeOps.freeReservedChildSlot(services().objectManager(), spawn, i);
             }
         }
     }

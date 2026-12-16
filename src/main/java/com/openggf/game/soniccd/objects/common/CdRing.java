@@ -21,6 +21,7 @@ import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.rings.RingDrawInternalAccess;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingSpawn;
+import com.openggf.level.rings.RewindableRingSpawns;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -57,8 +58,9 @@ public final class CdRing extends CdObject
 
     private enum State { INIT, MAIN, SPARKLE }
 
-    private RingSpawn ring;
-    private List<RingSpawn> group;
+    // The entry owns the first placement. Each child holds its own singleton.
+    // Preserve placement indices across restore, including co-located rings.
+    private final RewindableRingSpawns group;
     /** oVar32: the entry's X, which every ring of the group despawns by (restored by the rewind capture). */
     private int anchorX;
     private State state;
@@ -66,13 +68,15 @@ public final class CdRing extends CdObject
 
     /** A layout entry; its ring group comes from the level's ring placement mapping at routine 0. */
     public CdRing(ObjectSpawn spawn) {
-        this(spawn, null, List.of(), spawn.x(), State.INIT);
+        this(spawn, List.of(), spawn.x(), State.INIT);
     }
 
-    private CdRing(ObjectSpawn spawn, RingSpawn ring, List<RingSpawn> group, int anchorX, State state) {
+    private CdRing(ObjectSpawn spawn, List<RingSpawn> group, int anchorX, State state) {
         super(spawn, "Ring");
-        this.ring = ring;
-        this.group = List.copyOf(group);
+        this.group = new RewindableRingSpawns(group, () -> {
+            ObjectServices current = tryServices();
+            return current != null ? current.ringManager() : null;
+        });
         this.anchorX = anchorX;
         this.state = state;
         this.x = spawn.x();
@@ -90,7 +94,7 @@ public final class CdRing extends CdObject
         switch (state) {
             case INIT -> init(rings);
             case MAIN -> {
-                if (rings != null && rings.isCollected(ring)) {
+                if (rings != null && rings.isCollected(group.getFirst())) {
                     state = State.SPARKLE;
                 } else if (!flags().timeStopped()) {
                     // ObjRing_Main copies the running clock into this slot (Ring/Main.asm:226-232).
@@ -104,7 +108,7 @@ public final class CdRing extends CdObject
                 priority = 1;
                 ObjectManager objects = services().objectManager();
                 int frames = objects != null ? objects.getFrameCounter() : vIntRunCount;
-                if (rings == null || rings.isCollectedAndSparkleDone(ring, frames)) setDestroyed(true);
+                if (rings == null || rings.isCollectedAndSparkleDone(group.getFirst(), frames)) setDestroyed(true);
             }
         }
     }
@@ -125,7 +129,7 @@ public final class CdRing extends CdObject
             ObjectSpawn childSpawn = new ObjectSpawn(member.x(), member.y(), spawn.objectId(), spawn.subtype(),
                     spawn.renderFlags(), false, spawn.rawYWord());
             // .Loop: bsr.w FindNextObjSlot; bne.w .DidInit (Ring/Main.asm:147-148).
-            CdRing child = new CdRing(childSpawn, member, List.of(member), anchorX, State.MAIN);
+            CdRing child = new CdRing(childSpawn, List.of(member), anchorX, State.MAIN);
             child.priority = priority;
             objects.addDynamicObjectAfterCurrent(child);
             if (child.isDestroyed()) break;
@@ -134,7 +138,7 @@ public final class CdRing extends CdObject
         // (Ring/Main.asm:114,146).
         if (anyLive && objects != null) objects.clearSpawnCounterActiveBit(getSpawn());
         // .ChkDel: btst #0 of the collected bits deletes the entry (Ring/Main.asm:203-209).
-        if (rings != null && rings.isCollected(ring)) {
+        if (rings != null && rings.isCollected(group.getFirst())) {
             setDestroyed(true);
             return;
         }
@@ -150,14 +154,15 @@ public final class CdRing extends CdObject
             RingSpawn canonical = rings != null ? rings.resolveCanonicalSpawn(x, y) : null;
             mapped = List.of(canonical != null ? canonical : new RingSpawn(x, y, -1));
         }
-        group = List.copyOf(mapped);
-        ring = group.getFirst();
+        group.bind(mapped);
     }
 
     @Override
-    protected boolean despawnsByCheckObjDespawn() {
-        // ObjRing_Main's own check against oVar32, the entry's X (Ring/Main.asm:214-224); not while sparkling.
-        return state == State.MAIN;
+    public boolean isCustomOutOfRange(int cameraX) {
+        // ObjRing_Main (Ring/Main.asm:214-232) tests the anchor and jumps
+        // straight to DrawObject. It skips DespawnObjTimeWarp, even during
+        // a live warp. A collected sparkle bypasses the range test too.
+        return state == State.MAIN && outsideDespawnRange(anchorX, cameraX, renderFlagOnScreen());
     }
 
     @Override protected int despawnX() { return anchorX; }
@@ -188,7 +193,7 @@ public final class CdRing extends CdObject
         // four frames of 6 then $FC (Ring/Data/Animations.asm) put ObjRing_Destroy's DeleteObject on its 26th
         // pass, 25 frames after the touch (R32A: collected levelFrames 371, slot 43 free natively in 396).
         if (rings != null && com.openggf.level.rings.RingManagerInternalAccess.collectPlacedRingBeforeItsPass(
-                rings, ring, player, frameCounter)) {
+                rings, group.getFirst(), player, frameCounter)) {
             state = State.SPARKLE;
         }
     }
@@ -196,7 +201,8 @@ public final class CdRing extends CdObject
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         RingManager rings = services().ringManager();
-        if (rings == null || state == State.INIT || ring == null || !admitsWorldSprite()) return;
+        if (rings == null || state == State.INIT || group.isEmpty() || !admitsWorldSprite()) return;
+        RingSpawn ring = group.getFirst();
         if (state == State.MAIN && flags().timeStopped() && !rings.isCollected(ring)) {
             if (rings.isRenderable(ring, 0)) {
                 SpritePresentation.withLayer(services().graphicsManager(), SpritePresentation.Layer.RINGS,
@@ -220,11 +226,13 @@ public final class CdRing extends CdObject
     @Override
     public com.openggf.level.objects.AbstractObjectInstance recreateForRewind(
             com.openggf.level.objects.RewindRecreateContext ctx) {
-        return new CdRing(ctx.spawn(), null, List.of(), ctx.spawn().x(), State.MAIN);
+        return new CdRing(ctx.spawn(), List.of(), ctx.spawn().x(), State.MAIN);
     }
 
     @Override
     public String traceDebugDetails() {
+        if (group.isEmpty()) return "state=" + state + " group=0";
+        RingSpawn ring = group.getFirst();
         return String.format("state=%s ring=@%04X,%04X group=%d anchor=%04X", state, ring.x(), ring.y(),
                 group.size(), anchorX);
     }

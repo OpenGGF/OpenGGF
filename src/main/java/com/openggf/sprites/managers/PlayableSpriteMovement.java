@@ -1253,8 +1253,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			boolean usesGlideProbes = routines != null && routines.fallFromGlideUsesGlideProbes();
 			boolean landed;
 			if (usesGlideProbes) {
-				// Knuckles_DoLevelCollision2 returns temporary contact flags and
-				// leaves inertia intact on wall contact. React only to its floor flag.
+				// The glide probes return temporary contact flags and leave
+				// inertia intact on wall contact. React only to their floor flag.
 				landed = (collectGlideCollision() & GLIDE_COLLISION_LAND) != 0;
 			} else {
 				doLevelCollision(sprite.isForceFloorCheck());
@@ -1269,11 +1269,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				sprite.setGSpeed((short) 0);
 				sprite.setXSpeed((short) 0);
 				sprite.setYSpeed((short) 0);
-				if (usesGlideProbes) {
-					resetFallingGlideFloorState();
-				} else {
+				// Knuckles_Fall_From_Glide plays GlideLand before Knux_TouchFloor
+				// (sonic3k.asm:30960-30979). KiS2 shares the probes and omits the sound.
+				if (routines == null || routines.playsGlideFallLandingSound()) {
 					com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.GLIDE_LAND, audioManager);
 				}
+				if (usesGlideProbes) resetFallingGlideFloorState();
 				int hexAngle = sprite.getAngle() & 0xFF;
 				int adjusted = (hexAngle + 0x20) & 0xC0;
 				if (adjusted == 0) {
@@ -2996,10 +2997,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 
 	private void resetFallingGlideFloorState() {
-		// KiS2 c336fede Sonic_ResetOnFloor_Part2/Part3, s2.asm lines 40963–41023.
+		// Knux_TouchFloor (sonic3k.asm:32869-32910) and KiS2
+		// Sonic_ResetOnFloor_Part2/Part3 (docs/kis2disasm/s2.asm:40963-41023).
 		com.openggf.sprites.playable.PlayableSpriteInternalAccess.landForNativeFloorReset(sprite);
 		sprite.setPushing(false);
 		sprite.setFlipAngle(0);
+		sprite.setFlipType(0);
 		sprite.setFlipTurned(false);
 		sprite.setFlipsRemaining(0);
 		sprite.setLookDelayCounter((short) 0);
@@ -4666,17 +4669,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			// counterpart here. Tails_Check_Screen_Boundaries loc_14F30/loc_14F4C
 			// (:28463-28481) is the identical pair for the sidekick, which is why this
 			// single owner covers both ROM rows.
-			//
-			// The inverted check retains the engine's allowance for an easing top bound.
-			boolean reverseGravity = isReverseGravityActive();
-			int effectiveMinY = Math.min(camera.getMinY(), camera.getMinYTarget());
-			if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
-				effectiveMinY = Math.min(effectiveMinY,
-						sprite.getCpuController().getMinYBound(effectiveMinY));
-			}
-			boolean pastKillPlane = reverseGravity
-					? playerY <= effectiveMinY
-					: playerY > (short) liveBottomBoundary(camera) + 0xE0;
+			boolean pastKillPlane = isReverseGravityActive()
+					? playerY <= topDeathBoundary(camera, boundaryRules)
+					: playerY > (short) liveBottomBoundary(camera, boundaryRules) + 0xE0;
 			if (pastKillPlane) {
 				GameModule module = sprite.currentGameModule();
 				LevelEventProvider levelEvents = module != null ? module.getLevelEventProvider() : null;
@@ -4740,14 +4735,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// -- the top of the level, with no $E0 offset and no unsigned variant. Tails
 		// sub_15716 (:29260) and Knuckles sub_17C10 (:32951) are the same code.
 		if (isReverseGravityActive()) {
-			int minBoundary = Math.min(camera.getMinY(), camera.getMinYTarget());
-			if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
-				minBoundary = Math.min(minBoundary,
-						sprite.getCpuController().getMinYBound(minBoundary));
-			}
-			return sprite.getCentreY() <= minBoundary && applyHurtStopKill();
+			return sprite.getCentreY() <= topDeathBoundary(camera, movementRules.levelBoundary())
+					&& applyHurtStopKill();
 		}
-		int boundary = liveBottomBoundary(camera);
+		int boundary = liveBottomBoundary(camera, movementRules.levelBoundary());
 		// ROM: addi.w #224,d0 / cmp.w y_pos(a0),d0 -- a 16-bit word compare, so both
 		// operands are masked to a word before the unsigned test.
 		int killRow = (boundary + 224) & 0xFFFF;
@@ -4761,7 +4752,18 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		return applyHurtStopKill();
 	}
 
-	private int liveBottomBoundary(Camera camera) {
+	private int topDeathBoundary(Camera camera, PlayerLevelBoundaryRules rules) {
+		if (rules != null && rules.sharedLiveDeathPlanes()) {
+			return camera.getMinY();
+		}
+		int top = Math.min(camera.getMinY(), camera.getMinYTarget());
+		if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
+			top = Math.min(top, sprite.getCpuController().getMinYBound(top));
+		}
+		return top;
+	}
+
+	private int liveBottomBoundary(Camera camera, PlayerLevelBoundaryRules rules) {
 		// Match the shipped S1 FixBugs = 0 and S2 fixBugs = 0 branches:
 		// Sonic_LevelBound (_incObj/01 Sonic.asm:1057-1097) and
 		// Sonic_Boundary_CheckBottom (s2.asm:37254-37270) read the live word.
@@ -4770,7 +4772,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// word in Player_Boundary_CheckBottom (sonic3k.asm:23223-23231).
 		// S2 Tails_Boundary_CheckBottom (s2.asm:40280-40296) uses its own live word.
 		int boundary = camera.getMaxY();
-		if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
+		if ((rules == null || !rules.sharedLiveDeathPlanes())
+				&& sprite.isCpuControlled() && sprite.getCpuController() != null) {
 			return sprite.getCpuController().getMaxYBound(boundary);
 		}
 		return boundary;
@@ -5801,13 +5804,15 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		int dustTimer = sprite.getSkidDustTimer() - 1;
 		if (dustTimer < 0) {
 			dustTimer = 3;
-			if (glideDust != null) {
-				// The timer reloads before the allocation attempt or water check.
-				if (glideDust.canEmit(sprite)) {
+			// loc_18CE4 reloads the timer before checking Status_Underwater
+			// for both the stop and glide paths (sonic3k.asm:34120-34144).
+			var policy = glideDust != null ? glideDust : glideLandingDustPolicy();
+			if (policy == null || policy.canEmit(sprite)) {
+				if (glideDust != null) {
 					SkidDustObjectInstance.spawnFromGlideSlide(sprite);
+				} else {
+					SkidDustObjectInstance.spawn(sprite);
 				}
-			} else {
-				SkidDustObjectInstance.spawn(sprite);
 			}
 		}
 		sprite.setSkidDustTimer(dustTimer);

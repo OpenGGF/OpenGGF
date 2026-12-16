@@ -66,28 +66,94 @@ class TestModApiPreFreezeFixes {
     @Test
     void terrainRehearsalRejectsInvalidDimensionsBeforeScanning() {
         // Non-null dummy args are checked only after dimension validation fails;
-        // verify width >= 2048 (previously zero/negative stride infinite loop) and <= 0 fail fast.
+        // verify width >= 2048 (previously zero/negative stride infinite loop), too-small
+        // probe/raster dimensions, and invalid destinations fail fast.
+        Level level = org.mockito.Mockito.mock(Level.class);
+        com.openggf.game.GameModule module = org.mockito.Mockito.mock(com.openggf.game.GameModule.class);
+        com.openggf.sprites.art.SpriteArtSet art = org.mockito.Mockito.mock(com.openggf.sprites.art.SpriteArtSet.class);
         assertThrows(IllegalArgumentException.class, () ->
-                TerrainRehearsal.prepare(
-                        org.mockito.Mockito.mock(Level.class),
-                        org.mockito.Mockito.mock(com.openggf.game.GameModule.class),
-                        0, 0,
-                        org.mockito.Mockito.mock(com.openggf.sprites.art.SpriteArtSet.class),
-                        0, 0, 1, 2049, 224, 180));
+                TerrainRehearsal.prepare(level, module, 0, 0, art, 0, 0, 1, 2049, 224, 180));
         assertThrows(IllegalArgumentException.class, () ->
-                TerrainRehearsal.prepare(
-                        org.mockito.Mockito.mock(Level.class),
-                        org.mockito.Mockito.mock(com.openggf.game.GameModule.class),
-                        0, 0,
-                        org.mockito.Mockito.mock(com.openggf.sprites.art.SpriteArtSet.class),
-                        0, 0, 0, 320, 224, 180));
+                TerrainRehearsal.prepare(level, module, 0, 0, art, 0, 0, 1, 80, 224, 180));
         assertThrows(IllegalArgumentException.class, () ->
-                TerrainRehearsal.prepare(
-                        org.mockito.Mockito.mock(Level.class),
-                        org.mockito.Mockito.mock(com.openggf.game.GameModule.class),
-                        0, 0,
-                        org.mockito.Mockito.mock(com.openggf.sprites.art.SpriteArtSet.class),
-                        0, 0, 1, 320, 224, 225));
+                TerrainRehearsal.prepare(level, module, 0, 0, art, 0, 0, 0, 320, 224, 180));
+        assertThrows(IllegalArgumentException.class, () ->
+                TerrainRehearsal.prepare(level, module, 0, 0, art, 0, 0, 129, 320, 224, 180));
+        assertThrows(IllegalArgumentException.class, () ->
+                TerrainRehearsal.prepare(level, module, 0, 0, art, 0, 0, 1, 320, 12, 12));
+        assertThrows(IllegalArgumentException.class, () ->
+                TerrainRehearsal.prepare(level, module, 0, 0, art, 0, 0, 1, 320, 224, 8));
+        assertThrows(IllegalArgumentException.class, () ->
+                TerrainRehearsal.prepare(level, module, 0, 0, art, 0, 0, 1, 320, 224, 225));
+    }
+
+    @Test
+    void closingBorrowedRomViewLeavesHostRomOperational() throws Exception {
+        byte[] romBytes = new byte[64];
+        romBytes[0] = 0x42;
+        romBytes[1] = 0x7F;
+        Rom host = Rom.fromReader(new com.openggf.data.RomByteReader(romBytes), "test-host-rom");
+        assertTrue(host.isOpen());
+
+        Rom borrowed = com.openggf.data.RomBorrowedViewAccess.borrowedView(host);
+        assertEquals((byte) 0x42, borrowed.readByte(0));
+        borrowed.close();
+        assertFalse(borrowed.isOpen());
+        assertThrows(java.io.IOException.class, () -> borrowed.readByte(0));
+
+        // Host ROM remains open and readable after a mod closes its borrowed view.
+        assertTrue(host.isOpen());
+        assertEquals((byte) 0x42, host.readByte(0));
+        assertEquals((byte) 0x7F, host.readByte(1));
+
+        // LevelLoadContext also hands out an independently closable borrowed view.
+        com.openggf.game.LevelLoadContext ctx = new com.openggf.game.LevelLoadContext();
+        ctx.setRom(host);
+        try (Rom fromCtx = ctx.getRom()) {
+            assertEquals((byte) 0x42, fromCtx.readByte(0));
+        }
+        assertTrue(host.isOpen());
+        assertEquals((byte) 0x7F, host.readByte(1));
+    }
+
+    @Test
+    void detachedSectionArtBankDeepCopiesPatternsAndMappingPieceLists() {
+        Pattern srcPattern = new Pattern();
+        srcPattern.setPixel(0, 0, (byte) 5);
+        var mutablePieces = new java.util.ArrayList<com.openggf.level.render.SpriteMappingPiece>();
+        mutablePieces.add(new com.openggf.level.render.SpriteMappingPiece(0, 0, 1, 1, 0, false, false, 0));
+        var srcFrame = new com.openggf.level.render.SpriteMappingFrame(mutablePieces);
+        ObjectSpriteSheet liveSheet = new ObjectSpriteSheet(
+                new Pattern[] { srcPattern }, List.of(srcFrame), 0, 1);
+
+        com.openggf.game.ObjectArtProvider provider = org.mockito.Mockito.mock(com.openggf.game.ObjectArtProvider.class);
+        org.mockito.Mockito.when(provider.getSheet("ring")).thenReturn(liveSheet);
+        com.openggf.level.objects.ObjectRenderManager renderManager =
+                org.mockito.Mockito.mock(com.openggf.level.objects.ObjectRenderManager.class);
+        org.mockito.Mockito.when(renderManager.getArtProvider()).thenReturn(provider);
+        com.openggf.level.objects.ObjectServices services =
+                org.mockito.Mockito.mock(com.openggf.level.objects.ObjectServices.class);
+        org.mockito.Mockito.when(services.renderManager()).thenReturn(renderManager);
+
+        var resolved = com.openggf.mods.world.DetachedSectionArtBank.resolveSheets(
+                services, "s2", 0, 0, java.util.Set.of("ring"));
+        ObjectSpriteSheet detached = resolved.get("ring");
+        assertNotEquals(liveSheet, detached);
+
+        // Mutate live source pattern and mutable frame piece list after resolution.
+        srcPattern.setPixel(0, 0, (byte) 9);
+        mutablePieces.clear();
+
+        assertEquals((byte) 5, detached.getPatterns()[0].getPixel(0, 0));
+        assertEquals(1, detached.getFrame(0).pieces().size());
+        assertThrows(UnsupportedOperationException.class, () -> detached.getFrame(0).pieces().clear());
+    }
+
+    @Test
+    void preparedStandaloneArtMarksIncompleteOnNullOrFailedRom() {
+        var incomplete = com.openggf.game.sonic3k.Sonic3kObjectArtProvider.buildStandaloneArtSheets(null, 0, 0);
+        assertFalse(incomplete.complete());
+        assertTrue(incomplete.sheets().isEmpty());
     }
 
     @Test

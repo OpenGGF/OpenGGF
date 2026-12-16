@@ -1,148 +1,98 @@
 package com.openggf.tests.trace;
 
-import com.openggf.tests.rules.SonicGame;
-import com.openggf.trace.TraceMetadata;
-import org.junit.jupiter.api.Assumptions;
+import com.openggf.tests.SessionInvocationExtension;
+import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceRunManifest;
+import com.openggf.trace.replay.runs.TraceRunReplayWalker;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * On-demand single-segment trace localizer replacing hundreds of per-segment
- * wrapper classes. Run via:
- *
- * <pre>
- * mvn -Dmse=off -Ptrace-segment \
- *   -Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz test
- * </pre>
- *
- * <p>The {@code -Dtrace.segment} value may be relative to
- * {@code src/test/resources/traces}, relative to the repository root, or an
- * absolute directory containing {@code metadata.json}. Game, zone, and act are
- * resolved from {@code metadata.json}.
+ * Independent cartridge replays. Select a recording directory, a named run
+ * directory, or an @file listing recording directories, one per line.
+ * Each invocation starts fresh. Only a run-chain test verifies continuous play.
  */
 @Tag("trace-segment")
-public class TestTraceSegmentLocalizer extends AbstractTraceReplayTest {
-
-    private static final String SEGMENT_PROPERTY = "trace.segment";
+@ExtendWith(SessionInvocationExtension.class)
+public class TestTraceSegmentLocalizer {
     private static final Path DEFAULT_TRACES_ROOT = Path.of("src/test/resources/traces");
 
-    private Path resolvedSegmentDir;
-    private TraceMetadata resolvedMetadata;
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("segments")
+    public void replayMatchesTrace(Path directory) throws Exception {
+        requireIndependentStart(directory);
+        CartridgeTraceReplay.assertMatches(directory);
+    }
 
-    private Path requireSegmentDirectory() {
-        if (resolvedSegmentDir != null) {
-            return resolvedSegmentDir;
-        }
-        String raw = System.getProperty(SEGMENT_PROPERTY);
-        Assumptions.assumeTrue(raw != null && !raw.isBlank(),
-                "Pass -D" + SEGMENT_PROPERTY + "=<trace-dir> to run a single segment");
-        Path candidate = Path.of(raw.trim());
-        if (!Files.isDirectory(candidate)) {
-            Path underTraces = DEFAULT_TRACES_ROOT.resolve(candidate);
-            if (Files.isDirectory(underTraces)) {
-                candidate = underTraces;
+    // Check each invocation separately so a bridge in a list cannot hide other results.
+    static void requireIndependentStart(Path directory) throws IOException {
+        Path member = TraceFixtureRoot.resolve(directory).toAbsolutePath().normalize();
+        Path parent = member.getParent();
+        if (parent == null || !Files.isRegularFile(parent.resolve("run_manifest.json"))) return;
+
+        // Some V5 level recordings omit segment_index. The manifest owns membership.
+        var run = TraceRunManifest.load(parent.resolve("run_manifest.json"));
+        run.validate(parent);
+        var entries = TraceRunReplayWalker.pairBoundaries(run).entryBoundaries();
+        for (int i = 0; i < run.segments().size(); i++) {
+            var segment = run.segments().get(i);
+            if (!parent.resolve(segment.dir()).normalize().equals(member)) continue;
+            var entry = entries[i];
+            if (entry == null || !"stage_exit".equals(entry.entryKind())
+                    || !"level".equals(segment.kind())) return;
+            var trace = TraceData.load(member, segment.dynamicArtInitialLedgerDescriptors());
+            if (TraceRunReplayWalker.segmentExecutionPolicy(segment, entry, trace)
+                    == TraceRunReplayWalker.SegmentExecutionPolicy.LEVEL_PRESENTATION_BRIDGE) {
+                fail("Presentation bridge " + directory + " requires a continuous run. "
+                        + "Verify input, queues and art in the run-chain test for " + run.runId()
+                        + " via the release suite (python3 tools/testing/maven_queue.py --suite trace).");
             }
+            return;
+        }
+    }
+
+    static List<Path> segments() throws IOException {
+        return select(System.getProperty("trace.segment", "").trim());
+    }
+
+    static List<Path> select(String raw) throws IOException {
+        if (raw.isEmpty()) {
+            throw new IllegalArgumentException("Pass -Dtrace.segment=<dir> or @<list>");
+        }
+        if (raw.startsWith("@")) {
+            return Files.readAllLines(Path.of(raw.substring(1))).stream()
+                    .map(String::trim).filter(line -> !line.isEmpty())
+                    .map(TestTraceSegmentLocalizer::directory).distinct().toList();
+        }
+        Path requested = directory(raw);
+        Path manifest = TraceFixtureRoot.resolve(requested).resolve("run_manifest.json");
+        if (Files.isRegularFile(manifest)) {
+            return TraceRunManifest.load(manifest).segments().stream()
+                    .map(segment -> requested.resolve(segment.dir())).toList();
+        }
+        return List.of(requested);
+    }
+
+    private static Path directory(String raw) {
+        Path candidate = Path.of(raw);
+        if (!candidate.isAbsolute() && !candidate.startsWith(DEFAULT_TRACES_ROOT)
+                && !Files.isDirectory(candidate)) {
+            candidate = DEFAULT_TRACES_ROOT.resolve(candidate);
         }
         Path resolved = TraceFixtureRoot.resolve(candidate);
         if (!Files.isDirectory(resolved)) {
             throw new IllegalArgumentException(
                     "Trace segment directory not found: " + raw + " (resolved: " + resolved + ")");
         }
-        resolvedSegmentDir = candidate;
         return candidate;
-    }
-
-    private TraceMetadata requireMetadata() {
-        if (resolvedMetadata != null) {
-            return resolvedMetadata;
-        }
-        Path dir = TraceFixtureRoot.resolve(requireSegmentDirectory());
-        try {
-            resolvedMetadata = TraceMetadata.load(dir.resolve("metadata.json"));
-            return resolvedMetadata;
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to load metadata.json from " + dir, e);
-        }
-    }
-
-    static SonicGame resolveGame(TraceMetadata meta) {
-        String game = meta.game();
-        if (game == null) {
-            throw new IllegalArgumentException("metadata.json missing 'game' field");
-        }
-        return switch (game.toLowerCase(java.util.Locale.ROOT)) {
-            case "s1", "sonic1" -> SonicGame.SONIC_1;
-            case "s2", "sonic2", "kis2" -> SonicGame.SONIC_2;
-            case "s3k", "sonic3k" -> SonicGame.SONIC_3K;
-            default -> throw new IllegalArgumentException("Unsupported cartridge game in metadata: " + game);
-        };
-    }
-
-    static int resolveZone(TraceMetadata meta) {
-        int romZoneId = meta.zoneId() != null ? meta.zoneId() : 0;
-        if ("s1".equalsIgnoreCase(meta.game())) {
-            if (romZoneId == 1 && meta.act() == 4) {
-                return 5; // SBZ3 is stored as LZ act 4 in ROM, progression zone 5 in engine
-            }
-            if (romZoneId == 5 && meta.act() == 3) {
-                return 6; // FZ is stored as SBZ act 3 in ROM, progression zone 6 in engine
-            }
-            return switch (romZoneId) {
-                case 0 -> 0; // GHZ
-                case 1 -> 3; // LZ
-                case 2 -> 1; // MZ
-                case 3 -> 4; // SLZ
-                case 4 -> 2; // SYZ
-                case 5 -> 5; // SBZ
-                case 6 -> 6; // FZ
-                default -> romZoneId;
-            };
-        }
-        return romZoneId;
-    }
-
-    static int resolveAct(TraceMetadata meta) {
-        int romZoneId = meta.zoneId() != null ? meta.zoneId() : 0;
-        if ("s1".equalsIgnoreCase(meta.game())) {
-            if (romZoneId == 1 && meta.act() == 4) {
-                return 2; // SBZ3 engine act index
-            }
-            if (romZoneId == 5 && meta.act() == 3) {
-                return 0; // FZ engine act index
-            }
-        }
-        return Math.max(0, meta.act() - 1);
-    }
-
-    @Override
-    protected SonicGame game() {
-        return resolveGame(requireMetadata());
-    }
-
-    @Override
-    protected int zone() {
-        return resolveZone(requireMetadata());
-    }
-
-    @Override
-    protected int act() {
-        return resolveAct(requireMetadata());
-    }
-
-    @Override
-    protected Path traceDirectory() {
-        return requireSegmentDirectory();
-    }
-
-    @Test
-    @Override
-    public void replayMatchesTrace() throws Exception {
-        requireSegmentDirectory();
-        super.replayMatchesTrace();
     }
 }

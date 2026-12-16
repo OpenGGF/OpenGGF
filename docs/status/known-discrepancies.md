@@ -102,6 +102,25 @@ in the unused slots. The ROM also saves that short race into the five-lap
 records table (`sub_37430`), which is why hosted runs keep their own bests.
 Totals of six to nine have no native capture.
 
+## Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)
+
+**Kind:** Engine feature
+
+**Location:** `game/sonic3k/events/Sonic3kSSZEvents.java` (`ghzBand`).
+
+**Feature divergence (hosted runway only):** In `loc_57686 (sonic3k.asm:116311-116335)`,
+the shipped ROM writes `Camera_min_X_pos = $160` and `Camera_max_X_pos = $19A0`
+before testing the lock, then requires an exact `cmpi.w #$160,(Camera_X_pos).w` /
+`bne.w` equality match for the right-to-left native approach into the Green Hill
+miniboss room. When arriving left-to-right from a hosted Boss Rush runway near the
+GHZ room (`runwayApproach` active and `signedNativeX < $160 + 320`), OpenGGF leaves
+`Camera_min_X_pos` open until the lock actually fires, caps `Camera_max_X_pos` at
+`$160`, and admits the lock at `Camera_X_pos >= $160` (writing `minX` and `maxX`
+together on lock) so the runner is neither pushed ahead by `Player_LevelBound` nor
+trapped by a premature left wall while airborne or framed past `$160`. Stock S3K
+gameplay (`runwayApproach == false`) and distant SSZ approaches (`SSZE`) are
+unchanged and keep the ROM's preliminary bounds writes and exact `== $160` gate.
+
 ## Heroes mode team switching (2026-12-06)
 
 **Kind:** Engine feature
@@ -266,8 +285,21 @@ no discrepancy entry was added or reclassified by the cutover.
 59. [Hosted S3K arena lap totals above five (2026-12-04)](#hosted-s3k-arena-lap-totals-above-five-2026-12-04) — Engine feature
 60. [Extended Object Slot Capacity](#extended-object-slot-capacity) — Engine feature
 61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
+62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
+63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
 
 ---
+
+## Sonic 1 Japanese level select
+
+**Engine feature**
+
+`Tit_ChkRegion` (sonic.asm:2088-2095) chooses one title code by console
+territory. On REV01, OpenGGF's standard title also accepts the Japanese
+three-Down sequence for [level select](../guide/playing/controls.md#level-select).
+The C-button cheats and scoring rules still follow the console territory.
+REV00 uses the short sequence in both tables, as in `LevSelCode_J` and
+`LevSelCode_US` (sonic.asm:2345-2354).
 
 ## Sonic CD Hardware Timings Not Modelled
 
@@ -695,6 +727,13 @@ The ROM allocates a single fixed RAM slot for the sidekick character. `Tails_CPU
 ### Our Implementation
 
 The engine supports an arbitrary number of CPU-controlled sidekicks configured via comma-separated `SIDEKICK_CHARACTER_CODE` (e.g. `"tails,knuckles,sonic,sonic"`). Key divergences:
+
+**Art availability at launch.** Direct entry filters configured built-in
+followers against the host and active donor. In Sonic 2, a saved Knuckles
+alone becomes Tails when Knuckles is unavailable. A mixed list keeps the
+available followers in order. The setting survives for the next launch.
+Explicitly selected teams keep their existing selection, and creator
+character keys still go through the registry.
 
 **Daisy chain following.** Each sidekick follows the one in front of it rather than all following Sonic. The chain uses the same 17-frame history delay per link. A direct CPU leader already in NORMAL is used immediately; the settled-leader threshold is only for healing past broken or not-yet-normal links via `getEffectiveLeader()`.
 
@@ -1572,13 +1611,16 @@ This storage support does not expand the kinds or ownership authorized below.
 The hardware-timing replay exception below does not apply to S2 DPLCs at
 all, and applies to S1 PLCs only at the `RunPLC` FIFO-head arming edge
 (`NEMESIS_PLC_QUEUE`). Physics and auxiliary trace data remain
-comparison-only for both games, no recorded edge may carry decoded art or any
-other payload, and no S2 capture can supply an edge of any kind. Everything
-this entry describes — the native service queue, its cadence, and every
-pattern it produces — stays natively owned in both games; the S1 exception
-moves only *when* an engine-submitted arm becomes visible. The S1
+comparison-only for these transfers. A recorded edge cannot carry decoded
+art or supply DMA readiness. The production queue owns service and tile
+publication. The S1 exception moves only *when* an engine-submitted arm
+becomes visible. The S1
 complete-emerald chain has 28 committed timing streams (`394ebb014f`) with
-recorded FIFO-head arm edges. S2 fixtures supply no readiness stream. See
+recorded FIFO-head arm edges. S2 can hold a prepared level load at a
+verified initialization boundary. Its player tiles still wait for the
+ordinary production queue service. The [queue clear checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
+exercise the stock and lock-on runs, including the two halfpipe returns.
+They leave unrelated preloaded scene art outside their scope. See
 [fixture coverage](#coverage-implemented-and-exercised-by-s1-and-s3k-fixtures).
 Remove or amend this entry only if a future cycle-accuracy finding proves the
 modeled native service budget insufficient and the hardware-timing contract is
@@ -2219,32 +2261,22 @@ V-int tick remains unmeasured.
 
 **Kind:** Hardware limit
 
-The S2 replay profile and native level-start ordering now match the compared
+The S2 replay profile and native level-start ordering initially matched the compared
 EHZ1 → EHZ2 and EHZ2 → CPZ1 gap ledgers, including movie-row stamps.
-`TestS2CompleteEmeraldRunChain` observed 23 gaps on develop `2a23b59c5b`.
+`TestS2CompleteEmeraldRunChain` then observed 23 gaps on develop `2a23b59c5b`.
 The replay profile started in `f8f338b1a7` and `029da13f72` restored the
 additional title wait and leave-step order.
 
-Five gaps (four special-stage returns and CNZ2 → HTZ1) differ only in the
-first pair of player-art submission timestamps. Each appears one movie row
-late, with matching completion times and all other compared fields equal.
-The original `RunObjects` call submits that art during the straight-line
-span before the first leave-loop `WaitForVint`. See the
-[run-gap art submission evidence](#28-s2-run-gap-art-submission-rows-are-sub-frame-cpu-position).
+The earlier one-row differences on four special-stage returns and
+CNZ2 → HTZ1 no longer reproduce. The full stock REV01 movie also
+passes the HTZ and ARZ gameplay checks and the HTZ2 load boundary.
+See the [run-gap art evidence](#28-s2-run-gap-art-submission-rows-are-sub-frame-cpu-position).
 
-Native `Level` masks interrupts during screen clear and title-art decompression
-(s2.asm:4768-4771). The number of movie rows spanned by the masked window
-depends on its opening phase. The recorded 0- and 2-tick row deltas in CNZ2
-and WFZ1 alone cannot identify a lost interrupt.
-
-These are hardware limits because the submission row and masked-window
-duration depend on CPU phase within a video frame, which the engine does
-not model. Production title-card waits count their own serviced V-ints.
-
-The HTZ1 → HTZ2 gap shows 32 transfer and ledger field differences after
-gameplay diverges. That gap, the chain's physics divergences at ARZ2 row 5512,
-HTZ1 row 605 and HTZ2 row 6920, and the missed HTZ2 load boundary are gameplay
-findings outside the scope of these hardware limits.
+Native `Level` masks interrupts during screen clear and title-art
+decompression (s2.asm:4768-4771). The number of movie rows spanned by
+that window depends on its opening phase. A counter delta alone cannot
+identify a lost interrupt. Live play still has no model of CPU phase
+within a video frame.
 
 ---
 
@@ -2252,97 +2284,45 @@ findings outside the scope of these hardware limits.
 
 **Kind:** Hardware limit
 
-**Status:** intentional limitation. Not closable at frame granularity by any rule-compliant
-route, including fixture regeneration.
+**Resolved for the recorded stock REV01 campaign on 2026-12-15.**
+The earlier conclusion that these comparisons required a cycle model
+was wrong. An interrupt can occur between two real stages of the load.
+The recorded return site tells replay which stage had reached that
+interrupt without supplying a transfer timestamp.
 
 ### Symptom
 
-`TestS2CompleteEmeraldRunChain` axis 4: `ss_4 -> seg6_ehz2` reports
-`run_gap.edge[0]`/`[1]`.`movie_logical_frame` expected 46347, actual 46348 — the engine one
-row late. Aligned by transfer id these are tids 28084/28085, the *submitted* pair; the
-matching *completed* pair at 46349 matches.
+After `ss_4`, the first two player-art submissions for the return to
+Emerald Hill appeared at movie row 46348 instead of 46347. Transfers
+28084 and 28085 completed on the expected row 46349. Selecting the
+last unadmitted row of the entire load put the submissions too late.
 
 ### Original Implementation
 
-The ROM submits the returning level's player art at the leading `jsr (RunObjects)`
-(`s2.asm:5007`), where Obj01/Obj02 display runs the DPLC. Between that call and the leave
-loop's first `bsr.w WaitForVint` (`:5060-5061`) it executes **only straight-line 68000 code**
-— `BuildSprites` (`:5008`), `AniArt_Load` (`:5009`), `SetLevelEndType` (`:5010`), demo-script
-setup (`:5011-5048`), `PalLoad_Water_ForFade` (`:5049-5054`), the leave-flag writes
-(`:5056-5058`) — with no `WaitForVint` and no polled readiness gate.
-
-**Re-verified 2026-08-14 against the recorder-fiction hypothesis, and it holds.** After a
-sibling frontier turned out to be recorder fiction — the ROM discarding queued work via an
-unguarded `clr.w (VDP_Command_Buffer).w` while the recorder's ledger reported it completed
-— this span was re-examined for the same pattern, since it was the model that framing came
-from. It is not the same:
-
-- **No ledger-invalidating write lies inside the span.** Every write that can zero
-  `VDP_Command_Buffer` is upstream of the submission: `:4857-4858` sits in Level init's VDP
-  setup ~150 lines *before* `:5007`; the annotated `SS_Shared_RAM` overshoot (`:6599`) and
-  the results-tail pair (`:6759-6760`) are both thousands of rows earlier; `:10766` and
-  `:11737` are not on this path. (`:6609` and `:10342` are inside `if fixBugs` and so never
-  execute at all — see the manifest's guard table.)
-- **The transfer is performed, not discarded.** In the fixture's own ledger, transfers
-  28084/28085 submit at row 46347 and complete at 46349, and the *next* two transfers
-  (28086, 28087) submit and complete on consecutive rows. A queue that drains next-row on
-  the following transfers is live, not stranded — the opposite of the results-tail
-  signature, where one transfer stayed outstanding across all 22 fade rows and was then
-  discarded. The recorded completion at `ProcessDMAQueue` is explained by the ROM's own
-  control flow: `Vint_TitleCard` calls it at `:1046`, raised by the very `WaitForVint` at
-  `:5061` that terminates this span.
-
-So the ±1 row is genuine elapsed 68000 time — how far before the span's end the submission
-falls is a pure cycle count with no frame-granularity observable. This entry stands as
-written. **Caveat recorded for whoever regenerates fixtures:** the recorder's
-`OnProcessDmaQueue` drains its ledger unconditionally and never reads `VDP_Command_Buffer`,
-so it *is* capable of manufacturing lifecycles at the four live reset sites. It simply is
-not doing so here, because the precondition — a zeroing write between submission and drain
-— is absent.
-
-The number of masked V-int frames between the DPLC write and the leave loop's first V-int is
-therefore a **pure 68000 cycle count**, dominated by `BuildSprites`/`AniArt_Load`, whose cost
-depends on the object set `ObjectsManager` loaded at the entry position (`:5000`).
+`Level_FromCheckpoint` (s2.asm:5007-5010) runs the objects, builds the
+sprite table and loads animated art. The first two slots can submit art
+before the table is built. An interrupt during `AniArt_Load` can see
+the completed sprite table even before the first leave-loop wait.
+The submissions survive to the drain. The unrelated clears of
+`VDP_Command_Buffer` do not fall between these writes and the drain.
 
 ### Our Implementation
 
-The harness releases held player art on `lastNonAdmittedRow(census)` — the end of the masked
-load-span run. Measured across **all 27 censused transitions** of the complete-emerald run,
-that anchor coincides with the ROM on 20, is one row late on 4 (`ss_4`, `ss_5`,
-`seg15_cnz2→seg16_htz1`, `seg27_wfz1→seg28_dez1`), and is 8–47 rows out on 6 more.
-
-**Nothing zone-, act-, route- or path-dependent distinguishes them.**
-`seg4_ehz1 → seg5_ehz2` and `ss_4 → seg6_ehz2` share a destination act and have opposite
-tails; so do `seg15_cnz2 → seg16_htz1` and `seg16_htz1 → seg17_htz2`.
-
-### Why it cannot be closed
-
-- **A tuned offset** is a fitted constant, forbidden by rule 3, and would be wrong on the
-  20 seams the anchor currently gets right.
-- **Recording the submission row** and consuming it round-trips the answer: the recorded
-  quantity would determine the very field the comparison checks, so the test would prove
-  nothing. This is why the authorised fixture regeneration cannot close it.
-- **Cycle-level modelling** of `BuildSprites`/`AniArt_Load` would close it and is
-  rule-compliant, but needs a partial 68000 cycle emulator — assessed as impractical.
+The native title program now owns this work. It runs the playable slots
+selected for the load and suspends only at a matching prepared phase.
+The fallback lag census cannot delay an art decision owned by the native
+title. Neither a fitted offset nor a recorded submission row is used.
+The [earlier design note](../architecture/designs/2026-08-13-level-entry-seam-frame-costing.md)
+records the limits of estimating the boundary from lag alone.
 
 ### Verification
 
-Axis 4 is left reported rather than excused. Excusing `movie_logical_frame` here would
-suppress the evidence that located the cause, and would mirror the S1 precedent
-(`TestS1GhzMazeRoundTripChain`:29-70) that this session found is probably papering over the
-same class of defect.
-
-### Related, and latent
-
-`ss_6` and `ss_7` are **not passing — they are unreached**: the chain aborts around segment 11
-and never compares them, hiding anchor errors of 8–47 rows.
-
-A ROM-derived anchor improvement exists and is **not landed**: the leave loop performs exactly
-one `WaitForVint` per pass (`:5060-5061`), so a lag run of length ≥ 2 cannot be inside it,
-making *"the last lag run of length ≥ 2"* a derived anchor rather than a fitted threshold. It
-would correct the 8–47-row cases but changes nothing at `ss_4` and nothing on any seam the
-test currently reaches, so it is unverifiable today. See
-[the design note](../architecture/designs/2026-08-13-level-entry-seam-frame-costing.md).
+`TestS2CompleteEmeraldRunChain` reaches Death Egg, including the sixth
+and seventh special stages. The gap comparator still checks the movie
+row, transfer ordering and completion. The [December five-game validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+records the 27 observed loads, independent review and unchanged
+comparison payloads. This validates the recorded movie. It does not
+predict the duration of an arbitrary load during live play.
 
 ## Object-slot occupancy is not compared, and diverges from ROM in all three games
 
@@ -3332,38 +3312,13 @@ the owning KiS2 routine in the catalogue):
   drain, revert and controller rewind are implemented. KiS2 now accepts a fresh
   second jump-button edge while another remains held. Complete powered-form
   route and gameplay rewind coverage remains open.
-- **Trace coverage.** The EHZ1 KiS2 fixture exists. The published 36-segment all-emeralds chain fixture
-  has converted-art and chip SS transfer observations; all 36 segments pass
-  v5 validation. The corrected patch launch and chip PLC queue let the first
-  3,180-row EHZ1 segment complete with 91 history-bootstrap differences and one
-  monitor ring-reward timing difference. The return title card now releases
-  after its final locked object pass, and synchronous reloads publish their
-  production load receipt. Native wall anchoring and ledge timing let
-  `seg3_ehz1` and `seg4_ehz1` complete all compared rows with zero errors. The
-  results-driven act advance retains its locked title card and retires the
-  source-loop admission flag before destination gameplay. `seg5_ehz2` now
-  completes all 3,561 rows with zero errors, including its act-entry art gap.
-  Native signed-width wall contact and the live solidity path make `seg6_ehz2`
-  (segment 9) zero-error across all 1,177 rows. Coconuts now retains its native
-  init-only pass; wall jumps preserve the center and restart animation from the
-  ROM's glide/previous-animation writes. `seg7_ehz2` (segment 11) first differs
-  at row 1590, X `$220A` versus `$2206`, with 1,889 comparison errors. The chain
-  crosses the sixth special-stage entry/return and reaches `seg8_ehz2`
-  (segment 13). Independent glide/slide attack admission and the active-glide
-  boss-hit exit now let all 3,222 rows complete: 1,068 remaining errors, first
-  at row 1963's dynamic-art edge. The chain advances into `seg9_cpz1`
-  (segment 14) and compares all 5,574 rows, with 57,715 errors beginning at
-  row 1112 (Y $01CA versus $01B5); the following level-load boundary is not
-  observed (LEVEL mode, BK2 cursor 65,856). This is 7,405 movie frames beyond
-  the previous ownership stop at 58,451. The first
-  three special-stage return gaps still publish art 39 movie frames early;
-  the next three returns publish 37/38/38 frames early, with additional art
-  ledger differences propagated from gameplay. All six exercised SS interior
-  art ledgers have zero errors. The first
-  returned EHZ1 segment completes with one ring-count difference. SS interiors do not
-  compare gameplay, so this does not establish special-stage physics parity.
-  Current evidence is tracked in [the frontier log](trace-frontier-log.md). There are no passing
-  end-to-end trace fixtures for these presentation or powered-form paths.
+- **Trace coverage.** The standalone Emerald Hill fixture and the
+  36-segment all-emeralds movie now pass. `TestKis2CompleteEmeraldRunChain`
+  crosses all seven special-stage returns and reaches Death Egg with
+  the art ledger checks enabled. The independent special-stage replays
+  check gameplay inside the stages. The [December five-game validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+  records the exact coverage. Other presentation paths, character
+  combinations and powered-form routes still need their own evidence.
 
 The [completion plan and coverage matrix](../architecture/plans/2026-09-14-kis2-presentation-super.md)
 records exercised paths and inherited coverage gaps. The

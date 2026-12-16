@@ -1,10 +1,29 @@
 package com.openggf.level.rings;
 
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /** Engine-only ring seams, deliberately outside the creator-facing Mod API. */
 public final class RingManagerInternalAccess {
     private RingManagerInternalAccess() { }
+
+    /** Process_Sprites adds its descending slot counter to V_int_run_count
+     * for the ring probe. Include the fixed tail after the dynamic slots
+     * (sonic3k.asm:35664-35672,36005-36020). Overflow slots extend the count
+     * past zero and leave the phase of the original slots unchanged. */
+    public static int spillPhaseForSlot(ObjectManager manager, int slot) {
+        int end = manager != null ? manager.getLastProcessSlotExclusive() : 128;
+        return end - 1 - slot;
+    }
+
+    public static void initializeActPlacement(RingManager manager, int cameraX) {
+        manager.initializeActPlacement(cameraX);
+    }
+
+    public static void inheritAttractedRings(RingManager manager, RingManager previous,
+            com.openggf.level.SeamlessLevelTransitionRequest request) {
+        manager.inheritAttractedRings(previous, request);
+    }
 
     public static boolean touchRetainedAttractedRing(RingManager manager, int slot,
             AbstractPlayableSprite player, int left, int top, int height, int width,
@@ -79,8 +98,9 @@ public final class RingManagerInternalAccess {
         rings.spillFromPendingOwner(owner, player, ringCount, frameCounter, x, y);
     }
 
-    public static void admitNativeSpillOwner(RingManager rings, AbstractPlayableSprite player, int ringCount) {
-        rings.admitNativeSpillOwner(player, ringCount);
+    public static void admitNativeSpillOwner(RingManager rings, AbstractPlayableSprite player,
+                                             int ringCount, int ownerDeltaX16_16) {
+        rings.admitNativeSpillOwner(player, ringCount, ownerDeltaX16_16);
     }
 
     /** Immediate spill that may exceed Obj37_Init's native 32-ring ceiling. */

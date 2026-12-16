@@ -134,13 +134,27 @@ final class GameLoopPlcLifecycle {
             java.util.function.Consumer<PlcLifecycleFrame> bindFrame, Runnable body,
             java.util.function.Consumer<PlcLifecycleFrame> beforeFade,
             Runnable completeMenu, Runnable completeLagInput) {
-        if (context.traceRunFrameDriver()
-                .map(com.openggf.trace.replay.runs.TraceRunFrameDriver::currentRowIsObservedLag).orElse(false)
+        var driver = context.traceRunFrameDriver().orElse(null);
+        if (driver != null && driver.currentRowIsObservedLag()
                 && !com.openggf.level.NativeLevelLoadAccess.isPending(level)) {
-            runObservedLagIteration(context, completeLagInput);
+            // The setup at loc_2E16C (sonic3k.asm:63224-63226) masks
+            // interrupts during j_LevelSetup. A poll can pass without
+            // VInt_Done, so no queue, clock or object work runs.
+            if (driver.currentGapInterruptIsMasked()) completeLagInput.run();
+            else runObservedLagIteration(context, completeLagInput);
             return;
         }
         runLogicalIteration(context.plcFrameLifecycle(), context, sourceGameplayHeld, updateFade, frame -> {
+            // A death fade normally leaves the outgoing LevelLoop running.
+            // Its last wait returns into Level instead (Pal_FadeToBlack,
+            // sonic3k.asm:5074-5085,7555-7568). A parked restart has no
+            // outgoing object pass to publish that last V-int. The load's
+            // own routine-zero interrupts remain separate.
+            if (!sourceGameplayHeld && frame.isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)
+                    && level != null && com.openggf.level.NativeLevelLoadAccess.isRestartTitlePending(level)
+                    && level.getObjectManager() != null) {
+                frame.serviceAlternateNativeVBlankClock(level.getObjectManager()::advanceVblaCounter);
+            }
             bindFrame.accept(frame);
             try { body.run(); return null; }
             finally { bindFrame.accept(null); }
@@ -171,14 +185,16 @@ final class GameLoopPlcLifecycle {
             Supplier<GameplayModeContext> context, FadeManager fade, Supplier<TitleCardProvider> title,
             int zone, int act, boolean nativeRevealCompleted) {
         if (nativeRevealCompleted) return;
-        if (usesWhiteLevelEntry(module.get(), zone, act)) {
-            startFromWhite(context.get(), fade, null);
-        } else if (level.hasPendingFreshLevelTransitionBoundary()
+        boolean white = usesWhiteLevelEntry(module.get(), zone, act);
+        if (level.hasPendingFreshLevelTransitionBoundary()
                 && title.get() instanceof FreshLevelTitleBoundaryPublication boundary
                 && boundary.installsImmediateFreshLevelPalette()) {
-            // The outgoing fade still owns this row; the incoming title will
-            // install its black field on the next admitted iteration.
-            fade.holdBlack();
+            // The outgoing fade owns this row. Keep its field until the
+            // incoming title installs the palette on its first scan.
+            if (white) fade.holdWhite();
+            else fade.holdBlack();
+        } else if (white) {
+            startFromWhite(context.get(), fade, null);
         } else {
             startFromBlack(context.get(), fade, null);
         }
@@ -245,7 +261,7 @@ final class GameLoopPlcLifecycle {
         if (level.get().hasPendingFreshLevelTransitionBoundary()
                 && titleCard instanceof FreshLevelTitleBoundaryPublication boundary
                 && boundary.installsImmediateFreshLevelPalette()) {
-            // The new title now owns the black field; line 0 can be shown.
+            // The new title owns the field and can show line 0.
             context.getFadeManager().clearOverlayForImmediatePaletteLoad();
         }
         if (titleCard != null && titleCard.shouldAdvanceVblankClockDuringLockedPhase()) {
@@ -287,7 +303,10 @@ final class GameLoopPlcLifecycle {
     static void startToLevelEntry(GameplayModeContext context, FadeManager fade,
                                   boolean white, Runnable completion) {
         if (white) {
-            startToWhite(context, fade, completion);
+            // GameLoop has already ticked the fade before Level dispatches
+            // this request. Pal_FadeToWhite (sonic3k.asm:5264-5274) waits 22
+            // times. loc_6000 (sonic3k.asm:7561-7568) then clears the display.
+            startToWhiteAfterFrameFadeTick(context, fade, completion);
         } else {
             startToBlack(context, fade, completion);
         }

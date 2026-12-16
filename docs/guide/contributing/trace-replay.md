@@ -196,8 +196,11 @@ recording.
 - **Carried run state enters once, through one mechanism.** A standalone run
   segment starts with the run state the ROM carried in from the previous segment:
   rings, emerald progress, used giant rings, and Player 1's shield and path bits.
-  `TraceSegmentCarriedStateImport` resolves these from the run manifest and the
-  segment's own recorded entry row and imports them at segment entry.
+  `TraceSegmentCarriedStateImport` resolves these from the run manifest,
+  the saved checkpoint block and the recorded entry row. It can restore
+  the saved apparent act on a matching S3K return and the saved rings on
+  a matching Knuckles in Sonic 2 checkpoint restart. It never changes
+  the loaded zone or act.
   Special-stage segments pick their stage from the same state through the ROM's
   `sub_85B0` search. A variable that no recording establishes is reported as
   unresolved instead of guessed. State is never invented mid-run, and run-chain
@@ -221,6 +224,20 @@ flowchart TD
 The chart is simplified. The engine has more frame types than full and lag, and
 some rows carry no timing event. The point it shows is that recorded values go
 into the comparator, and scheduling selects existing engine work without copying its results.
+
+A recorded level pause keeps polling the controller while objects and
+the level clock stay still. Start acts on the last completed poll. The
+next poll supplies movement and replaces the button edges, including
+actions pressed during the pause. A successful pause wait advances the
+movie once. When the visual run driver owns that advance, the level
+leaves it to the driver. Host pause and movie transport controls remain
+separate.
+
+Between ordinary levels the destination can be visible before its
+load finishes. Step the unrecorded inputs up to the destination offset.
+At that offset the coordinator must accept the actual load receipt
+before the next comparison. Never skip the first input to wait for a
+missing receipt.
 
 If a trace replay test passes only because engine state is snapped back to
 ROM-correct values each frame, the engine has not been verified. The mismatch has
@@ -317,6 +334,8 @@ Trace replay tests require:
   - Sonic 1: `s1.gen`, World REV01, CRC32 `AFE05EEE` (or `-Dsonic1.rom.path=...`)
   - Sonic 2: `s2.gen`, World REV01, CRC32 `7B905383` (or `-Dsonic2.rom.path=...`)
   - Sonic 3 & Knuckles: `s3k.gen`, World lock-on combined ROM, CRC32 `63522553` (or `-Ds3k.rom.path=...`)
+  - Sonic CD uses the USA disc. The queue finds the verified CHD, or
+    `-Dsoniccd.disc.path=...` can point to the USA CHD or CUE.
 - the fixture's referenced movie to resolve through the
   [diagnosis guide's lookup](testing.md#diagnose-one-trace-replay); ROM-driven
   credits demos do not use a `.bk2`
@@ -384,6 +403,51 @@ machine, not the collision sensor.
 
 </details>
 
+### Verifying the installed fleet
+
+For a five-game check, run the full suite and include independent
+checks of cartridge members that still need a gameplay comparison.
+
+```bash
+python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing
+python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete --json target/trace-summary.json
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java -Dexec.mainClass=com.openggf.tools.TraceWindowAuditTool -Dexec.args=target/trace-summary.json
+```
+
+Check all three exit statuses. The first command also tests the transitions,
+the end of each movie and any pending work. The second checks the latest
+sweep against the installed inventory. It groups attempts by recording
+directory, counts the longest comparison once and preserves failed or
+incomplete attempts. An isolated pass cannot clear a failed transition.
+The final command checks the number of eligible rows against each
+attempt in the JSON. For bonus stages the standalone window ends on
+the last bonus row. The continuous comparison includes the departure.
+With a custom report directory, point
+`--reports` at the same path as `-Dopenggf.trace.reports`.
+For a different inventory, pass its path as `--traces-root` to the summary
+and as the second argument to the audit tool.
+
+The inventory includes rows outside the comparison windows. Report
+compared rows separately. Presentation bridges check movie input, queues
+and art. A cartridge special stage in a run needs both the live gameplay
+comparison and its dedicated replay. The two must cover the same window.
+The summary counts that window once. An art comparison alone cannot
+qualify the stage. See the [December sweep](../../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+for the scope of each check.
+
+To test each cartridge level and bonus entry from a new session, use the
+completed sweep to select the segments that ran inside a chain.
+
+```bash
+python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete --cold-list target/cold.list
+python3 tools/testing/maven_queue.py --suite segment --segment @target/cold.list
+```
+
+These checks answer whether a player can start the recording at each
+segment. Keep the result separate from the chain verdict. The list excludes
+presentation bridges, which need a preceding special stage, the disc
+programs and the special stages already checked by a dedicated replay.
+
 ### Campaign endpoints and segment entry kind
 
 Full S3K campaign certification uses `assertCompleteCampaignReplay`: the manifest
@@ -402,6 +466,16 @@ from the final input frame; see the
 [five-manifest audit](../../architecture/audits/2026-10-29-s3k-campaign-terminal-certification.md)
 for the history. Do not fill missing observations by hand.
 
+A recorder can stop at a mode change after the last physics row.
+With no declared endpoint, the drivers replay only through the last
+recorded graphics observation in the terminal gap, if one exists.
+The window controls comparison coverage. The engine submits the work
+and the comparator checks the transfers and final ledger. The rest
+of the BK2 has no certified mode. The [cartridge launcher probe](../../../src/test/java/com/openggf/tests/trace/runs/CartridgeVisualRunProbe.java)
+exercises this path and the explicit endpoints through the production
+game loop. Run it with
+`python3 tools/testing/maven_queue.py -Dmse=off -Dtest=CartridgeVisualRunProbe test`.
+
 Segment entry kind comes only from the recorder's `level_entry_placement_source`
 (`start_table`, `starpost_restore`, `special_stage_restore`): the placement branch
 the ROM took when that segment's load began (S3K `loc_1BE46` /
@@ -410,11 +484,14 @@ the ROM took when that segment's load began (S3K `loc_1BE46` /
 post-spawn body (ROM camera derivation including the Tails-alone +4), an S3K
 restore as a post-spawn return (zone intros skipped, as `SpawnLevelMainSprites`
 does), and an S2/KiS2 start-table segment with a native title-card prelude as a
-native load. S2 restores and fixtures without the field keep the unclassified
-setup. Coordinates, manifest topology and run names never select the entry kind.
-The same observation records `last_star_post_hit`, the raw star-post byte the load
-read (bit 7 retained on special-stage returns). Replay does not read it yet; it is
-the ROM-observed index for importing carried segment state.
+native load. Given an observed S2-family restore and a nonzero post ID,
+the loader selects the authored star post and runs the title sequence.
+An absent selector leaves placement unclassified. Coordinates, manifest
+topology and run names never select the entry kind.
+
+`last_star_post_hit` is the raw star-post byte read by the load. Its low
+seven bits identify the post. See the [carried-state contract](../../architecture/designs/2026-11-03-segment-carried-run-state.md)
+for the standalone entry rules. A continuous run keeps its own checkpoint.
 
 ## Rendering An Existing Trace Segment
 
@@ -587,28 +664,29 @@ Loads outside structural segments can additionally carry
 completion observations for that load. The producer publishes both initialization
 companions compressed; do not reconstruct timing input from interstitial
 `bk2_frame` provenance or recompress candidate payloads by hand.
-Use `gzip -9 -n hardware_timing.jsonl` when publishing new timing payloads;
-the native compression threshold and the helper below apply to physics and
-auxiliary payloads. Do not leave a plain timing sibling beside its gzip: the
-loader follows the existing trace-file policy and prefers the plain file.
-Compression changes storage only; strict v5 event and timing authority checks
-still apply to the decoded stream.
 
-Commit `aux_state.jsonl` and `physics.csv` payloads only in gzip-compressed form. The Java parser
-([`TraceData.load`](../../../src/main/java/com/openggf/trace/TraceData.java)) loads either form
-transparently. If a scratch producer emitted plain payloads, compress them before
-freezing the publication candidate:
+For a native publication, pass `--compress-threshold 0` where the profile
+supports it. The recorder then publishes physics, auxiliary state,
+`hardware_timing.jsonl` and `hardware_timing_interstitial.jsonl` as gzip,
+including empty streams. It verifies the decompressed bytes before
+publication. Keep only one representation of each stream. A plain copy
+beside a gzip file makes the candidate ambiguous.
+
+The original S3K complete movie has separate level folders and no run
+manifest. Store its unmodified movie timeline beside the shared BK2 in
+`_movies/<source_bk2>.timing/initialization_timing.jsonl.gz`. The
+standalone replay checks the attached movie and takes the level's
+physical window in memory. Do not publish excerpts or renumber events.
+
+The compression helper remains available for scratch diagnostics.
 
 ```powershell
 powershell -File tools/tracechaser/traces/compress-traces.ps1 -Path /absolute/scratch/candidate -Recurse -ThresholdBytes 0
 ```
 
-The script:
-
-- Walks `aux_state*.jsonl` and `physics*.csv` files.
-- Skips files below 1 MB (override with `-ThresholdBytes <bytes>`).
-- Compresses to `<file>.gz`, verifies the round-trip via SHA-256, and removes the uncompressed
-  source unless `-KeepOriginal` is set.
+The script recognises physics, auxiliary state, segment and interstitial
+timing. Its default threshold is 1 MiB. It checks the decompressed SHA-256
+and removes the original unless you pass `-KeepOriginal`.
 
 Complete [candidate validation and exact-byte publication](trace-v5-publication.md)
 before installing the frozen compressed files. Compression is part of that candidate;

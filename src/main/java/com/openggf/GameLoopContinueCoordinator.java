@@ -101,6 +101,8 @@ final class GameLoopContinueCoordinator {
         TraceSessionLauncher.runDeathRestartLoad(loop.levelManager);
         if (NativeLevelLoadAccess.isPreTitleDisplayPending(loop.levelManager)) {
             NativeLevelLoadAccess.afterCompletion(loop.levelManager, () -> finishRespawn(true));
+        } else if (NativeLevelLoadAccess.isRestartTitlePending(loop.levelManager)) {
+            NativeLevelLoadAccess.afterTitlePrefix(loop.levelManager, () -> finishRespawn(false));
         } else {
             finishRespawn(false);
         }

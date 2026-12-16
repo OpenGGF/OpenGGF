@@ -25,6 +25,7 @@ import com.openggf.game.EndingProvider;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelEventProvider;
+import com.openggf.game.internal.UntrackedEntriesSpawnWhileLive;
 import com.openggf.game.LevelInitProfile;
 import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.LevelState;
@@ -123,6 +124,11 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @Override public boolean lostRingHighPriority() { return false; }
 
 
+    // OPL_SpawnObj (_inc/ObjPosLoad.asm:257-275) checks the loaded bit
+    // only for flagged entries. An unflagged entry goes straight to
+    // FindFreeObj on each pass across it, even with an older copy alive.
+    private static final UntrackedEntriesSpawnWhileLive UNTRACKED_COPIES =
+            new UntrackedEntriesSpawnWhileLive() { };
     private static final Sonic1ObjectPlacementEncoding OBJECT_PLACEMENT_ENCODING =
             new Sonic1ObjectPlacementEncoding();
     private final boolean overseasConsole;
@@ -472,18 +478,28 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == UntrackedEntriesSpawnWhileLive.class) return type.cast(UNTRACKED_COPIES);
         if (type == com.openggf.game.internal.CampaignPauseControls.class) {
             // PauseGame (_inc/PauseGame.asm:6-40) reads f_slomocheat, independent of the placement flag.
             return type.cast(campaignPauseControls);
         }
         if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
             return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
+            // ExecuteObjects (_inc/ExecuteObjects.asm:10-15,38-55) samples obRoutine
+            // before slot 0. From the pass after a fatal hit, only the first 32
+            // slots execute. A frozen solid cannot clear the player's standing bit.
+            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
+                    com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead);
+        }
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
         if (type == TitleAttractDemo.class) return type.cast(attractProgram);
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
             return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, true, 0, com.openggf.game.GameId.S1));
         if (type == com.openggf.game.internal.StandingInputPolicy.class)
             return type.cast(com.openggf.game.internal.StandingInputPolicy.UP_FIRST);
+        if (type == com.openggf.game.internal.LostRingDisplayProfile.Spin.class)
+            return type.cast(com.openggf.game.internal.LostRingDisplayProfile.Spin.CONTINUOUS);
         if (type == com.openggf.data.RetailRomRevision.class) return (T) retailRomRevision;
         if (type == com.openggf.game.internal.DyingSolidPushPolicy.class) {
             return retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00

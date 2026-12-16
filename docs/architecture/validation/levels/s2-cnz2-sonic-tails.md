@@ -1,5 +1,10 @@
 # S2 Casino Night act 2: partial Sonic and Tails matrix
 
+[Recorded level setup, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+Both native player dispatches contribute to the sprite table at setup. Stock
+replay now checks interrupt service across sprite assembly and the first
+animated-art call. The lock-on campaign follows its own setup sequence.
+
 Canonical `CASINO_NIGHT_2`, engine zone3/act1; native zone `$0C`, act1.
 This is bounded evidence under the [level standard](../../../guide/contributing/level-test-standard.md),
 not an act-completion, viewport, donor or whole-campaign certificate.
@@ -7,10 +12,10 @@ not an act-completion, viewport, donor or whole-campaign certificate.
 | Obligation | Contract and executable evidence | Qualified inlet / remaining gap |
 | --- | --- | --- |
 | OBJECT / touch | `TestTouchResponseManager.offscreenSonic2CrawlHurtPhaseStillTouchesSidekick` keeps a real Crawl resident in the touch list outside the camera, selects its native `$97` hurt phase and requires sidekick knockback dispatch. Original profile fails; corrected profile passes. `TestCrawlBadnikInstance` retains special-property, actor, attack and overlap policies. | Synthetic local geometry independent of movie/frame; native S2 rules. Other badnik profiles are not changed or certified. |
-| ROUTE / recorded oracle | `TestS2CompleteEmeraldRunChain.ehz1ToDeathEggAcrossEverySpecialStage` uses the original complete-emeralds BK2. CNZ2 matches through row7848 after removing the row2390 Tails hurt disagreement. | Sonic+Tails, recorded default viewport/donation. Still red at7849 `y_speed`, native `-$0A58` versus engine `$0A58`; the level-advance boundary is still absent at moviecursor138828. |
+| ROUTE / recorded oracle | `TestS2CompleteEmeraldRunChain.ehz1ToDeathEggAcrossEverySpecialStage` uses the original complete-emeralds BK2. The December sweep passed the Tails contact on row 2390, the former vertical speed difference on row 7849 and the exit. | The default Sonic and Tails recording covers this route. Other teams and viewport settings remain separate. |
 | ENTRY / local control | `TestS2Cnz2LevelSelectTraceReplay` remains passing at the ERROR gate, with its unchanged recorded slot-machine warning scope. | Level-select route only; not equivalent to complete-chain entry. |
 | REWIND / LIFE | No new persistent state: the correction changes Crawl's immutable touch profile and matching compatibility accessor only. Existing broader touch/registry checks remain in the focused selection. | No new CNZ2 death/checkpoint/whole-world before/active/after route certificate; those inherited obligations remain open. |
-| EVENT / CAMERA / LOAD / BOSS / exit | Other S2 chain segment JSONs and the dynamic-gap report remain identical in the focused control. | Existing ARZ2 and transition-gap failures remain; no completion claim. |
+| EVENT / CAMERA / LOAD / BOSS / exit | The original touch control kept the other segments unchanged. The December checks passed all 34 stock transfer windows, including the level advance after Casino Night. | The complete run covers the recorded entrance and exit. It leaves other approaches untested. |
 | PRESENT / width / donor / team | Native touch has no render-visibility predicate; the local discriminator deliberately places actor/object outside the camera. | No new native pixel/audio evidence, width-preset product, alternate donors/characters/teams or competition qualification. |
 
 ## Native owner and qualification, 2026-11-05
@@ -81,3 +86,19 @@ axes, including inherited physical and art-gap failures; no whole-route, pixel,
 donor/team or viewport certification is implied. Existing launcher graph rewind
 and focused collision/retail/source checks pass259 cases without skips. The
 previous row10361 paragraph is the historical before state for this correction.
+
+## Launcher overlap on the vertical route (16 December 2026)
+
+`TestCasinoNightLauncherRendering` drops Sonic from Y `$03D0` onto the
+Act 2 launcher at `($1A30,$0428)` at 320 pixels. It follows compression,
+a full hold and release. Y reaches `$041A` and launch velocity is
+`-$1800`. The test draws the head, coil, both and neither at the same
+game state. Wherever both parts change the background to different
+colours, the head wins. It requires such pixels on the way down and
+back up. A second render must leave the picture unchanged.
+
+Depths 15, 16, 24 and 32 cover the coil's mapping switch and fixed
+anchor. The two diagonal coil mappings have identical pieces on REV01.
+This check covers their table entries only. A diagonal playthrough,
+other widths, teams, rewind during compression and a full-scene
+comparison against native output remain separate checks.

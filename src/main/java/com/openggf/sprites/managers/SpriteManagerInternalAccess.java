@@ -7,6 +7,12 @@ import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 public final class SpriteManagerInternalAccess {
     private SpriteManagerInternalAccess() { }
 
+    /** A single slot of the native locked title pass, before its art is submitted. */
+    public static void runInitialTitlePlayer(SpriteManager manager, AbstractPlayableSprite player) {
+        requireEngineCaller();
+        manager.runInitialTitlePlayer(player);
+    }
+
     /** Read the completed BuildSprites admission before its transient hurt latch was consumed. */
     public static boolean nativeDisplayAdmission(SpriteManager manager,
             com.openggf.sprites.playable.AbstractPlayableSprite player) {

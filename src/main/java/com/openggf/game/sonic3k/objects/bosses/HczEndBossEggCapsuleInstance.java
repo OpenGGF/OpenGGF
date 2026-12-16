@@ -72,7 +72,6 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
         }
     }
 
-    void signalButtonPressed() { triggerButton(); }
 
     @Override protected void spawnCapsuleAnimal(ObjectSpawn animalSpawn, int delay, int artVariant) {
         spawnFreeChild(() -> new EggPrisonAnimalInstance(animalSpawn, delay, artVariant));

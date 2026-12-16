@@ -10,6 +10,7 @@ import com.openggf.trace.TraceFrame;
 import com.openggf.trace.replay.runs.DestinationAdmissionReceipt;
 import com.openggf.trace.replay.runs.RunBoundarySignal;
 import com.openggf.trace.replay.runs.RunLevelLoadCause;
+import com.openggf.trace.replay.runs.RunLevelLoadTracker;
 import com.openggf.trace.replay.runs.RunPlaybackObservation;
 import com.openggf.trace.replay.runs.TraceRunPlaybackCoordinator;
 import com.openggf.trace.replay.runs.TraceRunPlaybackCoordinator.Action;
@@ -707,6 +708,91 @@ class TestTraceRunPlaybackCoordinator {
     }
 
     @Test
+    void repeatedHeldRestartsRetainTheCurrentActOnlyUntilGameplayResumes() {
+        var coordinator = freshLoadTailCoordinator();
+        var current = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 1);
+        coordinator.observeInLevelAdvance(current);
+        for (int generation = 2; generation <= 3; generation++) {
+            var gameplay = restartObservation(GameMode.LEVEL, current);
+            coordinator.observeRestart(gameplay, true, null);
+            var title = restartObservation(GameMode.TITLE_CARD, current);
+            coordinator.observeRestart(title, true, null);
+            assertTrue(coordinator.afterStep(title).isEmpty());
+            current = new RunPlaybackObservation.LevelIdentity(generation, 0, 0, 1);
+            var loaded = new RunLevelLoadTracker.Receipt(RunLevelLoadCause.DEATH_RESTART, current);
+            var completed = restartObservation(GameMode.TITLE_CARD, current);
+            coordinator.observeRestart(completed, false, loaded);
+            assertTrue(coordinator.afterStep(completed).isEmpty());
+            gameplay = restartObservation(GameMode.LEVEL, current);
+            coordinator.observeRestart(gameplay, false, loaded);
+            assertTrue(coordinator.afterStep(gameplay).isEmpty());
+        }
+        assertInstanceOf(FailRun.class,
+                coordinator.afterStep(restartObservation(GameMode.TITLE_CARD, current)).getFirst());
+    }
+
+    @Test
+    void restartRequiresTheNextLoadOfTheSameLevelAndAnOpenTitle() {
+        var source = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 0);
+        var next = new RunPlaybackObservation.LevelIdentity(2, 0, 0, 0);
+        var returned = restartObservation(GameMode.LEVEL, next);
+        var death = RunLevelLoadCause.DEATH_RESTART;
+        for (var invalid : List.of(
+                new RunLevelLoadTracker.Receipt(RunLevelLoadCause.ORDINARY, next),
+                new RunLevelLoadTracker.Receipt(death, source),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(3, 0, 0, 0)),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(2, 1, 0, 0)),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(2, 0, 1, 0)),
+                new RunLevelLoadTracker.Receipt(death, new RunPlaybackObservation.LevelIdentity(2, 0, 0, 1)))) {
+            var coordinator = freshLoadTailCoordinator();
+            coordinator.observeRestart(restartObservation(GameMode.LEVEL, source), true, null);
+            coordinator.observeRestart(returned, false, invalid);
+            assertInstanceOf(FailRun.class, coordinator.afterStep(returned).getFirst(), invalid.toString());
+        }
+        var missingTitle = freshLoadTailCoordinator();
+        missingTitle.observeRestart(returned, false, new RunLevelLoadTracker.Receipt(death, next));
+        missingTitle.observeInLevelAdvance(next);
+        assertInstanceOf(FailRun.class, missingTitle.afterStep(returned).getFirst());
+    }
+
+    @Test
+    void heldNamedAdvanceRequiresTheOwnedSourceAndACompletedLoadToTheRequestedAct() {
+        var source = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 0);
+        var target = new RunPlaybackObservation.LevelIdentity(1, 0, 0, 1);
+        var loaded = new RunPlaybackObservation.LevelIdentity(2, 0, 0, 1);
+        var preTitle = restartObservation(GameMode.LEVEL, target);
+        var title = restartObservation(GameMode.TITLE_CARD, target);
+        var next = restartObservation(GameMode.LEVEL, loaded);
+        var requested = new RunLevelLoadTracker.NamedAdvance(source, 0, 1);
+        for (var invalid : List.of(new RunLevelLoadTracker.NamedAdvance(target, 0, 1),
+                new RunLevelLoadTracker.NamedAdvance(source, 0, 0),
+                new RunLevelLoadTracker.NamedAdvance(source, 1, 1))) {
+            var rejected = freshLoadTailCoordinator();
+            rejected.observeNamedAdvance(preTitle, invalid);
+            assertInstanceOf(FailRun.class, rejected.afterStep(preTitle).getFirst());
+        }
+        var wrongCause = freshLoadTailCoordinator();
+        wrongCause.observeNamedAdvance(preTitle, requested);
+        wrongCause.observeRestart(next, false, new RunLevelLoadTracker.Receipt(RunLevelLoadCause.DEATH_RESTART, loaded));
+        assertInstanceOf(FailRun.class, wrongCause.afterStep(next).getFirst());
+
+        var coordinator = freshLoadTailCoordinator();
+        coordinator.observeNamedAdvance(preTitle, requested);
+        assertTrue(coordinator.afterStep(preTitle).isEmpty());
+        coordinator.observeNamedAdvance(title, requested);
+        assertTrue(coordinator.afterStep(title).isEmpty());
+        coordinator.observeRestart(next, false, new RunLevelLoadTracker.Receipt(RunLevelLoadCause.LEVEL_ADVANCE, loaded));
+        assertTrue(coordinator.afterStep(next).isEmpty());
+        assertInstanceOf(FailRun.class, coordinator.afterStep(restartObservation(GameMode.LEVEL, source)).getFirst());
+    }
+
+    private static RunPlaybackObservation restartObservation(
+            GameMode mode, RunPlaybackObservation.LevelIdentity level) {
+        return new RunPlaybackObservation(mode, 1, 1, level,
+                mode == GameMode.TITLE_CARD, null, null, false, false, 0, false, 10, 20);
+    }
+
+    @Test
     void representedTitleLoadTailRetainsSourceUntilPhysicalPublicationCompletes() {
         var coordinator = freshLoadTailCoordinator();
         assertTrue(coordinator.afterStep(freshTailObservation(GameMode.TITLE_CARD, 2, false)).isEmpty());
@@ -784,6 +870,75 @@ class TestTraceRunPlaybackCoordinator {
         coordinator.beginSourceLoadTail(levelObservationAt(2, 1, 0, 0, 2, true, 0));
         assertInstanceOf(FailRun.class, coordinator.afterStep(
                 bonusObservation(4, 4, BonusStageType.SLOT_MACHINE, 0)).getFirst());
+    }
+
+    @Test
+    void bonusTitleRequiresAnExitToTheSavedDestinationAndMatchingLoadReceipt() {
+        var source = level("source", 1, 1, 0, 5);
+        var bonus = bonus("bonus", 19, 1, 6, 8, "gumball");
+        var destination = level("return", 1, 1, 15, 3);
+        var entry = transition(0, "starpost_bonus", 6);
+        var exit = transition(1, "stage_exit", 15);
+        var run = run(List.of(source, bonus, destination), List.of(entry, exit),
+                TraceRunManifest.ExpectedMovieEndMode.UNSPECIFIED);
+        var gameplay = TraceRunReplayWalker.SegmentExecutionPolicy.GAMEPLAY;
+        var plans = List.of(syntheticDescriptor(source, null, entry, 5, 5, gameplay),
+                syntheticDescriptor(bonus, entry, exit, 8, 2, gameplay),
+                syntheticDescriptor(destination, exit, null, 3, 3, gameplay));
+        var sourceId = new RunPlaybackObservation.LevelIdentity(2, 1, 19, 0);
+        var bonusId = new RunPlaybackObservation.BonusIdentity(19, 0, BonusStageType.GUMBALL);
+        var beforeLoad = new RunPlaybackObservation(GameMode.BONUS_STAGE, 8, 8, sourceId, false,
+                bonusId, null, false, false, 0, false, 10, 20);
+        var title = new RunPlaybackObservation(GameMode.TITLE_CARD, 9, 9, sourceId, true,
+                null, null, false, false, 0, false, 10, 20);
+        var completed = new RunPlaybackObservation.LevelIdentity(3, 1, 1, 0);
+        var loadedTitle = new RunPlaybackObservation(GameMode.TITLE_CARD, 10, 10, completed, true,
+                null, null, false, false, 0, false, 10, 20);
+        var admission = new RunPlaybackObservation(GameMode.BONUS_STAGE, 6, 6, sourceId,
+                false, bonusId, null, false, false, 0, false, 10, 20);
+        java.util.function.Supplier<TraceRunPlaybackCoordinator> atBonus = () -> {
+            var coordinator = TraceRunPlaybackCoordinator.fromDescriptors(
+                    run, TracePlaybackProfile.DISABLED, 20, plans);
+            coordinator.activateInitialLevel(levelObservationAt(0, 1, 1, 0, 0, false, 0));
+            coordinator.observeBoundary(new RunBoundarySignal.BonusRequest(5, BonusStageType.GUMBALL));
+            coordinator.afterProduction(levelObservationAt(5, 1, 1, 0, 5, true, 0));
+            assertInstanceOf(AdmitDestination.class, coordinator.beforeAdmission(admission).getFirst());
+            return coordinator;
+        };
+        var noExit = atBonus.get();
+        noExit.observeBonusReturn(beforeLoad, 1, 0);
+        assertInstanceOf(FailRun.class, noExit.afterStep(title).getFirst());
+
+        var wrongAct = atBonus.get();
+        wrongAct.observeBoundary(new RunBoundarySignal.StageExit(8));
+        wrongAct.observeBonusReturn(beforeLoad, 1, 1);
+        assertInstanceOf(FailRun.class, wrongAct.afterStep(title).getFirst());
+
+        var closing = atBonus.get();
+        closing.observeBoundary(new RunBoundarySignal.StageExit(8));
+        closing.observeBonusReturn(beforeLoad, 1, 0);
+        var oldGeneration = new RunPlaybackObservation.LevelIdentity(2, 1, 1, 0);
+        var completion = new RunBoundarySignal.LevelLoaded(10, RunLevelLoadCause.INTERIOR_RETURN, completed);
+        assertTrue(closing.beforeLoadedLevelActivation(completion, loadedTitle).isEmpty());
+        assertTrue(closing.afterStep(new RunPlaybackObservation(GameMode.TITLE_CARD, 11, 11, oldGeneration,
+                true, null, null, false, false, 0, false, 10, 20)).isEmpty());
+        assertInstanceOf(FailRun.class, closing.afterStep(new RunPlaybackObservation(
+                GameMode.TITLE_CARD, 12, 12, oldGeneration, true,
+                null, null, false, false, 0, false, 10, 20)).getFirst());
+
+        for (var cause : List.of(RunLevelLoadCause.DEATH_RESTART, RunLevelLoadCause.INTERIOR_RETURN)) {
+            var coordinator = atBonus.get();
+            coordinator.observeBoundary(new RunBoundarySignal.StageExit(8));
+            coordinator.observeBonusReturn(beforeLoad, 1, 0);
+            assertTrue(coordinator.afterStep(title).isEmpty());
+            var receipt = new RunBoundarySignal.LevelLoaded(10, cause, completed);
+            assertTrue(coordinator.beforeLoadedLevelActivation(receipt, loadedTitle).isEmpty());
+            if (cause == RunLevelLoadCause.INTERIOR_RETURN) {
+                assertTrue(coordinator.afterStep(loadedTitle).isEmpty());
+            } else {
+                assertInstanceOf(FailRun.class, coordinator.afterStep(loadedTitle).getFirst());
+            }
+        }
     }
 
     private static TraceRunPlaybackCoordinator bonusLoadTailCoordinator() {

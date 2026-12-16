@@ -25,7 +25,15 @@ import java.util.List;
  * <p>ROM reference: {@code Obj_LBZTriggerBridge} (sonic3k.asm:51693-51844).
  */
 public final class LbzTriggerBridgeInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider,
+        com.openggf.level.objects.RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Offset_ObjectsDuringTransition changes the live words only.
+        // The bridge's range test still reads its saved placement origin.
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.

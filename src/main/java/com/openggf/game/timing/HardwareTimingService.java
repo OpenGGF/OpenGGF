@@ -849,15 +849,18 @@ public final class HardwareTimingService
         }
 
         @Override
-        public void admitRecordedSuppressedRowCompletion(
+        public void admitRecordedDeferredCompletion(
                 HardwareServiceBoundary boundary,
                 HardwareWorkKind kind,
                 long ordinal,
                 String submissionFingerprint) {
             if (boundary != HardwareServiceBoundary.PRE_MAIN_LOOP) {
                 throw new IllegalArgumentException(
-                        "suppressed-row completion requires PRE_MAIN_LOOP: "
+                        "deferred completion requires PRE_MAIN_LOOP: "
                                 + boundary);
+            }
+            if (lastServicedBoundary != HardwareServiceBoundary.VINT_SERVICE) {
+                throw new IllegalStateException("deferred completion requires prior VINT_SERVICE");
             }
             admitRecordedCompletion(
                     boundary, kind, ordinal, submissionFingerprint, false);

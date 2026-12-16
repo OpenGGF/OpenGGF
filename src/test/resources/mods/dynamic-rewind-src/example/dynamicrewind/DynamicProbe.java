@@ -25,7 +25,7 @@ public final class DynamicProbe extends AbstractObjectInstance implements GgfMod
 
     @Override
     public void register(ModContext context) {
-        // Loading and invoking this no-op entrypoint proves the production registration path.
+        context.registerObject("probe", (placement, registry) -> new DynamicProbe(placement));
     }
 
     public void setValue(int value) {

@@ -1,10 +1,8 @@
 package com.openggf;
 
 import com.openggf.audio.AudioManager;
-import com.openggf.audio.AudioRules;
-import com.openggf.audio.GameAudioProfile;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.RomlessSmpsSource;
-import com.openggf.data.RomManager;
 import com.openggf.control.InputHandler;
 import com.openggf.game.*;
 import com.openggf.game.internal.NativeLevelSelectLaunch;
@@ -71,8 +69,7 @@ final class GameLoopNativeMenus {
 
     GameMode initializeTitleScreen(boolean directTitle) {
         LOGGER.info("Initializing game in Title Screen mode");
-        var module = GameServices.module();
-        initializeTitleAudio(module.getAudioProfile(), module.getPolicies().audio(), engineServices.roms());
+        initializeMenuAudio();
         GameMode previous = loop.changeGameModeForBoundary(GameMode.TITLE_SCREEN);
         loop.camera.setX((short) 0);
         loop.camera.setY((short) 0);
@@ -85,15 +82,17 @@ final class GameLoopNativeMenus {
         return previous;
     }
 
-    private void initializeTitleAudio(GameAudioProfile profile, AudioRules rules, RomManager romManager) {
+    void initializeMenuAudio() {
+        var module = GameServices.module();
+        var profile = module.getAudioProfile();
         try {
             // ROM-less profiles supply their own sound data. A cartridge lookup
             // can fail on a disc-only setup.
-            var rom = profile instanceof RomlessSmpsSource ? null : romManager.getRom();
-            audioManager.setAudio(profile, rules);
-            audioManager.setRom(rom);
+            var rom = profile instanceof RomlessSmpsSource ? null : engineServices.roms().getRom();
+            AudioManagerInternalAccess.installMatchedSource(audioManager, rom, profile, module.getPolicies().audio());
+            audioManager.setSoundMap(profile == null ? null : profile.getSoundMap());
         } catch (IOException e) {
-            throw new RuntimeException("Failed to load ROM for title screen", e);
+            throw new RuntimeException("Failed to load ROM for menu audio", e);
         }
     }
 

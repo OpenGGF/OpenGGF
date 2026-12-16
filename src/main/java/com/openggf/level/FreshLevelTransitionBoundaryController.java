@@ -1,6 +1,9 @@
 package com.openggf.level;
 
+import com.openggf.game.internal.FreshLevelTitleBoundaryPublication;
 import com.openggf.game.internal.LevelStartCameraPosition;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.graphics.FadeManagerInternalAccess;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.sprites.Sprite;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -37,7 +40,7 @@ final class FreshLevelTransitionBoundaryController {
         if (NativeLevelLoadAccess.isPending(level)) {
             // The destination has not assembled players yet. Capturing their
             // source states here would later overwrite the real native assembly.
-            nativeContinuationPending = true;
+            beginNativeContinuation();
             return;
         }
         if (!level.getTransitions().isTitleCardRequested()) {
@@ -123,7 +126,9 @@ final class FreshLevelTransitionBoundaryController {
             player.setObjectRoutineOverride(0);
             player.setNativeSlotPresent(true);
         }
-        for (AbstractPlayableSprite sidekick : level.spriteManager.getSidekicks()) {
+        // loc_60DE clears both player slots (sonic3k.asm:7649-7654).
+        // The destination can already suppress a registered follower.
+        for (AbstractPlayableSprite sidekick : level.spriteManager.getRegisteredSidekicks()) {
             sidekick.setCentreX((short) 0);
             sidekick.setCentreY((short) 0);
             sidekick.setXSpeed((short) 0);
@@ -136,6 +141,19 @@ final class FreshLevelTransitionBoundaryController {
 
     void complete(LevelManager level) {
         completeReportingInitialPass(level);
+    }
+
+    void completeSkipped(LevelManager level, GameplayModeContext context) {
+        boolean fresh = isPending();
+        complete(level);
+        // The visible title releases revealLoadedLevel's hold when it installs
+        // the palette at loc_61DA (sonic3k.asm:7697-7701). A skipped title never
+        // enters that loop, so leaving the hold active blocks later level exits.
+        if (fresh && context != null && context.getLevelManager() == level
+                && level.activeGameModule().getTitleCardProvider() instanceof FreshLevelTitleBoundaryPublication title
+                && title.installsImmediateFreshLevelPalette()) {
+            FadeManagerInternalAccess.releaseHeldOverlayForImmediatePaletteLoad(context.getFadeManager());
+        }
     }
 
     /** {@link #complete}, reporting whether loc_6468's initial pass ran. */
@@ -192,7 +210,7 @@ final class FreshLevelTransitionBoundaryController {
             player.setLrbSolidBit((byte) 0);
             player.setObjectRoutineOverride(0);
         }
-        for (AbstractPlayableSprite sidekick : level.spriteManager.getSidekicks()) {
+        for (AbstractPlayableSprite sidekick : level.spriteManager.getRegisteredSidekicks()) {
             sidekick.setNativeSlotPresent(false);
         }
         applyDestinationCamera(level);
@@ -209,6 +227,10 @@ final class FreshLevelTransitionBoundaryController {
         return pending != null || nativeContinuationPending;
     }
 
+    void beginNativeContinuation() {
+        if (isPending()) throw new IllegalStateException("Overlapping fresh title-card boundaries");
+        nativeContinuationPending = true;
+    }
     void abortNativeContinuation() { nativeContinuationPending = false; }
     void completeNativeContinuation() { nativeContinuationPending = false; }
 

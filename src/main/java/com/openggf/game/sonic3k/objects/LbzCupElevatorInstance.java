@@ -400,7 +400,9 @@ public final class LbzCupElevatorInstance extends AbstractObjectInstance
             if (flingAtEnd) {
                 routine = ROUTINE_SPIN_2;
                 spinSpeed = 0x600;
-                updateSpin2();
+                // LBZCupElev_MoveDown (sonic3k.asm:52786-52793) installs
+                // Spin2 but branches to Spin1 for the handoff dispatch.
+                updateSpin1();
                 return;
             }
             priorityBucket = PRIORITY_LOW;

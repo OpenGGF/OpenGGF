@@ -1,5 +1,15 @@
 # S3K LBZ act 2 — native Knuckles final route
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The paired EggRobo art requests must retire separately. The test follows the
+final explosions and the remaining Big Arm children through the player fall
+and handoff.
+
+The older Sonic and Tails movie also checks the turret trails. A trail
+behind a left-moving bolt starts to its right and finishes its animation
+outside the camera. When the turret breaks, debris keeps its slot through
+the last draw. The second spilled ring returns at row 43217.
+
 Launch Base act 2, ROM zone 6/act 1, locked-on Knuckles. This local correction
 ports the actual placed `$CD` prelude. It does not certify all act traversal,
 Sonic/Tails final routes, donors, teams or pixels. The qualifying lane is

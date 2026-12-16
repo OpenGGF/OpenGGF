@@ -1,5 +1,9 @@
 # S3K Death Egg Zone act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+An inverted Spikebonker mirrors its mace pivot around its body. The gravity
+room's next vertical probe follows the current gravity direction.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -1821,3 +1825,11 @@ still find a pusher's bit to write `move.w #1,anim(a1)`.
 the rider, because `loc_46E4C` reads that bit for the next tilt pass. The
 Sonic and Tails SSZ replay covers the push at f24241 and the walk-off at
 f29992.
+
+## Incoming Doomsday and ending loads (16 December 2026)
+
+The [Doomsday capture regression](s3k-ddz.md#releasing-the-incoming-hold-for-capture-16-december-2026)
+drives the final approach, fight and flight from a declared solo Sonic
+position at 320 and 800. The native-width team run enters from Act 1,
+continues through the full act and reaches the same ending load. The
+other rosters and a wide incoming route remain separate obligations.

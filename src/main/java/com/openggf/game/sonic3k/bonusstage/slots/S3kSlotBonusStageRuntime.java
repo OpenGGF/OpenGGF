@@ -60,7 +60,6 @@ public final class S3kSlotBonusStageRuntime {
     private boolean exitTriggered;
     private AbstractPlayableSprite slotPlayer;
     private S3kSlotBonusCageObjectInstance slotCage;
-    private boolean continueAwarded;
     // ROM loc_4BC1E's goal-fade trigger executes `move.w #60,$38(a0)`
     // (sonic3k.asm:99017). $38 is the character_id offset
     // (sonic3k.constants.asm:66), so the high byte of 60 (=$003C) overwrites
@@ -79,8 +78,7 @@ public final class S3kSlotBonusStageRuntime {
     private S3kSlotRenderBuffers.VisibleCells visibleCells = S3kSlotRenderBuffers.VisibleCells.empty();
     private int lastFrameCounter = -1;
     private final List<SuppressedSidekick> suppressedSidekicks = new ArrayList<>();
-    // V_int_run_count at the end of the previous update: see previousIterationVIntRunCount().
-    private Integer lastIterationVIntRunCount;
+
     public void bootstrap() {
         S3kSlotResources romData = suppliedResources != null ? suppliedResources : S3kSlotResources.fromActiveRom();
         initialized = false;
@@ -88,7 +86,6 @@ public final class S3kSlotBonusStageRuntime {
         slotPlayer = null;
         slotArt = null;
         slotCage = null;
-        continueAwarded = false;
         goalFadeRollOverrideApplied = false;
         baseSlotAnimations = null;
         goalFadeAnimations = null;
@@ -99,7 +96,6 @@ public final class S3kSlotBonusStageRuntime {
         visibleCells = S3kSlotRenderBuffers.VisibleCells.empty();
         lastFrameCounter = -1;
         suppressedSidekicks.clear();
-        lastIterationVIntRunCount = null;
         slotStageState = S3kSlotStageState.bootstrap(romData);
         slotRenderBuffers = S3kSlotRenderBuffers.fromRomData(romData);
         optionCycleSystem.bootstrap(slotStageState);
@@ -161,6 +157,7 @@ public final class S3kSlotBonusStageRuntime {
     }
 
     public void update(int frameCounter) {
+        int previousFrame = lastFrameCounter;
         lastFrameCounter = frameCounter;
         latchAnimatePaletteMode();
 
@@ -198,7 +195,6 @@ public final class S3kSlotBonusStageRuntime {
             performPlayerDplc();
             updateCamera();
             updateVisuals();
-            latchIterationVIntRunCount();
             return;
         }
 
@@ -209,10 +205,11 @@ public final class S3kSlotBonusStageRuntime {
         // iteration's cage and reward objects act on was produced at the tail of
         // the previous LevelLoop iteration. The runtime runs that tail cycle here,
         // ahead of the cage, and therefore hands it the V_int_run_count that
-        // previous iteration read -- not this iteration's, which lag V-ints in
-        // between would also have advanced.
-        if (!slotStageController.isReelsFrozen()) {
-            optionCycleSystem.tick(slotStageState, previousIterationVIntRunCount());
+        // previous iteration's tail read. The first update has no previous
+        // LevelLoop tail: loc_6468's setup pass does not call Slots_CycleOptions,
+        // so INIT (loc_4C416) first runs at the end of this iteration.
+        if (previousFrame != -1 && !slotStageController.isReelsFrozen()) {
+            optionCycleSystem.tick(slotStageState, previousIterationVIntRunCount(previousFrame));
             if (optionCycleSystem.isResolved(slotStageState)) {
                 slotStageController.latchResolvedPrize(
                         optionCycleSystem.lastPrizeResult(slotStageState),
@@ -248,7 +245,6 @@ public final class S3kSlotBonusStageRuntime {
 
         // Visuals
         updateVisuals();
-        latchIterationVIntRunCount();
     }
 
     public void queueRingReward() {
@@ -288,7 +284,6 @@ public final class S3kSlotBonusStageRuntime {
         slotPlayer = null;
         slotArt = null;
         slotCage = null;
-        continueAwarded = false;
         goalFadeRollOverrideApplied = false;
         baseSlotAnimations = null;
         goalFadeAnimations = null;
@@ -312,8 +307,8 @@ public final class S3kSlotBonusStageRuntime {
     private record RuntimeRewindState(S3kSlotStageState.RewindState stage, S3kSlotRenderBuffers.RewindState buffers,
             S3kSlotPlayerRuntime.RewindState player, com.openggf.game.rewind.schema.RewindObjectStateBlob layoutRenderer,
             java.util.List<com.openggf.game.rewind.schema.RewindObjectStateBlob> legacyAnimations, boolean exitTriggered,
-            boolean continueAwarded, boolean goalRollOverride,
-            int lastFrame, Integer lastVInt, short[] points, int visibleFrame, S3kSlotPlayerArt.RewindState art,
+            boolean goalRollOverride,
+            int lastFrame, short[] points, int visibleFrame, S3kSlotPlayerArt.RewindState art,
             com.openggf.game.rewind.identity.ObjectRefId cage,
             java.util.List<com.openggf.game.rewind.identity.ObjectRefId> ringRewards,
             java.util.List<com.openggf.game.rewind.identity.ObjectRefId> spikeRewards) {
@@ -331,8 +326,8 @@ public final class S3kSlotBonusStageRuntime {
         return new RuntimeRewindState(slotStageState.captureSlotRewindState(),
                 slotRenderBuffers.captureSlotRewindState(),slotPlayerRuntime.captureSlotRewindState(),
                 com.openggf.game.rewind.schema.CompactFieldCapturer.capture(slotLayoutRenderer),layoutAnimator.captureSlotRewindState(),
-                exitTriggered,continueAwarded,goalFadeRollOverrideApplied,lastFrameCounter,
-                lastIterationVIntRunCount,pointGrid,slotRenderBuffers.visibleFrameIndex(visibleCells),
+                exitTriggered,goalFadeRollOverrideApplied,lastFrameCounter,
+                pointGrid,slotRenderBuffers.visibleFrameIndex(visibleCells),
                 slotArt==null?null:slotArt.capture(),requireRuntimeObjectId(identities,slotCage),java.util.List.copyOf(rings),java.util.List.copyOf(spikes));
     }
     private static com.openggf.game.rewind.identity.ObjectRefId requireRuntimeObjectId(
@@ -351,9 +346,9 @@ public final class S3kSlotBonusStageRuntime {
         slotPlayerRuntime.restoreSlotRewindState(state.player(),slotStageController);
         com.openggf.game.rewind.schema.CompactFieldCapturer.restore(slotLayoutRenderer,state.layoutRenderer());
         layoutAnimator.restoreSlotRewindState(state.legacyAnimations());
-        exitTriggered=state.exitTriggered(); continueAwarded=state.continueAwarded();
+        exitTriggered=state.exitTriggered();
         goalFadeRollOverrideApplied=state.goalRollOverride();
-        lastFrameCounter=state.lastFrame(); lastIterationVIntRunCount=state.lastVInt();
+        lastFrameCounter = state.lastFrame();
         pointGrid=state.points(); visibleCells=slotRenderBuffers.visibleFrame(state.visibleFrame());
         // The goal's native character-id write selects another immutable script
         // bank. Rewind selects its captured version without advancing animation.
@@ -632,13 +627,13 @@ public final class S3kSlotBonusStageRuntime {
             if (GameServices.audio() != null) {
                 GameServices.audio().playSfx(GameSound.RING);
             }
-            // ROM lines 99168-99174: 50-ring continue bonus (once per stage)
-            if (slotPlayer.getRingCount() >= 50 && !continueAwarded) {
-                continueAwarded = true;
-                bonusStage = GameServices.bonusStageOrNull();
-                if (bonusStage != null) {
-                    bonusStage.addLife();
-                }
+            // loc_4BE10 (sonic3k.asm:99217-99225) tests the total after GiveRing.
+            // The cage payout at loc_1AA02 (sonic3k.asm:35902-35927) calls GiveRing
+            // alone. A later layout ring can therefore be the first over 50.
+            var level = slotPlayer.currentLevelState();
+            if (level != null && level.getRings() >= 50 && (level.getRingExtraLifeFlags() & 1) == 0) {
+                level.setRingExtraLifeFlags(level.getRingExtraLifeFlags() | 1);
+                slotPlayer.currentGameState().addContinue();
                 if (GameServices.audio() != null) {
                     GameServices.audio().playSfx(Sonic3kSfx.CONTINUE.id);
                 }
@@ -916,7 +911,7 @@ public final class S3kSlotBonusStageRuntime {
      * byte). This is a distinct ROM variable from {@code Level_frame_counter}
      * (the level-local counter the reward-spawn cadence gate in {@link
      * com.openggf.game.sonic3k.objects.S3kSlotBonusCageObjectInstance} reads
-     * via this method's {@code frameCounter} parameter).
+     * via the update's {@code frameCounter} parameter).
      *
      * <p>While a level is attached, ROM {@code V_int_run_count} is the session's
      * {@code ObjectManager} V-blank clock: the value every object's {@code
@@ -926,28 +921,15 @@ public final class S3kSlotBonusStageRuntime {
      *
      * <p>{@code LevelLoop} calls {@code Slots_CycleOptions} after {@code
      * Process_Sprites} (sonic3k.asm:7926, 7948), so the runtime's tick ahead of
-     * the cage stands for the previous iteration's tail call. It reads the count
-     * latched when that iteration finished ({@link #latchIterationVIntRunCount}).
-     * Lag V-ints between the two iterations advance the live clock but not the
-     * latch, matching the ROM, whose tail call ran before them. Before the first
-     * latch the pre-iteration count ({@code clock - 1}) stands in.
+     * the cage stands for the previous iteration's tail call. Count lag
+     * interrupts serviced during the previous pass, then exclude the one
+     * ordinary wait that admits this pass (sonic3k.asm:7947-7953,7916-7921).
+     * A detached runtime has only its update counter.
      */
-    private int previousIterationVIntRunCount() {
-        if (lastIterationVIntRunCount != null) {
-            return lastIterationVIntRunCount;
-        }
-        Integer live = liveVIntRunCount();
-        return live != null ? live - 1 : lastFrameCounter;
-    }
-
-    private void latchIterationVIntRunCount() {
-        lastIterationVIntRunCount = liveVIntRunCount();
-    }
-
-    private Integer liveVIntRunCount() {
+    private int previousIterationVIntRunCount(int previousFrame) {
         ObjectManager objects = bootstrapGameplayMode != null
                 ? bootstrapGameplayMode.getLevelManager().getObjectManager() : null;
-        return objects != null ? objects.getVblaCounter() : null;
+        return objects != null ? objects.getVblaCounter() - 1 : previousFrame;
     }
 
     private void registerDynamicSlotObject(com.openggf.level.objects.ObjectInstance object) {

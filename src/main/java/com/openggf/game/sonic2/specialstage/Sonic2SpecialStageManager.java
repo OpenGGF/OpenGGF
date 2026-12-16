@@ -1378,6 +1378,14 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         // from the deferred recurring RunObjects pass.
         if (runtimeFrozen && intro != null) {
             intro.update();
+            if (preRoll && intro.getCurrentPhase() == Sonic2SpecialStageIntro.Phase.ROM_STARTUP) {
+                // SpecialStage's shipped clearRAM overrun (s2.asm:6590-6611)
+                // reaches the DMA queue head after the last Pal_FadeToWhite wait.
+                var art = GameServices.dynamicArtLifecycleOrNull();
+                if (art != null) {
+                    art.discardPendingResidentPlayerArt();
+                }
+            }
         }
 
         boolean playerBootstrapWaitTick = !runtimeFrozen
@@ -3791,8 +3799,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             return null;
         }
         return new Sonic2SpecialStageComparisonState.PlayerState(
-                player.getSSXPos(),
-                player.getSSYPos(),
+                player.getSSXPos(), player.getSSXSub(),
+                player.getSSYPos(), player.getSSYSub(),
                 player.getSSZPos(),
                 player.getAngle(),
                 player.getRoutine().name(),
@@ -4369,6 +4377,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                     } else {
                         int mappingFrame = object instanceof Sonic2SpecialStageRing ring ? ring.getMappingFrame()
                                 : object instanceof Sonic2SpecialStageBomb bomb ? bomb.getMappingFrame()
+                                : object instanceof Sonic2SpecialStageEmerald emerald ? emerald.getMappingFrame()
                                 : object.getAnimIndex();
                         Sonic2SpecialStageSlotPool.ArtRole role = object instanceof Sonic2SpecialStageRing ring
                                 ? ring.isSparkle() ? Sonic2SpecialStageSlotPool.ArtRole.STARS
@@ -4377,8 +4386,12 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                                 ? bomb.isExploding() ? Sonic2SpecialStageSlotPool.ArtRole.EXPLOSION
                                     : Sonic2SpecialStageSlotPool.ArtRole.BOMB
                                 : Sonic2SpecialStageSlotPool.ArtRole.EMERALD;
+                        int y = object.getScreenY();
+                        if (object instanceof Sonic2SpecialStageEmerald emerald) {
+                            y += emerald.getBobbingOffset();
+                        }
                         states.add(new Sonic2SpecialStageSlotPool.RenderState(entry, object.getScreenX(),
-                                object.getScreenY(), mappingFrame, false, false, object.isOnScreen(), role));
+                                y, mappingFrame, false, false, object.isOnScreen(), role));
                     }
                 } else if (entry.kind() == Sonic2SpecialStageSlotPool.Kind.SPILLED_RING) {
                     SpilledRing ring = spilledRings.stream().filter(r -> r.handle.equals(entry.handle()))

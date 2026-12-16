@@ -1403,11 +1403,17 @@ public final class TraceReplaySessionBootstrap {
     static TraceSegmentCarriedState applyStartPositionAndGroundSnap(TraceData trace,
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
+        boolean startTable = TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace);
+        if (startTable && preserveProductionLoadCamera) {
+            // The production start and every subsequent handoff own the full
+            // camera long. Only a cold standalone start lacks the previous level.
+            return null;
+        }
         boolean restoredPrimaryBubble = TraceSegmentCarriedStateImport.importS3kBankAtStandaloneLevelEntry(
                 trace.metadata(), fixture.sprite());
-        if (TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace)) {
+        if (startTable) {
             // Keep the cartridge team, camera and event objects for their first dispatch.
-            return TraceSegmentCarriedStateImport.importEmeraldProgressAtNativeS3kStart(trace);
+            return TraceSegmentCarriedStateImport.importAtNativeS3kStart(trace);
         }
         if (!TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
             // The standalone start-table load owns placement. Its retained run

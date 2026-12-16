@@ -51,6 +51,7 @@ public class Sonic2Level extends AbstractLevel {
     private TerrainState terrainState = TerrainState.COMPLETE;
     private TerrainSource deferredTerrain;
     private PatternSource deferredPatterns;
+    private Palette[] deferredZonePalettes;
 
     private record PatternSource(RomByteReader rom, int baseAddress,
                                  LevelResourcePlan plan, boolean publishGraphics) {
@@ -218,7 +219,7 @@ public class Sonic2Level extends AbstractLevel {
             Palette characterPaletteOverride, boolean publishGraphics, boolean deferTerrain) throws IOException {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
-        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics);
+        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics, deferTerrain);
         if (deferTerrain) {
             var source = RomByteReader.fromRom(rom);
             deferredPatterns = new PatternSource(source, patternsAddr, null, publishGraphics);
@@ -414,7 +415,7 @@ public class Sonic2Level extends AbstractLevel {
             Palette characterPaletteOverride, boolean publishGraphics, boolean deferTerrain) throws IOException {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
-        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics);
+        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics, deferTerrain);
         if (deferTerrain) {
             var source = RomByteReader.fromRom(rom);
             deferredPatterns = new PatternSource(source, 0, resourcePlan, publishGraphics);
@@ -485,6 +486,13 @@ public class Sonic2Level extends AbstractLevel {
                 loadBlocks(terrainRom, source.blocks());
             }
             loadMap(terrainRom, source.map());
+            if (deferredZonePalettes != null) {
+                // loadZoneBlockMaps (s2.asm:20107-20116) installs the zone
+                // lines before the next interrupt can see DrawInitialBG.
+                palettes = deferredZonePalettes;
+                deferredZonePalettes = null;
+                publishPaletteCaches(GameServices.graphics());
+            }
         } catch (IOException | RuntimeException | Error failure) {
             clearTerrain();
             terrainState = TerrainState.FAILED;
@@ -495,8 +503,21 @@ public class Sonic2Level extends AbstractLevel {
         terrainState = TerrainState.COMPLETE;
     }
 
+    void publishTitlePalette(Rom rom, int characterPaletteAddr, boolean separateMapLoad) throws IOException {
+        if (separateMapLoad) {
+            // Level_LoadPal (s2.asm:4879-4882) loads both lines of Pal_BGND
+            // (s2.asm:3909-3910). The two higher lines are still clear.
+            deferredZonePalettes = palettes;
+            var second = new Palette();
+            second.fromSegaFormat(rom.readBytes(characterPaletteAddr + Palette.PALETTE_SIZE_IN_ROM,
+                    Palette.PALETTE_SIZE_IN_ROM));
+            palettes = new Palette[]{palettes[0], second, new Palette(), new Palette()};
+        }
+        publishPaletteCaches(GameServices.graphics());
+    }
+
     private void loadPalettes(Rom rom, int characterPaletteAddr, int levelPalettesAddr,
-                              int levelPalettesSize, boolean publishGraphics) throws IOException {
+                              int levelPalettesSize, boolean publishGraphics, boolean deferTerrain) throws IOException {
         byte[][] lines = new byte[PALETTE_COUNT][Palette.PALETTE_SIZE_IN_ROM];
         lines[0] = rom.readBytes(characterPaletteAddr, Palette.PALETTE_SIZE_IN_ROM);
         byte[] levelBytes = rom.readBytes(levelPalettesAddr, levelPalettesSize);
@@ -509,7 +530,7 @@ public class Sonic2Level extends AbstractLevel {
         decodePaletteLines(lines);
         if (publishGraphics) {
             applyCrossGamePalette();
-            publishPaletteCaches(GameServices.graphics());
+            if (!deferTerrain) publishPaletteCaches(GameServices.graphics());
         }
     }
 

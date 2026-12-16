@@ -57,12 +57,13 @@ public class LevelLoadContext {
     private LevelDescriptor levelData;
     private int spawnY = -1;
     LevelLoadRuntimeAccess.PlayerAssemblyY primaryPlayerAssemblyY;
+    boolean initialObjectPassConsumed;
     boolean sceneSpawnYOverride;
     private LevelAssemblyKind assemblyKind = LevelAssemblyKind.DECODE_ONLY;
     private InitialProcessSpritesLifecycle requestedInitialProcessSpritesLifecycle =
             InitialProcessSpritesLifecycle.NONE;
 
-    public Rom getRom() { return rom; }
+    public Rom getRom() { return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom); }
     public void setRom(Rom rom) { this.rom = rom; }
 
     public int getLevelIndex() { return levelIndex; }
@@ -170,6 +171,7 @@ public class LevelLoadContext {
      * decode, preview, or restoration attempt.
      */
     public void resetInitialProcessSpritesRequestForLoadAttempt() {
+        initialObjectPassConsumed = false;
         requestedInitialProcessSpritesLifecycle = InitialProcessSpritesLifecycle.NONE;
         primaryPlayerAssemblyY = null;
     }

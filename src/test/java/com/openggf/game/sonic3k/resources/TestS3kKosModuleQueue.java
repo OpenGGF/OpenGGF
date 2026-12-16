@@ -11,6 +11,10 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.data.compression.KosinskiReader;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
+import com.openggf.trace.timing.HardwareCompletionEdge;
+import com.openggf.trace.timing.HardwareTimingReplayPort;
+import com.openggf.trace.timing.HardwareTimingSchedule;
+import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -538,6 +542,60 @@ class TestS3kKosModuleQueue {
 
             assertEquals(4, direct.physicalQueueSize());
             assertEquals(null, preparation(timing.capture()).activeChild());
+        }
+    }
+
+    @Test
+    void interruptedChildRequiresCompletedDecodeAndAnOtherwiseEmptyFifo() throws Exception {
+        Path romPath = tempDir.resolve("interrupted-kosm.gen");
+        Files.write(romPath, ABC_KOSM);
+        try (Rom rom = new Rom()) {
+            assertTrue(rom.open(romPath.toString()));
+            HardwareTimingService timing = new HardwareTimingService();
+            var port = new HardwareTimingReplayPort(timing.beginRecordedAdmission());
+            var observer = new TraceHardwareTimingBoundaryObserver(port);
+            var direct = new S3kKosDecompressionQueue(timing);
+            var queue = new S3kKosModuleQueue(timing, direct);
+            var parent = queue.queue(rom, 0, 0x500);
+            romFrameModuleStep(queue);
+            var child = preparation(timing.capture()).activeChild();
+            assertNotNull(child);
+            port.install(new HardwareTimingSchedule(List.of(
+                    new HardwareCompletionEdge(1, HardwareServiceBoundary.POST_OBJECTS,
+                            parent.kind(), parent.ordinal(), parent.submissionFingerprint()),
+                    new HardwareCompletionEdge(1, HardwareServiceBoundary.PRE_MAIN_LOOP,
+                            child.kind(), child.ordinal(), child.submissionFingerprint()))));
+            var beforeService = timing.capture();
+            var beforeObserver = port.capture();
+            observer.beginRawFrame(1);
+            timing.service(HardwareServiceBoundary.VINT_SERVICE);
+            observer.onBoundary(HardwareServiceBoundary.VINT_SERVICE);
+            queue.finishInterruptedDecompression(observer);
+            assertFalse(direct.isReady(child), "the edge cannot prepare a new child");
+
+            timing.restore(beforeService);
+            port.restore(beforeObserver);
+            queue.prepareQueuedModuleBeforeVSync();
+            observer.beginRawFrame(1);
+            timing.service(HardwareServiceBoundary.VINT_SERVICE);
+            observer.onBoundary(HardwareServiceBoundary.VINT_SERVICE);
+            var beforeTail = timing.capture();
+            var beforeFifo = direct.capture();
+            direct.queueStandardKos(rom, 2, S3kKosRamDestinations.BLOCK_TABLE);
+            queue.finishInterruptedDecompression(observer);
+            assertFalse(direct.isReady(child), "a later direct entry still prevents the claim");
+            assertEquals(2, direct.physicalQueueSize());
+
+            timing.restore(beforeTail);
+            direct.restore(beforeFifo);
+            queue.finishInterruptedDecompression(observer);
+            assertTrue(direct.isReady(child));
+            assertEquals(0, direct.physicalQueueSize());
+            assertFalse(queue.isReady(parent), "the ordinary module step still owns the claim");
+            queue.processModuleQueueAfterObjects();
+            observer.onBoundary(HardwareServiceBoundary.POST_OBJECTS);
+            assertArrayEquals(new byte[] {'A', 'B', 'C'}, queue.claim(parent));
+            port.verifySegmentEdges();
         }
     }
 

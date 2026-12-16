@@ -84,6 +84,7 @@ public final class AudioPresentationProducer {
     private int sourceFrameSamples;
     private int sourceSampleRemainder;
     private boolean forwardSfxTrackStopped;
+    private boolean forwardMusicRestored;
     private Boolean forwardNativePauseConsumed;
     private int captureCount;
     private int recordedReplayCount;
@@ -119,10 +120,27 @@ public final class AudioPresentationProducer {
         sink.onReverseBoundary();
     }
 
+    private static final int MAX_PCM_OVERLAYS = 4;
+
+    private boolean canChangePcmOverlays() {
+        assertOwnerThread();
+        if (closed || presenting) return false;
+        // A failed close during presentation or off-thread must not strand a silent slot.
+        pcmOverlays.removeIf(ScenePcmSource::isClosed);
+        return true;
+    }
+
+    public boolean hasPcmOverlayCapacity() {
+        return canChangePcmOverlays() && pcmOverlays.size() < MAX_PCM_OVERLAYS;
+    }
+
+    public boolean pcmOverlaySlotsFull() {
+        return canChangePcmOverlays() && pcmOverlays.size() == MAX_PCM_OVERLAYS;
+    }
+
     /** Host-prepared additive voices; they share final PCM history, speaker and capture publication. */
     public void addPcmOverlay(ScenePcmSource source) {
-        assertOwnerThread(); assertOpen();
-        if (presenting || pcmOverlays.size() >= 4) throw new IllegalStateException("PCM overlay capacity unavailable");
+        if (!hasPcmOverlayCapacity()) throw new IllegalStateException("PCM overlay capacity unavailable");
         pcmOverlays.add(Objects.requireNonNull(source));
     }
 
@@ -305,6 +323,7 @@ public final class AudioPresentationProducer {
 
     public enum PresentationResult {
         COMMITTED,
+        COMMITTED_MUSIC_RESTORE,
         REQUEST_REJECTED
     }
 
@@ -323,6 +342,7 @@ public final class AudioPresentationProducer {
                             && forwardResolver != null
                     ? clock.captureSnapshot() : null;
             typedRequestRejected = false;
+            forwardMusicRestored = false;
             int stereoFrames = clock.samplesForNextFrame();
             short[] pcm;
             if (mode == PresentationMode.FORWARD) {
@@ -391,7 +411,8 @@ public final class AudioPresentationProducer {
                     capture.onPresentationFrame(frameView);
                 }
             }
-            return PresentationResult.COMMITTED;
+            return forwardMusicRestored
+                    ? PresentationResult.COMMITTED_MUSIC_RESTORE : PresentationResult.COMMITTED;
         } finally {
             presenting = false;
             if (pendingSinkReplacement != null) {
@@ -1367,11 +1388,10 @@ public final class AudioPresentationProducer {
             forwardNativePauseConsumed = null;
             short[] pcm = mixSessionForwardAtRate(stereoFrames);
             registry.endRendering();
-            if (forwardBoundary != null && !restoreWasPending
-                    && registry.musicOverrideRestorePending()) {
-                // The native coordination flag restores the request state in
-                // this service. The queued presentation restore consumes the
-                // music state before rendering the next packet.
+            if (forwardBoundary != null && (forwardMusicRestored
+                    || (!restoreWasPending && registry.musicOverrideRestorePending()))) {
+                // Request state follows the coordination flag even when the
+                // voice itself requires a queued presentation restore.
                 forwardService.onMusicOverrideRestored();
             }
             if (forwardBoundary != null && forwardNativePauseConsumed != null) {
@@ -1426,7 +1446,7 @@ public final class AudioPresentationProducer {
                 requestReceipt = forwardBoundary.commit();
                 forwardCommitted = true;
             }
-            if (restoredOverride && forwardBoundary == null && forwardService != null) {
+            if ((restoredOverride || forwardMusicRestored) && forwardBoundary == null && forwardService != null) {
                 forwardService.onMusicOverrideRestored();
             }
             if (requestBatch != null) {
@@ -1591,6 +1611,9 @@ public final class AudioPresentationProducer {
                     forwardSfxTrackStopped |= smpsSession.sfxTrackStoppedDuringService();
                     if (outcome == SmpsServiceOutcome.GLOBAL_STOP_CONSUMED) {
                         registry.clearForGlobalStopWithoutWrites();
+                    } else if (outcome == SmpsServiceOutcome.MUSIC_OVERRIDE_RESTORED) {
+                        registry.completeInServiceRestore();
+                        forwardMusicRestored = true;
                     }
                 }
             }

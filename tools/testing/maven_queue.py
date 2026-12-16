@@ -10,7 +10,7 @@ Usage:
   python3 tools/testing/maven_queue.py --suite main [--forks 2] [--no-roms]
   python3 tools/testing/maven_queue.py --suite guards
   python3 tools/testing/maven_queue.py --suite trace [--forks 2]
-  python3 tools/testing/maven_queue.py --suite trace-torture [--forks 2] [--filter REGEX]
+  python3 tools/testing/maven_queue.py --suite trace-torture [--forks 2] [--fill-missing | --filter REGEX]
   python3 tools/testing/maven_queue.py --suite segment s3k/runs/.../hcz
   python3 tools/testing/maven_queue.py --suite i18n [--base origin/develop]
   python3 tools/testing/maven_queue.py --suite all [--forks 2]
@@ -26,6 +26,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
@@ -149,7 +150,13 @@ def handle_termination():
 
 
 def is_test_invocation(mvn_args):
-    if any(arg in ('-DskipTests', '-DskipTests=true', '-Dmaven.test.skip=true') for arg in mvn_args):
+    # A later -D definition replaces the same property, including an explicit false.
+    skips = {}
+    for arg in mvn_args:
+        key, sep, value = arg.partition('=')
+        if key in ('-DskipTests', '-Dmaven.test.skip'):
+            skips[key] = not sep or value.lower() == 'true'
+    if any(skips.values()):
         return False
     return any(arg in TEST_GOALS or arg.startswith('-Dtest=') for arg in mvn_args)
 
@@ -239,6 +246,7 @@ def parse_wrapper_args(argv):
         'suite': None,
         'segment': None,
         'filter': None,
+        'fill_missing': False,
         'forks': None,
         'cores': None,
         'mem': None,
@@ -273,6 +281,10 @@ def parse_wrapper_args(argv):
             opts['segment'] = argv[i + 1]
             i += 2
             continue
+        if arg == '--fill-missing':
+            opts['fill_missing'] = True
+            i += 1
+            continue
         if arg == '--no-roms':
             opts['no_roms'] = True
             i += 1
@@ -294,12 +306,22 @@ def parse_wrapper_args(argv):
             raise SystemExit(0)
         mvn_args.append(arg)
         i += 1
+    if '--lean' in mvn_args:
+        raise SystemExit(
+            '--lean was retired. Even a single -Dtest selector can trigger full compilation. '
+            'The Maven compiler uses the build JVM heap (check MAVEN_OPTS). '
+            'Surefire forks have a separate heap (check surefire.argLine). '
+            'Rerun the queued command without --lean.')
     return opts, mvn_args
 
 
 def build_suite_steps(opts, extra_mvn_args, rom_flags):
     """Build the ordered list of commands to run for a preset or pass-through call."""
     suite = opts['suite']
+    if opts['fill_missing'] and (suite != 'trace-torture' or opts['filter']
+                                 or any(has_flag_prefix(extra_mvn_args, flag) for flag in
+                                        ('-Dtest', '-Dtrace.torture.filter', '-Dtrace.segment'))):
+        raise SystemExit('--fill-missing requires an unfiltered --suite trace-torture')
     forks = int(opts['forks']) if opts['forks'] is not None else None
     fork_flags = [f'-Dsurefire.forkCount={forks}'] if forks is not None else []
     egl_flag = [] if opts['display'] else ['-Dopenggf.headless.gl=surfaceless-egl']
@@ -340,10 +362,23 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
         return [mvn_cmd('-Ptrace-replay', 'test-compile', 'surefire:test')]
     if suite == 'trace-torture':
         filter_flags = [f'-Dtrace.torture.filter={opts["filter"]}'] if opts['filter'] else []
-        return [
-            mvn_cmd('-Ptrace-torture', *filter_flags, 'test-compile', 'surefire:test'),
-            [sys.executable, 'tools/testing/summarize_trace_torture.py', '--reports', 'target/trace-reports'],
-        ]
+        sweep = uuid.uuid4().hex
+        def property_value(key, default):
+            prefix = f'-D{key}='
+            return next((arg[len(prefix):] for arg in reversed(extra_mvn_args)
+                         if arg.startswith(prefix)), default)
+        reports = property_value('openggf.trace.reports', 'target/trace-reports')
+        fixtures = property_value('openggf.trace.fixtureRoot', 'src/test/resources/traces')
+        sweep_flag = f'-Dopenggf.trace.sweep={sweep}'
+        summary = [sys.executable, 'tools/testing/summarize_trace_torture.py', '--reports', reports,
+                   '--traces-root', fixtures, '--sweep', sweep]
+        steps = [mvn_cmd('-Ptrace-torture', *filter_flags, sweep_flag, 'test-compile', 'surefire:test')]
+        if opts['fill_missing']:
+            pending = Path(reports) / 'coverage' / f'{sweep}.txt'
+            steps.append([*summary, '--pending', str(pending)])
+            steps.append(mvn_cmd('-Ptrace-segment', f'-Dtrace.segment=@{pending}', sweep_flag, 'surefire:test'))
+            summary.append('--require-complete')
+        return [*steps, summary]
     if suite == 'segment':
         segment = opts['segment']
         if not segment:
@@ -425,11 +460,16 @@ def main(argv=None):
         # frontier tests fail, while preserving Maven's exit code.
         if opts['suite'] == 'trace-torture':
             script = (
-                'import json, subprocess, sys\n'
+                'import json, os, subprocess, sys\n'
                 'cmds = json.loads(sys.argv[1])\n'
                 'rc = subprocess.run(cmds[0]).returncode\n'
                 'for post in cmds[1:]:\n'
-                '    subprocess.run(post)\n'
+                '    if "-Ptrace-segment" in post:\n'
+                '        pending = next(arg.split("@", 1)[1] for arg in post if arg.startswith("-Dtrace.segment=@"))\n'
+                '        if not os.path.isfile(pending) or not os.path.getsize(pending):\n'
+                '            continue\n'
+                '    summary_rc = subprocess.run(post).returncode\n'
+                '    rc = rc or summary_rc\n'
                 'sys.exit(rc)\n'
             )
         else:

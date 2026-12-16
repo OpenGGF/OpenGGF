@@ -22,6 +22,17 @@ public final class Sonic3kBootstrapResolver {
     private Sonic3kBootstrapResolver() {
     }
 
+    /** The activation bit alone does not identify a saved start. */
+    static boolean hasSavedOrigin(int zone) {
+        var level = GameServices.levelOrNull();
+        if (level == null) return false;
+        if (level.hasBigRingReturn()) return true;
+        if (zone != Sonic3kZoneIds.ZONE_AIZ) return false;
+        var checkpoint = level.getCheckpointState();
+        return LevelEntryInitialization.isDeclaredReturnEntry(level)
+                || (checkpoint != null && checkpoint.getLastCheckpointIndex() > 0);
+    }
+
     public static Sonic3kLoadBootstrap resolve(int zone, int act) {
         int[] introPos = getIntroStartPosition(zone, act);
         if (introPos == null) {
@@ -32,12 +43,7 @@ public final class Sonic3kBootstrapResolver {
         // resources when Last_star_post_hit is set.
         // SpawnLevelMainSprites (sonic3k.asm:8143-8158) skips installing the plane intro.
         // A positioned return carries the same entry kind as a live reload.
-        var levelManager = GameServices.levelOrNull();
-        var checkpoint = levelManager == null ? null : levelManager.getCheckpointState();
-        if (levelManager != null && (levelManager.hasBigRingReturn()
-                || (zone == Sonic3kZoneIds.ZONE_AIZ
-                    && (LevelEntryInitialization.isDeclaredReturnEntry(levelManager)
-                        || (checkpoint != null && checkpoint.getLastCheckpointIndex() > 0))))) {
+        if (hasSavedOrigin(zone)) {
             return new Sonic3kLoadBootstrap(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, null);
         }
 

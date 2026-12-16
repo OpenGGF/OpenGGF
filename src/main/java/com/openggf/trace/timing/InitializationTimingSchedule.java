@@ -88,6 +88,34 @@ public final class InitializationTimingSchedule {
         return rows != null && frame >= rows.first() && frame <= rows.last();
     }
 
+    /** Translate only namespaces. Every phase, service and readiness proof
+     * remains the original observation, including an unfinished final HOLD. */
+    InitializationTimingSchedule standaloneWindow(int first, int end) {
+        if (first < 0 || end < first) throw new IllegalArgumentException("invalid standalone timing window");
+        long precedingLoads = 0;
+        long representedLoads = 0;
+        var selected = new ArrayList<InitializationTimingEvent>();
+        for (var event : events) {
+            if (event.rawFrame() >= end) break;
+            if (event.loadOrdinal() != representedLoads) {
+                representedLoads++;
+                if (event.loadOrdinal() != representedLoads || event.phaseOrdinal() != 1
+                        || event.phase() != InitializationTimingEvent.Phase.DISPLAY_CLEAR) {
+                    throw new IllegalArgumentException("expected consecutive native loads starting at display clear");
+                }
+                if (event.rawFrame() < first) precedingLoads++;
+            }
+            if (event.rawFrame() < first) continue;
+            if (event.loadOrdinal() <= precedingLoads) {
+                throw new IllegalArgumentException("standalone recording starts inside a pending load");
+            }
+            selected.add(new InitializationTimingEvent(event.rawFrame() - first, event.sequence(),
+                    event.loadOrdinal() - precedingLoads, event.phaseOrdinal(), event.phase(),
+                    event.submissionFingerprint(), event.operation()));
+        }
+        return selected.isEmpty() ? empty() : new InitializationTimingSchedule(selected);
+    }
+
     public static InitializationTimingSchedule empty() { return EMPTY; }
     public static InitializationTimingSchedule recordedEmpty() { return new InitializationTimingSchedule(List.of()); }
     public boolean hasRecordedInput() { return recordedInput; }

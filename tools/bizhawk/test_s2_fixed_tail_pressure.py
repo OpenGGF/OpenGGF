@@ -14,8 +14,10 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_s2_fixed_tail_pressure as probe
+import diagnostic_process as processes
 
 
+@unittest.skipUnless(sys.platform == 'linux', 'S2 pressure launcher requires Linux')
 class RuntimeBindingTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -65,33 +67,45 @@ class RuntimeBindingTests(unittest.TestCase):
             self.assertTrue(all(key not in env for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY')))
             if args[0] == 'bash':
                 self.assertEqual({'tree', 'activity'}, self.active)
+                self.assertEqual((14, 13), leases)
                 self.assertEqual(['--bizhawk-home', str(home or self.home)], args[-2:])
                 self.order.append('preflight')
                 code = preflight_code
             else:
                 self.assertEqual({'admission'}, self.active)
+                self.assertEqual((14,), leases)
                 self.order.append('native')
                 code = 0
             return dict(command=args, exit_code=code, execution_seconds=0, log=str(log))
-        @contextlib.contextmanager
-        def admission(*args, **kwargs):
-            with self.lease('admission') as fd:
+        def admission(worker, *args, **kwargs):
+            self.assertNotIn('activity', self.active)
+            self.assertFalse(kwargs.get('exclusive', False))
+            if worker is probe.preflight:
+                self.assertEqual({'tree'}, self.active)
+                self.assertEqual(12, kwargs['tree_fd'])
+                self.order.append('queue-preflight')
+                return worker(*args)
+            self.assertIs(worker, probe.run_cases)
+            self.assertNotIn('tree_fd', kwargs)
+            with self.lease('admission'):
                 if during_admission:
                     during_admission()
-                yield fd
+                return worker(*args)
         argv = ['--phase', 'run', '--task-root', str(self.task), '--bizhawk-home', str(home or self.home),
                 '--rom', str(self.rom), '--movie', str(self.movie), '--case', 'reinstall-two']
         with patch.dict(os.environ, dict(DISPLAY='fixture', WAYLAND_DISPLAY='fixture', XAUTHORITY='fixture')), \
                 patch.object(probe, 'sha', side_effect=digest), patch.object(probe, 'command', side_effect=command), \
                 patch.object(probe, 'worktree_build_slot', side_effect=lambda *a, **k: self.lease('tree')), \
                 patch.object(probe, 'build_activity_slot', side_effect=lambda *a, **k: self.lease('activity')), \
-                patch.object(probe, 'maven_slot', side_effect=admission), \
+                patch.object(probe, 'run_admitted', side_effect=admission), \
+                patch.object(probe, 'agent_lease', return_value=14), \
                 patch.object(probe, 'verify_output', return_value=dict(execution_status='completed')), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return probe.main(argv)
 
     def test_matching_runtime_revalidates_before_admission(self):
         self.assertEqual(0, self.launch())
+        self.assertLess(self.order.index('queue-preflight'), self.order.index('enter-activity'))
         self.assertLess(self.order.index('preflight'), self.order.index('enter-admission'))
         self.assertLess(self.order.index('leave-activity'), self.order.index('enter-admission'))
         self.assertLess(self.order.index('enter-admission'), self.order.index('native'))
@@ -115,13 +129,20 @@ class RuntimeBindingTests(unittest.TestCase):
                 self.assertFalse(self.binary.exists())
                 self.binary.mkdir(parents=True); self.host.write_bytes(b'fresh host')
             return dict(command=args, exit_code=0, execution_seconds=0)
+        def admission(worker, *args, **kwargs):
+            self.assertIs(worker, probe.prepare)
+            self.assertEqual({'tree'}, self.active)
+            self.assertEqual(12, kwargs['tree_fd'])
+            return worker(*args)
         with patch.object(probe, 'sha', side_effect=digest), patch.object(probe, 'command', side_effect=command), \
                 patch.object(probe, 'worktree_build_slot', side_effect=lambda *a, **k: self.lease('tree')), \
                 patch.object(probe, 'build_activity_slot', side_effect=lambda *a, **k: self.lease('activity')), \
-                patch.object(probe, 'maven_slot') as admission, contextlib.redirect_stdout(io.StringIO()):
+                patch.object(probe, 'run_admitted', side_effect=admission) as queued, \
+                patch.object(probe, 'agent_lease', return_value=14), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(0, probe.main(['--phase', 'prepare', '--task-root', str(self.task),
                 '--bizhawk-home', str(self.home), '--rom', str(self.rom), '--movie', str(self.movie)]))
-        self.assertEqual(3, len(calls)); admission.assert_not_called()
+        self.assertEqual(3, len(calls))
+        queued.assert_called_once()
         prepared = json.loads((self.task / 'prepare.json').read_text())
         self.assertEqual(probe.runtime_binding(self.home, self.stage), prepared['runtime_binding'])
 
@@ -164,10 +185,34 @@ class RuntimeBindingTests(unittest.TestCase):
         self.assertIsNone(host['commands'][0]['exit_code'])
 
 
+    def test_inherited_ordinary_allocation_runs_once_and_rejects_stale_descriptors(self):
+        with (self.root / 'lease').open('w') as lease, patch.dict(
+                os.environ, {'AGENT_RUN_LEASE_FD': str(lease.fileno())}), \
+                patch('maven_queue.wrap_with_agent_run') as wrap:
+            # A closed descriptor number can be reused by a local build lock.
+            # Such a non-inherited file is not an agent-run admission.
+            with self.assertRaisesRegex(ValueError, 'LEASE_FD'):
+                processes.run_admitted(int, '7', label='probe', cores=1, mem='1G', est='1s')
+            os.set_inheritable(lease.fileno(), True)
+            self.assertEqual(7, processes.run_admitted(int, '7', label='probe', cores=1, mem='1G', est='1s'))
+            wrap.assert_not_called()
+
+    def test_replaced_probe_after_preflight_does_not_run(self):
+        self.assertEqual(2, self.launch(during_admission=lambda: self.exe.write_bytes(b'changed executable')))
+        self.assertNotIn('native', self.order)
+
+    def test_admitted_job_cannot_replace_the_preflight_result(self):
+        def mutate():
+            next(self.task.glob('run-*/provenance.json')).write_text('{}')
+        with self.assertRaisesRegex(ValueError, 'provenance changed'):
+            self.launch(during_admission=mutate)
+        self.assertNotIn('native', self.order)
+
+
 @unittest.skipUnless(sys.platform == 'linux', 'Native launcher uses Linux child-subreaper ownership')
 class OwnedCompilerCleanupTests(unittest.TestCase):
     def exercise(self, mode):
-        with probe.owned_child_reaper(), tempfile.TemporaryDirectory() as tmp:
+        with processes.owned_child_reaper(), tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             # All fixtures are our own process groups. The peer is a negative kill-scope control.
             peer = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], start_new_session=True)

@@ -87,9 +87,10 @@ public class S3kHiddenMonitorInstance extends AbstractObjectInstance
         }
 
         if (resolved) {
-            if (!isOnScreenX()) {
-                setDestroyedByOffscreen();
-            }
+            // loc_8374C installs Sprite_OnScreen_Test. The marker keeps
+            // its slot out to the coarse placement boundary, even when
+            // the signpost camera is locked (sonic3k.asm:176166-176171,37302-37316).
+            coarseXCullViewport(monitorX);
             return;
         }
 
@@ -123,7 +124,7 @@ public class S3kHiddenMonitorInstance extends AbstractObjectInstance
             ObjectSpawn monitorSpawn = new ObjectSpawn(
                     monitorX, monitorY, 0x01, monitorSubtype, 0, false, 0);
             Sonic3kMonitorObjectInstance monitor = new Sonic3kMonitorObjectInstance(monitorSpawn);
-            monitor.revealFromHidden();
+            monitor.revealFromHidden(this);
             ObjectManager objectManager = services().objectManager();
             if (objectManager != null) {
                 // loc_83760 changes the current SST code, not its occupancy. Detach

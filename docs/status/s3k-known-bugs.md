@@ -10,16 +10,6 @@ For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 The [campaign pause cheats playback limitation](known-bugs.md#campaign-pause-cheats-in-recordings-and-playback)
 also applies to movies that unlock the cheat with the Angel Island vine.
 
-## Hidden Palace is missing from S3K object discovery
-
-`Sonic3kObjectProfile.LEVELS` includes Hidden Palace, but `LEVEL_ZONE_ACT` has
-no entry for its `$1601` payload. The stock `ObjectDiscoveryTool` iterates
-every configured level, and `loadObjects` dereferences the missing mapping
-when the scan reaches Hidden Palace. The 25-level checklist excludes it.
-
-Remove this entry once the stock discovery tool scans all configured levels
-and the regenerated checklist includes Hidden Palace's object placements.
-
 ## Blue Spheres fixed-stage support (owner decision)
 
 DetermineWhichGame (sonic3k.asm:319-355) routes the supported Sonic 2 serials
@@ -67,31 +57,22 @@ and tests verify the terminal stop on the correct V-blank.
   verify the three unused sound IDs against the ROM before adding their audio
   content.
 
-## S3K sidekick death checks can read a cached boundary
-
-`Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) and the hurt-stop
-routine `sub_15716` (sonic3k.asm:29256-29273) read the live camera limit.
-The engine's CPU controller can override that limit with a cached value from a
-level load or event. During the AIZ2 ship loop, the event mirror can also take
-the farther-down of the live and target limits. A mismatch can change the frame
-the sidekick crosses the kill plane.
-
-Remove this entry once the normal and hurt-stop tests use the camera word
-visible on the sidekick's native slot, with replay coverage across a resize.
-
 ## Special-stage award presentation and persistence details
 
-- `SaveGame_SpecialStage` (sonic3k.asm:15966-15999) writes the Continue byte at
-  results entry and leaves the saved life byte alone. OpenGGF captures the save
-  after results and includes the live life count. Close this gap when active-slot
+- Resolved for the [tested active slots](../architecture/validation/levels/s3k-hpz-sanctuary.md#special-stage-saves-and-the-falling-crystal-2026-12-16).
+  `SaveGame_SpecialStage` (sonic3k.asm:15966-16004) updates Continues and
+  progress at results entry and when crystals fall in Hidden Palace. The
   tests verify both the write boundary and the untouched saved life byte.
-- The level HUD caps its display at 99 lives. `HUD_Lives` (sonic3k.asm:18185-18238)
-  uses the live byte for two tile lookups even in No Save. Test the ROM's
-  overflow tiles before closing this gap.
+- The level HUD now uses the live byte for both tile lookups, including
+  No Save. The [Marble Garden pixel check](../architecture/validation/levels/s3k-mgz-act1.md#lives-counter-above-99)
+  covers all sixteen overflow patterns read by `HUD_Lives`
+  (sonic3k.asm:18185-18238). Author-defined counters retain their own limits.
 - The rotating Slot Machine bonus stage's `loc_4BE10` (sonic3k.asm:99218-99225)
-  awards a Continue upon reaching 50 rings. Java's separate bonus-stage ring
-  path increments a deferred life instead. Close this gap when a native route
-  verifies the Continue count and life count before and after the bonus stage.
+  awards a Continue on the first qualifying layout pickup. On the second
+  [Knuckles visit](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return)
+  the cage crossed 50 without awarding it. The live
+  entry, checkpoint and return preserve all three award bits. Standalone
+  playback of a mid-run bonus still lacks the earlier level's award flags.
 
 
 ## Standalone S&K Chaos Special Stage layouts
@@ -121,33 +102,18 @@ tables, player selections and return paths.
 
 ## HCZ geyser child lifetimes and cleanup sound commands
 
-The water-wall parent's lifetime is covered by the
-[HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission).
-Its children and the cleanup audio still differ from the ROM.
+The [HCZ1 coverage](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission)
+now covers child lifetimes, slot release across rewind and both cleanup
+command pairs with an empty sound queue.
 
-- `HCZGeyserDebris_MoveInWater` (sonic3k.asm:65088-65093) and
-  `HCZGeyserSpray_Fall` via `HCZGeyserSpray_Animate` (sonic3k.asm:65100-65115)
-  check the previous render pass's bit 7 before queuing `Draw_Sprite`.
-  Java checks the current sprite bounds after moving the sinking debris and
-  falling spray.
-- `HCZGeyserSpray_OnWater` (sonic3k.asm:65118-65125) also checks the previous
-  render bit and retires when `Animate_Sprite` changes the routine. Java runs
-  the surface spray without that render-bit check and deletes it after 13
-  animation ticks.
-- `HCZGeyserSplash_Animate` (sonic3k.asm:65128-65135) checks the previous
-  render bit and retires when `Animate_SpriteIrregularDelay` changes the
-  routine. Java uses eight fixed three-frame ticks without the render-bit check.
-- `HCZWaterWall_Horizontal_UpdateChildSprites` (sonic3k.asm:65016-65029)
-  submits `cmd_MutePSG` then `cmd_StopSFX` at cleanup entry.
-  `HCZWaterWall_Vertical_Fall` (sonic3k.asm:65327-65343) submits
-  `cmd_StopSFX`, `cmd_MutePSG`, then `cmd_StopSFX`. Java omits both
-  transitions' audio commands. The two-slot `Play_SFX` queue
-  (sonic3k.asm:1515-1533) determines which commands reach the sound driver.
-
-Remove the entry once tests verify each child's previous-render-bit and
-native animation retirement, including slot release across rewind, and
-both cleanup transitions deliver the native sound-command effects with
-the ROM's queue admission and ordering.
+Competing requests in the same update remain open.
+`HCZWaterWall_Horizontal_UpdateChildSprites` (sonic3k.asm:65016-65029)
+requests mute then stop. `HCZWaterWall_Vertical_Fall`
+(sonic3k.asm:65327-65343) requests stop, mute and stop.
+`Play_SFX` (sonic3k.asm:1515-1533) has two shared slots. The wall submits
+the pair that fits an empty queue. Another source can already occupy one
+or both slots. Check the order at the driver with all three starting
+occupancies before closing the audio issue.
 
 ## LBZ final boss laser heads skip their Obj_FlickerMove flight — 2026-11-01
 

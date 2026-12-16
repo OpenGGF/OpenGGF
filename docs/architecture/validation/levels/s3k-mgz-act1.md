@@ -1,5 +1,9 @@
 # S3K Marble Garden Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The miniboss retains its slot through the explosion and release. Moving only
+the timer changed the first signpost frame for Knuckles.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine
@@ -818,6 +822,27 @@ covers the earlier activation and the later grounded side contact.
 Broader route, viewport, roster and rewind-configuration obligations
 remain open.
 
+## Enemy retirement and ring floor checks (2026-12-16)
+
+`TestS3kBadnikRetirement` exercises the head across a chunk boundary
+and the parent leaving the active range, including forced reconstruction
+and a returning camera. Mantis and its head keep their slots until
+24,970 in the team recording. Ring three takes slot 10 at 24,990.
+The previous slot 15 ran a floor check on the wrong pass
+on row 25,028. With the correction Y is 2,161 and vertical velocity
+is 88. In the Tails movie, Bubbles still occupies slot 5 during the
+skid dust allocation at 13,003. The dust takes 13, Spiker's parts take
+17–19 and the second ring takes 13 on 13,031. The same retirement
+order fixes the team's spill at 31,070.
+
+The team and Tails comparisons went from 378 and 258 divergent
+moving-ring rows to zero. Across those segments and the Tails and
+Knuckles controls, all 59,292 moving samples and three pending owners
+match by physical input and slot. The two control streams were
+byte-identical before and after. The comparison covered 81,684 rows.
+It excludes the separate sparkle lifetime after collection. On the
+base without that correction 176 sparkle observations were missing.
+
 ## Trigger-platform Push release
 
 The moving platform calls `SolidObjectFull` from `loc_346BE`
@@ -847,3 +872,19 @@ The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-gar
 checks the subsequent airborne side contact in the Mega movie.
 Both maintained MGZ replays stay green. Wider route, donor, viewport,
 roster and rewind-configuration obligations remain open.
+
+## Lives counter above 99
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestS3kHudLives,TestHudRenderManager test`.
+The 320-pixel check boots solo Sonic without a save slot, lets the
+opening fade finish and advances the HUD for each count. At 100 lives,
+pixel (48, 208) first differed when the two cells saturated at 99.
+
+`HUD_Lives` (sonic3k.asm:18185-18238) divides the live byte by ten.
+Quotients 10 through 25 address all sixteen patterns immediately
+following the decimal font, starting at `ArtUnc_DebugDigits`
+(sonic3k.asm:18244-18249). The check compares both cells against
+the ROM and same-frame background for 22 counts and the restored
+three lives. It includes 255 and the low byte of 256. It checks
+game-state snapshot restoration. Full route rewind and saving at
+the end of a special stage are separate checks.

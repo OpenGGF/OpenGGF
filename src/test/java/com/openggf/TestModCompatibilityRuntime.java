@@ -16,6 +16,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.jar.JarOutputStream;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestModCompatibilityRuntime {
@@ -204,7 +205,7 @@ class TestModCompatibilityRuntime {
         try (var jar = new JarOutputStream(Files.newOutputStream(path))) { }
         var sha256 = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
         var manifest = new ModManifest(1, id, id, SemanticVersion.parse("1.0.0"), List.of("Author"),
-                "Test", VersionRange.parse(">=0.7.0 <0.8.0"), ModType.PATCH, "s2", null,
+                "Test", VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", null,
                 dependencies, audioOverrides, Map.of(), null, OptionalInt.empty());
         return new ModDescriptor(path, manifest, sha256, false, List.of());
     }

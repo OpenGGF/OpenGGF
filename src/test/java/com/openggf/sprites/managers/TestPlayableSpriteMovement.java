@@ -63,6 +63,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -2573,6 +2574,32 @@ public class TestPlayableSpriteMovement {
 
                 assertEquals(0, mockSprite.getBalanceState(),
                                 "a live manager-owned support is not a zeroed SST just because slot lookup is synthetic");
+        }
+
+        @Test
+        public void s3kUnderwaterSkidReloadsDustTimerWithoutTakingASlot() throws Exception {
+                TestEnvironment.configureGameModuleFixture(new Sonic3kGameModule());
+                setGameRulesForTest(GameRules.SONIC_3K);
+                ObjectManager objects = new ObjectManager(List.of(), null, 0, null, null);
+                Field field = GameServices.level().getClass().getDeclaredField("objectManager");
+                field.setAccessible(true);
+                field.set(GameServices.level(), objects);
+                mockSprite.setSpindashDustController(new SpindashDustController(
+                        mockSprite, mock(PlayerSpriteRenderer.class)));
+                mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSkidAnimId(13));
+                mockSprite.setAnimationId(13);
+                mockSprite.setSkidDustTimer(0);
+                mockSprite.setInWater(true);
+                manager.advanceFixedSkidDustWhileStopAnimPersists();
+                assertEquals(3, mockSprite.getSkidDustTimer());
+                assertTrue(objects.activeObjectsOfType(SkidDustObjectInstance.class).isEmpty());
+                mockSprite.setInWater(false);
+                for (int i = 0; i < 3; i++) {
+                        manager.advanceFixedSkidDustWhileStopAnimPersists();
+                        assertTrue(objects.activeObjectsOfType(SkidDustObjectInstance.class).isEmpty());
+                }
+                manager.advanceFixedSkidDustWhileStopAnimPersists();
+                assertEquals(1, objects.activeObjectsOfType(SkidDustObjectInstance.class).size());
         }
 
         @Test
@@ -5626,6 +5653,81 @@ public class TestPlayableSpriteMovement {
                 mockSprite.setCentreY((short) 0x1E1);
                 boundaryCheck.invoke(manager);
                 assertTrue(mockSprite.getDead(), "one pixel past the live boundary + $E0");
+        }
+
+        @org.junit.jupiter.params.ParameterizedTest
+        @org.junit.jupiter.params.provider.CsvSource({
+                "doLevelBoundary, false", "applyHurtStopBottomKill, false",
+                "doLevelBoundary, true", "applyHurtStopBottomKill, true"
+        })
+        void sidekickReadsTheLiveVerticalLimitOnItsOwnSlot(String routine, boolean inverted) throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                var tails = new Tails("tails_p2", (short) 0, (short) 0);
+                setGameRulesForTest(tails, GameRules.SONIC_3K);
+                tails.setCpuControlled(true);
+                var cpu = new SidekickCpuController(tails, mockSprite);
+                cpu.setLevelBounds(null, null, 0, 0x300);
+                var movement = new PlayableSpriteMovement(tails);
+                var camera = GameServices.camera();
+                camera.setLevelStarted(true);
+                camera.setMinY((short) 0x100);
+                camera.setMaxY((short) 0x200);
+                camera.setMinYTarget((short) 0);
+                camera.setMaxYTarget((short) 0x300);
+                tails.setCentreX((short) 0x80);
+                tails.setCentreY((short) (inverted ? 0x101 : 0x2E0));
+                Method check = PlayableSpriteMovement.class.getDeclaredMethod(routine);
+                check.setAccessible(true);
+                GameServices.gameState().setReverseGravityActive(inverted);
+                try {
+                        var playerBefore = tails.captureRewindState();
+                        var cameraBefore = camera.capture();
+                        for (int pass = 0; pass < 2; pass++) {
+                                if (pass != 0) {
+                                        tails.restoreRewindState(playerBefore);
+                                        camera.restore(cameraBefore);
+                                }
+                                check.invoke(movement);
+                                assertNotEquals(SidekickCpuController.State.DEAD_FALLING, cpu.getState());
+                                // Move the live plane across stationary Tails before
+                                // the controller receives another bounds notification.
+                                if (inverted) {
+                                        camera.setMinY((short) 0x101);
+                                        camera.setMinYTarget((short) 0);
+                                } else {
+                                        camera.setMaxYTarget((short) 0x180);
+                                        camera.updateBoundaryEasing();
+                                        assertEquals(0x1FE, camera.getMaxY());
+                                }
+                                check.invoke(movement);
+                                assertEquals(SidekickCpuController.State.DEAD_FALLING, cpu.getState());
+                        }
+                } finally {
+                        GameServices.gameState().setReverseGravityActive(false);
+                }
+        }
+
+        @Test
+        void s2RetainsItsSeparateSidekickBoundaryWord() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic2GameModule());
+                var tails = new Tails("tails_p2", (short) 0, (short) 0);
+                setGameRulesForTest(tails, GameRules.SONIC_2);
+                tails.setCpuControlled(true);
+                var cpu = new SidekickCpuController(tails, mockSprite);
+                cpu.setLevelBounds(null, null, 0x300);
+                var camera = GameServices.camera();
+                camera.setLevelStarted(true);
+                camera.setMaxY((short) 0x100);
+                tails.setCentreX((short) 0x80);
+                tails.setCentreY((short) 0x1E1);
+                Method check = PlayableSpriteMovement.class.getDeclaredMethod("doLevelBoundary");
+                check.setAccessible(true);
+                var movement = new PlayableSpriteMovement(tails);
+                check.invoke(movement);
+                assertNotEquals(SidekickCpuController.State.DEAD_FALLING, cpu.getState());
+                cpu.setLevelBounds(null, null, 0x100);
+                check.invoke(movement);
+                assertEquals(SidekickCpuController.State.DEAD_FALLING, cpu.getState());
         }
 
         @Test

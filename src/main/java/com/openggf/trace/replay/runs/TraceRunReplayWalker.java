@@ -372,7 +372,7 @@ public final class TraceRunReplayWalker {
 
         /**
          * Latches a row driven outside the ordinary playback observer, such as
-         * an advance-uncompared special-stage segment.
+         * a special stage with its own row driver.
          */
         public void beginSegmentRow(int segmentIndex, int traceIndex) {
             if (closed) {
@@ -545,14 +545,18 @@ public final class TraceRunReplayWalker {
 
     /**
      * Pure terminal-tail policy derived from recorder-owned manifest data. A
-     * null expected mode means the run did not declare a movie endpoint, so no
-     * remaining rows are replayed and no mode is asserted.
+     * null expected mode permits only observed gap coverage. The recorder
+     * makes no claim about the final mode or inputs beyond this window.
      */
     public record TerminalMovieTailPlan(
         int tailStart,
         int rowsToReplay,
         GameMode expectedMode
     ) {
+        public int endExclusive() {
+            return Math.addExact(tailStart, rowsToReplay);
+        }
+
         public boolean shouldReplay() {
             return rowsToReplay > 0;
         }
@@ -695,23 +699,17 @@ public final class TraceRunReplayWalker {
     }
 
     /**
-     * SS-INTERIOR POLICY v1 = ADVANCE-GAMEPLAY-UNCOMPARED. True iff the segment
-     * is a {@code special_stage}: it is phased through without gameplay-field
-     * comparison (the boundary probe's delegate stays detached across the
-     * phase). An independently advertised DPLC heartbeat remains eligible for
-     * structural comparison. {@code bonus_stage} interiors are compared
-     * per-frame. Full per-frame special-stage comparison is a later workflow — see the
-     * SS-interior seam documented on {@link #interSegmentStepCap} callers and
-     * "Decisions locked with the owner" item 1 in
-     * docs/architecture/designs/2026-07-18-multi-stage-trace-runs-design.md.
+     * Whether the level comparator detaches for the segment. A special
+     * stage has its own physics schema and row driver. The chain checks
+     * its live state there, alongside any advertised art transfers.
+     * Bonus stages continue through the level comparator.
      */
     public static boolean isUncomparedInterior(TraceRunManifest.Segment segment) {
         return "special_stage".equals(segment.kind());
     }
 
     /**
-     * Compares only the advertised DPLC heartbeat for an otherwise
-     * gameplay-uncompared run segment row.
+     * Compares the advertised DPLC heartbeat independently of stage state.
      */
     public static FrameComparison compareDynamicArtRow(
             TraceData trace,
@@ -874,6 +872,35 @@ public final class TraceRunReplayWalker {
     }
 
     /**
+     * A recorded terminal gap can extend past the last physics row even when
+     * the recorder stopped at a mode change, before the BK2 ran out. Use the
+     * extent of the observed window only. No transfer data enters production.
+     * An explicit end mode still requires every remaining movie input.
+     */
+    public static TerminalMovieTailPlan planRecordedTerminalTail(
+            TraceRunManifest run, int movieFrameCount) {
+        TraceRunManifest.Segment last = run.segments().getLast();
+        int start = Math.addExact(last.bk2FrameOffset(), last.traceFrameCount());
+        TerminalMovieTailPlan plan = planTerminalMovieTail(
+                run.expectedMovieEndMode(), start, movieFrameCount);
+        if (plan.shouldAssertExpectedMode()) {
+            return plan;
+        }
+        int end = start;
+        for (var transition : run.dynamicArtGapTransitions()) {
+            int row = transition.dynamicArtGapEdge().movieLogicalFrame();
+            if (row >= start) {
+                if (row >= movieFrameCount) {
+                    throw new IllegalArgumentException(
+                            "Recorded terminal gap outside movie at " + row);
+                }
+                end = Math.max(end, row + 1);
+            }
+        }
+        return new TerminalMovieTailPlan(start, end - start, null);
+    }
+
+    /**
      * Preflights a complete campaign's terminal comparison. This stricter
      * entry point requires captured endpoint evidence and derives the tail
      * from the final represented segment. It is a prerequisite for replay,
@@ -893,9 +920,8 @@ public final class TraceRunReplayWalker {
     }
 
     /**
-     * Plans the unrecorded tail after a run's final comparison segment. Only a
-     * recorder-declared endpoint opts in; an unspecified endpoint deliberately
-     * leaves both tail replay and terminal assertion disabled.
+     * Plans the unrecorded movie suffix for an explicit endpoint. The separate
+     * recorded gap window is resolved by {@link #planRecordedTerminalTail}.
      *
      * @throws IllegalStateException when a declared terminal contract starts
      *         after the shared movie ends
@@ -1303,12 +1329,8 @@ public final class TraceRunReplayWalker {
             TraceRunManifest.Segment segment,
             Path segmentDirectory,
             int segmentIndex) throws IOException {
-        // A special_stage interior is gameplay-uncompared under SS-interior
-        // policy v1 (see isUncomparedInterior): attachInteriorComparator never
-        // builds a gameplay comparator from its frames, so its physics.csv --
-        // which uses a per-game special-stage schema structurally distinct
-        // from TraceFrame's primary-level columns -- need not parse there.
-        // Metadata loading still exposes its optional DPLC heartbeat.
+        // The stage-specific reader owns the physics rows. The metadata
+        // view exposes the separate DPLC heartbeat to the art comparator.
         try {
             if (isUncomparedInterior(segment)) {
                 TraceRunSpecialStageRows specialStageRows =
@@ -1634,7 +1656,8 @@ public final class TraceRunReplayWalker {
                 return;
             }
             latchedObservation = new BoundaryObservation(
-                    true, signal.physicalBk2Frame());
+                    true, signal.physicalBk2Frame(),
+                    signal instanceof RunBoundarySignal.BonusRequest bonus ? bonus.type() : null);
         }
 
         private boolean matchesArmedSignal(RunBoundarySignal signal) {

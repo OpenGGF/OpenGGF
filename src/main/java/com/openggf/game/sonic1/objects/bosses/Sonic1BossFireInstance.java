@@ -7,6 +7,7 @@ import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -20,7 +21,7 @@ import java.util.List;
 
 /**
  * Object 0x74 — MZ Boss Fire.
- * Reference: docs/s1disasm/_incObj/74 MZ Boss Fire.asm
+ * Reference: docs/s1disasm/_incObj/73, 74 Boss - MZ Main and Fire.asm
  */
 public class Sonic1BossFireInstance extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable, ObjectVisualFacing.Source {
@@ -53,7 +54,8 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
     private static final int BOUNCE_GRAVITY = 0x24;
 
     // Visual/animation
-    private static final int ANIM_SPEED = 6; // Ani_Fire speed 5 => every 6 frames
+    private static final int ANIM_RELOAD = 5; // Ani_Fire (_anim/Fireballs.asm:5-12)
+    private static final int ANIM_SPEED = ANIM_RELOAD + 1;
     private static final int[] VERT_ANIM_FRAMES = {0, 0, 1, 1};
     private static final boolean[] VERT_ANIM_HFLIP = {false, true, false, true};
     private static final int[] HORIZ_ANIM_FRAMES = {3, 3, 4, 4};
@@ -217,6 +219,7 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
             default -> setDestroyed(true);
         }
 
+        if (isDestroyed()) return;
         applyVelocity();
         updateAnimation();
 
@@ -247,9 +250,10 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
     }
 
     private void updateMakeFlame() {
-        // BossFire_MakeFlame
+        // BossFire_MakeFlame (_incObj/73, 74 Boss - MZ Main and Fire.asm:611-633)
+        // raises the Y word, then the twin copies both full positions.
         currentY -= 2;
-        yFixed = currentY << 16;
+        yFixed -= 2 << 16;
         gfxHighBit = true;
         xVel = FLAME_X_VEL;
         yVel = 0;
@@ -267,7 +271,6 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
             spawnFreeChild(() -> {
                 Sonic1BossFireInstance twin = new Sonic1BossFireInstance(this);
                 twin.xVel = -FLAME_X_VEL;
-                twin.xFixed = twin.currentX << 16;
                 return twin;
             });
         }
@@ -323,39 +326,50 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
 
         counter29--;
         if (counter29 <= 0) {
+            // BossFire_Delete2 (_incObj/73, 74 Boss - MZ Main and Fire.asm:723-729):
+            // FixBugs=0 returns from DeleteObject to BossFire_Action (lines 570-573).
+            // With zero speed and a fresh Ani_Fire, only one animation step remains.
+            // The fixed branch discards the return address and skips that step.
+            if (counter29 == 0 && tryServices() != null) {
+                ObjectManagerInternalAccess.leaveAnimationStep(services().objectManager(), this, ANIM_RELOAD);
+            }
             setDestroyed(true);
             return;
         }
 
         yVel = 0;
+        // BossFire_FallEdge (_incObj/73, 74 Boss - MZ Main and Fire.asm:710-716)
+        // restores the integer words, retaining both fractions from the fall.
         currentX = edgeX;
         currentY = savedY;
-        xFixed = currentX << 16;
-        yFixed = currentY << 16;
+        xFixed = (currentX << 16) | (xFixed & 0xFFFF);
+        yFixed = (currentY << 16) | (yFixed & 0xFFFF);
         gfxHighBit = true;
         routineSecondary = STATE_DUPLICATE;
     }
 
     private void updateDeleteAnim() {
-        // loc_18886
+        // BossFire_TempFire (_incObj/73, 74 Boss - MZ Main and Fire.asm:735-756)
+        // changes collision and animation on timeout. AnimateSprite loads the
+        // .vertcollide delay now (_anim/Fireballs.asm:15-17), then decrements
+        // on subsequent calls. afRoutine advances to TempFireDel one pass
+        // before it actually runs (_incObj/sub AnimateSprite.asm:10-27,88-93).
         gfxHighBit = true;
         counter29--;
         if (counter29 == 0) {
             animId = 1; // .vertcollide
             animStep = 0;
             animTimer = 0;
-            collideAnimTimer = 0;
+            collideAnimTimer = ANIM_RELOAD;
             currentY -= 4;
-            yFixed = currentY << 16;
+            yFixed -= 4 << 16;
             collisionActive = false;
-        }
-
-        updateAnimation();
-        if (animId == 1) {
-            collideAnimTimer++;
-            if (collideAnimTimer >= ANIM_SPEED) {
+        } else if (animId == 1) {
+            if (--collideAnimTimer < 0) {
                 routine = ROUTINE_DELETE;
             }
+        } else {
+            updateAnimation();
         }
     }
 

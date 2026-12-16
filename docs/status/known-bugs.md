@@ -97,16 +97,6 @@ Entries should include:
 - **Removal condition** — Carry the credits flag to the level-select screen
   and qualify both sound-test exits from the domestic title.
 
-## S2 15-continue sound-test music latch
-
-- **Location** — `CheckCheats` (s2.asm:12899-12912), shipped `fixBugs=0`.
-- **Symptom** — The final sound-test value plays Oil Ocean. The code queues
-  the malformed continue-jingle request that can hold the track until
-  reset on the cartridge. The engine releases an unrecognized request at
-  dispatch, so later requests can still play.
-- **Removal condition** — Reproduce the request lifetime through the native
-  audio mailbox and qualify later sound and music requests against the ROM.
-
 ## S2 debug placement object and gate coverage
 
 - **Location** — Sonic 2 placement catalogue and runtime object factories.
@@ -223,23 +213,6 @@ Entries should include:
 - **Removal condition** — V-int transfers run during a pending compressed load
   using the native destination-slot checks, while driver dispatch still waits
   for load completion. A ROM-backed check covers both transfer and dispatch.
-
-## S2 song loads leave the mailbox voice-table pointer clear
-
-- **Location** — `Sonic2SoundRequestPipeline.onMusicPlaybackInitialized` clears
-  `voiceTablePointer`. The mailbox can write it through the slot-3 alias, but
-  the engine never installs the pointer from the song header.
-- **Symptom** — after a song load, a request still in `Music1` can be consumed
-  by the fourth SFX transfer even when the shipped song would protect it with
-  a nonzero pointer low byte.
-- **ROM behavior** — `zBGMLoad` (s2.sounddriver.asm:1804-1810) copies the
-  first two header bytes to `VoiceTblPtr` for compressed and uncompressed
-  songs. Shipped `sndDriverInput` (s2.asm:1306-1329) with `fixBugs = 0`
-  transfers `Music1` through the slot-3 alias only if that low byte is zero
-  (`SoundQueue`, s2.constants.asm:1879-1885).
-- **Removal condition** — song initialization installs the native pointer
-  in the mailbox model, and a ROM-backed check verifies both retention with a
-  nonzero low byte and the shipped alias transfer with a clear low byte.
 
 ## Sonic 1 does not enforce SFX request priority
 

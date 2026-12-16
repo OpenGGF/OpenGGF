@@ -51,6 +51,19 @@ class TestS2NativeEntryHistory {
     }
 
     @Test
+    void lockOnCheckpointRestoresTheSecondaryPathForPlayerOne() throws Exception {
+        var trace = TraceData.load(Path.of("src/test/resources/traces/kis2/runs/"
+                + "kis2-full-run-all-emeralds/seg11_cpz2"));
+        var fixture = prepareNativeTitle(trace, 1, 1);
+
+        // Obj79_LoadData (kis2disasm/s2.asm:47989-47990) restores $0E0F to
+        // Player_1. The recorder calls that slot "sonic" even for Knuckles.
+        assertEquals(3, GameServices.level().getCheckpointState().getLastCheckpointIndex());
+        assertEquals(0x0E, fixture.sprite().getTopSolidBit());
+        assertEquals(0x0F, fixture.sprite().getLrbSolidBit());
+    }
+
+    @Test
     void stockCheckpointTitleCollectsFirstRingOnce() throws Exception {
         var trace = TraceData.load(Path.of("src/test/resources/traces/s2/runs/"
                 + "s2-sonic-tails-complete-emeralds/seg4_ehz1"));

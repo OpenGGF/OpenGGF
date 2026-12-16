@@ -51,6 +51,14 @@ import java.util.logging.Logger;
  *      Design doc: Sonic 2 Level Init Profile (57 steps)</a>
  */
 public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
+    @Override
+    public boolean startsInactiveLevelRequestsAtLoopTail() {
+        // Obj01_Gone writes Level_Inactive_flag inside RunObjects. Level_MainLoop
+        // branches immediately, so the next interrupt belongs to Pal_FadeToBlack
+        // (s2.asm:38346-38353,5095-5097,4764-4769,3370-3382).
+        return true;
+    }
+
     private static final Logger LOGGER = Logger.getLogger(
             Sonic2LevelInitProfile.class.getName());
     private static final int LEVEL_ENTRY_FADE_OUT_REQUEST = 0xF9;
@@ -103,7 +111,7 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
         if (!NativeLevelLoadAccess.hasPhaseAdmission(manager) || !context.permitsInitialProcessSpritesRequest()
                 || !context.isShowTitleCard() || !(manager.getGame() instanceof Sonic2 game)
                 || !(GameServices.module().getTitleCardProvider() instanceof TitleCardManager title)
-                || !GameServices.sprites().getSidekicks().isEmpty()
+                || GameServices.sprites().getSidekicks().size() > 1
                 || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(context.getLevelIndex()) != null) {
             return freshDisplayOnlyPlan(context);
         }
@@ -255,9 +263,21 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
                         rng.setSeed(0L);
                     }
                 }));
+        if (!isPreviewCapture(ctx)) {
+            // Level (s2.asm:4857-4858) clears pending DMA before Level_LoadPal
+            // and the first Vint_TitleCard, which services the now-empty queue.
+            steps.add(initialPlcIndex + 2, new InitStep("DiscardPendingPlayerDma",
+                    "S2 Level clears the pending player DMA before the title-card loop",
+                    () -> {
+                        var art = GameServices.dynamicArtLifecycleOrNull();
+                        if (art != null) {
+                            art.discardResidentPlayerArtForLevelLoad();
+                        }
+                    }));
+        }
         if (ctx.isIncludePostLoadAssembly()) {
             if (!isPreviewCapture(ctx)) {
-                steps.add(initialPlcIndex + 2, new InitStep("AssembleNativeSidekickRoster",
+                steps.add(initialPlcIndex + 3, new InitStep("AssembleNativeSidekickRoster",
                         "S2 Level_ClrRam / InitPlayers: resolve fixed player slots before art",
                         () -> assembleNativeSidekickRoster(ctx)));
             }

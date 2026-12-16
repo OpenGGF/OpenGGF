@@ -6,6 +6,7 @@ import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.objects.FlickyAttackTarget;
 import com.openggf.game.sonic3k.objects.LrzPostDefeatCameraReleaseInstance;
 import com.openggf.game.sonic3k.objects.S3kBossDefeatSignpostFlow;
 import com.openggf.game.sonic3k.objects.LrzEndBossExplosion;
@@ -50,8 +51,8 @@ import java.util.List;
  * {@code loc_7A100}.
  */
 public final class LrzMinibossInstance extends AbstractBossInstance
-        implements com.openggf.level.objects.ObjectVisualFacing.PoseOwned, SpawnRewindRecreatable, SolidObjectProvider,
-        com.openggf.level.objects.RomWorldPositionedObject {
+        implements FlickyAttackTarget, com.openggf.level.objects.ObjectVisualFacing.PoseOwned, SpawnRewindRecreatable, SolidObjectProvider,
+        com.openggf.level.objects.RomWorldPositionedObject, com.openggf.level.objects.SpritePassSubmission {
 
     // Native vertical jaw/slam direction belongs to mappingFrame; rendering always passes false/false.
     // Preserve those poses rather than inventing horizontal facing from movement or status.
@@ -164,7 +165,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     /** {@code Player_1} is {@code $FFFFB000}; {@code move.b d0,$1C(a1)} keeps the low byte. */
     private static final int ATTACKER_MARKER_MAIN = 0x00;
     /** {@code Player_2} is {@code $FFFFB04A}. */
-    private static final int ATTACKER_MARKER_SIDEKICK = 0x4A;
+    static final int ATTACKER_MARKER_SIDEKICK = 0x4A;
 
     /** {@code loc_85674}: {@code move.w #(2*60)-1,$2E(a0)} before {@code loc_787E0}. */
     private static final int SONG_FADE_FRAMES = (2 * 60) - 1;
@@ -758,6 +759,12 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         renderer.drawFrameIndex(mappingFrame, state.x, state.y, false, false);
     }
 
+    // Render_Sprites and the subsequent bird target check use the same
+    // ObjDat_LRZMiniboss extents as the drill's own render bit.
+    @Override public int getOnScreenHalfWidth() { return RENDER_WIDTH_PIXELS; }
+    @Override public int getOnScreenHalfHeight() { return RENDER_HEIGHT_PIXELS; }
+    @Override public boolean submitsToSpritePass() { return !drawSuppressed; }
+
     @Override
     public void refreshPostCameraRenderState() {
         if (drawSuppressed) {
@@ -942,6 +949,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         }
         drawSuppressed = true;
         state.renderFlags &= ~0x80;                  // bclr #7,render_flags(a0)
+        com.openggf.level.objects.ObjectDrawInternalAccess.clearObjectRenderVisibility(this);
         waitTimer = SONG_FADE_FRAMES;
         int levelMusicId = services().getCurrentLevelMusicId();
         if (levelMusicId > 0) {
@@ -1004,11 +1012,20 @@ public final class LrzMinibossInstance extends AbstractBossInstance
      */
     @Override
     public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        registerDamage(attackerMarkerFor(player));
+    }
+
+    @Override
+    public void onFlickyAttack() {
+        registerDamage(ATTACKER_MARKER_SIDEKICK);
+    }
+
+    private void registerDamage(int marker) {
         if (state.defeated || collisionFlagsByte == 0) {
             return;
         }
         savedCollisionFlags = collisionFlagsByte;
-        attackerMarker = attackerMarkerFor(player);  // move.w a0,d0 / move.b d0,$1C(a1)
+        attackerMarker = marker;
         collisionFlagsByte = 0;
         if (state.hitCount > 0) {
             state.hitCount--;

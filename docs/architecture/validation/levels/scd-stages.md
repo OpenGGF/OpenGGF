@@ -1,5 +1,17 @@
 # Sonic CD stages: route matrix (USA)
 
+[Installed disc replays, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+`TestSonicCdStageTraceReplay` checks both installed disc fixtures, `R11A` and
+`R51A`. `TestSonicCdRunChain` counts the rows compared in each movie member,
+including the title and special programs. The optional Quartz Quadrant
+controls write their reports outside the fleet.
+
+The Quartz Quadrant continuation also exercises restored ring groups.
+The restored object keeps its original placement index, including the
+first ring in each group. `TestRingManagerRewindSnapshot` checks three
+overlapping placements on a new ring manager. The ordinary disc tests
+still compare movement and collection through the stage boundary.
+
 ## Motion eligibility maintenance (2026-11-16)
 
 Sonic CD ordinary levels now opt into the shared live interpolation pipeline.
@@ -419,6 +431,35 @@ rows have no lag. The lossless PNGs are user-local, under
 `rehost-boss-wwz/{R63C,R63D}-fades/pictures/`, indexed by trace row.
 The cartridge palette upload paths need their own displayed-frame checks.
 
+## Palmtree Panic and Quartz Quadrant object order (2026-12-16)
+
+`TestSonicCdRunChain` reconstructs the native dynamic slots from
+appearance and removal events. It applies every physical row in a
+repeated counter before comparing the final slot owners and nearby
+coordinates. These tests only read the native rows. They do not set
+the game's object state.
+
+- In the Palmtree Panic boss route, Act 2, the door creates the splash
+  with ID `$0B` on row 2,026. The platform at (0x252E, 0x0292) leaves at
+  3,134 and returns in slot 47 at 3,152. The earlier version kept its
+  placement consumed. The past and future routes now clear the nine
+  other objects at the warp while keeping rings on their own range check.
+  A first attempt also retired rings, losing 580 nearby samples.
+- The Quartz Quadrant scorpion starts each countdown during setup.
+  At movie input 9,506 the gun now reaches (5823, 926). The missile takes
+  slot 35 on act row 2,199, two steps earlier. All 176 recorded nearby
+  discrepancies cleared across 7,006 completed passes. The saved-run
+  rewind check also covers the gun, shot, retracting spikes and flowers.
+- `TestSonicCdStageTraceReplay` changes one ring on the completed sample
+  of the first Palmtree Panic pass. The former comparison silently passed.
+  The new comparison reports one error at physical row zero. This covers
+  stock stage and campaign playback. An interrupt during a pass can still
+  expose a different intermediate position or clock.
+
+The tests exercise the installed recordings on the USA disc. Other
+regions, all possible stage entries and the final pixels of the splash
+are outside these checks.
+
 ## Palmtree Panic campaign Amy Rose (hosted)
 
 R11A hosts Amy (`$2F`) and her hearts
@@ -520,6 +561,34 @@ Amy, and stage end at row 6353.
 after Amy. It caps R83D at row 5576, before the native player is hurt on
 5577. The remaining rows, boss slots, and stage exits need native assertions.
 [`TestMmzPlayerMovies`](../../../../src/test/java/com/openggf/game/soniccd/TestMmzPlayerMovies.java#L57-L76).
+
+### Revolving door and boss panel, 16 December 2026
+
+The current ending campaign enters R83D after R81A and R82A. It checks a
+different path from the two local stage-select movies above.
+
+* The turnstile arms in RevolveDoorObject_0_Routine8
+  (objects/r8/revolve_door.asm:187-195). At row 1,482 its three poles
+  stay at X 2,467, 2,412 and 2,440. Movement starts on the following
+  update. The extra step on entry had displaced 168 nearby positions.
+  The grab and release test also restores the poles, animation and
+  layer from a snapshot taken during the grab.
+* At row 4,406 the mobile ends its pass with the player at X 3,847 and
+  animation countdown 21. Reading the art size selected X 3,760.
+  The live countdown selects X 3,776. All 163 nearby observations at
+  4,482–4,644 now agree. The native recordings of the two stage-select
+  fights show two distinct pattern offsets at the latch. The controls
+  exercise four choices, damaging contact and rewind.
+
+The three stages in the 40,214-input movie contributed 23,066 physical
+stage rows. A read-only check found no difference in 112,388 nearby
+slot positions or 22,406 completed player, camera and ring rows.
+R83D accounts for 1,569 nearby door and 5,545 nearby boss observations.
+The first 22 changed panel positions are outside the proximity window.
+[The regression checks](../../../../src/test/java/com/openggf/game/soniccd/objects/boss/mmz/TestMmzObjectMotion.java)
+use the USA disc and the production objects. The two local fights
+supplied selector evidence only. Their historical end limits above
+remain open.
 
 ## Unreachable in shipped data
 

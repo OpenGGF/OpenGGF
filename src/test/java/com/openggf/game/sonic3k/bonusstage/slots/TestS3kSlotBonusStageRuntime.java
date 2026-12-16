@@ -600,6 +600,39 @@ class TestS3kSlotBonusStageRuntime {
     }
 
     @Test
+    void firstOptionCycleInitReadsTheFirstTailAfterItsLagVInt() throws Exception {
+        // Native BizHawk 2.11 capture of the original Mega movie (Slots 3):
+        // the first LevelLoop iteration starts at V_int_run_count $7851, a lag
+        // V-int arrives before its tail, and INIT (loc_4C416, sonic3k.asm:
+        // 99685-99692) reads $52 there. The second iteration starts at $7853.
+        TestEnvironment.activeGameplayMode();
+        SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        AbstractPlayableSprite originalPlayer = new Sonic("sonic", (short) 0x460, (short) 0x430);
+        GameServices.sprites().addSprite(originalPlayer);
+        GameServices.camera().setFocusedSprite(originalPlayer);
+        installRenderer(new RecordingRenderer(), Sonic3kObjectArtKeys.SLOT_MACHINE_FACE);
+        ObjectManager objects = TestEnvironment.activeGameplayMode().getLevelManager().getObjectManager();
+
+        S3kSlotBonusStageRuntime runtime = new S3kSlotBonusStageRuntime(S3kSlotRomTestData.resources());
+        runtime.bootstrap();
+        S3kSlotStageState state = runtime.stageStateForTest();
+
+        objects.initVblaCounter(0x7851);
+        runtime.update(1);
+        assertEquals(0, state.optionCycleState(),
+                "loc_6468's setup pass runs no Slots_CycleOptions, so INIT waits for the first tail");
+
+        objects.advanceVblaCounter();
+        objects.advanceVblaCounter();
+        runtime.update(2);
+        assertEquals(4, state.optionCycleState());
+        int[] words = state.optionCycleReelWords();
+        assertEquals(0x5208, words[0]);
+        assertEquals(0x4A08, words[1]);
+        assertEquals(0x4908, words[2]);
+    }
+
+    @Test
     void bootstrapWithoutGameplayRuntimeDoesNotMarkInitialized() {
         SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "tails");
 

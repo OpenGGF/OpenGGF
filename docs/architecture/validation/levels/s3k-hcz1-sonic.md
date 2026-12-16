@@ -1,5 +1,47 @@
 # S3K HCZ act 1 — Sonic route coverage
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The fan clears the active ability and its raw mapping control before
+publishing the floating pose. The playback checks the resulting position,
+animation and frame together.
+
+## Water current and falling bars (2026-12-16)
+
+This is a separate Knuckles control. Start the original
+`s3k/runs/s3-knux-multibonus-ss/hcz_2` segment at its second star post
+with `python3 tools/testing/maven_queue.py --suite segment --segment s3k/runs/s3-knux-multibonus-ss/hcz_2`.
+The suffix is a recording index. The segment begins in Act 1 and crosses
+into Act 2. The zero-based applied input offset is 36,240.
+
+Both players' tunnel flags contribute to one current. In
+`AirCountdown_Wobble` (sonic3k.asm:33372-33394) the centre moves before
+the wobble. Adding the offset to the displayed X alone loses the
+displacement on the next pass. At the bar on local row 1,386 the incoming
+Y is 2,085. It sets bit 5 before the clamp. Clearing by player index on
+release is a different operation. The bar becomes its first piece. The
+remaining pieces take free slots in order until the table fills.
+
+The camera's previous sprite pass decides when a rising bubble, the
+Buggernaut family and a falling piece leave. The large fan instead uses
+the coarse X window until row 1,423. Removing it at 1,375 had stolen the
+next air bubble's slot. A rejected duplicate belt must leave the first
+belt's ownership intact, including across rewind.
+
+A comparison build with the proposed ring changes matched all 11,933
+inputs on moving ring state, including 13,068 observations of moving
+rings. Before the act change all 2,099 air bubble observations matched
+by slot and position. The same check matched 1,091 bar and debris
+observations, 1,465 floor bubbler observations, 567 large fan observations
+and 232 conveyor spike observations. These counts include repeated
+inputs. The instrumented run used the same bubble deletion with the
+direct lifetime call before its replacement by the standard helper.
+
+Run `TestHydrocityWaterObjects` and `TestHydrocityBadnikDispatch` for
+both players' flags, retained visibility, allocation limits and rewind.
+The [Act 2 continuation](s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
+has a separate slot discrepancy. These checks do not establish a Sonic
+route from entry, multiplayer coverage or a full-world rewind.
+
 ## Badnik score popup dispatch (2026-11-22)
 
 `TestDestructionEffects` checks first-free allocation with the freed animal
@@ -654,9 +696,20 @@ The dispatch fixture uses Sonic. It checks the unsigned coarse boundary at
 320 px and the horizontal wall's survival at 528 px, including admission of
 the first HCZ1 placement at X=$0A00 when the camera reaches X=$0780. Other
 viewport, donor and team combinations and whole-route native pixel parity
-remain outside this coverage. The
-[child lifetime and audio audit](../../../status/s3k-known-bugs.md#hcz-geyser-child-lifetimes-and-cleanup-sound-commands)
-tracks the remaining object parity gaps.
+remain outside this coverage.
+
+`TestHCZWaterWallChildren` drives both bursts through the manager. All
+14 cases failed on `d39dffefeb`. They now check the descending animation
+frames, drag with retained fractions, the previous draw at the right
+edge, all four surface scripts and the separate irregular splash script.
+The tests repeat slot retirement after recreation. A bubble draws on the
+crossing and retires on its next pass. The splash draws 18 times and
+retires on dispatch 19.
+
+The horizontal wall submits mute then stop. The vertical one submits stop
+then mute. Both pairs reach the sound command timeline once when the queue
+starts empty. The [cleanup audio audit](../../../status/s3k-known-bugs.md#hcz-geyser-child-lifetimes-and-cleanup-sound-commands)
+tracks competing requests in the same update.
 
 ## Intro spring animation handoff (2026-12-03)
 
@@ -672,6 +725,47 @@ write and the next airborne player update. The existing tests still check
 startup, falling pose persistence and ordinary terrain landing. The solo-Tails
 campaign exercises the native spring placement before the usual terrain landing.
 The other configuration and native-pixel obligations in this matrix remain open.
+## Miniboss water column and bonus star order (2026-12-16)
+
+In Act 1 the camera trigger creates a separate water column. The column
+takes the next free slot after the boss before the post creates its orbit.
+Folding the water into the boss left a slot free. A second bonus star then
+ran on the wrong pass and was one pixel out on its first update.
+
+`Obj_HCZMiniboss` (sonic3k.asm:139294-139304) calls
+`CreateChild1_Normal` (sonic3k.asm:177015-177022) with
+`ChildObjDat_6AD6E` (sonic3k.asm:140727-140730).
+`loc_6A636` (sonic3k.asm:139945-139952) reaches
+`Go_Delete_Sprite_2` (sonic3k.asm:179237-179240) on sign handoff.
+A reservation released with the parent failed the handoff check.
+The child must survive until its next dispatch. In the Tails return,
+slot 15 stays occupied through row 1,941 and is free on 1,942.
+All 1,943 observations of slot presence matched.
+
+`TestHczMinibossWaterChild` checks the actual trigger, allocation failure,
+post order and restored handoff. On `d39dffefeb` the test room admitted the
+four stars at 6, 7, 9 and 10. With the column the slots are 7, 9, 10 and 11.
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestHczMinibossWaterChild test`.
+
+| Act 1 segment | Inclusive rows | Incorrect star positions before | After | Bonus entry in continuous play |
+| --- | --- | --- | --- | --- |
+| Solo Tails `hcz_2` | 1,332–1,480 | 134 of 596 | 0 | Input 54,223, slots 13, 18, 22, 23 |
+| Knuckles `hcz_3` | 304–568 | 250 of 1,060 | 0 | Input 63,700, slots 15, 19, 22, 23 |
+
+These names denote sections of the recordings. All three standalone
+movement comparisons (1,483, 572 and 6,692 rows) already passed. Counting
+the stars by birth order exposed the difference. Absolute slots require
+the full predecessor history. Tails had defeated a Buggernaut and a
+Blastoid, and Knuckles a Blastoid. Standalone carried state omits those
+entries. The comparison did not import object slots or movement.
+
+With the final bonus-star update from `e5f111517d` applied separately,
+both continuous prefixes agreed through the entry itself, 600 of 600
+and 1,064 of 1,064 slot and coordinate samples. The boss still owns
+water movement and drawing. Rocket engines, exhaust, later debris and
+splash slots need separate work. The observations concern these two
+histories, without a claim about other widths or teams.
+
 ## Falling signpost terrain rebound
 
 After gravity and movement, `EndSign_CheckWall` tests the camera

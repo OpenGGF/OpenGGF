@@ -5,21 +5,25 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.AizVineAngleProvider;
+import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelContinuationCarry;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingManagerInternalAccess;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.trace.LevelEntryPlacementSource;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
+import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.TraceRunManifest;
 
 import java.io.BufferedReader;
@@ -80,7 +84,7 @@ public final class TraceSegmentCarriedStateImport {
     private static final int LIGHTNING_SHIELD = 1 << 5;
     private static final int BUBBLE_SHIELD = 1 << 6;
     private static final int SAVED_SHIELD_MASK = FIRE_SHIELD | LIGHTNING_SHIELD | BUBBLE_SHIELD;
-    /** The recorder's Player 1 slot label (s3k-aux-events.md section 3.10). */
+    /** Fixed Player 1 label in S2 and older S3K recordings. */
     static final String PLAYER_1_SLOT_LABEL = "sonic";
 
     private TraceSegmentCarriedStateImport() {
@@ -115,10 +119,64 @@ public final class TraceSegmentCarriedStateImport {
             }
             return carried;
         }
+        applySavedApparentAct(trace.metadata(), carried.entryRestore());
         applyRecordedSolidBits(trace, player);
         applyRecordedCameraXFraction(trace);
         applyRunState(carried, player, restoredPrimaryBubble);
         return carried;
+    }
+
+    /**
+     * Level (sonic3k.asm:7571-7580) restores the apparent identity before
+     * CheckLevelForWater (sonic3k.asm:9787-9795). A fresh load has already
+     * initialized water for direct entry. Re-evaluate it before the camera,
+     * events and the saved mean water level are installed.
+     */
+    private static void applySavedApparentAct(TraceMetadata meta,
+            TraceSegmentCarriedState.LevelEntryRestore restore) {
+        var level = GameServices.levelOrNull();
+        if (restore == null || level == null) {
+            return;
+        }
+        Integer apparent = savedApparentAct(meta, level.getRomZoneId(), level.getRomActId());
+        if (apparent == null || apparent == level.getApparentAct()) {
+            return;
+        }
+        level.setApparentAct(apparent);
+        try {
+            level.initWater();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not initialize water for the saved apparent act", e);
+        }
+    }
+
+    static Integer savedApparentAct(TraceMetadata meta, int zone, int act) {
+        var ram = meta.levelEntryRam();
+        Integer post = meta.lastStarPostHit();
+        if (!"s3k".equals(meta.game()) || ram == null || !isNonzeroByte(post) || zone < 0 || zone > 0xFF
+                || !Objects.equals(meta.zoneId(), zone) || meta.act() != act + 1
+                || (meta.romZoneId() != null && meta.romZoneId() != zone)
+                || act < 0 || act > 1) {
+            return null;
+        }
+        Integer flag = ram.get("special_bonus_entry_flag");
+        if (flag == null || flag < 0 || flag > 0xFF) {
+            return null;
+        }
+        boolean special = flag != 0;
+        String bank = special ? "saved2_" : "saved_";
+        var source = special ? LevelEntryPlacementSource.SPECIAL_STAGE_RESTORE
+                : LevelEntryPlacementSource.STARPOST_RESTORE;
+        // loc_9D02 (sonic3k.asm:12708-12712) sets bit 7 after a special stage.
+        Integer apparent = ram.get(bank + "apparent_zone_and_act");
+        if (meta.levelEntryPlacementSource() != source
+                || special != ((post & 0x80) != 0)
+                || !Objects.equals(ram.get(bank + "last_star_post_hit"), post & 0x7F)
+                || !Objects.equals(ram.get(bank + "zone_and_act"), (zone << 8) | act)
+                || apparent == null || (apparent >>> 8) != zone || (apparent & 0xFF) > act) {
+            return null;
+        }
+        return apparent & 0xFF;
     }
 
     /** At a native-placement standalone entry, only import the S2-family run counter. */
@@ -162,11 +220,13 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
-     * Imports the emerald count at a standalone start-table load, and the rings
-     * a bonus stage keeps. The per-emerald state comes from the run's earlier
-     * stage outcomes.
+     * Cold start-table entry without a previous level or recorded load
+     * prefix. Physics and checkpoint camera coordinates are integer words.
+     * Only the PreLevel long still has the inherited fraction. A run can
+     * also contribute emerald progress and the rings a bonus stage keeps.
      */
-    static TraceSegmentCarriedState importEmeraldProgressAtNativeS3kStart(TraceData trace) {
+    static TraceSegmentCarriedState importAtNativeS3kStart(TraceData trace) {
+        applyRecordedCameraXFraction(trace);
         var located = trace.sourceDirectory().flatMap(dir -> locateRun(dir, trace.metadata()));
         if (located.isEmpty()) {
             return TraceSegmentCarriedState.none("no run manifest names this segment");
@@ -187,7 +247,7 @@ public final class TraceSegmentCarriedStateImport {
         var carried = new TraceSegmentCarriedState(
                 run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
                 null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
-                List.of(), List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+                List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, null, null, null, null, null, List.of(), unavailable);
         if (derived) {
             applyEmeraldState(carried);
         } else if (count != null && GameServices.gameStateOrNull() != null) {
@@ -210,7 +270,7 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
-     * The standalone ring exception requires the observed flag from the prior
+     * The standalone continuation bank requires the observed flag from the prior
      * exit at loc_63C14 (sonic3k.asm:131250-131259) or loc_7F310
      * (sonic3k.asm:169871-169879). ScreenEvents consumes the bank at
      * loc_59B1C (sonic3k.asm:119410-119424) or loc_5A49A (sonic3k.asm:120364-120378).
@@ -234,10 +294,14 @@ public final class TraceSegmentCarriedStateImport {
         if (flag > 0 && flag <= 0xFF) {
             Integer rings = ram.get("act3_ring_count");
             boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
+            long timerFrames = hasRings ? continuationTimerFrames(ram.get("act3_timer")) : -1;
             ShieldType shield = primary != null ? (primaryBubble ? ShieldType.BUBBLE : null)
                     : savedShield(ram.getOrDefault("saved2_status_secondary", 0));
             if (hasRings || shield != null) {
-                LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
+                // Older captures can still establish just the rings or shield.
+                // A clock needs a complete bank. The destination event consumes it.
+                LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0,
+                        Math.max(0, timerFrames), shield, player);
             }
             return primaryBubble && player != null;
         }
@@ -351,8 +415,9 @@ public final class TraceSegmentCarriedStateImport {
     /**
      * The {@code Camera_X_pos} low word the load inherited ({@code level_entry_ram}
      * {@code camera_x_pos}, sampled at the first PreLevel frame). No level load clears
-     * it ({@code Get_LevelSizeStart} writes the word only, sonic3k.asm:38241), so 16.16
-     * producers such as Doomsday's {@code sub_82920} accumulate onto it. The boot's
+     * it. Both the Tails Ice Cap branch (loc_1BEC6, sonic3k.asm:38228-38242)
+     * and the general path (loc_1BF8C, sonic3k.asm:38298-38300) write a word.
+     * Doomsday adds to the long (loc_82964, sonic3k.asm:175103-175108). The boot's
      * camera started from zero, as after {@code Title_Screen}, so any adds its own load
      * already made are kept on top. Absent: the zero start stands.
      */
@@ -360,11 +425,11 @@ public final class TraceSegmentCarriedStateImport {
         var ram = trace.metadata().levelEntryRam();
         Integer recorded = ram == null ? null : ram.get("camera_x_pos");
         var camera = GameServices.cameraOrNull();
-        if (recorded == null || camera == null) {
+        if (recorded == null || camera == null || !"s3k".equals(trace.metadata().game())) {
             return;
         }
         com.openggf.camera.CameraSubpixelAccess.setXFraction(camera,
-                com.openggf.camera.CameraSubpixelAccess.xFraction(camera) + recorded);
+                com.openggf.camera.CameraSubpixelAccess.xFraction(camera) + (recorded & 0xFFFF));
     }
 
     /**
@@ -423,7 +488,7 @@ public final class TraceSegmentCarriedStateImport {
         Optional<RunContext> located = locateRun(traceDir, meta);
         if (located.isEmpty()) {
             return new TraceSegmentCarriedState(
-                    null, null, null, null, null, List.of(), List.of(), List.of(), null, null, null,
+                    null, null, null, null, null, List.of(), List.of(), List.of(), List.of(), null, null, null,
                     null, meta.lastStarPostHit(), null, null, null, null, null, List.of(),
                     List.of("no run manifest names this segment"));
         }
@@ -439,6 +504,20 @@ public final class TraceSegmentCarriedStateImport {
             if ("stage_exit".equals(inbound.entryKind())
                     && ("s3k".equals(run.manifest().game()) || "s2".equals(run.manifest().game()))) {
                 rings = inbound.ringsAfter();
+            } else if ("s2".equals(run.manifest().game()) && "level".equals(segment.kind())
+                    && "death_restart".equals(inbound.entryKind())
+                    && Objects.equals(segment.zoneId(), meta.zoneId())
+                    && Objects.equals(segment.act(), meta.act())) {
+                // Obj79_LoadData reads the saved count, not the rings lost at death.
+                // The cartridge's ring rule still gates the actual write.
+                Integer post = TraceReplayBootstrap.s2CheckpointEntryId(meta);
+                Integer after = inbound.ringsAfter();
+                // CollectRing and the monitor award cap the counter at 999
+                // (kis2disasm/s2.asm:25637-25646, 26487-26495).
+                if (post != null && post.equals(meta.lastStarPostHit()) && post.equals(inbound.lastStarPostHit())
+                        && after != null && after >= 0 && after <= 999) {
+                    rings = after;
+                }
             } else if ("s3k".equals(run.manifest().game())
                     && "bonus_stage".equals(segment.kind())) {
                 // Load_Starpost_Settings (sonic3k.asm:61784-61851)
@@ -481,10 +560,10 @@ public final class TraceSegmentCarriedStateImport {
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
                         ? consumedGiantRingsThisZoneVisit(run, target, unresolved)
                         : List.of();
-        List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors =
+        KeptObjects keptObjects =
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
-                        ? brokenMonitorsInKeptRespawnTable(run, target, meta, unresolved)
-                        : List.of();
+                        ? objectsInKeptRespawnTable(run, target, meta, unresolved)
+                        : KeptObjects.NONE;
         List<TraceSegmentCarriedState.ConsumedLayoutRing> consumedLayoutRings =
                 "level".equals(segment.kind()) && "s3k".equals(run.manifest().game())
                         ? consumedRingsInKeptRingStatusTable(run, target, meta, unresolved)
@@ -561,7 +640,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 provenance, rings, chaos, emeraldStates, superCount,
                 ringArray != null ? List.of() : giantRings,
-                brokenMonitors, consumedLayoutRings, aizVineAngle,
+                keptObjects.broken(), keptObjects.destroyed(), consumedLayoutRings, aizVineAngle,
                 null, cursor, superSet, meta.lastStarPostHit(), restore, lives,
                 ringArray, recordedCursor,
                 "s3k".equals(run.manifest().game()) && "level".equals(segment.kind())
@@ -590,16 +669,23 @@ public final class TraceSegmentCarriedStateImport {
             unresolved.add("Act3 continuation: flag/ring/timer bank not fully recorded");
             return null;
         }
-        if (flag < 0 || flag > 0xFF || rings < 0 || rings > 0xFFFF
-                || ((timer >>> 8) & 0xFF) >= 60 || (timer & 0xFF) >= 60) {
+        long frames = continuationTimerFrames(timer);
+        if (flag < 0 || flag > 0xFF || rings < 0 || rings > 0xFFFF || frames < 0) {
             unresolved.add("Act3 continuation: invalid byte/word/timer observation");
             return null;
         }
-        // Timer holds a minute word, second byte and frame byte. Unlike the
-        // Saved restore, this bank has no second decrement or frame=59 rewrite.
-        long frames = ((long) (timer >>> 16) * 60 + ((timer >>> 8) & 0xFF)) * 60
-                + (timer & 0xFF);
         return new TraceSegmentCarriedState.NativeContinuation(rings, frames);
+    }
+
+    private static long continuationTimerFrames(Integer timer) {
+        // loc_DD64 (sonic3k.asm:17742-17760) stops at 9:59:59.
+        // loc_59B30 and loc_5A4AE copy the whole longword, without the
+        // Saved restore's second decrement or frame=59 rewrite.
+        if (timer == null || (timer >>> 16) > 9
+                || ((timer >>> 8) & 0xFF) >= 60 || (timer & 0xFF) >= 60) {
+            return -1;
+        }
+        return ((long) (timer >>> 16) * 60 + ((timer >>> 8) & 0xFF)) * 60 + (timer & 0xFF);
     }
 
     private static List<Integer> recordedEmeraldStates(java.util.Map<String, Integer> ram) {
@@ -794,8 +880,13 @@ public final class TraceSegmentCarriedStateImport {
         return rings;
     }
 
+    private record KeptObjects(List<TraceSegmentCarriedState.BrokenMonitor> broken,
+                               List<TraceSegmentCarriedState.DestroyedPlacement> destroyed) {
+        static final KeptObjects NONE = new KeptObjects(List.of(), List.of());
+    }
+
     /**
-     * Monitors broken earlier in the play whose {@code Object_respawn_table} this
+     * Earlier object changes whose {@code Object_respawn_table} this
      * load keeps. The table is cleared by the object manager's first
      * {@code Load_Sprites} pass (loc_1B6CA, sonic3k.asm:37469-37478) unless
      * {@code Respawn_table_keep} survives the level init, which clears it
@@ -805,33 +896,54 @@ public final class TraceSegmentCarriedStateImport {
      * contributes its breaks, and the first one whose load cleared it is the
      * last contributor. Special and bonus stages in between leave the flag set
      * on their way back (sonic3k.asm:61970, 128465, 128475). A level of
-     * another zone or act ends the walk.
+     * another layout ends the walk, except the shrine ($1701), whose
+     * special-stage entry retains the same table (loc_63B4).
      */
-    private static List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitorsInKeptRespawnTable(
+    private static KeptObjects objectsInKeptRespawnTable(
             RunContext run, int target, TraceMetadata meta, List<String> unresolved) {
         List<TraceRunManifest.Segment> segments = run.manifest().segments();
         TraceRunManifest.Segment destination = segments.get(target);
         Boolean kept = respawnTableKeptAtLoad(destination, meta);
         if (kept == null) {
             unresolved.add("Object_respawn_table: entry Respawn_table_keep not recorded");
-            return List.of();
+            return KeptObjects.NONE;
         }
         if (!kept) {
-            return List.of();
+            return KeptObjects.NONE;
         }
+        var phases = recordedLevelActPhases(run.runDir().resolve(destination.dir()), destination);
+        if (phases.isEmpty()) {
+            unresolved.add("Object_respawn_table: destination layout not recorded");
+            return KeptObjects.NONE;
+        }
+        LevelActPhase layout = phases.getFirst();
         List<TraceSegmentCarriedState.BrokenMonitor> broken = new ArrayList<>();
+        List<TraceSegmentCarriedState.DestroyedPlacement> destroyed = new ArrayList<>();
         boolean reachedClearingLoad = false;
         for (int i = target - 1; i >= 0; i--) {
             TraceRunManifest.Segment s = segments.get(i);
             if (!"level".equals(s.kind())) {
                 continue;
             }
-            if (!Objects.equals(s.zoneId(), destination.zoneId())
-                    || !Objects.equals(s.act(), destination.act())) {
+            Path dir = run.runDir().resolve(s.dir());
+            var previous = recordedLevelActPhases(dir, s);
+            if (previous.isEmpty()) break;
+            LevelActPhase last = previous.getLast();
+            if (last.zone() == layout.zone() && last.act() == layout.act()) {
+                var events = scanRecordedAuxObjects(dir, s.dir());
+                events.brokenMonitors().stream().filter(event -> event.breakFrame() > last.frame())
+                        .forEach(broken::add);
+                events.destroyedPlacements().stream().filter(event -> event.placementFrame() >= last.frame())
+                        .forEach(destroyed::add);
+            } else if (last.zone() != 0x17 || last.act() != 1) {
                 break;
             }
-            Path dir = run.runDir().resolve(s.dir());
-            broken.addAll(recordedMonitorBreaks(dir, s.dir()));
+            // An in-segment seamless reload resets the placement cursors
+            // and clears Respawn_table_keep (loc_4FD62, sonic3k.asm:104776-104784).
+            if (last.frame() > 0) {
+                reachedClearingLoad = true;
+                break;
+            }
             Boolean predecessorKept = respawnTableKeptAtLoad(s, segmentMetadata(dir));
             if (predecessorKept == null) {
                 unresolved.add("Object_respawn_table: Respawn_table_keep not recorded at "
@@ -848,9 +960,8 @@ public final class TraceSegmentCarriedStateImport {
             unresolved.add("Object_respawn_table: no recorded load that cleared the table"
                     + " precedes this one; earlier breaks are unknown");
         }
-        unresolved.add("Object_respawn_table: bit 7 of objects deleted without bclr #7"
-                + " (destroyed badniks) has no recorded cause");
-        return List.copyOf(broken);
+        unresolved.add("Object_respawn_table: bit 7 is unresolved outside verified placement history");
+        return new KeptObjects(List.copyOf(broken), List.copyOf(destroyed));
     }
 
     /**
@@ -1254,6 +1365,7 @@ public final class TraceSegmentCarriedStateImport {
 
     private record AuxObjectScan(
             List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors,
+            List<TraceSegmentCarriedState.DestroyedPlacement> destroyedPlacements,
             List<TraceSegmentCarriedState.ConsumedGiantRing> giantRingTouches) {}
 
     private static final int MAX_AUX_SCAN_CACHE_ENTRIES = 512;
@@ -1263,7 +1375,7 @@ public final class TraceSegmentCarriedStateImport {
     private static AuxObjectScan scanRecordedAuxObjects(Path segmentDir, String dirName) {
         Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
         if (aux == null) {
-            return new AuxObjectScan(List.of(), List.of());
+            return new AuxObjectScan(List.of(), List.of(), List.of());
         }
         Path normalized = aux.toAbsolutePath().normalize();
         AuxObjectScanKey key;
@@ -1283,6 +1395,7 @@ public final class TraceSegmentCarriedStateImport {
         java.util.Map<String, TraceSegmentCarriedState.BrokenMonitor> breaks =
                 new java.util.LinkedHashMap<>();
         java.util.Map<Integer, String> mainAt = new java.util.HashMap<>();
+        var destructions = new PlacementDestructions(dirName);
         java.util.Map<String, TraceSegmentCarriedState.ConsumedGiantRing> touches =
                 new java.util.LinkedHashMap<>();
         java.util.Map<String, Set<Integer>> slotsThisFrame = new java.util.HashMap<>();
@@ -1290,6 +1403,10 @@ public final class TraceSegmentCarriedStateImport {
         try (BufferedReader reader = TraceFiles.openReader(aux)) {
             String line;
             while ((line = reader.readLine()) != null) {
+                if (line.contains("\"object_appeared\"") || line.contains("\"object_removed\"")) {
+                    destructions.observe(line);
+                    continue;
+                }
                 if (!line.contains("\"object_state\"")) {
                     continue;
                 }
@@ -1332,12 +1449,126 @@ public final class TraceSegmentCarriedStateImport {
         }
         AuxObjectScan scanned = new AuxObjectScan(
                 List.copyOf(breaks.values()),
+                List.copyOf(destructions.destroyed),
                 List.copyOf(touches.values()));
         if (AUX_OBJECT_SCAN_CACHE.size() >= MAX_AUX_SCAN_CACHE_ENTRIES) {
             AUX_OBJECT_SCAN_CACHE.clear();
         }
         AUX_OBJECT_SCAN_CACHE.put(key, scanned);
         return scanned;
+    }
+
+    /**
+     * The full slot-change stream includes destruction outside the nearby
+     * object_state window. Obj_WaitOffscreen retains the placement and
+     * restores its caller at loc_85B02 (sonic3k.asm:180362-180395).
+     * Touch_EnemyNormal (sonic3k.asm:20981-21010) and HyperTouch_DestroyEnemy
+     * (sonic3k.asm:21395-21424) replace that caller in place with Obj_Explosion
+     * (sonic3k.asm:42202-42248). The first dispatch can already show loc_1E66E.
+     * Breakable terrain turns its own layout slot into the first moving
+     * fragment. Clear_SpriteRingMem (sonic3k.asm:37988-37999) releases
+     * bit 7 for every live owner with a respawn address. The fragment
+     * or explosion in the original slot must retire before that sweep.
+     */
+    private static final class PlacementDestructions {
+        private record Occupant(int code, int x, int y, int placementFrame, int observedFrame) {}
+        private record Remnant(int code, int frame, TraceSegmentCarriedState.DestroyedPlacement placement) {}
+        private final String segment;
+        private final Map<Integer, Occupant> slots = new java.util.HashMap<>();
+        private final Map<Integer, Remnant> remnants = new java.util.HashMap<>();
+        private final List<TraceSegmentCarriedState.DestroyedPlacement> destroyed = new ArrayList<>();
+
+        PlacementDestructions(String segment) { this.segment = segment; }
+
+        void observe(String line) {
+            int slot = parseHex(stringValue(line, "slot"));
+            if (slot < 0) return;
+            Occupant previous = slots.remove(slot);
+            int frame = leadingFrame(line);
+            int code = parseHex(stringValue(line, "object_type"));
+            Remnant remnant = remnants.remove(slot);
+            if (line.contains("\"object_removed\"")) {
+                if (remnant != null && code == remnant.code() && frame > remnant.frame()) {
+                    destroyed.add(remnant.placement());
+                }
+                // loc_91526 (sonic3k.asm:198555-198575) has only one exit.
+                // loc_91570 (sonic3k.asm:198577-198587) deletes without
+                // releasing the layout bit. Other vacancies prove nothing.
+                if (previous != null && previous.code() == 0x91526 && code == previous.code()
+                        && frame > previous.observedFrame()) {
+                    destroyed.add(destruction(previous, Sonic3kObjectIds.SSZ_EGG_ROBO, frame));
+                }
+                return;
+            }
+            int x = parseHex(stringValue(line, "x"));
+            int y = parseHex(stringValue(line, "y"));
+            if (frame < 0 || x < 0 || x > 0xFFFF || y < 0 || y > 0xFFFF) return;
+            if (remnant != null && remnant.code() == 0x1E5E0 && code == 0x1E66E && frame > remnant.frame()) {
+                remnants.put(slot, new Remnant(code, frame, remnant.placement()));
+                return;
+            }
+            if (code == 0x85AD2 || code == 0x1FD08 || code == 0x21568 || code == 0x2A502) {
+                slots.put(slot, new Occupant(code, x, y, frame, frame));
+                return;
+            }
+            // The full slot scan has one final owner per frame. A repeated
+            // or out-of-order row cannot prove a second replacement.
+            if (previous == null || frame <= previous.observedFrame()) return;
+            if (previous.code() == 0x85AD2) {
+                if ((badnikId(code) >= 0 || code == 0x9151E) && previous.x() == x && previous.y() == y) {
+                    slots.put(slot, new Occupant(code, x, y, previous.placementFrame(), frame));
+                }
+                return;
+            }
+            // Obj_EggRobo (sonic3k.asm:198550-198556) resumes in the
+            // placement slot. loc_91874 (sonic3k.asm:198842-198860) moves
+            // the fly-by on its first dispatch. Keep the layout origin.
+            if (previous.code() == 0x9151E && (code == 0x91526 || code == 0x9159A)) {
+                slots.put(slot, new Occupant(code, previous.x(), previous.y(), previous.placementFrame(), frame));
+                return;
+            }
+            int id = destroyedObjectId(previous.code(), code);
+            if (id >= 0) remnants.put(slot, new Remnant(code, frame, destruction(previous, id, frame)));
+        }
+
+        private TraceSegmentCarriedState.DestroyedPlacement destruction(Occupant previous, int id, int frame) {
+            return new TraceSegmentCarriedState.DestroyedPlacement(segment,
+                    id, previous.x(), previous.y(), previous.placementFrame(), frame);
+        }
+
+        private static int destroyedObjectId(int before, int after) {
+            // AIZLRZEMZRock_PushBreakMain (sonic3k.asm:44167-44194) replaces
+            // itself on a push break (sonic3k.asm:44278-44321) with the same
+            // AIZLRZEMZRock_DebrisMain used by a top break (sonic3k.asm:44062-44096).
+            if (before == 0x1FD08 && after == 0x1FC24) return Sonic3kObjectIds.AIZLRZ_ROCK;
+            // loc_21568 (sonic3k.asm:45696-45715) installs loc_21692
+            // before creating the other pieces (sonic3k.asm:45793-45809).
+            if (before == 0x21568 && after == 0x21692) return Sonic3kObjectIds.BREAKABLE_WALL;
+            // loc_2A502 (sonic3k.asm:58536-58552) reaches loc_2A5D8
+            // (sonic3k.asm:58623-58638) on a cork break. The original slot
+            // also moves before the first fragment observation.
+            if (before == 0x2A502 && after == 0x2A5F8) return Sonic3kObjectIds.CORK_FLOOR;
+            if (after != 0x1E5E0 && after != 0x1E66E) return -1;
+            // loc_9159A (sonic3k.asm:198588-198608) is the attackable fighter.
+            return before == 0x9159A ? Sonic3kObjectIds.SSZ_EGG_ROBO : badnikId(before);
+        }
+
+        // The continuation after jsr Obj_WaitOffscreen, not the loader
+        // entry point. Obj_Cluckoid (sonic3k.asm:194155-194163),
+        // Obj_Spikebonker (sonic3k.asm:199000-199007) and
+        // Obj_Spiker (sonic3k.asm:185470-185478) all use this path.
+        private static int badnikId(int code) {
+            return switch (code) {
+                case 0x88B9C -> Sonic3kObjectIds.SPIKER;
+                case 0x8E184 -> Sonic3kObjectIds.CLUCKOID;
+                case 0x919F2 -> Sonic3kObjectIds.SPARKLE; // SKL table, Spikebonker
+                default -> -1;
+            };
+        }
+    }
+
+    static List<TraceSegmentCarriedState.DestroyedPlacement> recordedPlacementDestructions(Path dir, String name) {
+        return scanRecordedAuxObjects(dir, name).destroyedPlacements();
     }
 
     static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
@@ -1429,21 +1660,23 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
-     * Player 1's recorded entry shield bits. The recorder labels its fixed
-     * player slots, not the character in them: {@code interact_state} reports
-     * the Player 1 SST as {@code "sonic"} and the sidekick SST as
-     * {@code "tails"} whatever the main character is (s3k-aux-events.md
-     * section 3.10; the recorder's write is a literal {@code "sonic"}), so a
-     * Tails or Knuckles main's shield is on the {@code "sonic"} row.
+     * Player 1's recorded entry shield bits. Both S3K layouts emit Player 1
+     * first. Older captures label that slot "sonic". New captures follow
+     * Player_mode (SpawnLevelMainSprites, sonic3k.asm:8389-8426) and name
+     * a solo Tails or Knuckles directly. The second slot can never supply
+     * Player 1's shield. See s3k-aux-events.md section 3.10.
      */
     static Integer recordedEntryShield(TraceData trace) {
         if (trace.frameCount() == 0) {
             return null;
         }
         for (TraceEvent event : trace.getEventsForFrame(0)) {
-            if (event instanceof TraceEvent.InteractState state
-                    && PLAYER_1_SLOT_LABEL.equalsIgnoreCase(state.character())) {
-                return state.statusSecondary() & SAVED_SHIELD_MASK;
+            if (event instanceof TraceEvent.InteractState state) {
+                var team = trace.recordedCharacters();
+                boolean soloMain = team.size() == 1 && team.getFirst().equalsIgnoreCase(state.character())
+                        && ("tails".equalsIgnoreCase(state.character()) || "knuckles".equalsIgnoreCase(state.character()));
+                return PLAYER_1_SLOT_LABEL.equalsIgnoreCase(state.character()) || soloMain
+                        ? state.statusSecondary() & SAVED_SHIELD_MASK : null;
             }
         }
         return null;
@@ -1454,7 +1687,7 @@ public final class TraceSegmentCarriedStateImport {
         return new TraceSegmentCarriedState(
                 base.provenance(), base.ringCount(), base.chaosEmeraldCount(),
                 base.emeraldStates(), base.superEmeraldCount(), base.consumedGiantRings(),
-                base.brokenMonitors(), base.consumedLayoutRings(), base.aizVineAngleWord(),
+                base.brokenMonitors(), base.destroyedPlacements(), base.consumedLayoutRings(), base.aizVineAngleWord(),
                 shield, base.specialStageCursor(), base.superEmeraldStageSet(),
                 base.lastStarPostHit(), base.entryRestore(), base.lifeCount(),
                 base.collectedSpecialRingArray(), base.recordedSpecialStageCursor(),
@@ -1479,13 +1712,17 @@ public final class TraceSegmentCarriedStateImport {
         if (trace.frameCount() == 0) {
             return;
         }
-        applyRecordedSolidBits(trace, player, trace.metadata().mainCharacter());
+        // S2AuxEventEngine.AddStateSnapshot labels the RAM slots, including
+        // Player_1 ("sonic") on the lock-on cartridge with Knuckles alone.
+        boolean s2Slots = "s2".equals(trace.metadata().game());
+        applyRecordedSolidBits(trace, player, s2Slots ? PLAYER_1_SLOT_LABEL : trace.metadata().mainCharacter());
         var sprites = GameServices.spritesOrNull();
         if (sprites == null) {
             return;
         }
         for (AbstractPlayableSprite sidekick : sprites.getRegisteredSidekicks()) {
-            applyRecordedSolidBits(trace, sidekick, sprites.getSidekickCharacterName(sidekick));
+            applyRecordedSolidBits(trace, sidekick, s2Slots ? "tails" : sprites.getSidekickCharacterName(sidekick));
+            if (s2Slots) break; // Only Player_2 has a second native snapshot.
         }
     }
 
@@ -1631,6 +1868,7 @@ public final class TraceSegmentCarriedStateImport {
         // After the entry camera snap, which re-seats placement from the load's
         // kept table, and before the first object pass builds any monitor.
         applyBrokenMonitors(carried);
+        applyDestroyedPlacements(carried);
         applyConsumedLayoutRings(carried);
         applyAizVineAngle(carried);
         if (carried.entryRestore() == null) {
@@ -1716,6 +1954,37 @@ public final class TraceSegmentCarriedStateImport {
                     break;
                 }
             }
+        }
+    }
+
+    private static void applyDestroyedPlacements(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        if (carried.destroyedPlacements().isEmpty() || level == null || level.getCurrentLevel() == null
+                || level.getObjectManager() == null) {
+            return;
+        }
+        S3kZoneSet table = S3kZoneSet.forZone(level.getRomZoneId());
+        // The placement must be unique. Bit 7 uses the ordinary permanent
+        // destruction path. Bit 0 would build a remembered shell instead.
+        for (var placement : carried.destroyedPlacements()) {
+            S3kZoneSet owner = switch (placement.objectId()) {
+                case Sonic3kObjectIds.CLUCKOID, Sonic3kObjectIds.SPARKLE,
+                        Sonic3kObjectIds.SSZ_EGG_ROBO -> S3kZoneSet.SKL;
+                case Sonic3kObjectIds.AIZLRZ_ROCK, Sonic3kObjectIds.BREAKABLE_WALL,
+                        Sonic3kObjectIds.CORK_FLOOR, Sonic3kObjectIds.SPIKER -> S3kZoneSet.S3KL;
+                default -> null;
+            };
+            if (owner != table) continue;
+            ObjectSpawn match = null;
+            for (ObjectSpawn spawn : level.getCurrentLevel().getObjects()) {
+                if (spawn.objectId() != placement.objectId() || spawn.x() != placement.x() || spawn.y() != placement.y()) continue;
+                if (match != null) {
+                    match = null;
+                    break;
+                }
+                match = spawn;
+            }
+            if (match != null) ObjectLifetimeOps.removeSpawnFromActive(level.getObjectManager(), match);
         }
     }
 

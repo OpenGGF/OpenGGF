@@ -305,7 +305,7 @@ class TestTraceRunReplayWalkerControlFlow {
         assertEquals(GameMode.BONUS_STAGE, TraceRunReplayWalker.expectedMode(segment("bonus_stage")));
         assertEquals(GameMode.SPECIAL_STAGE, TraceRunReplayWalker.expectedMode(segment("special_stage")));
 
-        // SS-interior policy v1: only special_stage is advance-uncompared.
+        // Only a special stage switches from the level comparator to a stage-specific reader.
         assertTrue(TraceRunReplayWalker.isUncomparedInterior(segment("special_stage")));
         assertFalse(TraceRunReplayWalker.isUncomparedInterior(segment("bonus_stage")));
         assertFalse(TraceRunReplayWalker.isUncomparedInterior(segment("level")));
@@ -419,6 +419,17 @@ class TestTraceRunReplayWalkerControlFlow {
         assertEquals(1700, obs.observedBk2Frame());
         // Post-step polling would have missed it — assert the stub really is transient:
         assertNull(hooks.peekBonusRequest());
+    }
+
+    @Test
+    void consumedBonusRequestRetainsItsOwnTypeAndPhysicalRow() {
+        var hooks = new StubHooks();
+        var probe = new TraceRunReplayWalker.BoundaryProbe(hooks);
+        probe.arm(boundaryOfKind("starpost_bonus", 100));
+        probe.observeSignal(new RunBoundarySignal.BonusRequest(90, BonusStageType.GUMBALL));
+        assertNull(hooks.peekBonusRequest());
+        assertEquals(90, probe.observation().observedBk2Frame());
+        assertEquals(BonusStageType.GUMBALL, probe.observation().bonusType());
     }
 
     @Test

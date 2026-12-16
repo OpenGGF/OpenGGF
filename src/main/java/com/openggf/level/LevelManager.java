@@ -401,12 +401,6 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     // All transition request/consume state lives in the coordinator
     private final LevelTransitionCoordinator transitions;
-    private boolean initialPresentationPlcsCompleted;
-    /**
-     * Whether the current load's initial title-card presentation is omitted
-     * rather than presented, so its player object passes must be replayed.
-     */
-    private boolean initialPresentationOmitted;
 
     // ROM: LZ3/SBZ2 vertical wrapping — FG layer wraps Y instead of clamping
     boolean verticalWrapEnabled = false;
@@ -1518,13 +1512,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void updateObjectPositionsPostPhysicsWithoutTouches(
             Runnable afterExecBeforePlacement, boolean advanceOscillation) {
-        if (objectManager != null) {
-            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
-            AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
-            List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
-            objectManager.update(camera.getX(), playable, sidekicks, frameCounter,
-                    false, true, true, afterExecBeforePlacement);
-        }
+        LevelFrameRuntimeAccess.runPostPhysicsObjects(this, afterExecBeforePlacement, null);
 
         // ROM parity: objects read the previous frame's oscillation values, then
         // OscillateNumDo advances them for the next frame after ExecuteObjects.
@@ -1706,7 +1694,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 // The synchronous reload binds the Act 2 source first; only this
                 // canonical ring phase clears status and windows it from the
                 // post-transition camera position.
-                ringManager.reset(camera.getX());
+                com.openggf.level.rings.RingManagerInternalAccess.initializeActPlacement(ringManager, camera.getX());
                 pendingTransitionRingInitialization = false;
             }
             ringManager.update(camera.getX(), playable, frameCounter + 1, false);
@@ -1910,12 +1898,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             if (warningCycle != null) {
                 HudProfileAccess.installWarningPolicy(hudRenderManager, warningCycle, this::getFrameCounter);
             }
-            var livesNumberPalette = gameModule.getGameService(
-                    com.openggf.game.internal.HudLivesNumberPaletteProvider.class);
-            if (livesNumberPalette != null) {
-                HudPaletteBridgeAccess.setLivesNumberPaletteLine(
-                        hudRenderManager, livesNumberPalette.paletteLine());
-            }
+            HudPaletteBridgeAccess.installLivesNumbers(hudRenderManager,
+                    gameModule.getGameService(com.openggf.game.internal.HudLivesNumberProvider.class));
             if (activeModZoneRuntimeContribution != null) {
                 activeCustomZonePaletteBridge = gameModule.createCustomZonePaletteBridge(
                         activeModZoneRuntimeContribution, level, provider);
@@ -3070,6 +3054,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         lostRingSpawnCoordinator.spawnImmediately(player, frameCounter);
     }
 
+    void spawnLostRings(AbstractPlayableSprite player, int frameCounter, int ownerDeltaX16_16) {
+        lostRingSpawnCoordinator.spawnImmediately(player, frameCounter, ownerDeltaX16_16);
+    }
+
     @EngineOnly
     public void spawnLostRingsAfterCurrentFrame(AbstractPlayableSprite player, int frameCounter) {
         lostRingSpawnCoordinator.queue(player, frameCounter, false);
@@ -3326,8 +3314,15 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 // execute, reversing parent/child FindFreeObj allocation.
                 // S3K also needs this for its separate Y-camera placement pass.
                 LevelEventProvider levelEvents = activeGameModule().getLevelEventProvider();
-                boolean deferPlacement = levelEvents != null
-                        && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(currentZone, currentAct);
+                // On a positioned return the checkpoint camera can put a
+                // destroyed placement inside the very first window. Establish
+                // carried lifetimes before the initial two-axis loader allocates
+                // slots (loc_6468, sonic3k.asm:7880-7887).
+                boolean pendingReturn = entryProvenance != null && entryProvenance.isReturn()
+                        && persistentRespawnState == null && objectManager.usesTwoAxisCursorPlacement()
+                        && hasPendingInitialProcessSpritesPass();
+                boolean deferPlacement = pendingReturn || (levelEvents != null
+                        && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(currentZone, currentAct));
                 LevelCameraInitialization.resetRelocatedPlacement(objectManager, camera.getX(),
                         persistentRespawnState, positionedNativeStart, deferPlacement);
             }
@@ -3554,12 +3549,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     private void requestTitleCardIfNeeded(LevelLoadContext ctx, LevelTitleRequestPolicy selected) {
-        initialPresentationPlcsCompleted = false;
-        initialPresentationOmitted = false;
+        transitions.beginInitialPresentation();
         if (selected.bypass()) {
             // A continuation never creates a title owner or runs its locked PLC
             // loop. Do not use the omitted-presentation path, which does both.
-            initialPresentationPlcsCompleted = true;
+            transitions.markInitialPresentationPlcsCompleted();
             return;
         }
         if (!selected.show()) {
@@ -3624,7 +3618,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // presentation's animation/PLC tail runs, just as the visible owner
         // reaches loc_6468 before LevelLoop. Otherwise ordinary frames run
         // against the temporary zeroed player slots indefinitely.
-        freshLevelTransitionBoundary.complete(this);
+        freshLevelTransitionBoundary.completeSkipped(this, SessionManager.getCurrentGameplayMode());
         // A consumed request already ran the owner's init through the
         // presentation path, so this boundary queues no entry art.
         completeSkippedInitialTitleCardPresentation(false);
@@ -3632,7 +3626,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     private void completeSkippedInitialTitleCardPresentation(boolean ownsFreshArt) {
-        initialPresentationOmitted = true;
+        transitions.markInitialPresentationOmitted();
         completeInitialTitleCardPresentation();
         // The presentation can be omitted while the native title-card owner
         // continues its teardown toward LoadEnemyArt. The provider owns that
@@ -3664,7 +3658,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void completeInitialTitleCardPresentation() {
-        if (initialPresentationPlcsCompleted) {
+        if (transitions.initialPresentationPlcsCompleted()) {
             return;
         }
         var profile = activeGameModule().getLevelInitProfile();
@@ -3675,12 +3669,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // the 25 iterations of the s2.asm:5060-5066 leave loop) with player
         // physics live, so replaying them here would advance the animation and
         // the persistent last-loaded-DPLC byte a second time.
-        if (initialPresentationOmitted) {
+        if (transitions.isInitialPresentationOmitted()) {
             playableArtInitializer.replaySkippedPresentationPlayerAnimation(
                     profile.skippedPresentationPlayableFrames(),
                     profile.skippedPresentationPlayableFramesBeforeFirstVBlank());
         }
-        initialPresentationPlcsCompleted = true;
+        transitions.markInitialPresentationPlcsCompleted();
     }
 
     /**
@@ -4396,6 +4390,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         }
 
         // Rebuild RingManager with the new act's ring spawns
+        RingManager previousRings = ringManager;
         RingSpriteSheet ringSpriteSheet = level.getRingSpriteSheet();
         ringManager = new RingManager(level.getRings(), ringSpriteSheet, this, touchResponseTable, audioManager);
         pendingTransitionRingInitialization = request != null
@@ -4403,6 +4398,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         if (!pendingTransitionRingInitialization) {
             ringManager.reset(cameraX);
         }
+        com.openggf.level.rings.RingManagerInternalAccess.inheritAttractedRings(
+                ringManager, previousRings, request);
         ringManager.ensurePatternsCached(graphicsManager, level.getPatternCount());
         com.openggf.level.rings.RingDrawInternalAccess.bindNativeSlots(ringManager);
         var gameplayMode = SessionManager.getCurrentGameplayMode();

@@ -23,6 +23,7 @@ import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.rings.RingDrawInternalAccess;
 import com.openggf.level.rings.RingManager;
+import com.openggf.level.rings.RewindableRingSpawns;
 import com.openggf.level.rings.RingSpawn;
 
 import java.util.ArrayList;
@@ -77,8 +78,8 @@ public class Sonic1RingInstance extends AbstractObjectInstance
 
     private enum State { INIT, ANIMATE, SPARKLE }
 
-    private final Sonic1RingSpawnList ringSpawn;
-    private final Sonic1RingSpawnList childRingSpawns;
+    private final RewindableRingSpawns ringSpawn;
+    private final RewindableRingSpawns childRingSpawns;
     // Un-finaled for rewind: outOfRangeAnchorX is the PARENT placement X, NOT recoverable
     // from a child ring's spawn (child spawn x = childX), so the generic field capturer
     // reapplies the captured value after the recreate hook uses a placeholder.
@@ -124,8 +125,8 @@ public class Sonic1RingInstance extends AbstractObjectInstance
         this(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), new RingSpawn(0, 0), 0);
     }
 
-    private Sonic1RingSpawnList rewindSpawns(List<RingSpawn> spawns) {
-        return new Sonic1RingSpawnList(spawns, () -> {
+    private RewindableRingSpawns rewindSpawns(List<RingSpawn> spawns) {
+        return new RewindableRingSpawns(spawns, () -> {
             ObjectServices services = tryServices();
             return services != null ? services.ringManager() : null;
         });

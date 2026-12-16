@@ -61,8 +61,14 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         if(mode==DEBRIS) {
             if(!initialized) { initializeDebris(); return; }
             SubpixelMotion.moveSprite(motion,0x38);
-            coarseXCullViewport(getX());
-            if(((getY()-services().camera().getY()+0x80)&65535)>0x200) expire();
+            // Either range miss in Obj_FlickerMove (sonic3k.asm:179086-179097)
+            // goes to Go_Delete_Sprite_3 (sonic3k.asm:179245-179249).
+            // The slot stays occupied until the next dispatch calls
+            // Delete_Current_Sprite (sonic3k.asm:36148-36157).
+            if (!isInRangeAt(getX()) || ((getY() - services().camera().getY() + 0x80) & 0xFFFF) > 0x200) {
+                scheduleDeletion();
+                return;
+            }
             flickerBit=!flickerBit; visible=flickerBit; return;
         }
         if(mode==UNDERSIDE) {
@@ -140,10 +146,7 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         for(int i=0;i<10;i++) if(spawnPlatform(DEBRIS,2*i,0,0,null)==null) break;
         // sub_79FFE (sonic3k.asm:162424-162438) marks the slot before
         // Displace_PlayerOffObject clears each native standing bit (180142-180159).
-        nativeStatus7 = true;
-        pendingDelete = true;
-        displayedLastPass = false;
-        visible = false;
+        scheduleDeletion();
         var manager = services().objectManager();
         for (var rider : services().playerQuery().playersFor(
                 ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
@@ -155,6 +158,13 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         }
         services().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.CLANK.id);
         return true;
+    }
+
+    private void scheduleDeletion() {
+        nativeStatus7 = true;
+        pendingDelete = true;
+        displayedLastPass = false;
+        visible = false;
     }
 
     private void initializeDebris() {
@@ -236,12 +246,26 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     // the live slot. Stream platforms can share the same initial spawn record.
     @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
     @Override public boolean isTopSolidOnly() { return !(mode==PLACED && subtype==4); }
+    @Override public boolean allowsObjectControlledSolidContacts() { return isTopSolidOnly(); }
+    @Override public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // sub_7A064 reaches SolidObjectTop on every pass. MvSonicOnPtfm
+        // leaves a signed object_control rider seated without moving them
+        // during the ending pose (sonic3k.asm:162470-162478,41712-41717).
+        return isTopSolidOnly() && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
+    }
     @Override public SolidObjectParams getSolidParams() {
         return subtype==4 && mode==PLACED ? SolidObjectParams.of(0x2B,0x18,0x19) : SolidObjectParams.of(0x23,0x10,0xD);
     }
     @Override public boolean usesCustomOutOfRangeCheck() { return true; }
     @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
     @Override public int getOnScreenHalfWidth() { return mode==DEBRIS ? 0xC : mode==UNDERSIDE || subtype==4 ? 0x20 : 0x18; }
+    // Tails_Move reads width_pixels from ObjDat3_7A16C ($18), while
+    // sub_7A064 passes $23 for contact (sonic3k.asm:162470-162478,162580-162584).
+    @Override public int getBalanceWidthPixels() { return getOnScreenHalfWidth(); }
+    // loc_79DC2 sets status.7 on the entry platform. Tails_Move tests
+    // this before either edge (sonic3k.asm:27858-27870).
+    @Override public boolean suppressesObjectEdgeBalance() { return nativeStatus7; }
     @Override public int getOnScreenHalfHeight() { return mode==DEBRIS ? 0xC : mode==UNDERSIDE ? 8 : subtype==4 ? 0x18 : 0x10; }
     @Override public int getPriorityBucket() {
         return RenderPriority.fromS3kWord(mode==DEBRIS ? 0x80 : mode==UNDERSIDE ? 0x100 : priorityWord);

@@ -1,5 +1,7 @@
 package openggf.timeattack.mp;
 
+import com.openggf.audio.GameSound;
+import com.openggf.mods.run.RunHandle;
 import com.openggf.net.ghost.GhostFrame;
 import openggf.timeattack.AttemptInputRecording;
 import openggf.timeattack.GhostStore;
@@ -760,11 +762,11 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     }
 
     /** One executed lobby frame's pose; sent only between rounds, where the host relays it. */
-    public void publishLobbyPose(PlayerPose pose) {
+    public void publishLobbyPose(PlayerPose pose, GameSound sound) {
         if (lobbyPublisher == null || !betweenRounds() || !transport.isOpen()) {
             return;
         }
-        lobbyPublisher.onFrame(pose.toGhostFrame(false));
+        lobbyPublisher.onFrame(pose.toGhostFrame(false, LobbyMovement.encode(sound)));
     }
 
     /** The lobby level ended. */
@@ -776,9 +778,14 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     }
 
     /** Advances the other players' lobby playback by one frame. */
-    public void advanceLobbyGhosts() {
-        lobbyGhosts = presentRemoteGhosts("lobby:", lobbyRegistry.advanceAll(session.localSlot()),
-                session::appearance);
+    public void advanceLobbyGhosts(RunHandle handle) {
+        // Drain buffered poses through countdown, with movement cues confined to the lobby.
+        var ghosts = lobbyRegistry.advanceLobby(session.localSlot(), betweenRounds() && handle != null
+                ? (player, frame) -> {
+                    GameSound sound = LobbyMovement.decode(frame.progress());
+                    if (sound != null) handle.playGhostMovementSound(player, sound);
+                } : null);
+        lobbyGhosts = presentRemoteGhosts("lobby:", ghosts, session::appearance);
     }
 
     /** The other players near this one in the lobby level, named and in their looks. */

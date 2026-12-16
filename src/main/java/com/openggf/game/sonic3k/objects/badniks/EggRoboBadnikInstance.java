@@ -188,6 +188,15 @@ public final class EggRoboBadnikInstance extends AbstractS3kBadnikInstance
         return hasFighterAttributes() ? super.getCollisionFlags() : 0;
     }
 
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_EggRobo waits offscreen, then dispatches the selected routine.
+        // The fly-by only draws. The animal releaser reaches Sprite_CheckDeleteTouch
+        // even before it has collision flags, so it still advances the Flickies'
+        // search (loc_9155E and loc_91648, sonic3k.asm:198545-198575,198615-198656).
+        return initialized && mode != Mode.FLY_BY && state != State.GONE;
+    }
+
     /** True once {@code ObjDat3_919A6} is the loaded attribute row. */
     private boolean hasFighterAttributes() {
         if (!initialized) {

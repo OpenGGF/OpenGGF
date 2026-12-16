@@ -374,8 +374,9 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
             y-=goal>1?32:28;
         }
         if(!chat.isEmpty()) {
-            // A narrow left column below the native HUD and above the receipt cards.
-            int split=chat.indexOf(": "),width=Math.min(canvas.width()/2-40,120),left=6,top=118;
+            // Keep the complete left column outside the central 96 pixels used by the player.
+            int left=6,top=118,width=Math.min(120,canvas.width()/2-48-left);
+            int split=chat.indexOf(": ");
             String user=split<0?"VIEWER:":chat.substring(0,split+1),line=split<0?chat:chat.substring(split+2);
             ChaosUi.panel(canvas,left,top,width,36,0xD0140A28,0xFF9146FF);
             ChaosUi.text(canvas,ChaosUi.fit("SIMULATED CHAT",width-12,1),left+6,top+4,1,ChaosUi.DIM);

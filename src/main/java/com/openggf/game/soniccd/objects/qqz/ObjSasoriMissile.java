@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.qqz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 /**
  * Sasori's missile, object $21 with secondary subtype {@code $FF} (loc_20D51A, objects/r5/sasori.asm:
@@ -11,15 +12,17 @@ import com.openggf.level.objects.ObjectSpawn;
  * CheckObjectDespawn; it is deleted when its body is no longer object $21.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjSasoriMissile extends QqzObject {
-    private final ObjSasori body;
+public final class ObjSasoriMissile extends QqzObject implements SpawnRewindRecreatable {
     /** obj.var_2a: the body's slot ({@code move.w a0,obj.var_2a(a1)}, objects/r5/sasori.asm:71). */
-    private final int bodySlot;
-    private final int velocity;
+    private int bodySlot;
+    private int velocity;
+
+    private ObjSasoriMissile(ObjectSpawn spawn) {
+        super(spawn, "Sasori missile", 0xFF);
+    }
 
     ObjSasoriMissile(ObjSasori body, int x, int y, int velocity) {
-        super(new ObjectSpawn(x, y, 0x21, body.getSpawn().subtype(), 0, false, 0), "Sasori missile", 0xFF);
-        this.body = body;
+        this(new ObjectSpawn(x, y, 0x21, body.getSpawn().subtype(), 0, false, 0));
         this.bodySlot = body.getSlotIndex();
         this.velocity = velocity;
         this.priority = body.priority();                     // loc_20D2B0: move.b obj.sprite_layer(a0)
