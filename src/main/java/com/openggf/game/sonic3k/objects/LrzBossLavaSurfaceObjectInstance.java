@@ -6,6 +6,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.LevelLostRingSpawnInternalAccess;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -72,11 +73,14 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
             else {
                 boolean rings = player.getRingCount() > 0;
                 boolean spilling = rings && !player.hasShield();
-                if (spilling) services().spawnLostRings(player, frameCounter);
+                // sub_24280 restores the lava object, leaving a1 at the slot
+                // HurtCharacter allocated. loc_5A0D6 adds the current there
+                // (sonic3k.asm:49258-49263,21109-21121,120011-120015).
+                if (spilling && player instanceof AbstractPlayableSprite sprite) {
+                    LevelLostRingSpawnInternalAccess.admitDisplacedSpill(
+                            services().levelManager(), sprite, frameCounter, boss.lavaFlow());
+                }
                 player.applyHurtOrDeath(getX(), DamageCause.NORMAL, rings);
-                // HurtCharacter (sonic3k.asm:21101-21121) can replace a1 with the spill
-                // owner in sub_24280 (sonic3k.asm:49245-49262). The current at
-                // loc_5A0D6 (sonic3k.asm:120011-120014) then misses the player.
                 if (spilling) return;
             }
         }

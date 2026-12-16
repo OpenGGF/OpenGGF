@@ -584,6 +584,33 @@ class TestObjectManagerVerticalPlacement {
     }
 
     @Test
+    void levelLoopReservesTheTwoAxisWindowBeforePlayerAllocationsOnlyOnce() {
+        Camera camera = new Camera(SonicConfigurationService.createStandalone());
+        camera.setY((short) 0x0200);
+        var entering = new ObjectSpawn(0x0280, 0x0300, 0x74, 0, 0, false, 0x0300);
+        var nextWindow = new ObjectSpawn(0x0300, 0x0300, 0x74, 0, 0, false, 0x0300);
+        TrackingRegistry registry = new TrackingRegistry();
+        var manager = new ObjectManager(List.of(entering, nextWindow), registry,
+                -1, null, null, null, camera, new StubObjectServices() {
+                    @Override
+                    public Camera camera() {
+                        return camera;
+                    }
+                });
+        manager.enableExecThenLoadPlacement();
+        manager.reset(0);
+        var placed = ObjectManagerInternalAccess.placeBeforePlayerSlots(manager, 0x80);
+        assertEquals(4, registry.instances.get(entering).getSlotIndex());
+        int playerAllocation = manager.allocateDynamicSlot();
+        assertEquals(5, playerAllocation);
+        // A camera change during player dispatch must not open another load.
+        ObjectManagerInternalAccess.runAfterPlayerSlots(placed, 0x100, null, List.of(), 1, null);
+        assertFalse(registry.instances.containsKey(nextWindow));
+        ObjectManagerInternalAccess.placeBeforePlayerSlots(manager, 0x100);
+        assertEquals(6, registry.instances.get(nextWindow).getSlotIndex());
+    }
+
+    @Test
     void s3kPostCameraCatchupDoesNotPreemptNextLoadSpritesPass() {
         Camera camera = new Camera(SonicConfigurationService.getInstance());
         camera.setMinY((short) 0);

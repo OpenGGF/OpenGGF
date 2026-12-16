@@ -98,8 +98,9 @@ public final class RingManagerInternalAccess {
         rings.spillFromPendingOwner(owner, player, ringCount, frameCounter, x, y);
     }
 
-    public static void admitNativeSpillOwner(RingManager rings, AbstractPlayableSprite player, int ringCount) {
-        rings.admitNativeSpillOwner(player, ringCount);
+    public static void admitNativeSpillOwner(RingManager rings, AbstractPlayableSprite player,
+                                             int ringCount, int ownerDeltaX16_16) {
+        rings.admitNativeSpillOwner(player, ringCount, ownerDeltaX16_16);
     }
 
     /** Immediate spill that may exceed Obj37_Init's native 32-ring ceiling. */

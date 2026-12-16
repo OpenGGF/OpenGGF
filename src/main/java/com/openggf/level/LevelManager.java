@@ -1519,13 +1519,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void updateObjectPositionsPostPhysicsWithoutTouches(
             Runnable afterExecBeforePlacement, boolean advanceOscillation) {
-        if (objectManager != null) {
-            Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
-            AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
-            List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
-            objectManager.update(camera.getX(), playable, sidekicks, frameCounter,
-                    false, true, true, afterExecBeforePlacement);
-        }
+        LevelFrameRuntimeAccess.runPostPhysicsObjects(this, afterExecBeforePlacement, null);
 
         // ROM parity: objects read the previous frame's oscillation values, then
         // OscillateNumDo advances them for the next frame after ExecuteObjects.
@@ -3069,6 +3063,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     public void spawnLostRings(AbstractPlayableSprite player, int frameCounter) {
         lostRingSpawnCoordinator.spawnImmediately(player, frameCounter);
+    }
+
+    void spawnLostRings(AbstractPlayableSprite player, int frameCounter, int ownerDeltaX16_16) {
+        lostRingSpawnCoordinator.spawnImmediately(player, frameCounter, ownerDeltaX16_16);
     }
 
     @EngineOnly

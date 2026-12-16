@@ -21,6 +21,20 @@ import java.util.function.IntPredicate;
 final class SpecialStageFrameExecution {
     private SpecialStageFrameExecution() { }
 
+    /** The half-pipe's post-finish tail still belongs to the recorded stage
+     * (s2.asm:6795-6800). A lag interrupt cannot retire display transfers or
+     * execute another results scan (s2.asm:483-484). */
+    static boolean serviceSkippedResultsFrame(GameLoopSpecialStageLifecycle.Host host) {
+        var session = TraceSessionLauncher.active();
+        if (session == null || !session.isRunSession() || !session.shouldSkipCurrentSpecialStageTick()) {
+            return false;
+        }
+        session.skippedSpecialStagePlcPhase().ifPresent(phase ->
+                LevelFrameStep.serviceVBlankOnly(
+                        LevelFrameContext.from(host.boundGameplayContext()), host.plcFrame(), phase));
+        return true;
+    }
+
     static void updateCapturedFrame(SpecialStageProvider provider,
                        SonicConfigurationService config,
                        IntPredicate debugKeyPressed,

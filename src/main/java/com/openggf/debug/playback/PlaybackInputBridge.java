@@ -13,6 +13,20 @@ public final class PlaybackInputBridge {
 
     private record OwnedOverride(InputHandler input, LogicalInputSnapshot snapshot) { }
 
+    /** Pause_Game precedes the selected poll. Reading the previous edge consumes nothing. */
+    public static boolean wasStartPressedBeforePoll(PlaybackDebugManager playback) {
+        return playback.wasStartPressedBeforePoll();
+    }
+
+    /**
+     * VInt_10 falls through to VInt_8 in a level (sonic3k.asm:719-725).
+     * Poll_Controllers replaces the pressed bits (sonic3k.asm:1324-1329),
+     * so a jump during this wait cannot survive into a later gameplay poll.
+     */
+    public static void completePausePoll(PlaybackDebugManager playback) {
+        playback.clearPendingActionPress();
+    }
+
     public void sync(
             PlaybackDebugManager playback,
             GameMode mode,

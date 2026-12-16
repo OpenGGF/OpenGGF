@@ -24,6 +24,7 @@ public final class TechnoSqueekAttachmentObjectInstance extends AbstractObjectIn
     private int animationTimer;
     private int animationIndex;
     private boolean initialized;
+    private boolean deletionScheduled;
 
     TechnoSqueekAttachmentObjectInstance(ObjectSpawn spawn, TechnoSqueekBadnikInstance parent) {
         super(spawn, "TechnoSqueekAttachment");
@@ -33,12 +34,21 @@ public final class TechnoSqueekAttachmentObjectInstance extends AbstractObjectIn
         currentY = spawn.y();
     }
 
+    @Override public boolean isPersistent() { return true; }
+
     @Override public void update(int vIntRunCount, PlayableEntity player) {
-        if (!initialized) { initialized = true; return; } // creation frame draws frame 2 only.
-        if (parent == null || parent.isDestroyed()) {
+        if (deletionScheduled || parent == null || parent.isDestroyed()) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
+        // loc_899B4 ends in Child_Draw_Sprite. Only the body's status bit 7
+        // selects Go_Delete_Sprite. The child's own X never culls it
+        // (sonic3k.asm:186944-186949,178137-178141,179227-179230).
+        if (parent.retirementPending()) {
+            deletionScheduled = true;
+            return;
+        }
+        if (!initialized) { initialized = true; return; } // creation frame draws frame 2 only.
         if (--animationTimer < 0) {
             int[] frames = parent.verticalMotion() ? VERTICAL_FRAMES : HORIZONTAL_FRAMES;
             animationIndex = (animationIndex + 1) % frames.length;
@@ -90,7 +100,7 @@ public final class TechnoSqueekAttachmentObjectInstance extends AbstractObjectIn
     }
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
-        if (!initialized || isDestroyed()) return;
+        if (!initialized || deletionScheduled || isDestroyed()) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.FBZ_TECHNOSQUEEK);
         if (renderer != null && renderer.isReady()) {
             renderer.drawFrameIndexForcedPriority(mappingFrame, currentX, currentY,

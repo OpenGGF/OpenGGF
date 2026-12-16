@@ -68,6 +68,25 @@ class TestPausedVBlankAdmission {
         verifyNoInteractions(context.levelManager());
     }
 
+    @Test void onlyAServicedLevelPauseWaitPublishesAPoll() {
+        var context = context();
+        var lifecycle = new PlcFrameLifecycleCoordinator(context.gameModule());
+        Runnable publish = mock(Runnable.class);
+        var wait = lifecycle.latchBeforeFadeUpdate();
+        LevelFrameStep.serviceLevelPauseWait(context, wait, publish);
+        LevelFrameStep.serviceLevelPauseWait(context, wait, publish);
+        wait.finish();
+        var fade = lifecycle.latchBeforeFadeUpdate();
+        fade.claim(PlcLifecyclePhase.PALETTE_FADE);
+        LevelFrameStep.dispatchGameVBlank(context, fade);
+        LevelFrameStep.serviceLevelPauseWait(context, fade, publish);
+        fade.finish();
+        var order = inOrder(context.levelManager().getObjectManager(), publish);
+        order.verify(context.levelManager().getObjectManager()).advanceVblaCounter();
+        order.verify(publish).run();
+        verifyNoMoreInteractions(publish);
+    }
+
     private static LevelFrameContext context() {
         TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_2);
         var original = LevelFrameContext.from(SessionManager.getCurrentGameplayMode());

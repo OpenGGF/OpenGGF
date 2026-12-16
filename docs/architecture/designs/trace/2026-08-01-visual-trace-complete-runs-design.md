@@ -439,9 +439,16 @@ playback input ownership is stopped. The terminal-tail driver then applies
 remaining BK2 rows by absolute physical index in a per-row `try/finally`, with
 no gameplay comparator and no second level input owner.
 
-At movie exhaustion, a declared expected mode is checked immediately. A wrong
-mode fails on that step; it does not wait for an additional cap. An unspecified
-terminal mode preserves immediate completion with no tail replay/assertion.
+At movie exhaustion, a declared expected mode is checked immediately.
+A wrong mode fails on that step.
+
+**16 December 2026.** If the mode is unspecified, the final comparison
+still covers any recorded graphics observations after the last segment.
+Both drivers advance the shared input through the last such observation
+and compare the terminal ledger. They do not inspect the transfers to
+choose work or infer the final mode. With no terminal observations the
+run still completes as soon as the last segment closes. See the
+[stock and lock-on recordings](../../validation/trace/2026-12-14-five-game-trace-validation.md#visual-playback-through-the-production-game-loop).
 
 ### Failure presentation and cleanup
 
