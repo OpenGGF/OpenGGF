@@ -78,6 +78,7 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
+| Knuckles Super `slots_2` | A cage payout crossed 50 at row 1150. The pickup at 1490 awarded a Continue. X, Y and award deltas agree over 2,072 active samples. | 2026-12-16 | [Both visits and return](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return) |
 | `TestS3kSonicTailsCompleteEmeraldRunChain` | All 63 members passed, including Carnival Night, the Launch Base transition and the Sky Sanctuary interrupted passes. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Fresh Mushroom Hill team | The landing burst retires on the native slot pass. The next RNG difference is the boss clock read at 29,454. | 2026-12-16 | [Pollen](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst) |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |

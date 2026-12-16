@@ -68,9 +68,11 @@ and tests verify the terminal stop on the correct V-blank.
   covers all sixteen overflow patterns read by `HUD_Lives`
   (sonic3k.asm:18185-18238). Author-defined counters retain their own limits.
 - The rotating Slot Machine bonus stage's `loc_4BE10` (sonic3k.asm:99218-99225)
-  awards a Continue upon reaching 50 rings. Java's separate bonus-stage ring
-  path increments a deferred life instead. Close this gap when a native route
-  verifies the Continue count and life count before and after the bonus stage.
+  awards a Continue on the first qualifying layout pickup. On the second
+  [Knuckles visit](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return)
+  the cage crossed 50 without awarding it. The live
+  entry, checkpoint and return preserve all three award bits. Standalone
+  playback of a mid-run bonus still lacks the earlier level's award flags.
 
 
 ## Standalone S&K Chaos Special Stage layouts
