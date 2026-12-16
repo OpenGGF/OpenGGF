@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * S3K Obj $AD - Penguinator (ICZ).
  *
- * <p>ROM reference: {@code Obj_Penguinator} (sonic3k.asm:190524-190835).
+ * <p>ROM reference: {@code Obj_Penguinator} (sonic3k.asm:190529-190835).
  * The badnik accelerates in place while animating, hops forward, lands into a
  * belly slide, emits snow dust every four slide frames, then brakes and flips.
  */
@@ -59,6 +59,8 @@ public final class PenguinatorBadnikInstance extends AbstractS3kBadnikInstance i
     private static final int[] SNOWDUST_FRAMES = {0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0};
 
     private enum State {
+        PLACED,
+        WAIT_OFFSCREEN,
         INIT,
         PATROL,
         HOP,
@@ -74,7 +76,8 @@ public final class PenguinatorBadnikInstance extends AbstractS3kBadnikInstance i
         RESTART_PATROL
     }
 
-    private State state = State.INIT;
+    private State state = State.PLACED;
+    private boolean placeholderVisible;
     private WaitCallback waitCallback = WaitCallback.JUMP;
     private int yRadius = INITIAL_Y_RADIUS;
     private int acceleration;
@@ -92,9 +95,22 @@ public final class PenguinatorBadnikInstance extends AbstractS3kBadnikInstance i
 
     @Override
     public int getCollisionFlags() {
-        // Obj_WaitOffscreen (sonic3k.asm:180362-180393) installs only a draw
-        // placeholder. Penguinator_Init (sonic3k.asm:190553-190557) sets touch.
-        return state == State.INIT ? 0 : super.getCollisionFlags();
+        // Penguinator_Init (sonic3k.asm:190550-190557) installs the touch size.
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_Penguinator (sonic3k.asm:190529-190537) only reaches
+        // Sprite_CheckDeleteTouchSlotted after the placeholder is gone.
+        return state != State.PLACED && state != State.WAIT_OFFSCREEN && state != State.INIT;
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (state == State.WAIT_OFFSCREEN) {
+            placeholderVisible = isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
+        }
     }
 
     @Override
@@ -102,16 +118,17 @@ public final class PenguinatorBadnikInstance extends AbstractS3kBadnikInstance i
         if (isDestroyed()) {
             return;
         }
-        // Obj_WaitOffscreen publishes a temporary $20-by-$20 sprite and starts
-        // the real routine when Render_Sprites marks that placeholder visible.
-        // Its width_pixels/height_pixels values are half extents, so activation
-        // begins before the object's centre enters the viewport.
-        if (state == State.INIT
-                && !isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE)) {
-            return;
-        }
-
         switch (state) {
+            // Obj_WaitOffscreen (sonic3k.asm:180362-180378) submits the
+            // placeholder and tests its previous draw.
+            // loc_85B02 (sonic3k.asm:180391-180393) only restores the caller.
+            case PLACED -> state = State.WAIT_OFFSCREEN;
+            case WAIT_OFFSCREEN -> {
+                if (placeholderVisible) {
+                    placeholderVisible = false;
+                    state = State.INIT;
+                }
+            }
             case INIT -> initializePatrol();
             case PATROL -> updatePatrol();
             case HOP -> updateHop();

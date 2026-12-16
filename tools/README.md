@@ -16,6 +16,8 @@ a navigation index. Nothing in the list was dropped.
 - [Native S3K run probe](../src/test/java/com/openggf/tests/trace/runs/S3kNativeRunProbe.java) checks a complete run against its movie, including loads, pause waits and the recorded ending. Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=S3kNativeRunProbe -Dopenggf.probe.run=/path/to/run -Dopenggf.probe.movie=/path/to/movie.bk2 test`. Omit the movie option for the standard shared movie layout. Add `-Dopenggf.probe.polls=/path/to/new.csv` for a post-step log of the cursor, clocks, pending loads, players and moving rings.
 - [S3K poll comparison](traces/compare_s3k_run_polls.py) checks that CSV against every input of a level-only V5 run. The [moving-ring comparison](traces/compare_s3k_run_rings.py) also takes the original BK2, native endpoint log and ring CSV.gz. It reports interrupted inputs separately from completed steps and fails on any difference. See [the December audit](../docs/architecture/validation/trace/2026-12-14-five-game-trace-validation.md#moving-rings-in-the-continuous-movie).
 
+- [Fixed-input S3K capture](bizhawk/README.md#capture-the-last-playable-input) records a private run from a selected act and a controller stream, including lag and the last gameplay state. It checks the second pass before publishing a local manifest. Use the same host to extract an uninterrupted interval of controller polls. Originates in the December 2026 Sandopolis and Death Egg checks.
+
 - [Boss Rush gallery verifier](modding/verify_boss_rush_panels.py) checks each unscaled guide panel against the RGB pixels of a Boss Rush test capture. Pass the diagnostics root and one or more gallery PNGs. Requires Pillow.
 - [Boss Rush runway](../src/test/java/com/openggf/TestHostedCartridgeHandoff.java) measures a cold cartridge change with delayed preparation, motion, audio and EGL frames. [Runway timing](../src/test/java/com/openggf/TestRunwayTiming.java) compares two completed fights across different worker delays. [Runway background](../src/test/java/com/openggf/TestRunwayBackgroundContinuity.java) compares 900 waiting frames at each width with an independent native Green Hill render. See the [isolated run](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#reproducing-the-continuous-track) for inputs and limits. Originated in the 13 December 2026 approach spike.
 - [Boss arena survey](../src/test/java/com/openggf/level/BossArenaSurvey.java) reports settled walls and the widest difference between their noise margins. Add `-Dopenggf.test.trackArenas=true` to the [wide route checks](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#wide-boss-arenas). Originated in the 14 December 2026 Angel Island framing review.
@@ -164,6 +166,11 @@ a navigation index. Nothing in the list was dropped.
 - [Sitar Hero S3K song probe](../src/main/java/com/openggf/tools/SitarHeroS3kSongProbe.java): executes both locked-on ROM music tables through the production S3K driver and reports complete jump candidates, tempo boundaries, real channel/sample attacks and natural stops; input is an absolute ROM path and optional hex music IDs (2026-10-07 full song catalogue).
 
 - [Sonic 1 startup instruction audit](audio/s1_startup_instruction_audit.py): verifies supplied REV01 ROM checksum, RAM-clear and SEGA CPU-wait instruction components; reports INCOMPLETE rather than treating instruction cycles or PCM exhaustion as presentation-time authority (2026-10-22 audio evidence); [cause and limits](../docs/architecture/validation/audio/2026-10-22-s1-s2-native-audio-evidence.md#s1-startup-causal-slice-instruction-work-is-not-presentation-time).
+
+- The [Sonic 2 extra-life probe](audio/README.md#sonic-2-extra-life-and-effect-requests)
+  replays accepted sound requests from a power-on run. It compares ordered
+  chip writes across the song load, spin dash, jingle and restore. The
+  [controls](audio/probes/s2-one-up/test_check.py) run without a cartridge.
 
 - [Sonic 1 song-form survey](audio/s1_song_forms.py): independently
   walks a supplied REV01 ROM's SMPS calls, counted loops, native tempo/divider

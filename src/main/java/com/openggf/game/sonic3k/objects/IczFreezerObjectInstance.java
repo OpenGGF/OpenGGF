@@ -85,6 +85,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
     private CaptureCloud lastCaptureCloud;
     private boolean waitingForOnscreen = true;
     private boolean placeholderRenderedOnscreen;
+    private boolean setupPending;
 
     public IczFreezerObjectInstance(ObjectSpawn spawn) {
         super(spawn, "ICZFreezer");
@@ -108,9 +109,18 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
             }
             waitingForOnscreen = false;
             placeholderRenderedOnscreen = false;
+            setupPending = true;
             return;
         }
         waitingForOnscreen = false;
+        if (setupPending) {
+            // loc_85B02 (sonic3k.asm:180391-180393) restored the caller.
+            // Obj_ICZFreezer (sonic3k.asm:188251-188256) installs loc_8A656
+            // and returns through Sprite_CheckDeleteTouch. Even a player
+            // already in range cannot start the jet on this setup pass.
+            setupPending = false;
+            return;
+        }
 
         if (!frostCycleActive) {
             if (nearestPlayerXDistance(playerEntity) < ACTIVATE_X_RANGE) {
@@ -192,13 +202,10 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         ObjectPlayerQuery query = new ObjectPlayerQuery(
                 () -> playerEntity,
                 () -> serviceQuery != null ? serviceQuery.sidekicks() : List.of());
-        int nearest = Integer.MAX_VALUE;
-        for (PlayableEntity player : query.playersFor(PLAYER_PARTICIPATION)) {
-            int projectedX = (player.getCentreX() + (player.getXSpeed() >> 8)) & 0xFFFF;
-            int delta = (short) ((x - projectedX) & 0xFFFF);
-            nearest = Math.min(nearest, Math.abs(delta));
-        }
-        return nearest;
+        // loc_8A656 and loc_8A67E (sonic3k.asm:188259-188277) call
+        // Find_SonicTails (sonic3k.asm:178339-178364) after the player slots
+        // have moved. Projecting another step changes the number of puffs.
+        return query.nearestByRomX(PLAYER_PARTICIPATION, x).distance();
     }
 
     private void playSfx(int sfxId) {

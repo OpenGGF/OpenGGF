@@ -9,7 +9,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossBladeImpactExplosion;
-import com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleButton;
+import com.openggf.game.sonic3k.objects.S3kUprightEggCapsuleButton;
 import com.openggf.game.sonic3k.objects.MGZTopPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.FbzEndBossInstance;
 import com.openggf.level.objects.AbstractBadnikInstance;
@@ -194,7 +194,7 @@ class TestCapturedPolicyCompactReachabilityGuard {
                 DefaultObjectRewindPolicies.exactFieldPoliciesForAudit();
 
         assertEquals(RewindFieldPolicy.CAPTURED, policies.get(new FieldKey(
-                HczEndBossEggCapsuleButton.class.getName(), "parent")));
+                S3kUprightEggCapsuleButton.class.getName(), "parent")));
         assertEquals(RewindFieldPolicy.CAPTURED, policies.get(new FieldKey(
                 HczEndBossBladeImpactExplosion.class.getName(), "boss")));
         assertFalse(policies.containsKey(new FieldKey(

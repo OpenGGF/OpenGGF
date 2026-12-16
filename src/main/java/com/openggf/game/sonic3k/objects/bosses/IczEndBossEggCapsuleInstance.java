@@ -2,7 +2,6 @@ package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.objects.AbstractS3kUprightEggCapsuleInstance;
-import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.level.objects.ObjectConstructionContext;
@@ -19,25 +18,6 @@ import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
  */
 public final class IczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleInstance
         implements SpawnCoordinateRewindRecreatable {
-    private boolean buttonInstalled;
-
-    @Override
-    public int getPieceCount() {
-        return 1;
-    }
-
-    @Override
-    public void update(int vIntRunCount, PlayableEntity player) {
-        // loc_8657A (sonic3k.asm:181616-181623) allocates the button.
-        // The retained boss can release control between the body and the
-        // button's solid call at loc_86754 (sonic3k.asm:181808-181824).
-        if (!buttonInstalled) {
-            buttonInstalled = true;
-            spawnChild(() -> new HczEndBossEggCapsuleButton(this, getX(), getPieceY(PIECE_BUTTON)));
-        }
-        super.update(vIntRunCount, player);
-    }
-
     public IczEndBossEggCapsuleInstance(int x, int y) {
         super(x, y, "ICZEggCapsule");
     }

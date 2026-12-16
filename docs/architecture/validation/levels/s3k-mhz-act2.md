@@ -1904,3 +1904,39 @@ agreement. The ring counts, camera and later load timing remain separate
 from the exact movement prefixes. Other widths, Knuckles, additional
 input histories and the following Flying Battery act still need their
 own evidence.
+
+## Capsule contact and opening order (2026-12-16)
+
+The button has its own turn. The body requests it at `loc_8657A`
+(sonic3k.asm:181618-181624). The first button update installs the
+attributes at `loc_8671C` (sonic3k.asm:181803-181806). A later landing
+at `loc_8672A` (sonic3k.asm:181809-181825) depresses the button and
+signals the body. The body opens on its following update. The button
+stays solid under the player's feet.
+
+The table uses physical rows from separate 320-pixel recordings of the
+three [controller routes](#both-acts-from-the-first-controller-poll-2026-12-16).
+The body takes slot 7 at (17984, 800). At (17984, 764) the button takes
+the next available slot after the body. On the team run slot 8 was busy.
+
+| Lead and partner | Body present | Button slot and first row | Button down | First opening children | Body gone |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Sonic | 25412 | 8 at 25413 | 25569 | 25570 | 27067 |
+| Tails | 28407 | 8 at 28408 | 28582 | 28583 | 30090 |
+| Sonic and Tails | 42262 | 9 at 42262 | 42420 | 42421 | 43899 |
+
+The combined replay with recorded job readiness puts both objects in
+these slots until the handoff. It also reproduces the 27 initial animal
+positions and the random state after all 21 explosion draws. The earlier
+path spent nine additional draws on animals per opening. Each animal
+uses the even subtype from its position in the list. The random draw
+belongs to the explosion after it obtains a slot.
+
+`TestS3kUprightCapsuleRelease` covers landing, the intervening update,
+the five fragments, nine animals and controller, including limited space
+and forced recreation during release. The controller waits three passes
+between attempts and holds its slot through the deletion request.
+The common opening also runs in Flying Battery with its own button and
+results behavior. The replay evidence here covers Mushroom Hill. It does
+not certify different widths, all other capsule contacts, the approach
+under estimated load times or the next act.

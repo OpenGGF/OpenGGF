@@ -546,7 +546,11 @@ under the matching area heading; see the
   bubbles spread as on the cartridge. The current carries air bubbles
   downstream. Breaking a bar leaves its first piece in place. A second
   pass over a conveyor no longer creates a duplicate belt, and its spikes
-  keep moving across the whole belt.
+  keep moving across the whole belt. As Act 2 begins, the camera waits
+  for the current to release the first player before it starts to rise.
+  The boss's blades can still hit the floor beyond the camera and send up
+  water columns. Their blasts and Jawz's explosions stop hurting you as
+  the fourth animation frame appears.
 
 - **Standalone cartridge replays** recover the V-blank counter's high word
   from the segment's position in an uninterrupted power-on recording. Zone
@@ -614,7 +618,8 @@ under the matching area heading; see the
   the lower swinging platform's original width, including the push state
   when a landing just outside that width is rejected. Star Pointer sets up
   its orbiting points on the cartridge's initialization pass. Penguinator
-  can hurt players once it initializes its patrol. The camera
+  waits for its first visible turn before starting its patrol. Freezers
+  use the players' current positions to start and stop their jets. The camera
   samples movement before the ice-slide acceleration, and arena frost
   captures riders in its native slot order as its animation enters the
   active range and holds its slot until its delete dispatch. Path-follow
@@ -740,6 +745,10 @@ under the matching area heading; see the
   emit the original drifting leaves. The leaves occupy object slots during the
   fight, preserving the order of the miniboss camera release.
 
+- **End capsules** keep the button solid after a landing. The body opens
+  on its next turn. Released animals follow their original launch order,
+  so they no longer change the random sequence for later explosions.
+
 - **Mushroom Hill's Act 2 leaf blower** submits its Switch art on the
   switch's first dispatch. Each carrier sets the lift pose on its own first
   dispatch and starts moving the player on its next. The press and
@@ -852,6 +861,9 @@ under the matching area heading; see the
 - **Angel Island and Lava Reef breakable rocks** keep their placement attached
   to the first piece of debris until it falls out of view. A special-stage
   return can reload the rock if that piece was still active at entry.
+  Standalone Lava Reef replays remember when the original fragment
+  has already disappeared. Collapsing platforms in Angel Island and IceCap
+  drop their first piece even when the last rider has jumped away.
   A rock keeps its push state when a push slides it, so stepping away
   releases the player's push on the next pass. Tails keeps his push while
   his offscreen collision pass is skipped, and the rock's next active miss
@@ -1569,7 +1581,12 @@ under the matching area heading; see the
   ends. Sound effects wait until the last fade step has finished, so the
   next ring plays on the correct side. Requests refused during the jingle
   or the fade-in clear the sound-effect priority without advancing ring
-  panning, gloop alternation or spindash pitch. The fade-in restores the saved priority, which the cartridge clears before backup.
+  panning, gloop alternation or spindash pitch. The fade-in restores the
+  saved priority, which the cartridge clears before backup. The PSG
+  fades even when its volume envelope is holding. Earning another life
+  during the fade now preserves the time left before the next step.
+  Repeated spin dash charges climb in pitch, and the 1-up jingle clears
+  the previous sound effects as it starts.
 
 - **Death Egg's final fight:** entering the arena now links foreground and
   background rows 4 and 31 to the same terrain as foreground row 0, as on the
@@ -1829,7 +1846,8 @@ under the matching area heading; see the
   carriers when the title finishes.
 
 - Falling signposts in **Sonic 3 & Knuckles** rebound from terrain walls
-  before landing.
+  before landing. The sign and its base move with the scenery as you
+  enter Act 2. In Death Egg the sign falls again when the floor opens.
 
 - **Marble Garden Zone Act 1:** the retained results object waits for its
   title-card children to leave before the signpost starts the Act 2 camera
@@ -2683,6 +2701,28 @@ under the matching area heading; see the
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.
+
+- **Stageplay: Live, Held and Posed.** Every actor is now **Live** (the game
+  drives it) or **Posed** (you key it by hand), and objects can also be
+  **Held** (frozen and slid around). The F4 editor, menus, command-line help,
+  guides and the authoring skill use these names in place of Puppet, Poser,
+  Free and Pose. Saved files keep their existing field names, so 0.7 scenes
+  (version 9) and screenplays (version 7) load unchanged.
+  - A Live player can switch to Posed at a key and be handed back later. Posed
+    stops the game's physics and shows the player from your keys; the
+    hand-back restarts physics from the posed key's position with no speed,
+    and the game's own floor check decides on the next frame whether the
+    player lands or falls. In the editor, **Live actions** offers **Switch to
+    Posed here**, and a Posed player's key menu offers **Hand back to Live
+    here**. Screenplays write `"mode": "POSED"` or `"mode": "LIVE"` on the
+    key. Routes can start at a hand-back, and rewind, route rows and
+    screenplay round trips keep the switches. The scene format is now version
+    10 and the screenplay version 8.
+  - When a Walk route stops, the route diagnosis again says *terrain near
+    x=…: needs Run* (and *more Attempt frames* when needed). The Stageplay
+    front end works this out with one bounded Run rehearsal of its own; the
+    rehearsal is advice only and is never applied.
+
 - **Mods that add Sonic 1 or Sonic 2 object art to a Sonic 3 & Knuckles act** keep
   S3K's own shields. Before, the Bubble, Fire, Lightning and Insta-Shields drew as a
   coloured wireframe diamond over the player in those acts (Starpost Valley's Ruins

@@ -21,8 +21,8 @@ public final class StageplayObjectCatalog {
     private record Source(String gameId, int zone, int act) { }
     private static final java.util.concurrent.ConcurrentMap<Source, Catalog> STOCK = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public static final String NATIVE_ARENA_LABEL = "Free: native arena position, anchor ignored";
-    public static final String VISUAL_ONLY_LABEL = "Puppet/Pose: visual only; native routines and child routines suspended";
+    public static final String NATIVE_ARENA_LABEL = "Live: native arena position, anchor ignored";
+    public static final String VISUAL_ONLY_LABEL = "Held/Posed: visual only; native routines and child routines suspended";
 
     public enum Readiness { NEEDS_PREFLIGHT, UNAVAILABLE }
     public enum Animation { UNDECLARED, HELD_OR_AUTHORED_FRAME }
@@ -32,11 +32,11 @@ public final class StageplayObjectCatalog {
         CONTEXT_REJECTED("The registered factory rejects this native pointer-table/zone context."),
         UNKNOWN_REGISTRY("This registry does not expose internal factory metadata."),
         FACTORY_NOT_RESOLVED("Registration alone does not prove construction, subtype acceptance or native world prerequisites."),
-        VISUAL_METADATA_MISSING("Visual support is unobserved. Preflight may capture a constructor-ready graph; otherwise initialize Free in the native set, then capture the complete visible graph before Puppet/Pose. Directed modes never run native initialization."),
-        UNSUPPORTED_RENDER_ORDER("The native draw contains SAT controls or interleaves primitives and tiles that the directed visual template cannot preserve; Free rendering remains native."),
+        VISUAL_METADATA_MISSING("Visual support is unobserved. Preflight may capture a constructor-ready graph; otherwise initialize Live in the native set, then capture the complete visible graph before Held/Posed. Directed modes never run native initialization."),
+        UNSUPPORTED_RENDER_ORDER("The native draw contains SAT controls or interleaves primitives and tiles that the directed visual template cannot preserve; Live rendering remains native."),
         ART_NOT_CHECKED("The supplied ROM art has not been checked in this source context."),
         STATE_MACHINE_ANIMATION_HELD("This appearance is owned by a native state machine, not an Animate_Sprite table; its appearance is held or explicitly authored."),
-        NATIVE_ARENA_POSITION("Free: native arena position, anchor ignored");
+        NATIVE_ARENA_POSITION("Live: native arena position, anchor ignored");
 
         private final String description;
         Reason(String description) { this.description = description; }
@@ -75,13 +75,13 @@ public final class StageplayObjectCatalog {
 
         public String freeRestriction() {
             return positionRule == ObjectRegistryCatalog.PositionRule.NATIVE_ARENA ? NATIVE_ARENA_LABEL
-                    : "Free: native routine and world effects; source/arena prerequisites require preflight";
+                    : "Live: native routine and world effects; source/arena prerequisites require preflight";
         }
         public String citation() {
             return routineCitations.isEmpty() ? "Owning native routine citation not declared" : String.join("; ", routineCitations);
         }
         public String modeSummary() {
-            return "Free " + free.readiness() + "; Puppet " + puppet.readiness() + "; Pose " + pose.readiness();
+            return "Live " + free.readiness() + "; Held " + puppet.readiness() + "; Posed " + pose.readiness();
         }
     }
 

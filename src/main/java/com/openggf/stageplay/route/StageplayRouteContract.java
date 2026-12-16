@@ -31,13 +31,22 @@ public final class StageplayRouteContract {
         if (object.isPresent()) {
             if (object.get().keys().stream().noneMatch(key -> key.frame() == request.startFrame()
                     && key.visible() && key.mode() == StageplayDocument.ObjectMode.PUPPET))
-                return "Object routes start at an existing visible PUPPET key; retain the native"
-                        + " Free initialization earlier in the same shot";
-        } else if (request.startFrame() != 0
-                && document.sceneChanges().stream()
-                        .noneMatch(c -> c.frame() == request.startFrame()))
-            return "Player routes start at a shot-entry frame; the actor is never reset at an"
-                       + " arbitrary frame";
+                return "Object routes start at an existing visible Held key; retain the native"
+                        + " Live initialization earlier in the same shot";
+        } else {
+            var track = document.puppets().stream()
+                    .filter(p -> p.actorId().equals(request.actorId())).findFirst().orElse(null);
+            if (track != null && track.modeAt(request.startFrame()) == StageplayDocument.PlayerMode.POSED)
+                return "The player is Posed at this frame; plan a route from a key where it is Live";
+            boolean handBack = track != null && track.handsBackAt(request.startFrame());
+            if (request.startFrame() != 0 && !handBack
+                    && document.sceneChanges().stream().noneMatch(c -> c.frame() == request.startFrame()))
+                return "Player routes start at a shot-entry frame or where a Posed player is handed back to"
+                        + " Live; the actor is never reset at an arbitrary frame";
+            if (track != null && track.nextSwitch(request.startFrame(), Integer.MAX_VALUE)
+                    < (long) request.startFrame() + request.maxFrames())
+                return "The route window must end before the player switches to Posed";
+        }
         if ((long) request.startFrame() + request.maxFrames()
                 > shotEnd(document, request.startFrame()))
             return "The route window must fit entirely within its shot";

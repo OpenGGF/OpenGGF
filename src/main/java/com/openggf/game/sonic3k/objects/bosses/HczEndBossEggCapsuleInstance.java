@@ -16,9 +16,8 @@ import com.openggf.sprites.playable.ObjectControlState;
  * results/control/camera handoff rather than inventing a second capsule behavior.
  */
 public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleInstance
-        implements SpawnCoordinateRewindRecreatable, RomObjectCodePointerProvider {
+        implements SpawnCoordinateRewindRecreatable {
     private final PlayerControlOwners resultControlOwners = new PlayerControlOwners();
-    private boolean buttonSpawned;
     private boolean tailsEndingPoseApplied;
 
     public HczEndBossEggCapsuleInstance(int x, int y) {
@@ -26,8 +25,6 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
     }
 
     private HczEndBossEggCapsuleInstance() { this(0, 0); }
-
-    @Override public int romObjectCodePointerHighWord() { return 0x0008; }
 
     @Override public void releasePlayersForVisualDirection() {
         for (var sprite : resultControlOwners.players()) {
@@ -38,8 +35,6 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
         super.releasePlayersForVisualDirection();
     }
 
-    // HCZ retains a real button slot: the parent contributes only its body solid.
-    @Override public int getPieceCount() { return 1; }
     @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.AUTO_AFTER_UPDATE; }
 
     @Override
@@ -53,14 +48,10 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
     }
 
     @Override public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        if (!buttonSpawned) {
-            buttonSpawned = true;
-            spawnChild(() -> new HczEndBossEggCapsuleButton(this, getX(), getY() - 0x24));
-        }
+        installButton();
         if (!opened) {
             if (isButtonTriggered()) openCapsule();
         } else if (!resultsStarted) {
-            tickExplosionController();
             // sub_868F8 pre-decrements $40 and waits for signed underflow,
             // exactly as the shared capsule owner does (sonic3k.asm:181991-181993).
             if (--postOpenTimer < 0
@@ -70,11 +61,6 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
         } else if (services().gameState().isEndOfLevelActive()) {
             advanceTailsEndingPoseCheck();
         }
-    }
-
-
-    @Override protected void spawnCapsuleAnimal(ObjectSpawn animalSpawn, int delay, int artVariant) {
-        spawnFreeChild(() -> new EggPrisonAnimalInstance(animalSpawn, delay, artVariant));
     }
 
     private void startResults(AbstractPlayableSprite player) {

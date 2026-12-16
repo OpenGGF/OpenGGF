@@ -101,6 +101,8 @@ public final class RewindRoundTripHarness {
     private static final Map<String, String> GRAPH_COVERED_ISOLATED_PROBE_CLASSES = Map.ofEntries(
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl",
                     "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+            Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl$Carrier",
+                    "com.openggf.game.sonic3k.objects.TestHydrocityActTransition"),
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl$PostResultsControl",
                     "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossInstance$DefeatExplosion",
@@ -582,7 +584,7 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.MgzEndBossRenderChild",
                     "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleButton",
+                    "com.openggf.game.sonic3k.objects.S3kUprightEggCapsuleButton",
                     "com.openggf.game.sonic3k.objects.TestS3kSelfContainedTransientRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.HCZCGZFanObjectInstance$FanPlatformChild",

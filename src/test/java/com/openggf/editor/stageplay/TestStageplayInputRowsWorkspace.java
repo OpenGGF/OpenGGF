@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static com.openggf.stageplay.StageplayDocument.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /** Stageplay frozen input rows open in the shared route tape editor and come back as one scene undo step. */
 class TestStageplayInputRowsWorkspace {
@@ -26,6 +27,30 @@ class TestStageplayInputRowsWorkspace {
                 .withPuppets(List.of(new PuppetTrack("hero", false, 0, List.of())));
         return StageplayRoutes.install(document, StageplayRoutes.track("route1", "hero", 10,
                 RouteFiles.tapeFromScript("30 R\n4 R+A\n")));
+    }
+
+    @Test
+    void livePlayerEditsAndNewShotsKeepExistingControllerRows() {
+        var original = scene();
+        var workspace = new StageplayWorkspace(() -> original);
+        workspace.activate();
+        workspace.selectActor("hero");
+        workspace.invoke(StageplayWorkspace.Action.EDIT_ACTOR);
+        workspace.menu().setValue("name", "Leader");
+        workspace.menu().submit();
+        assertEquals("Leader", workspace.controller().document().actors().getFirst().name());
+        assertEquals(original.inputTracks(), workspace.controller().document().inputTracks());
+
+        workspace.seek(60);
+        workspace.invoke(StageplayWorkspace.Action.SCENE_CHANGES);
+        var input = new InputHandler();
+        input.handleKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS);
+        input.refreshLogicalSnapshot();
+        workspace.menu().update(input);
+        workspace.menu().submit();
+        var changed = workspace.controller().document();
+        assertEquals(60, changed.sceneChanges().getFirst().frame());
+        assertEquals(original.inputTracks(), changed.inputTracks());
     }
 
     @Test

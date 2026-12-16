@@ -288,11 +288,11 @@ Read the Stageplay first-creator lesson before choosing the teaching sequence.
   Don't turn a promo into engine work.
 
 For Stageplay blocking, give characters purposeful entrances, approaches, turns,
-gestures, reactions and exits as the scene needs. Prefer physical puppets for player
+gestures, reactions and exits as the scene needs. Prefer Live players for player
 movement: destinations/urgency and jump button holds drive native acceleration,
 terrain collision, animation and landing. Do not draw a fake jump arc with position
 keys. Inspect `simulate` JSONL for actual arrival/blocked state, then review feet,
-facing and accessories in motion. Poser mode is for deliberate nonphysical staging;
+facing and accessories in motion. Posed actors (or a Live player switched to Posed at a key) are for deliberate nonphysical staging;
 the route helper is a basic planner, not a universal pathfinder: it reports failures
 rather than finding every detour, and both editors draw its observed path for review
 before Apply. Clearing objects removes placed-object AI; rings and zone events keep

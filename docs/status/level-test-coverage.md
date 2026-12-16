@@ -299,7 +299,11 @@ Other placements, routes and full-world rewind remain open.
 The [Hydrocity current and bar check](../architecture/validation/levels/s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
 follows Knuckles through a star post, the conveyor and the falling pieces.
 The [Act 2 handoff](../architecture/validation/levels/s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
-still changes some slot numbers after the camera moves.
+keeps the four live markers and all 2,563 subsequent air bubble samples
+in their cartridge slots. The carrier and bounds checks cover restore and
+a handoff with no retained controller. The [sign and base](../architecture/validation/levels/s3k-hcz1-sonic.md#signpost-and-base-after-results-2026-12-16)
+check spans 49 exits. The [Jawz and blade checks](../architecture/validation/levels/s3k-hcz2.md#jawz-and-blade-impacts-2026-12-16)
+cover the damage window and 68 impacts across six segments.
 
 Temporal scroll matching (2026-11-16): [HCZ1](../architecture/validation/levels/s3k-hcz1-sonic.md#temporal-scroll-matching-2026-11-16)
 and [HCZ2](../architecture/validation/levels/s3k-hcz2.md#temporal-scroll-matching-2026-11-16)
@@ -1118,6 +1122,13 @@ The placed-ring window check covers vertical admission, ROM record order,
 and restoration of the retained window. Solo Tails Pachinko 2 and Knuckles
 Super Pachinko 3 and 4 reach zero errors in their selected segments.
 [Placed-ring window evidence](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-placed-ring-window--2026-12-03)
+
+The 16 December object checks cover the
+[Angel Island solid fragment](../architecture/validation/levels/s3k-aiz2.md#first-falling-fragment-16-december-2026),
+[Lava Reef rock removal](../architecture/validation/levels/s3k-lrz-act1.md#push-break-before-the-special-stage)
+and [IceCap activation and contact](../architecture/validation/levels/s3k-icz-act1.md#freezer-activation-and-penguinator-contact-16-december-2026).
+The matrices distinguish the independent entry from a continuous run
+and record the remaining differences in animal and explosion slots.
 
 Breakable-rock special-stage return (2026-12-02): the
 [AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
@@ -3872,6 +3883,12 @@ Broader boss lifecycle, team, viewport and pixel coverage remains open.
 The [Mushroom Hill pulley and boss checks](../architecture/validation/levels/s3k-mhz-act2.md#pulley-grab-and-boss-damage-during-a-flash)
 cover intervening wind, capacity, restored handles and spike damage during
 hit flash. Opposite interrupt parity can still reverse the next knockback.
+
+The [Mushroom Hill capsule checks](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-and-opening-order-2026-12-16)
+cover the independent button, allocation under pressure and recreation
+of a partly opened capsule. The three recorded routes include both solo
+leads and Sonic with Tails. Alternate widths and the other zones still
+need their own contact comparisons.
 
 MHZ2 cap rearm (2026-12-01): the
 [Act 2 matrix](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-rearm--2026-12-01)

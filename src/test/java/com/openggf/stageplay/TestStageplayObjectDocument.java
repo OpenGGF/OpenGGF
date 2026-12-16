@@ -64,8 +64,9 @@ class TestStageplayObjectDocument {
         assertTrue(key(0, 100, ObjectMode.POSE).parts().isEmpty());
     }
 
-    @Test void onlyTheCurrentUnpublishedFormatIsAccepted() throws Exception {
-        for (int version = 1; version < VERSION; version++) {
+    @Test void onlyTheCurrentAndPrevious07FormatsAreAccepted() throws Exception {
+        // Version 9 (OpenGGF 0.7) is upgraded on read; TestStageplayPlayerModes covers it.
+        for (int version = 1; version < PREVIOUS_VERSION; version++) {
             var old = (ObjectNode) JSON.readTree(StageplayStore.encode(scene()));
             old.put("version", version);
             assertThrows(IOException.class, () -> StageplayStore.decode(JSON.writeValueAsBytes(old)));

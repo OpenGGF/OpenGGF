@@ -33,8 +33,8 @@ public final class StageplayObjectDirection implements AutoCloseable {
                     objectName
                             + ": "
                             + detail
-                            + "; use Free mode for this object. "
-                            + "Puppet/Pose cannot preserve this render order yet");
+                            + "; use Live mode for this object. "
+                            + "Held/Posed cannot preserve this render order yet");
         }
     }
 
@@ -182,7 +182,7 @@ public final class StageplayObjectDirection implements AutoCloseable {
         static void requireInitializedParts(List<VisualPart> parts) {
             if (parts.isEmpty()) {
                 throw new IllegalArgumentException(
-                        "Object has no initialized native visual. Start as Free in its native set,"
+                        "Object has no initialized native visual. Start as Live in its native set,"
                                 + " then switch after appearance initializes");
             }
         }
@@ -432,7 +432,7 @@ public final class StageplayObjectDirection implements AutoCloseable {
     public void releaseToFree(ObjectInstance root) {
         if (root instanceof VisualObject) {
             throw new IllegalArgumentException(
-                    "Baked visual has no native routine; cast Free in the native set to obtain a"
+                    "Baked visual has no native routine; cast Live in the native set to obtain a"
                             + " native graph");
         }
         releaseDirection(root);
