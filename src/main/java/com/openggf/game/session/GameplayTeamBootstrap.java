@@ -103,13 +103,14 @@ public final class GameplayTeamBootstrap {
 
         String mainCharacter = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
         ResolvedCharacter main = resolve(registry, availability, mainCharacter, findingSink);
-        List<String> configuredSidekickNames = ActiveGameplayTeamResolver.resolveSidekicks(configService);
         if (!main.key().isBuiltin() && main.definition().behavesLike()
-                == com.openggf.game.PlayerCharacter.SONIC_ALONE && !configuredSidekickNames.isEmpty()) {
+                == com.openggf.game.PlayerCharacter.SONIC_ALONE
+                && !ActiveGameplayTeamResolver.requestedSidekicks(configService).isEmpty()) {
             throw new IllegalArgumentException("SONIC_ALONE mod main cannot be configured with sidekicks: "
                     + mainCharacter);
         }
-        List<String> sidekickNames = sidekicksAvailable(module) ? configuredSidekickNames : List.of();
+        List<String> sidekickNames = sidekicksAvailable(module)
+                ? ActiveGameplayTeamResolver.resolveSidekicks(module, configService) : List.of();
         AbstractPlayableSprite mainSprite = main.definition().spriteFactory()
                 .create(mainCharacter, mainX, mainY);
 

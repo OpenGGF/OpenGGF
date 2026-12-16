@@ -1777,6 +1777,14 @@ in stock MTZ1. Stock and KiS2 standalone replays cover all three acts.
 See the [live rider Y comparison](trace-frontier-log.md#2026-12-02--metropolis-twin-stomper-continued-ride-uses-live-y)
 for the selected routes and remaining KiS2 frontiers.
 
+The [Act 2 launcher](../architecture/validation/levels/s2-cnz2-sonic-tails.md#launcher-overlap-on-the-vertical-route-16-december-2026)
+has a 320-pixel vertical compression and release check with Sonic alone.
+`TestSavedSidekickLaunch` separately checks Emerald Hill 1 entry with
+Knuckles or a mixed team stored in the configuration. It compares the
+menu decision, live team and follower pixels with the donor off and with
+the mixed team using an active S3K donor. These entry checks leave the
+rest of the act and the other viewport combinations open.
+
 The Casino Night flipper checks cover the exact mirrored right edge in
 both stock and lock-on data, flipper roll ownership, and graph rewind.
 The KiS2 CNZ2 comparison reaches the later Super activation. See the
