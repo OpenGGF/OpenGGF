@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.zip.ZipInputStream;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -152,14 +153,14 @@ class TestBundledModPackager {
                 version: 1.0.0
                 authors: [OpenGGF]
                 description: Uses an engine internal.
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: "%s"
                 type: patch
                 baseGame: s2
                 entrypoint: leaky.LeakyMod
                 dependencies: []
                 audioOverrides: {}
                 artOverrides: {}
-                """);
+                """.formatted(CURRENT_API_RANGE));
         Path checkout = temp.resolve("checkout");
         ByteArrayOutputStream log = new ByteArrayOutputStream();
         IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
