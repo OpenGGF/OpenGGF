@@ -147,11 +147,8 @@ public final class SlotOccupancyProbe implements AutoCloseable {
             for (TraceEvent event : trace.getEventsInRange(0, trace.frameCount() - 1)) {
                 if (event instanceof TraceEvent.StateSnapshot state
                         && "slot_dump".equals(state.fields().get("event"))) {
-                    var fields = mapper.valueToTree(state.fields());
-                    JsonNode slots = fields.get("slots");
-                    // TraceEvent flattens nested JSON into a string for generic snapshots.
-                    addSample(samples, trace, format, state.frame(), fields.get("vfc"),
-                            slots != null && slots.isTextual() ? mapper.readTree(slots.textValue()) : slots);
+                    var dump = RecordedDump.fromSnapshot(state, mapper);
+                    addSample(samples, trace, format, dump);
                 }
             }
         } else {
@@ -165,13 +162,27 @@ public final class SlotOccupancyProbe implements AutoCloseable {
                         if (!line.contains("slot_dump")) continue;
                         JsonNode event = mapper.readTree(line);
                         if (!"slot_dump".equals(event.path("event").asText())) continue;
-                        addSample(samples, trace, format, requiredInt(event.get("frame")),
-                                event.get("vfc"), event.get("slots"));
+                        addSample(samples, trace, format, RecordedDump.fromJournal(event));
                     }
                 }
             }
         }
         return samples;
+    }
+
+    /** Normalize the two storage formats before checking the row against the physics log. */
+    record RecordedDump(int frame, JsonNode vfc, JsonNode slots) {
+        static RecordedDump fromSnapshot(TraceEvent.StateSnapshot state, ObjectMapper mapper)
+                throws IOException {
+            // TraceEvent stores nested JSON as text. Hand-built snapshots can hold a list.
+            Object table = state.fields().get("slots");
+            JsonNode slots = table instanceof String json ? mapper.readTree(json) : mapper.valueToTree(table);
+            return new RecordedDump(state.frame(), mapper.valueToTree(state.fields().get("vfc")), slots);
+        }
+
+        static RecordedDump fromJournal(JsonNode event) {
+            return new RecordedDump(requiredInt(event.get("frame")), event.get("vfc"), event.get("slots"));
+        }
     }
 
     private static int requiredInt(JsonNode value) {
@@ -182,9 +193,11 @@ public final class SlotOccupancyProbe implements AutoCloseable {
     }
 
     private static void addSample(Map<Integer, Map<Integer, Long>> samples, TraceData trace,
-                                  DumpFormat format, int frame, JsonNode vfc, JsonNode slots) {
+                                  DumpFormat format, RecordedDump dump) {
+        int frame = dump.frame();
+        JsonNode slots = dump.slots();
         if (frame < 0 || (trace.frameCount() > 0 && (frame >= trace.frameCount()
-                || requiredInt(vfc) != trace.getFrame(frame).gameplayFrameCounter()))) {
+                || requiredInt(dump.vfc()) != trace.getFrame(frame).gameplayFrameCounter()))) {
             throw new IllegalArgumentException("slot_dump does not match physics at row " + frame);
         }
         if (slots == null || !slots.isArray() || samples.containsKey(frame)) {
@@ -300,8 +313,11 @@ public final class SlotOccupancyProbe implements AutoCloseable {
         if (instance == null) return "";
         String detail = ObjectCallbackDispatch.call(objectManager, instance, instance::traceDebugDetails);
         var spawn = instance.getSpawn();
-        return String.format("(%s @%d,%d spawn=%s persist=%s%s)",
-                instance.getClass().getSimpleName(), instance.getX(), instance.getY(),
+        // Palette controllers can own a slot without a placement. The default
+        // position accessors dereference that placement, even in a debug dump.
+        String position = spawn == null ? "-" : instance.getX() + "," + instance.getY();
+        return String.format("(%s @%s spawn=%s persist=%s%s)",
+                instance.getClass().getSimpleName(), position,
                 spawn == null ? "-" : spawn.x() + "," + spawn.y(), instance.isPersistent(),
                 detail == null || detail.isBlank() ? "" : " diag={" + detail + "}");
     }
