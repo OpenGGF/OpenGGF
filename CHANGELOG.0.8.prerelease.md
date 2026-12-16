@@ -338,16 +338,16 @@ under the matching area heading; see the
   Sonic's roll holds its facing until the next animation frame, and the end-of-act
   capsule follows the original switch flash and fiery explosion timing.
 
-- **Marble Zone** keeps the fractional motion of Eggman's fire across
-  bounces. The last stationary flames clear at the right time, and rings
-  dropped in successive hits keep the original spin and sparkle timing.
-
 - **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
   original 512-pixel background strip, retains the streamed hills under the
   water shear and matches the cartridge's fixed-point water perspective.
   Green Hill flowers follow the original tile update order. Sonic 1 also
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
+
+- **Marble Zone** keeps the fractional motion of Eggman's fire across
+  bounces. The last stationary flames clear at the right time, and rings
+  dropped in successive hits keep the original spin and sparkle timing.
 
 - **Time Attack** adds five acts that end without a results tally: Sonic 1's
   Scrap Brain 3 and Final Zone, and Sonic 2's Sky Chase, Wing Fortress and
