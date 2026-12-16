@@ -1109,6 +1109,33 @@ at maximum darkness. The old 800-pixel Knuckles run first died at 23,478
 on the base. Its inputs at 320 die at 9,074. It supplies no wide-screen
 cartridge reference. The boss approaches use separate starting points.
 
+### Repeat these checks
+
+Build the [controller observer](../../../../tools/bizhawk/README.md#fixed-controller-movement-from-a-declared-start)
+with BizHawk 2.11. After setting up the same host, issue the following
+commands in its allocation. Use an empty output directory.
+
+```bash
+for pair in sonic:1 tails:2 sonic-tails:0 knuckles:3; do
+    roster=${pair%:*}
+    movie="$root/src/test/resources/routes/s3k/soz2-cold-$roster.bk2"
+    code=0
+    mono "$out/Observe.exe" "$ROM" "$sync_movie" "$movie" "${pair#*:}" 0 soz2 80 \
+        > "$out/$roster.log" || code=$?
+    test "$code" = 2
+    grep '^DEATH ' "$out/$roster.log"
+done
+```
+
+Use the observer's digest command with first index −1, the count
+in the table and the number of players. The
+[Java test](../../../../src/test/java/com/openggf/tools/TestSozColdMovement.java) uses the same digests.
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestSozColdMovement test`.
+The test also forces object recreation before and after the live
+quicksand bank change and across the ghost, spill, loop and push.
+It compares complete snapshots on restore and after replay. It uses
+no render or audio oracle.
+
 ### Where the team still differs
 
 The team movie has no hardware timing stream. On the cartridge, with

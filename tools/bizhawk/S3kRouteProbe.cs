@@ -1,4 +1,4 @@
-// Compare both cartridge players with fixed Mushroom Hill, Carnival Night or Death Egg inputs.
+// Compare both cartridge players with fixed Mushroom Hill, Carnival Night, Sandopolis or Death Egg inputs.
 // Inputs: locked-on S3K, BK2 sync settings, route, roster and menu wait. Optional slot dump.
 // Origin: December 2026 release checks. Menu entry follows the control in 355db76381.
 // The CNZ1 placement is a separate positioned start. No writes occur after entry.
@@ -99,6 +99,7 @@ internal static class S3kRouteProbe
         {
             case "cnz1": entry = 6; zoneAct = 0x0300; break;
             case "mhz1": entry = 12; zoneAct = 0x0700; break;
+            case "soz2": entry = 17; zoneAct = 0x0801; break;
             case "dez1": entry = 24; zoneAct = 0x0B00; break;
             default: throw new ArgumentException("Unknown start");
         }
@@ -216,17 +217,17 @@ internal static class S3kRouteProbe
     private static int Main(string[] args)
     {
         if (args.Length != 7 && args.Length != 9)
-            throw new ArgumentException("ROM SYNC_BK2 ROUTE PLAYER NEUTRAL_TAIL mhz1|cnz1|dez1 MENU_WAIT [FIRST_SLOT_ROW LAST_SLOT_ROW]");
+            throw new ArgumentException("ROM SYNC_BK2 ROUTE PLAYER NEUTRAL_TAIL mhz1|cnz1|soz2|dez1 MENU_WAIT [FIRST_SLOT_ROW LAST_SLOT_ROW]");
         using (var sha = SHA1.Create())
         using (var file = File.OpenRead(args[0]))
             if (BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "") != Cartridge)
                 throw new InvalidDataException("Unexpected cartridge");
         var sync = Bk2Reader.Read(args[1]).SyncSettings;
         bool primeFirst = args[5] == "mhz1";
-        if (!primeFirst && args[5] != "cnz1" && args[5] != "dez1")
-            throw new ArgumentException("Expected mhz1, cnz1 or dez1");
+        if (!primeFirst && args[5] != "cnz1" && args[5] != "soz2" && args[5] != "dez1")
+            throw new ArgumentException("Expected mhz1, cnz1, soz2 or dez1");
         int menuWait = int.Parse(args[6]);
-        var pad = primeFirst ? ReadPad(args[2]) : ReadMasks(args[2]);
+        var pad = primeFirst || args[5] == "soz2" ? ReadPad(args[2]) : ReadMasks(args[2]);
         int player = int.Parse(args[3]), tail = int.Parse(args[4]);
         int first = args.Length == 9 ? int.Parse(args[7]) : 0;
         int last = args.Length == 9 ? int.Parse(args[8]) : -1;
@@ -240,7 +241,7 @@ internal static class S3kRouteProbe
             Enter(h, player, args[5], menuWait);
             Console.WriteLine("ENTRY {0} player={1} inputs={2} tail={3} wait={4}",
                 args[5], player, pad.Count, tail, menuWait);
-            // The BK2 primes input. Text files begin with a live pad.
+            // Only the Mushroom Hill BK2 primes input. All other streams begin with a live pad.
             int lag = 0;
             Emit(h, primeFirst ? 0 : -1, 0, primeFirst && first == 0 && last >= 0);
             for (int row = primeFirst ? 1 : 0; row < pad.Count + tail; )
