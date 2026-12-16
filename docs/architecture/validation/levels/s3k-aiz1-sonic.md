@@ -1211,6 +1211,32 @@ records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
 
+## Knuckles and rings after a fatal hit
+
+The 16 December check uses the second Angel Island segment in the
+Knuckles Super Emerald campaign. The lead dies on row 4,194. Slot 27
+has already moved to (829,679) with velocity (−196,−932). On 4,195
+the player continues falling while that ring stays put. Executing its
+routine again moved it to (828,675) and changed its vertical speed
+to −908. The error continued for 32 rings over 141 completed passes.
+
+Process_Sprites (sonic3k.asm:36005-36014) reads the primary routine
+before dispatch. Routine $C and competition take the full turn.
+Otherwise, from routine 6, loc_1AB0E (sonic3k.asm:36040-36046)
+runs slots 0–3 and 94–109. For slots 4–93 sub_1AB1A
+(sonic3k.asm:36051-36060) retains the visible sprites. The fixed
+owners and player still run.
+
+The independent replay passed all 5,174 rows. Comparing the original
+power-on movie by input and occupied slot now matches 5,344 physical
+and 4,608 completed moving-ring observations. The preceding check
+matched 96 completed observations. This is an object-motion comparison.
+The earlier camera result above covered a different property.
+
+The current full campaign also crosses the reload on the development
+base. Other death causes, alternate widths and final sprite pixels
+remain outside this ring comparison.
+
 ## Saved-return bootstrap — 2026-12-01
 
 `TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled`
@@ -1249,29 +1275,3 @@ boundary. The opening Sonic-and-Tails replay and the AIZ1 skip controls also
 pass. The full campaign and broader death-path presentation remain open.
 
 [Lane replay results](../../../status/trace-frontier-log.md#s3k-death-camera-dispatch--2026-12-02)
-
-### Knuckles and rings after a fatal hit
-
-The 16 December check uses the second Angel Island segment in the
-Knuckles Super Emerald campaign. The lead dies on row 4,194. Slot 27
-has already moved to (829,679) with velocity (−196,−932). On 4,195
-the player continues falling while that ring stays put. Executing its
-routine again moved it to (828,675) and changed its vertical speed
-to −908. The error continued for 32 rings over 141 completed passes.
-
-Process_Sprites (sonic3k.asm:36005-36014) reads the primary routine
-before dispatch. Routine $C and competition take the full turn.
-Otherwise, from routine 6, loc_1AB0E (sonic3k.asm:36040-36046)
-runs slots 0–3 and 94–109. For slots 4–93 sub_1AB1A
-(sonic3k.asm:36051-36060) retains the visible sprites. The fixed
-owners and player still run.
-
-The independent replay passed all 5,174 rows. Comparing the original
-power-on movie by input and occupied slot now matches 5,344 physical
-and 4,608 completed moving-ring observations. The preceding check
-matched 96 completed observations. This is an object-motion comparison.
-The earlier camera result above covered a different property.
-
-The current full campaign also crosses the reload on the development
-base. Other death causes, alternate widths and final sprite pixels
-remain outside this ring comparison.
