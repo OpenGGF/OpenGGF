@@ -1165,6 +1165,60 @@ the CD movement routine keeps its rolling radii at the direct floor contact.
 These checks start in the turbine area. Cold donated Act 1 and wider donated
 viewports remain open.
 
+## Chainspike rebound on extension and return (2026-12-16)
+
+A moving tip gets collision flags `$18` and property `$FF` at launch
+in `loc_91DAE` (sonic3k.asm:199387-199401). On attack, `Touch_Enemy`
+(sonic3k.asm:20945-20958) negates X speed, Y speed and ground speed,
+clears the flags and decrements the property. `loc_91DE2` and
+`loc_91E40` (sonic3k.asm:199407-199450) allow a second strike only when
+the tip was moving out and the terrain check did not turn it around.
+The rearm restores only the flags. The return hit therefore leaves
+`$00/$FD` after an outward hit and `$00/$FE` on a single strike.
+
+I used BizHawk 2.11 with the locked-on cartridge, level-select entry
+`$18`, 80 neutral menu inputs and the original
+`s3k-sonic-tails-complete-emeralds.bk2` from offset 468,982. Rows below
+are zero-based P1 polls from that entry. The roster is selected before
+Start. The game receives no clock, player or object writes after entry.
+For the changed spin, play the given number of original polls, then 11
+Down, three Down+B, two B and 94 neutral.
+
+| Control | Actual strikes | Incorrect behaviour before the fix |
+| --- | --- | --- |
+| Solo Sonic, first 975 inputs | Returning at 853 | Extra rebound at 854 |
+| Solo Sonic, spin at 824 | Extending at 846, returning at 847 | Third rebound at 848 |
+| Solo Sonic, spin at 834 | Returning at 854 | Flags stayed live |
+| Team, neutral 500–567 then resume through 949 | Extending at 579 | Outgoing direction retained |
+| Solo Tails, first 975 inputs | Returning at 634 and 856, separate launches | Flags stayed live |
+
+The first Sonic strike reverses (1836, −755, 1992). One input later
+the original engine reversed the speeds again. With the earlier charge
+both real hits now occur and the following velocity is (1846, −759, 2003).
+`TestChainspikeContact` checks both branches through restore and home,
+alongside the [mirrored tip](s3k-dez-act2.md#upper-chainspike-return-2026-12-16).
+
+Across the five controls all 4,778 P1 and 950 P2 measurements agree on
+centres, fractions, velocities, inertia, angle, routine, status and roll.
+Camera and level clock agree too. All 2,819 sampled tip positions, flags
+and properties agree. Only the team ring count differs, one in Java and
+zero on the cartridge at 596–949. It differed before the change as well.
+Six extra neutral menu inputs change the clock offset from 714 to 720
+interrupts. On that control both sides also recover the ring at 596.
+
+The original parent test already agreed with all 812 observed decisions
+and 17 attacks in `sub_91E7E` (sonic3k.asm:199467-199479). At 526 Tails
+is the nearer player, exactly 16 pixels away. There is no attack. At 527
+the distance is 12 and at 643 it is 15. Both trigger. The parent stays
+unchanged.
+
+`sub_91EB0` (sonic3k.asm:199486-199511) reads its frame table using the
+**remaining** loop count. The frame sequence for the 24-pixel bands is
+4, 5, 6, 7. The previous ascending table index gave 487 incorrect frames
+across 2,458 samples. Rechecking the same slots gave zero. The lower tip
+reached 64 pixels in these recordings. The fourth band is exercised by
+the upper tip in Act 2. Coverage ends after this encounter.
+
 ## Standalone entry assembly (2026-12-01)
 
 `TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`

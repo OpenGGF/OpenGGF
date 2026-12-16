@@ -130,7 +130,11 @@ are no RAM writes, savestate loads or corrections from a replay.
   The second player keeps its own coordinates. This measures the approach
   to the boss from this position only. Row −1 is the initial state and
   row 0 follows the first live input. Text rows give a repeat count and
-  a hexadecimal mask with Up, Down, Left, Right and Jump in bits 0–4.
+  a hexadecimal mask with Up, Down, Left, Right, A, B and C in bits 0–6.
+  The Carnival Night files use A for Jump.
+- `dez1` selects Death Egg Act 1 through the menu. It uses the same
+  text format and initial row −1, with no positioning or checkpoint
+  writes. The [spike controls](#death-egg-spike-controls) retain B for Jump.
 
 Run this Bash block from the checkout under
 `agent-run --cores 5 --mem 536M --est 2m -- bash`. Export absolute
@@ -190,7 +194,7 @@ control and angle. The suffix gives zone/act, game mode, host frame,
 vertical interrupt count, RNG and both status bytes. Check the second
 slot's role before comparing it. Solo Sonic's carrier is temporary.
 `SLOT` gives input, slot, code, routine, collision flags, X and Y, both
-fractions, X and Y speeds, status and collision property.
+fractions, X and Y speeds, status, collision property and mapping frame.
 
 #### Compare an exact movement window
 
@@ -235,6 +239,55 @@ test, save its output in `$out/java.log` and run
 Use the route's declared name to inspect another window. Start at the
 first differing word, keeping both input indices fixed. A passing prefix
 says nothing about later samples.
+
+#### Death Egg spike controls
+
+Run the setup above first. Keep the cartridge, host and scratch directory.
+This generates repeat counts from the original controller movie. No V5
+physics or event row supplies input. The [contact record](../../docs/architecture/validation/levels/s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
+gives the five paths and the phase control. Filter `SLOT` for code
+`$91D52` (597330) and slot 9 on the solo Sonic approach. At input 853
+in `sonic.log`, the collision flags and property are 0 and 254.
+At 846 and 847 in `early.log` they are 24 and 254, then 0 and 253.
+
+```bash
+movie="$root/src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/s3k-sonic-tails-complete-emeralds.bk2"
+python3 - "$movie" "$out" <<'PY'
+import hashlib, itertools, pathlib, sys, zipfile
+
+movie, out = map(pathlib.Path, sys.argv[1:])
+assert hashlib.sha256(movie.read_bytes()).hexdigest() == "ad40fb0b0a74fa12b08ab71b2e48a7455b388d14f43f4cded502ac4a15d1b3c0"
+with zipfile.ZipFile(movie) as archive:
+    lines = archive.read("Input Log.txt").decode().splitlines()
+assert lines[0] == "[Input]" and lines[1].startswith("LogKey:#Power|Reset|#P1 Up|")
+start = 2 + 468982
+pad = []
+for row in lines[start:start + 975]:
+    assert row.startswith("|..|") and row[12:] == "|........|"
+    buttons = row[4:12]
+    assert all(b in (".", key) for b, key in zip(buttons, "UDLRABC."))
+    pad.append(sum(1 << i for i, b in enumerate(buttons) if b != "."))
+assert len(pad) == 975
+def write(name, masks):
+    with (out / (name + ".txt")).open("w") as stream:
+        for mask, group in itertools.groupby(masks):
+            print(len(list(group)), format(mask, "02X"), file=stream)
+write("original", pad)
+write("team", pad[:500] + [0] * 68 + pad[568:950])
+for index in (824, 834):
+    write("spin" + str(index), pad[:index] + [2] * 11 + [34] * 3 + [32] * 2 + [0] * 94)
+PY
+observe_death_egg() {
+    mono "$out/Observe.exe" "$ROM" "$movie" "$out/$1.txt" "$2" 0 dez1 "$3" 500 900 > "$out/$4.log"
+    tail -1 "$out/$4.log"
+}
+observe_death_egg original 1 80 sonic
+observe_death_egg spin824 1 80 early
+observe_death_egg spin834 1 80 late
+observe_death_egg original 2 80 tails
+observe_death_egg team 0 80 team
+observe_death_egg team 0 86 teamplus6
+```
 
 ### HCZ phase publication diagnostic
 
