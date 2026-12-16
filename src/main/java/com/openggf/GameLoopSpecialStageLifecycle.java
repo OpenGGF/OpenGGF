@@ -162,6 +162,7 @@ final class GameLoopSpecialStageLifecycle {
     }
 
     void updateSpecialStageResultsMode() {
+        if (SpecialStageFrameExecution.serviceSkippedResultsFrame(host)) return;
         if (resultsExitFadeCompleted && continuesResultsLoadAfterFadeWait()) {
             // The final fade interrupt has already run. Continue Level now,
             // without inventing another results scan or physical wait.

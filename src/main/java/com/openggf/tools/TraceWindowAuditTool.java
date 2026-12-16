@@ -9,12 +9,16 @@ import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
+import com.openggf.trace.TraceRunManifest;
+import com.openggf.trace.replay.runs.TraceRunReplayWalker;
+import com.openggf.trace.replay.runs.TraceRunSpecialStageRows;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -40,6 +44,10 @@ public final class TraceWindowAuditTool {
         if (summary.path("sweep").asText("").isBlank() || !summary.path("observations").isArray()) {
             throw new IOException("Expected a queued fleet summary");
         }
+        String recordedRoot = summary.path("fleet_inventory").path("traces_root").asText("");
+        if (recordedRoot.isBlank() || !Files.isSameFile(root, Path.of(recordedRoot))) {
+            throw new IOException("Sweep recording directory does not match " + root);
+        }
         for (JsonNode row : summary.path("observations")) {
             String key = row.path("fixture").asText();
             if (observations.put(key, row) != null) throw new IOException("Duplicate fixture " + key);
@@ -63,7 +71,7 @@ public final class TraceWindowAuditTool {
                     case "s1_special_stage", "s2_special_stage", "s3k_special_stage" -> true;
                     default -> false;
                 };
-                window.verify(key, row, member, special);
+                window.verify(dir, row, member, special);
                 compared += window.full();
                 raw += meta.traceFrameCount();
                 fixtures++;
@@ -81,7 +89,8 @@ public final class TraceWindowAuditTool {
     record Window(int full, int standalone) {
         Window(int full) { this(full, full); }
 
-        void verify(String key, JsonNode row, boolean member, boolean special) throws IOException {
+        void verify(Path dir, JsonNode row, boolean member, boolean special) throws IOException {
+            String key = dir.toString();
             boolean measured = false;
             boolean live = false;
             boolean dedicated = false;
@@ -94,6 +103,9 @@ public final class TraceWindowAuditTool {
                     case "dynamic_art" -> special ? full : -1;
                     case "chain", "presentation", "special" -> {
                         if (special != "special".equals(lane)) throw new IOException(key + " unexpected " + lane);
+                        if ("presentation".equals(lane) && (!member || !isPresentationBridge(dir))) {
+                            throw new IOException(key + " unexpected presentation comparison");
+                        }
                         live = true;
                         yield full;
                     }
@@ -115,6 +127,45 @@ public final class TraceWindowAuditTool {
                 throw new IOException(key + " missing coverage of all " + full + " eligible rows");
             }
         }
+    }
+
+    private static boolean isPresentationBridge(Path dir) throws IOException {
+        Path root = dir.getParent();
+        var run = TraceRunManifest.load(root.resolve("run_manifest.json"));
+        try {
+            run.validate(root);
+        } catch (IllegalStateException e) {
+            throw new IOException("Invalid presentation run " + root, e);
+        }
+        if (run.transitions() == null) return false;
+        for (var edge : run.transitions()) {
+            int index = edge.toSegment();
+            var segment = run.segments().get(index);
+            var previous = run.segments().get(edge.fromSegment());
+            if (dir.getFileName().toString().equals(segment.dir())
+                    && TraceRunReplayWalker.isUncomparedInterior(previous)) {
+                var trace = TraceData.load(dir);
+                // S1 levels omit the run and segment IDs. Check the physical movie window.
+                if (!run.game().equals(trace.metadata().game()) || run.sourceBk2() == null
+                        || !run.sourceBk2().equals(trace.metadata().sourceBk2())
+                        || segment.bk2FrameOffset() != trace.metadata().bk2FrameOffset()
+                        || segment.traceFrameCount() != trace.frameCount()
+                        || TraceRunReplayWalker.segmentExecutionPolicy(segment, edge, trace)
+                        != TraceRunReplayWalker.SegmentExecutionPolicy.LEVEL_PRESENTATION_BRIDGE) return false;
+                var stage = TraceRunSpecialStageRows.load(previous.traceProfile(),
+                        root.resolve(previous.dir()), previous.dynamicArtInitialLedgerDescriptors());
+                var meta = stage.metadata();
+                return run.game().equals(meta.game()) && run.runId().equals(meta.runId())
+                        && run.sourceBk2().equals(meta.sourceBk2())
+                        && Objects.equals(meta.segmentIndex(), edge.fromSegment())
+                        && previous.traceProfile().equals(meta.traceProfile())
+                        && Objects.equals(previous.specialStageIndex(), meta.specialStageIndex())
+                        && previous.bk2FrameOffset() == meta.bk2FrameOffset()
+                        && previous.traceFrameCount() == meta.traceFrameCount()
+                        && stage.rowCount() == previous.traceFrameCount();
+            }
+        }
+        return false;
     }
 
     private static Window window(Path dir, TraceMetadata meta, Map<String, Long> excluded) throws IOException {

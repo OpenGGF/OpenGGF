@@ -134,10 +134,14 @@ final class GameLoopPlcLifecycle {
             java.util.function.Consumer<PlcLifecycleFrame> bindFrame, Runnable body,
             java.util.function.Consumer<PlcLifecycleFrame> beforeFade,
             Runnable completeMenu, Runnable completeLagInput) {
-        if (context.traceRunFrameDriver()
-                .map(com.openggf.trace.replay.runs.TraceRunFrameDriver::currentRowIsObservedLag).orElse(false)
+        var driver = context.traceRunFrameDriver().orElse(null);
+        if (driver != null && driver.currentRowIsObservedLag()
                 && !com.openggf.level.NativeLevelLoadAccess.isPending(level)) {
-            runObservedLagIteration(context, completeLagInput);
+            // The setup at loc_2E16C (sonic3k.asm:63224-63226) masks
+            // interrupts during j_LevelSetup. A poll can pass without
+            // VInt_Done, so no queue, clock or object work runs.
+            if (driver.currentGapInterruptIsMasked()) completeLagInput.run();
+            else runObservedLagIteration(context, completeLagInput);
             return;
         }
         runLogicalIteration(context.plcFrameLifecycle(), context, sourceGameplayHeld, updateFade, frame -> {

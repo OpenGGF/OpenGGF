@@ -10,12 +10,14 @@ import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator;
 import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator.RuntimeGap;
 import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator.RuntimeTerminalTail;
 import com.openggf.trace.replay.runs.TraceRunDynamicArtGapComparator.StructuralOrder;
+import com.openggf.trace.replay.runs.TraceRunReplayWalker;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTraceRunDynamicArtGapComparator {
@@ -134,6 +136,27 @@ class TestTraceRunDynamicArtGapComparator {
                 120, manifest, 0, actual);
 
         assertFalse(comparison.hasError(), comparison.divergentFields()::toString);
+    }
+
+    @Test
+    void terminalGapExtendsComparisonOnlyThroughItsLastSampleWithoutAnEndMode() {
+        var transfer = descriptor(7, "sonic", 4, "run_gap", request(0x50000, 4));
+        var declared = terminalManifest(List.of(
+                expectedGap(10, transfer, "submitted", 110, 0, List.of(), List.of(transfer)),
+                expectedGap(11, transfer, "completed", 112, 0, List.of(transfer), List.of())));
+        var recording = new TraceRunManifest(declared.game(), declared.runId(),
+                declared.sourceBk2(), declared.romChecksum(), declared.segments(), declared.transitions(),
+                declared.dynamicArtGapTransitions(), TraceRunManifest.ExpectedMovieEndMode.UNSPECIFIED);
+        var gap = TraceRunReplayWalker.planRecordedTerminalTail(recording, 120);
+        assertEquals(110, gap.tailStart());
+        assertEquals(3, gap.rowsToReplay());
+        assertFalse(gap.shouldAssertExpectedMode());
+        assertThrows(IllegalArgumentException.class,
+                () -> TraceRunReplayWalker.planRecordedTerminalTail(recording, 112));
+
+        var endpoint = TraceRunReplayWalker.planRecordedTerminalTail(declared, 120);
+        assertEquals(10, endpoint.rowsToReplay());
+        assertTrue(endpoint.shouldAssertExpectedMode());
     }
 
     @Test

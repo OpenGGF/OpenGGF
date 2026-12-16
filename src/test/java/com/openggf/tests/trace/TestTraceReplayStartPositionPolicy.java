@@ -3,6 +3,7 @@ package com.openggf.tests.trace;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.trace.*;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 
@@ -18,7 +19,6 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 
@@ -30,12 +30,6 @@ class TestTraceReplayStartPositionPolicy {
 
     @TempDir
     Path tempDir;
-
-    private static final List<String> UNRETAINED_PER_FRAME_CAPABILITIES = List.of(
-            "load_queue_state_per_frame",
-            "dynamic_art_transfer_state_per_frame");
-
-    private int policyTraceCopyIndex;
 
     @Test
     void s3kEndToEndTraceUsesLiveIntroSpawnInsteadOfRecordedFrameZeroPosition() throws Exception {
@@ -347,10 +341,13 @@ class TestTraceReplayStartPositionPolicy {
                     route + " begins in live LEVEL mode and must not acquire an intro prefix.");
             assertTrue(TraceReplayBootstrap.isS3kCompleteRunSegment(trace),
                     route + " must be recognized as a complete-run segment.");
-            assertTrue(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace),
-                    route + " still uses the metadata start centre as bounded frame-zero bootstrap debt.");
+            assertEquals(LevelEntryPlacementSource.START_TABLE, trace.metadata().levelEntryPlacementSource(), route);
+            assertEquals(LevelEntryProvenance.NATIVE_LEVEL_START,
+                    TraceReplayBootstrap.entryProvenanceForTraceReplay(trace), route);
+            assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace),
+                    route + " must keep the start-table position placed by the production load.");
             assertFalse(TraceReplayBootstrap.shouldGroundSnapMetadataStartForTraceReplay(trace),
-                    route + " metadata is an in-level handoff centre, not a fresh spawn needing snap.");
+                    route + " must leave the first ground probe to the native level frame.");
             assertFalse(TraceReplayBootstrap.shouldSeedFrameZeroForTraceReplay(trace),
                     route + " must not copy recorded frame-zero player state into the engine.");
             assertFalse(TraceReplayBootstrap.shouldSeedReplayStartStateForTraceReplay(trace, 0),
@@ -609,6 +606,7 @@ class TestTraceReplayStartPositionPolicy {
                                       boolean sidekickSeedPrelude,
                                       int preTraceOscillationFrames,
                                       int lastFrame) throws Exception {
+        source = TraceFixtureRoot.resolve(source);
         Path target = tempDir.resolve(directoryName);
         Files.createDirectories(target);
         ObjectMapper mapper = new ObjectMapper();
@@ -635,72 +633,10 @@ class TestTraceReplayStartPositionPolicy {
         return TraceData.load(target);
     }
 
-    /**
-     * Loads the checked-in physics rows and only the aux event families used by
-     * replay scheduling policy. The regenerated no-hook fixtures carry more
-     * than 100 MiB of per-object diagnostics each; retaining those unrelated
-     * comparison events would make this policy-only suite depend on heap size.
-     */
-    private TraceData loadPolicyTrace(Path source) throws Exception {
-        Path target = tempDir.resolve("policy-"
-                + policyTraceCopyIndex++ + "-" + source.getFileName());
-        Files.createDirectories(target);
-        writePolicyMetadata(source, target);
-        copyTraceFile(source, target, "physics.csv");
-        try (BufferedReader reader = traceReader(source, "aux_state.jsonl");
-             BufferedWriter writer = Files.newBufferedWriter(
-                     target.resolve("aux_state.jsonl"), StandardCharsets.UTF_8)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (isReplayPolicyEvent(line)) {
-                    writer.write(line);
-                    writer.newLine();
-                }
-            }
-        }
-        return TraceData.load(target);
-    }
-
-    /**
-     * Copies {@code metadata.json} minus the per-frame aux capabilities whose
-     * event families {@link #isReplayPolicyEvent} deliberately drops.
-     * {@link TraceData#load} enforces one typed heartbeat per stored physics
-     * row for every advertised per-frame family
-     * ({@code validateAdvertisedLoadQueueStates} /
-     * {@code validateAdvertisedDynamicArtTransferStates}), so a derived
-     * fixture that keeps the capability while discarding its events
-     * contradicts itself and fails to load at frame 0. The curated event set
-     * is what these policy assertions are written against, so the capability
-     * list follows the payload rather than the payload following the list.
-     */
-    private static void writePolicyMetadata(Path source, Path target) throws Exception {
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode metadata = (ObjectNode) mapper.readTree(source.resolve("metadata.json").toFile());
-        ArrayNode extras = metadata.withArray("aux_schema_extras");
-        for (int i = extras.size() - 1; i >= 0; i--) {
-            String value = extras.get(i).asText();
-            if (UNRETAINED_PER_FRAME_CAPABILITIES.contains(value)) {
-                extras.remove(i);
-            }
-        }
-        mapper.writerWithDefaultPrettyPrinter()
-                .writeValue(target.resolve("metadata.json").toFile(), metadata);
-    }
-
-    private static boolean isReplayPolicyEvent(String line) {
-        return line.contains("\"event\":\"zone_act_state\"")
-                || line.contains("\"event\":\"checkpoint\"")
-                || line.contains("\"event\":\"tails_cpu_normal_step\"")
-                || line.contains("\"event\":\"cpu_state\"")
-                || line.contains("\"event\":\"object_state_snapshot\"");
-    }
-
-    private static void copyTraceFile(Path source, Path target, String baseName) throws Exception {
-        // Preserve compressed fixture bytes when available so copied fixtures retain
-        // their canonical compressed representation.
-        Path compressed = source.resolve(baseName + ".gz");
-        Path input = Files.exists(compressed) ? compressed : source.resolve(baseName);
-        Files.copy(input, target.resolve(input.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+    private static TraceData loadPolicyTrace(Path source) throws Exception {
+        // Let the replay loader validate every advertised event family, including
+        // partial passes whose completion can occur much later in the recording.
+        return TraceData.load(TraceFixtureRoot.resolve(source));
     }
 
     private static void copyPhysicsPrefix(Path source, Path target, int lastFrame) throws Exception {

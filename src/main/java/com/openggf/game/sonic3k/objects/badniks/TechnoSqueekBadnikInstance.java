@@ -26,7 +26,7 @@ public final class TechnoSqueekBadnikInstance extends AbstractS3kBadnikInstance
     private static final int COLLISION_SIZE = 0x0B;
     private static final int MAX_VELOCITY = 0x400;
     private static final int ACCELERATION = 0x20;
-    enum State { WAIT_OFFSCREEN, INIT, MOVING, TURNING, FALLING_INIT, FALLING }
+    enum State { WAIT_OFFSCREEN, INIT, MOVING, TURNING, FALLING_INIT, FALLING, DELETE }
 
     private final boolean verticalMotion;
     private boolean renderYFlip;
@@ -68,9 +68,18 @@ public final class TechnoSqueekBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override protected void updateMovement(int vIntRunCount, PlayableEntity player) {
+        if (state == State.DELETE) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            return;
+        }
         if (state == State.WAIT_OFFSCREEN) {
             if (isWithinRenderSpriteBounds(0x20, 0x20)) state = State.INIT;
-            else finishCoarseCull();
+            else if (outsideCoarseWindow()) {
+                // A range miss takes loc_85AF0 (sonic3k.asm:180370-180388).
+                // It clears the placement and jumps straight to Delete_Current_Sprite.
+                ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+                ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            }
             return;
         }
         if (state == State.INIT) initialize();
@@ -80,7 +89,15 @@ public final class TechnoSqueekBadnikInstance extends AbstractS3kBadnikInstance
         } else if (state == State.FALLING) updateFalling();
         else if (state == State.MOVING) updateMoving();
         else updateTurning();
-        finishCoarseCull();
+        // The walking and falling entries both end in Sprite_CheckDeleteTouch
+        // (sonic3k.asm:186806-186811,187018-187023). On a range miss loc_85088
+        // releases the placement and publishes status bit 7 immediately, but
+        // the slot runs Delete_Current_Sprite on its next dispatch
+        // (sonic3k.asm:179103-179110,179039-179048,36148-36157).
+        if (outsideCoarseWindow()) {
+            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+            state = State.DELETE;
+        }
     }
 
     private void initialize() {
@@ -190,20 +207,22 @@ public final class TechnoSqueekBadnikInstance extends AbstractS3kBadnikInstance
         }
     }
 
-    private void finishCoarseCull() {
-        if (tryServices() != null && services().camera() != null
-                && isCoarseXOutOfRange(currentX, services().camera().getX(), 0x280)) {
-            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
-        }
+    private boolean outsideCoarseWindow() {
+        return tryServices() != null && services().camera() != null
+                && isCoarseXOutOfRange(currentX, services().camera().getX(), coarseXCullRange());
     }
 
+    @Override public boolean isPersistent() { return true; }
+    boolean retirementPending() { return state == State.DELETE; }
+
     @Override public void onUnload() {
-        if (attachment != null) ObjectLifetimeOps.expireDynamic(attachment);
+        if (attachment != null && !retirementPending()) ObjectLifetimeOps.expireDynamic(attachment);
         attachment = null;
     }
 
     @Override public int getCollisionFlags() {
-        return state == State.WAIT_OFFSCREEN || state == State.INIT ? 0 : super.getCollisionFlags();
+        return state == State.WAIT_OFFSCREEN || state == State.INIT || retirementPending()
+                ? 0 : super.getCollisionFlags();
     }
 
     boolean verticalMotion() { return verticalMotion; }
@@ -238,7 +257,7 @@ public final class TechnoSqueekBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed() || state == State.WAIT_OFFSCREEN || state == State.INIT) return;
+        if (isDestroyed() || state == State.WAIT_OFFSCREEN || state == State.INIT || retirementPending()) return;
         ObjectRenderManager manager = services().renderManager();
         if (manager == null) return;
         PatternSpriteRenderer renderer = manager.getRenderer(Sonic3kObjectArtKeys.FBZ_TECHNOSQUEEK);

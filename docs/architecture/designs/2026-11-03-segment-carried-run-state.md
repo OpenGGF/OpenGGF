@@ -62,7 +62,7 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Object_respawn_table` bit 7 of destroyed placements (kept table only) | `ObjectLifetimeOps.removeSpawnFromActive` on the unique layout placement | Reconstruct [who occupied the same slot](#kept-respawn-table-for-defeated-enemies-and-broken-terrain) from earlier changes since the last table clear. |
 | `Camera_X_pos` fraction | `CameraSubpixelAccess` on standalone entry | Low word of the PreLevel observation. Level initialization writes the integer part. |
 | `Act3_timer` | `LevelContinuationCarry` at the first eligible destination | Complete PreLevel continuation bank with the native flag set. The destination consumes the bank once. |
-| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0, the Player 1 slot labelled `"sonic"` whatever the main) |
+| Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | First `interact_state` on row 0. Require the Player 1 slot label or the recorded solo character. |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
 
@@ -79,12 +79,21 @@ that state.
 (`sonic3k.asm:37988-38018`) releases live object latches and finalizes
 pending ring consumption before the return.
 
-The camera keeps one fractional X word through a level load. As in
-`d8f44c242d`, a standalone PreLevel observation contributes only that
-low word of `camera_x_pos`. This applies to start-table placement too.
-`Get_LevelSizeStart` writes the integer word (sonic3k.asm:38241).
-The engine's load supplies all subsequent scrolling. A fresh camera starts
-with zero fraction when the observation is absent.
+On 15 December 2026 the user approved the `d8f44c242d` camera import
+for a standalone start-table entry only if the preceding level, load or
+recording cannot supply the inherited fraction. Continuous play and a
+recorded load prefix keep the camera they produced. At a cold start there
+is no preceding camera. Physics, auxiliary and checkpoint coordinates
+contain only integer X. An earlier entry's fraction can change during play.
+
+The PreLevel latch observes the inherited long before `Get_LevelSizeStart`
+writes the integer word at `loc_1BF8C` (sonic3k.asm:38298-38300). In
+Doomsday, `loc_82964` adds to the long (sonic3k.asm:175103-175108).
+Only the low word of
+`camera_x_pos` contributes, once. The engine keeps its own integer position
+and any scrolling the load already performed. If the observation is missing,
+the camera keeps its cold start. In the solo Tails movie, Death Egg starts
+with `$7B00` and Doomsday inherits `$0B00` after the escape scroll.
 
 ### Why row 0 for the shield and path bits
 
@@ -368,7 +377,8 @@ terrain. The apparent act can differ across a seamless transition.
 events see the player. For example, Knuckles may return to Angel Island
 Act 2 terrain with Act 1 still displayed.
 
-The standalone import checks the observed placement branch against
+On 15 December 2026 the user approved the apparent act at standalone
+entry. The import checks the observed placement branch against
 `special_bonus_entry_flag` and the return bit of `last_star_post_hit`.
 It uses only the selected `Saved` or `Saved2` block. The post number and
 destination must match the recording and the loaded ROM level. The
@@ -506,7 +516,7 @@ the destination load. Under the same flag condition a recorded
 the load's own restore; an unrecorded word gives none. All four recorded
 Act 3 entries in the two manifest runs hold `$21`, a lightning shield.
 
-The December 14 amendment admits the observed `act3_timer` once on
+On 14 December 2026 the user approved the observed `act3_timer` once on
 standalone entry with a complete continuation bank. The first PreLevel
 latch must supply a nonzero byte flag, an unsigned ring word (zero is
 valid), and a minute word from 0 to 9 followed by second and frame bytes
@@ -532,10 +542,12 @@ A surviving Fire or Lightning primary wins at loc_69E0, so Saved2 is not read
 for an Act 3 entry with one. Native BizHawk callbacks show Knuckles HCZ4
 (BK2 64461) and solo Tails HCZ3 (BK2 55301) leave loc_6A4E with `$41` and the
 Bubble Shield. Lightning (loc_6A28) is also restored natively, for example
-Knuckles AIZ4 and HCZ2. Player 1's recorded entry row carries it: the
-recorder labels the Player 1 slot `"sonic"` whatever the main character
-(s3k-aux-events.md section 3.10), so the entry shield is read from that row,
-not from a row named after the main. A restored Lightning Shield no longer
+Knuckles AIZ4 and HCZ2. Both layouts emit Player 1 first. The earlier
+writer always labelled that slot
+`"sonic"`. The current writer follows `Player_mode` and names a solo
+Tails or Knuckles (SpawnLevelMainSprites, sonic3k.asm:8389-8426 and
+s3k-aux-events.md section 3.10). A sidekick row cannot supply these bits.
+A restored Lightning Shield no longer
 attracts rings the predecessor already collected, because the kept
 `Ring_status_table` is rebuilt (see
 [Kept ring-status table](#kept-ring-status-table-consumed-rings)).
@@ -601,7 +613,8 @@ continuous run keeps the checkpoint bank earned during gameplay.
 (kis2disasm/s2.asm:47978-47985). Stock S2 clears `Ring_count` on the next
 instruction, and the `gameRevision<>3` conditional removes that clear in KiS2.
 A standalone KiS2 special-stage return (`stage_exit`) imports the manifest's
-`rings_after` once. A `death_restart` may use the same field when the
+`rings_after` once. On 15 December 2026 the user approved the saved ring
+count after a KiS2 death. A `death_restart` may use the same field when the
 destination level and act agree and the observed `starpost_restore` names
 the same nonzero checkpoint as the inbound transition. Reject a missing
 or out-of-range count. The death frame's ring count is irrelevant.

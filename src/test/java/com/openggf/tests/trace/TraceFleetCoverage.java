@@ -33,7 +33,8 @@ public final class TraceFleetCoverage {
     public static void record(Path directory, String lane, int compared, boolean complete, int errors)
             throws IOException {
         if (SWEEP == null) return;
-        Path root = TraceFixtureRoot.resolve(ROOT).toAbsolutePath().normalize();
+        Path selected = TraceFixtureRoot.resolve(ROOT).normalize();
+        Path root = selected.toAbsolutePath().normalize();
         Path source = directory.toAbsolutePath().normalize();
         if (!source.startsWith(root)) return; // user-local runs and mutated negative controls
         String fixture = root.relativize(source).toString().replace('\\', '/');
@@ -42,7 +43,8 @@ public final class TraceFleetCoverage {
                 invocation.methodName(), invocation.parameterIndex(), invocation.invocationId(),
                 lane, fixture, ".jsonl");
         TestSessionOutputPaths.publish(allocation.physicalPath(), JSON.writeValueAsString(Map.of(
-                "sweep", SWEEP, "fixture", fixture, "lane", lane, "invocation", invocation, "compared", compared,
+                "sweep", SWEEP, "fixture_root", selected.toString(), "fixture", fixture,
+                "lane", lane, "invocation", invocation, "compared", compared,
                 "complete", complete, "errors", errors)) + "\n");
     }
 }

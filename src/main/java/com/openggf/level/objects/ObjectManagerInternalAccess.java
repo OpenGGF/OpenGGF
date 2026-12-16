@@ -203,6 +203,23 @@ public final class ObjectManagerInternalAccess {
         manager.completeDeferredPlacement();
     }
 
+    /** The two-axis load reserves its slots before any calls to AllocateObject by the players. */
+    public static ObjectManager placeBeforePlayerSlots(ObjectManager manager, int cameraX) {
+        if (manager == null || !manager.usesTwoAxisCursorPlacement()
+                || manager.placement.isCounterBasedRespawn() || !manager.placement.usesExecThenLoadPlacement()) {
+            return null;
+        }
+        manager.placeBeforePlayers(cameraX);
+        return manager;
+    }
+
+    public static void runAfterPlayerSlots(ObjectManager manager, int cameraX,
+            com.openggf.game.PlayableEntity player, List<? extends com.openggf.game.PlayableEntity> sidekicks,
+            int touchFrameCounter, Runnable afterExec) {
+        manager.advanceVblaCounter();
+        manager.executeObjectPass(cameraX, player, sidekicks, touchFrameCounter, false, true, true, afterExec, true);
+    }
+
     /** Run level objects after the owner has already counted the VBlank service. */
     public static void runObjectPassAfterVBlank(ObjectManager manager, int cameraX,
             com.openggf.game.PlayableEntity player, List<? extends com.openggf.game.PlayableEntity> sidekicks,

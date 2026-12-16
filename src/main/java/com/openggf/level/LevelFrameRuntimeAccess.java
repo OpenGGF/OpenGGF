@@ -6,6 +6,9 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.function.Consumer;
@@ -25,6 +28,33 @@ public final class LevelFrameRuntimeAccess {
         level.frameCounter = frame;
         var updater = level.frameRuntimeUpdater;
         if (updater != null) updater.resetWaterSurfaceClock();
+    }
+
+    /** Only the manager that streamed before the players can skip placement in this pass. */
+    public static void runAfterPlayerSlots(LevelManager level, Runnable afterExecBeforePlacement,
+                                           ObjectManager placedBeforePlayers) {
+        if (placedBeforePlayers == null) {
+            level.updateObjectPositionsPostPhysicsWithoutTouches(afterExecBeforePlacement, false);
+        } else {
+            runPostPhysicsObjects(level, afterExecBeforePlacement, placedBeforePlayers);
+        }
+    }
+
+    static void runPostPhysicsObjects(LevelManager level, Runnable afterExecBeforePlacement,
+                                      ObjectManager placedBeforePlayers) {
+        var objects = level.objectManager;
+        if (objects == null) return;
+        var sprites = level.spriteManager;
+        var player = SpriteManagerInternalAccess.mainRoleSprite(sprites, level.resolveMainCharacterCode());
+        var playable = player instanceof AbstractPlayableSprite main ? main : null;
+        var sidekicks = sprites.getSidekicks();
+        if (objects == placedBeforePlayers) {
+            ObjectManagerInternalAccess.runAfterPlayerSlots(objects, level.camera.getX(), playable, sidekicks,
+                    level.frameCounter, afterExecBeforePlacement);
+        } else {
+            objects.update(level.camera.getX(), playable, sidekicks, level.frameCounter,
+                    false, true, true, afterExecBeforePlacement);
+        }
     }
 
     public static void updateWithoutHudTimer(LevelManager level) {

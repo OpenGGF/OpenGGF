@@ -122,9 +122,9 @@ public record EngineDiagnostics(
 
     /**
      * Variant of {@link #formattedWithCameraAndAnimation} that also retains the
-     * engine ring count so {@link TraceBinder} can compare it. Callers that hold
-     * a sprite must use this; {@code -1} stays reserved for the callers that
-     * genuinely have no ring context.
+     * engine ring count for callers without position fractions. A caller
+     * with a sprite uses {@link #formattedWithCameraAnimationSubpixelAndRings}
+     * so a drift smaller than one pixel remains observable.
      */
     public static EngineDiagnostics formattedWithCameraAnimationAndRings(
             int cameraX, int cameraY, int animationId, int mappingFrame,

@@ -545,14 +545,18 @@ public final class TraceRunReplayWalker {
 
     /**
      * Pure terminal-tail policy derived from recorder-owned manifest data. A
-     * null expected mode means the run did not declare a movie endpoint, so no
-     * remaining rows are replayed and no mode is asserted.
+     * null expected mode permits only observed gap coverage. The recorder
+     * makes no claim about the final mode or inputs beyond this window.
      */
     public record TerminalMovieTailPlan(
         int tailStart,
         int rowsToReplay,
         GameMode expectedMode
     ) {
+        public int endExclusive() {
+            return Math.addExact(tailStart, rowsToReplay);
+        }
+
         public boolean shouldReplay() {
             return rowsToReplay > 0;
         }
@@ -868,6 +872,35 @@ public final class TraceRunReplayWalker {
     }
 
     /**
+     * A recorded terminal gap can extend past the last physics row even when
+     * the recorder stopped at a mode change, before the BK2 ran out. Use the
+     * extent of the observed window only. No transfer data enters production.
+     * An explicit end mode still requires every remaining movie input.
+     */
+    public static TerminalMovieTailPlan planRecordedTerminalTail(
+            TraceRunManifest run, int movieFrameCount) {
+        TraceRunManifest.Segment last = run.segments().getLast();
+        int start = Math.addExact(last.bk2FrameOffset(), last.traceFrameCount());
+        TerminalMovieTailPlan plan = planTerminalMovieTail(
+                run.expectedMovieEndMode(), start, movieFrameCount);
+        if (plan.shouldAssertExpectedMode()) {
+            return plan;
+        }
+        int end = start;
+        for (var transition : run.dynamicArtGapTransitions()) {
+            int row = transition.dynamicArtGapEdge().movieLogicalFrame();
+            if (row >= start) {
+                if (row >= movieFrameCount) {
+                    throw new IllegalArgumentException(
+                            "Recorded terminal gap outside movie at " + row);
+                }
+                end = Math.max(end, row + 1);
+            }
+        }
+        return new TerminalMovieTailPlan(start, end - start, null);
+    }
+
+    /**
      * Preflights a complete campaign's terminal comparison. This stricter
      * entry point requires captured endpoint evidence and derives the tail
      * from the final represented segment. It is a prerequisite for replay,
@@ -887,9 +920,8 @@ public final class TraceRunReplayWalker {
     }
 
     /**
-     * Plans the unrecorded tail after a run's final comparison segment. Only a
-     * recorder-declared endpoint opts in; an unspecified endpoint deliberately
-     * leaves both tail replay and terminal assertion disabled.
+     * Plans the unrecorded movie suffix for an explicit endpoint. The separate
+     * recorded gap window is resolved by {@link #planRecordedTerminalTail}.
      *
      * @throws IllegalStateException when a declared terminal contract starts
      *         after the shared movie ends
@@ -1624,7 +1656,8 @@ public final class TraceRunReplayWalker {
                 return;
             }
             latchedObservation = new BoundaryObservation(
-                    true, signal.physicalBk2Frame());
+                    true, signal.physicalBk2Frame(),
+                    signal instanceof RunBoundarySignal.BonusRequest bonus ? bonus.type() : null);
         }
 
         private boolean matchesArmedSignal(RunBoundarySignal signal) {

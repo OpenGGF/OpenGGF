@@ -61,9 +61,11 @@ class TestTraceRunVblankClock {
 
         clock.captureLevelSourceTail(0, source, 110, 0x500);
 
-        // One consumed row is the shape every committed uncompared return has;
-        // a second would carry its own tick rather than leaving the anchor to
-        // sit on a row the engine has already run past.
+        // A visual load can finish before the first gameplay input. A
+        // fall-through into that input carries its own interrupt.
+        assertEquals(0x500 + 30,
+                clock.uncomparedInteriorReturnTarget(
+                        0, source, returned, 0).orElseThrow());
         assertEquals(0x500 + 31,
                 clock.uncomparedInteriorReturnTarget(
                         0, source, returned, 1).orElseThrow());

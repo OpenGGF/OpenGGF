@@ -159,6 +159,15 @@ public final class LevelFrameStep {
         serviceVBlankOnly(context, frame, phase, () -> advanceObjectVblankClock(context));
     }
 
+    /** A successful Pause_Loop wait owns one clock tick and one controller poll. */
+    static void serviceLevelPauseWait(LevelFrameContext context, PlcLifecycleFrame frame,
+                                      Runnable pollCompleted) {
+        serviceVBlankOnly(context, frame, PlcLifecyclePhase.NORMAL_PAUSE, () -> {
+            advanceObjectVblankClock(context);
+            pollCompleted.run();
+        });
+    }
+
     private static void advanceObjectVblankClock(LevelFrameContext context) {
         var level = context.levelManager();
         var objects = level != null ? level.getObjectManager() : null;
@@ -542,6 +551,11 @@ public final class LevelFrameStep {
         boolean displayOnlyDynamicSlots = primary != null && deathDisplay.activeBeforePlayer(primary);
         if (!raceObjectsFrozen) {
             levelManager.prepareTouchResponseSnapshots();
+            // Load_Sprites precedes the entire Process_Sprites pass, including
+            // the two player slots (LevelLoop, sonic3k.asm:7922-7927).
+            var placedBeforePlayers = objectsFrozen ? null
+                    : com.openggf.level.objects.ObjectManagerInternalAccess.placeBeforePlayerSlots(
+                            levelManager.getObjectManager(), camera.getX());
 
             // 2. Player slots first (ExecuteObjects / RunObjects / Process_Sprites
             //    dispatch slot 0, then slot 1). Touch responses run per player inside
@@ -583,11 +597,10 @@ public final class LevelFrameStep {
                             levelManager.getObjectManager());
                 } else if (displayOnlyDynamicSlots && levelManager.getObjectManager() != null) {
                     com.openggf.level.objects.ObjectManagerInternalAccess.runDisplayOnlyDynamicSlots(
-                            levelManager.getObjectManager(),
-                            () -> levelManager.updateObjectPositionsPostPhysicsWithoutTouches(
-                                    afterExecBeforePlacement, false));
+                            levelManager.getObjectManager(), () -> LevelFrameRuntimeAccess.runAfterPlayerSlots(
+                                    levelManager, afterExecBeforePlacement, placedBeforePlayers));
                 } else {
-                    levelManager.updateObjectPositionsPostPhysicsWithoutTouches(afterExecBeforePlacement, false);
+                    LevelFrameRuntimeAccess.runAfterPlayerSlots(levelManager, afterExecBeforePlacement, placedBeforePlayers);
                 }
             });
         } else {

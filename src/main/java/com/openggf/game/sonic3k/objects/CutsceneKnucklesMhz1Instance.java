@@ -3,10 +3,12 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectDrawInternalAccess;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -93,6 +95,18 @@ public final class CutsceneKnucklesMhz1Instance extends AbstractObjectInstance
     }
 
     @Override
+    public int getOnScreenHalfWidth() {
+        // ObjSlot_CutsceneKnux -> SetUp_ObjAttributesSlotted
+        // (sonic3k.asm:134852-134858,178975-178981).
+        return 0x1C;
+    }
+
+    @Override
+    public int getOnScreenHalfHeight() {
+        return 0x18;
+    }
+
+    @Override
     public boolean isPersistent() {
         return true;
     }
@@ -117,13 +131,24 @@ public final class CutsceneKnucklesMhz1Instance extends AbstractObjectInstance
             case MOVE_TO_BUTTON_JUMP -> routineMoveToButtonJump();
             case JUMP_TO_BUTTON, BOUNCE_AFTER_BUTTON -> routineJumpWithFloorCallback();
             case EXIT -> {
-                if (!isOnScreen(0)) {
-                    setDestroyed(true);
+                // loc_62C90 branches on the preceding Render_Sprites bit.
+                // loc_62422 restores the palette and starts the level music
+                // fade before Go_Delete_Sprite retires the actor next pass.
+                // Our separate monitor sheet needs no shared VRAM reload.
+                // (sonic3k.asm:129959-129963,129218-129234,179227-179230)
+                if (!ObjectDrawInternalAccess.completedSpritePassOnScreen(this)) {
+                    var controller = Mhz1CutsceneKnucklesInstance.activeInstance(services().objectManager());
+                    if (controller != null) {
+                        controller.restorePaletteLine1();
+                    }
+                    spawnFreeChild(() -> SongFadeTransitionInstance.createNativeLevelMusicFade(Sonic3kMusic.MHZ1.id));
+                    routine = Routine.DELETE;
                     return;
                 }
                 animateWalk();
                 SubpixelMotion.moveSprite2(motion);
             }
+            case DELETE -> setDestroyed(true);
         }
     }
 
@@ -156,7 +181,7 @@ public final class CutsceneKnucklesMhz1Instance extends AbstractObjectInstance
             case MOVE_TO_BUTTON_JUMP -> 0x08;
             case JUMP_TO_BUTTON -> 0x0A;
             case BOUNCE_AFTER_BUTTON -> 0x0C;
-            case EXIT -> 0x0E;
+            case EXIT, DELETE -> 0x0E;
         };
     }
 
@@ -277,7 +302,8 @@ public final class CutsceneKnucklesMhz1Instance extends AbstractObjectInstance
             return;
         }
         peerSpawned = true;
-        spawnFreeChild(() -> new CutsceneKnucklesMhz1PeerInstance(new ObjectSpawn(
+        // loc_62BD4 (sonic3k.asm:129901-129906) calls CreateChild6_Simple (sonic3k.asm:177210-177217).
+        spawnAfterCurrentSibling(() -> new CutsceneKnucklesMhz1PeerInstance(new ObjectSpawn(
                 0, 0, Sonic3kObjectIds.CUTSCENE_KNUCKLES, 0, 0, false, 0), this));
     }
 
@@ -326,6 +352,7 @@ public final class CutsceneKnucklesMhz1Instance extends AbstractObjectInstance
         MOVE_TO_BUTTON_JUMP,
         JUMP_TO_BUTTON,
         BOUNCE_AFTER_BUTTON,
-        EXIT
+        EXIT,
+        DELETE
     }
 }

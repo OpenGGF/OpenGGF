@@ -20,6 +20,21 @@ public final class RunLevelLoadTracker {
         }
     }
 
+    /**
+     * A synchronous ROM load may wait for several interrupts. Record its first
+     * pending row independently of the expected transition window. The row is
+     * evidence only once the same destination publishes its completion.
+     */
+    public record PendingStart(int source, long generation, Object level, int movieRow) {
+        public PendingStart {
+            Objects.requireNonNull(level, "level");
+        }
+
+        public boolean completedBy(int segment, long completedGeneration, Object completedLevel) {
+            return source == segment && generation + 1 == completedGeneration && level == completedLevel;
+        }
+    }
+
     private RunLevelLoadCause nextCause = RunLevelLoadCause.ORDINARY;
     public record NamedAdvance(RunPlaybackObservation.LevelIdentity source, int zone, int act) { }
     private NamedAdvance namedAdvance;

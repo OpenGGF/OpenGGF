@@ -231,9 +231,9 @@ final class LevelIterationAdmissionController {
     boolean campaignPauseWait() { return campaignPauseWait; }
 
     void servicePauseWait(GameplayModeContext context, PlcLifecycleFrame frame, InputHandler input,
-                          HostedRunController hostedRuns, LiveRewindManager rewind) {
+                          HostedRunController hostedRuns, LiveRewindManager rewind, Runnable pollCompleted) {
         hostedRuns.suspendInput();
-        LevelFrameStep.serviceVBlankOnly(LevelFrameContext.from(context), frame, PlcLifecyclePhase.NORMAL_PAUSE);
+        LevelFrameStep.serviceLevelPauseWait(LevelFrameContext.from(context), frame, pollCompleted);
         if (campaignPauseWait) rewind.recordExternalPauseWait(context, input);
         input.update();
     }
@@ -323,7 +323,11 @@ final class LevelIterationAdmissionController {
             ObjectManager objects,
             LevelFrameContext context,
             com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame frame) {
-        boolean ownsRecordedRow = playback.observerHasUnconsumedRecordedRows();
+        // A run's physical driver advances even an observed source fade.
+        // Its comparator may still have rows, but this VBlank is the same
+        // one the driver will commit on return.
+        boolean ownsRecordedRow = !TraceSessionLauncher.isRunFrameDriverActive()
+                && playback.observerHasUnconsumedRecordedRows();
         if (objects != null) {
             LevelFrameStep.serviceHeldVBlank(context, frame, objects::advanceVblaCounter);
         }

@@ -13,7 +13,10 @@ import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.tests.trace.SpecialStageSamples;
 import com.openggf.tests.trace.TraceFleetCoverage;
+import com.openggf.tests.trace.TraceReplayRomCatalogueExtension;
+import com.openggf.tests.trace.TraceReplayTestSession;
 import com.openggf.tests.trace.TraceReportWriter;
+import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.trace.DivergenceReport;
 import com.openggf.trace.DynamicArtSpecialStageComparator;
 import com.openggf.trace.DynamicArtSpillNormalization;
@@ -95,7 +98,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <p>Every mismatch below is a report ERROR. Every field is a comparison-only
  * read of {@link Sonic2SpecialStageComparisonState}.
  * <ul>
- *   <li>Per-player {@code present}, {@code ss_x}, {@code ss_y},
+ *   <li>Per-player {@code present}, {@code ss_x}, {@code ss_x_sub},
+ *       {@code ss_y}, {@code ss_y_sub},
  *       {@code ss_z}, {@code angle}, {@code routine} (mapped ROM byte → engine
  *       {@code RoutineState} name), {@code hurt} ({@code routine_secondary==2});
  *       per-player {@code sonic_rings}/{@code tails_rings},
@@ -272,9 +276,7 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
     static S2SpecialStageReplayHarness bootHarness(SpecialStageTraceData trace,
                                                    SegmentContext context,
                                                    File romFile) throws IOException {
-        S2SpecialStageReplayHarness harness =
-                bootHarness(trace, context.movieDirectory(), romFile, context);
-        return harness;
+        return bootHarness(trace, context.movieDirectory(), romFile, context);
     }
 
     static S2SpecialStageReplayHarness bootHarness(SpecialStageTraceData trace,
@@ -295,25 +297,25 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
 
         Rom rom = new Rom();
         rom.open(romFile.getAbsolutePath());
-        // Installs the Sonic2GameModule, wires GameServices.rom(), and rebuilds a
-        // fresh gameplay mode. Resets configuration to defaults, so team config is
-        // (re)applied inside the harness ctor afterwards.
+        // This second reset also drops the ROM directory installed by
+        // the extension or the standalone segment runner. A local copy of
+        // the lock-on image in the checkout used to mask that loss.
         TestEnvironment.configureRomFixture(rom);
         GraphicsManager.getInstance().initHeadless();
-        com.openggf.trace.replay.TraceReplaySessionBootstrap.prepareConfiguration(null, trace.metadata());
-        com.openggf.tests.trace.TraceReplayTestSession.reopenForRecordedTeam(trace.metadata());
+        try (var catalogue = TraceReplayRomCatalogueExtension.bindCatalogue()) {
+            TraceReplaySessionBootstrap.prepareConfiguration(null, trace.metadata());
+            TraceReplayTestSession.reopenForRecordedTeam(trace.metadata());
 
-        if (context != null && context.manifest() != null) {
-            S2SpecialStagePredecessorReplay.replayInheritedPrefix(
-                    context.movieDirectory(), context.manifest(),
-                    context.segmentIndex());
+            if (context != null && context.manifest() != null) {
+                S2SpecialStagePredecessorReplay.replayInheritedPrefix(
+                        context.movieDirectory(), context.manifest(),
+                        context.segmentIndex());
+            }
+
+            Path bk2 = dir.resolve(trace.metadata().sourceBk2());
+            return new S2SpecialStageReplayHarness(bk2, trace.metadata().bk2FrameOffset(), specialStageIndex(trace),
+                    trace.metadata().recordedMainCharacter(), trace.metadata().recordedSidekicks());
         }
-
-        int offset = trace.metadata().bk2FrameOffset();
-        int ssIndex = specialStageIndex(trace);
-        Path bk2 = dir.resolve(trace.metadata().sourceBk2());
-        return new S2SpecialStageReplayHarness(bk2, offset, ssIndex,
-                trace.metadata().recordedMainCharacter(), trace.metadata().recordedSidekicks());
     }
 
     // ==================== Comparator ====================
@@ -1102,9 +1104,15 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
         fields.put(prefix + "_ss_x", cmp(prefix + "_ss_x",
                 intOr(tracePresent, tracePresent ? signedWord(tc.ssX()) : 0),
                 intOr(engPresent, engPresent ? ps.ssX() : 0), Severity.ERROR));
+        fields.put(prefix + "_ss_x_sub", cmp(prefix + "_ss_x_sub",
+                intOr(tracePresent, tracePresent ? tc.ssXSub() : 0),
+                intOr(engPresent, engPresent ? ps.ssXSub() : 0), Severity.ERROR));
         fields.put(prefix + "_ss_y", cmp(prefix + "_ss_y",
                 intOr(tracePresent, tracePresent ? signedWord(tc.ssY()) : 0),
                 intOr(engPresent, engPresent ? ps.ssY() : 0), Severity.ERROR));
+        fields.put(prefix + "_ss_y_sub", cmp(prefix + "_ss_y_sub",
+                intOr(tracePresent, tracePresent ? tc.ssYSub() : 0),
+                intOr(engPresent, engPresent ? ps.ssYSub() : 0), Severity.ERROR));
         fields.put(prefix + "_ss_z", cmp(prefix + "_ss_z",
                 intOr(tracePresent, tracePresent ? tc.ssZ() : 0),
                 intOr(engPresent, engPresent ? ps.ssZ() : 0), Severity.ERROR));

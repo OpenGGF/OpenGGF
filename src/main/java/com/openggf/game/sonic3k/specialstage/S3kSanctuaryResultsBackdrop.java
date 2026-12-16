@@ -12,6 +12,7 @@ import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelSpritePresentation;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.game.LevelLoadMode;
 
 import java.util.List;
@@ -99,7 +100,10 @@ final class S3kSanctuaryResultsBackdrop {
         }
         ObjectManager objects = level.getObjectManager();
         if (objects != null) {
-            objects.update(GameServices.camera().getX(), null, List.of(), ++frameCounter, false);
+            // In Sanctuary too, the results loop at loc_2E24C (sonic3k.asm:63243-63256)
+            // waits once before calling Process_Sprites.
+            ObjectManagerInternalAccess.runObjectPassAfterVBlank(
+                    objects, GameServices.camera().getX(), null, List.of(), ++frameCounter, false);
         }
         if (palette != null) {
             palette.resolveObjectWrites(registry);

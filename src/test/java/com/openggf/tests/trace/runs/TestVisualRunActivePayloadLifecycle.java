@@ -3,6 +3,9 @@ package com.openggf.tests.trace.runs;
 import com.openggf.GameLoop;
 import com.openggf.TraceSessionLauncher;
 import com.openggf.game.GameMode;
+import com.openggf.testmode.TraceLaunchStatus;
+import com.openggf.trace.TraceData;
+import com.openggf.trace.catalog.TraceEntry;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.runs.ActiveSegmentPayload;
 import com.openggf.trace.replay.runs.TraceRunReplayWalker;
@@ -11,6 +14,8 @@ import com.openggf.tests.trace.TraceV5RunFixture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Field;
 import java.lang.ref.WeakReference;
@@ -27,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestVisualRunActivePayloadLifecycle {
@@ -141,6 +148,48 @@ class TestVisualRunActivePayloadLifecycle {
         assertTrue(audioPayload.get().isClosed(), "complete-audio");
         assertNull(field(audioSession.get(), "activeRunPayload"),
                 "complete-audio");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void containedLaunchFailureStopsBeforeTheFirstInput(boolean completeAudio, @TempDir Path root)
+            throws Exception {
+        Path run = preparedRun(root);
+        var payload = new AtomicReference<ActiveSegmentPayload>();
+        var session = new AtomicReference<TraceSessionLauncher>();
+        var constructor = recordingConstructor(payload, session);
+        var loop = mock(GameLoop.class);
+        var bootstrap = new VisualRunReplayHarness.RunBootstrap() {
+            private TraceEntry entry;
+
+            @Override
+            public GameLoop beforeTransfer(TraceEntry entry, TraceData firstTrace,
+                                           VisualRunReplayHarness.FrameObserver observer) {
+                this.entry = entry;
+                return loop;
+            }
+
+            @Override
+            public void afterTransfer(TraceSessionLauncher launcher, GameLoop gameLoop) {
+                // A titleless start can return to the picker before the first loop step.
+                TraceLaunchStatus.record(entry, "invalid timing companion");
+            }
+        };
+
+        var failure = assertThrows(AssertionError.class, () -> {
+            if (completeAudio) {
+                VisualRunReplayHarness.replayCompleteAudio(run,
+                        new VisualRunReplayHarness.CompleteAudioStop(500, 3000, 0),
+                        VisualRunReplayHarness.FrameObserver.NONE, constructor, bootstrap);
+            } else {
+                VisualRunReplayHarness.replay(run, new VisualRunReplayHarness.Stop(1, -1),
+                        VisualRunReplayHarness.FrameObserver.NONE, false, constructor, bootstrap);
+            }
+        });
+        assertTrue(failure.getMessage().contains("invalid timing companion"), failure::getMessage);
+        verify(loop, never()).step();
+        assertTrue(payload.get().isClosed());
+        assertNull(field(session.get(), "activeRunPayload"));
     }
 
     @Test
