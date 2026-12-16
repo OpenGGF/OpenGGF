@@ -4,6 +4,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.CameraBounds;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.render.ObjectSpriteCapture;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -59,9 +60,21 @@ public class TestAbstractObjectInstanceRange {
         assertFalse(bounds.containsRenderSpriteBounds(320, 225, 1, 1));
     }
 
+    @Test
+    void offscreenPartsAreVisibleOnlyDuringStageplayCapture() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        assertFalse(RangeProbe.offscreenPartVisible());
+        ObjectSpriteCapture.observe(draw -> {}, () -> assertTrue(RangeProbe.offscreenPartVisible()));
+        assertFalse(RangeProbe.offscreenPartVisible());
+    }
+
     private static final class RangeProbe extends AbstractObjectInstance {
         private RangeProbe(int x) {
             super(new ObjectSpawn(x, 0, 0, 0, 0, false, 0), "RangeProbe");
+        }
+
+        private static boolean offscreenPartVisible() {
+            return isWithinBuildSpritesBounds(640, 96, 32, 32);
         }
 
         private boolean isInRangeForTest() {

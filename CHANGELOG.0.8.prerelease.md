@@ -2633,6 +2633,9 @@ under the matching area heading; see the
   the destination's camera-driven art and entry deformation. Installing the next
   act clears the previous act's screen shake and dissolves from the displayed terrain.
 
+- Stageplay keeps the Emerald Hill drill in a posed boss when its original
+  position falls outside the source camera.
+
 - Stageplay previews and exports keep native-scale pans and following shots
   sharp by drawing the directed camera on whole pixels at 1× zoom.
 
