@@ -1,12 +1,20 @@
 package openggf.racing.server.verifier;
 
 import openggf.timeattack.AttemptStartDescriptor;
+import openggf.timeattack.CompetitionRoomSettings;
 import openggf.timeattack.AttemptInputRecording;
 import openggf.timeattack.TimeAttackLaunchRequest;
 import openggf.timeattack.GhostStore;
 import openggf.timeattack.TimeAttackRuntime;
 
-import openggf.racing.server.verifier.AttemptReplayHarness;
+import com.openggf.game.arena.MonitorRule;
+import com.openggf.game.arena.RaceClock;
+import com.openggf.game.arena.RaceEventResult;
+import com.openggf.game.arena.RaceSignal;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.mods.run.TrackKind;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
@@ -101,6 +109,32 @@ class TestAttemptReplayHarness {
         byte[] liveBytes = encodeFrames(live);
         assertArrayEquals(liveBytes, encodeFrames(replay));
         assertEquals(result.ghostStreamHashHex(), hash(liveBytes));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void competitionRespawnsMatchUntilGameOverWithoutAnExtraGhostFrame(@TempDir Path root) throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", "s2.gen"));
+        var recording = new AttemptInputRecording(new AttemptStartDescriptor(
+                "s2", 1, 1, "sonic", AttemptReplayHarness.fingerprintForRom(rom),
+                TrackKind.ACT, CompetitionRoomSettings.Mode.COMPETITION, MonitorRule.OFF,
+                GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT, false));
+        for (int frame = 0; frame < 1800; frame++) {
+            recording.appendFrame(AbstractPlayableSprite.INPUT_RIGHT, false);
+        }
+
+        List<GhostFrame> live = captureLive(recording, rom, root);
+        assertEquals(2, live.stream().filter(GhostFrame::respawnReset).count());
+        assertTrue(live.size() < recording.frameCount(), "the third death must end the attempt");
+        var replay = new ArrayList<GhostFrame>();
+        var result = AttemptReplayHarness.replay(recording, rom, replay::add);
+        assertNull(result.failureReason());
+        assertEquals(RaceClock.Failure.GAME_OVER, result.outcome());
+        assertEquals(0, result.firstInputFrame());
+        assertEquals(live.size(), result.framesSimulated());
+        byte[] bytes = encodeFrames(live);
+        assertArrayEquals(bytes, encodeFrames(replay));
+        assertEquals(hash(bytes), result.ghostStreamHashHex());
     }
 
     @Test
@@ -204,8 +238,18 @@ class TestAttemptReplayHarness {
                 var checkpoint = GameServices.level().getCheckpointState();
                 int checkpointIndex = checkpoint == null ? -1
                         : checkpoint.getLastCheckpointIndex();
+                // Like HostedRunController, send the terminal failure on the
+                // actual step. The short RunStep constructor always reports ACT.
+                RaceClock clock = RaceClock.ACT;
+                if (start.deathRestart() == GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT) {
+                    var failure = GameServices.gameState().getLives() == 0 ? RaceClock.Failure.GAME_OVER
+                            : GameServices.level().getLevelGamestate().isTimeOver()
+                            ? RaceClock.Failure.TIME_OVER : RaceClock.Failure.NONE;
+                    clock = new RaceClock(true, 0, 0, failure);
+                }
                 runtime.afterStep(new RunStep(index, mask, false,
-                        NativePlayerPose.capture(player), completed, checkpointIndex, false));
+                        NativePlayerPose.capture(player), completed, checkpointIndex, false,
+                        clock, RaceSignal.NONE, RaceEventResult.NONE));
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
                         && GameServices.level().consumeRespawnRequest()) {
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();

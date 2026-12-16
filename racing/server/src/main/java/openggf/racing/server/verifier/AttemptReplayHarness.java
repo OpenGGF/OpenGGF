@@ -171,6 +171,9 @@ public final class AttemptReplayHarness {
                     if(swaps.consumeSignal()==com.openggf.game.arena.RaceSignal.SWAP_REQUEST)requests.add(simulated);
                     checkApplied(recording,simulated,swaps.consumeApplied());
                 }
+                // TimeAttackRuntime stops before recording or sampling the
+                // input that voids an attempt. A finish still owns its frame.
+                if (attempt.phase() == TimeAttackAttempt.Phase.VOID) break;
                 GhostFrame ghostFrame = withRespawn(com.openggf.mods.run.NativePlayerPose.capture(player)
                         .toGhostFrame(false, Math.clamp(checkpointIndex + 1,0,15)), respawn);
                 respawn = false;
@@ -183,8 +186,7 @@ public final class AttemptReplayHarness {
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
                     respawn = true;
                 }
-                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED
-                        || attempt.phase() == TimeAttackAttempt.Phase.VOID) {
+                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) {
                     break;
                 }
             }
@@ -301,11 +303,12 @@ public final class AttemptReplayHarness {
                     if(swaps.consumeSignal()==com.openggf.game.arena.RaceSignal.SWAP_REQUEST)requests.add(simulated);
                     checkApplied(recording,simulated,swaps.consumeApplied());
                 }
+                if (attempt.phase() == TimeAttackAttempt.Phase.VOID) break;
                 var ghost = withRespawn(com.openggf.mods.run.NativePlayerPose.fromArena(step.pose()).toGhostFrame(false,
                         Math.clamp(step.race().currentLap(),0,15)),arena.respawned());
                 GhostFrameCodec.encode(ghost,bytes,0); hash.update(bytes); frames.accept(ghost);
                 simulated++; previous = mask;
-                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED || attempt.phase() == TimeAttackAttempt.Phase.VOID) break;
+                if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) break;
             }
             return new Result(attempt.phase() == TimeAttackAttempt.Phase.FINISHED,attempt.clockStartFrame(),
                     attempt.finishFrame(),attempt.phase() == TimeAttackAttempt.Phase.FINISHED ? attempt.finalTimeFrames() : -1,

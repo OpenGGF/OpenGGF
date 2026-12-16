@@ -355,7 +355,8 @@ under the matching area heading; see the
   setting for arenas (1 to 9), carried through hosting, results and server
   verification. This raises the racing protocol to 10. The deployment smoke
   client sends the lap and split times from its replay so the worker can verify
-  the same finish. Default vote pools stay
+  the same finish. After a competition game over, the verifier ends the ghost
+  on the same sample as the live client. Default vote pools stay
   every tally-ending act of the room's mode (plus the arenas in a Sonic 3 &
   Knuckles Competition room). The exit-finish acts race solo only, because their
   scripted exits (Doomsday's flight wrap, Hidden Palace's teleporter lift) cannot
