@@ -54,6 +54,21 @@ inside an owned allocation). Every worktree keeps its own `target/` directory
 and `target/.openggf-worktree.lock`; do not share build trees across worktrees
 or delete lock files while a command is running.
 
+The old `--lean` switch is retired. Remove it and run the same queued command.
+A single `-Dtest` still allows Maven to compile every test source. If javac
+runs out of heap during `testCompile`, check the build JVM settings in
+`MAVEN_OPTS`. A test fork running out of heap points to Surefire instead.
+Its `surefire.argLine` defaults to `-Xmx3g` in the main build and `-Xmx2g`
+in the trace replay profile. The `--mem` reservation covers the whole process
+tree. It does not change either heap limit.
+
+For a clean focused build, allow room for compilation. For example, on
+Java 25 at `d39dffefeb`, `-Dtest=TestMasterTitleScreenAudio test` ran
+eight cases after compiling 6,045 main and 2,583 test sources. The process
+tree peaked at 3.53 GiB here, above the focused default of 3 GiB.
+`--mem 4160M` reserves extra room for a similar run. Check the observed
+peak before choosing a budget for another checkout.
+
 ### ROM and disc discovery
 
 `tools/testing/rom_inputs.py` identifies verified `.gen` images by SHA-1 and
