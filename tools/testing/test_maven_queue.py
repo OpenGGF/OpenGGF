@@ -3,10 +3,13 @@
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 TOOLS_TESTING = Path(__file__).resolve().parent
 if str(TOOLS_TESTING) not in sys.path:
@@ -16,7 +19,94 @@ import maven_queue
 import rom_inputs
 
 
+class TraceCommandExamples(unittest.TestCase):
+    """Check the line-oriented Bash examples in trace skills without executing them."""
+
+    @staticmethod
+    def unqueued(source):
+        fence, command = None, ''
+        for number, raw in enumerate(source.splitlines(), 1):
+            line = raw.strip()
+            if line.startswith('~~~') or line.startswith('```'):
+                if fence is None:
+                    fence = line
+                elif line == fence[:3]:
+                    fence, command = None, ''
+                continue
+            if not fence or fence[3:].strip() not in {'sh', 'shell', 'bash'}:
+                continue
+            if not command:
+                start = number
+            command += line.removesuffix('\\') + ' '
+            if line.endswith('\\'):
+                continue
+            lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|')
+            lexer.whitespace_split = True
+            parts = []
+            for token in [*lexer, ';']:
+                if token not in {';', '&&', '||', '|', '&'}:
+                    parts.append(token)
+                    continue
+                # Maintained examples include working-directory changes and inline environment settings.
+                while parts and (parts[0] in {'env', 'command'} or re.match(r'^[A-Za-z_]\w*=', parts[0])):
+                    parts.pop(0)
+                if (parts and Path(parts[0]).name in {'mvn', 'mvnw', 'mvn.cmd', 'mvnw.cmd'}
+                        and maven_queue.is_test_invocation(parts[1:])):
+                    yield start
+                parts = []
+            command = ''
+
+    def test_direct_test_runs_in_shell_examples_are_rejected(self):
+        for command in ('mvn test', './mvnw verify', 'mvn package', 'mvn surefire:test',
+                        'cd "$WORKTREE" && mvn -Ptrace-replay "-Dtest=$TRACE_TEST" test',
+                        'env JAVA_HOME="$JDK" mvn -DskipTests=false package',
+                        'mvn -DskipTests=true -DskipTests=false package',
+                        'mvn -Dmse=off \\\n  "-Ds3k.rom.path=/absolute/game.gen" test'):
+            with self.subTest(command=command):
+                self.assertEqual([2], list(self.unqueued(f'```bash\n{command}\n```')))
+
+    def test_queued_build_only_and_explanatory_text_are_allowed(self):
+        for command in ('python3 tools/testing/maven_queue.py --suite trace',
+                        'python3 "/absolute/Main/tools/testing/maven_queue.py" test',
+                        'mvn compile', 'mvn test-compile', 'mvn -DskipTests package',
+                        'mvn package -Dmaven.test.skip=true', '# mvn test', 'echo "mvn test"'):
+            with self.subTest(command=command):
+                self.assertEqual([], list(self.unqueued(f'```sh\n{command}\n```')))
+        prose = 'Avoid `mvn test`.\n> ```bash\n> mvn test\n> ```\n```text\nmvn test\n```'
+        self.assertEqual([], list(self.unqueued(prose)))
+
+    def test_current_trace_examples_and_their_mirrors(self):
+        root = TOOLS_TESTING.parents[1]
+        skills = root / '.agents/skills'
+        trace = sorted(skills.glob('*trace*/SKILL.md'))
+        self.assertIn(skills / 'trace-replay-bug-fixing/SKILL.md', trace)
+        for skill in trace:
+            with self.subTest(skill=skill.relative_to(root)):
+                mirror = root / '.claude/skills' / skill.relative_to(skills)
+                self.assertEqual(skill.read_bytes(), mirror.read_bytes())
+                self.assertEqual([], list(self.unqueued(skill.read_text(encoding='utf-8'))),
+                                 'Run tests through tools/testing/maven_queue.py')
+
+
 class MavenQueueTests(unittest.TestCase):
+    def test_obsolete_lean_requests_stop_before_discovery_or_admission(self):
+        for args in (['--lean', '-Dtest=Example', 'test'], ['--suite', 'main', '--lean', '--dry-run'],
+                     ['--', '--lean', 'test-compile']):
+            with self.subTest(args=args), patch.object(maven_queue, 'repo_root',
+                                                       side_effect=AssertionError("reached repository discovery")) as root:
+                with self.assertRaisesRegex(SystemExit, 'Maven.*compiler.*Surefire.*without --lean'):
+                    maven_queue.main(args)
+                root.assert_not_called()
+
+    def test_heap_diagnostics_do_not_consume_ordinary_maven_arguments(self):
+        args = ['-Dmse=off', '-Dtest=Example', '-Dlabel=--lean', 'test']
+        opts, extra = maven_queue.parse_wrapper_args(args)
+        self.assertEqual(args, extra)
+        self.assertEqual(maven_queue.SUITE_DEFAULTS['focused']['mem'],
+                         maven_queue.choose_resources(opts, extra)[1])
+        self.assertTrue(maven_queue.is_test_invocation(['package', '-Dmaven.test.skip', '-Dmaven.test.skip=false']))
+        self.assertFalse(maven_queue.is_test_invocation(['package', '-DskipTests=false', '-DskipTests=true']))
+
     def test_wrap_with_agent_run_adds_resource_flags_and_java_cores(self):
         cmd = maven_queue.wrap_with_agent_run(
             ['mvn', '-Dmse=off', 'test'],
