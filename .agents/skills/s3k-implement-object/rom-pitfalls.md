@@ -7009,6 +7009,15 @@ the remaining path movements. An engine ownership-generation check can leave
 ordinary physics frozen after release. Native final dispatch and cleanup on
 engine unload or roster change need their own release semantics.
 
+## Apply the first gravity step even at zero burst speed
+
+The Mushroom Hill landing table can exactly cancel the random upward
+impulse. `loc_3DC18` (sonic3k.asm:81846-81853) adds the rising gravity
+step unconditionally and then branches on its sign. The first floating
+pass uses the smaller step. Missing the initial addition delays retirement,
+which can block the next pollen spawn and change a later enemy's random
+draw. Check speed immediately and position after the subpixel carry.
+
 ## Keep a palette-owned release outside the preceding object pass
 
 `Sonic_Transform` (sonic3k.asm:23521-23527) arms the palette countdown and

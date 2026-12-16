@@ -3824,3 +3824,16 @@ contains the timing evidence, checks at each boundary and control runs.
 * No recording in this inventory has a remaining replay failure.
   Unrecorded routes and comparisons outside the declared windows remain
   with the relevant level and presentation owners.
+
+### 16 December 2026 — Mushroom Hill landing burst
+
+The [paired entry check](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst)
+uses the original 320-pixel team controller recording from a fresh start.
+At input 27,685 the native particle gained 12 units of speed and the
+engine gained zero. The first random-state difference moved from 27,749
+to the interrupt-driven miniboss reseed at 29,454. A cold controller run
+has its own interrupt clock. No counter was fitted or imported.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPollenParticle,TestS3kMhzSpillRecollection test`.
+The recording's earlier ring count differences remain outside the
+isolated motion test. No canonical fixture changed.
