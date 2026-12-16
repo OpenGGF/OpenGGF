@@ -551,6 +551,27 @@ route breadth remain inherited gaps. Flame graph restoration/forward replay
 is covered separately by `TestS3kMhzMinibossFlameGraphRewind`.
 The damage flash follow-up now uses the ROM four-colour table below.
 
+## First movement of a level pollen burst
+
+`TestMhzPollenParticle` exercises a burst whose initial vertical speed
+is zero. The first and fourth entries of `word_3DB50`
+(sonic3k.asm:81771-81777) can cancel the random impulse exactly.
+`loc_3DC18` (sonic3k.asm:81846-81853) moves the particle and then adds
+four times the gravity step before testing the sign. The slower drift
+starts on the next dispatch.
+
+A native 320-pixel check with the paired `mhz1-team-cold-complete-320.bk2`
+opening found a level burst at input 27,685. Slot 8 had speed 12 after
+its first dispatch and crossed the bottom edge on 27,747. The previous
+build left the speed at zero and retired it one pass late. That kept
+the population cap closed at 27,749.
+
+With only this change on `d39dffefeb`, the random state agrees for
+inputs 0 through 29,453. The miniboss then seeds from its own interrupt
+clock. The live clocks differ at that boundary. The comparison supplies
+no clock or random state to the engine. Earlier ring recovery counts,
+including input 15,363, remain a separate question.
+
 ## Mushroom parachute landing correction — 2026-11-02
 
 `loc_3F678` calls `SonicKnux_DoLevelCollision` after copying the carried

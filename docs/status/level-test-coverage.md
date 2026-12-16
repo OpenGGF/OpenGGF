@@ -122,6 +122,11 @@ The Mushroom Hill Act 2 [slope-repel check](../architecture/validation/levels/s3
 covers the directional pose on the first locked pass and its animation
 through the lock in ZoneSlice.
 
+The [level pollen burst](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst)
+now gains speed before entering drift. The paired opening keeps its
+random state through the miniboss's own reseed. Recovery of spilled
+rings requires independent checks of the clock and slot order.
+
 The Mushroom Hill [cap phase check](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-phase-at-the-act-2-handoff--2026-12-03)
 covers the Act 2 counter reset, its first ordinary animation tick,
 and the rider height on the resulting cap motion in ZoneSlice.

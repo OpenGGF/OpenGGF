@@ -79,6 +79,7 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
 | `TestS3kSonicTailsCompleteEmeraldRunChain` | All 63 members passed, including Carnival Night, the Launch Base transition and the Sky Sanctuary interrupted passes. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Fresh Mushroom Hill team | The landing burst retires on the native slot pass. The next RNG difference is the boss clock read at 29,454. | 2026-12-16 | [Pollen](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst) |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
@@ -3461,6 +3462,19 @@ Tails MHZ2 and MHZ3, Sonic and Tails MHZ3, MHZ5 and MHZ9, and ZoneSlice.
 The released-vine witness fails on the parent (handle X `$2603`, expected
 `$2606`). The same merged develop also moves Tails MHZ3 from f2667 to
 f5170, through the live-slot handoff in #697.
+
+### 16 December 2026 — Mushroom Hill landing burst
+
+The [paired entry check](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst)
+uses the original 320-pixel team controller recording from a fresh start.
+At input 27,685 the native particle gained 12 units of speed and the
+engine gained zero. The first random-state difference moved from 27,749
+to the interrupt-driven miniboss reseed at 29,454. A cold controller run
+has its own interrupt clock. No counter was fitted or imported.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPollenParticle,TestS3kMhzSpillRecollection test`.
+The recording's earlier ring count differences remain outside the
+isolated motion test. No canonical fixture changed.
 
 ### 2026-12-04 - Standalone Mushroom Hill leaves through the titleless Hidden Palace load
 
