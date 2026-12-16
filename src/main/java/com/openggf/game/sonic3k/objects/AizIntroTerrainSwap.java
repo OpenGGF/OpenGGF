@@ -6,15 +6,17 @@ import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kPlcLoader;
-import com.openggf.level.resources.PlcParser.PlcDefinition;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
+import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.resources.LoadOp;
+import com.openggf.level.resources.PlcParser.PlcDefinition;
 import com.openggf.level.resources.ResourceLoader;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -195,10 +197,19 @@ public final class AizIntroTerrainSwap {
         }
 
         int patternOffsetBytes = overlay.patternOverlayOffsetBytes();
+        // The intro swap replaces the secondary bank and clears its tail. Cover
+        // both in the session's pattern journal so restoring an older frame also
+        // recovers the intro pixels. PLC 0B writes inside this range below, and
+        // the journal samples the resident bytes (including those writes).
+        int bankBytes = sonic3kLevel.getPatternCount() * Pattern.PATTERN_SIZE_IN_ROM - patternOffsetBytes;
+        byte[] bank = Arrays.copyOf(preparedMainLevelTiles8x8,
+                Math.max(bankBytes, preparedMainLevelTiles8x8.length));
+        var queue = services.kosinskiModuleQueue();
+        Sonic3kPlcLoader.bindRuntimePatternDmaTarget(queue, services);
         applyImmediateMutation(services, levelManager, level, context -> {
-            sonic3kLevel.applyPatternOverlay(
-                    preparedMainLevelTiles8x8,
-                    patternOffsetBytes);
+            if (!queue.applyImmediateDma(patternOffsetBytes, bank)) {
+                throw new IllegalStateException("AIZ1 main-level art has no active pattern target");
+            }
             return MutationEffects.NONE;
         });
 
@@ -225,7 +236,7 @@ public final class AizIntroTerrainSwap {
         try {
             Rom rom = services.rom();
             PlcDefinition plc = Sonic3kPlcLoader.parsePlc(rom, 0x0B);
-            return Sonic3kPlcLoader.applyToLevel(plc, level);
+            return Sonic3kPlcLoader.applyToLevel(plc, level, rom);
         } catch (IOException e) {
             LOG.warning("Failed to apply PLC 0x0B zone art overlays: " + e.getMessage());
             return List.of();

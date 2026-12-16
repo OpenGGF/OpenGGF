@@ -15,6 +15,10 @@ keeps its facing during an offscreen timeout. These observations add
 focused checks to the inventory. Full act matrices and unrecorded
 team and rewind combinations remain open.
 
+The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
+follows Sonic and Tails from the plane intro through the first terrain
+change. It compares the tiles and the rendered scene on repeated runs.
+
 The individual act matrices record other affected contacts and transitions.
 The [Sonic 2 graphics checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
 cover both all-emerald movies, both Emerald Hill halfpipes and the direct

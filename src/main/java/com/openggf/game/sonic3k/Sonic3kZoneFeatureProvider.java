@@ -1506,7 +1506,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (zoneIndex != 0 || actIndex != 0) {
             return false;
         }
-        if (AizPlaneIntroInstance.isMainLevelPhaseActive()) {
+        AizZoneRuntimeState state = getAizState();
+        if (state != null && state.isMainLevelPhaseActive()) {
             return false;
         }
         return !GameServices.camera().isLevelStarted();
