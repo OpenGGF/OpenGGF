@@ -11,11 +11,10 @@ import java.util.function.Supplier;
  * Sonic 1 fixed {@code v_sonicbubbles} sidecar for Obj0A drowning bubbles.
  *
  * <p>S1 installs {@code id_DrownCount/$81} in fixed object RAM when Sonic
- * enters LZ water (docs/s1disasm/s1disasm/_incObj/01 Sonic.asm:236-241).
+ * enters LZ water in Sonic_Water (_incObj/01 Sonic.asm:238-257).
  * That sidecar owns {@code drown_time}, {@code objoff_34}, {@code objoff_36},
- * and {@code objoff_3A}; visible mouth bubbles are still allocated through
- * {@code FindFreeObj} (docs/s1disasm/s1disasm/_incObj/0A LZ Drowning
- * Countdown.asm:181-296).
+ * and {@code objoff_3A}. It allocates visible bubbles through
+ * {@code FindFreeObj} (_incObj/0A LZ Drowning Countdown.asm:305-312).
  */
 final class Sonic1FixedAirCountdownManager {
     static final int REWIND_STATE_BYTES = FixedController.REWIND_STATE_BYTES;
@@ -47,6 +46,14 @@ final class Sonic1FixedAirCountdownManager {
         bodies.follow(java.util.Collections.singletonList(player),
                 Sonic1ZoneEvents.participants(player), p1);
         p1.update(player);
+    }
+
+    void onAirReplenished(AbstractPlayableSprite owner) {
+        // ResumeMusic .replenishAir (_incObj/sub ResumeMusic.asm:30-32)
+        // clears bub_time, the same byte as drown_displaytime
+        // (_incObj/0A LZ Drowning Countdown.asm:23-30). Leave the ongoing
+        // second and the burst's pending extra bubbles alone.
+        if (ownsCadenceFor(owner)) p1.obj32 = 0;
     }
 
     boolean ownsCadenceFor(AbstractPlayableSprite owner) {
@@ -215,13 +222,10 @@ final class Sonic1FixedAirCountdownManager {
         }
 
         private void makeItem(AbstractPlayableSprite owner) {
-            // ROM Drown_Countdown .makenum (docs/s1disasm/_incObj/0A LZ Drowning
-            // Countdown.asm:280-282): RandomNumber & $F -> objoff_3A. Consumed
-            // ALWAYS, BEFORE the FindFreeObj test below.
+            // .spawnExtraBubbles (_incObj/0A LZ Drowning Countdown.asm:305-311)
+            // consumes RandomNumber for the delay before looking for space.
             obj3a = owner.currentRng().nextRaw() & 0x0F;
 
-            // ROM .makenum (0A LZ Drowning Countdown.asm:283-284):
-            //   jsr (FindFreeObj).l / bne.w .nocountdown
             // When the dynamic SST is full, the ROM has already reset obj3A
             // (consuming one RandomNumber) but then bails: it does NOT spawn a
             // bubble, does NOT consume the large-bubble RandomNumber, does NOT

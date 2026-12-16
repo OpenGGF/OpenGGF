@@ -416,9 +416,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (index < 0) return null;
         ObjectSpawn copy = identityCopy(source);
         spawnIndexMap.put(copy, index);
-        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
-            noncanonicalIndexKeys.add(copy);
-        }
+        noncanonicalIndexKeys.add(copy);
         return copy;
     }
 
@@ -1221,9 +1219,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             // the live coarse X and keeps the existing layout cursors.
             lastScrollBackward = cameraChunk < lastCameraChunk;
             if (lastScrollBackward) {
-                if (cameraChunk >= UNLOAD_BEHIND) {
-                    spawnBackwardCountered(cameraChunk);
-                }
+                spawnBackwardCountered(cameraChunk);
                 trimRightCountered(cameraChunk);
             } else {
                 spawnForwardCountered(cameraChunk);
@@ -1730,7 +1726,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     }
 
     private void discardOccurrenceIndices() {
-        if (twoAxisCursorPlacement && !nativeUpfrontActive && !noncanonicalIndexKeys.isEmpty()) {
+        if (!noncanonicalIndexKeys.isEmpty()) {
             for (ObjectSpawn key : noncanonicalIndexKeys) {
                 Integer idx = spawnIndexMap.get(key);
                 if (idx != null && spawns.get(idx) != key) {
@@ -1775,13 +1771,25 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         objState[respawnIndex] |= 0x80;
     }
 
-    void forgetTwoAxisOccurrence(ObjectSpawn occurrence) {
-        if (!twoAxisCursorPlacement || nativeUpfrontActive) return;
-        spawnToCounter.remove(occurrence);
-        int index = getSpawnIndex(occurrence);
-        if (index >= 0 && spawns.get(index) != occurrence) {
+    void forgetOccurrence(ObjectSpawn occurrence) {
+        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
+            spawnToCounter.remove(occurrence);
+        }
+        if (noncanonicalIndexKeys.remove(occurrence)) {
             spawnIndexMap.remove(occurrence);
-            noncanonicalIndexKeys.remove(occurrence);
+        }
+    }
+
+    void restoreUntrackedCopies(Iterable<ObjectSpawn> live) {
+        if (!untrackedEntriesSpawnWhileLive) return;
+        for (ObjectSpawn key : live) {
+            if (key.respawnTracked() || spawnIndexMap.containsKey(key)) continue;
+            // A snapshot holds each copy's exact key, including the authored
+            // layout index. Rebuild only the derived source lookup.
+            int source = spawns.indexOf(key);
+            if (source < 0) continue;
+            spawnIndexMap.put(key, source);
+            noncanonicalIndexKeys.add(key);
         }
     }
 
@@ -2142,6 +2150,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * from the left as the camera scrolls backward.
      */
     private void spawnBackwardCountered(int oplChunk) {
+        // OPL_MovedLeft (_inc/ObjPosLoad.asm:123-131) skips only this scan on
+        // borrow. The cursor never crosses X = 0, even with a live unflagged entry.
+        if (oplChunk < UNLOAD_BEHIND) return;
         int leftEdge = oplChunk - UNLOAD_BEHIND;
         // ROM: `cmp.w -6(a0),d6; bge.s stop` → continues when leftEdge < prev.x
         while (leftCursorIndex > 0) {

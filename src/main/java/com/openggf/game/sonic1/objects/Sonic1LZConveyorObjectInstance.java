@@ -34,7 +34,7 @@ import java.util.logging.Logger;
  * This object has three distinct modes selected by the subtype byte:
  * <ul>
  *   <li><b>Spawner mode</b> (subtype bit 7 set, i.e. >= $80): Reads child platform positions
- *       from hardcoded path tables and spawns individual platform instances. Uses v_obj63
+ *       from ROM path tables and spawns individual platform instances. Uses v_obj63
  *       to prevent duplicate spawning. The spawner itself has no visual representation.</li>
  *   <li><b>Platform mode</b> (subtype < $80, subtype != $7F): A top-solid moving platform
  *       that follows waypoints from one of 6 path data tables. Platforms move between
@@ -43,7 +43,7 @@ import java.util.logging.Logger;
  *       palette line 2, priority 4.</li>
  *   <li><b>Wheel mode</b> (subtype == $7F): An animated wheel sprite that cycles through
  *       4 animation frames (0-3) every 4th game frame. Palette line 0, priority 1.
- *       Uses RememberState (persists when off-screen).</li>
+ *       Uses RememberState to retire at the wheel's own X.</li>
  * </ul>
  * <p>
  * Path data tables (LCon_Data): Each of 6 paths defines a closed loop of X/Y waypoints.
@@ -67,7 +67,7 @@ public class Sonic1LZConveyorObjectInstance extends AbstractObjectInstance
 
     // MvSonicOnPtfm2 hardcodes "subi.w #9,d0" for the ground half-height
     // (docs/s1disasm/_incObj/sub MvSonicOnPtfm.asm). PlatformObject uses obY-8
-    // for detection (sub PlatformObject.asm:17); the -1 adjustment in
+    // for detection (docs/s1disasm/_incObj/sub PlatformObject & SlopeObject.asm:35-37). The -1 adjustment in
     // getTopLandingSnapAdjustment() compensates so detection lands at obY-8.
     private static final int HALF_HEIGHT = 9;
 
@@ -361,7 +361,7 @@ public class Sonic1LZConveyorObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean rejectsZeroDistanceTopSolidLanding() {
-        // PlatformObject (docs/s1disasm/_incObj/sub PlatformObject.asm:21-22) uses
+        // PlatformObject (docs/s1disasm/_incObj/sub PlatformObject & SlopeObject.asm:48-51) uses
         // UNSIGNED cmpi.w #-16,d0 / blo — rejects d0=0 (exact touch), standable
         // band is d0 in [-16,-1]. Matches Sonic1PlatformObjectInstance.
         return true;
@@ -386,7 +386,7 @@ public class Sonic1LZConveyorObjectInstance extends AbstractObjectInstance
     @Override
     public int getTopLandingSnapAdjustment(PlayableEntity player, int solidTopYRadius) {
         // PlatformObject builds its entry surface from obY-8 (subq.w #8,d0 at
-        // docs/s1disasm/_incObj/sub PlatformObject.asm:17), while MvSonicOnPtfm2
+        // docs/s1disasm/_incObj/sub PlatformObject & SlopeObject.asm:35-37), while MvSonicOnPtfm2
         // uses obY-9 for the riding surface. With HALF_HEIGHT=9 (riding surface),
         // this -1 offset shifts the detection band to obY-8. Matches
         // Sonic1PlatformObjectInstance.getTopLandingSnapAdjustment().
@@ -418,6 +418,13 @@ public class Sonic1LZConveyorObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getOutOfRangeReferenceX() {
+        // LabyrinthConvey tests lcon_baseX for the whole loop. LCon_Wheel skips
+        // that tail and calls RememberState (docs/s1disasm/_incObj/63 LZ Conveyor.asm:6-12,213-215).
+        return mode == Mode.PLATFORM && initialized ? baseX : getX();
+    }
+
+    @Override
     public boolean isPersistent() {
         if (isDestroyed()) {
             return false;
@@ -437,20 +444,9 @@ public class Sonic1LZConveyorObjectInstance extends AbstractObjectInstance
             // Spawner is transient - only needs one frame to spawn children
             return !spawnerDone;
         }
-        // Platform: out_of_range uses objoff_30 (base X)
-        // ROM: out_of_range.s loc_1236A, objoff_30(a0)
-        // (docs/s1disasm/_incObj/63 LZ Conveyor.asm, line 10)
-        //
-        // ROM runs the routine (LabyrinthConvey -> LCon_Index -> LCon_Main) which
-        // sets objoff_30 (baseX) BEFORE the out_of_range macro that follows the
-        // jsr (docs/s1disasm/_incObj/63 LZ Conveyor.asm:5-13). A freshly spawned
-        // platform therefore always has a valid objoff_30 when its first
-        // out_of_range check runs. The engine loads baseX lazily in
-        // ensureInitialized() on the first update(); until then baseX is the
-        // sentinel 0 and must NOT be treated as an off-screen position, or the
-        // platform is despawned before it can initialise (it would otherwise
-        // self-cull on the spawn frame whenever the spawn pre-pass checks
-        // out_of_range before the object's first routine runs).
+        // LCon_Main_Platform loads lcon_baseX before the first range test
+        // (docs/s1disasm/_incObj/63 LZ Conveyor.asm:80-83). Veto an earlier
+        // manager check until ensureInitialized() has read the path.
         if (!initialized) {
             return true;
         }
@@ -465,7 +461,7 @@ public class Sonic1LZConveyorObjectInstance extends AbstractObjectInstance
      * ({@code cmpi.w #128+320+192,d0 / bhi exit}). In <b>act 3 only</b>, the
      * LZ Conveyor's out-of-range tail does NOT immediately delete: it runs
      * {@code cmpi.w #-$80,d0 / bhs.s LCon_Display}
-     * (docs/s1disasm/_incObj/63 LZ Conveyor.asm:16-20), so a platform whose
+     * (docs/s1disasm/_incObj/63 LZ Conveyor.asm:18-25), so a platform whose
      * aligned baseX is up to one chunk (0x80) to the LEFT of the window
      * ({@code d0 in [0xFF80,0xFFFF]}) is kept alive and displayed instead of
      * deleted. Modelled on the ROM act value (not the zone/trace), so it is a
