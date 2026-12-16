@@ -802,6 +802,10 @@ under the matching area heading; see the
   in which the board allocates objects and attracted rings. A spent
   reward orb stays collidable until its slot runs the delete routine.
 
+- **Sandopolis Act 2** lets Tails catch up after a loop and push away
+  from a closing door on the same steps as the cartridge. Knuckles can
+  recover a lost ring on the correct bounce when the ghosts appear.
+
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
 
