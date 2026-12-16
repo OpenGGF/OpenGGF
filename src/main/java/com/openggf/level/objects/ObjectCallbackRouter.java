@@ -25,6 +25,7 @@ final class ObjectCallbackRouter {
     private final HostObjectKeyRegistry hostKeys;
     private final Supplier<String> scopedOwner;
     private final Function<ObjectInstance, String> createdOwner;
+    private final ObjectCallbackBoundary.FactoryOrigins factoryOrigins;
     private final IdentityHashMap<ObjectInstance, String> owners = new IdentityHashMap<>();
     private String currentOwner;
     private ObjectInstance[] bucketSnapshotInstances = new ObjectInstance[64];
@@ -41,6 +42,8 @@ final class ObjectCallbackRouter {
                 && entry.getKey() instanceof ObjectCallbackBoundary callbackBoundary
                 && entry.getValue() instanceof Supplier<?> ownerSupplier) {
             boundary = callbackBoundary;
+            factoryOrigins = hostKeys != null && ownerSupplier instanceof ObjectCallbackBoundary.FactoryOrigins origins
+                    && origins.getClass().getClassLoader() == getClass().getClassLoader() ? origins : null;
             scopedOwner = () -> (String) ownerSupplier.get();
             createdOwner = entry.getValue() instanceof Function<?, ?> ownerFunction
                     ? instance -> {
@@ -53,6 +56,7 @@ final class ObjectCallbackRouter {
         } else {
             boundary = candidate instanceof ObjectCallbackBoundary callbackBoundary
                     ? callbackBoundary : null;
+            factoryOrigins = null;
             scopedOwner = () -> null;
             createdOwner = instance -> null;
         }
@@ -144,7 +148,21 @@ final class ObjectCallbackRouter {
     void update(ObjectManager manager, ObjectInstance object, PlayableEntity player) {
         var original = currentReservation();
         String owner = boundaryOwner(object);
-        if (owner == null) {
+        if (owner == null && factoryOrigins != null && owners.containsKey(object)
+                && (currentOwner != null || scopedOwner.get() != null)) {
+            // Dispatch of a verified engine object may be nested in a controller callback.
+            // Its children belong to that object. A nested creator still enters its own boundary.
+            String previous = currentOwner;
+            currentOwner = null;
+            try {
+                com.openggf.ModSubsystem.withoutCreatorOwner(() -> {
+                    object.update(manager.vblaCounter(), player);
+                    return null;
+                });
+            } finally {
+                currentOwner = previous;
+            }
+        } else if (owner == null) {
             object.update(manager.vblaCounter(), player);
         } else {
             callWithOwner(owner, () -> {
@@ -322,8 +340,7 @@ final class ObjectCallbackRouter {
         Objects.requireNonNull(instance, "instance");
         createdOwner.apply(instance);
         String owner = placementOwner(Objects.requireNonNull(spawn, "spawn"),instance);
-        if (owner == null) owners.remove(instance);
-        else owners.put(instance, owner);
+        registerOrigin(instance, owner);
     }
 
     <T extends ObjectInstance> T construct(ObjectSpawn spawn, Supplier<T> factory) {
@@ -347,8 +364,7 @@ final class ObjectCallbackRouter {
             InitialObjectDispatchController.requireCurrent(original);
             if (instance != null) {
                 createdOwner.apply(instance);
-                if (owner == null) owners.remove(instance);
-                else owners.put(instance, owner);
+                registerOrigin(instance, owner);
             }
             return instance;
         } finally {
@@ -358,10 +374,30 @@ final class ObjectCallbackRouter {
 
     void registerInherited(ObjectInstance instance) {
         Objects.requireNonNull(instance, "instance");
-        String rememberedOwner = createdOwner.apply(instance);
+        if (factoryOrigins != null) {
+            var creation = factoryOrigins.takeCreation(instance);
+            if (creation != null) {
+                registerOrigin(instance, creation.owner());
+                return;
+            }
+            // The slot allocator and the final insertion can both register the same object.
+            if (owners.containsKey(instance)) return;
+        }
+        String rememberedOwner = factoryOrigins == null ? createdOwner.apply(instance) : null;
         String owner = currentOwner != null ? currentOwner
                 : rememberedOwner != null ? rememberedOwner : scopedOwner.get();
-        if (owner != null) owners.put(instance, owner);
+        if (owner != null || !owners.containsKey(instance)) registerOrigin(instance, owner);
+    }
+
+    private void registerOrigin(ObjectInstance instance, String owner) {
+        // A present null marks an engine registration. Unregistered receivers still inherit
+        // the surrounding callback, as do engine helper objects created directly by mods.
+        if (owner != null || (factoryOrigins != null
+                && instance.getClass().getClassLoader() == ObjectCallbackRouter.class.getClassLoader())) {
+            owners.put(instance, owner);
+        } else {
+            owners.remove(instance);
+        }
     }
 
     /** Capture before the first unregister; this token never restores registration. */
@@ -421,8 +457,7 @@ final class ObjectCallbackRouter {
 
     void inheritOwners(ObjectCallbackRouter source, Iterable<? extends ObjectInstance> instances) {
         for (ObjectInstance instance : instances) {
-            String owner = source.owner(instance);
-            if (owner != null) owners.put(instance, owner);
+            if (source.owners.containsKey(instance)) registerOrigin(instance, source.owner(instance));
         }
     }
 

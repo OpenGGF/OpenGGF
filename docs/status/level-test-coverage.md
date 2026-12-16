@@ -71,6 +71,10 @@ cover the opening and slide passages in the Mega and Knuckles Super Emerald
 routes. Full campaign playback, native pixels and other team configurations
 remain open.
 
+The [Hydrocity 2 fan check](../architecture/validation/levels/s3k-hcz2.md#fan-platforms-during-creator-callbacks-2026-12-16)
+covers the player’s standing reference, stock bubbles and mod ownership
+through a forced reconstruction. The full creator course is still untested.
+
 Hydrocity Act 1's [intro spring handoff](../architecture/validation/levels/s3k-hcz1-sonic.md#intro-spring-animation-handoff-2026-12-03)
 has a focused contact and animation witness and strict solo-Tails campaign coverage.
 

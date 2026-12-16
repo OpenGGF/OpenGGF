@@ -1531,3 +1531,16 @@ retirement. The Sonic and Tails control and the boss graph rewind tests
 exercise the related encounter paths. Other viewport, donor, and
 configuration obligations retain their existing scope. See the
 [paired replay](../../../status/trace-frontier-log.md#2026-12-03--hydrocity-platform-wait-and-rider-release).
+
+## Fan platforms during creator callbacks (2026-12-16)
+
+`TestHostedFanRewind` loads Hydrocity 2 and a packaged test mod. A creator
+callback asks the native registry for the fan at (10640, 672) and a submerged
+fan. The player stands on the platform while the test captures its dynamic
+identity in the solid registry. After forced reconstruction, the platform and
+bubble belong to the game. The creator object keeps its original class loader.
+The test advances ten more frames and compares all rewind entries. A helper
+constructed directly by the restored mod still faults against that mod.
+
+The fixture positions Sonic and builds the fans through the live registry.
+It does not enable the unpublished Typing course or certify its full route.
