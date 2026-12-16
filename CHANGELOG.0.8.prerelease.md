@@ -204,6 +204,10 @@ under the matching area heading; see the
   In Sonic 3&K, the MGZ miniboss treats a creator character that behaves like
   Knuckles as Knuckles, as the ROM's character test does.
 
+- **Flying Battery and IceCap** now wait for the first dropped ring's turn
+  before releasing the rest. A late hit can leave the player’s rings on
+  the counter for one more frame.
+
 - At ROM capacity, Sonic 3 & Knuckles drops the rest of a ring spill when the
   object table fills, matching the original. This also prevents a crash when
   the spiked platforms in Lava Reef hit a player carrying many rings.

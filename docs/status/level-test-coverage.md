@@ -1638,6 +1638,13 @@ Knuckles LRZ1: the [cloud escape follow-up](../architecture/validation/levels/s3
 
 LRZ1 cloud-contact follow-up: the [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#cloud-special-contact-and-revised-late-ascent-2026-09-24) records the real-controller regression, deferred contact rewind and reauthored cold ascent. The [cold miniboss arrival](../architecture/validation/levels/s3k-lrz-act1.md#cold-miniboss-arrival-and-final-lower-route-door-2026-09-24) extends this to thirteen routes and159 replay spots, with the final door and native priority marker asserted. The [hand-shot response check](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-hand-shot-shield-response-2026-09-24) covers shield deflection and harmless-flight recreation. The [ordinary cold clear](../architecture/validation/levels/s3k-lrz-act1.md#ordinary-cold-miniboss-clear-and-act2-handoff-2026-09-24) now extends this to fourteen routes and 185 replay spots, including defeat/results/playable Act2 with zero deaths. It also fixes retired crusher-piece lifetime and pending arena-gate restoration. The [Act2 title camera release](../architecture/validation/levels/s3k-lrz-act2.md#act-title-vertical-camera-release-2026-09-24) now covers the missing vertical boundary workers and keeps the cold climb visible. The [drill replacement check](../architecture/validation/levels/s3k-lrz-act1.md#native-drill-replacement-and-detached-debris-2026-09-24) additionally verifies slot retirement and independent debris priority/recreation. The [cold Act2 climb and pipe passage](../architecture/validation/levels/s3k-lrz-act2.md#cold-climb-door-eight-and-pipe-passage-2026-09-24) now has36204 preserved inputs and31 Act2 replay spots. Full Act2 completion and other route products/breadth remain open.
 
+The [solid-hit spill checks](../../src/test/java/com/openggf/level/rings/TestLostRingObjectInstance.java)
+cover damage before and after the first free slot has had its turn. The two
+Flying Battery recordings and the full IceCap recording match all four
+waiting owners and all 51,923 moving ring observations. The Marble Garden
+Knuckles control still has a one-slot difference on the spike child itself,
+before both spill owners. Other sources of damage need their own checks.
+
 The FBZ1 background handoff regression covers retained outdoor mode and scroll
 through the seamless terrain reload. The FBZ2 regression covers scroll
 publication and rewind with a seeded empty cloud address. The cartridge
