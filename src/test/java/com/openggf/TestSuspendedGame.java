@@ -3,6 +3,7 @@ package com.openggf;
 import com.openggf.game.GameMode;
 import com.openggf.game.MasterTitleEntry;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.sonic3k.bluespheres.S3kBlueSpheresExtra;
 import com.openggf.graphics.RgbaImage;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +39,7 @@ class TestSuspendedGame {
     @Test
     void cardNamesTheZoneInALevelAndTheScreenElsewhere() {
         assertEquals("Emerald Hill, Act 2", SuspendedGame.location(GameMode.LEVEL, "EMERALD HILL", 2));
+        assertEquals(new S3kBlueSpheresExtra().label(), SuspendedGame.location(GameMode.BLUE_SPHERES, null, 1));
         assertEquals("Special Stage", SuspendedGame.location(GameMode.SPECIAL_STAGE, "EMERALD HILL", 1));
         assertEquals("", SuspendedGame.location(GameMode.LEVEL, null, 1));
         assertEquals("", SuspendedGame.location(GameMode.CREDITS_TEXT, "EMERALD HILL", 1));

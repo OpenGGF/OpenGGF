@@ -81,6 +81,10 @@ confirm, and Back where available. Tap a Data Select slot, a visible title
 choice, a level row or a Sonic 2 Competition card to select it, then tap the
 same choice again to confirm.
 
+On the Blue Spheres menu, tap **Back** to return to the game shelf. If the
+shelf shows a paused card, choose **Resume** to return to the same level
+and code.
+
 During gameplay, press and hold the movement pad, on the left by default.
 A cyan ring confirms contact. Slide without lifting your thumb until the direction lights up
 gold. Keep holding to move, slide back to the centre to stop or lift to

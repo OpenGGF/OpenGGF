@@ -7,6 +7,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.audio.AudioManager;
 import com.openggf.data.Rom;
@@ -24,11 +25,15 @@ import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.dataselect.S1DataSelectImageCacheManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.dataselect.S2DataSelectImageCacheManager;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
 import com.openggf.control.TouchControls;
+import com.openggf.game.nativemenu.NativeExtra;
+import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.EngineSettingsScreen;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.EngineServices;
@@ -96,6 +101,59 @@ import static org.mockito.Mockito.clearInvocations;
 class TestEngine {
     @TempDir
     Path tempDir;
+
+    @Test
+    void tappingBlueSpheresBackRevealsTheShelfWhenTheVisitCannotBeParked() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, true);
+        var engine = newTestEngine(config, new GraphicsManager());
+        var loop = engine.getGameLoop();
+        loop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+        var title = mock(TitleScreenProvider.class);
+        var gameplay = SessionManager.openGameplaySession(new Sonic3kGameModule() {
+            @Override public TitleScreenProvider getTitleScreenProvider() { return title; }
+        });
+        GameplaySessionFactory.attachManagers(gameplay, EngineServices.current());
+        loop.setGameplayMode(gameplay);
+        engine.setInputHandler(new InputHandler());
+        var extra = mock(NativeExtra.class);
+        var screen = mock(NativeMenuScreen.class);
+        when(screen.mode()).thenReturn(GameMode.BLUE_SPHERES);
+        when(extra.open(any())).thenReturn(screen);
+        loop.openNativeExtra(extra);
+        assertEquals(GameMode.BLUE_SPHERES, engine.getCurrentGameMode());
+
+        var window = mock(HostWindow.class);
+        when(window.safeArea()).thenReturn(HostWindow.Insets.NONE);
+        var size = new HostWindow.Size(640, 448);
+        when(window.size()).thenReturn(size);
+        when(window.framebufferSize()).thenReturn(size);
+        setPrivateField(engine, "window", window);
+        setPrivateField(engine, "touchControls", new TouchControls(GamepadStateSource.noop()));
+        GlDriver previous = GL.driver();
+        try {
+            GL.install(mock(GlDriver.class));
+            engine.applyResolvedDisplayDimensions();
+            var events = (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+            var layout = (TouchControls.Layout) invokePrivateMethod(engine, "touchLayout",
+                    new Class<?>[]{TouchControlContext.class}, TouchControlContext.MENU);
+            double x = layout.pause().x() * layout.scale();
+            double y = layout.pause().y() * layout.scale();
+            events.touch(1, HostWindow.TouchAction.DOWN, x, y);
+            events.touch(1, HostWindow.TouchAction.UP, x, y);
+            for (int frame = 0; frame < 60 && loop.resolveFadeManager().isActive(); frame++) {
+                loop.resolveFadeManager().update();
+            }
+        } finally {
+            GL.install(previous);
+        }
+
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+        assertFalse(loop.resolveFadeManager().isActive());
+        assertNull(loop.getNativeMenuScreen());
+        verify(screen).reset();
+        verify(title, never()).initialize();
+    }
 
     @Test
     void touchPauseOpensEvenWhenSurfaceLossPausedGameplayFirst() throws Exception {
