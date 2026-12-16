@@ -3,10 +3,12 @@ package com.openggf.game.save;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -64,6 +66,30 @@ class TestSaveManager {
         assertEquals(SaveSlotState.EMPTY, summary.state());
         assertEquals("old", Files.readString(corrupt));
         assertEquals("{ not-json", Files.readString(nextCorrupt));
+    }
+
+    @Test
+    void failedReaderDoesNotQuarantineAValidSave() throws Exception {
+        SaveManager manager = new SaveManager(root);
+        manager.writeSlot("s3k", 1, Map.of("lives", 3));
+        var failure = new IllegalStateException("reader unavailable");
+        var unavailable = new SaveManager(root, file -> { throw failure; });
+
+        assertSame(failure, assertThrows(IllegalStateException.class,
+                () -> unavailable.readSlotSummary("s3k", 1)));
+        assertEquals(SaveSlotState.VALID, manager.readSlotSummary("s3k", 1).state());
+    }
+
+    @Test
+    void nullDocumentAndNonObjectPayloadAreCorrupt() throws Exception {
+        Path slot = root.resolve("s3k").resolve("slot1.json");
+        Files.createDirectories(slot.getParent());
+        SaveManager manager = new SaveManager(root);
+        for (String invalid : new String[]{"null", "{\"game\":\"s3k\",\"payload\":[]}"}) {
+            Files.writeString(slot, invalid);
+            assertEquals(SaveSlotState.EMPTY, manager.readSlotSummary("s3k", 1).state());
+            assertFalse(Files.exists(slot));
+        }
     }
 
     @Test
@@ -295,6 +321,60 @@ class TestSaveManager {
                 "writes for one slot must complete in submission order");
         assertFalse(Files.list(slot.getParent()).anyMatch(p -> p.toString().endsWith(".tmp")),
                 "no temp file left behind");
+    }
+
+    @Test
+    void partialWritesUseThePrecedingQueuedRecordAndFrozenGameplayValues() throws Exception {
+        var game = new SaveManager(root);
+        var menu = new SaveManager(root);
+        game.writeSlot("s3k", 1, Map.of("lives", 3, "continues", 1));
+        var writer = writerExecutor();
+        var release = new CountDownLatch(1);
+        var entered = new CountDownLatch(1);
+        var blocker = writer.submit(() -> {
+            entered.countDown();
+            return release.await(5, TimeUnit.SECONDS);
+        });
+        try {
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            game.writeSlotAsync("s3k", 1, Map.of("lives", 5, "continues", 1));
+            var progress = new java.util.ArrayList<>(java.util.List.of(1, 0));
+            game.writeSnapshot("s3k", 1, Map.of("lives", 6, "continues", 2, "emeralds", progress),
+                    Set.of("continues", "emeralds"), true);
+            progress.set(1, 1);
+            assertTrue(writer.getQueue().size() >= 2, "capture must not wait on the writer");
+        } finally {
+            release.countDown();
+        }
+        assertTrue(blocker.get(5, TimeUnit.SECONDS));
+        assertEquals(Map.of("lives", 5, "continues", 2, "emeralds", java.util.List.of(1, 0)),
+                menu.readSlotSummary("s3k", 1).payload());
+
+        game.writeSnapshot("s3k", 1, Map.of("lives", 6, "continues", 3), Set.of("continues"), true);
+        menu.deleteSlot("s3k", 1);
+        game.flushPendingWrites();
+        assertEquals(SaveSlotState.EMPTY, menu.readSlotSummary("s3k", 1).state());
+    }
+
+    @Test
+    void partialWriteCannotRecreateAnErasedSlotOrOverwriteAnUnreadableRecord() throws Exception {
+        var manager = new SaveManager(root);
+        var slot = root.resolve("s3k/slot1.json");
+        var payload = Map.<String, Object>of("lives", 5, "continues", 2);
+        var fields = Set.of("continues");
+        assertThrows(IOException.class, () -> manager.writeSnapshot("s3k", 1, payload, fields, false));
+        assertFalse(Files.exists(slot));
+
+        manager.writeSlot("s3k", 1, Map.of("lives", 3, "continues", 1));
+        var original = Files.readString(slot);
+        var unavailable = new SaveManager(root, file -> { throw new IOException("transient read error"); });
+        assertThrows(IOException.class, () -> unavailable.writeSnapshot("s3k", 1, payload, fields, false));
+        assertEquals(original, Files.readString(slot));
+        var tampered = original.replace("\"lives\":3", "\"lives\":9");
+        assertNotEquals(original, tampered);
+        Files.writeString(slot, tampered);
+        assertThrows(IOException.class, () -> manager.writeSnapshot("s3k", 1, payload, fields, false));
+        assertEquals(tampered, Files.readString(slot));
     }
 
     @Test

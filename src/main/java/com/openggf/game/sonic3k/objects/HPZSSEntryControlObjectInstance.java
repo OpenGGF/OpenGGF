@@ -8,6 +8,7 @@ import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic3k.S3kEmeraldProgression;
+import com.openggf.game.sonic3k.S3kFullSaveGame;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.S3kSanctuaryRuntimeState;
@@ -299,7 +300,10 @@ public final class HPZSSEntryControlObjectInstance extends AbstractObjectInstanc
             spawnChild(() -> new HPZSuperEmeraldObjectInstance(
                     dynamicSpawn(0, 0, 0xB4, subtype), this));
             if (tryServices() != null) {
-                services().requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
+                // loc_90EFC (sonic3k.asm:198378-198392) uses the same save as the results screen.
+                var access = services();
+                S3kFullSaveGame.saveSpecialStage(access.worldSession(), access.gameState(),
+                        () -> access.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE));
             }
         }
     }

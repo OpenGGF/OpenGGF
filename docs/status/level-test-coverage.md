@@ -530,6 +530,10 @@ Tails segment controls. The Knuckles `lrz_2` FIFO abort is resolved, with first
 remaining error 604; no actual common baseline clean row gains ERROR. Its newly
 observed suffix has no paired baseline, and broader coverage gaps remain inherited.
 
+The [special stage save checks](../architecture/validation/levels/s3k-hpz-sanctuary.md#special-stage-saves-and-the-falling-crystal-2026-12-16)
+cover results entry, return, reloading a saved file and the first falling
+crystal. They distinguish the running act from the saved destination.
+
 Fresh sanctuary load interval (2026-11-07): the
 [MHZ handoff record](../architecture/validation/levels/s3k-mhz-act1.md#fresh-shrine-routine-frontier--2026-11-07)
 reproduces all four current routine-zero fronts and separates native cleared

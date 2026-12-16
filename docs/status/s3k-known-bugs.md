@@ -59,9 +59,9 @@ and tests verify the terminal stop on the correct V-blank.
 
 ## Special-stage award presentation and persistence details
 
-- `SaveGame_SpecialStage` (sonic3k.asm:15966-15999) writes the Continue byte at
-  results entry and leaves the saved life byte alone. OpenGGF captures the save
-  after results and includes the live life count. Close this gap when active-slot
+- Resolved for the [tested active slots](../architecture/validation/levels/s3k-hpz-sanctuary.md#special-stage-saves-and-the-falling-crystal-2026-12-16).
+  `SaveGame_SpecialStage` (sonic3k.asm:15966-16004) updates Continues and
+  progress at results entry and when crystals fall in Hidden Palace. The
   tests verify both the write boundary and the untouched saved life byte.
 - The level HUD now uses the live byte for both tile lookups, including
   No Save. The [Marble Garden pixel check](../architecture/validation/levels/s3k-mgz-act1.md#lives-counter-above-99)
