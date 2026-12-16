@@ -1410,8 +1410,8 @@ under the matching area heading; see the
 
 - **Sonic 2 music and sound effects** now cut short notes at the right
   time even when the tempo holds the note length. The extra-life tune
-  also uses the cartridge's tone order for the PSG. A damaged driver
-  now reports an error before playback starts.
+  also uses the cartridge's tone order for the PSG. Playback now
+  reports read errors in the driver, uncompressed music and effects.
 
 - **Sonic 1 and Sonic 2 FM audio:** duration-only commands after a rest
   keep the channel at rest, removing stray beeps in Sonic 2's Special Stage

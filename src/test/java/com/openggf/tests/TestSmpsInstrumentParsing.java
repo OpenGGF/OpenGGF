@@ -15,6 +15,7 @@ import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.game.sonic2.audio.smps.Sonic2SmpsData;
 import com.openggf.audio.synth.VirtualSynthesizer;
 
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,6 +51,22 @@ public class TestSmpsInstrumentParsing {
                     () -> assertEquals(0, oneUp.psgEnvelopeByteAt(5, 0)),
                     () -> assertEquals(3, leaves.psgEnvelopeByteAt(6, 0)));
         }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void aFailedStockReadCannotMasqueradeAsAnAbsentSongOrEffect() throws IOException {
+        Sonic2SmpsLoader loader;
+        try (Rom source = new Rom()) {
+            assertTrue(source.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
+            try (Rom view = Rom.fromReader(RomByteReader.fromRom(source), "S2 music")) {
+                loader = new Sonic2SmpsLoader(view);
+            }
+        }
+
+        assertAll(
+                () -> assertThrows(UncheckedIOException.class, loader::cacheAllSfx),
+                () -> assertThrows(UncheckedIOException.class, () -> loader.loadMusic(Sonic2Music.EXTRA_LIFE.id)));
     }
 
     static class MockSynthesizer extends VirtualSynthesizer {

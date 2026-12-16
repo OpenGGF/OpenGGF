@@ -349,9 +349,8 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
 
             LOGGER.severe("Failed to parse SFX ID " + Integer.toHexString(sfxId));
             return null;
-        } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.SEVERE, "Failed to load SFX ID " + Integer.toHexString(sfxId), e);
-            return null;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load SFX ID " + Integer.toHexString(sfxId), failure);
         }
     }
 
@@ -483,9 +482,8 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
             LOGGER.info("Loaded uncompressed SMPS at " + Integer.toHexString(offset)
                     + ". Size: " + raw.length + " bytes (0x" + Integer.toHexString(raw.length) + ")");
             return new Sonic2SmpsData(raw, z80Addr, psgEnvelopes);
-        } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.SEVERE, "Failed to load uncompressed SMPS at " + Integer.toHexString(offset), e);
-            return null;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load uncompressed SMPS at " + Integer.toHexString(offset), failure);
         }
     }
 
@@ -524,33 +522,6 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
                     return size;
                 }
                 return 0x200; // 512 bytes fallback
-        }
-    }
-
-    private AbstractSmpsData loadSfxSmps(int offset, int z80Addr) {
-        try {
-            int b1 = rom.readByte(offset) & 0xFF;
-            int b2 = rom.readByte(offset + 1) & 0xFF;
-            int sizeLe = (b1) | (b2 << 8);
-            int sizeBe = (b1 << 8) | b2; // fallback only if LE is zero/invalid
-            int maxAvail = (int) Math.max(0L, rom.getSize() - offset - 2L);
-
-            int compressedSize = (sizeLe > 0 && sizeLe <= maxAvail)
-                    ? sizeLe
-                    : (sizeBe > 0 && sizeBe <= maxAvail ? sizeBe : maxAvail);
-
-            byte[] compressed = readCompressed(offset, compressedSize, maxAvail);
-            if (compressed == null) {
-                LOGGER.severe("Failed to read SMPS at " + Integer.toHexString(offset));
-                return null;
-            }
-
-            byte[] decompressed = decompressor.decompress(compressed, true);
-            LOGGER.info("Decompressed SFX SMPS at " + Integer.toHexString(offset) + ". Size: " + decompressed.length);
-            return new Sonic2SfxData(decompressed, z80Addr, 0, 0, psgEnvelopes);
-        } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.SEVERE, "Failed to load SMPS at " + Integer.toHexString(offset), e);
-            return null;
         }
     }
 
