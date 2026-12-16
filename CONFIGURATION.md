@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows the **0.7 development branch**; published 0.6 packages may
+This reference follows **0.8 on develop**. Published 0.7 packages may
 have fewer settings and different menus.
 
 Settings live in `config.yaml` in the working directory, and that file
@@ -20,6 +20,11 @@ the former default during the conversion; set `NONE` again afterwards if you wan
 it stays. On first run, a legacy `config.json` is migrated to `config.yaml` and backed up
 to `config.json.bak`. Keys are grouped into nested YAML sections rather than flat enum
 names.
+
+When the engine cannot read an existing configuration, it leaves the
+file in place and skips writes and legacy migration for that session.
+This includes the hub's last selection. Discord Rich Presence stays
+off until a later launch can read your preferences.
 
 For development configurations where keeping the complete editable setting list is more
 useful, set `config.preserveExplicitDefaults: true` before starting the engine. The
