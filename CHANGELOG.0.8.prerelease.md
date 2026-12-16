@@ -447,6 +447,9 @@ under the matching area heading; see the
 - Death Egg's run-in camera follows the assembled player position, including
   the solo Tails spawn offset.
 
+- Sky Sanctuary's flat bridges start to break up when a player lands.
+  If Tails lands alone, the bridge falls away from his side.
+
 - Sky Sanctuary's crane flips the grabbed player's sprite while preserving
   their facing direction.
 

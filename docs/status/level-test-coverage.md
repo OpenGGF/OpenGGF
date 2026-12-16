@@ -3989,6 +3989,11 @@ The Sonic+Tails segment follow-up adds checks for
 and [ICZ1 placed freezer bounds](../architecture/validation/levels/s3k-icz-act1.md#placed-freezer-capture-extents-2026-12-02).
 The level matrices retain the remaining configuration and route obligations.
 
+[Sky Sanctuary's flat bridge](../architecture/validation/levels/s3k-ssz-act1.md#flat-bridge-contact-on-16-december-2026)
+now has checks for the first landing, which rider sets the direction
+and the first change in width. Diagonal sections and near-full slot
+tables still need independent checks.
+
 Lava Reef boss approach and Sky Sanctuary arena follow-up (2026-12-01).
 Focused regressions check the [autoscroll controller and lava surface](../architecture/validation/levels/s3k-lrz-boss.md#autoscroll-controller-and-lava-placement-2026-12-01)
 and the [eased Tails death plane](../architecture/validation/levels/s3k-ssz-act1.md#final-arena-sidekick-death-plane-2026-12-01).
