@@ -1926,9 +1926,8 @@ public final class RewindRoundTripHarness {
         // S1 spiked-ball chain child — parent is placed Obj57 and spawns children lazily.
         m.put("com.openggf.game.sonic1.objects.Sonic1SpikedBallChainObjectInstance$ChainChild",
                 "com.openggf.game.sonic1.objects.Sonic1SpikedBallChainObjectInstance");
-        // NOTE: BalkiryBadnikInstance OMITTED: its ctor calls spawnJetChild() immediately,
-        // which would add a BalkiryJetObjectInstance to the OM before we add our probe child,
-        // causing a double-jet on restore. BalkiryJetObjectInstance stays parent-dependent.
+        // TestSkyChaseSlotOrder restores a placed pair after both parents have
+        // requested their jets. A single synthetic jet cannot check that order.
         // NOTE: Sonic2CPZBossInstance OMITTED: its ctor spawns all 5 CPZ components
         // (CPZBossContainer, CPZBossFlame, CPZBossPipe, CPZBossPump, CPZBossRobotnik)
         // immediately, polluting the OM before the probe adds its single child.
@@ -2017,7 +2016,7 @@ public final class RewindRoundTripHarness {
                     Sonic1ObjectIds.SPIKED_BALL_CHAIN),
             // LBZ2 Robotnik ship: Obj C6 (camera child is spawned only after the ride sequence).
             Map.entry("com.openggf.game.sonic3k.objects.Lbz2RobotnikShipInstance", 0xC6)
-            // Omitted: BalkiryBadnikInstance (spawns jet in ctor — would pollute OM)
+            // Balkiry and its jet use the live Sky Chase graph test above.
             // Omitted: Sonic2CPZBossInstance (spawns 5 children in ctor — would pollute OM)
     );
 
