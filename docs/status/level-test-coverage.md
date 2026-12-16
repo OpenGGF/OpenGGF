@@ -212,6 +212,12 @@ and the platform and spike slot dispatches. Both stock level-select fixtures
 serve as controls for the corresponding campaign segments. The
 [frontier log](trace-frontier-log.md#2026-12-01---sky-chase-ride-transfers-and-wing-fortress-platform-release)
 records the remaining route comparisons.
+
+The [ring loss checks](../architecture/validation/levels/s1-s2-ring-dispatch.md)
+cover the Star Light explosion, Casino Night placement and direct spike
+contacts in Mystic Cave and Oil Ocean. Interrupted inputs and slot
+identity are tracked separately.
+
 The focused Sonic 2 death-pass checks cover the transition frame, continued
 reserved-slot execution, previous-frame visibility, and rewind of the
 display-only submissions. They exercise the same ordinary-level dispatch

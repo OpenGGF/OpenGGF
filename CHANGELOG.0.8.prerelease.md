@@ -896,6 +896,10 @@ under the matching area heading; see the
   replay can use the observed routine-zero interrupt count at the first
   gameplay service of each matching stage load.
 
+- **Sonic 1, Sonic 2 and Knuckles in Sonic 2** scatter lost rings when
+  the first ring gets its turn. Nearby objects can no longer take slots
+  that belong to the spill and change when those rings bounce.
+
 - **Sonic 2 Spiker** initializes before starting its patrol, preserving the
   original timing of drill throws and player contact.
 

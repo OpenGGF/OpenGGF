@@ -1,8 +1,15 @@
 package com.openggf.level.rings;
 
 import com.openggf.game.GameModule;
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic1.Sonic1GameModule;
+import com.openggf.game.sonic1.objects.Sonic1ObjectRegistry;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.objects.MonitorObjectInstance;
+import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
+import com.openggf.game.sonic2.objects.SpikeObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance;
@@ -44,6 +51,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -241,13 +249,10 @@ class TestLostRingObjectInstance {
 
     @Test
     void s3kReverseGravityProbesCeilingNotFloor() {
-        // ROM: S3K Reverse_gravity_flag routes Obj37 to Obj_Bouncing_Ring_Reverse_Gravity,
-        // which probes the CEILING (RingCheckFloorDist_ReverseGravity, :20411-20423, scanning
-        // upward from y_pos - y_radius). loc_1A7E8's `bmi.s loc_1A83C` (sonic3k.asm:35719) gates
-        // that probe on y_vel being NON-NEGATIVE, exactly as the upright body's `bmi.s loc_1A7B0`
-        // (:35807) does: velocity is never inverted, so positive y_vel is "falling" toward the
-        // ceiling that serves as the floor here. The launch velocity that reaches this state is
-        // the positive half of the spill fan. Relocated from RingManager.java:1271-1294.
+        // Both loc_1A7E8 (sonic3k.asm:35715-35726) and loc_1A75C (sonic3k.asm:35664-35675)
+        // skip the probe on negative Y velocity. In reverse gravity, positive velocity
+        // moves toward the ceiling. RingCheckFloorDist_ReverseGravity (sonic3k.asm:20447-20457)
+        // subtracts the radius and mirrors the scan coordinate.
         ProbeRecordingRing ring = new ProbeRecordingRing(0x100, 0x100, 0, /*y_vel falling*/0x0400,
                 /*mask*/GameRules.SONIC_2.ring().ringFloorCheckMask(),
                 /*reverseGravity*/true);
@@ -307,10 +312,9 @@ class TestLostRingObjectInstance {
 
     @Test
     void s2LostRingFloorProbeUsesLatchedPriorBuildSpritesRenderFlag() {
-        // S2 Obj37_Main reads render_flags bit 7 before RingCheckFloorDist (s2.asm:25215-25217).
+        // Obj37_Main (s2.asm:25209-25224) reads render_flags bit 7 before the floor probe.
         // BuildSprites clears and refreshes that bit after DisplaySprite using width_pixels=8 and
-        // the assumed 32 px Y band (s2.asm:30560-30588), so the floor probe must observe the
-        // previously latched bit, not a same-step visibility recomputation after movement.
+        // the assumed 32 px Y band (s2.asm:30560-30588). The floor probe sees the prior flag.
         AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
         LatchedRenderProbeRing ring = new LatchedRenderProbeRing(
                 0x100, 0x00FF, 0, 0x0200,
@@ -812,14 +816,130 @@ class TestLostRingObjectInstance {
     }
 
     @Test
-    void s3kPlayerTouchPublishesTheSpillBeforeTheNextSidekickScan() throws Exception {
+    void s1SpillKeepsTheSlotOfALaterExplosionOccupiedDuringAllocation() throws Exception {
+        var sonic = new SpawnTestPlayableSprite((short) 100, (short) 100);
+        sonic.setRingCount(3);
+        var objects = touchWorld(sonic, null, new Sonic1ObjectRegistry(), List.of());
+        objects.enableCounterBasedRespawn();
+        objects.reset(0);
+        objects.addDynamicObjectAtSlot(new Hazard(), 32);
+        objects.addDynamicObjectAtSlot(new Hazard() {
+            @Override public int getCollisionFlags() { return 0; }
+            @Override public void update(int clock, PlayableEntity player) { setDestroyed(true); }
+        }, 34);
+
+        objects.snapshotTouchResponseState();
+        objects.runTouchResponsesForPlayer(sonic, 1, true);
+        assertTrue(sonic.getInvulnerable());
+        assertEquals(3, sonic.getRingCount());
+        objects.update(0, sonic, List.of(), 1, false);
+
+        // RLoss_Count takes the next free slots while 34 still has its final update.
+        assertEquals(0, sonic.getRingCount());
+        var rings = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(List.of(33, 35, 36), rings.stream().map(LostRingObjectInstance::getSlotIndex).sorted().toList());
+        assertEquals(-1, objects.objectIdInSlot(34));
+        for (var ring : rings) {
+            assertEquals((100 << 8) + ring.getXVelForTest(), ring.getXSubpixelForTest());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void s2SpillRunsInItsOwnSlotBeforePostCameraPlacement(boolean freeEarlierSlot) throws Exception {
+        var sonic = new SpawnTestPlayableSprite((short) 100, (short) 100);
+        sonic.setRingCount(3);
+        var monitor = new ObjectSpawn(0x2C0, 100, 0x26, 0, 0, false, 100);
+        var objects = touchWorld(sonic, null, new Sonic2ObjectRegistry(),
+                List.of(monitor));
+        objects.enableExecThenLoadPlacement();
+        objects.reset(0);
+        objects.addDynamicObjectAtSlot(new Hazard() {
+            @Override public void update(int clock, PlayableEntity player) {
+                if (freeEarlierSlot) setDestroyed(true);
+            }
+        }, 16);
+        objects.snapshotTouchResponseState();
+        objects.runTouchResponsesForPlayer(sonic, 1, true);
+        assertTrue(sonic.getInvulnerable(), "the hazard hit went through TouchResponse");
+        assertEquals(3, sonic.getRingCount(), "HurtCharacter leaves the ring bank for Obj37_Init");
+
+        objects.update(0, sonic, List.of(), 1, false);
+        objects.postCameraPlacementUpdate(0x80);
+        var placed = objects.activeObjectsOfType(MonitorObjectInstance.class);
+        assertEquals(1, placed.size());
+        assertEquals(freeEarlierSlot ? 19 : 20, placed.getFirst().getSlotIndex(),
+                "ObjectsManager loads the monitor only after the whole spill has allocated");
+        assertEquals(0, sonic.getRingCount());
+        var rings = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(3, rings.size());
+        for (var ring : rings) {
+            int slot = ring.getSlotIndex();
+            assertEquals((100 << 8) + (slot < 17 ? 0 : ring.getXVelForTest()), ring.getXSubpixelForTest(),
+                    "only slots reached by RunObjects move on the spill pass");
+        }
+        assertEquals(0x37, objects.objectIdInSlot(freeEarlierSlot ? 16 : 19));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {16, 17})
+    void s2SpikeAdmitsOnlyTheOwnerUntilItsSlotRuns(int spikeSlot) throws Exception {
+        var sonic = new SpawnTestPlayableSprite((short) 100, (short) 100);
+        sonic.setRingCount(3);
+        var objects = touchWorld(sonic, null, new Sonic2ObjectRegistry(), List.of());
+        var spike = new SpikeObjectInstance(new ObjectSpawn(100, 132, 0x36, 0, 0, false, 132), "Spikes") {
+            @Override public void update(int clock, PlayableEntity player) {
+                if (player.getInvulnerable()) return;
+                onSolidContact(player, new SolidContact(true, false, false, true, false), clock);
+                var pending = objects.activeObjectsOfType(LostRingObjectInstance.class);
+                assertEquals(1, pending.size());
+                assertTrue(pending.getFirst().isPendingSpillOwner());
+            }
+        };
+        objects.addDynamicObjectAtSlot(spike, spikeSlot);
+        objects.update(0, sonic, List.of(), 1, false);
+        if (spikeSlot == 17) {
+            var owner = objects.activeObjectsOfType(LostRingObjectInstance.class).getFirst();
+            assertEquals(16, owner.getSlotIndex());
+            assertEquals(0, owner.getYVelForTest());
+            assertEquals(3, sonic.getRingCount(), "the slot behind the spike waits for the next pass");
+            objects.update(0, sonic, List.of(), 2, false);
+        }
+
+        assertEquals(0, sonic.getRingCount());
+        var rings = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(3, rings.size());
+        for (var ring : rings) {
+            assertEquals((100 << 8) + ring.getXVelForTest(), ring.getXSubpixelForTest());
+        }
+    }
+
+    @Test
+    void failedS2OwnerAllocationPreservesTheBankAndOutsideDispatchStillSpillsImmediately() throws Exception {
+        var sonic = new SpawnTestPlayableSprite((short) 100, (short) 100);
+        sonic.setRingCount(3);
+        var objects = touchWorld(sonic, null, new Sonic2ObjectRegistry(), List.of());
         var level = GameServices.level();
-        var camera = mock(Camera.class);
-        when(camera.getWidth()).thenReturn((short) 320);
-        when(camera.getHeight()).thenReturn((short) 224);
-        var table = mock(com.openggf.level.objects.TouchResponseTable.class);
-        when(table.getWidthRadius(anyInt())).thenReturn(8);
-        when(table.getHeightRadius(anyInt())).thenReturn(8);
+        objects.addDynamicObjectAtSlot(new Hazard() {
+            @Override public void update(int clock, PlayableEntity player) {
+                level.spawnLostRings(sonic, clock);
+            }
+        }, 16);
+        objects.reserveAllButNFreeSlots(0);
+        objects.update(0, sonic, List.of(), 1, false);
+        assertEquals(3, sonic.getRingCount());
+        assertTrue(objects.activeObjectsOfType(LostRingObjectInstance.class).isEmpty());
+
+        objects.releaseDynamicSlot(17);
+        level.spawnLostRings(sonic, 1);
+        var rings = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(1, rings.size(), "the only free slot limits this spill");
+        assertFalse(rings.getFirst().isPendingSpillOwner());
+        assertEquals(0, sonic.getRingCount());
+    }
+
+    @Test
+    void s3kPlayerTouchPublishesTheSpillBeforeTheNextSidekickScan() throws Exception {
         var sonic = new SpawnTestPlayableSprite((short) 100, (short) 100);
         sonic.setRingCount(3);
         var tails = mock(AbstractPlayableSprite.class);
@@ -827,30 +947,7 @@ class TestLostRingObjectInstance {
         when(tails.getCentreY()).thenReturn((short) 100);
         when(tails.getYRadius()).thenReturn((short) 19);
         when(tails.isCpuControlled()).thenReturn(true);
-        var sprites = mock(com.openggf.sprites.managers.SpriteManager.class);
-        when(sprites.getMainPlayable()).thenReturn(sonic);
-        when(sprites.getAllSprites()).thenReturn(List.of(sonic, tails));
-        var services = new com.openggf.level.objects.TestObjectServices() {
-            @Override
-            public void spawnLostRingsAfterCurrentFrame(com.openggf.game.PlayableEntity player, int frameCounter) {
-                level.spawnLostRingsAfterCurrentFrame((AbstractPlayableSprite) player, frameCounter);
-            }
-        };
-        services.withLevelManager(level).withCamera(camera).withSpriteManager(sprites)
-                .withDebugOverlay(mock(com.openggf.debug.DebugOverlayManager.class));
-        var objects = new ObjectManager(List.of(), new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K),
-                0, null, table, GraphicsManager.getInstance(), camera, services);
-        services.withDirectObjectManager(objects);
-        setField(level, "objectManager", objects);
-        setField(level, "ringManager", buildRingManagerWithLevelManager(level));
-
-        class Hazard extends AbstractObjectInstance implements com.openggf.level.objects.TouchResponseProvider {
-            Hazard() { super(new ObjectSpawn(100, 100, 0x52, 0, 0, false, 0), "Hazard"); }
-            @Override public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) {}
-            @Override public void update(int clock, com.openggf.game.PlayableEntity player) {}
-            @Override public int getCollisionFlags() { return 0x87; }
-            @Override public int getCollisionProperty() { return 0; }
-        }
+        var objects = touchWorld(sonic, tails, new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), List.of());
         objects.addDynamicObjectAtSlot(new Hazard(), 12);
         objects.publishRepresentedInitialCollisionResponseList();
         objects.snapshotTouchResponseState(true);
@@ -866,6 +963,48 @@ class TestLostRingObjectInstance {
         objects.runTouchResponsesForPlayer(tails, 2, true);
         assertFalse(rings.getFirst().isCollected(), "Sonic's timer blocks recollection");
         verify(tails, never()).applyHurt(anyInt());
+    }
+
+    private ObjectManager touchWorld(SpawnTestPlayableSprite sonic, AbstractPlayableSprite tails,
+                                     ObjectRegistry registry, List<ObjectSpawn> spawns) throws Exception {
+        var level = GameServices.level();
+        var camera = mock(Camera.class);
+        when(camera.getWidth()).thenReturn((short) 320);
+        when(camera.getHeight()).thenReturn((short) 224);
+        var table = mock(com.openggf.level.objects.TouchResponseTable.class);
+        when(table.getWidthRadius(anyInt())).thenReturn(8);
+        when(table.getHeightRadius(anyInt())).thenReturn(8);
+        var sprites = mock(com.openggf.sprites.managers.SpriteManager.class);
+        when(sprites.getMainPlayable()).thenReturn(sonic);
+        when(sprites.getAllSprites()).thenReturn(tails == null ? List.of(sonic) : List.of(sonic, tails));
+        var services = new com.openggf.level.objects.TestObjectServices() {
+            @Override
+            public void spawnLostRings(PlayableEntity player, int frameCounter) {
+                level.spawnLostRings((AbstractPlayableSprite) player, frameCounter);
+            }
+            @Override
+            public void spawnLostRingsAfterCurrentFrame(PlayableEntity player, int frameCounter) {
+                level.spawnLostRingsAfterCurrentFrame((AbstractPlayableSprite) player, frameCounter);
+            }
+        };
+        services.withLevelManager(level).withCamera(camera).withSpriteManager(sprites)
+                .withDebugOverlay(mock(com.openggf.debug.DebugOverlayManager.class));
+        if (registry instanceof Sonic1ObjectRegistry) services.withGameModule(new Sonic1GameModule());
+        if (registry instanceof Sonic2ObjectRegistry) services.withGameModule(new Sonic2GameModule());
+        var objects = new ObjectManager(spawns, registry,
+                0, null, table, GraphicsManager.getInstance(), camera, services);
+        services.withDirectObjectManager(objects);
+        setField(level, "objectManager", objects);
+        setField(level, "ringManager", buildRingManagerWithLevelManager(level));
+        return objects;
+    }
+
+    private static class Hazard extends AbstractObjectInstance implements com.openggf.level.objects.TouchResponseProvider {
+        Hazard() { super(new ObjectSpawn(100, 100, 0x52, 0, 0, false, 0), "Hazard"); }
+        @Override public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) {}
+        @Override public void update(int clock, PlayableEntity player) {}
+        @Override public int getCollisionFlags() { return 0x87; }
+        @Override public int getCollisionProperty() { return 0; }
     }
 
     @Test
