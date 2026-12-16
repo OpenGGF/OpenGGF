@@ -877,6 +877,11 @@ final class GameLoopSpecialStageLifecycle {
     }
 
     void updateSpecialStageInput() {
+        // Vint_CtrlDMA (s2.asm:998-1002) latched its DMA-only service during the scan.
+        // Keep the last poll visible before the special stage reads either player.
+        if (host.plcFrame() != null && host.plcFrame().hasExplicitDmaQueueService()) {
+            com.openggf.control.InputHandlerInternalAccess.retainExclusivePoll(host.input());
+        }
         SpecialStageProvider ssProvider = host.activeProvider();
         if (GameLoopSpecialStageInput.handleDebugInput(ssProvider, host.config(),
                 host::debugKeyPressed)) {

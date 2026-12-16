@@ -3,6 +3,17 @@ package com.openggf.control;
 /** Host-only player edge bridge; these operations are not the creator InputHandler API. */
 public final class InputHandlerInternalAccess {
     private InputHandlerInternalAccess() { }
+
+    /** Worker Start is a native pad edge. It never owns a host pause shortcut. */
+    public static boolean exclusiveStartPressed(InputHandler input) {
+        return input.exclusiveHeldInput != null && input.logical().player1().startPressed();
+    }
+
+    /** A DMA-only service retained the controller byte from the previous poll. */
+    public static void retainExclusivePoll(InputHandler input) {
+        if (input.exclusiveHeldInput != null) input.exclusiveHeldInput.retainUnpolledState();
+    }
+
     /**
      * A run-to-completion input consumer on the window thread. Event collection must
      * finish before entry. Logical re-reads reuse its pad sample, while keyboard/text

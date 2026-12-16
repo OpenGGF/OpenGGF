@@ -5,6 +5,8 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.palette.PaletteColorStateAdapter;
+import com.openggf.game.rewind.snapshot.PaletteColorSnapshot;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
@@ -38,6 +40,14 @@ class Sonic1PaletteCycler implements AnimatedPaletteManager {
     private final List<PaletteCycle> cycles;
     private final Sonic1ConveyorState conveyorState;
     private final CycleData cycleData;
+    private Palette[] ownedUnderwaterPalettes;
+    // The ordinary palette surface already has its own registry entry. LZ's
+    // cycles use a separate underwater bank and upload it with the live line 0.
+    private final PaletteColorStateAdapter underwaterColors = new PaletteColorStateAdapter(
+            () -> null, () -> ownedUnderwaterPalettes, () -> null);
+
+    static final int CLOCKS_ONLY = 0x53315031; // S1P1, process-local rewind payload
+    private static final int CLOCKS_AND_COLORS = 0x53315032;
 
     Sonic1PaletteCycler(Level level, int zoneIndex) {
         this(level, zoneIndex, resolveConveyorState());
@@ -64,7 +74,8 @@ class Sonic1PaletteCycler implements AnimatedPaletteManager {
 
     /** Owner-local payload carried by S1's existing pattern-animation snapshot. */
     byte[] captureCyclerState() {
-        int size = 8;
+        byte[] colors = underwaterColors.capture().underwaterRgb();
+        int size = 12 + colors.length;
         List<byte[]> states = new ArrayList<>(cycles.size());
         for (PaletteCycle cycle : cycles) {
             byte[] state = com.openggf.game.rewind.schema.PaletteCycleStateCodec.capture(cycle);
@@ -72,29 +83,47 @@ class Sonic1PaletteCycler implements AnimatedPaletteManager {
             size += 4 + state.length;
         }
         var buffer = java.nio.ByteBuffer.allocate(size);
-        buffer.putInt(0x53315031); // S1P1: private payload version, never ROM data.
+        buffer.putInt(CLOCKS_AND_COLORS);
         buffer.putInt(states.size());
         for (byte[] state : states) buffer.putInt(state.length).put(state);
-        return buffer.array();
+        return buffer.putInt(colors.length).put(colors).array();
     }
 
     /** Missing legacy state leaves the live palette clock alone, like S2. */
     void restoreCyclerState(byte[] state) {
-        if (state == null || state.length < 8) return;
+        if (state == null) return;
+        if (state.length < 8) throw new IllegalArgumentException("Incomplete S1 palette snapshot");
         var buffer = java.nio.ByteBuffer.wrap(state);
-        if (buffer.getInt() != 0x53315031 || buffer.getInt() != cycles.size()) return;
+        int format = buffer.getInt();
+        if ((format != CLOCKS_ONLY && format != CLOCKS_AND_COLORS) || buffer.getInt() != cycles.size())
+            throw new IllegalArgumentException("Unexpected S1 palette cycle layout");
         List<byte[]> states = new ArrayList<>(cycles.size());
         for (PaletteCycle cycle : cycles) {
             int expected = com.openggf.game.rewind.schema.PaletteCycleStateCodec.sizeOf(cycle);
-            if (buffer.remaining() < 4 || buffer.getInt() != expected || buffer.remaining() < expected) return;
+            if (buffer.remaining() < 4 || buffer.getInt() != expected || buffer.remaining() < expected)
+                throw new IllegalArgumentException("Incorrect S1 palette cycle length");
             byte[] bytes = new byte[expected];
             buffer.get(bytes);
             states.add(bytes);
         }
-        if (buffer.hasRemaining()) return;
+        byte[] colors = null;
+        if (format == CLOCKS_AND_COLORS) {
+            int expected = ownedUnderwaterPalettes == null ? 0
+                    : ownedUnderwaterPalettes.length * Palette.PALETTE_SIZE * 3;
+            if (buffer.remaining() < 4 || buffer.getInt() != expected || buffer.remaining() != expected)
+                throw new IllegalArgumentException("Unexpected S1 underwater palette layout");
+            colors = new byte[expected];
+            buffer.get(colors);
+        }
+        if (buffer.hasRemaining()) throw new IllegalArgumentException("Trailing S1 palette data");
         // Validate the complete shape before changing any cycle.
         for (int i = 0; i < cycles.size(); i++)
             com.openggf.game.rewind.schema.PaletteCycleStateCodec.restore(cycles.get(i), states.get(i));
+        if (colors != null && colors.length != 0) {
+            underwaterColors.restore(new PaletteColorSnapshot(new byte[0], colors));
+            GraphicsManager graphics = GameServices.graphics();
+            if (graphics.isGlInitialized()) cacheUnderwaterPalette(graphics, level, ownedUnderwaterPalettes);
+        }
     }
 
     private List<PaletteCycle> createCycles(int zoneIndex) {
@@ -130,11 +159,12 @@ class Sonic1PaletteCycler implements AnimatedPaletteManager {
      * <pre>
      * PalCycle_LZ: timer 2, 4 frames, 4 colors at v_palette+$56
      * Palette line 2 (index 2), colors 11,12,13,14
-     * Also applies to underwater palette (not yet implemented)
+     * Also applies to the private underwater palette
      * </pre>
      */
     private List<PaletteCycle> createLzCycles() {
         Palette[] underwaterPalettes = loadLzUnderwaterPalettes();
+        ownedUnderwaterPalettes = underwaterPalettes;
         boolean sbz3Waterfall = isSbz3FeatureState();
 
         List<PaletteCycle> list = new ArrayList<>(2);

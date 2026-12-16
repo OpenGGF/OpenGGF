@@ -2757,6 +2757,36 @@ when both runs consume identical inputs. See the
 [Stageplay design](designs/2026-10-21-stageplay.md).
 
 
+### Rewind the last published image as well as the animation clock
+
+In Three Openings, restoring the Sonic 1 palette colours left the next palette
+write out of phase. Keep the palette timers and the cycler's private Labyrinth
+underwater bank in the existing pattern animator snapshot. Save the actual
+tiles too. The handler counters describe the next update. A positive timer
+can leave a future flower frame visible for four ticks after restore. A 36-tick
+GHZ interval happened to end on matching art. A 12-tick interval exposed the
+difference when comparing full GPU images, even with matching positions and
+producer PCM.
+
+### Standalone presentation needs its supplied output owner
+
+In Three Openings, calling `setRom` after binding the standalone menu producer
+rebuilt presentation and replaced the capture sink. Requests succeeded but the
+recording contained only a header. Load SMPS data through the profile loader,
+retain the supplied configuration and verify the emitted PCM.
+
+### Window projection and visibility
+
+PixelFont uses a bottom-up projection from a 224-pixel origin. The 1024×700
+top-left projection for the panes put its text offscreen. Give text its own
+projection and verify a captured frame.
+
+In the 2026-10-08 X11 startup investigation, GLFW waited for VisibilityNotify
+while ConfigureNotify events kept its queue busy. A plain Xlib control window
+also failed to map on the locked desktop. The Three Openings host creates a
+hidden window, requests the map and holds its title until the window is
+viewable. Use `tools/challenge/check_window_startup.py` to compare the two.
+
 ### Offline native worlds need the complete presentation binding (Stageplay, 2026-10-21)
 
 `GameplaySessionFactory.attachManagers` creates owners but does not bind the graphics

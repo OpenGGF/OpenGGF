@@ -114,6 +114,10 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
 
 ## Experimental projects
 
+- [Three Openings](../../examples/three-openings/README.md) runs three opening
+  acts in separate JVMs with a shared controller, linked pause and selectable
+  sound. See the [host walkthrough](guides/three-openings.md).
+
 - [Mutator Lab](../../examples/example-mutators/README.md) — an eleven-effect
   catalogue for Sonic 1, Sonic 2 and Sonic 3 & Knuckles, with common widgets,
   explicit live/load scopes and rewind-separated preferences. See the

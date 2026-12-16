@@ -212,6 +212,7 @@ public class AudioManager implements MusicRestoreSink {
     private Object offlineCadenceOwner;
     private int offlineServiceHz;
     private String standaloneGameId;
+    private SonicConfigurationService standaloneConfiguration;
     private long standaloneVoiceId = 1;
     /** Transferred launch-port lifetime remains with the manager. */
     private StreamedMusicPort streamedMusicPort = StreamedMusicPort.EMPTY;
@@ -292,6 +293,7 @@ public class AudioManager implements MusicRestoreSink {
         manager.sourcePublication.initializeStandalone(profile, rules);
         manager.presentationBinding.installStandalone(sink, coordFlagHandlers);
         manager.standaloneGameId = gameId;
+        manager.standaloneConfiguration = java.util.Objects.requireNonNull(config, "config");
         manager.presentationBinding.initializeStandalone(
                 gameId, profile, config, coordFlagHandlers);
         return manager;
@@ -754,7 +756,7 @@ public class AudioManager implements MusicRestoreSink {
         captureLeases.endCaptureMode();
     }
 
-    private static int configuredPcmHistoryFrames(int sampleRate) {
+    private int configuredPcmHistoryFrames(int sampleRate) {
         var config = configuredServicesOrNull();
         if (config == null) {
             return sampleRate * PCM_HISTORY_SECONDS;
@@ -770,7 +772,8 @@ public class AudioManager implements MusicRestoreSink {
         return Math.clamp(percent, 0, 100) * AudioPresentationMixer.UNITY_GAIN / 100;
     }
 
-    private static com.openggf.configuration.SonicConfigurationService configuredServicesOrNull() {
+    private SonicConfigurationService configuredServicesOrNull() {
+        if (standaloneConfiguration != null) return standaloneConfiguration;
         try {
             return GameServices.configuration();
         } catch (IllegalStateException e) {

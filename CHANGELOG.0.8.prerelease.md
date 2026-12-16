@@ -2514,6 +2514,14 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- [Three Openings](examples/three-openings/README.md) is an experimental
+  standalone JVM tool. Use one controller to play the openings of Sonic 1,
+  Sonic 2 and Sonic 3 & Knuckles side by side. Each game keeps its own clock,
+  input polling and sound. You can pause or restart all three and choose which
+  one to hear. The prototype covers the openings only.
+- Sonic 1 rewind restores the animated tiles on screen and Labyrinth's
+  underwater colours immediately, even between animation updates.
+
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.

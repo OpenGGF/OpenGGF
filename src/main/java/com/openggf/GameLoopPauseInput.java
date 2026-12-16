@@ -2,6 +2,7 @@ package com.openggf;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
@@ -187,6 +188,7 @@ final class GameLoopPauseInput {
             return PlaybackInputBridge.wasStartPressedBeforePoll(playback);
         }
         return playback.isCurrentForcedStartPress()
+                || InputHandlerInternalAccess.exclusiveStartPressed(input)
                 || (RecordedInputOwnership.active(input) && input.logical().player1().startPressed());
     }
 
