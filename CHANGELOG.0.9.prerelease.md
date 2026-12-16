@@ -15,6 +15,8 @@ matching area heading; see the
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   Angel Island also avoids allocating a background framebuffer as wide as the level.
+- Keep Sonic 2's player sprites intact when the animation changes. A new pose
+  could briefly show pieces of the previous one.
 - Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
   poses directly and finding their animation periods in a single pass.
 - Lower generated record methods to direct bytecode in the Android package.
