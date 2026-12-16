@@ -2,9 +2,9 @@
 
 The September reference needs Java 21. Release now uses Java 25, checks
 six cartridge images and the USA disc, and selects a different set of
-replays. The [December review](#december-inventory-after-the-continuous-capture-update)
-proposes `a5f5d0d50fe4647b08f292aa60c2eb510b2c9ba0` for the
-current inventory. A new pin never certifies a later candidate.
+replays. The [merge queue review](#review-after-the-december-merge-queue)
+sets the reference to `2e18695232737979c8fc9627f4b63d283626eaf4`.
+A new pin never certifies a later candidate.
 
 ## From September to the first December reference
 
@@ -84,12 +84,10 @@ still affect the fixture digest.
 
 ## December inventory after the continuous capture update
 
-The proposed reference is `a5f5d0d50fe4647b08f292aa60c2eb510b2c9ba0`.
+The initial proposal used `a5f5d0d50fe4647b08f292aa60c2eb510b2c9ba0`.
 It includes the complete capture update from develop, the contact fixes,
-both Death Egg controls and the optional physical slot probe. Review
-those changes before accepting the pin. Keep this commit in the release
-history. A squash or rebase that drops it requires another review of the
-resulting commit and a fresh comparison.
+both Death Egg controls and the optional physical slot probe. This commit
+remains in the PR history so the original comparison can be reproduced.
 
 I ran the full `-Ptrace-replay` profile with seven verified media files
 at each revision below. Each run used Java 25 and its own output
@@ -150,6 +148,46 @@ decoded file at `acc9650853` is
 The route list now names the installed gzip file. The fixture test
 runs preflight against the checked-in files as well as the synthetic
 tree. The gate still requires all ten inputs and 26 test identities.
+
+## Review after the December merge queue
+
+I replayed the previous reference `a5f5d0d50f` and the merged
+`develop` commit `2e18695232737979c8fc9627f4b63d283626eaf4` in separate
+clean checkouts with Java 25 and the same seven verified media files.
+The existing comparator rejected the changed inventory. I compared the
+test identities, outcomes and reports before moving the pin.
+
+| Revision | Trace sources | Test identities | Executions | Skipped | Failures or errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `a5f5d0d50f` | 209 | 977 | 979 | 8 | 0 |
+| `2e18695232` | 211 | 988 | 990 | 8 | 0 |
+
+All 976 shared identities kept their outcomes, including the eight
+classified skips. The 12 new identities passed. Adding the segment
+selection suite raised the suite count from 157 to 158.
+
+- #849 replaced the sparse-frame bonus boundary test with nine cases.
+  They check the last represented update and reject a departure inferred
+  from a later row. Two segment-selection tests distinguish an ordinary
+  exit from a bridge with no independent gameplay.
+- #845 added a negative control for the Sonic CD ring comparison.
+- `TestTraceSegmentSelection.java` and `RingSlotAudit.java` account for
+  the two additions under `tests/trace`. The fixture digest is unchanged.
+
+Both runs produced the same 283 report paths. Of those, 280 matched
+exactly. The `scd_ppz1` and `scd_qqz1` reports now compare `rings`.
+Neither reported any errors. The `s3k_slots1` report compares 5,260
+updates, one more than before. Row 5,265 has the reload bit set (`0x8C`).
+It is contiguous with the preceding row, advances the gameplay counter
+by one and represents a full level frame. The following hold stays
+outside the comparison. The extra row produced no error or warning.
+
+Both coverage checks ran all 92 cartridge cases. Replay coverage rose
+from 95 of 98 to 96 of 99 with the extra ring control. The same three
+optional native Sonic CD cases skipped in each selection. The comparison
+rules and the release requirements are unchanged. Keep the new reference
+in the candidate's history and compare the candidate itself before
+publication.
 
 ## Requalification
 
