@@ -31,6 +31,7 @@ import java.util.Optional;
  */
 public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
         com.openggf.game.internal.NativeSpecialStageStartup,
+        com.openggf.game.internal.NativeSpecialStageResultsClock,
         com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
     private final Sonic3kSpecialStageManager manager;
 
@@ -70,6 +71,16 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
     @Override
     public SpecialStageViewport getSpecialStageViewport() {
         return viewport;
+    }
+
+    @Override
+    public boolean awaitsResultsEntryVblank() {
+        // loc_84C2 (sonic3k.asm:10773-10780) and loc_853E (sonic3k.asm:10809-10813)
+        // both wait before Process_Sprites. The results loop continues this
+        // clock at loc_2E24C (sonic3k.asm:63243-63256).
+        // NativeSpecialStageStartup owns the masked setup and first wait
+        // separately. Neither goes through the ordinary stage scan.
+        return true;
     }
 
     @Override

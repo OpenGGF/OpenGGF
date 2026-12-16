@@ -1020,21 +1020,11 @@ public class TraceBinder {
                     0, 1, false));
         }
         if (expected.statusByte() >= 0 && actual.statusByte() >= 0) {
-            if (isSidekickHurtOnObjectOnlyStatusMismatch(expected, actual)
-                    || isGroundedSidekickOnObjectPushOnlyStatusMismatch(expected, actual)
-                    || isStationaryReleasedSidekickPushOnlyStatusMismatch(expected, actual)
-                    || isGroundedSidekickPushOnlyStatusMismatch(expected, actual)
-                    || isInactiveSidekickDespawnMarkerFacingOnlyStatusMismatch(expected, actual)
-                    || isStationarySidekickOnObjectFacingOnlyStatusMismatch(expected, actual)
-                    || isAirborneSidekickZeroHorizontalSpeedFacingOnlyStatusMismatch(expected, actual)) {
-                fields.put(prefix + "status_byte", ignoredSidekickStatus(
-                        prefix + "status_byte",
-                        expected.statusByte() & 0xFF, actual.statusByte() & 0xFF));
-            } else {
-                fields.put(prefix + "status_byte", compareNumeric(prefix + "status_byte",
-                        expected.statusByte() & 0xFF, actual.statusByte() & 0xFF,
-                        0, 1, false));
-            }
+            // Matching coordinates do not rule out a lost contact or a
+            // different facing on the next CPU pass.
+            fields.put(prefix + "status_byte", compareNumeric(prefix + "status_byte",
+                    expected.statusByte() & 0xFF, actual.statusByte() & 0xFF,
+                    0, 1, false));
         }
         if (expected.animationId() >= 0 && expected.mappingFrame() >= 0
                 && actual.animationId() >= 0 && actual.mappingFrame() >= 0) {
@@ -1283,13 +1273,7 @@ public class TraceBinder {
             TraceCharacterState expectedSidekick,
             TraceCharacterState actualSidekick) {
         return expectedSidekick.statusByte() == actualSidekick.statusByte()
-                && sameSidekickMotionStateExceptStatus(expectedSidekick, actualSidekick);
-    }
-
-    private static boolean sameSidekickMotionStateExceptStatus(
-            TraceCharacterState expectedSidekick,
-            TraceCharacterState actualSidekick) {
-        return expectedSidekick.routine() == actualSidekick.routine()
+                && expectedSidekick.routine() == actualSidekick.routine()
                 && expectedSidekick.x() == actualSidekick.x()
                 && expectedSidekick.y() == actualSidekick.y()
                 && expectedSidekick.xSub() == actualSidekick.xSub()
@@ -1310,198 +1294,8 @@ public class TraceBinder {
         return (statusByte & 0x08) != 0;
     }
 
-    private static boolean isSidekickHurtOnObjectOnlyStatusMismatch(
-            TraceCharacterState expected,
-            TraceCharacterState actual) {
-        int expectedStatus = expected.statusByte() & 0xFF;
-        int actualStatus = actual.statusByte() & 0xFF;
-        if ((expectedStatus ^ actualStatus) != 0x08) {
-            return false;
-        }
-        if ((expected.routine() & 0xFF) != 0x04 || (actual.routine() & 0xFF) != 0x04) {
-            return false;
-        }
-        return expected.x() == actual.x()
-                && expected.y() == actual.y()
-                && expected.xSub() == actual.xSub()
-                && expected.ySub() == actual.ySub()
-                && expected.xSpeed() == actual.xSpeed()
-                && expected.ySpeed() == actual.ySpeed()
-                && expected.gSpeed() == actual.gSpeed()
-                && expected.angle() == actual.angle()
-                && expected.air() == actual.air()
-                && expected.rolling() == actual.rolling();
-    }
-
-    private static boolean isGroundedSidekickOnObjectPushOnlyStatusMismatch(
-            TraceCharacterState expected,
-            TraceCharacterState actual) {
-        int expectedStatus = expected.statusByte() & 0xFF;
-        int actualStatus = actual.statusByte() & 0xFF;
-        if ((expectedStatus ^ actualStatus) != 0x20) {
-            return false;
-        }
-        if ((expected.routine() & 0xFF) != 0x02 || (actual.routine() & 0xFF) != 0x02) {
-            return false;
-        }
-        if (!hasOnObjectStatus(expected) || !hasOnObjectStatus(actual)
-                || expected.air() || actual.air()
-                || expected.rolling() || actual.rolling()) {
-            return false;
-        }
-        return expected.x() == actual.x()
-                && expected.y() == actual.y()
-                && expected.xSub() == actual.xSub()
-                && expected.ySub() == actual.ySub()
-                && expected.xSpeed() == actual.xSpeed()
-                && expected.ySpeed() == actual.ySpeed()
-                && expected.gSpeed() == actual.gSpeed()
-                && expected.angle() == actual.angle();
-    }
-
-    private static boolean isStationaryReleasedSidekickPushOnlyStatusMismatch(
-            TraceCharacterState expected,
-            TraceCharacterState actual) {
-        int expectedStatus = expected.statusByte() & 0xFF;
-        int actualStatus = actual.statusByte() & 0xFF;
-        if (expectedStatus != 0x20 || actualStatus != 0x00) {
-            return false;
-        }
-        if ((expected.routine() & 0xFF) != 0x02 || (actual.routine() & 0xFF) != 0x02) {
-            return false;
-        }
-        if (hasOnObjectStatus(expected) || hasOnObjectStatus(actual)
-                || expected.standOnObj() < 0 || actual.standOnObj() >= 0
-                || expected.air() || actual.air()
-                || expected.rolling() || actual.rolling()) {
-            return false;
-        }
-        return expected.x() == actual.x()
-                && expected.y() == actual.y()
-                && expected.xSub() == actual.xSub()
-                && expected.ySub() == actual.ySub()
-                && expected.xSpeed() == 0
-                && actual.xSpeed() == 0
-                && expected.ySpeed() == 0
-                && actual.ySpeed() == 0
-                && expected.gSpeed() == 0
-                && actual.gSpeed() == 0
-                && expected.angle() == actual.angle();
-    }
-
-    private static boolean isGroundedSidekickPushOnlyStatusMismatch(
-            TraceCharacterState expected,
-            TraceCharacterState actual) {
-        int expectedStatus = expected.statusByte() & 0xFF;
-        int actualStatus = actual.statusByte() & 0xFF;
-        if (expectedStatus != (actualStatus | 0x20)
-                || (actualStatus & 0x20) != 0
-                || (expectedStatus & ~0x20) != actualStatus) {
-            return false;
-        }
-        if ((expected.routine() & 0xFF) != 0x02 || (actual.routine() & 0xFF) != 0x02) {
-            return false;
-        }
-        if (hasOnObjectStatus(expected) || hasOnObjectStatus(actual)
-                || expected.air() || actual.air()
-                || expected.rolling() || actual.rolling()) {
-            return false;
-        }
-        return sameSidekickMotionStateExceptStatus(expected, actual);
-    }
-
-    private static boolean isInactiveSidekickDespawnMarkerFacingOnlyStatusMismatch(
-            TraceCharacterState expected,
-            TraceCharacterState actual) {
-        int expectedStatus = expected.statusByte() & 0xFF;
-        int actualStatus = actual.statusByte() & 0xFF;
-        if ((expectedStatus ^ actualStatus) != 0x01) {
-            return false;
-        }
-        if ((expected.routine() & 0xFF) != 0x02 || (actual.routine() & 0xFF) != 0x02) {
-            return false;
-        }
-        if (!expected.air() || !actual.air()
-                || expected.rolling() || actual.rolling()
-                || expected.x() != 0 || actual.x() != 0
-                || expected.y() != 0 || actual.y() != 0) {
-            return false;
-        }
-        return expected.xSub() == actual.xSub()
-                && expected.ySub() == actual.ySub()
-                && expected.xSpeed() == 0
-                && actual.xSpeed() == 0
-                && expected.ySpeed() == 0
-                && actual.ySpeed() == 0
-                && expected.gSpeed() == 0
-                && actual.gSpeed() == 0
-                && expected.angle() == actual.angle();
-    }
-
-    private static boolean isStationarySidekickOnObjectFacingOnlyStatusMismatch(
-            TraceCharacterState expected,
-            TraceCharacterState actual) {
-        int expectedStatus = expected.statusByte() & 0xFF;
-        int actualStatus = actual.statusByte() & 0xFF;
-        if ((expectedStatus ^ actualStatus) != 0x01) {
-            return false;
-        }
-        if ((expected.routine() & 0xFF) != 0x02 || (actual.routine() & 0xFF) != 0x02) {
-            return false;
-        }
-        if (!hasOnObjectStatus(expected) || !hasOnObjectStatus(actual)
-                || expected.air() || actual.air()
-                || expected.rolling() || actual.rolling()) {
-            return false;
-        }
-        return expected.x() == actual.x()
-                && expected.y() == actual.y()
-                && expected.xSub() == actual.xSub()
-                && expected.ySub() == actual.ySub()
-                && expected.xSpeed() == 0
-                && actual.xSpeed() == 0
-                && expected.ySpeed() == 0
-                && actual.ySpeed() == 0
-                && expected.gSpeed() == 0
-                && actual.gSpeed() == 0
-                && expected.angle() == actual.angle();
-    }
-
-    private static boolean isAirborneSidekickZeroHorizontalSpeedFacingOnlyStatusMismatch(
-            TraceCharacterState expected,
-            TraceCharacterState actual) {
-        int expectedStatus = expected.statusByte() & 0xFF;
-        int actualStatus = actual.statusByte() & 0xFF;
-        if ((expectedStatus ^ actualStatus) != 0x01
-                || (expectedStatus & ~0x01) != 0x02
-                || (actualStatus & ~0x01) != 0x02) {
-            return false;
-        }
-        if ((expected.routine() & 0xFF) != 0x02 || (actual.routine() & 0xFF) != 0x02) {
-            return false;
-        }
-        if (!expected.air() || !actual.air()
-                || expected.rolling() || actual.rolling()) {
-            return false;
-        }
-        return expected.x() == actual.x()
-                && expected.y() == actual.y()
-                && expected.xSub() == actual.xSub()
-                && expected.ySub() == actual.ySub()
-                && expected.xSpeed() == 0
-                && actual.xSpeed() == 0
-                && expected.ySpeed() == actual.ySpeed()
-                && expected.gSpeed() == 0
-                && actual.gSpeed() == 0
-                && expected.angle() == actual.angle();
-    }
-
     private static FieldComparison ignoredStaleSidekickInteract(String name, int expected, int actual) {
         return new FieldComparison(name, formatHex(expected), formatHex(actual), Severity.MATCH, 0);
-    }
-
-    private static FieldComparison ignoredSidekickStatus(String name, int expected, int actual) {
-        return new FieldComparison(name, formatHex(expected), formatHex(actual), Severity.MATCH, 0, true);
     }
 
     private static FieldComparison ignoredLatchedCtrl2(String name, int expected, int actual) {

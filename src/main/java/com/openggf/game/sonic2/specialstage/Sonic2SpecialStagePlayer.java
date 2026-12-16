@@ -1004,7 +1004,9 @@ public class Sonic2SpecialStagePlayer {
     public int getXPos() { return xPos; }
     public int getYPos() { return yPos; }
     public int getSSXPos() { return ssXPos; }
+    int getSSXSub() { return ssXSub & 0xFFFF; }
     public int getSSYPos() { return ssYPos; }
+    int getSSYSub() { return ssYSub & 0xFFFF; }
     public int getSSZPos() { return ssZPos; }
     public int getAngle() { return angle; }
     public int getInertia() { return inertia; }

@@ -88,6 +88,81 @@ class MavenQueueTests(unittest.TestCase):
         sweep = steps[1][steps[1].index('--sweep') + 1]
         self.assertIn('-Dopenggf.trace.sweep=' + sweep, steps[0])
 
+    @staticmethod
+    def _install_bridge(directory, frames):
+        game = directory.parents[2].name
+        stage = {'trace_profile': game + '_special_stage', 'bk2_frame_offset': 4,
+                 'trace_frame_count': 2, 'special_stage_index': 0}
+        run = {'game': game, 'run_id': directory.parent.name, 'source_bk2': 'run.bk2', 'trace_schema': 5}
+        special = directory.parent / 'ss'
+        special.mkdir()
+        (special / 'metadata.json').write_text(json.dumps({**stage, **run, 'segment_index': 0}), encoding='utf-8')
+        (special / 'physics.csv').write_text('frame,input,lag\n0,0,0\n1,0,0\n', encoding='utf-8')
+        (directory / 'metadata.json').write_text(json.dumps({
+            **run, 'segment_index': 1, 'bk2_frame_offset': 7, 'trace_frame_count': frames}), encoding='utf-8')
+        (directory.parent / 'run_manifest.json').write_text(json.dumps({
+            **run,
+            'segments': [{'dir': 'ss', 'kind': 'special_stage', **stage},
+                         {'dir': directory.name, 'kind': 'level', 'bk2_frame_offset': 7, 'trace_frame_count': frames}],
+            'transitions': [{'from_segment': 0, 'to_segment': 1, 'entry_kind': 'stage_exit'}]
+        }), encoding='utf-8')
+        (directory / 'physics.csv').write_text(
+            'gameplay_frame_counter\n' + '0001\n' * frames, encoding='utf-8')
+
+    def test_presentation_requires_both_a_stage_exit_and_no_gameplay_after_entry(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key = 's2/runs/r/return'
+            directory = root / 'fixtures' / key
+            directory.mkdir(parents=True)
+            (directory / 'metadata.json').write_text('{"trace_frame_count": 3}', encoding='utf-8')
+            coverage = root / 'reports/coverage'
+            coverage.mkdir(parents=True)
+            (coverage / 'row.jsonl').write_text(json.dumps({
+                'sweep': 'test', 'fixture_root': str(root / 'fixtures'), 'fixture': key, 'lane': 'presentation',
+                'compared': 3, 'errors': 0, 'complete': True}), encoding='utf-8')
+
+            def summarize():
+                return ledger.summarize_reports(coverage.parent, root / 'fixtures', sweep='test')
+
+            with self.assertRaisesRegex(ValueError, 'presentation'):
+                summarize()
+            self._install_bridge(directory, 3)
+            self.assertEqual(1, summarize()['passed_reports'])
+            special = directory.parent / 'ss'
+            metadata = special / 'metadata.json'
+            actual = json.loads(metadata.read_text())
+            metadata.unlink()
+            with self.assertRaisesRegex(ValueError, 'presentation'):
+                summarize()
+            for change in ({'trace_profile': 'complete_run'}, {'bk2_frame_offset': 5},
+                           {'trace_frame_count': 3}, {'special_stage_index': 1}, {'run_id': 'other'},
+                           {'segment_index': False}, {'special_stage_index': False}, {'source_bk2': 'other.bk2'}):
+                with self.subTest(change=change):
+                    metadata.write_text(json.dumps({**actual, **change}))
+                    with self.assertRaisesRegex(ValueError, 'presentation'):
+                        summarize()
+            metadata.write_text(json.dumps(actual))
+            physics = special / 'physics.csv'
+            original = physics.read_text()
+            for invalid in ('frame\n0\n1\n', 'frame,input,lag\n0,0,0\n', 'frame,input,lag\n0,0,0\n0,0,0\n'):
+                physics.write_text(invalid)
+                with self.assertRaisesRegex(ValueError, 'presentation'):
+                    summarize()
+            physics.write_text(original)
+            level = directory / 'metadata.json'
+            before = level.read_text()
+            level.write_text(json.dumps({**json.loads(before), 'bk2_frame_offset': 8}))
+            with self.assertRaisesRegex(ValueError, 'presentation'):
+                summarize()
+            level.write_text(before)
+            self.assertEqual(1, summarize()['passed_reports'])
+            (directory / 'physics.csv').write_text(
+                'gameplay_frame_counter\n0001\n0001\n0002\n', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'presentation'):
+                summarize()
+
     def test_sweep_counts_a_fixture_once_and_retains_failed_or_incomplete_evidence(self):
         import summarize_trace_torture as ledger
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,19 +170,21 @@ class MavenQueueTests(unittest.TestCase):
             fixtures = root / 'fixtures'
             coverage = root / 'reports/coverage'
             coverage.mkdir(parents=True)
-            for name in ('kis2/ehz1', 's1/runs/run/bridge', 's2/ehz1', 's2/runs/run/ss',
+            for name in ('kis2/ehz1', 's1/runs/run/bridge', 's2/ehz1',
                          's3k/runs/run/aiz', 'scd/R11A'):
                 (fixtures / name).mkdir(parents=True)
                 (fixtures / name / 'metadata.json').write_text('{"trace_frame_count": 20}', encoding='utf-8')
 
+            self._install_bridge(fixtures / 's1/runs/run/bridge', 20)
+
             def record(name, fixture, lane, frames, complete=True, errors=0, sweep='current'):
                 (coverage / (name + '.jsonl')).write_text(json.dumps({
-                    'sweep': sweep, 'fixture': fixture, 'lane': lane, 'compared': frames,
+                    'sweep': sweep, 'fixture_root': str(fixtures), 'fixture': fixture, 'lane': lane, 'compared': frames,
                     'complete': complete, 'errors': errors}), encoding='utf-8')
 
             record('stale', 's2/ehz1', 'replay', 20, sweep='old')
             record('lockon', 'kis2/ehz1', 'replay', 18)
-            record('special', 's2/runs/run/ss', 'dynamic_art', 19)
+            record('special', 's1/runs/run/ss', 'dynamic_art', 1)
             record('bridge', 's1/runs/run/bridge', 'presentation', 20)
             record('partial', 's3k/runs/run/aiz', 'chain', 3, complete=False)
             record('disc', 'scd/R11A', 'replay', 10)
@@ -118,14 +195,14 @@ class MavenQueueTests(unittest.TestCase):
             self.assertEqual(1, result['incomplete_reports'])
             self.assertEqual(1, result['failed_reports'])
             self.assertEqual(2, result['passed_reports'])
-            self.assertEqual(['s2/runs/run/ss', 's3k/runs/run/aiz'], ledger.pending_segments(result))
+            self.assertEqual(['s1/runs/run/ss', 's3k/runs/run/aiz'], ledger.pending_segments(result))
             self.assertEqual(['s3k/runs/run/aiz'], ledger.cold_segments(result))
             self.assertEqual(51, result['compared_frames'])
             self.assertEqual(38, result['zero_error_frames'])
             self.assertEqual(20, result['presentation_frames'])
             self.assertEqual(18, result['by_game']['kis2']['compared_frames'])
-            record('special', 's2/runs/run/ss', 'dynamic_art', 10, complete=False)
-            record('full', 's2/runs/run/ss', 'replay', 20)
+            record('special', 's1/runs/run/ss', 'dynamic_art', 1, complete=False)
+            record('full', 's1/runs/run/ss', 'replay', 2)
             result = ledger.summarize_reports(coverage.parent, fixtures, sweep='current')
             self.assertEqual(2, result['incomplete_reports'])
             self.assertEqual(38, result['zero_error_frames'])
@@ -149,7 +226,8 @@ class MavenQueueTests(unittest.TestCase):
             coverage.mkdir(parents=True)
             args = ['--reports', str(coverage.parent), '--traces-root', str(root / 'fixtures'),
                     '--sweep', 'new', '--require-complete', '--json', str(root / 'summary.json')]
-            row = {'sweep': 'new', 'fixture': key, 'complete': True, 'compared': 3, 'errors': 0}
+            row = {'sweep': 'new', 'fixture_root': str(root / 'fixtures'), 'fixture': key,
+                   'complete': True, 'compared': 3, 'errors': 0}
             (coverage / 'replay.jsonl').write_text(json.dumps(dict(row, lane='replay')), encoding='utf-8')
             self.assertEqual(1, ledger.main(args))
             result = json.loads((root / 'summary.json').read_text())
@@ -177,7 +255,7 @@ class MavenQueueTests(unittest.TestCase):
 
             def add(lane, count):
                 (coverage / f'{lane}.jsonl').write_text(json.dumps({
-                    'sweep': 'live', 'fixture': key, 'lane': lane, 'complete': True,
+                    'sweep': 'live', 'fixture_root': str(root / 'fixtures'), 'fixture': key, 'lane': lane, 'complete': True,
                     'compared': count, 'errors': 0}), encoding='utf-8')
                 return ledger.summarize_reports(coverage.parent, root / 'fixtures', sweep='live')
 
@@ -220,12 +298,38 @@ class MavenQueueTests(unittest.TestCase):
                 (fixtures / fixture).mkdir(parents=True, exist_ok=True)
                 (fixtures / fixture / 'metadata.json').write_text('{"trace_frame_count": 10}', encoding='utf-8')
                 (coverage / f'{i}.jsonl').write_text(json.dumps({
-                    'sweep': 'latest', 'fixture': fixture, 'lane': lane, 'compared': 10,
+                    'sweep': 'latest', 'fixture_root': str(fixtures), 'fixture': fixture, 'lane': lane, 'compared': 10,
                     'complete': True, 'errors': 0}), encoding='utf-8')
+            self._install_bridge(fixtures / 's1/runs/r/outro', 10)
             destination = root / 'lists/cold.txt'
             self.assertEqual(0, ledger.main(['--reports', str(coverage.parent), '--sweep', 'latest',
                                               '--traces-root', str(fixtures), '--cold-list', str(destination)]))
             self.assertEqual(['kis2/runs/k/arz', 's2/runs/r/ehz'], destination.read_text().splitlines())
+
+    def test_identical_names_and_row_counts_cannot_mix_fixture_roots(self):
+        import summarize_trace_torture as ledger
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            coverage = root / 'reports/coverage'
+            coverage.mkdir(parents=True)
+            for name in ('installed', 'candidate'):
+                directory = root / name / 's2/ehz1'
+                directory.mkdir(parents=True)
+                (directory / 'metadata.json').write_text('{"trace_frame_count": 3}', encoding='utf-8')
+            row = {'sweep': 'same', 'fixture': 's2/ehz1', 'lane': 'replay',
+                   'compared': 3, 'complete': True, 'errors': 0}
+
+            def summarize():
+                (coverage / 'row.jsonl').write_text(json.dumps(row), encoding='utf-8')
+                return ledger.summarize_reports(coverage.parent, root / 'candidate', sweep='same')
+
+            with self.assertRaisesRegex(ValueError, 'fixture root'):
+                summarize()
+            row['fixture_root'] = str(root / 'installed')
+            with self.assertRaisesRegex(ValueError, 'fixture root'):
+                summarize()
+            row['fixture_root'] = str(root / 'candidate')
+            self.assertEqual(1, summarize()['passed_reports'])
 
     def test_full_fleet_requires_clean_attributed_results_even_when_maven_succeeds(self):
         import summarize_trace_torture as ledger
@@ -246,7 +350,8 @@ class MavenQueueTests(unittest.TestCase):
                     ('dynamic_art', True, 0, 1), ('chain', False, 0, 1),
                     ('replay', True, 1, 1), ('replay', True, 0, 0)):
                 (coverage / 'current.jsonl').write_text(json.dumps({
-                    'sweep': 'fresh', 'fixture': 's2/ehz1', 'lane': lane, 'compared': 18,
+                    'sweep': 'fresh', 'fixture_root': str(root / 'fixtures'),
+                    'fixture': 's2/ehz1', 'lane': lane, 'compared': 18,
                     'complete': complete, 'errors': errors}), encoding='utf-8')
                 self.assertEqual(expected, ledger.main(args))
 

@@ -30,6 +30,7 @@ for a concrete invocation, then open only the matching conditions below.
 | --- | --- | --- |
 | Select the test and inputs | Use Java 25 and the queued command. Confirm the concrete class, owning profile, fixture/movie and verified ROM. An explicit `-Dtest` changes filename selection; tags still filter. The command alone never proves execution or matrix coverage. | [Selection](#selection-and-executed-coverage) |
 | Own a stable execution | Keep sources and runtime inputs unchanged until the admitted job ends. Give each worktree its own output tree. Respect queue/build ownership and concurrency limits; never delete locks or stop another owner's process to gain admission. | [Ownership](#freshness-ownership-and-isolation) |
+| Check which recordings ran | An installed tree and a recapture can have the same movies, relative paths and frame counts. Pass the same absolute directory to `-Dopenggf.trace.fixtureRoot` and the summary's `--traces-root`. Check the Maven result as well as the coverage total. | [Candidate replay](../guide/contributing/trace-v5-publication.md#candidate-root-java-replay) |
 | Establish fresh completion | Use unused Surefire and trace directories. Check this class's fresh results, errors, skips and process completion, then its prescribed replay gate. An incomplete prefix is not complete; absent gate means UNKNOWN. Saved triage, a file name or owner hash does not establish freshness. | [Freshness](#freshness-ownership-and-isolation) |
 | Attribute against matched controls | Pin source SHAs and match commands, inputs, environment, run order and relevant owner/catalogue state. Compare full test identities, assertions and skips at matched coverage. New/worsened failures block delivery; keep unresolved attribution and missing coverage explicit. | [Attribution](#matched-baselines-and-failure-attribution) |
 | Name the metric and its scope | Grouped spans/counts are not raw row/field errors; start values do not describe every span row. Inspect all relevant fields at the actual first compared key. Headline order is presentation, not causality. Preserve selected scope, global totals and unmatched suffix/aux coverage. | [Report meaning](#report-groups-scope-and-evidence-parsing) |
@@ -115,6 +116,12 @@ Some catalogue readers scan filenames and `roms.directory`, defaulting to the
 working directory, in addition to the six ROM properties. Match catalogue and
 working directory before attributing a UI or creator difference. Never create
 or move ROM links to force a result.
+
+For a lock-on special stage, verify the catalogue after the last
+`configureRomFixture` call. It resets the directory even when
+`kis2.rom.path` is valid. A checkout containing the cartridge in its
+working directory can hide the missing binding. Exercise the recorded
+team and the resolved stage provider in a checkout without those files.
 
 #### Sources during compilation
 

@@ -282,7 +282,7 @@ public class TestTraceBinder {
     }
 
     @Test
-    void testSidekickHurtOnObjectStatusOnlyMismatchIsIgnored() {
+    void testSidekickHurtOnObjectStatusOnlyMismatchIsAnError() {
         TraceFrame frame = new TraceFrame(0, 0x0000,
             (short) 0x0050, (short) 0x03B0,
             (short) 0x0000, (short) 0x0000, (short) 0x0000,
@@ -306,10 +306,9 @@ public class TestTraceBinder {
                 (byte) 0x00, true, false, 0,
                 0, 0, 0x04, 0x03, 0x00));
 
-        assertFalse(result.hasError());
-        assertEquals(Severity.MATCH, result.fields().get("tails_status_byte").severity());
-        assertTrue(result.fields().get("tails_status_byte").observedMismatch(),
-                "Ignored push-only status mismatches should still be visible in trace context.");
+        assertTrue(result.hasError());
+        assertEquals(Severity.ERROR, result.fields().get("tails_status_byte").severity());
+        assertEquals(0x08, Math.abs(result.fields().get("tails_status_byte").delta()));
     }
 
     @Test
@@ -343,7 +342,7 @@ public class TestTraceBinder {
     }
 
     @Test
-    void testGroundedSidekickOnObjectPushOnlyStatusMismatchIsIgnoredWhenMotionMatches() {
+    void testGroundedSidekickOnObjectPushOnlyStatusMismatchIsAnErrorWithMatchingMotion() {
         TraceFrame frame = new TraceFrame(0, 0x0000,
             (short) 0x0050, (short) 0x03B0,
             (short) 0x0000, (short) 0x0000, (short) 0x0000,
@@ -367,8 +366,8 @@ public class TestTraceBinder {
                 (byte) 0x00, false, false, 0,
                 0x0D00, 0xD900, 0x02, 0x09, 0x00));
 
-        assertFalse(result.hasError());
-        assertEquals(Severity.MATCH, result.fields().get("tails_status_byte").severity());
+        assertTrue(result.hasError());
+        assertEquals(Severity.ERROR, result.fields().get("tails_status_byte").severity());
     }
 
     @Test
@@ -402,7 +401,7 @@ public class TestTraceBinder {
     }
 
     @Test
-    void testStationaryReleasedSidekickPushOnlyStatusMismatchIsIgnored() {
+    void testStationaryReleasedSidekickPushOnlyStatusMismatchIsAnError() {
         TraceFrame frame = new TraceFrame(3691, 0x0000,
             (short) 0x1914, (short) 0x036F,
             (short) -0x0100, (short) 0x0000, (short) -0x0100,
@@ -427,8 +426,8 @@ public class TestTraceBinder {
                 (byte) 0x00, false, false, 0,
                 0x9D00, 0xA800, 0x02, 0x00, -1));
 
-        assertFalse(result.hasError());
-        assertEquals(Severity.MATCH, result.fields().get("tails_status_byte").severity());
+        assertTrue(result.hasError());
+        assertEquals(Severity.ERROR, result.fields().get("tails_status_byte").severity());
     }
 
     @Test
@@ -463,7 +462,7 @@ public class TestTraceBinder {
     }
 
     @Test
-    void testMovingGroundedSidekickPushOnlyStatusMismatchIsIgnoredWhenMotionMatches() {
+    void testMovingGroundedSidekickPushOnlyStatusMismatchIsAnErrorWithMatchingMotion() {
         TraceCharacterState expectedTails = new TraceCharacterState(true,
                 (short) 0x13CB, (short) 0x03F5,
                 (short) 0xFFB8, (short) 0x0000, (short) 0xFFB8,
@@ -483,8 +482,8 @@ public class TestTraceBinder {
                         (byte) 0x00, false, false, 0,
                         0x6300, 0xFF00, 0x02, 0x01, 0x1E));
 
-        assertFalse(result.hasError());
-        assertEquals(Severity.MATCH, result.fields().get("tails_status_byte").severity());
+        assertTrue(result.hasError());
+        assertEquals(Severity.ERROR, result.fields().get("tails_status_byte").severity());
     }
 
     @Test
@@ -514,7 +513,7 @@ public class TestTraceBinder {
     }
 
     @Test
-    void testInactiveSidekickDespawnMarkerFacingOnlyStatusMismatchIsIgnored() {
+    void testInactiveSidekickDespawnMarkerFacingOnlyStatusMismatchIsAnError() {
         TraceFrame frame = new TraceFrame(0, 0x0000,
             (short) 0x0050, (short) 0x03B0,
             (short) 0x0000, (short) 0x0000, (short) 0x0000,
@@ -538,8 +537,8 @@ public class TestTraceBinder {
                 (byte) 0x00, true, false, 0,
                 0xB500, 0x1E00, 0x02, 0x03, -1));
 
-        assertFalse(result.hasError());
-        assertEquals(Severity.MATCH, result.fields().get("tails_status_byte").severity());
+        assertTrue(result.hasError());
+        assertEquals(Severity.ERROR, result.fields().get("tails_status_byte").severity());
     }
 
     @Test
@@ -573,7 +572,7 @@ public class TestTraceBinder {
     }
 
     @Test
-    void testStationarySidekickOnObjectFacingOnlyStatusMismatchIsIgnored() {
+    void testStationarySidekickOnObjectFacingOnlyStatusMismatchIsAnError() {
         TraceFrame frame = new TraceFrame(0, 0x0000,
             (short) 0x0050, (short) 0x03B0,
             (short) 0x0000, (short) 0x0000, (short) 0x0000,
@@ -597,8 +596,8 @@ public class TestTraceBinder {
                 (byte) 0x00, false, false, 0,
                 0x6A00, 0x0B00, 0x02, 0x09, 0x22));
 
-        assertFalse(result.hasError());
-        assertEquals(Severity.MATCH, result.fields().get("tails_status_byte").severity());
+        assertTrue(result.hasError());
+        assertEquals(Severity.ERROR, result.fields().get("tails_status_byte").severity());
     }
 
     @Test
@@ -632,7 +631,7 @@ public class TestTraceBinder {
     }
 
     @Test
-    void testAirborneSidekickZeroHorizontalSpeedFacingOnlyStatusMismatchIsIgnored() {
+    void testAirborneSidekickZeroHorizontalSpeedFacingOnlyStatusMismatchIsAnError() {
         TraceFrame frame = new TraceFrame(0, 0x0000,
             (short) 0x13B0, (short) 0x03ED,
             (short) 0x00F0, (short) -0x0530, (short) 0x0000,
@@ -656,8 +655,8 @@ public class TestTraceBinder {
                 (byte) 0x00, true, false, 0,
                 0x8100, 0x9700, 0x02, 0x02, -1));
 
-        assertFalse(result.hasError());
-        assertEquals(Severity.MATCH, result.fields().get("tails_status_byte").severity());
+        assertTrue(result.hasError());
+        assertEquals(Severity.ERROR, result.fields().get("tails_status_byte").severity());
     }
 
     @Test

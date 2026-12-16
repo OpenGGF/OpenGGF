@@ -88,7 +88,10 @@ public class MGZTopLauncherObjectInstance extends AbstractObjectInstance impleme
             posY += 1;
             remainingDrop--;
             if (remainingDrop <= 0) {
-                setDestroyed(true);
+                // loc_35A20 forces X to $7F00 and branches to Sprite_OnScreen_Test
+                // after releasing the top. Its layout entry remains eligible when
+                // the camera comes back (sonic3k.asm:72859-72870,72877-72886,37302-37316).
+                setDestroyedByOffscreen();
                 return;
             }
             if (remainingDrop > LAUNCH_TRIGGER_REMAINING) {

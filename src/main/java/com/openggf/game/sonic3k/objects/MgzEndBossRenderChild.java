@@ -20,8 +20,9 @@ public final class MgzEndBossRenderChild extends AbstractBossChild implements Re
     public static final int ROLE_LOWER_BACK = 5;
     public static final int ROLE_FLAME_FRONT = 6;
     public static final int ROLE_FLAME_BACK = 7;
+    public static final int ROLE_PILOT = 8;
     public static final int ROLE_FIRST = ROLE_STATIC_BACK;
-    public static final int ROLE_LAST = ROLE_FLAME_BACK;
+    public static final int ROLE_LAST = ROLE_PILOT;
 
     private int role;
 
@@ -43,7 +44,7 @@ public final class MgzEndBossRenderChild extends AbstractBossChild implements Re
     private static int priorityFor(int role) {
         return switch (role) {
             case ROLE_STATIC_BACK -> 7; // word_6D77C: $380
-            case ROLE_POD, ROLE_DRILL_HEAD -> 5; // ship / word_6D788: $280
+            case ROLE_POD, ROLE_PILOT, ROLE_DRILL_HEAD -> 5;
             case ROLE_LOWER_FRONT, ROLE_FLAME_FRONT -> 3; // word_6D79A/6D7A0: $180
             case ROLE_LOWER_BACK -> 7; // loc_6CEB0 subtype != 4: $380
             case ROLE_FLAME_BACK -> 6; // loc_6CF20 parent subtype != 0: $300
@@ -74,7 +75,9 @@ public final class MgzEndBossRenderChild extends AbstractBossChild implements Re
         // bit 7 at loc_6C354 (142754). The pod must therefore remain behind
         // high-priority terrain during the Act 2 surprise, but render above it
         // for the actual end boss.
-        return role == ROLE_POD && parent.isHighPriority();
+        // Obj_RobotnikHeadInit applies Child_SyncDraw to the ship too
+        // (sonic3k.asm:136112-136115).
+        return (role == ROLE_POD || role == ROLE_PILOT) && parent.isHighPriority();
     }
 
     @Override
@@ -95,7 +98,7 @@ public final class MgzEndBossRenderChild extends AbstractBossChild implements Re
                 ctx, MgzDrillingRobotnikInstance.class);
         if (restoredBoss == null) return null;
         MgzEndBossRenderChild restored = new MgzEndBossRenderChild(restoredBoss, role);
-        restoredBoss.rewindAttachRenderChild(restored);
+        restoredBoss.attachRenderChild(restored);
         return restored;
     }
 }

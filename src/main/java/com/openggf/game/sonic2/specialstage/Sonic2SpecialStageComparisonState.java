@@ -23,7 +23,7 @@ public record Sonic2SpecialStageComparisonState(
         PlayerState sonic,         // null if absent
         PlayerState tails) {       // null if absent
 
-    public record PlayerState(int ssX, int ssY, int ssZ, int angle,
+    public record PlayerState(int ssX, int ssXSub, int ssY, int ssYSub, int ssZ, int angle,
                                String routine, int routineSecondary,
                                int anim, int animFrame, int rings,
                                int hurtTimer, int slideTimer, int flipTimer) {

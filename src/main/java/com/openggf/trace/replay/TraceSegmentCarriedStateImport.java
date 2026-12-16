@@ -84,7 +84,7 @@ public final class TraceSegmentCarriedStateImport {
     private static final int LIGHTNING_SHIELD = 1 << 5;
     private static final int BUBBLE_SHIELD = 1 << 6;
     private static final int SAVED_SHIELD_MASK = FIRE_SHIELD | LIGHTNING_SHIELD | BUBBLE_SHIELD;
-    /** The recorder's Player 1 slot label (s3k-aux-events.md section 3.10). */
+    /** Fixed Player 1 label in S2 and older S3K recordings. */
     static final String PLAYER_1_SLOT_LABEL = "sonic";
 
     private TraceSegmentCarriedStateImport() {
@@ -220,9 +220,10 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
-     * Imports standalone start-table carry. The camera fraction is a
-     * PreLevel observation independent of the manifest. A run can also
-     * contribute emerald progress and the rings a bonus stage keeps.
+     * Cold start-table entry without a previous level or recorded load
+     * prefix. Physics and checkpoint camera coordinates are integer words.
+     * Only the PreLevel long still has the inherited fraction. A run can
+     * also contribute emerald progress and the rings a bonus stage keeps.
      */
     static TraceSegmentCarriedState importAtNativeS3kStart(TraceData trace) {
         applyRecordedCameraXFraction(trace);
@@ -414,8 +415,9 @@ public final class TraceSegmentCarriedStateImport {
     /**
      * The {@code Camera_X_pos} low word the load inherited ({@code level_entry_ram}
      * {@code camera_x_pos}, sampled at the first PreLevel frame). No level load clears
-     * it ({@code Get_LevelSizeStart} writes the word only, sonic3k.asm:38241), so 16.16
-     * producers such as Doomsday's {@code sub_82920} accumulate onto it. The boot's
+     * it. Both the Tails Ice Cap branch (loc_1BEC6, sonic3k.asm:38228-38242)
+     * and the general path (loc_1BF8C, sonic3k.asm:38298-38300) write a word.
+     * Doomsday adds to the long (loc_82964, sonic3k.asm:175103-175108). The boot's
      * camera started from zero, as after {@code Title_Screen}, so any adds its own load
      * already made are kept on top. Absent: the zero start stands.
      */
@@ -423,11 +425,11 @@ public final class TraceSegmentCarriedStateImport {
         var ram = trace.metadata().levelEntryRam();
         Integer recorded = ram == null ? null : ram.get("camera_x_pos");
         var camera = GameServices.cameraOrNull();
-        if (recorded == null || camera == null) {
+        if (recorded == null || camera == null || !"s3k".equals(trace.metadata().game())) {
             return;
         }
         com.openggf.camera.CameraSubpixelAccess.setXFraction(camera,
-                com.openggf.camera.CameraSubpixelAccess.xFraction(camera) + recorded);
+                com.openggf.camera.CameraSubpixelAccess.xFraction(camera) + (recorded & 0xFFFF));
     }
 
     /**
@@ -1658,21 +1660,23 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
-     * Player 1's recorded entry shield bits. The recorder labels its fixed
-     * player slots, not the character in them: {@code interact_state} reports
-     * the Player 1 SST as {@code "sonic"} and the sidekick SST as
-     * {@code "tails"} whatever the main character is (s3k-aux-events.md
-     * section 3.10; the recorder's write is a literal {@code "sonic"}), so a
-     * Tails or Knuckles main's shield is on the {@code "sonic"} row.
+     * Player 1's recorded entry shield bits. Both S3K layouts emit Player 1
+     * first. Older captures label that slot "sonic". New captures follow
+     * Player_mode (SpawnLevelMainSprites, sonic3k.asm:8389-8426) and name
+     * a solo Tails or Knuckles directly. The second slot can never supply
+     * Player 1's shield. See s3k-aux-events.md section 3.10.
      */
     static Integer recordedEntryShield(TraceData trace) {
         if (trace.frameCount() == 0) {
             return null;
         }
         for (TraceEvent event : trace.getEventsForFrame(0)) {
-            if (event instanceof TraceEvent.InteractState state
-                    && PLAYER_1_SLOT_LABEL.equalsIgnoreCase(state.character())) {
-                return state.statusSecondary() & SAVED_SHIELD_MASK;
+            if (event instanceof TraceEvent.InteractState state) {
+                var team = trace.recordedCharacters();
+                boolean soloMain = team.size() == 1 && team.getFirst().equalsIgnoreCase(state.character())
+                        && ("tails".equalsIgnoreCase(state.character()) || "knuckles".equalsIgnoreCase(state.character()));
+                return PLAYER_1_SLOT_LABEL.equalsIgnoreCase(state.character()) || soloMain
+                        ? state.statusSecondary() & SAVED_SHIELD_MASK : null;
             }
         }
         return null;
