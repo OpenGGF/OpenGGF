@@ -319,10 +319,6 @@ class TestRewindArchitectureGuard {
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/IczTensionPlatformObjectInstance.java#@RewindTransient", 1),
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/Mhz1CutsceneKnucklesInstance.java#@RewindTransient", 1),
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/badniks/CluckoidBadnikInstance.java#@RewindTransient", 1),
-            // BuggernautBaby's parent pointer is live object-graph structure relinked
-            // to the nearest live parent on recreate, not rewindable scalar state.
-            // Same structural-parent triage precedent as the entries above.
-            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/badniks/BuggernautBabyInstance.java#@RewindTransient", 1),
             // 2026-09-18 Lava Reef: the four links triaged with the override entries above, each
             // restored by its own ObjectRefId sidecar rather than left to be rebuilt.
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/LrzRockCrusherPieceInstance.java#@RewindTransient", 1),

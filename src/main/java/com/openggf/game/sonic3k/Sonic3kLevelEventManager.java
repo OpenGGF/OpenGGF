@@ -64,7 +64,6 @@ import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesCnz2AInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesCnz2BInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesHcz2Instance;
-import com.openggf.game.sonic3k.objects.HCZConveyorBeltObjectInstance;
 import com.openggf.game.sonic3k.objects.HCZWaterRushObjectInstance;
 import com.openggf.game.sonic3k.objects.IczSnowboardArtLoader;
 import com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance;
@@ -2592,7 +2591,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         HCZWaterSkimHandler.reset();
         HCZWaterRushObjectInstance.HCZBreakableBarState.reset();
         HCZWaterRushObjectInstance.HCZWaterRushPaletteCycleGate.reset();
-        HCZConveyorBeltObjectInstance.resetLoadArray();
         Aiz2BossEndSequenceState.reset();
         AizCollapsingLogBridgeObjectInstance.setDrawBridgeBurnActive(false);
         AizHollowTreeObjectInstance.resetTreeRevealCounter();
