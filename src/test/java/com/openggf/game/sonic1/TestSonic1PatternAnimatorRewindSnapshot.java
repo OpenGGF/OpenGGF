@@ -32,7 +32,6 @@ public class TestSonic1PatternAnimatorRewindSnapshot {
 
     @BeforeEach
     void setUp() {
-        TestEnvironment.activeGameplayMode();
         OscillationManager.resetForSonic1();
     }
 
@@ -104,7 +103,7 @@ public class TestSonic1PatternAnimatorRewindSnapshot {
 
     private static Sonic1PatternAnimator buildAnimator(Level level, int zone) throws IOException {
         RomByteReader reader = RomByteReader.fromRom(
-                com.openggf.tests.TestEnvironment.currentRom());
+                TestEnvironment.currentRom());
         return new Sonic1PatternAnimator(reader, level, zone);
     }
 

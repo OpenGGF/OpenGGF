@@ -1,5 +1,7 @@
 package com.openggf.tools.challenge;
 
+import com.openggf.catalog.StockGameCatalog;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -11,7 +13,7 @@ public final class ChallengeHost implements AutoCloseable {
     public record Member(String id, String game, Path rom) {
         public Member {
             if (id == null || !id.matches("[a-z][a-z0-9-]{0,31}")
-                    || !List.of("s1", "s2", "s3k").contains(game))
+                    || !StockGameCatalog.isCartridgeCode(game))
                 throw new IllegalArgumentException("Invalid challenge member");
             Objects.requireNonNull(rom);
         }

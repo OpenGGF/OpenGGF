@@ -1,5 +1,6 @@
 package com.openggf.tools.challenge;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.io.PixelImage;
@@ -178,7 +179,7 @@ public final class WorkerReplayDiagnostic {
             if ((args.length != 6 && args.length != 8) || !"--game".equals(args[0]) || !"--rom".equals(args[2])
                     || !"--output".equals(args[4]))
                 throw new IllegalArgumentException("Expected --game s1|s2|s3k --rom absolute --output new-absolute-directory [--stable-ticks 1..120]");
-            if (!List.of("s1", "s2", "s3k").contains(args[1])) throw new IllegalArgumentException("Unsupported game");
+            if (!StockGameCatalog.isCartridgeCode(args[1])) throw new IllegalArgumentException("Unsupported game");
             Path rom = Path.of(args[3]), output = Path.of(args[5]);
             if (!rom.isAbsolute() || !output.isAbsolute()) throw new IllegalArgumentException("Paths must be absolute");
             int stableTicks = 10;

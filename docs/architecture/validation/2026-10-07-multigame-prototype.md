@@ -681,3 +681,28 @@ observation is still owed when the session is unlocked. `Engine` keeps
 startup owner. Physical speaker audition, physical HID certification, ROM sprites
 in host screens, full-act common completion and every later blueprint gate remain
 open as recorded above.
+
+## Integration with develop, 16 December 2026
+
+Each worker now submits input to the production game loop once. A DMA
+hold keeps the last polled byte. Native Start still belongs to the game,
+while host pause stops the next common tick. The S1 worker also restores
+the pattern animation and palette state on rewind.
+
+I ran the seven isolation cases on `53cc6c59c0` with Java 25 and the
+three cartridge images. Across 1,800 ticks the solo and shared runs agreed
+on every RGBA frame, stereo PCM block and native state. Duplicate S1
+and reversed order also agreed. Closing, reloading or crashing one worker
+left its siblings running. The S1 diagnostic reproduced all 36 ticks
+after restoring the checkpoint.
+
+The first guard run caught a duplicate cartridge list, special stage input
+handling in the lifecycle class and a redundant test setup. With those
+fixed, all 379 focused tests passed with zero skips. I also ran
+`tools/challenge/check_host_lifecycle.py` under Xvfb with a private audio
+sink. All six checks passed, including cancel during loading, pause with
+a tick in flight, focus changes, restart after a worker fault, retry and
+exit with a missing ROM. I decoded 484 window frames from the normal run
+and 36 from the missing ROM case. Both channels of the 48 kHz monitor
+recording carried audio. Physical speakers, a gamepad and KWin remain
+outside this run.

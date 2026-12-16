@@ -1,12 +1,13 @@
 package com.openggf.tools.challenge;
 
+import com.openggf.catalog.StockGameCatalog;
+
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
@@ -31,7 +32,7 @@ public final class ProcessGameEndpoint implements AutoCloseable {
     }
     ProcessGameEndpoint(String game, Path rom, long generation,
             java.util.function.Consumer<Thread> registerHook) throws IOException {
-        if (!List.of("s1", "s2", "s3k").contains(game) || generation <= 0)
+        if (!StockGameCatalog.isCartridgeCode(game) || generation <= 0)
             throw new IllegalArgumentException("Invalid endpoint identity");
         this.generation = generation;
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();

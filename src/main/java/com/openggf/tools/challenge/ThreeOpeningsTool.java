@@ -6,6 +6,7 @@ import static org.lwjgl.glfw.Callbacks.glfwFreeCallbacks;
 import static org.lwjgl.glfw.GLFW.*;
 
 import com.openggf.audio.output.OpenAlPcmSink;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.GlfwGamepadStateSource;
 import com.openggf.tools.challenge.ChallengeMenuAudio.Cue;
@@ -63,7 +64,7 @@ public final class ThreeOpeningsTool {
             return;
         }
         List<ChallengeHost.Member> members = new ArrayList<>();
-        for (String game : List.of("s1", "s2", "s3k"))
+        for (String game : StockGameCatalog.cartridgeCodes())
             members.add(
                     new ChallengeHost.Member(game, game, Path.of(options.getOrDefault(game, game + ".gen"))));
         ChallengeInputProgram program = options.containsKey("program")
