@@ -1,11 +1,9 @@
 package com.openggf.tools.audio.parity;
 
 import com.openggf.audio.driver.SmpsDriver;
-import com.openggf.audio.session.LegacyCompatibilitySmpsPhysicalPolicy;
 import com.openggf.audio.session.OwnedSmpsAudioStream;
 import com.openggf.audio.session.SmpsPhysicalDevice;
 import com.openggf.audio.session.SmpsDriverSessionConfiguration;
-import com.openggf.audio.rewind.SmpsSequencerSnapshot;
 import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsSequencer;
@@ -13,6 +11,7 @@ import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.data.Rom;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
 import com.openggf.game.sonic1.audio.Sonic1Music;
+import com.openggf.game.sonic1.audio.Sonic1SmpsConstants;
 import com.openggf.game.sonic1.audio.Sonic1SmpsSequencerConfig;
 import com.openggf.game.sonic1.audio.smps.Sonic1SmpsLoader;
 
@@ -26,12 +25,9 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
- * ROM-backed test host that replays the S1 sound-test SFX reference's request
- * sequence through the real {@link SmpsDriver}: GHZ music exactly as
- * {@link S1OpenGgfAudioCapture}, plus one SFX sequencer admission per recorded
- * dispatch, applied on the recorded invocation ordinal before that tick's
- * driver service — the ROM dispatches a queued sound (PlaySoundID) before the
- * track walk of the same UpdateMusic invocation.
+ * Plays the recorded song and requests through the real {@link SmpsDriver}.
+ * Requests enter before the track walk of the recorded UpdateMusic service.
+ * A dispatch to Sound_PlaySFX or Sound_PlaySpecial can still be refused.
  */
 public final class S1OpenGgfSfxAudioCapture {
     private static final double SAMPLE_RATE = 44_100.0;
@@ -72,15 +68,6 @@ public final class S1OpenGgfSfxAudioCapture {
 
         S1OpenGgfAudioCapture.verifyRomIdentity(romPath);
         try (Rom rom = S1OpenGgfAudioCapture.openRom(romPath)) {
-            Sonic1SmpsLoader loader = new Sonic1SmpsLoader(rom);
-            AbstractSmpsData song = Objects.requireNonNull(loader.loadMusic(musicId),
-                    "S1 music 0x" + Integer.toHexString(musicId)
-                            + " is absent from the verified ROM");
-            DacData dacData = Objects.requireNonNull(loader.loadDacData(),
-                    "S1 DAC data is absent from the verified ROM");
-            S1OpenGgfAudioCapture.SongContract contract =
-                    S1OpenGgfAudioCapture.inspectSong(rom, song, musicId);
-
             AudioParityMetadata outputMetadata;
             if (runWindow) {
                 outputMetadata = AudioParityMetadata.openGgfRunWindow(
@@ -96,8 +83,7 @@ public final class S1OpenGgfSfxAudioCapture {
                         referenceMetadata.romCrc32());
             }
             try (CaptureIterator ticks = new CaptureIterator(
-                    loader, song, dacData, contract,
-                    referenceMetadata.terminalRecordCount(),
+                    rom, musicId, referenceMetadata.terminalRecordCount(),
                     dispatchesByOrdinal)) {
                 AudioParityJsonl.writeNew(output, outputMetadata, ticks);
                 return new CaptureResult(
@@ -107,15 +93,21 @@ public final class S1OpenGgfSfxAudioCapture {
         }
     }
 
-    private static final class CaptureIterator
+    static final class CaptureIterator
             implements Iterator<AudioParityTick>, ChipWriteObserver,
             AutoCloseable {
+        // The live session has no music sequencer after StopAllSound. Report
+        // its empty state. It has no songless tempo counter to advance here.
+        private static final S1AudioStateNormalizer.NormalizedState NO_MUSIC =
+                new S1AudioStateNormalizer.NormalizedState(
+                        new AudioParityTick.GlobalState(false, "none", null, null, false, 0, 0),
+                        AudioParitySchema.ROLES.stream().map(AudioParityTrackState::inactive).toList());
+
         private final OwnedSmpsAudioStream stream;
         private final Sonic1SmpsLoader loader;
         private final AbstractSmpsData song;
         private final DacData dacData;
         private final SmpsDriver driver;
-        private final SmpsSequencer musicSequencer;
         private final S1OpenGgfAudioCapture.SongContract contract;
         private final Sonic1AudioProfile profile = new Sonic1AudioProfile();
         private final int terminalCount;
@@ -125,26 +117,34 @@ public final class S1OpenGgfSfxAudioCapture {
         private int dispatchCount;
         private int ringSpeaker;
 
-        private CaptureIterator(Sonic1SmpsLoader loader, AbstractSmpsData song, DacData dacData,
-                S1OpenGgfAudioCapture.SongContract contract, int terminalCount,
+        CaptureIterator(Rom rom, int musicId, int terminalCount,
                 Map<Integer, List<Integer>> dispatchesByOrdinal) {
-            this.loader = loader;
-            this.song = song;
-            this.dacData = dacData;
-            this.contract = contract;
+            loader = new Sonic1SmpsLoader(rom);
+            song = Objects.requireNonNull(loader.loadMusic(musicId),
+                    "S1 music 0x" + Integer.toHexString(musicId)
+                            + " is absent from the verified ROM");
+            dacData = Objects.requireNonNull(loader.loadDacData(),
+                    "S1 DAC data is absent from the verified ROM");
+            contract = S1OpenGgfAudioCapture.inspectSong(rom, song, musicId);
             this.terminalCount = terminalCount;
             this.dispatchesByOrdinal = dispatchesByOrdinal;
             stream = new OwnedSmpsAudioStream(
                     "s1-sfx-parity", 0,
                     new SmpsPhysicalDevice.Settings(
                             SAMPLE_RATE, false),
-                    LegacyCompatibilitySmpsPhysicalPolicy.INSTANCE,
+                    profile.smpsPhysicalPolicy(),
                     ChipWriteObserver.NONE,
                     new SmpsDriverSessionConfiguration(profile.smpsStatefulCommandPolicy()));
             driver = stream.logicalDriver();
-            musicSequencer = new SmpsSequencer(song, dacData, driver, () -> { },
+            SmpsSequencer musicSequencer = new SmpsSequencer(song, dacData, driver, () -> { },
                     Sonic1SmpsSequencerConfig.CONFIG);
             musicSequencer.setSampleRate(SAMPLE_RATE);
+            musicSequencer.setDispatchPointListener(() -> {
+                for (int i = 0; i < deferredFades; i++) {
+                    stream.armFadeOut(S1_FADE_OUT_STEPS, S1_FADE_OUT_DELAY);
+                }
+                deferredFades = 0;
+            });
             driver.addSequencer(musicSequencer, false);
             stream.setChipWriteObserver(this);
             S1OpenGgfAudioCapture.CaptureIterator.initializeS1MusicPlayback(driver, song);
@@ -165,85 +165,45 @@ public final class S1OpenGgfSfxAudioCapture {
         private static final int S1_FADE_OUT_STEPS = 0x28;
         private static final int S1_FADE_OUT_DELAY = 3;
 
-        /**
-         * The parts of {@code FadeOutMusic} that must not run inside the
-         * driver's own service. {@code StopSFX} removes sequencers, and the
-         * driver iterates its sequencer list by index over a size captured
-         * before the pass, so removing from inside the dispatch point --
-         * which runs within the music sequencer's service -- walks off the end
-         * of the shortened list. The ROM stops the SFX tracks before it walks
-         * any track (s1.sounddriver.asm:1361-1362), and so does this: nothing
-         * between here and the dispatch point reads SFX state, since the fade
-         * step neither reads nor writes it, so the two positions are
-         * observationally the same and this one is safe.
-         */
-        private void submitFlagCommandStops(int soundId) {
-            if (soundId == 0xE4) {
-                // StopAllSound (s1.sounddriver.asm:1461-1482) clears the
-                // driver's variable and track RAM and silences both chips. Like
-                // the fade's stops this runs before the service rather than at
-                // the dispatch point, because it releases sequencers and the
-                // driver iterates its list by index over a size captured before
-                // the pass; the ROM likewise clears before it walks any track.
-                // StopAllSound's own order (s1.sounddriver.asm:1461-1482):
-                // enable the DAC, put FM3/FM6 back in normal mode with the
-                // timers off, clear the driver's variable and track RAM, then
-                // FMSilenceAll and PSGSilenceAll.
-                driver.writeFm(musicSequencer, 0, 0x2B, 0x80);
-                driver.writeFm(musicSequencer, 0, 0x27, 0x00);
-                driver.stopAllSfx();
-                musicSequencer.applyStopAllSound();
-                driver.silenceAll();
+        // StopSFX and StopAllSound release sequencers. Do this before entering
+        // the driver's fixed-size walk, as in FadeOutMusic (s1.sounddriver.asm:1360-1367).
+        private void prepareFlagCommand(int soundId) {
+            if (soundId == Sonic1SmpsConstants.CMD_STOP_ALL) {
+                // StopAllSound (s1.sounddriver.asm:1461-1482) clears driver state
+                // before silencing the channels. A separate StopSFX would restore
+                // music voices first. Use the live session's entire stop program.
+                stream.stopAll();
+                ringSpeaker = 0;
+                deferredFades = 0;
                 return;
             }
-            if (soundId != 0xE0) {
-                return;
-            }
-            stream.prepareFadeOut();
-        }
-
-        private void submitFlagCommand(int soundId) {
-            if (soundId == 0xE4) {
-                // Wholly handled before the service; nothing is armed here.
-                return;
-            }
-            if (soundId != 0xE0) {
-                // $E1 PlaySegaSound, $E2 SpeedUpMusic, $E3 SlowDownMusic and
-                // $E4 StopAllSound reach the driver through the same
-                // Sound_E0toE4 branch (s1.sounddriver.asm:715) but are not
-                // modelled here yet. Failing loudly keeps a window that
-                // contains one from being compared as though the request never
-                // happened.
+            if (soundId != Sonic1SmpsConstants.CMD_FADE_OUT || driver.firstMusicSequencer() == null) {
+                // Do not silently drop unmodelled requests or defer to a retired sequencer.
                 throw new IllegalStateException(
                         "S1 driver flag command 0x" + Integer.toHexString(soundId)
-                                + " is not modelled by the parity host yet");
+                                + " is not modelled in the current parity host state");
             }
-            // The stops already ran before the service; only the arming, which
-            // is what the fade step's position actually decides, belongs here.
-            stream.armFadeOut(S1_FADE_OUT_STEPS, S1_FADE_OUT_DELAY);
+            stream.prepareFadeOut();
+            deferredFades++;
         }
 
-        /**
-         * Driver commands deferred to the ROM's dispatch point. S1 steps the
-         * fade before it cycles the sound queue (s1.sounddriver.asm:179-202),
-         * so a fade armed by a request is not stepped until the next
-         * invocation. Submitting these before the whole frame service would
-         * let the engine step the fade in the invocation that armed it.
-         *
-         * <p>SFX admission stays at the pre-service point: nothing between
-         * there and the dispatch point touches it, since the fade step does not
-         * read or write SFX admission, so the two positions are observationally
-         * the same for an SFX and the pre-service one keeps a newly admitted
-         * SFX in the same frame's walk as the ROM does.
-         */
-        private final List<Integer> deferredFlagCommands = new ArrayList<>();
+        // UpdateMusic steps the current fade before dispatch (s1.sounddriver.asm:179-202).
+        // Only arm new fades at the dispatch point, after that step.
+        private int deferredFades;
 
         private void submitDispatches(List<Integer> dispatches) {
             for (int requestedSoundId : dispatches) {
                 int soundId = requestedSoundId;
-                if (soundId >= 0xE0) {
-                    submitFlagCommandStops(soundId);
-                    deferredFlagCommands.add(soundId);
+                if (soundId >= Sonic1SmpsConstants.CMD_FADE_OUT) {
+                    prepareFlagCommand(soundId);
+                    continue;
+                }
+                // Sound_PlaySFX and Sound_PlaySpecial are entry probes, before
+                // the 1-up test (s1.sounddriver.asm:978-979, :1118-1119). A
+                // restore opens a new window. StopAllSound retires this song.
+                dispatchCount++;
+                if (driver.firstMusicSequencer() != null && profile.isMusicOverride(song.getId())
+                        && profile.smpsStatefulCommandPolicy().suppressesSfxDuringOverride()) {
                     continue;
                 }
                 if (soundId == 0xB5) {
@@ -272,7 +232,6 @@ public final class S1OpenGgfSfxAudioCapture {
                 sequencer.setSpecialSfx(profile.isSpecialSfx(soundId));
                 sequencer.setFallbackVoiceData(song);
                 driver.addSequencer(sequencer, true);
-                dispatchCount++;
             }
         }
 
@@ -288,13 +247,8 @@ public final class S1OpenGgfSfxAudioCapture {
             }
             List<Integer> dispatches = dispatchesByOrdinal.getOrDefault(ordinal, List.of());
             submitDispatches(dispatches);
-            musicSequencer.setDispatchPointListener(() -> {
-                for (int soundId : deferredFlagCommands) {
-                    submitFlagCommand(soundId);
-                }
-                deferredFlagCommands.clear();
-            });
-            if (ordinal == 0) {
+            SmpsSequencer musicSequencer = driver.firstMusicSequencer();
+            if (ordinal == 0 && musicSequencer != null) {
                 musicSequencer.advanceSamples(0);
             } else {
                 // ROM walk order inside one UpdateMusic invocation: music tracks
@@ -303,9 +257,9 @@ public final class S1OpenGgfSfxAudioCapture {
                 driver.serviceOuterFrame();
             }
             driver.reapCompletedSequencers();
-            SmpsSequencerSnapshot snapshot = musicSequencer.captureSnapshot();
-            S1AudioStateNormalizer.NormalizedState state = S1AudioStateNormalizer.normalize(
-                    snapshot, contract.assetRange(), contract.f7LoopIndices());
+            SmpsSequencer active = driver.firstMusicSequencer();
+            var state = active == null ? NO_MUSIC : S1AudioStateNormalizer.normalize(
+                    active.captureSnapshot(), contract.assetRange(), contract.f7LoopIndices());
             AudioParityTick tick = new AudioParityTick(ordinal, state.global(), state.tracks(),
                     List.copyOf(writes), dispatches);
             writes.clear();
