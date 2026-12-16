@@ -517,17 +517,55 @@ and velocity. The 11 solo and 10 team ring-count differences disappeared
 with no change to the player movement. The short camera differences in
 the positioned Tails and Knuckles inlets end by input 26.
 
-Both Sonic cases still have differences after the common Act 1 prefix.
-The results job starts at input 2850. At 2853 the cartridge module byte
-is `$01` for solo and `$81` for the team. The engine rebases both at
-2857. The cartridge rebases at 2857 and 2858. After release, the next
-four archives finish three or four inputs later on the cartridge.
-The right camera bound opens at 3971 in the engine and 3974 or 3975 on
-the cartridge. At 3973 the solo leader reaches the clamp with speed 84
-in the engine and zero on the cartridge. Compared from the first free
-run, 419 solo and 425 team P1 samples agree. That relative check explains
-the difference and does not extend the same-input counts. The tests do
-not shift inputs or impose a delay.
+### Why Sonic moves differently in Act 2
+
+Both Sonic runs first diverge on when the load queue finishes. We repeated
+the four clears above with read-only probes on the locked-on cartridge
+and in the engine. Each reproduced its own 17,474 observations at the
+original input indices. The probes supplied no state or timing to either run.
+
+At 2850 both Sonic rosters start the same results stream (`$D6A64` to
+`$A400`). The engine assigns both two `PRE_MAIN_LOOP` services for the same
+measured job. On the cartridge `Set_Kos_Bookmark` (sonic3k.asm:2851-2863)
+records an interruption at 2851 for both and again at 2852 for the team.
+At 2852 `Process_Kos_Module_Queue` (sonic3k.asm:2758-2782) reads the direct
+queue count at `$1B4E`. Solo reads zero. The team reads `$8001` and waits.
+
+On the cartridge `Obj_LevelResultsCreate` (sonic3k.asm:62631-62664) first
+reads different module bytes at 2853, `$01` for solo and `$81` for the
+team. Both still wait. At 2857 only solo sets
+`Events_fg_5`. The team does so at 2858. In that same pass
+`CNZ1BGE_DoTransition` (sonic3k.asm:107654-107699) offsets both players
+and the camera by (−12,288, +512). Both team players match again from
+2858 through 3827. The engine restores team control one input before
+`Obj_EndSignControlAwaitStart` (sonic3k.asm:180502-180508) does on the
+cartridge, so both players move earlier at 3828.
+
+| Input at each event | Engine, both | Cartridge, solo | Cartridge, team |
+| --- | ---: | ---: | ---: |
+| Act 2 rebase | 2857 | 2857 | 2858 |
+| Player control restored | 3827 | 3827 | 3828 |
+| First poll with all four archives ready | 3835 | 3838 | 3839 |
+| Ring count reset | 3864 | 3867 | 3868 |
+| Right camera limit rises from 608 to 609 | 3971 | 3974 | 3975 |
+
+The four streams after control returns take 2, 2, 1 and 2 decompression
+passes on the cartridge and one each in the engine. From the successful
+poll in `Obj_TitleCardCreate` (sonic3k.asm:62209-62213) all three cases
+take 29 inputs to reset rings and 136 to open the right camera limit.
+
+At 3973 solo Sonic starts at X 904 with fraction `$FC00`. Speed +84
+projects X 905 with fraction `$5000`. On the cartridge
+`Player_LevelBound` (sonic3k.asm:23207-23221) still reads 608. The limit
+is 608 + `$128` = 904, so `Player_Boundary_Sides` (sonic3k.asm:23246-23252)
+clears the fraction, X velocity and ground speed. The engine already
+reads 610 and allows the move. Knuckles also sees an earlier camera
+opening (4547 against 4549) but his movement matches through 4582.
+Tails' input ends before that gate.
+
+The earlier comparison from the first free run found 419 solo and 425
+team matching P1 samples. That relative check does not extend the
+same-input counts above. The load-time difference remains open.
 
 ### Fixed input and rewind at all five display widths
 
