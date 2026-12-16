@@ -2,6 +2,8 @@ package com.openggf.game.sonic2;
 
 
 import com.openggf.audio.GameMusic;
+import com.openggf.game.EmeraldRewardKind;
+import com.openggf.game.GameStateManager;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.GameServices;
 import com.openggf.game.ResultsScreen;
@@ -125,6 +127,22 @@ public class Sonic2SpecialStageProvider implements SpecialStageProvider,
     @Override
     public boolean hasSpecialStages() {
         return true;
+    }
+
+    @Override
+    public int consumeStageIndexForEntry(GameStateManager gameState) {
+        // SpecialStage (s2.asm:6537-6541) reuses the same stage after a loss.
+        return gameState.getCurrentSpecialStageIndex();
+    }
+
+    @Override
+    public void publishEmeraldReward(GameStateManager gameState, int stageIndex, EmeraldRewardKind rewardKind) {
+        // Only Obj59's successful exit advances Current_Special_Stage
+        // alongside the award (loc_36172, s2.asm:72583-72594).
+        SpecialStageProvider.super.publishEmeraldReward(gameState, stageIndex, rewardKind);
+        if (stageIndex == gameState.getCurrentSpecialStageIndex()) {
+            gameState.consumeCurrentSpecialStageIndexAndAdvance();
+        }
     }
 
     @Override public com.openggf.game.internal.NativeSpecialStagePacing.State pacingState() { return manager.pacingState(); }

@@ -298,7 +298,9 @@ class TestSonic2SpecialStageUiSlots {
         assertTrue(pool.isLive(checkpoint.getNativeHandHandle()));
         scan(pool, intro, checkpoint, false);
         assertEquals(0, pool.size());
+        assertTrue(checkpoint.isActive(), "the manager polls active checkpoints after the slot scan");
         assertTrue(checkpoint.update(false));
+        assertFalse(checkpoint.isActive());
     }
 
     @Test

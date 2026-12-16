@@ -3833,6 +3833,15 @@ Source: `SSObjectsManager` (s2.asm:6935-7001), `SSAllocateObject` /
 `SSAllocateObjectAfterCurrent` (s2.asm:9450-9483). See
 `docs/architecture/designs/2026-10-22-s2-special-stage-slot-topology.md`.
 
+Clearing the slots can itself signal the end of the stage. After `RunObjects`,
+`SpecialStage` (s2.asm:6720-6725) still reads `SS_Check_Rings_flag`. Keep
+the result available to that pass even when the last hand has gone.
+`Obj5A_RingCheckTrigger` (s2.asm:71986-71993) exits when its timer reaches
+zero. The emerald prints the same failure text without a hand and exits
+when its own timer goes negative (`loc_36142` and `loc_36160`,
+s2.asm:72567-72580). Only a win advances the stage (`loc_36172`,
+s2.asm:72583-72594).
+
 Obj87 digits are also owned by the executing slot. Fixed slot 4 copies both
 players' cached digit bytes before dynamic collection; the total counter copies
 them at its own later slot and can observe an intervening collection or spill.

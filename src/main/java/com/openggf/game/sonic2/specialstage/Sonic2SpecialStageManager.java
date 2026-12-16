@@ -102,9 +102,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     // reaches SSSetGeometryOffsets (s2.asm:6635-6636,6679-6683,10076-10099).
     private int geometryOffsetX = 0x80;
     private int geometryOffsetY = 0x36;
-    // Vint_S2SS copies SS_New_Speed_Factor into SS_Cur_Speed_Factor. The
-    // initial request is 12; Obj59 later requests zero on failure
-    // (s2.asm:960-975, 6640, 72417-72423). Zero is a value, not a sentinel.
+    // Vint_S2SS (s2.asm:960-975) promotes the initial speed of 12 from
+    // SpecialStage (s2.asm:6640) and the zero requested by loc_36142
+    // (s2.asm:72567-72573) on emerald failure.
     private boolean speedPromotionPending;
     private int pendingSpeedFactor;
     // One-shot exposure of the already-constructed Obj09/Obj10 instances at
@@ -648,7 +648,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         });
 
         // The ROM's checkpoint ring check reads the ring words live at the end of
-        // the rainbow (loc_35978, s2.asm:71843-71853), so rings picked up while the
+        // the rainbow (loc_35978, s2.asm:71959-71972), so rings picked up while the
         // rainbow plays still count towards the requirement.
         checkpoint.setLiveRingCount(this::getRingsCollected);
 
