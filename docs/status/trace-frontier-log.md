@@ -77,6 +77,7 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Fixed-input S3K captures | The final gameplay state survives both a death and input exhaustion on a fresh level start. | 2026-12-16 | [Capture checks](#fixed-input-cartridge-closure) |
 
 ### Sonic CD
 
@@ -3788,6 +3789,25 @@ byte-identical, with the same failing cases and skips.
 - Knuckles f8824 KosM readiness row: hardware-timing finding, left for the
   timing contract owner.
 - Next owner: L13 (bundle 7).
+
+### Fixed-input cartridge closure
+
+On 16 December the [local capture](../../tools/bizhawk/README.md#capture-the-last-playable-input)
+based on `312aa5a88d` omitted the last played input when the complete-run
+writer reached the end of the stream. Sandopolis team died on input
+15,103 with eight intervening holds. The last row now records that death
+at 15,111. All earlier rows are retained. A separate Sonic run from
+Mushroom Hill preserved the earlier segment byte for byte after
+decompression and added the final input to the Flying Battery segment.
+
+The Death Egg interval exported 39,979 polls from 39,984 movie inputs.
+The unpolled offsets were 16,449, 17,383, 18,671, 19,370 and 39,825.
+The exported controller log matched the independent transport. On
+re-entry with 81 menu waits the physics, auxiliary and work timing
+streams matched after decompression. The route needs the same menu
+selection host. The recorder rejects a positioned input and cannot
+supply a campaign's carried state. Keep these runs separate from the
+canonical sweep.
 
 ### December five-game sweep
 
