@@ -3478,6 +3478,12 @@ under the matching area heading; see the
   side-by-side comparison. `pictures.csv` names each picture's frame, phase and
   the renderer's outcome (`BLENDED`, `SNAPPED`, ...). One picture per frame and
   no interpolation remain the defaults.
+- [Post Two Ambush](examples/hardened-s3k/README.md) is a short trial beside
+  Mushroom Hill's second checkpoint. Dodge two volleys, reach the exit or
+  retry from the physical post. It runs with solo Sonic at 320 pixels and
+  leaves save slots alone. Mods can now place registered objects and rings
+  in a bounded part of a stock Sonic 2 or Sonic 3 & Knuckles act, select a
+  fresh start and wait for entry art before handing control to the player.
 
 ## Frame-deadline performance
 

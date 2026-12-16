@@ -101,7 +101,9 @@ final class LevelPreparedLoads {
 
     record EncounterTarget(int zone, int act, int levelIndex, PreparableLevelLoader loader) { }
     record EncounterBuild(EncounterTarget target, PreparedLevelBuild build) { }
-    record ActData(Level level, PreparedLevelBuild prepared) { }
+    record ActData(Level level, PreparedLevelBuild prepared, boolean stockDecoded) {
+        ActData(Level level, PreparedLevelBuild prepared) { this(level, prepared, true); }
+    }
 
     EncounterTarget prepareHostedEncounter(LevelManager manager, int zone, int act, boolean preview) {
         if (!(manager.game instanceof PreparableLevelLoader loader) || !loader.isActTransitionBuildReadyOnly()) {
@@ -144,7 +146,7 @@ final class LevelPreparedLoads {
         Level override = manager.gameModule != null ? manager.gameModule.loadLevelOverride(levelIndex) : null;
         if (override != null) {
             discard();
-            return new ActData(override, null);
+            return new ActData(override, null, false);
         }
         var prepared = takeActTransition(manager, levelIndex, mutationKey, resources);
         if (prepared != null) {
