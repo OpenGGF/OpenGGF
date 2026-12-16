@@ -7,6 +7,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -36,6 +37,7 @@ public final class MhzEndBossPaletteFadeController extends AbstractObjectInstanc
     private int timer;
     private int step;
     private boolean fadingToTarget;
+    private boolean pendingDelete;
 
     private MhzEndBossPaletteFadeController() {
         this(new byte[0][], true, 0);
@@ -60,6 +62,10 @@ public final class MhzEndBossPaletteFadeController extends AbstractObjectInstanc
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (isDestroyed()) {
+            return;
+        }
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
         setPaletteRotationDisabled(true);
@@ -97,7 +103,7 @@ public final class MhzEndBossPaletteFadeController extends AbstractObjectInstanc
             return;
         }
         if (!fadeBackToTarget) {
-            destroyAndResumePaletteRotation();
+            finishFade();
             return;
         }
         fadingToTarget = true;
@@ -116,13 +122,15 @@ public final class MhzEndBossPaletteFadeController extends AbstractObjectInstanc
         }
         step++;
         if (step >= FADE_STEPS) {
-            destroyAndResumePaletteRotation();
+            finishFade();
         }
     }
 
-    private void destroyAndResumePaletteRotation() {
+    private void finishFade() {
+        // loc_85EAA (sonic3k.asm:180785-180787) and loc_85F10 (sonic3k.asm:180837-180843)
+        // resume palette rotation before Go_Delete_Sprite publishes deletion.
         setPaletteRotationDisabled(false);
-        setDestroyed(true);
+        pendingDelete = true;
     }
 
     private void setPaletteRotationDisabled(boolean disabled) {

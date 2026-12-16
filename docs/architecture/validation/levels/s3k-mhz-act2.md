@@ -1940,3 +1940,91 @@ The common opening also runs in Flying Battery with its own button and
 results behavior. The replay evidence here covers Mushroom Hill. It does
 not certify different widths, all other capsule contacts, the approach
 under estimated load times or the next act.
+
+## The press and the boss chase (16 December 2026)
+
+In the solo Tails movie, the press clears the screen on gameplay
+update 21,091. It has a half-width of 28 and a half-height of 24.
+The music fade takes slot 44 without an extra leaf or random draw.
+A leaf in an earlier slot can see the new camera position on its next
+turn. The wind from Cluckoid likewise acts on the player's position
+when the bird's own slot runs. It can move a rider into reach of a
+pulley that has yet to run. The falling cap tests its last drawn bounds
+using a 32-pixel extent. Its shorter wall sensor serves a different
+purpose.
+
+At the start of the chase the spike art request occupies a free slot
+until the camera reaches X $4010. On the team recording the request
+holds slot 7 from 41,158 through 41,375. The arena draws the first
+row when the camera freezes. The last bottom-up row and the first
+top-down row share a pass. The restore starts as soon as the signal
+arrives. During escape the pilot's head gets a slot before the camera
+helper. The jet starts at its parent offset and follows the ship's
+facing on subsequent turns. Moving the camera ahead cannot retire it.
+
+| Recording | Physical rows | Completed updates | Moving ring observations | Collection effects | Pending rings | Pilot and camera slots |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Sonic | 27,209 | 27,039 | 25,695 | 625 | 2 | 11 and 12 |
+| Tails | 30,232 | 30,067 | 17,135 | 300 | 2 | 12 and 13 |
+| Sonic and Tails | 44,041 | 43,863 | 36,730 | 675 | 1 | 8 and 10 |
+
+This separate comparison used the three original 320-pixel input
+files with the cartridge's loading schedule. The observer ran on
+`69e5f44303` with the pending Mushroom Hill and sign changes.
+Every moving ring matched in slot, position, fractions and velocity.
+All listed effects and pending rings matched too. The other 513
+physical rows included 688 moving rings and three collection effects.
+All agreed at those observations. The random state matched on all
+101,482 physical rows. These counters include the starting row.
+The ten movement fields, routine and status agreed on 100,966 lead
+and 43,948 partner observations, including temporary partners.
+
+Object occupancy still differed at 46 of 2,292 dumps for Sonic, 44
+of 1,992 for Tails and 98 of 3,564 for the team. Of the 251 slots
+occupied only on the cartridge across those dumps, 154 were waiting
+to execute `Delete_Current_Sprite`. The engine alone held a slot in 51
+observations. The occupancy check cannot establish identity when both
+sides hold a slot.
+
+The live route tests exercise the redraw, chase, capsule, pilot and
+carry into Flying Battery. `TestS3kMhzCutsceneGraphRewind` checks the
+press, leaf, bird and arrow across restoration.
+`TestMhzEndBossWeatherWorkers` and `TestMhzEndBossRobotnikShipFlame`
+cover release on separate turns, the last palette write, an explosion
+outside the streaming window and flame movement after a restore.
+These checks leave the other widths, Knuckles and a complete visual
+comparison open.
+
+### Tails from a fresh start
+
+Keep the older input comparison above as a check on the same actions.
+The [Tails controller file](../../../../src/test/resources/routes/s3k/mhz2-tails-from-start-320.bk2)
+now has 29 different inputs. Row numbers count from zero. The length
+is still 31,629 rows. The second controller and movie header are unchanged.
+
+* At 25,455–25,462 hold Left and A in place of Right and A. Keep
+  holding Left with A at 25,463–25,465. At 25,471–25,487 hold Left
+  in place of Down. The player reaches X 14,270 on 25,486. The left
+  handle can grab him before the Cluckoid runs or after its push.
+* At 28,533 hold Right and release A for one input. The next jump
+  puts the player on the button on 28,579. Leaving that press in
+  place shortened the exact comparison by one sample.
+
+The previous movie died on 29,034 from a fresh start on this combination.
+The change in random state at 17,418 leaves Cluckoid in slot 26, after
+the handles. The cartridge puts it in slot 14 before the handles.
+The old approach depended on the push happening first. Keep the actual
+slot order and the clock read in both runs.
+
+I repeated the power-on comparison with the same menu waits and
+controller count as [the original route](#both-acts-from-the-first-controller-poll-2026-12-16).
+The new SHA-256 over the first 29,760 motion samples is
+`a8dc44d813a0c6aa0c58f4a53374f32bf187c63d2c08d1e55065de4ba5f80aa5`
+on both the cartridge and the engine. The first different update is
+still 29,760. The engine starts walking with X speed 12 while the
+cartridge still has zero. The last 304 motion samples in the act line
+up one input apart. At their original inputs, 213 of those samples
+differ. Flying Battery first appears on 30,064 in the original and
+30,086 in the engine. A ring count is outside the movement hash.
+The original has 51 rings at the end of Act 1 and 15 at the end of
+Act 2. The fresh engine has 48 and 16.

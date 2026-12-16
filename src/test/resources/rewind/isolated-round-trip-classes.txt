@@ -769,6 +769,7 @@ com.openggf.game.sonic3k.objects.MhzPulleyLiftObjectInstance
 com.openggf.game.sonic3k.objects.MhzShipPropellerInstance
 com.openggf.game.sonic3k.objects.MhzShipSequenceControllerInstance
 com.openggf.game.sonic3k.objects.MhzStickyVineObjectInstance
+com.openggf.game.sonic3k.objects.MhzStickyVineObjectInstance$Display
 com.openggf.game.sonic3k.objects.MhzSwingBarHorizontalObjectInstance
 com.openggf.game.sonic3k.objects.MhzSwingBarVerticalObjectInstance
 com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance
@@ -1068,6 +1069,7 @@ com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance$MhzResults
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossPlayerTwoCarryChild
+com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$SpikeArtRequest
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossPaletteFadeController
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossRobotnikShipFlameInstance
 com.openggf.game.sonic3k.objects.bosses.SszBossExplosionController

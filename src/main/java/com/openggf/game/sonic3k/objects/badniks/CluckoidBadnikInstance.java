@@ -18,7 +18,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.SpawnRewindRecreatable;
-import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
@@ -97,6 +96,8 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
     private boolean windActive;
     private int breathProjectileCount;
     private boolean waitingForOnscreen = true;
+    private boolean placeholderSubmitted;
+    private boolean retirementPending;
     private boolean initialized;
     // Generic native object capture restores both the recipe and its committed
     // phase after spawn-based reconstruction (whose constructor defaults STOCK).
@@ -125,14 +126,22 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
         }
     }
 
+    @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+    @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
+
     @Override
     public int getOnScreenHalfWidth() {
-        return RENDER_HALF_WIDTH;
+        return initialized ? RENDER_HALF_WIDTH : WAIT_OFFSCREEN_MARGIN;
     }
 
     @Override
     public int getOnScreenHalfHeight() {
-        return RENDER_HALF_HEIGHT;
+        return initialized ? RENDER_HALF_HEIGHT : WAIT_OFFSCREEN_MARGIN;
+    }
+
+    private boolean outsidePlacementWindow() {
+        return services().camera() != null
+                && isCoarseXOutOfRange(currentX, services().camera().getX(), coarseXCullRange());
     }
 
     @Override
@@ -140,34 +149,52 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
         if (isDestroyed()) {
             return;
         }
+        if (retirementPending) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            return;
+        }
         if (waitingForOnscreen) {
-            if (!isOnScreen(WAIT_OFFSCREEN_MARGIN)) {
-                updateDynamicSpawn(currentX, currentY);
-                return;
+            // Obj_WaitOffscreen (sonic3k.asm:180362-180393) submits an
+            // empty $20-by-$20 box. A visible pass restores the callback
+            // for the following turn. The waiting slot exits immediately.
+            if (placeholderSubmitted && isWithinSolidContactBounds()) {
+                waitingForOnscreen = false;
+            } else if (outsidePlacementWindow()) {
+                ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+                ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             }
-            waitingForOnscreen = false;
-            updateDynamicSpawn(currentX, currentY);
+            placeholderSubmitted = true;
             return;
         }
         if (!initialized) {
             initialized = true;
             spawnChild(() -> new ArrowChild(this));
-            updateDynamicSpawn(currentX, currentY);
-            return;
+        } else {
+            switch (state) {
+                case IDLE -> updateIdle(playerEntity);
+                case BREATHING -> updateBreathing(vIntRunCount, playerEntity);
+                case COOLDOWN -> updateCooldown();
+            }
         }
-
-        switch (state) {
-            case IDLE -> updateIdle(playerEntity);
-            case BREATHING -> updateBreathing(vIntRunCount, playerEntity);
-            case COOLDOWN -> updateCooldown();
-        }
-
         updateDynamicSpawn(currentX, currentY);
+        // Obj_Cluckoid (sonic3k.asm:194155-194163) finishes with
+        // Sprite_CheckDeleteTouchSlotted (sonic3k.asm:179177-179186).
+        // Go_Delete_SpriteSlotted (sonic3k.asm:179147-179155) releases
+        // the placement now. The physical slot clears on its next turn.
+        if (outsidePlacementWindow()) {
+            retirementPending = true;
+            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+        }
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (initialized && !retirementPending) super.appendRenderCommands(commands);
     }
 
     @Override
     public int getCollisionFlags() {
-        return waitingForOnscreen || !initialized ? 0 : super.getCollisionFlags();
+        return !initialized || retirementPending ? 0 : super.getCollisionFlags();
     }
 
     private void updateIdle(PlayableEntity playerEntity) {
@@ -265,54 +292,14 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
     }
 
     private void spawnBreathDebris() {
-        if (tryServices() == null || tryServices().rng() == null) {
-            return;
-        }
-        int random = tryServices().rng().nextRaw();
-        int tableBase = (spawn.subtype() & 0xFF) << 3;
-        int tableIndex = tableBase + ((random & 0x1C) >> 2);
-        if (tableIndex < 0 || tableIndex >= BREATH_CHILD_OFFSETS.length) {
-            return;
-        }
-
-        int offsetX = BREATH_CHILD_OFFSETS[tableIndex][0];
-        int offsetY = BREATH_CHILD_OFFSETS[tableIndex][1];
-        if (offsetX == 0 && offsetY == 0) {
-            return;
-        }
-
-        int xVelocity = BREATH_CHILD_X_SPEEDS[(random & 0x06) >> 1];
-        int xAcceleration = -BREATH_CHILD_X_ACCEL_LEFT;
-        boolean hFlip = false;
-        if (facingLeft) {
-            hFlip = true;
-            xVelocity = -xVelocity;
-            offsetX = -offsetX;
-            xAcceleration = -xAcceleration;
-        }
-
-        int yVelocity = BREATH_CHILD_Y_SPEEDS[((random >>> 16) & 0x06) >> 1];
-        ObjectSpawn ownerSpawn = getSpawn();
-        int childX = currentX + offsetX;
-        int childY = currentY + offsetY;
-        int childXVelocity = xVelocity;
-        int childYVelocity = yVelocity;
-        int childXAcceleration = xAcceleration;
-        boolean childHFlip = hFlip;
-        boolean childBigLeaf = ((random >>> 16) & 0x8000) != 0;
-        spawnChild(() -> new BreathDebrisChild(
-                ownerSpawn,
-                childX,
-                childY,
-                childXVelocity,
-                childYVelocity,
-                childXAcceleration,
-                childHFlip,
-                childBigLeaf));
+        // CreateChild6_Simple (sonic3k.asm:177210-177229) takes a later
+        // slot at the parent's position. No free slot means no random draw.
+        spawnChild(() -> new BreathDebrisChild(new ObjectSpawn(currentX, currentY,
+                spawn.objectId(), spawn.subtype(), facingLeft ? 1 : 0, false, currentY)));
     }
 
     static final class BreathDebrisChild extends AbstractObjectInstance
-            implements SpawnTrailingZeroIntsRewindRecreatable {
+            implements SpawnRewindRecreatable {
         private static final int RENDER_HALF_WIDTH = 0x08;
         private static final int RENDER_HALF_HEIGHT = 0x08;
 
@@ -331,45 +318,63 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
         private int animFrameTimer;
         private boolean releasedPollenCounter;
 
-        BreathDebrisChild(ObjectSpawn ownerSpawn, int x, int y, int xVelocity, int yVelocity,
-                int xAcceleration, boolean hFlip, boolean bigLeaf) {
-            super(new ObjectSpawn(x, y, ownerSpawn.objectId(), ownerSpawn.subtype(),
-                    (hFlip ? 1 : 0) | (bigLeaf ? 2 : 0), false, y), "CluckoidBreathDebris");
-            this.x = x;
-            this.y = y;
-            this.xVelocity = xVelocity;
-            this.yVelocity = yVelocity;
-            this.xAcceleration = xAcceleration;
-            this.hFlip = hFlip;
-            this.bigLeaf = bigLeaf;
+        private boolean initialized;
+
+        BreathDebrisChild(ObjectSpawn spawn) {
+            super(spawn, "CluckoidBreathDebris");
+            x = spawn.x();
+            y = spawn.y();
+            hFlip = (spawn.renderFlags() & 1) != 0;
         }
 
-        BreathDebrisChild(ObjectSpawn spawn, int ignored) {
-            super(spawn, "CluckoidBreathDebris");
-            this.x = spawn.x();
-            this.y = spawn.y();
-            this.hFlip = (spawn.renderFlags() & 0x01) != 0;
-            this.bigLeaf = (spawn.renderFlags() & 0x02) != 0;
+        // loc_8E236 (sonic3k.asm:194234-194239) draws the initial pose
+        // without accelerating, moving or testing the previous render bit.
+        private void initialize() {
+            initialized = true;
+            // sub_8E2EA (sonic3k.asm:194311-194365) discards a zero Y
+            // entry only after consuming the child's own random word.
+            int random = services().rng().nextRaw();
+            int tableIndex = ((getSpawn().subtype() & 0xFF) << 3) + ((random & 0x1C) >> 2);
+            if (tableIndex >= BREATH_CHILD_OFFSETS.length || BREATH_CHILD_OFFSETS[tableIndex][1] == 0) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            int direction = hFlip ? -1 : 1;
+            x += direction * BREATH_CHILD_OFFSETS[tableIndex][0];
+            y += BREATH_CHILD_OFFSETS[tableIndex][1];
+            xVelocity = direction * BREATH_CHILD_X_SPEEDS[(random & 0x06) >> 1];
+            xAcceleration = -direction * BREATH_CHILD_X_ACCEL_LEFT;
+            yVelocity = BREATH_CHILD_Y_SPEEDS[((random >>> 16) & 0x06) >> 1];
+            bigLeaf = random < 0;
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
+            if (!initialized) {
+                initialize();
+                return;
+            }
             if (floating) {
                 xVelocity = TrigLookupTable.sinHex(angle);
                 angle = (angle + 4) & 0xFF;
                 move();
                 yVelocity += 2;
-                if (!isOnScreen(0x20)) {
+                // loc_3DBE0 (sonic3k.asm:81828-81843) shares the pollen
+                // exit even though the blower never increments its byte.
+                if (!isWithinSolidContactBounds()) {
                     x = 0x7F00;
                     releasePollenCounter();
-                    setDestroyedByOffscreen();
                 }
                 animatePollenMappingFrame();
+                coarseXCullViewport(x);
                 return;
             }
 
-            if (!isOnScreen(0x20)) {
-                setDestroyedByOffscreen();
+            // loc_8E250 (sonic3k.asm:194242-194285) reads the retained
+            // render flag before the move. Only floating debris decrements
+            // the shared counter when it leaves the screen.
+            if (!isWithinSolidContactBounds()) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
                 return;
             }
 
@@ -390,9 +395,6 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
             }
             animatePollenMappingFrame();
             move();
-            if (!isOnScreen(0x20)) {
-                setDestroyedByOffscreen();
-            }
         }
 
         // loc_8E236 ObjDat3_8E3F6 priority word 0 (sonic3k.asm:194432): display list 0 is the
@@ -526,6 +528,12 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
 
         @RewindTransient(reason = "Structural parent link; arrow position and lifetime derive from the Cluckoid parent.")
         private final CluckoidBadnikInstance parent;
+        private boolean retirementPending;
+
+        // loc_8E2CE (sonic3k.asm:194288-194294) delegates range and
+        // retirement to the parent via Child_Draw_Sprite.
+        @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+        @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
 
         ArrowChild(CluckoidBadnikInstance parent) {
             super(parent.getSpawn(), "CluckoidArrow");
@@ -540,8 +548,12 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (parent.isDestroyed()) {
-                setDestroyed(true);
+            // Child_Draw_Sprite (sonic3k.asm:178137-178141) sees the
+            // parent's status bit 7 and installs its own deletion callback.
+            if (retirementPending || parent.isDestroyed()) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+            } else if (parent.retirementPending) {
+                retirementPending = true;
             }
         }
 
@@ -561,7 +573,7 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) {
+            if (isDestroyed() || retirementPending) {
                 return;
             }
             ObjectRenderManager renderManager = services().renderManager();

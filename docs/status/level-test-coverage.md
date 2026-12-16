@@ -109,6 +109,13 @@ switch's deferred retirement in both slot orders. The Sonic/Tails controller
 route reaches Act 2 and passes its rewind checks. Both recorded MHZ frontiers
 advance. Other configuration and native presentation obligations remain open.
 
+The [Mushroom Hill riders](../architecture/validation/levels/s3k-mhz-act1.md#riding-and-releasing-objects-16-december-2026)
+and [press and boss chase](../architecture/validation/levels/s3k-mhz-act2.md#the-press-and-the-boss-chase-16-december-2026)
+checks cover the pulley, release of both players, redraw and ship
+escape. The three recorded loading schedules have an independent
+slot comparison. Other widths, Knuckles and unrelated object lifetimes
+remain open.
+
 The Mushroom Hill [fresh starts](../architecture/validation/levels/s3k-mhz-act1.md#controller-routes-into-playable-act-2-2026-12-16)
 include three 320-pixel rosters and an 800-pixel solo run. Three
 [fixed inputs from Act 1 into Flying Battery](../architecture/validation/levels/s3k-mhz-act2.md#both-acts-from-the-first-controller-poll-2026-12-16)

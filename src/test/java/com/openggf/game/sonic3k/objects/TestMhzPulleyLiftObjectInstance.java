@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.tests.TestablePlayableSprite;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,6 +24,24 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestMhzPulleyLiftObjectInstance {
     private static final int X = 0xC0, Y = 0x70;
     private static final int LEFT = X - 0x32, RIGHT = X + 0x32;
+
+    @Test
+    void holdingDownChangesThePoseOnlyAfterCaptureOnAnUnextendedHandle() {
+        var world = new World();
+        world.placeLift(0x20);
+        fall(world.lead, LEFT);
+        fall(world.partner, RIGHT);
+        world.lead.setDirectionalInputPressed(false, true, false, false);
+        world.step();
+        assertEquals(0x90, world.lead.getMappingFrame());
+        assertEquals(0x90, world.partner.getMappingFrame());
+        world.step();
+        assertEquals(0x91, world.lead.getMappingFrame());
+        assertEquals(0x90, world.partner.getMappingFrame());
+        assertEquals(Y + 60, world.lead.getCentreY());
+        world.step();
+        assertEquals(Y + 64, world.lead.getCentreY());
+    }
 
     @ParameterizedTest
     @CsvSource({"false,1,21,true", "false,1,22,false", "false,2,21,false",

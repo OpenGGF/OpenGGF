@@ -24,6 +24,8 @@ import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -102,7 +104,6 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
     private static final int SWING_MAX_VELOCITY_OFFSET = 0x3E;
     private static final int SWING_ACCELERATION_OFFSET = 0x40;
     private static final int INITIAL_CHILDREN_SPAWNED_OFFSET = 0x100;
-    private static final int SPIKE_ART_QUEUE_PENDING_OFFSET = 0x102;
     private static final int SPIKE_ART_CAMERA_THRESHOLD_X = 0x4010;
     private static final int FINAL_DEFEAT_THRESHOLD_X = 0x44D0;
     private static final int FADE_TO_LEVEL_MUSIC_FRAMES = 2 * 60;
@@ -179,7 +180,6 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             queueBodyArt();
         }
         loadBossPalette();
-        updateMhzSpikeArtQueue();
         if (state.defeated) {
             updateFinalDefeatDash(player);
             return;
@@ -396,7 +396,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         state.xFixed = (state.x << 16) | (state.xFixed & 0xFFFF);
         state.yFixed = (state.y << 16) | (state.yFixed & 0xFFFF);
         state.xVel = 0;
-        setCustomFlag(SPIKE_ART_QUEUE_PENDING_OFFSET, 1);
+        // loc_760C4 (sonic3k.asm:157081-157095) takes the first free
+        // slot for the art request before looking after the boss for the
+        // camera worker. Their dispatches are independent.
+        spawnFreeChild(SpikeArtRequest::new);
         var services = tryServices();
         if (services != null && services.camera() != null) {
             services.camera().setMaxXTarget((short) 0x45A0);
@@ -404,34 +407,43 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
     }
 
-    private void updateMhzSpikeArtQueue() {
-        if (getCustomFlag(SPIKE_ART_QUEUE_PENDING_OFFSET) == 0) {
-            return;
+    private static final class SpikeArtRequest extends AbstractObjectInstance
+            implements ZeroArgRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private SpikeArtRequest() {
+            super(new ObjectSpawn(0, 0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0), "MHZSpikeArt");
+            setRomWorldPositioned(false);
         }
-        var services = tryServices();
-        if (services == null || services.camera() == null) {
-            return;
-        }
-        if (nativeCameraX(services.camera()) < SPIKE_ART_CAMERA_THRESHOLD_X) {
-            return;
-        }
-        // loc_76896 (sonic3k.asm:157738-157744) submits Spikes once the camera
-        // reaches $4010, then retires the one-shot producer.
-        try {
-            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
-                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_SPIKES_ADDR,
-                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS_SPIKES * 32)) {
-                throw new IllegalStateException("MHZ end-boss spikes art was rejected");
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            // loc_76896 (sonic3k.asm:157738-157744) reads the live camera
+            // and retires as soon as the production module is submitted.
+            var services = services();
+            if (nativeCameraX(services.camera()) < SPIKE_ART_CAMERA_THRESHOLD_X) {
+                return;
             }
-        } catch (IOException ex) {
-            throw new IllegalStateException("Unable to submit MHZ end-boss spikes art", ex);
+            try {
+                if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                        Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_SPIKES_ADDR,
+                        Sonic3kConstants.ART_TILE_MHZ_END_BOSS_SPIKES * 32)) {
+                    throw new IllegalStateException("MHZ end-boss spikes art was rejected");
+                }
+            } catch (IOException ex) {
+                throw new IllegalStateException("Unable to submit MHZ end-boss spikes art", ex);
+            }
+            ensureStandaloneArtLoaded(services, Sonic3kObjectArtKeys.MHZ_END_BOSS_SPIKES);
+            ObjectLifetimeOps.expireDynamic(this);
         }
-        setCustomFlag(SPIKE_ART_QUEUE_PENDING_OFFSET, 0);
-        ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MHZ_END_BOSS_SPIKES);
     }
 
     private void ensureStandaloneArtLoaded(String artKey) {
-        var services = tryServices();
+        ensureStandaloneArtLoaded(tryServices(), artKey);
+    }
+
+    private static void ensureStandaloneArtLoaded(ObjectServices services, String artKey) {
         if (services == null || services.renderManager() == null) {
             return;
         }
@@ -708,7 +720,6 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             state.xFixed = state.x << 16;
             state.yFixed = state.y << 16;
             services.camera().setMaxXTarget((short) POST_CAPSULE_ESCAPE_CAMERA_TARGET_X);
-            spawnChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y));
         }
         int levelMusic = resolveLevelMusicId();
         if (levelMusic >= 0 && services != null) {
@@ -718,8 +729,13 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         setCustomFlag(TIMER_OFFSET, ROBOTNIK_SHIP_WAIT_FRAMES);
         signalShipTransitionEvent();
         setCustomFlag(STATE_FLAGS_OFFSET, getCustomFlag(STATE_FLAGS_OFFSET) & ~0x20);
+        // loc_76270 (sonic3k.asm:157231-157238) gives the head the first
+        // available slot. The camera worker follows the ship art request.
         spawnChild(() -> new MhzEndBossRobotnikHeadChild(this));
         ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
+        if (services != null && services.camera() != null) {
+            spawnChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y));
+        }
     }
 
     private void signalShipTransitionEvent() {

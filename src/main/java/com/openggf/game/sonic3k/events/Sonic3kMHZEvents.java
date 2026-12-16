@@ -796,6 +796,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         camera().setFrozen(true);
         specialEventsRoutine = ACT2_BG_END_BOSS_SPECIAL_EVENTS_ROUTINE;
         queueEndBossPillarArt();
+        // loc_5535A falls through to loc_55380 on the freeze pass
+        // (sonic3k.asm:113054-113073). The first row draws immediately.
+        advanceAct2EndBossArenaBottomUpDraw();
     }
 
     private void queueEndBossPillarArt() {
@@ -814,6 +817,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     }
 
     private void advanceAct2EndBossArenaBottomUpDraw() {
+        // Draw_PlaneVertSingleBottomUp (sonic3k.asm:103487-103503).
+        endBossArenaDrawPosition -= 0x10;
         endBossArenaDrawRowCount--;
         if (endBossArenaDrawRowCount >= 0) {
             return;
@@ -822,11 +827,13 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaDrawRowCount = ACT2_BG_END_BOSS_OBJECT_DRAW_ROWCOUNT;
         endBossArenaForegroundRefreshActive = true;
         act2BackgroundRoutine = ACT2_BG_END_BOSS_OBJECT_DRAW_ROUTINE;
+        // loc_553B6 (sonic3k.asm:113074-113083) consumes the first
+        // top-down row on the same pass as the last bottom-up row.
+        updateAct2EndBossArenaObjectDrawEvent();
     }
 
     private void updateAct2EndBossArenaObjectDrawEvent() {
-        endBossArenaDrawRowCount--;
-        if (endBossArenaDrawRowCount >= 0) {
+        if (drawArenaRowTopDown()) {
             return;
         }
 
@@ -839,6 +846,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         updateEndBossArenaSpikeState();
         spawnEndBossArenaHelpers();
         act2BackgroundRoutine = ACT2_BG_END_BOSS_POST_OBJECT_ROUTINE;
+        // loc_55420 (sonic3k.asm:113110-113115) immediately tests the flag.
+        updateAct2EndBossArenaRestoreSignalEvent();
     }
 
     private void spawnEndBossArenaHelpers() {
@@ -862,11 +871,20 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaDrawPosition = ACT2_BG_END_BOSS_RESTORE_DRAW_POSITION;
         endBossArenaDrawRowCount = ACT2_BG_END_BOSS_RESTORE_DRAW_ROWCOUNT;
         act2BackgroundRoutine = ACT2_BG_END_BOSS_RESTORE_DRAW_ROUTINE;
+        // loc_55424 (sonic3k.asm:113113-113125) starts the first
+        // restore pass on the negative signal, before the next object pass.
+        updateAct2EndBossArenaRestoreDrawEvent();
+    }
+
+    private boolean drawArenaRowTopDown() {
+        // Draw_PlaneVertTopDown (sonic3k.asm:103510-103526) advances
+        // the row even when the draw is outside the requested range.
+        endBossArenaDrawPosition += 0x10;
+        return --endBossArenaDrawRowCount >= 0;
     }
 
     private void updateAct2EndBossArenaRestoreDrawEvent() {
-        endBossArenaDrawRowCount--;
-        if (endBossArenaDrawRowCount >= 0) {
+        if (drawArenaRowTopDown()) {
             return;
         }
 
@@ -874,11 +892,12 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaDrawPosition = ACT2_BG_END_BOSS_FINAL_DRAW_POSITION;
         endBossArenaDrawRowCount = ACT2_BG_END_BOSS_FINAL_DRAW_ROWCOUNT;
         act2BackgroundRoutine = ACT2_BG_END_BOSS_FINAL_DRAW_ROUTINE;
+        // loc_5545A (sonic3k.asm:113125-113142) shares the handoff pass.
+        updateAct2EndBossArenaFinalDrawEvent();
     }
 
     private void updateAct2EndBossArenaFinalDrawEvent() {
-        endBossArenaDrawRowCount--;
-        if (endBossArenaDrawRowCount >= 0) {
+        if (drawArenaRowTopDown()) {
             return;
         }
 

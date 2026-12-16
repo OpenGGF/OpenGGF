@@ -313,8 +313,15 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
         carriedYVelocity = motion.yVel;
     }
 
+    // Obj_MHZMushroomParachute (sonic3k.asm:83884-83892) gives the cap
+    // a 32-pixel extent on both axes. Its wall sensor is shorter.
+    @Override public int getOnScreenHalfWidth() { return 0x20; }
+    @Override public int getOnScreenHalfHeight() { return 0x20; }
+
     private void handleFallingOffscreenCleanup() {
-        if (isOnScreen()) {
+        // loc_3F544 and loc_3F572 read the previous sprite pass before
+        // moving X out of range (sonic3k.asm:83924-83940,83943-83961).
+        if (isWithinSolidContactBounds()) {
             return;
         }
         motion.x = OFFSCREEN_SENTINEL_X;

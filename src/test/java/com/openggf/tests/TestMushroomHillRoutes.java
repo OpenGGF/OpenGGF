@@ -10,10 +10,13 @@ import com.openggf.game.GameServices;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
 import com.openggf.game.sonic3k.objects.MhzShipSequenceControllerInstance;
+import com.openggf.game.sonic3k.objects.S3kIncLevelEndXGradualInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossPaletteFadeController;
+import com.openggf.game.sonic3k.objects.bosses.MhzEndBossRobotnikHeadChild;
 import com.openggf.tests.route.InputProgram;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -29,6 +32,7 @@ import java.util.Set;
 
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_FBZ;
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_MHZ;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Frozen P1 input from Mushroom Hill's native entrance. Frame numbers only select observations. */
@@ -209,18 +213,27 @@ class TestMushroomHillRoutes {
         var motion = switch (route) {
             case "sonic" -> new S3kMotionWindow("mhz2-sonic-from-start-320", 0, 26698, false,
                     "47f0e3b075a70cf632499c3d26a76ff712c6bbe6651295271a7dcdedc1fdb516");
+            // Tails is inside the left pulley handle's grab window before the
+            // Cluckoid's push, loc_8E1E2 (sonic3k.asm:194196-194210), so their
+            // slot order cannot move the grab.
             case "tails" -> new S3kMotionWindow("mhz2-tails-from-start-320", 0, 29760, false,
-                    "7caacd0743998e635fe3544cfc41005067a95ce80884e75a76d01e90b8d2468a");
+                    "a8dc44d813a0c6aa0c58f4a53374f32bf187c63d2c08d1e55065de4ba5f80aa5");
             case "team" -> new S3kMotionWindow("mhz2-team-from-start-320", 0, 43520, true,
                     "28db31a71dba37be921bfd3a266bc2bb048f1624cdf12501d411de257e72ef86");
             default -> throw new IllegalArgumentException(route);
         };
         motion.observe(0);
         var health = new HashSet<Integer>();
+        int releaseDispatch = -1;
+        int[] entryRows = {0x190, 0x180, 0x90, 0xA0, 0xB0};
+        int[] restoreRows = {0x190, 0x1A0, 0x290, 0x2A0, 0x2B0};
+        int entry = -1, restore = -1;
+        boolean sawHead = false;
         // Captures omit title-card presentation; the recording driver retains
         // the native title owner. Allow neutral input for that destination tail.
         int frameLimit = movie.getFrameCount() + 600;
         for (int frame = 1; frame < frameLimit; frame++) {
+            boolean resultsActive = pair && GameServices.gameState().isEndOfLevelActive();
             step(fixture, inputAt(movie, frame));
             motion.observe(frame);
             assertFalse(GameServices.sprites().getMainPlayable().getDead(), "cold route death at " + frame);
@@ -228,6 +241,37 @@ class TestMushroomHillRoutes {
             var level = GameServices.level();
             var manager = level.getObjectManager();
             var boss = manager.activeObjectsOfType(MhzEndBossInstance.class).stream().findFirst().orElse(null);
+            if (level.getCurrentZone() == ZONE_MHZ && level.getCurrentAct() == 1) {
+                var arena = ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).getMhzEvents();
+                int now = manager.getFrameCounter();
+                // The freeze, the change of direction and the restoration handoff
+                // each draw their first row before returning to the object walk.
+                if (entry < 0 && arena.isEndBossArenaBackgroundActive()) entry = now;
+                if (entry >= 0 && now - entry < entryRows.length) {
+                    assertEquals(entryRows[now - entry], arena.getEndBossArenaDrawPosition(), "arena entry");
+                    assertEquals(now - entry >= 2, arena.isEndBossArenaForegroundRefreshActive());
+                    assertEquals(now - entry == 4, arena.isEndBossArenaHScrollCleared());
+                }
+                if (restore < 0 && arena.isEndBossArenaRestoreRequested()) restore = now;
+                if (restore >= 0 && now - restore < restoreRows.length) {
+                    assertEquals(restoreRows[now - restore], arena.getEndBossArenaDrawPosition(), "arena restore");
+                    assertEquals(now - restore < 2, arena.isEndBossArenaForegroundRefreshActive());
+                    assertEquals(now - restore < 4, arena.isEndBossArenaBackgroundActive());
+                }
+                // The chase already has a head. Wait for the new one after
+                // the capsule results, when loc_76270 extends the right edge.
+                if (!sawHead && checked.contains("capsule-results")
+                        && (fixture.camera().getMaxXTarget() & 0xFFFF) == 0x5000) {
+                    var heads = manager.activeObjectsOfType(MhzEndBossRobotnikHeadChild.class);
+                    if (!heads.isEmpty()) {
+                        var cameraWorkers = manager.activeObjectsOfType(S3kIncLevelEndXGradualInstance.class);
+                        assertEquals(1, cameraWorkers.size());
+                        assertTrue(heads.getFirst().getSlotIndex() < cameraWorkers.getFirst().getSlotIndex(),
+                                "loc_76270 allocates the head before the camera worker");
+                        sawHead = true;
+                    }
+                }
+            }
             String spot = null;
             if (boss != null && boss.getCustomFlag(0x100) != 0) {
                 health.add(boss.getState().hitCount);
@@ -255,6 +299,28 @@ class TestMushroomHillRoutes {
                 }
             }
             if (pair && level.getCurrentZone() == ZONE_MHZ && level.getCurrentAct() == 1) {
+                // The monitor between Obj_LevelResults and Obj_EndSignControlAwaitStart
+                // still sees both ending poses. It can push only on its next dispatch.
+                if (releaseDispatch < 0 && resultsActive && !GameServices.gameState().isEndOfLevelActive()) {
+                    releaseDispatch = manager.getFrameCounter();
+                    spot = "results-release";
+                    var follower = GameServices.sprites().getSidekicks().getFirst();
+                    assertFalse(fixture.sprite().isObjectControlled(), spot);
+                    assertFalse(follower.isObjectControlled(), spot);
+                    assertFalse(fixture.sprite().getPushing(), "early Sonic monitor contact");
+                    assertFalse(follower.getPushing(), "early Tails monitor contact");
+                } else if (releaseDispatch >= 0 && manager.getFrameCounter() != releaseDispatch
+                        && checked.add("monitor-push")) {
+                    var follower = GameServices.sprites().getSidekicks().getFirst();
+                    assertTrue(fixture.sprite().getPushing(), "Sonic monitor contact");
+                    assertTrue(follower.getPushing(), "Tails monitor contact");
+                    // loc_13E64 (sonic3k.asm:26792-26798) holds jump once and clears
+                    // the flag on the ground. An early push would bypass this step.
+                    var cpu = follower.getCpuController();
+                    assertEquals(INPUT_JUMP, cpu.getDiagnosticGeneratedHeldInput());
+                    assertEquals(0, cpu.getDiagnosticGeneratedPressedInput());
+                    assertEquals(0, cpu.getDiagnosticJumpingFlag());
+                }
                 spot = switch (frame) {
                     case 32578 -> "opening-catapult";
                     case 33137 -> "first-pulley";
@@ -291,10 +357,12 @@ class TestMushroomHillRoutes {
             if (pair && checked.contains("fbz-loaded") && frame >= movie.getFrameCount() - 1) break;
         }
         motion.verify();
+        assertTrue(entry >= 0 && restore > entry && sawHead, "arena freeze, restore and escape");
         var required = new HashSet<>(Set.of("admission", "chase-hit", "last-hit", "defeat",
                 "capsule-results", "ship", "ship-carry", "fbz-loaded", "weather-fade"));
         if (character.equals("tails")) required.addAll(Set.of("pulley-climb", "upper-flight"));
-        if (pair) required.addAll(Set.of("opening-catapult", "first-pulley", "shared-first-pulley", "lower-loop",
+        if (pair) required.addAll(Set.of("results-release", "monitor-push", "opening-catapult",
+                "first-pulley", "shared-first-pulley", "lower-loop",
                 "swing-vine", "shared-pulley-pull", "shared-pulley-climb", "final-catapult"));
         assertEquals(required, checked);
         assertEquals(Set.of(1, 2, 3, 4, 5, 6, 7, 8, 9), health,

@@ -29,6 +29,7 @@ public final class MhzEndBossRobotnikShipFlameInstance extends AbstractObjectIns
     private static final int RENDER_HALF_HEIGHT = 0x04;
 
     private MhzEndBossInstance parent;
+    private boolean initialized;
     private boolean visibleThisFrame;
     private boolean flipX;
 
@@ -62,8 +63,33 @@ public final class MhzEndBossRobotnikShipFlameInstance extends AbstractObjectIns
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Obj_RobotnikShipFlameMain (sonic3k.asm:136659-136672) has no range
+        // check. The ship and level reset own the lifetime, with no carry
+        // into the next level.
+        return true;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if ((parent.getCustomFlag(STATE_FLAGS_OFFSET) & DELETE_WHEN_PARENT_FLAG) != 0 || parent.isDestroyed()) {
+        visibleThisFrame = false;
+        if (parent == null || parent.isDestroyed()) {
+            // loc_7645E (sonic3k.asm:157340-157343) requests StartNewLevel
+            // and deletes only the ship. Hold the inert slot for the pending
+            // reset without retaining a reference to the retired parent.
+            parent = null;
+            var level = tryServices() != null ? services().levelManager() : null;
+            if (level != null && level.isLevelInactiveForTransition()) {
+                return;
+            }
+        } else if (!initialized) {
+            // CreateChild1_Normal (sonic3k.asm:177015-177038) adds the raw
+            // offset. Obj_RobotnikShipFlame (sonic3k.asm:136652-136656)
+            // returns before the first facing adjustment or draw.
+            initialized = true;
+            return;
+        }
+        if (parent == null || (parent.getCustomFlag(STATE_FLAGS_OFFSET) & DELETE_WHEN_PARENT_FLAG) != 0) {
             setDestroyed(true);
             return;
         }

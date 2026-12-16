@@ -984,3 +984,34 @@ then reaches `MoveSprite` (sonic3k.asm:36072-36082) and applies gravity.
 checks both passes through a fresh production load. The Knuckles Super
 Emeralds MHZ replay covers the fall through the first landing. This is a
 bounded fresh-entry check within the existing route matrix.
+
+## Riding and releasing objects (16 December 2026)
+
+The 320-pixel runs start at the ordinary level entrance. A sticky vine
+takes the next free slot above the vine for its visible part. The
+parent handles capture and motion. The child follows the link on its
+turn and can still reference a slot reused during that pass. In the
+Tails recording the first such pair at 9,913 used slots 31 and 33.
+The next two used 17 and 21, then 13 and 15. The separate comparison
+covered 21 pairs and 4,128 slot observations across the three movies.
+
+| Contact | Required behaviour | Regression |
+| --- | --- | --- |
+| Vine | No capture on initialisation, no pull until the pass after capture and no invisible grip when the child cannot be allocated. | `TestMhzStickyVine` also checks restoration, range exit and reuse of a referenced slot. |
+| Vertical bar | A timed release restarts the roll. A jump release preserves the previous animation. | `TestMhzAnimationHandoffs` exercises both exits and checks a rider at either edge of a compressed cap. |
+| Pulley | The first grip uses pose $90 even with Down held. The next pose depends on input and extension. | `TestMhzPulleyLiftObjectInstance` checks both players, limited space and wind before and after a handle. |
+| Dragonfly | A waiting body can leave immediately. An active body completes its movement. The wings and linked tail retire on their own turns. | `TestDragonflyContact` restores departing children without the body and checks the final movement of a returning link. |
+
+The results screen clears the end-of-level flag. The sign controller
+restores each player's control on its own turn. In the team movie,
+results in slot 5 clear the flag before a monitor in slot 7. The
+controller in slot 8 still holds the players during the monitor check.
+Releasing them at slot 5 let Sonic push on input 31,097. The next
+sixteen updates also applied the jump hold to the wrong state.
+`TestMushroomHillRoutes` checks this handoff during ordinary play.
+
+The [Act 2 observations](s3k-mhz-act2.md#the-press-and-the-boss-chase-16-december-2026)
+use the longer movies. Their recorded load schedule and the live
+entrance exercise different conditions. The 800-pixel route remains
+a separate engine check. Other widths, rosters and timing schedules
+still need their own coverage.

@@ -74,6 +74,14 @@ public class S3kBossExplosionChild extends AbstractObjectInstance
     }
 
     @Override
+    public boolean isPersistent() {
+        // Obj_BossExplosionOffsetAnim (sonic3k.asm:176950-176955) can move
+        // outside the streaming window on a level repeat. Draw_Sprite leaves
+        // retirement to the raw animation callback even when offscreen.
+        return nativeLevelRepeatOffset;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (pendingDelete) {
             setDestroyed(true);

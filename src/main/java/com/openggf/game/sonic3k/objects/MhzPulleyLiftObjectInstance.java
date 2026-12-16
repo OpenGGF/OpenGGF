@@ -296,7 +296,7 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
             playPulleyMoveSfx();
         }
         updatePlayerFacingFromHeldInput(player);
-        applyPlayerPulleyFrame(handle, player);
+        applyPlayerPulleyFrame(handle, player, downPressed);
     }
 
     /**
@@ -404,7 +404,9 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         player.setObjectMappingFrameControl(true);
         hold.heldDirectionsLastFrame = heldDirectionMask(player);
-        applyPlayerPulleyFrame(handle, player);
+        // loc_3E690 (sonic3k.asm:82801-82809) starts at $90 and branches
+        // directly to the extension check. Held Down applies next pass.
+        applyPlayerPulleyFrame(handle, player, false);
         player.setRenderFlips(player.getRenderHFlip(), false);
         ObjectServices objectServices = tryServices();
         if (objectServices != null) {
@@ -478,8 +480,9 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         player.setYSpeed((short) 0);
     }
 
-    private void applyPlayerPulleyFrame(HandleState handle, AbstractPlayableSprite player) {
-        int frame = player.isDownPressed() ? PLAYER_FRAME_PULL_LOW : PLAYER_FRAME_GRAB;
+    private void applyPlayerPulleyFrame(HandleState handle, AbstractPlayableSprite player, boolean pulling) {
+        // loc_3E658 (sonic3k.asm:82751-82760) overrides either base pose.
+        int frame = pulling ? PLAYER_FRAME_PULL_LOW : PLAYER_FRAME_GRAB;
         if (handle.offset != 0) {
             frame = handle.offset >= 0x20 ? PLAYER_FRAME_PULL_HIGH : PLAYER_FRAME_PULL_LOW;
         }
