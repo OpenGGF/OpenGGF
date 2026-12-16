@@ -353,7 +353,9 @@ under the matching area heading; see the
   at the native GO, show lap and record times, and keep a best and ghost per
   arena, character, lap count and items setting. Competition rooms gain a Laps
   setting for arenas (1 to 9), carried through hosting, results and server
-  verification; this raises the racing protocol to 10. Default vote pools stay
+  verification. This raises the racing protocol to 10. The deployment smoke
+  client sends the lap and split times from its replay so the worker can verify
+  the same finish. Default vote pools stay
   every tally-ending act of the room's mode (plus the arenas in a Sonic 3 &
   Knuckles Competition room). The exit-finish acts race solo only, because their
   scripted exits (Doomsday's flight wrap, Hidden Palace's teleporter lift) cannot
