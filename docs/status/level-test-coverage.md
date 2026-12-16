@@ -1206,6 +1206,11 @@ for GHZ3, MZ3, SYZ3, LZ3 and SLZ3, plus ROM explosion pixels. Continuous boss
 routes, FZ topology, SLZ escape timing and broader roster/presentation coverage
 remain open; these local mechanics do not certify any complete act.
 
+The [Marble Zone 2 handoff](../architecture/validation/levels/s1-mz-block-handoff.md)
+checks which block carries Sonic as he crosses from a moving block
+onto a push block. Both directions and the last turn on each edge
+are covered. The moving and switch-driven variants remain open.
+
 The [Marble Zone fire and dropped ring checks](../../src/test/java/com/openggf/level/rings/TestSonic1BossFireAnimation.java)
 cover the falling flame, stationary expiry and reuse of a vacated slot before
 and after rewind. All 2,001 fire slot and routine observations match on rows
