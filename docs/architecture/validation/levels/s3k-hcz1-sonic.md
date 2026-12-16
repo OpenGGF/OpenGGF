@@ -682,6 +682,32 @@ These are local release/rewind obligations. The HCZ slice and sibling traces
 remain the route checks; inherited segment-start state differences, broader
 character/donor/viewport coverage and the matrix's other gaps remain open.
 
+## Signpost and base after results (2026-12-16)
+
+In `s3k/runs/s3-knux-multibonus-ss/hcz_2`, the sign in slot 15 still
+draws on row 4,848. Its base in 16 no longer draws. Both slots become
+free on 4,849. `Obj_EndSignAfter` (sonic3k.asm:176340-176375) schedules
+deletion before the grounded partner pose check. A withdrawn sign
+cannot reveal another monitor. `TestS3kSignpostRetirement` checks both
+pose paths, the last draw, restore, the world offset applied to both
+objects and the falling floor in Death Egg.
+
+On `67b53048a6` with the same Hydrocity handoff on both sides, 49
+recorded exits across 11 zones had 42,804 sign position observations.
+Before the change 3,159 were absent and 2,875 others had the wrong
+coordinates. All positions and all 49 final sign and base dispatches now
+match. For solo Tails in Sandopolis, 18,109 is a held row between
+withdrawal on 18,108 and retirement on 18,110. The pair started in
+the recorded slots in 42 exits on both builds. The seven inherited
+allocation differences cover Angel Island, IceCap, four Launch Base
+exits and one Lava Reef exit. They are outside this retirement check.
+
+The two segment sweeps each compared 1,227,583 of 1,235,623 planned
+rows. Each standalone AIZ-to-HCZ check stopped at the same pending
+submission assertion on 20,792. Use `TestS3kAizTraceReplay#replayMatchesTrace`
+for that inlet and its four pending submissions. It passes on the
+combined follow-up. Other viewport and roster gaps remain open.
+
 ## Water-wall lifetime and spray admission
 
 `TestHCZWaterWallObjectInstance` dispatches both Hydrocity wall subtypes
@@ -728,29 +754,3 @@ checks both travel directions inside the camera bounds. The
 checks the later landing and results timing. Sonic+Tails HCZ2 retains
 its existing complete gate. Wider route, donor, roster, viewport and
 rewind-configuration obligations remain open.
-
-## Signpost and base after results (2026-12-16)
-
-In `s3k/runs/s3-knux-multibonus-ss/hcz_2`, the sign in slot 15 still
-draws on row 4,848. Its base in 16 no longer draws. Both slots become
-free on 4,849. `Obj_EndSignAfter` (sonic3k.asm:176340-176375) schedules
-deletion before the grounded partner pose check. A withdrawn sign
-cannot reveal another monitor. `TestS3kSignpostRetirement` checks both
-pose paths, the last draw, restore, the world offset applied to both
-objects and the falling floor in Death Egg.
-
-On `67b53048a6` with the same Hydrocity handoff on both sides, 49
-recorded exits across 11 zones had 42,804 sign position observations.
-Before the change 3,159 were absent and 2,875 others had the wrong
-coordinates. All positions and all 49 final sign and base dispatches now
-match. For solo Tails in Sandopolis, 18,109 is a held row between
-withdrawal on 18,108 and retirement on 18,110. The pair started in
-the recorded slots in 42 exits on both builds. The seven inherited
-allocation differences cover Angel Island, IceCap, four Launch Base
-exits and one Lava Reef exit. They are outside this retirement check.
-
-The two segment sweeps each compared 1,227,583 of 1,235,623 planned
-rows. Each standalone AIZ-to-HCZ check stopped at the same pending
-submission assertion on 20,792. Use `TestS3kAizTraceReplay#replayMatchesTrace`
-for that inlet and its four pending submissions. It passes on the
-combined follow-up. Other viewport and roster gaps remain open.
