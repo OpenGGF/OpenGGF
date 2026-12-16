@@ -1197,14 +1197,6 @@ checks that a new action press can start flight while a separate action
 button stays held. The solo Tails standalone replay now matches the
 unroll and camera follow in this sequence and first differs at f15004.
 
-## Chainspike child lifetime and Tails' Flickies (2026-12-03)
-
-`TestChainspikeBadnikInstance#childOutsideItsOwnRangeKeepsItsSlotUntilTheParentRetires`
-uses a managed child across the coarse unload boundary and verifies its
-collision-list registration through parent retirement. The solo Tails SSZ
-standalone replay now matches the DEZ1 boss reversion. Its next mismatch is
-DEZ2 movement at f17056.
-
 ## Original movie from a fresh Death Egg start (2026-12-16)
 
 [Issue 229](https://github.com/OpenGGF/OpenGGF/issues/229) retains the cold
@@ -1240,3 +1232,11 @@ campaign and 17,687 from cold. That is the first damage difference. The
 test stops before it. A fresh start still dies at 18,500 in the diagnostic.
 The Act 2 handoff, other rosters and widths, slot identity, art and audio
 remain outside this comparison.
+
+## Chainspike child lifetime and Tails' Flickies (2026-12-03)
+
+`TestChainspikeBadnikInstance#childOutsideItsOwnRangeKeepsItsSlotUntilTheParentRetires`
+uses a managed child across the coarse unload boundary and verifies its
+collision-list registration through parent retirement. The solo Tails SSZ
+standalone replay now matches the DEZ1 boss reversion. Its next mismatch is
+DEZ2 movement at f17056.
