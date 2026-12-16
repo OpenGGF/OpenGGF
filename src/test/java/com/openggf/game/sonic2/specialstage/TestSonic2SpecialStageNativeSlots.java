@@ -94,6 +94,24 @@ class TestSonic2SpecialStageNativeSlots {
         assertEquals(upper, checkpoint.getNativeMarkerHandle());
         assertFalse(f.objects().captureRewindSnapshot().noCheckpointFlag());
         assertTrue(f.objects().isRingsToGoEnabled());
+
+        // The mock layout opens with StraightThenTurn. Obj5A_Init (s2.asm:71524-71534)
+        // needs the saved Straight4 mapping even when the next draw enters the curve.
+        for (int draw = 0; draw < 4; draw++) {
+            track.drawTrackFrame(0);
+            invoke(f.manager(), "executeActiveSpecialStageObjects");
+        }
+        assertEquals(0x14, track.getNativeMappingFrame());
+        assertTrue(f.pool().isLive(upper), "Straight4 is still the current mapping");
+        track.drawTrackFrame(0);
+        assertEquals(0x31, track.getNativeMappingFrame());
+        var saved = track.captureRewindSnapshot();
+        track.drawTrackFrame(0);
+        track.restoreRewindSnapshot(saved);
+        track.drawTrackFrame(1);
+        invoke(f.manager(), "executeActiveSpecialStageObjects");
+        assertFalse(f.pool().isLive(upper));
+        assertTrue(checkpoint.isRainbowActive(), "the saved mapping survives rewind and nonzero drawing slices");
     }
 
     @Test

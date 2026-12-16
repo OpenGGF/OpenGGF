@@ -38,8 +38,10 @@ For the REV01 check in BizHawk 2.11, play the first 3,795, 5,715 or
 7,315 input rows of `s2-ehz-halfpipe-roundtrip.bk2` from power on, then
 release both pads. The three runs finished with 22/40, 65/80 and 121/140
 rings. Each went through Obj6F and returned to Emerald Hill 1 with the
-first stage still selected. Keeping the first 9,200 rows gave 161/140
-rings, one emerald and the second stage on the next visit.
+first stage still selected. Both hands counted down 48 object passes
+after the music fade began. The Emerald used its own 80-pass countdown
+without a hand. Keeping the first 9,200 rows gave 161/140 rings, one
+emerald and the second stage on the next visit.
 
 The [launcher checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#visual-playback-through-the-production-game-loop)
 cover the Angel Island plane start, Hidden Palace title handoffs,

@@ -340,10 +340,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             { 0xE0E, 0xC0C, 0x808 } // Index 3: Magenta shades
     };
     private static final int RAINBOW_CYCLE_FRAME_INTERVAL = 8; // Cycles every 8 frames
-    // Checkpoint gate trigger uses MapSpec_Straight4..MapSpec_Drop1 range
-    // (Obj5A_Init).
-    private static final int CHECKPOINT_TRIGGER_FRAME = 0x14; // Straight4
-    private static final int CHECKPOINT_TRIGGER_OFFSET = 1; // Offset within straight animation (alignment tuned)
+    // Map_SpecialStageTrack (s2.asm:8745-8749) places Straight4 immediately before Drop1.
+    private static final int CHECKPOINT_TRIGGER_FRAME = 0x14;
 
     // Drop frame table indices
     private static final int[] VSCROLL_DROP_TABLE_INDICES = {
@@ -874,19 +872,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             return; // Only the live marker's RunObjects turn can create its rainbow.
         }
 
-        if (trackAnimator.getCurrentSegmentType() != SEGMENT_STRAIGHT) {
-            return;
-        }
-
-        int gateIndexBase = 0;
-        for (int i = 0; i < ANIM_STRAIGHT.length; i++) {
-            if (ANIM_STRAIGHT[i] == CHECKPOINT_TRIGGER_FRAME) {
-                gateIndexBase = i;
-                break;
-            }
-        }
-        int gateIndex = Math.floorMod(gateIndexBase + CHECKPOINT_TRIGGER_OFFSET, ANIM_STRAIGHT.length);
-        if (trackAnimator.getCurrentFrameInSegment() != gateIndex) {
+        // Obj5A_Init (s2.asm:71524-71534) tests SSTrack_last_mappings_copy.
+        // The marker waits until the draw after Straight4, even across a segment boundary.
+        if (trackAnimator.getPreviousNativeMappingFrame() != CHECKPOINT_TRIGGER_FRAME) {
             return;
         }
 
@@ -2363,7 +2351,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         alignmentDrawingIndex = 0;
         alignmentRainbowSpeedAccumulator = 0.0;
         alignmentPendingCheckpoint = true;
-        alignmentTriggerOffsetFrames = CHECKPOINT_TRIGGER_OFFSET;
+        alignmentTriggerOffsetFrames = 1; // Start the alignment preview one draw after Straight4.
 
         alignmentTestSavedRainbowPalette = checkpointRainbowPaletteActive;
 

@@ -86,6 +86,9 @@ class TestSonic2SpecialStageEjection {
         var checkpoint = manager.getCheckpoint();
         stepUntil(3_000, () -> checkpoint.isRainbowActive() && checkpoint.getCurrentCheckpoint() == number,
                 "rainbow " + number);
+        // Both stage 1 markers wait for the first draw after Straight4.
+        assertEquals(0x11, manager.getTrackAnimator().getNativeMappingFrame());
+        assertEquals(0, manager.getDrawingIndex());
         creditRingsTo(rings);
         stepUntil(512, checkpoint::isHandVisible, "hand " + number);
         assertEquals(rings, checkpoint.getRingsCollected());

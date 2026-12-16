@@ -39,6 +39,8 @@ public class Sonic2TrackAnimator {
     private int playerAnimFrameTimer;
     /** SSTrack_mapping_frame, distinct from the already-advanced animation cursor. */
     private int nativeMappingFrame;
+    /** Mapping saved by SSTrack_Draw for the checkpoint marker's next turn. */
+    private int previousNativeMappingFrame;
     private boolean nativeOrientationFlipped;
     private int currentSegmentType;
     private boolean currentSegmentFlipped;
@@ -85,6 +87,7 @@ public class Sonic2TrackAnimator {
         frameDelayCounter = 0;
         playerAnimFrameTimer = 0;
         nativeMappingFrame = 0;
+        previousNativeMappingFrame = 0;
         nativeOrientationFlipped = false;
         stageComplete = false;
         // SS_Cur_Speed_Factor remains zero until Vint_S2SS promotes the new
@@ -125,6 +128,7 @@ public class Sonic2TrackAnimator {
         frameDelayCounter = 0;
         playerAnimFrameTimer = 0;
         nativeMappingFrame = 0;
+        previousNativeMappingFrame = 0;
         nativeOrientationFlipped = false;
         speedFactor = 0;
         speedChangePending = false;
@@ -167,8 +171,9 @@ public class Sonic2TrackAnimator {
         }
         boolean advanced = false;
         if (drawingIndex == 0) {
-            // SSTrack_Draw stores the mapping byte before incrementing the
-            // animation/segment cursor (s2.asm:7041-7053,7085-7090).
+            // SSTrack_Draw (s2.asm:7034-7053) saves the old mapping before
+            // selecting the new one and advancing the cursor (s2.asm:7085-7091).
+            previousNativeMappingFrame = nativeMappingFrame;
             nativeMappingFrame = getCurrentTrackFrameIndex();
             advanced = advanceFrame();
         }
@@ -184,6 +189,10 @@ public class Sonic2TrackAnimator {
 
     int getNativeMappingFrame() {
         return nativeMappingFrame;
+    }
+
+    int getPreviousNativeMappingFrame() {
+        return previousNativeMappingFrame;
     }
 
     boolean isNativeOrientationFlipped() {
@@ -420,6 +429,7 @@ public class Sonic2TrackAnimator {
                 frameDelayCounter,
                 playerAnimFrameTimer,
                 nativeMappingFrame,
+                previousNativeMappingFrame,
                 nativeOrientationFlipped,
                 currentSegmentType,
                 currentSegmentFlipped,
@@ -438,6 +448,7 @@ public class Sonic2TrackAnimator {
         frameDelayCounter = snapshot.frameDelayCounter();
         playerAnimFrameTimer = snapshot.playerAnimFrameTimer();
         nativeMappingFrame = snapshot.nativeMappingFrame();
+        previousNativeMappingFrame = snapshot.previousNativeMappingFrame();
         nativeOrientationFlipped = snapshot.nativeOrientationFlipped();
         currentSegmentType = snapshot.currentSegmentType();
         currentSegmentFlipped = snapshot.currentSegmentFlipped();
