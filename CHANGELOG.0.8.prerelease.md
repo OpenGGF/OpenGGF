@@ -915,16 +915,16 @@ under the matching area heading; see the
 - **Sonic 2 moving crates** keep their riders in place while the cartridge's
   visibility check skips a carry step.
 
+- **Sky Chase** keeps riders with their Turtloids and starts Balkiry's jet
+  on the first flight update. Shots and explosions leave the right slots
+  free for lost rings in the recorded Sonic 2 and lock-on encounters.
+
 - **Sonic 2** recognizes the Tornado's exits into Wing Fortress and Death Egg
   as act advances. The destination title card appears after the outgoing fade.
   The Wing Fortress docking sequence restores the original jump and landing
   order and the last player update before Death Egg.
   The Wing Fortress grabber preserves Sonic's horizontal subpixel position
   while he hangs.
-
-- **Sky Chase** keeps riders with their Turtloids and starts Balkiry's jet
-  on the first flight update. Shots and explosions leave the right slots
-  free for lost rings in the recorded Sonic 2 and lock-on encounters.
 
 - **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
   and Death Egg. The selected team returns when a later level supports it.
