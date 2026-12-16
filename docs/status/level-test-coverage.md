@@ -607,6 +607,9 @@ records the wait/restore/init boundary, object restore/forward regression and
 bounded native-pair trace evidence. Wider route, donor, viewport and team
 obligations remain inherited.
 
+The [Angel Island falling log check](../architecture/validation/levels/s3k-aiz2.md#falling-bridge-pieces-and-the-next-spill-2026-12-16)
+covers both types of bridge, the last visible movement and the ring spill after collapse.
+
 AIZ2 end-boss camera scroll (2026-11-23): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
 records the focused first-dispatch and exit checks and the Sonic+Tails route
 replay. Broader character, viewport, donor and team obligations remain open.
