@@ -537,7 +537,10 @@ under the matching area heading; see the
 
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
-  bubbles spread as on the cartridge.
+  bubbles spread as on the cartridge. The current carries air bubbles
+  downstream. Breaking a bar leaves its first piece in place. A second
+  pass over a conveyor no longer creates a duplicate belt, and its spikes
+  keep moving across the whole belt.
 
 - **Standalone cartridge replays** recover the V-blank counter's high word
   from the segment's position in an uninterrupted power-on recording. Zone

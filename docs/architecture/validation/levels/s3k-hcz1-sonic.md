@@ -5,6 +5,43 @@ The fan clears the active ability and its raw mapping control before
 publishing the floating pose. The playback checks the resulting position,
 animation and frame together.
 
+## Water current and falling bars (2026-12-16)
+
+This is a separate Knuckles control. Start the original
+`s3k/runs/s3-knux-multibonus-ss/hcz_2` segment at its second star post
+with `python3 tools/testing/maven_queue.py --suite segment --segment s3k/runs/s3-knux-multibonus-ss/hcz_2`.
+The suffix is a recording index. The segment begins in Act 1 and crosses
+into Act 2. The zero-based applied input offset is 36,240.
+
+Both players' tunnel flags contribute to one current. In
+`AirCountdown_Wobble` (sonic3k.asm:33372-33394) the centre moves before
+the wobble. Adding the offset to the displayed X alone loses the
+displacement on the next pass. At the bar on local row 1,386 the incoming
+Y is 2,085. It sets bit 5 before the clamp. Clearing by player index on
+release is a different operation. The bar becomes its first piece. The
+remaining pieces take free slots in order until the table fills.
+
+The camera's previous sprite pass decides when a rising bubble, the
+Buggernaut family and a falling piece leave. The large fan instead uses
+the coarse X window until row 1,423. Removing it at 1,375 had stolen the
+next air bubble's slot. A rejected duplicate belt must leave the first
+belt's ownership intact, including across rewind.
+
+A comparison build with the proposed ring changes matched all 11,933
+inputs on moving ring state, including 13,068 observations of moving
+rings. Before the act change all 2,099 air bubble observations matched
+by slot and position. The same check matched 1,091 bar and debris
+observations, 1,465 floor bubbler observations, 567 large fan observations
+and 232 conveyor spike observations. These counts include repeated
+inputs. The instrumented run used the same bubble deletion with the
+direct lifetime call before its replacement by the standard helper.
+
+Run `TestHydrocityWaterObjects` and `TestHydrocityBadnikDispatch` for
+both players' flags, retained visibility, allocation limits and rewind.
+The [Act 2 continuation](s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
+has a separate slot discrepancy. These checks do not establish a Sonic
+route from entry, multiplayer coverage or a full-world rewind.
+
 ## Badnik score popup dispatch (2026-11-22)
 
 `TestDestructionEffects` checks first-free allocation with the freed animal

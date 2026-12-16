@@ -1482,6 +1482,19 @@ Y to its single remaining Y discrepancy at frame 5119. Both complete
 their planned gates. The tests cover these route and contact obligations
 on the original recordings. Wider viewport, donor, and configuration
 products retain their existing coverage obligations.
+## Act change and air bubbles (2026-12-16)
+
+In the [Knuckles recording](s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
+all 2,563 air bubble positions after the act change matched, including
+duplicates. The slots differed on 1,222 observations. The cartridge keeps
+earlier placements at the change on local row 4,156. The engine frees
+them, so the wall gets slot 4 instead of 7 and the next bubble gets
+slot 6 instead of 11. Treat the positions and the allocation order as
+separate results. Retain the standard `s3k/hcz_completerun` control and
+the two Carnival Night 2 floor bubbler slot checks when changing the shared
+bubble code. The Jawz check in `TestHydrocityBadnikDispatch` requires the
+exploding parent to stay until its next dispatch.
+
 ## Spinning-column animation handoff (2026-12-02)
 
 `TestS3kHczSpinningColumn` checks that capture publishes the twist mapping

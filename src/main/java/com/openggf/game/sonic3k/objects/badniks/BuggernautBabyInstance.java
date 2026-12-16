@@ -1,18 +1,16 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
-import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.NativeObjectQueries;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
-import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
-import com.openggf.level.objects.RewindRecreateContext;
-import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -47,7 +45,7 @@ import java.util.List;
  * <h3>Deletion:</h3>
  * Uses {@code Sprite_CheckDeleteTouchXY} (both X and Y bounds check).
  */
-public final class BuggernautBabyInstance extends AbstractObjectInstance implements RewindRecreatable {
+public final class BuggernautBabyInstance extends AbstractObjectInstance implements SpawnRewindRecreatable {
 
     // --- Chase physics ---
 
@@ -70,10 +68,6 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
     // loc_87B24: move.w #$200,d1 — flee speed
     private static final int FLEE_SPEED = 0x200;
 
-    // --- Off-screen deletion margin (Sprite_CheckDeleteTouchXY) ---
-    // Uses generous bounds: ~$280 horizontal, ~$200 vertical
-    private static final int OFF_SCREEN_MARGIN = 160;
-
     // --- Animation (AniRaw_Buggernaut_Baby) ---
     // dc.b 0, 3, 4, 5, $FC — speed 0, frames [3, 4, 5], loop
     private static final int[] ANIM_FRAMES = {3, 4, 5};
@@ -84,7 +78,7 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
 
     // --- State ---
 
-    private enum State { INIT, FOLLOW, FREE_FLY }
+    private enum State { INIT, FOLLOW, FREE_FLY, DELETE }
 
     private State state = State.INIT;
     private int currentX;
@@ -97,60 +91,23 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
     private boolean facingLeft;
     private int animIndex;
 
-    /** Reference to the current parent (ROM: parent3 at $42). */
-    @RewindTransient(reason = "Structural parent link; relinked to the nearest live "
-            + "Buggernaut on rewind recreate. State/velocity/facing are reapplied by "
-            + "the generic field capturer.")
-    private BuggernautBadnikInstance parent;
+    // parent3 is a slot, including after rewind. Follow the actual occupant
+    // and check its routine before looking for another parent.
+    private int parentSlot = -1;
+
+    private BuggernautBabyInstance(ObjectSpawn spawn) {
+        super(spawn, "BuggernautBaby");
+        currentX = spawn.x();
+        currentY = spawn.y();
+        mappingFrame = 3;
+    }
 
     BuggernautBabyInstance(ObjectSpawn ownerSpawn, int x, int y,
                            BuggernautBadnikInstance parent) {
-        super(ownerSpawn, "BuggernautBaby");
-        this.currentX = x;
-        this.currentY = y;
-        this.parent = parent;
-        // ObjDat3_Buggernaught_Baby: mapping_frame = 3
-        this.mappingFrame = 3;
-        this.animIndex = 0;
-    }
-
-    @Override
-    public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        if (ctx == null || ctx.spawn() == null || ctx.objectServices() == null) {
-            return null;
-        }
-        ObjectManager objectManager = ctx.objectServices().objectManager();
-        BuggernautBadnikInstance liveParent =
-                findNearestLiveParentForRewind(objectManager, ctx.spawn());
-        if (liveParent == null) {
-            return null;
-        }
-        ObjectSpawn capturedSpawn = ctx.spawn();
-        return BuggernautBadnikInstance.recreateBabyForRewind(
-                capturedSpawn, capturedSpawn.x(), capturedSpawn.y(), liveParent);
-    }
-
-    private static BuggernautBadnikInstance findNearestLiveParentForRewind(
-            ObjectManager objectManager,
-            ObjectSpawn spawn) {
-        if (objectManager == null || spawn == null) {
-            return null;
-        }
-        BuggernautBadnikInstance best = null;
-        long bestDistance = Long.MAX_VALUE;
-        for (ObjectInstance instance : objectManager.getActiveObjects()) {
-            if (!(instance instanceof BuggernautBadnikInstance parent) || parent.isDestroyed()) {
-                continue;
-            }
-            long dx = parent.getX() - spawn.x();
-            long dy = parent.getY() - spawn.y();
-            long distance = dx * dx + dy * dy;
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = parent;
-            }
-        }
-        return best;
+        this(ownerSpawn);
+        currentX = x;
+        currentY = y;
+        parentSlot = parent.getSlotIndex();
     }
 
     @Override
@@ -159,12 +116,23 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
             case INIT -> updateInit();
             case FOLLOW -> updateFollow(playerEntity);
             case FREE_FLY -> updateFreeFly();
+            case DELETE -> {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
         }
 
-        // Sprite_CheckDeleteTouchXY: generous off-screen deletion
-        if (!isOnScreen(OFF_SCREEN_MARGIN)) {
-            setDestroyed(true);
+        // Sprite_CheckDeleteTouchXY (sonic3k.asm:179123-179135) uses
+        // coarse X and unsigned Y, then Go_Delete_Sprite (179227-179230).
+        int yDistance = (currentY - services().camera().getY() + 0x80) & 0xFFFF;
+        if (!isInRange() || yDistance > 0x200) {
+            state = State.DELETE;
         }
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
     }
 
     // ── Routine 0: Init ──────────────────────────────────────────────────
@@ -194,23 +162,18 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
     private void updateFollow(PlayableEntity playerEntity) {
         animateWings();
 
-        // Check if parent is still alive
-        if (parent == null || parent.isDestroyed()) {
-            // Try to adopt a new parent
-            ObjectServices svc = tryServices();
-            ObjectManager objectManager = svc != null ? svc.objectManager() : null;
-            BuggernautBadnikInstance newParent =
-                    BuggernautBadnikInstance.findAdoptiveParent(objectManager);
-
-            if (newParent != null) {
-                // sub_87B56: adoption successful
-                newParent.childCount++;
-                parent = newParent;
-            } else {
-                // loc_87B24: no parent found → enter free-fly
+        // Buggernaut_Baby_Follow (sonic3k.asm:183854-183873) requires
+        // Obj_Buggernaut_Main, even if the placeholder is the same type.
+        var objects = services().objectManager();
+        var parent = NativeObjectQueries.liveAtSlot(objects, parentSlot, BuggernautBadnikInstance.class);
+        if (parent == null || !parent.runsMainRoutine()) {
+            parent = BuggernautBadnikInstance.findAdoptiveParent(objects);
+            if (parent == null) {
                 enterFreeFly(playerEntity);
                 return;
             }
+            parent.childCount++;
+            parentSlot = parent.getSlotIndex();
         }
 
         // loc_87AFC: mirror parent's horizontal flip
@@ -221,7 +184,7 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
         facingLeft = parent.badnikFacingLeft();
 
         // Chase_Object toward parent (not player)
-        chaseParent();
+        chaseParent(parent);
 
         // sub_87B88: water surface bounce
         applyWaterSurfaceBounce();
@@ -265,7 +228,7 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
      */
     private void enterFreeFly(PlayableEntity playerEntity) {
         state = State.FREE_FLY;
-        parent = null;
+        parentSlot = -1;
 
         // Determine direction: fly AWAY from Player_1
         int playerX = Integer.MAX_VALUE;
@@ -295,7 +258,7 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
      * velocity untouched when position matches, both zeroed only when both
      * axes match. See {@code sonic3k.asm} lines 179340–179386.
      */
-    private void chaseParent() {
+    private void chaseParent(BuggernautBadnikInstance parent) {
         int targetX = parent.getX();
         int targetY = parent.getY();
         boolean xEqual = (currentX == targetX);
@@ -378,6 +341,7 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (state == State.DELETE) return;
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) return;
         // Baby uses same art as parent (ROM: CreateChild1_Normal copies mappings/art_tile)
@@ -407,10 +371,5 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
     @Override
     public int getPriorityBucket() {
         return PRIORITY_BUCKET;
-    }
-
-    @Override
-    public void onUnload() {
-        parent = null;
     }
 }
