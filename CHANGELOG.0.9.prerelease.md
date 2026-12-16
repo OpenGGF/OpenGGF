@@ -43,6 +43,8 @@ matching area heading; see the
   Settings or the arrows and reset buttons in Game Setup. Native menus show
   a gold check and Back. Tap a Data Select slot, title choice, level row or
   Sonic 2 Competition card to select it, then tap it again to confirm.
+  In Blue Spheres, Back returns to the game shelf. In Options and the
+  Competition menu, it returns to the game's title screen.
   Mystic Cave now opens in
   split-screen without the menu resetting the player camera. The touch pause
   panel can return to the game shelf. Resuming drops the shelf's audio events,
