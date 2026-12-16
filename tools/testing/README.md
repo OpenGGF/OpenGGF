@@ -83,9 +83,18 @@ discovery for that invocation.
 - `tools/testing/classify_surefire_skips.py` + `tools/testing/release-skip-policy.json`:
   classifies Surefire skips against declared host capabilities and rejects
   unexplained or required skips.
-- `tools/testing/assert_release_trace_coverage.py` + `tools/testing/compare_release_traces.py`:
-  verifies that canonical `-Ptrace-replay` runs execute without errors/skips
-  and compares candidate evidence against `release-trace-baseline.txt`.
+- `tools/testing/release_media.py` checks the six cartridge identities and the
+  USA disc header for the [private fixture runner](../../docs/project/release-publishing.md#media-on-the-private-fixture-runner).
+  Use the queued launcher for local test runs.
+- The [exact-candidate route pilot](../../docs/project/release-publishing.md#local-exact-candidate-rom-qualification)
+  runs 26 Sonic and Tails route, rewind and reload checks with the original
+  locked-on cartridge. Only `--run --expected-candidate <full-sha>` with
+  `--rom "s3k=$S3K_ROM_PATH"` binds the result to a reviewed commit.
+- `tools/testing/assert_release_trace_coverage.py` and `compare_release_traces.py`
+  require canonical replays, reject errors and unexpected skips and compare
+  the selected tests, inputs and results against `release-trace-baseline.txt`.
+  The five opt-in diagnostics and three external R52B controls may skip only
+  for their recorded conditions. Both installed CD stage replays must run.
 - `tools/testing/summarize_trace_torture.py`: reports the full committed trace
   fleet inventory (`--inventory`: 442 fixtures / 3.31M frames) and summarizes
   compared and zero-error frame counts from `target/trace-reports/`

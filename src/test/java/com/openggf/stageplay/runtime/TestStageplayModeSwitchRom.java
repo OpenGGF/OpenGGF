@@ -5,12 +5,12 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.mods.scene.host.SceneRomLibrary;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayTimeline;
+import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +58,7 @@ class TestStageplayModeSwitchRom {
     }
 
     @Test void groundedAndAirborneHandBacksLetNativePhysicsDecideAndRewindAcrossTheSwitch() throws Exception {
-        try (var library = SceneRomLibrary.open(Map.of("s2", Path.of(System.getProperty("sonic2.rom.path"))));
+        try (var library = SceneRomLibrary.open(Map.of("s2", RomTestUtils.ensureSonic2RomAvailable().toPath()));
              var resources = new StageplayResources(library, false)) {
             retireInitialWorld(library);
             try (var world = StageplayLiveWorld.openOffline(library)) {

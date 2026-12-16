@@ -3466,6 +3466,12 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Restored the Angel Island and Hydrocity route checks on the exact release
+  commit and the five menu widths for the Hydrocity arena. Private trace
+  validation checks six cartridges and the USA disc. Publication now checks
+  policy, tests, required builds, package notices and the published creator
+  kit before creating a release.
+
 - Sonic 3 & Knuckles run replay validates the recorded Chaos Emerald
   count against each special stage's finish, including losses and Super
   Emerald clears.

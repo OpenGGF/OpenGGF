@@ -22,9 +22,10 @@ alone or with OpenGGF. OpenGGF itself stays under GPL-3.0-only.
   `src/test/resources/mods/sample-standalone-src/project/`), is under
   [MIT No Attribution](LICENSES/MIT-0.txt) (`MIT-0`). A new project carries no
   licence until its creator chooses one.
-- The example mods in `examples/`, the bundled Time Attack mod in
-  `racing/time-attack/` and the creator kit's sample campaign are under the MIT
-  License; each carries its own `LICENSE` file.
+- The example mods in `examples/`, Time Attack in `racing/time-attack/`,
+  Boss Rush in `bossrush/boss-rush/` and the creator kit's sample campaign
+  share the [MIT License and copyright notice](LICENSES/OpenGGF-Mods-MIT.txt).
+  Each source project also carries its own `LICENSE` file.
 
 ## Nuked OPN2
 

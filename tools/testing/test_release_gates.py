@@ -1,0 +1,176 @@
+"""Exercise the Release workflow's publishing checks with private local fixtures."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import textwrap
+import unittest
+from unittest.mock import patch
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_artifacts
+import release_media
+import rom_inputs
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = (ROOT / '.github/workflows/release.yml').read_text()
+PUBLISH = WORKFLOW.split('\n  release:\n', 1)[1].split('\n  notify-website:', 1)[0]
+
+
+class PublishChecks(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix='release with spaces ')
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def test_policy_and_test_success_are_mandatory_even_with_all_artifacts(self):
+        dependencies = re.search(r'^    needs: \[(.*)]$', PUBLISH, re.M).group(1).split(', ')
+        self.assertEqual({'policy', 'test', 'build', 'build-macos', 'universal-jar'}, set(dependencies))
+        clauses = re.search(r'^    if: (.+)$', PUBLISH, re.M).group(1).split(' && ')
+        for clause in ["github.event_name == 'push'", "github.ref == 'refs/heads/master'",
+                       'github.event.deleted == false', '!cancelled()',
+                       "needs.policy.result == 'success'", "needs.test.result == 'success'",
+                       "needs.build.result == 'success'", "needs.universal-jar.result == 'success'",
+                       "(needs.build-macos.result == 'success' || needs.build-macos.result == 'failure')"]:
+            self.assertIn(clause, clauses)
+        required, optional = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  build-macos:\n', 1)
+        optional = optional.split('\n  universal-jar:', 1)[0]
+        self.assertEqual(['windows', 'linux'], re.findall(r'^ +platform: (\w+)$', required, re.M))
+        self.assertEqual(['macos'], re.findall(r'^ +platform: (\w+)$', optional, re.M))
+        self.assertNotIn('continue-on-error:', required)
+        self.assertIn('continue-on-error: true', optional)
+        packaging = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  release:\n', 1)[0]
+        uploads = re.split(r'uses: actions/upload-artifact@\w+', packaging)[1:]
+        self.assertEqual(3, len(uploads))  # Shared native steps, published kit, JVM matrix.
+        for upload in uploads:
+            self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
+        self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
+
+    def test_tag_check_accepts_only_a_confirmed_no_match(self):
+        block = PUBLISH.split('      - name: Check release tag ', 1)[1].split('      - name:', 1)[0]
+        script = textwrap.dedent(block.split('        run: |\n', 1)[1])
+        git = self.root / 'git'
+        git.write_text('#!/bin/sh\n[ "$*" = "ls-remote --exit-code --tags origin refs/tags/v0.8.123" ] || exit 99\n'
+                       'exit "$TAG_RESULT"\n')
+        git.chmod(0o755)
+        for code in (0, 1, 2, 128):
+            with self.subTest(code=code):
+                env = dict(os.environ, TAG_RESULT=str(code), VERSION='0.8.123',
+                           PATH=str(self.root) + os.pathsep + os.environ['PATH'])
+                result = subprocess.run(['bash', '-eo', 'pipefail', '-c', script], cwd=self.root,
+                                        env=env, capture_output=True, text=True)
+                self.assertEqual(code == 2, result.returncode == 0, result.stdout + result.stderr)
+
+    def packages(self, status='candidate'):
+        (self.root / 'mod-api-release-policy.properties').write_text(
+            f'currentStatus={status}\ncurrentApi=0.8.0\n')
+        notice = (ROOT / release_artifacts.NOTICE).read_bytes()
+        (self.root / 'LICENSES').mkdir()
+        (self.root / release_artifacts.NOTICE).write_bytes(notice)
+        root = self.root / 'artifacts'
+        for folder, name, prefix in [('windows', 'windows.zip', 'OpenGGF/'),
+                                      ('universal-jar', 'universal.jar', 'META-INF/openggf/'),
+                                      ('universal-jar-all-mods', 'universal-all-mods.jar', 'META-INF/openggf/')]:
+            path = root / ('openggf-' + folder) / ('OpenGGF-' + name)
+            path.parent.mkdir(parents=True)
+            with zipfile.ZipFile(path, 'w') as archive:
+                archive.writestr(prefix + release_artifacts.NOTICE, notice)
+        path = root / 'openggf-linux/OpenGGF-linux.tar.gz'
+        path.parent.mkdir(parents=True)
+        with tarfile.open(path, 'w:gz') as archive:
+            member = tarfile.TarInfo('OpenGGF/' + release_artifacts.NOTICE)
+            member.size = len(notice)
+            archive.addfile(member, io.BytesIO(notice))
+
+    def files(self, macos=False):
+        return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40)
+
+    def test_missing_macos_is_optional_but_other_archives_are_required(self):
+        self.packages()
+        required = self.files()
+        self.assertEqual(4, len(required))
+        with self.assertRaises(FileNotFoundError):
+            self.files(macos=True)
+        for path in required:
+            saved = path.rename(path.with_suffix('.held'))
+            with self.assertRaises(FileNotFoundError):
+                self.files()
+            saved.rename(path)
+        with zipfile.ZipFile(required[0], 'w') as archive:
+            archive.writestr('OpenGGF/' + release_artifacts.NOTICE, b'MIT-0')
+        with self.assertRaisesRegex(ValueError, 'incorrect'):
+            self.files()
+
+    def test_notices_cover_every_first_party_source(self):
+        expected = (ROOT / release_artifacts.NOTICE).read_text().strip()
+        for project in [ROOT / 'racing/time-attack', ROOT / 'bossrush/boss-rush',
+                        ROOT / 'src/test/resources/mods/sample-two-act-campaign-src/project',
+                        *(p for p in (ROOT / 'examples').iterdir() if p.is_dir() and (p / 'src').is_dir())]:
+            self.assertEqual(expected, (project / 'LICENSE').read_text().strip(), str(project))
+
+    def test_published_kit_must_be_complete_clean_and_bound_to_the_release(self):
+        self.packages('published')
+        with self.assertRaises(FileNotFoundError):
+            self.files()
+        path = self.root / 'artifacts/openggf-creator-kit/OpenGGF-creator-kit.zip'
+        path.parent.mkdir(parents=True)
+        entries = {name: name.encode() for name in release_artifacts.KIT_FILES}
+
+        def write(data, **overrides):
+            metadata = dict(formatVersion=1, sourceCommit='f' * 40, sourceDirty=False, engineVersion='0.8.123',
+                            apiVersion='0.8.0', apiStatus='published',
+                            sha256={k: hashlib.sha256(v).hexdigest() for k, v in entries.items()})
+            metadata.update(overrides)
+            with zipfile.ZipFile(path, 'w') as archive:
+                for key, value in data.items():
+                    archive.writestr(key, value)
+                archive.writestr('creator-kit.json', json.dumps(metadata))
+
+        write(entries)
+        self.assertIn(path, self.files())
+        for change in ({'sourceDirty': True}, {'sourceCommit': 'a' * 40}, {'apiStatus': 'candidate'}):
+            write(entries, **change)
+            with self.assertRaises(ValueError):
+                self.files()
+        write({k: v for k, v in entries.items() if k != 'sdk.jar'})
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            self.files()
+        write({**entries, 'sdk.jar': b'wrong'})
+        with self.assertRaisesRegex(ValueError, 'checksum'):
+            self.files()
+
+    def test_media_are_verified_before_maven_and_never_inferred_by_name(self):
+        env, identities = {}, {}
+        for name, prop in release_media.MEDIA.items():
+            path = self.root / name
+            env[name] = str(path)
+            if name == 'SONICCD_DISC_PATH':
+                header = bytearray(124)
+                header[:16] = b'MComprHD' + (124).to_bytes(4, 'big') + (5).to_bytes(4, 'big')
+                header[0x40:0x54] = bytes.fromhex(next(iter(rom_inputs.DISC_PROPERTIES)))
+                path.write_bytes(header)
+            else:
+                path.write_bytes(name.encode())
+                identities[hashlib.sha1(name.encode()).hexdigest()] = prop
+            self.assertIn('vars.' + name, WORKFLOW)
+        with patch.object(rom_inputs, 'ROM_PROPERTIES', identities):
+            flags = release_media.verified_flags(env)
+            self.assertEqual(set(rom_inputs.injected_properties()),
+                             {flag.split('=')[0][2:] for flag in flags})
+            for variable in env:
+                with self.subTest(variable=variable), self.assertRaisesRegex(ValueError, variable):
+                    release_media.verified_flags({**env, variable: ''})
+            with self.assertRaisesRegex(ValueError, 'overrides'):
+                release_media.verified_flags({**env, 'MAVEN_OPTS': '-Dsoniccd.media.root=other'})
+            with self.assertRaisesRegex(ValueError, 'wrong media identity'):
+                release_media.verified_flags({**env, 'SONIC1_ROM_PATH': env['SONIC1_REV00_ROM_PATH']})
+            Path(env['SONICCD_DISC_PATH']).write_bytes(b'not a CHD')
+            with self.assertRaisesRegex(ValueError, 'SONICCD_DISC_PATH'):
+                release_media.verified_flags(env)

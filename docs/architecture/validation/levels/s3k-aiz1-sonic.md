@@ -1299,3 +1299,11 @@ boundary. The opening Sonic-and-Tails replay and the AIZ1 skip controls also
 pass. The full campaign and broader death-path presentation remain open.
 
 [Lane replay results](../../../status/trace-frontier-log.md#s3k-death-camera-dispatch--2026-12-02)
+
+## Release route checks (2026-12-16)
+
+The [local release pilot](../../../project/release-publishing.md#local-exact-candidate-rom-qualification)
+restores an independent native Sonic and Tails entry at 320. It checks
+the Act 2 reload, replays seven live rewind windows twice each and
+checks restoration across the outgoing boundary. The pilot ends here.
+Continuous play into Hydrocity and other teams need separate evidence.
