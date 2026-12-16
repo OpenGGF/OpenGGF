@@ -1,10 +1,18 @@
 package com.openggf.tests.trace;
 
-import com.openggf.tests.TestSessionOutputPaths;
-
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.game.GameServices;
+import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
+import com.openggf.level.objects.NativeSstSlotAccess;
+import com.openggf.level.objects.ObjectCallbackDispatch;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
+import com.openggf.trace.TraceExecutionModel;
+import com.openggf.trace.TraceFiles;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -12,6 +20,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,179 +30,247 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Comparison-only ROM-vs-engine SST slot occupancy probe for trace replay.
- *
- * <p>Reads the recorder's {@code slot_dump} aux events (ROM slot -> object id)
- * and diffs them against {@link ObjectManager#occupiedDynamicSlotIdsWithReservations()},
- * which folds parent-held child reservations in as a distinct state so a slot the
- * ROM's {@code FindFreeObj}/{@code FindNextFreeObj} has consumed is not reported
- * missing merely because the engine has not constructed the child instance yet.
- *
- * <p>Two hard constraints, both from the trace-replay invariants:
- * <ul>
- *   <li>It never writes engine state. It only reads a freshly built occupancy map
- *       and appends a text report.</li>
- *   <li>It is off unless {@code OGGF_SLOT_PROBE=1} is set in the environment, so a
- *       ordinary replay never pays for it. Enabled physical-owner inspection fails
- *       closed on duplicate live SST claimants; it never chooses a convenient owner.</li>
- * </ul>
- *
- * <p><b>Lag-frame filter.</b> A {@code slot_dump} whose {@code vfc} equals the next
- * dump's {@code vfc} was sampled during a VBlank that interrupted {@code ObjPosLoad}:
- * the object load is still running, so the dump is a torn half-populated view of the
- * SST. Those samples are discarded rather than reported as divergences.
+ * Optional, comparison-only SST evidence. The recorder dumps dynamic slots on
+ * appearances, not on every row. S1 and S2 store byte IDs. S3K stores the current
+ * 32-bit routine pointer, which cannot be equated with an engine placement ID.
+ * Reservations and unattributed allocations prove occupation only.
  */
-public final class SlotOccupancyProbe {
+public final class SlotOccupancyProbe implements AutoCloseable {
+    // V5 recorder ranges in tracechaser's S1Ram, S2Ram, ScdRam and S3KRam.
+    // The engine's allocatable range is separate. In particular S3K records
+    // 3..92, while AllocateObject and the occupancy map cover 4..93.
+    private record DumpFormat(int first, int end, boolean codePointers) {
+        static DumpFormat forGame(String game) {
+            return switch (game) {
+                case "s1", "scd" -> new DumpFormat(32, 128, false);
+                case "s2" -> new DumpFormat(16, 128, false);
+                case "s3", "s3k" -> new DumpFormat(3, 93, true);
+                default -> throw new IllegalArgumentException("Unknown slot_dump format for " + game);
+            };
+        }
 
-    private static final String ENABLE_VAR = "OGGF_SLOT_PROBE";
-    private static final String OUTPUT_VAR = "OGGF_SLOT_PROBE_OUT";
-
-    private final Map<Integer, Map<Integer, Integer>> romDumpsByFrame;
-    private final Writer out;
-    private int reportedDivergentFrames;
-    private int observedFrames;
-
-    private SlotOccupancyProbe(Map<Integer, Map<Integer, Integer>> romDumpsByFrame, Writer out) {
-        this.romDumpsByFrame = romDumpsByFrame;
-        this.out = out;
+        String describe(long value) {
+            return String.format(codePointers ? "0x%08X" : "0x%02X", value);
+        }
     }
 
-    /** Returns an armed probe, or {@code null} when disabled or when the trace has no usable dumps. */
+    private final Map<Integer, Map<Integer, Long>> samples;
+    private final Set<Integer> observed = new HashSet<>();
+    private final Writer out;
+    private final DumpFormat format;
+    private final boolean full;
+    private int firstSlot = -1;
+    private int endSlot = -1;
+    private int outsideRom;
+    private int outsideEngine;
+    private int reportedDivergentFrames;
+    private int repeatedVisits;
+    private int romOnly;
+    private int engineOnly;
+    private int comparedIds;
+    private int differentIds;
+    private int occupancyOnly;
+    private int reservations;
+    private int unattributed;
+
+    private SlotOccupancyProbe(Map<Integer, Map<Integer, Long>> samples, Writer out,
+                               DumpFormat format, boolean full) {
+        this.samples = samples;
+        this.out = out;
+        this.format = format;
+        this.full = full;
+    }
+
+    /** Normal replays do no extra IO and install no observer. */
     public static SlotOccupancyProbe createIfEnabled(TraceData trace, String label) {
-        if (!"1".equals(System.getenv(ENABLE_VAR))) {
+        if (!"1".equals(System.getenv("OGGF_SLOT_PROBE"))) {
             return null;
         }
-        Map<Integer, Map<Integer, Integer>> dumps = collectRomDumps(trace);
-        if (dumps.isEmpty()) {
-            return null;
-        }
-        String dir = System.getenv(OUTPUT_VAR);
+        String dir = System.getenv("OGGF_SLOT_PROBE_OUT");
         Path outputRoot = dir == null || dir.isBlank()
                 ? TestSessionOutputPaths.diagnostics("slot-occupancy")
                 : Path.of(dir);
-        Path path = outputRoot.resolve("slot-occupancy-" + label + ".txt");
+        return open(trace, label, outputRoot, "1".equals(System.getenv("OGGF_SLOT_PROBE_FULL")));
+    }
+
+    static SlotOccupancyProbe open(TraceData trace, String label, Path outputRoot, boolean full) {
+        String game = trace.metadata().game();
+        var format = DumpFormat.forGame(game);
+        Path source = trace.sourceDirectory().orElse(null);
+        String fixture = source == null ? "memory" : source.toAbsolutePath().normalize().getFileName().toString();
         try {
-            Files.createDirectories(path.getParent());
-            Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8);
-            writer.write("# ROM-vs-engine SST occupancy, " + label
-                    + " (" + dumps.size() + " lag-filtered slot_dump samples)\n");
-            return new SlotOccupancyProbe(dumps, writer);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /**
-     * Applies the vfc lag-frame filter and decodes each surviving {@code slot_dump}
-     * into a {@code slot -> objectId} map.
-     */
-    private static Map<Integer, Map<Integer, Integer>> collectRomDumps(TraceData trace) {
-        List<TraceEvent.StateSnapshot> dumps = new ArrayList<>();
-        List<Integer> frames = new ArrayList<>();
-        for (TraceEvent event : trace.getEventsInRange(0, trace.frameCount())) {
-            if (event instanceof TraceEvent.StateSnapshot snapshot
-                    && "slot_dump".equals(String.valueOf(snapshot.fields().get("event")))) {
-                dumps.add(snapshot);
-                frames.add(snapshot.frame());
+            var samples = readSamples(trace, source, format);
+            int recorded = samples.size();
+            // vfc is the gameplay counter. Only the immediately following physics
+            // row can show a held iteration. The next appearance may be minutes away.
+            if (trace.frameCount() == 0) {
+                samples.clear(); // Metadata-only segment, no level rows to compare.
+            } else {
+                samples.keySet().removeIf(row -> row + 1 < trace.frameCount()
+                        && TraceExecutionModel.isIterationHeldIntoNextRow(
+                                trace.getFrame(row), trace.getFrame(row + 1)));
             }
-        }
-        Map<Integer, Map<Integer, Integer>> result = new HashMap<>();
-        for (int i = 0; i < dumps.size(); i++) {
-            Long vfc = asLong(dumps.get(i).fields().get("vfc"));
-            Long nextVfc = i + 1 < dumps.size() ? asLong(dumps.get(i + 1).fields().get("vfc")) : null;
-            // Lag-frame filter: a dump sharing its vfc with the NEXT dump was taken
-            // mid-ObjPosLoad, so the SST it shows is half-written. Discard it.
-            if (vfc != null && vfc.equals(nextVfc)) {
-                continue;
-            }
-            Map<Integer, Integer> slots = decodeSlots(dumps.get(i).fields().get("slots"));
-            if (slots != null) {
-                result.put(frames.get(i), slots);
-            }
-        }
-        return result;
-    }
-
-    private static final java.util.regex.Pattern SLOT_PAIR = java.util.regex.Pattern.compile(
-            "\\[\\s*(\\d+)\\s*,\\s*\"(0[xX][0-9A-Fa-f]+|\\d+)\"\\s*]");
-
-    /**
-     * The generic-event parser flattens the {@code slots} array to its raw JSON
-     * text, so decode the {@code [slot,"0xID"]} pairs straight out of it.
-     */
-    private static Map<Integer, Integer> decodeSlots(Object raw) {
-        if (raw == null) {
-            return null;
-        }
-        Map<Integer, Integer> slots = new HashMap<>();
-        java.util.regex.Matcher m = SLOT_PAIR.matcher(String.valueOf(raw));
-        while (m.find()) {
-            Integer id = parseId(m.group(2));
-            if (id != null) {
-                slots.put(Integer.parseInt(m.group(1)), id);
-            }
-        }
-        return slots.isEmpty() ? null : slots;
-    }
-
-    private static Long asLong(Object value) {
-        if (value instanceof Number n) {
-            return n.longValue();
-        }
-        if (value instanceof String s) {
-            try {
-                return Long.decode(s.trim());
-            } catch (NumberFormatException ignored) {
+            Files.createDirectories(outputRoot);
+            // Atomically claim a new report even on retries, parallel forks or equal
+            // module/zone/act labels (stock EHZ and Knuckles in Sonic 2).
+            String stem = (label + "-" + fixture).replaceAll("[^a-zA-Z0-9._-]", "_");
+            Path path = Files.createTempFile(outputRoot, "slot-occupancy-" + stem + "-", ".txt");
+            Files.writeString(path, "# ROM-vs-engine SST occupancy, " + label
+                    + " (" + samples.size() + " lag-filtered slot_dump samples)\n"
+                    + "# source: " + (source == null ? "in-memory" : source.toUri())
+                    + " game=" + game + " bk2_offset=" + trace.metadata().bk2FrameOffset() + "\n"
+                    + "# identity: " + (format.codePointers() ? "presence only (ROM routine pointers)" : "byte IDs")
+                    + " (RESERVED and UNATTRIB count as occupied, identity unknown)\n"
+                    + "# coverage: rows=" + trace.frameCount() + " dumps=" + recorded
+                    + " held=" + (trace.frameCount() == 0 ? 0 : recorded - samples.size())
+                    + " no_physics=" + (trace.frameCount() == 0 ? recorded : 0)
+                    + " eligible=" + samples.size() + "\n", StandardOpenOption.APPEND);
+            var writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+            var probe = new SlotOccupancyProbe(samples, writer, format, full);
+            if (samples.isEmpty()) {
+                probe.close();
                 return null;
             }
+            return probe;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot collect slot dumps for " + source, e);
         }
-        return null;
     }
 
-    private static Integer parseId(Object value) {
-        Long id = asLong(value);
-        return id == null ? null : (int) (id & 0xFF);
+    private static Map<Integer, Map<Integer, Long>> readSamples(
+            TraceData trace, Path source, DumpFormat format) throws IOException {
+        var samples = new HashMap<Integer, Map<Integer, Long>>();
+        var mapper = new ObjectMapper()
+                .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        if (source == null) {
+            for (TraceEvent event : trace.getEventsInRange(0, trace.frameCount() - 1)) {
+                if (event instanceof TraceEvent.StateSnapshot state
+                        && "slot_dump".equals(state.fields().get("event"))) {
+                    var fields = mapper.valueToTree(state.fields());
+                    JsonNode slots = fields.get("slots");
+                    // TraceEvent flattens nested JSON into a string for generic snapshots.
+                    addSample(samples, trace, format, state.frame(), fields.get("vfc"),
+                            slots != null && slots.isTextual() ? mapper.readTree(slots.textValue()) : slots);
+                }
+            }
+        } else {
+            // TraceData defers positive-row slot dumps. A per-row lookup would
+            // repeatedly decompress the entire journal for small diagnostic windows.
+            Path aux = TraceFiles.resolve(source, "aux_state.jsonl");
+            if (aux != null) {
+                try (var reader = TraceFiles.openReader(aux)) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        if (!line.contains("slot_dump")) continue;
+                        JsonNode event = mapper.readTree(line);
+                        if (!"slot_dump".equals(event.path("event").asText())) continue;
+                        addSample(samples, trace, format, requiredInt(event.get("frame")),
+                                event.get("vfc"), event.get("slots"));
+                    }
+                }
+            }
+        }
+        return samples;
     }
 
-    /** Diffs one frame if the ROM sampled a (non-lag) dump on it. */
+    private static int requiredInt(JsonNode value) {
+        if (value == null || !value.isIntegralNumber() || !value.canConvertToInt()) {
+            throw new IllegalArgumentException("Expected integer in slot_dump: " + value);
+        }
+        return value.intValue();
+    }
+
+    private static void addSample(Map<Integer, Map<Integer, Long>> samples, TraceData trace,
+                                  DumpFormat format, int frame, JsonNode vfc, JsonNode slots) {
+        if (frame < 0 || (trace.frameCount() > 0 && (frame >= trace.frameCount()
+                || requiredInt(vfc) != trace.getFrame(frame).gameplayFrameCounter()))) {
+            throw new IllegalArgumentException("slot_dump does not match physics at row " + frame);
+        }
+        if (slots == null || !slots.isArray() || samples.containsKey(frame)) {
+            throw new IllegalArgumentException("Missing or duplicate slot_dump at row " + frame);
+        }
+        Map<Integer, Long> ids = new HashMap<>();
+        for (JsonNode pair : slots) {
+            if (!pair.isArray() || pair.size() != 2) {
+                throw new IllegalArgumentException("Malformed slot_dump pair at row " + frame + ": " + pair);
+            }
+            int slot = requiredInt(pair.get(0));
+            String raw = pair.get(1).asText();
+            long id = raw.startsWith("0x") || raw.startsWith("0X")
+                    ? Long.parseLong(raw.substring(2), 16) : Long.parseLong(raw);
+            if (slot < format.first() || slot >= format.end()
+                    || id <= 0 || id > (format.codePointers() ? 0xffff_ffffL : 0xffL)
+                    || ids.putIfAbsent(slot, id) != null) {
+                throw new IllegalArgumentException("Invalid or duplicate slot_dump entry at row "
+                        + frame + ": " + pair);
+            }
+        }
+        samples.put(frame, ids); // [] is positive evidence of an empty table.
+    }
+
+    /** Called after the replay row, without feeding any state back into the game. */
     public void observe(int traceFrame, ObjectManager objectManager) {
-        Map<Integer, Integer> rom = romDumpsByFrame.get(traceFrame);
-        if (rom == null || objectManager == null) {
+        var rom = samples.get(traceFrame);
+        if (rom == null || objectManager == null) return;
+        if (observed.contains(traceFrame)) {
+            repeatedVisits++;
             return;
         }
-        observedFrames++;
-        Map<Integer, Integer> engine = objectManager.occupiedDynamicSlotIdsWithReservations();
-        Set<Integer> slots = new TreeSet<>();
-        slots.addAll(rom.keySet());
+        int end = objectManager.getLastDynamicSlotExclusive();
+        int first = Math.max(format.first(), end - objectManager.getObjectSlotCapacity());
+        end = Math.min(format.end(), end);
+        if (firstSlot != first || endSlot != end) {
+            firstSlot = first;
+            endSlot = end;
+            write("# comparable physical slots from f" + traceFrame + ": " + first + ".." + (end - 1) + "\n");
+        }
+        var engine = objectManager.occupiedDynamicSlotIdsWithReservations();
+        // Fail before crediting the row if the ID map hid duplicate physical owners.
+        for (int slot : engine.keySet()) NativeSstSlotAccess.currentOwner(objectManager, slot);
+        Set<Integer> slots = new TreeSet<>(rom.keySet());
         slots.addAll(engine.keySet());
         List<String> diffs = new ArrayList<>();
         for (int slot : slots) {
-            Integer romId = rom.get(slot);
+            Long romId = rom.get(slot);
             Integer engId = engine.get(slot);
-            if (romId == null) {
-                diffs.add(String.format("s%d rom=- eng=%s%s", slot, describe(engId),
-                        describeOccupant(objectManager, slot)));
-            } else if (engId == null) {
-                diffs.add(String.format("s%d rom=0x%02X eng=-", slot, romId));
-            } else if (engId >= 0 && !romId.equals(engId)) {
-                diffs.add(String.format("s%d rom=0x%02X eng=0x%02X", slot, romId, engId));
+            if (slot < first || slot >= end) {
+                if (romId != null) outsideRom++;
+                if (engId != null) outsideEngine++;
+                continue;
             }
-            // A reserved-child or unattributed engine slot matches ANY ROM occupant:
-            // the allocator bit is the comparable quantity, the id is not yet knowable.
+            if (engId != null) {
+                if (engId == ObjectManager.SLOT_STATE_RESERVED_CHILD) reservations++;
+                if (engId == ObjectManager.SLOT_STATE_UNATTRIBUTED) unattributed++;
+            }
+            if (romId == null) {
+                engineOnly++;
+                diffs.add("s" + slot + " rom=- eng=" + describe(engId)
+                        + describeOccupant(objectManager, slot));
+            } else if (engId == null) {
+                romOnly++;
+                diffs.add("s" + slot + " rom=" + format.describe(romId) + " eng=-");
+            } else if (format.codePointers() || engId <= 0 || engId > 0xff) {
+                // Reserved slots, synthetic owners and routine pointers have no comparable byte ID.
+                occupancyOnly++;
+            } else {
+                comparedIds++;
+                if (romId.longValue() != engId.intValue()) {
+                    differentIds++;
+                    diffs.add("s" + slot + " rom=" + format.describe(romId) + " eng=" + describe(engId));
+                }
+            }
         }
-        if (diffs.isEmpty()) {
-            return;
-        }
+        observed.add(traceFrame);
+        if (diffs.isEmpty()) return;
         reportedDivergentFrames++;
         write("f" + traceFrame + " (" + diffs.size() + " slots): " + String.join(", ", diffs) + "\n");
-        if ("1".equals(System.getenv("OGGF_SLOT_PROBE_FULL"))) {
-            write("    rom: " + formatMap(rom, null) + "\n    eng: " + formatMap(engine, objectManager) + "\n");
-            // Read existing production evidence views after the completed row;
-            // neither probe publication nor these getters advances an owner.
-            var level = com.openggf.game.GameServices.level();
-            var state = level.getLevelGamestate();
-            var title = com.openggf.game.GameServices.module().getTitleCardProvider();
-            if (title instanceof com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager s3k) {
+        if (full) {
+            write("    rom: " + formatMap(rom, null)
+                    + "\n    eng: " + formatMap(engine, objectManager) + "\n");
+            var level = GameServices.levelOrNull();
+            if (level != null && GameServices.module().getTitleCardProvider() instanceof Sonic3kTitleCardManager s3k) {
+                var state = level.getLevelGamestate();
                 write("    level: rings=" + (state == null ? "-" : state.getRings())
                         + " title=" + s3k.getStateName() + " timer=" + s3k.getStateTimer()
                         + " art=" + s3k.hasPublishedInLevelRuntimeArtAdmission() + "\n");
@@ -201,34 +278,32 @@ public final class SlotOccupancyProbe {
         }
     }
 
-    private static String formatMap(Map<Integer, Integer> map, ObjectManager om) {
-        StringBuilder sb = new StringBuilder();
+    private String formatMap(Map<Integer, ? extends Number> map, ObjectManager manager) {
+        StringBuilder result = new StringBuilder();
         for (int slot : new TreeSet<>(map.keySet())) {
-            sb.append(slot).append('=').append(describe(map.get(slot)));
-            if (om != null) {
-                sb.append(describeOccupant(om, slot));
+            if (slot < firstSlot || slot >= endSlot) continue;
+            result.append(slot).append('=');
+            if (manager == null) {
+                result.append(format.describe(map.get(slot).longValue()));
+            } else {
+                result.append(describe(map.get(slot).intValue())).append(describeOccupant(manager, slot));
             }
-            sb.append(' ');
+            result.append(' ');
         }
-        return sb.toString().trim();
+        return result.toString().trim();
     }
 
     /** Class + centre position of the engine occupant of {@code slot}, for extra-slot triage. */
     private static String describeOccupant(ObjectManager objectManager, int slot) {
         // A detached logical actor can still render beside its replacement. Read the actual SST owner.
-        var instance=com.openggf.level.objects.NativeSstSlotAccess.currentOwner(objectManager,slot);
-        if (instance!=null) {
-            String detail = com.openggf.level.objects.ObjectCallbackDispatch.call(
-                        objectManager, instance, instance::traceDebugDetails);
-            return String.format("(%s @%d,%d spawn=%s persist=%s%s)",
-                        instance.getClass().getSimpleName(),
-                        instance.getX(), instance.getY(),
-                        instance.getSpawn() == null ? "-"
-                                : instance.getSpawn().x() + "," + instance.getSpawn().y(),
-                        instance.isPersistent(),
-                        detail == null || detail.isBlank() ? "" : " diag={" + detail + "}");
-        }
-        return "";
+        var instance = NativeSstSlotAccess.currentOwner(objectManager, slot);
+        if (instance == null) return "";
+        String detail = ObjectCallbackDispatch.call(objectManager, instance, instance::traceDebugDetails);
+        var spawn = instance.getSpawn();
+        return String.format("(%s @%d,%d spawn=%s persist=%s%s)",
+                instance.getClass().getSimpleName(), instance.getX(), instance.getY(),
+                spawn == null ? "-" : spawn.x() + "," + spawn.y(), instance.isPersistent(),
+                detail == null || detail.isBlank() ? "" : " diag={" + detail + "}");
     }
 
     private static String describe(Integer engId) {
@@ -258,18 +333,25 @@ public final class SlotOccupancyProbe {
         return reportedDivergentFrames;
     }
 
+    @Override
     public void close() {
-        try {
-            out.write("# compared frames: " + observedFrames
+        try (out) {
+            out.write("# observations: unobserved=" + (samples.size() - observed.size())
+                    + " repeated=" + repeatedVisits
+                    + " outside_rom=" + outsideRom + " outside_engine=" + outsideEngine + "\n"
+                    + "# slots: rom_only=" + romOnly + " engine_only=" + engineOnly
+                    + " compared_ids=" + comparedIds + " different_ids=" + differentIds
+                    + " occupancy_only=" + occupancyOnly + " reserved=" + reservations
+                    + " unattributed=" + unattributed + "\n"
+                    + "# compared frames: " + observed.size()
                     + " / divergent frames: " + reportedDivergentFrames + "\n");
-            out.close();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    /** Frames the probe will compare, in ascending order (lag-filtered). */
+    /** Eligible rows, including any the replay did not reach. */
     public Set<Integer> comparedFrames() {
-        return new TreeSet<>(new HashSet<>(romDumpsByFrame.keySet()));
+        return new TreeSet<>(samples.keySet());
     }
 }

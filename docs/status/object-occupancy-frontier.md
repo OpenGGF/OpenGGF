@@ -1,16 +1,82 @@
-# Object-slot occupancy: current state
+# Object-slot occupancy
 
-**Measured at** `694745c09`, 2026-08-21; **per-object rows re-measured at `0fd7b7811`**,
-2026-08-21, on a verified sweep (94 reports, 15,283 full-map frames, `Tests run: 800`). Every
-per-object row carries the SHA it was measured at — a row without one is a fact with no expiry
-date, which is how this page drifted between those two commits. Sources: `SlotOccupancyProbe` armed with
-`OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1` over the full `-Ptrace-replay` sweep (94 reports,
-29,832 comparable frames). The narrative is in the 2026-08-21 entries of
-[trace-frontier-log.md](trace-frontier-log.md); this page is the state, so nobody has to read
-eight of them to act.
+## What the probe measures, 2026-12-16
 
-**Nothing in the suite compares occupancy.** The probe decides no test outcome. Every number
-here is invisible to CI.
+On `acc9650853`, eight replays produced seven reports with one row apiece.
+Both Emerald Hill Act 1 tests used the same filename. The [trace loader](../../src/main/java/com/openggf/trace/TraceData.java)
+also defers `slot_dump` events after row zero, and the probe only read the
+events loaded up front.
+
+We reran the same eight tests with the [corrected probe](../../src/test/java/com/openggf/tests/trace/SlotOccupancyProbe.java)
+on that base. All eight passed. Each run got its own report. Of 124,917
+physics rows the recorder supplied 6,342 dumps. We compared 6,313 once each
+and excluded 29 held iterations. A row counts once in **Different** when a
+comparable slot differs in presence or, on S1 and S2, in known ID.
+
+| Trace | Dumps | Held | Compared | Different | First different row |
+|---|---:|---:|---:|---:|---:|
+| S1 GHZ1 full run | 170 | 3 | 167 | 14 | 568 |
+| S1 MZ1 full run | 193 | 3 | 190 | 2 | 4,166 |
+| S2 EHZ1 full run | 187 | 0 | 187 | 64 | 1,302 |
+| Knuckles in S2 EHZ1 | 39 | 0 | 39 | 33 | 237 |
+| S3K AIZ1 to HCZ | 1,593 | 10 | 1,583 | 712 | 837 |
+| S3K CNZ | 1,772 | 2 | 1,770 | 668 | 0 |
+| S3K Knuckles LBZ2 Big Arm | 749 | 3 | 746 | 342 | 37 |
+| S3K MGZ | 1,639 | 8 | 1,631 | 708 | 0 |
+
+For example, on S2 EHZ1 row 1,302 the ROM had `0x4B` in slot 22.
+The engine had `0x4B` in slot 29. That gives two slot differences on one
+row, even though the count agrees. Establish the effect on movement
+separately before treating a slot difference as a physics defect.
+
+### Reading the evidence
+
+- A scan of the 408 committed S1, S2, lock-on and S3K trace directories
+  found 167,325 dumps in 338 traces, including 24 empty tables. The recorder
+  writes a dump when an object appears. An empty array is evidence. A row
+  without a dump supplies no table. The eight replays above are a sample.
+- Every dump's `vfc` matched the gameplay counter on its physics row.
+  The [iteration check](../../src/main/java/com/openggf/trace/TraceExecutionModel.java)
+  looks one physics row ahead for a held gameplay counter while VBlank
+  advances. Consecutive dumps can be far apart. A counter hold alone
+  cannot locate the interrupt within the object pass.
+- S1 and S2 record byte IDs. A reservation (`RESERVED`) or an allocation
+  without an identified owner (`UNATTRIB`) counts as occupied. Neither
+  proves which object was there. Duplicate physical owners fail the probe.
+- S3K records a 32-bit routine pointer which can change during an object's
+  lifetime. We retain it in full and compare presence only. The V5 recorder
+  covers physical slots 3–92 and the [managed allocator](../../src/main/java/com/openggf/level/objects/ObjectSlotLayout.java)
+  covers 4–93. We compare 4–92 without renumbering. The LBZ2 replay alone
+  had an engine occupant at slot 93 on 198 sampled rows.
+  Counting them as extras would assume the recorder could see slot 93.
+
+Set `OGGF_SLOT_PROBE=1` when running a replay. Add `OGGF_SLOT_PROBE_FULL=1`
+for the maps on differing rows and `OGGF_SLOT_PROBE_OUT` for a separate
+output directory. Use the source URI and BK2 offset in each report to
+identify the trace. Check recorded, eligible, unobserved and repeated rows
+before comparing totals. A report with zero comparisons establishes no
+agreement. The probe leaves ordinary replay decisions alone. The
+[S2 occupancy oracle](../../src/test/java/com/openggf/tests/trace/TestS2ObjectOccupancyOracle.java)
+and [S1 Marble Zone tests](../../src/test/java/com/openggf/tests/trace/s1/TestS1Mz1SlotLayoutRegression.java)
+make their own focused assertions. Run the diagnostic checks explicitly
+with `-Pfull-suite -Dtest=TestSlotOccupancyProbe`.
+
+To repeat the table, select `#replayMatchesTrace` in `TestS1Ghz1TraceReplay`,
+`TestS1Mz1TraceReplay`, `TestS2Ehz1TraceReplay`, `TestKis2Ehz1TraceReplay`,
+`TestS3kAizTraceReplay`, `TestS3kCnzTraceReplay`,
+`TestS3kKnucklesLbz2BigArmTraceReplay` and `TestS3kMgzTraceReplay` under
+`-Ptrace-replay` through the [test queue](../../tools/testing/README.md).
+
+## August 2026 measurements
+
+The object rankings below describe their original builds. The December
+sample covers eight replays. The per-object totals still need a fresh sweep.
+
+On 2026-08-21 the full `-Ptrace-replay` sweep at `694745c09` produced 94
+reports and 29,832 comparable frames with `OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1`.
+The same day's per-object sweep at `0fd7b7811` ran 800 tests and produced
+94 reports and 15,283 full-map frames. Each per-object row identifies its
+build. See the 2026-08-21 entries in [trace-frontier-log.md](trace-frontier-log.md).
 
 ## The three metric definitions, and why each replaced the last
 
@@ -18,12 +84,13 @@ here is invisible to CI.
 |---|---|---|
 | 1 | **per-slot presence** — a ROM slot the engine leaves empty | **Counts relocation as absence.** The same object at a different slot index produces a "missing" entry at the ROM's slot. Put `RING` at the top of the ranking; ring *counts* were equal on 83 of 87 divergent frames. |
 | 2 | **per-type count deficit** — `romCount(T) - engCount(T)`, placement-invariant | **Ignored reserved slots.** The probe renders a parent-held child reservation as `RESERVED`, not a hex id, so slots that correctly model folded children read as absent. Put `BRIDGE` at the top at 1,969; crediting reservations leaves **19**. |
-| 3 | **both-directions, reserved-credited** — short *and* over, with `RESERVED`/`UNATTRIB` credited against the shortfall | **Current.** A one-way metric reports an object that moved between slots as unchanged, and hides over-counts entirely — `Projectile` reads as "340 short" while the engine holds **373 more** than the ROM. |
+| 3 | **both-directions, reserved-credited** — short *and* over, with `RESERVED`/`UNATTRIB` credited against the shortfall | **Used for the August ranking.** A one-way metric reports an object that moved between slots as unchanged, and hides over-counts entirely — `Projectile` reads as "340 short" while the engine holds **373 more** than the ROM. |
 
 Two definitions that follow from #3 and should be used as definitions, not rediscovered:
 
-- **Reserved-slot credit.** `RESERVED` and `UNATTRIB` are engine occupancy. A shortfall covered
-  by reserved slots on the same frame is **not** a deficit; it is a correctly folded composite.
+- **Reserved-slot credit.** The August ranking credited reservations against
+  same-row shortfalls. A reservation proves allocation. Check the owning
+  object before attributing a reservation to a particular child.
 - **The one-way / two-way axis.** *One-way* (short, ~no over) means the engine never makes them.
   *Two-way* (short and over comparable) means it makes them at the wrong time or in the wrong
   slot. These are different defects with different questions, and the axis cuts across every
@@ -194,11 +261,10 @@ convert-in-place work, and it should not be sized into that programme.
 
 ## Scope limits
 
-- **S3K is excluded from all per-object rows.** Its recorded id is the truncated low byte of a
-  32-bit code pointer, not an identity, so grouping S3K entries by object groups by an artefact.
-  Its presence divergence is real (10 of 10 fixtures) and cannot be attributed. See
-  [known-discrepancies](known-discrepancies.md).
-- **Sampling DENSITY limits what one sample can tell you.** `slot_dump` frames are ~14 apart,
+- **S3K is excluded from the August per-object rows.** The old probe kept
+  only the low byte of the recorded pointer. See the [pointer identity
+  investigation](../architecture/audits/2026-08-15-s3k-object-code-pointer-identity.md).
+- **Sampling limits what one sample can tell you.** The August dumps were about 14 rows apart,
   so a divergence shorter than that may be caught once or missed entirely. A one-sample
   divergence is therefore weak evidence about **how long** the divergence lasted — it says
   nothing about duration, which is the quantity that separates a real defect from a blip. The
@@ -214,5 +280,5 @@ convert-in-place work, and it should not be sized into that programme.
   persistence. **The operational advice is unchanged**, so a conclusion reached by establishing
   persistence still holds; only a conclusion that rested on the phase mechanism itself needs
   revisiting.
-- **Occupancy is not landable as a comparison yet** — 88 of 94 fixtures diverge on presence
-  alone. Fix, re-measure with the probe (free), and wire it in when the red set is reviewable.
+- **The August sweep found presence differences in 88 of 94 fixtures.**
+  Repeat it with the current probe before proposing a broader assertion.
