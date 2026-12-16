@@ -551,6 +551,9 @@ or the broader configuration matrix; see the
 
 MGZ swinging-platform arithmetic (2026-11-03): the [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#swinging-platform-fractional-input--2026-11-03) records native fractional input ownership, spring timer/read and rewind bindings, and the unchanged wider route/configuration/presentation obligations.
 
+The [Marble Garden enemy retirement check](../architecture/validation/levels/s3k-mgz-act1.md#enemy-retirement-and-ring-floor-checks-2026-12-16)
+covers two team spills and one Tails spill, with Knuckles and Tails controls.
+
 MGZ Lightning Shield attraction (2026-12-03): the [MGZ1 edge and replay checks](../architecture/validation/levels/s3k-mgz-act1.md#lightning-shield-attraction-across-coordinate-boundaries)
 cover admission on either side of the unsigned coordinate edge and
 the original Knuckles movie's ring order. The matrix retains its wider

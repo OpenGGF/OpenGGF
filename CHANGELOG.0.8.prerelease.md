@@ -1688,6 +1688,10 @@ under the matching area heading; see the
 - Moving trigger platforms in **Marble Garden** clear the player's Push
   status and restart the walk animation when the player leaves their side.
 
+- **Marble Garden's Mantis and Bubbles** free their slots on the same
+  update as the cartridge. Spilled rings now check the floor on the
+  correct turn as the enemies leave the screen.
+
 - **Marble Garden Act 2 launcher:** the passive top seats riders from the
   position its launcher just published. Autonomous tops retain their own
   pre-movement contact position.
