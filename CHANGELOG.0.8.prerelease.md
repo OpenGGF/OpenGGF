@@ -546,7 +546,8 @@ under the matching area heading; see the
   bubbles spread as on the cartridge. The current carries air bubbles
   downstream. Breaking a bar leaves its first piece in place. A second
   pass over a conveyor no longer creates a duplicate belt, and its spikes
-  keep moving across the whole belt.
+  keep moving across the whole belt. As Act 2 begins, the camera waits
+  for the current to release the first player before it starts to rise.
 
 - **Standalone cartridge replays** recover the V-blank counter's high word
   from the segment's position in an uninterrupted power-on recording. Zone

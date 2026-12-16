@@ -57,6 +57,45 @@ class TestHydrocityWaterObjects {
     }
 
     @Test
+    void onlyWorldBubblesRebaseAndTheWobbleCentreIsSeparate() {
+        objects.createDynamicObjectAtSlot(() -> new S3kAirCountdownObjectInstance(100, 100, 6, 0), 11);
+        objects.createDynamicObjectAtSlot(() -> new S3kAirCountdownObjectInstance(100, 100, 1, 0, 1), 12);
+        assertFalse(at(11).participatesInRomWorldTransitionOffset(), "the init slot has no render flags yet");
+        step(0);
+        assertTrue(at(11).participatesInRomWorldTransitionOffset());
+        assertFalse(at(12).participatesInRomWorldTransitionOffset(), "the visible digit uses screen coordinates");
+        at(11).offsetNativePositionWordsPreserveSubpixel(-0x40, 0);
+        assertEquals(36, at(11).getX());
+        step(1);
+        assertEquals(100, at(11).getX(), "AirCountdown_Wobble still reads its original $34");
+        assertEquals(98, at(11).getY());
+    }
+
+    @Test
+    void transitionBubbleUsesTheCompletedSpritePassAndReleasesOnTheDeleteDispatch() {
+        objects.createDynamicObjectAtSlot(() -> new HczTransitionBubbleInstance(100, 100, 100, 0, false), 11);
+        step(0);
+        camera.setX((short) 128);
+        step(1);
+        assertNotNull(owner(11), "the last display still saw the bubble");
+        assertEquals(102, owner(11).getY(), "the last display still saw the bubble");
+        camera.setX((short) 0);
+        step(2);
+        assertNull(owner(11), "the previous hidden pass deletes immediately");
+
+        objects.createDynamicObjectAtSlot(() -> new HczTransitionBubbleInstance(100, 100, 100, 0, false), 11);
+        step(3);
+        for (int pass = 1; pass <= 0xC0; pass++) {
+            camera.setY((short) (pass * 2));
+            step(pass + 3);
+        }
+        assertNotNull(owner(11), "Obj_Wait publishes the delete routine after moving");
+        assertEquals(100 + 0x180, owner(11).getY());
+        step(0xC4);
+        assertNull(owner(11));
+    }
+
+    @Test
     void eitherNativePlayerMovesTheBubbleOriginOncePerPassIncludingAcrossRestore() {
         objects.createDynamicObjectAtSlot(() -> new S3kAirCountdownObjectInstance(100, 100, 6, 0), 11);
         objects.createDynamicObjectAtSlot(() -> new S3kAirCountdownObjectInstance(100, 100, 6, 0, 0, false), 12);
