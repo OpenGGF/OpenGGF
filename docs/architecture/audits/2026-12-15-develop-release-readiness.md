@@ -2,7 +2,15 @@
 
 **15–16 December 2026 · 0.8.20261225 · Develop release audit**
 
-**Hold promotion.** The [15 December replay merge](https://github.com/OpenGGF/OpenGGF/commit/34b3e0ade39eaa56922cf8c7bc66350ec33ef4fa)
+**The December 25 beta is going ahead.** Read the
+[16 December follow-up](2026-12-16-develop-beta-fixes.md) first for
+the current risks, changes in review and results on combined builds.
+The findings, priorities and proposed sequence below describe the
+earlier revisions. Several failures have since been corrected.
+
+## Baseline before the fixes
+
+The [15 December replay merge](https://github.com/OpenGGF/OpenGGF/commit/34b3e0ade39eaa56922cf8c7bc66350ec33ef4fa)
 cleared the 5,648 movement differences I had measured in four S3K
 recordings. I checked the same rows, both players and the same recorded
 targets. The remaining gameplay risks include continuous play across
@@ -26,7 +34,7 @@ match the completed step but differ on the literal hardware input.
 CD and special stages are separate. Title-screen duration and terminal
 art are outside the release decision.
 
-**What still prevents sign-off**
+**Problems found on the original candidate**
 
 - Joining the normal route with the stock driver stops at the first
   in-level pause in HCZ2. A diagnostic change reproduced the ROM pause
@@ -76,7 +84,7 @@ The detailed movement counts agree on `34b3e0ade3`, `99786869cf`,
 I followed the branch through `d39dffefeb` including #775, #776, #782,
 #783, #786 and #784.
 
-[Decision and owners](#what-has-to-change-the-decision) ·
+[Initial priorities](#priorities-from-the-initial-audit) ·
 [Gameplay physics](#does-gameplay-match-the-rom-one-for-one) ·
 [Post-merge measurements](#measured-movement-after-the-merge) ·
 [Contact](#what-the-contact-checks-found) ·
@@ -102,7 +110,7 @@ define what counts. An inherited failure in a promised gate still needs
 resolution. An optional stress failure, retired assertion or missing manual
 record needs triage before anyone calls it a shipping defect.
 
-## What has to change the decision
+## Priorities from the initial audit
 
 **How to triage the outstanding work**
 
@@ -2940,7 +2948,7 @@ above and the specific tests below were rerun. No manual sign-off is implied.
 | Stageplay and editor | The Stageplay selection by class name accounted for 537 checks. Keep the workflow experimental. All ten checked-in scenes and `StageplayDocument` use 9. The [reference](../../guide/creating/stageplay-reference.md#L9) says scene 8 and screenplay 7. Check round trip, dialogue, asset lookup, draw priority, orientation, skip, cancel and rewind hand-back. Verify editor save, import, undo, reload and export. [Object property coverage](../../status/editor-object-property-coverage.md) is 19/20/13 schemas and 237/236/243 raw fallbacks for S1/S2/S3K. Automatic application of saved S3K editor edits on ordinary loads remains disabled. |
 | Shared ownership | The four required S3K bootstrap/loading selectors passed 61 cases. The headless backend, audio identity, Stageplay priority and facing safeguards passed. Rewind class names matched 2,489 cases including one skip. Preserve caller GL state and no-device audio. [REL-035](release-architecture-review-issues.md) still distinguishes partial sidekick and object-slot evidence from strict parity. Counted classes overlap and do not replace the missing route owners. |
 
-Hold new work outside the freeze unless required for a supported path.
+Prioritise corrections for the supported paths during the freeze.
 The [deferred scope](../../project/v0.8-roadmap.md#scope-moved-to-09-or-later)
 includes standalone S3 and S&K, Japanese console presentation, large class
 decomposition, MICA and TALON beyond the agreed CD minimum and native
@@ -3318,7 +3326,7 @@ reports 18,368 executed out of 19,089 and 721 skips. Of 774 guards,
 | --- | --- |
 | [#775](https://github.com/OpenGGF/OpenGGF/pull/775) · `e5b841a86c` | **Merged at 18:19 UTC** in `34b3e0ade3`. Excluded from the open count. Its 508 changed files include a new recorder pin. [TraceChaser #20](https://github.com/OpenGGF/TraceChaser/pull/20) merged. A depth-one fetch of its exact pin `24fc9d4b31` from the configured URL into an empty repository passed `git fsck` and matched tree `cfebfe06d1`. |
 | [#776](https://github.com/OpenGGF/OpenGGF/pull/776) · `a2f04a353a` | **Merged at 20:50 UTC** in `9694963228`. The worker now builds its own palette reservation. CI and kit passed. Verify cancellation under load and repeat the packaged transition on target hardware. |
-| [#752](https://github.com/OpenGGF/OpenGGF/pull/752) · `d85abfb4e2` | **Hold this revision.** CI passed. The [kit job](https://github.com/OpenGGF/OpenGGF/actions/runs/49037734394/job/150836498029) failed on the old upload action, superseded by `baa23e7108`. Refresh the job after solving the separate runtime ownership failure. On `d39dffefeb` the 11 focused tests passed but the [full sweep added 16 errors](#protect-borrowed-roms-at-the-creator-boundary). #783 no longer proposes a shared cleanup. |
+| [#752](https://github.com/OpenGGF/OpenGGF/pull/752) · `d85abfb4e2` | **Original result.** CI passed. The [kit job](https://github.com/OpenGGF/OpenGGF/actions/runs/49037734394/job/150836498029) failed on the old upload action, superseded by `baa23e7108`. Refresh the job after solving the separate runtime ownership failure. On `d39dffefeb` the 11 focused tests passed but the [full sweep added 16 errors](#protect-borrowed-roms-at-the-creator-boundary). #783 no longer proposes a shared cleanup. |
 | [#753](https://github.com/OpenGGF/OpenGGF/pull/753) · `2b956fda14` | Conflicts. The leader lookup and typed PLC assertion already have equivalents. Six retained classes from its failure list passed 173 cases. The water-motion, fixed-end-card and secondary-audio tests are gone. Reproduce any remaining S1 air countdown issue with a current caller before taking the lazy roster change. Preserve the later pause guard. |
 | [#754](https://github.com/OpenGGF/OpenGGF/pull/754) · `cddd7b13a0` | Conflicts. Defer the larger Stageplay expansion unless explicitly selected. The 65-file change would add 31 lines to the candidate signature pin and reopen the migration and API review. |
 | [#782](https://github.com/OpenGGF/OpenGGF/pull/782) · `65529cdd48` | **Merged at 20:56 UTC** in `72bb17d7bc`. CI and kit passed. Verify the Carnival Night gap and Sky Sanctuary camera jump at 426 × 240 in both ordinary and retry routes. The retired 800-wide Carnival Night case is separate. |

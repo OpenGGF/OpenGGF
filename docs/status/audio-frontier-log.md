@@ -89,12 +89,10 @@ defect. Do not fit the residual with a CPU cost model.
 
 ## Regression gates
 
-These are the gates behind the recorded measurements. The 11 December
-test reduction removed the driver-oracle tests from
-`src/test/java/com/openggf/tools/audio/parity/`. Use their historical source
-at `4dc3f63510` for the [December comparison](#2026-12-15--s1-and-s2-driver-windows-against-07).
-Keep the corrupt-reference checks when restoring coverage. They require a
-green comparator to identify the tick of an introduced error.
+These tests are the gates named above. They live under
+`src/test/java/com/openggf/tools/audio/parity/`. Each comparison gate that is
+green also corrupts a reference byte and requires the comparator to report
+that tick, so a vacuous green fails.
 
 | Gate | Holds |
 | --- | --- |
@@ -108,32 +106,14 @@ green comparator to identify the tick of an introduced error.
 | `TestS2RequestAwareOracleRawStream` | 698 driver ticks, MATCH, when the ROM and BK2 paths are supplied |
 | `TestS3kOracleRequestSidecarWiring` | Full oracle `TRACK_STATE_MISMATCH` at service 2,409; stream MATCH through service 1,690 |
 
+**Historical inventory.** The tests and paths in the original description
+above refer to `4dc3f63510`. The 11 December test reduction removed
+the driver comparisons. The [December measurements](#2026-12-15--s1-and-s2-driver-windows-against-07)
+use that source against the version under test.
+
 Update this ledger in the same change that moves a pin. A green window that
 regresses, or a red window that moves in either direction, is a frontier
 change.
-
-## Where the comparisons live
-
-| Tier | Code | Reference material |
-| --- | --- | --- |
-| S1 driver oracle | `com.openggf.tools.audio.parity` | External fixture root `audio/parity/s1/`, including `s1-soundtest-ghz-reference.v1.jsonl.gz`, `s1-soundtest-sfx-reference.v1.jsonl.gz`, the two GHZ1 gameplay references, and `runs/` |
-| S2 driver oracle | `com.openggf.tools.audio.parity.s2` | Committed S2 driver-state and request windows consumed by the S2 oracle tests |
-| S3K driver oracle | `com.openggf.tools.audio.parity.s3k` | `audio/parity/s3k/s3k-aiz1-intro-reference-v2.jsonl.gz` and its metadata sidecar |
-| Native PCM window | `GameplayCaptureTool --audio --native-pcm` and `tools/audio/compare_native_pcm_window.py` | TraceChaser `--final-pcm-window` output. The comparator applies no shift, tolerance, or normalisation. A capture that does not replay the native prefix is exploratory |
-
-Tag `audio-reference` marks these oracles. A missing ROM skips the ROM-gated
-ones; a skip is not a pass and not a frontier move. Run them through
-`python3 tools/testing/maven_queue.py -Dmse=off` with the focused `-Dtest`
-selector. Do not quote a result from a JDK other than 25.
-
-The historical file remains the place to read a dated command, a fixture
-digest, or why a frontier moved on a particular day. This page is the current
-pin. If they disagree, the test source wins, and this page is updated to match
-it in the same change.
-
-## Recent entries (post-rotation)
-
-Prepend measurements here, newest first. The rotation itself measured nothing.
 
 ### 2026-12-15 — S1 and S2 driver windows against 0.7
 
@@ -167,6 +147,29 @@ Prepend measurements here, newest first. The rotation itself measured nothing.
   13 cases passed on `e3fa9246e4` and `d39dffefeb` with unchanged
   assertions. These supplement the three new cases and say nothing
   about audible output.
+
+## Where the comparisons live
+
+| Tier | Code | Reference material |
+| --- | --- | --- |
+| S1 driver oracle | `com.openggf.tools.audio.parity` | External fixture root `audio/parity/s1/`, including `s1-soundtest-ghz-reference.v1.jsonl.gz`, `s1-soundtest-sfx-reference.v1.jsonl.gz`, the two GHZ1 gameplay references, and `runs/` |
+| S2 driver oracle | `com.openggf.tools.audio.parity.s2` | Committed S2 driver-state and request windows consumed by the S2 oracle tests |
+| S3K driver oracle | `com.openggf.tools.audio.parity.s3k` | `audio/parity/s3k/s3k-aiz1-intro-reference-v2.jsonl.gz` and its metadata sidecar |
+| Native PCM window | `GameplayCaptureTool --audio --native-pcm` and `tools/audio/compare_native_pcm_window.py` | TraceChaser `--final-pcm-window` output. The comparator applies no shift, tolerance, or normalisation. A capture that does not replay the native prefix is exploratory |
+
+Tag `audio-reference` marks these oracles. A missing ROM skips the ROM-gated
+ones; a skip is not a pass and not a frontier move. Run them through
+`python3 tools/testing/maven_queue.py -Dmse=off` with the focused `-Dtest`
+selector. Do not quote a result from a JDK other than 25.
+
+The historical file remains the place to read a dated command, a fixture
+digest, or why a frontier moved on a particular day. This page is the current
+pin. If they disagree, the test source wins, and this page is updated to match
+it in the same change.
+
+## Recent entries (post-rotation)
+
+Prepend measurements here, newest first. The rotation itself measured nothing.
 
 ### Entry template
 

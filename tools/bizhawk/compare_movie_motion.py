@@ -56,15 +56,24 @@ def selector(header, prefix):
                         for k in FIELDS))
 
 
-def compare(folder, meta, rows):
+def state_start(folder, meta, movie_length):
+    """Return the zero-based input that produced the first post-advance state."""
     offset = meta["bk2_frame_offset"]
     length = meta["trace_frame_count"]
     # S3KTraceCaptureRunner keeps the arm frame in this profile. Its input
     # column looks ahead to BK2[offset + row], which has not executed yet.
     # The probe samples immediately AFTER the previous completed input.
-    start = offset - int(meta.get("trace_profile") == "aiz_end_to_end")
-    if start < 0 or length <= 0 or offset + length > len(rows):
-        raise ValueError(f"{folder} is outside the input range")
+    arm_recorded = meta.get("trace_profile") == "aiz_end_to_end"
+    if (type(offset) is not int or type(length) is not int
+            or (arm_recorded and meta.get("game") != "s3k")
+            or offset < int(arm_recorded) or length <= 0 or offset + length > movie_length):
+        raise ValueError(f"{folder} is outside the input range or has an invalid capture profile")
+    return offset - int(arm_recorded)
+
+
+def compare(folder, meta, rows):
+    start = state_start(folder, meta, len(rows))
+    length = meta["trace_frame_count"]
     counts = Counter()
     first = {}
 

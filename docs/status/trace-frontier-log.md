@@ -52,12 +52,10 @@ the owning audit or validation document; link it from the entry.
 
 These results cover the installed recordings and their declared comparison
 windows. The [December validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
-lists the exclusions, inputs and independent controls. For the previous
+lists the exclusions, inputs and independent controls. The [beta follow-up](../architecture/audits/2026-12-16-develop-beta-fixes.md)
+checks handoffs and distinguishes completed movement from a physical
+interrupt within an update. For the previous
 table and its references to the pinned ledger, see this file at `831ee6dc39`.
-
-See the [release audit](../architecture/audits/2026-12-15-develop-release-readiness.md#does-gameplay-match-the-rom-one-for-one)
-for exact movement samples, comparison gaps and the extra normal Sonic
-pause and resume check, which spans separately recorded levels.
 
 ### Sonic 1
 
@@ -3795,53 +3793,7 @@ byte-identical, with the same failing cases and skips.
 
 ### December five-game sweep
 
-The 15 December sweep ran on `207efc9db2`. On 16 December the
-follow-up from develop `d39dffefeb` used the unabridged native files
-and [TraceChaser PR 21](https://github.com/OpenGGF/TraceChaser/pull/21)
-at `f2ef27b285`. The [validation record](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
-lists the file digests, control runs, earlier failures and verification.
-
-* `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing`
-  passed 442 of 442 fixtures with zero errors and no incomplete reports.
-  The first complete inventory had 365 passes, 74 failures and three
-  incomplete reports. The last gameplay failure in that inventory
-  involved the Launch Base bolt trail on frame 42732 and a ring
-  collection on frame 43217.
-* `TraceWindowAuditTool` accounted for all 3,305,914 recorded rows.
-  There were 3,275,269 comparisons, including 5,369 presentation rows,
-  and 30,645 rows outside the gameplay windows. All 69 cartridge special
-  stages in the runs passed both the live and independent comparisons.
-  Each of the seven presentation bridges has a recorded special stage
-  immediately before it. Both checks verify the movie and row ranges.
-* On the Emerald Hill return, `run_gap.edge[1].movie_logical_frame`
-  moved from 22633 to 22644. The terminal graphics edges agree with the
-  observed queue clears on both stock and lock-on cartridges.
-* The separate `--suite segment` run from the summary's `--cold-list`
-  passed all 263 cartridge entries. It compared 1,864,297 rows. Each of
-  the 33 bonus stages leaves three departure rows to the continuous
-  run. All 99 were checked there. The last three regressions dropped
-  from 1,560 errors to zero. Aquatic Ruin 2 restored seven rings at row
-  zero. Angel Island returned to the saved apparent act, restoring
-  `x_sub` to `$4100` at row 105 in the multibonus movie and `x_speed`
-  to `$021C` at row 1169 in the Knuckles Super movie.
-* The CD stage and chain checks passed all 34 fixtures. The Quartz
-  continuation kept the same ring placement indices after restore.
-  All 6,758 fallback placement searches disappeared.
-* The [visual launcher](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#visual-playback-through-the-production-game-loop)
-  completed all nine cartridge runs. The Angel Island start, Tails’
-  first title, both Hidden Palace boss loads and the Death Egg graphics
-  submissions now reach their recorded boundaries. The two long Sonic 2
-  runs end their comparisons at the mode change out of Death Egg.
-* The older [Sonic and Tails movie](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#the-older-movie-as-one-continuous-run)
-  reached input 466333. Fourteen loads and 1,967 paused inputs retained
-  the movie clock. All 224,503 moving-ring samples matched after each
-  level step. At seven inputs the cartridge was still inside an object
-  pass. Eight ring samples differ at those physical interrupts.
-* No recording in this inventory has a remaining replay failure.
-  Unrecorded routes and comparisons outside the declared windows remain
-  with the relevant level and presentation owners.
-
-### 2026-12-15 — Five-game release audit
+#### 15 December baseline before the recording changes
 
 **Update after the palette, runway and CD donor merges.** I repeated
 the stock sweep on `99786869cf8ff782b2139dd1c7236c096d2cc52f` with all
@@ -4025,3 +3977,51 @@ test-only changes and the earlier evidence.
   recording windows and release collector. Campaign owners should
   establish continuous gameplay across the 14 playable normal segments
   with the existing movie and check both characters across handoffs.
+
+#### Playback after the recording changes
+
+The 15 December sweep ran on `207efc9db2`. On 16 December the
+follow-up from develop `d39dffefeb` used the unabridged native files
+and [TraceChaser PR 21](https://github.com/OpenGGF/TraceChaser/pull/21)
+at `f2ef27b285`. The [validation record](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+lists the file digests, control runs, earlier failures and verification.
+
+* `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing`
+  passed 442 of 442 fixtures with zero errors and no incomplete reports.
+  The first complete inventory had 365 passes, 74 failures and three
+  incomplete reports. The last gameplay failure in that inventory
+  involved the Launch Base bolt trail on frame 42732 and a ring
+  collection on frame 43217.
+* `TraceWindowAuditTool` accounted for all 3,305,914 recorded rows.
+  There were 3,275,269 comparisons, including 5,369 presentation rows,
+  and 30,645 rows outside the gameplay windows. All 69 cartridge special
+  stages in the runs passed both the live and independent comparisons.
+  Each of the seven presentation bridges has a recorded special stage
+  immediately before it. Both checks verify the movie and row ranges.
+* On the Emerald Hill return, `run_gap.edge[1].movie_logical_frame`
+  moved from 22633 to 22644. The terminal graphics edges agree with the
+  observed queue clears on both stock and lock-on cartridges.
+* The separate `--suite segment` run from the summary's `--cold-list`
+  passed all 263 cartridge entries. It compared 1,864,297 rows. Each of
+  the 33 bonus stages leaves three departure rows to the continuous
+  run. All 99 were checked there. The last three regressions dropped
+  from 1,560 errors to zero. Aquatic Ruin 2 restored seven rings at row
+  zero. Angel Island returned to the saved apparent act, restoring
+  `x_sub` to `$4100` at row 105 in the multibonus movie and `x_speed`
+  to `$021C` at row 1169 in the Knuckles Super movie.
+* The CD stage and chain checks passed all 34 fixtures. The Quartz
+  continuation kept the same ring placement indices after restore.
+  All 6,758 fallback placement searches disappeared.
+* The [visual launcher](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#visual-playback-through-the-production-game-loop)
+  completed all nine cartridge runs. The Angel Island start, Tails’
+  first title, both Hidden Palace boss loads and the Death Egg graphics
+  submissions now reach their recorded boundaries. The two long Sonic 2
+  runs end their comparisons at the mode change out of Death Egg.
+* The [release comparison](../architecture/audits/2026-12-16-develop-beta-fixes.md#comparing-dropped-rings) also checks pending, moving and collected
+  rings by slot, including interrupted inputs. It reports both the first
+  physical difference and the first difference after a completed update.
+* The older [Sonic and Tails movie](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#the-older-movie-as-one-continuous-run)
+  reached input 466333. Fourteen loads and 1,967 paused inputs retained
+  the movie clock. All 224,503 moving-ring samples matched after each
+  level step. At seven inputs the cartridge was still inside an object
+  pass. Eight ring samples differ at those physical interrupts.

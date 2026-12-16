@@ -57,11 +57,21 @@ def windows(root, length, reports):
     return result
 
 
-def native(log, path, length):
+ROM_SHA1 = {
+    "s1": "69E102855D4389C3FD1A8F3DC7D193F8EEE5FE5B",
+    "s2": "8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9",
+    "kis2": "6CD0537A3AEE0E012BB86D5837DDFF9342595004",
+    "s3k": "CFBF98C36C776677290A872547AC47C53D2761D6",
+}
+
+
+def native(log, path, length, *, game="s3k", all_states=False):
+    """Read all physical polls, including explicit empty slots and the launch pass."""
+    limit, valid = (110, (NORMAL, REVERSE)) if game == "s3k" else (128, (0x37,))
     lines = log.read_text().splitlines()
-    if (not lines or not lines[0].startswith("s3k ROM SHA1 CFBF98C36C776677290A872547AC47C53D2761D6 ")
+    if (not lines or not lines[0].startswith(f"{game} ROM SHA1 {ROM_SHA1[game]} ")
             or [s for s in lines if s.startswith("Rings SHA256 ")] != [f"Rings SHA256 {sha256(path)}"]):
-        raise ValueError("missing or mismatched S3K ring identity")
+        raise ValueError("missing or mismatched cartridge or ring identity")
     clocks, live, codes = [], defaultdict(dict), Counter()
     with gzip.open(path, "rt", newline="") as stream:
         if stream.readline().strip() != RING_HEADER:
@@ -83,16 +93,18 @@ def native(log, path, length):
                 slots.add(None)
                 continue
             slot, x, y, vx, vy, xf, yf, routine, flags, code = map(int, row[4:])
-            if (None in slots or slot in slots or not 0 <= slot < 110 or code not in (NORMAL, REVERSE)
+            if (None in slots or slot in slots or not 0 <= slot < limit or code not in valid
                     or not all(0 <= w <= 65535 for w in (x, y, xf, yf))
                     or not all(-32768 <= v <= 32767 for v in (vx, vy))
                     or not 0 <= flags <= 255 or routine not in (0, 2, 4, 6, 8)):
                 raise ValueError(f"invalid ring slot {slot} at {i}")
             slots.add(slot)
             codes[code] += 1
-            if routine == 2:
+            if all_states:
+                live[i][slot] = (x, y, vx, vy, xf, yf, routine)
+            elif routine == 2:
                 live[i][slot] = (x, y, vx, vy, xf, yf)
-    if len(clocks) != length or not live:
+    if len(clocks) != length or (not all_states and not live):
         raise ValueError("incomplete movie or no moving rings")
     return clocks, live, codes
 

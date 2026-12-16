@@ -75,8 +75,10 @@ a navigation index. Nothing in the list was dropped.
 
 - [Cartridge movie diagnostic](bizhawk/README.md#movie-endpoint-diagnostic)
   checks an input stream from power-on and can sample native movement for
-  both player slots. A separate S3K output records counters and scattered
-  rings by input and slot. [Compare player samples](bizhawk/compare_movie_motion.py)
+  both player slots. [Compare dropped rings](bizhawk/README.md#compare-every-dropped-ring-by-slot)
+  in S1, S2, lock-on and S3K by slot and input using the
+  [comparison script](bizhawk/compare_ring_slots.py), physical capture
+  and per-visit replay files. [Compare player samples](bizhawk/compare_movie_motion.py)
   with ordinary V5 records using the BK2, completed log and movement CSV.
   Both tools originated in the December 2026 gameplay audit.
 

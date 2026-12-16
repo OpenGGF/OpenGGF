@@ -1,7 +1,7 @@
 // Observe native movement, mode changes and the final input of a whole BK2.
 // Inputs are a verified cartridge, a single-controller BizHawk 2.11 movie and
-// a new mode CSV, optional movement CSV.gz and optional S3K ring CSV.gz.
-// Origin: 2026-12-15 release audit. Keep observations outside source control.
+// a new mode CSV, optional movement CSV.gz and optional scattered-ring CSV.gz.
+// Origin: 15–16 December 2026 release audit. Keep observations outside source control.
 // This probe observes the original game only. It does not qualify Java replay.
 using System;
 using System.IO;
@@ -87,6 +87,36 @@ internal static class MovieEndpointProbe
         if (!present) output.WriteLine("{0},{1},{2},{3},,,,,,,,,,", index, ticks, level, count);
     }
 
+    // S1, S2 and KiS2 all use $37 for dropped rings, and share the fields,
+    // clock addresses and 128-slot count. S1 starts at $D000, S2 at $B000.
+    // RLoss_Count (docs/s1disasm/_incObj/25, 37 Rings.asm:234-254)
+    // and Obj37_Init (s2.asm:25125-25147) allocate the fan on the owner's turn.
+    private static void ClassicSpill(TextWriter output, IGpgxHost host, int index, bool first)
+    {
+        int ticks = S2Ram.U16(host, S2Ram.VblankWord);
+        int level = S2Ram.U16(host, S2Ram.FrameCount);
+        int count = S2Ram.U16(host, S2Ram.RingCount);
+        bool present = false;
+        for (int slot = 0; slot < S2Ram.TotalObjectSlots; slot++)
+        {
+            int address = first ? S1Ram.SlotAddress(slot) : S2Ram.SlotAddress(slot);
+            int code = host.ReadMainRamByte(address + S2Ram.OffId);
+            if (code != 0x37) continue;
+            present = true;
+            output.Write("{0},{1},{2},{3},", index, ticks, level, count);
+            output.WriteLine("{0},{1},{2},{3},{4},{5},{6},{7},{8},{9}", slot,
+                S2Ram.U16(host, address + S2Ram.OffXPos),
+                S2Ram.U16(host, address + S2Ram.OffYPos),
+                unchecked((short)S2Ram.U16(host, address + S2Ram.OffXVel)),
+                unchecked((short)S2Ram.U16(host, address + S2Ram.OffYVel)),
+                S2Ram.U16(host, address + S2Ram.OffXSub),
+                S2Ram.U16(host, address + S2Ram.OffYSub),
+                host.ReadMainRamByte(address + S2Ram.OffRoutine),
+                host.ReadMainRamByte(address + S2Ram.OffRenderFlags), code);
+        }
+        if (!present) output.WriteLine("{0},{1},{2},{3},,,,,,,,,,", index, ticks, level, count);
+    }
+
     private static StreamWriter Compressed(string path) =>
         new StreamWriter(new GZipStream(
             new FileStream(path, FileMode.CreateNew, FileAccess.Write), CompressionMode.Compress));
@@ -94,14 +124,12 @@ internal static class MovieEndpointProbe
     private static void Main(string[] args)
     {
         if ((args.Length < 3 || args.Length > 5) || !Array.TrueForAll(args, Path.IsPathRooted))
-            throw new ArgumentException("Supply absolute ROM, movie, new mode CSV, optional movement CSV.gz and optional S3K ring CSV.gz paths");
+            throw new ArgumentException("Supply absolute ROM, movie, new mode CSV, optional movement CSV.gz and optional scattered-ring CSV.gz paths");
         BizHawkInstallation.Validate(Environment.GetEnvironmentVariable("BIZHAWK_HOME"));
         var rom = File.ReadAllBytes(args[0]);
         var game = RomIdentity.DetectGame(rom);
         if (game != "s1" && game != "s2" && game != "kis2" && game != "s3k")
             throw new InvalidDataException("Unsupported cartridge");
-        if (args.Length == 5 && game != "s3k")
-            throw new InvalidDataException("The scattered-ring observer requires S3K");
         var movie = Bk2Reader.Read(args[1]);
         // The 2.11 Genplus-gx headers in these recordings use MD5 in the SHA1 field.
         // DetectGame has already checked the cartridge's own SHA-1.
@@ -143,7 +171,10 @@ internal static class MovieEndpointProbe
                 int mode = host.ReadMainRamByte(S1Ram.GameMode);
                 int zone = (host.ReadMainRamByte(S1Ram.Zone) << 8) | host.ReadMainRamByte(S1Ram.Act);
                 if (motion != null) Motion(motion, host, game, inputs - 1, mode, zone);
-                if (rings != null) ScatteredRings(rings, host, inputs - 1);
+                if (rings != null) {
+                    if (game == "s3k") ScatteredRings(rings, host, inputs - 1);
+                    else ClassicSpill(rings, host, inputs - 1, game == "s1");
+                }
                 // Flash_Collect (_incObj/4B, 7C Giant Ring and Flash.asm:110-135) clears the
                 // first word of Sonic's slot. The motion words can outlive the actor.
                 if (motion != null && game == "s1")

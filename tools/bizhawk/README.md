@@ -108,16 +108,18 @@ Compare only fields that make sense for the recorded mode. Establish the
 movie index for each stored row from its recording contract. Do not
 silently shift past lag, loader or transition rows to improve agreement.
 
-For S3K only, add a fifth path such as `"$TASK_DIR/rings.csv.gz"`
+For the ring comparison, add a fifth path such as `"$TASK_DIR/rings.csv.gz"`
 after the movement path on the `mono` command. The additional gzip CSV
 uses decimal values throughout. Each input has its interrupt counter
 (low word), level frame counter and ring count. There is one row per
-slot running `Obj_Bouncing_Ring` (sonic3k.asm:35560-35571) or
-`Obj_Bouncing_Ring_Reverse_Gravity` (sonic3k.asm:35574-35585). If neither
-appears, the slot and motion fields are empty. Positions are integer
+S3K slot running `Obj_Bouncing_Ring` (sonic3k.asm:35560-35571) or
+`Obj_Bouncing_Ring_Reverse_Gravity` (sonic3k.asm:35574-35585). S1,
+S2 and lock-on use object ID `$37` in their own 128-slot tables. When
+no ring appears, the slot and motion fields are empty. Positions are integer
 words followed by signed 16-bit X and Y speeds. The remaining columns
 are the raw 16-bit position fractions, routine byte, render flags and
-object code (decimal 108106 or 108130). Routine 2 is the moving ring.
+object code (S3K 108106 or 108130, other cartridges 55, all decimal).
+Routine 2 is the moving ring.
 Keep routine changes, collection, sparkle and deletion separate
 (`loc_1A75C` and `loc_1A7C2`, sonic3k.asm:35664-35713).
 Inspect the game mode and slot lifetime before interpreting a row.
@@ -136,7 +138,7 @@ of the compressed movement and optional ring files after both are closed.
 The Python check requires the movie and movement hashes and the completed
 input count to match. Verify the ring digest before a separate slot comparison.
 The BK2 controller index is always `bk2_frame_offset + row`. Most
-profiles record state after that input. [The AIZ end-to-end profile](https://github.com/OpenGGF/TraceChaser/blob/24fc9d4b319ed435aa88cdbccd5dbde8ac322596/bizhawk-headless/src/Recording/S3KTraceCaptureRunner.cs#L472-L482)
+profiles record state after that input. [The AIZ end-to-end profile](https://github.com/OpenGGF/TraceChaser/blob/f2ef27b285145e4dd4566a0efc6b1af3e3e7e02a/bizhawk-headless/src/Recording/S3KTraceCaptureRunner.cs#L429-L439)
 keeps the arming frame and lists the next input. Compare its state with
 the probe after the **previous** input. Leave the controller index unchanged.
 The tool checks movement, routine, status and second
@@ -157,6 +159,51 @@ game's disassembly. The emerald column is empty for S1, the count for
 S2 and KiS2, and the Chaos count for S3K. It can change on returning to
 the title. This cannot establish the route, art, audio or Java result
 on its own. Use a named V5 capture for publication.
+
+### Compare every dropped ring by slot
+
+[compare_ring_slots.py](compare_ring_slots.py) compares S1, S2, lock-on
+and S3K observations. Use the same power-on BK2 and fifth probe argument
+as above. Pick an ordinary segment with its own comparison window.
+The replay checkout also needs the [per-visit observer](https://github.com/OpenGGF/OpenGGF/pull/828).
+Use a fresh directory for every run. This example uses the older S3K
+movie and its Marble Garden recording.
+
+```bash
+SEGMENT=s3k/mgz_completerun
+mkdir "$TASK_DIR/ring-visits" "$TASK_DIR/slot-visits"
+OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_OUT="$TASK_DIR/slot-visits" \
+  OGGF_RING_AUDIT_OUT="$TASK_DIR/ring-visits" \
+  python3 tools/testing/maven_queue.py --suite segment --segment "$SEGMENT" \
+  "-Dopenggf.test.tmpdir=$TASK_DIR"
+python3 tools/bizhawk/compare_ring_slots.py "$TASK_DIR/endpoint.log" \
+  "$TASK_DIR/rings.csv.gz" "$BK2" "$TASK_DIR/ring-visits" "$SEGMENT"
+```
+
+Require a passing replay without skips. For a chain, specify the same
+environment on its existing replay command. Pass all the desired
+segments of that movie after the directory. Keep the original capture
+log. The comparator checks the media identity, movie and compressed
+ring hashes, input count, recording extent and callback sequence.
+Repeated visits must agree over their full overlap. A visit with no
+callbacks supplies no evidence. An empty callback immediately after
+the window is counted separately. Missing rows invalidate the result.
+
+Read the JSON for each segment. The physical comparison includes every
+input. A changing interrupt counter with an unchanged gameplay counter
+marks a possible interruption between the current and next row. The
+report keeps the earlier row in `interrupted` and outside `completed`.
+It counts a subsequent match only if the full engine observation stayed
+unchanged and the following comparison passed at its own index. No
+observation is moved to a different input. Pending and collected rings
+must match type, slot and position. Moving rings must also match both
+speeds and both position fractions. Exit 1 indicates a difference on
+any physical row, including an interrupted row. Exit 2 indicates invalid
+evidence. The test module includes corrupted-input controls.
+
+See the [beta comparison](../../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#comparing-dropped-rings)
+for the measured coverage. The individual loss analysis below answers
+a separate question about how a given pair of trajectories diverged.
 
 ### Compare the 14 standalone S3K gameplay recordings
 
