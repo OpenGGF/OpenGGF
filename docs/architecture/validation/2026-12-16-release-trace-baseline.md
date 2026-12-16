@@ -3,7 +3,7 @@
 The September reference needs Java 21. Release now uses Java 25, checks
 six cartridge images and the USA disc, and selects a different set of
 replays. The [December review](#december-inventory-after-the-continuous-capture-update)
-proposes `73a2d618308dc0dedb72a8bcfc5cd8d95d9dd5e6` for the
+proposes `a5f5d0d50fe4647b08f292aa60c2eb510b2c9ba0` for the
 current inventory. A new pin never certifies a later candidate.
 
 ## From September to the first December reference
@@ -84,7 +84,7 @@ still affect the fixture digest.
 
 ## December inventory after the continuous capture update
 
-The proposed reference is `73a2d618308dc0dedb72a8bcfc5cd8d95d9dd5e6`.
+The proposed reference is `a5f5d0d50fe4647b08f292aa60c2eb510b2c9ba0`.
 It includes the complete capture update from develop, the contact fixes,
 both Death Egg controls and the optional physical slot probe. Review
 those changes before accepting the pin. Keep this commit in the release
@@ -102,7 +102,8 @@ classes and the contents of all 283 owned reports.
 | Develop after #819 `acc9650853` | 207 | 977 | 8 | 0 |
 | Contact and movement #795 `ea06214c77` | 207 | 977 | 8 | 0 |
 | First combined run `8ded9fe151` | 207 | 977 | 8 | 0 |
-| Proposed reference `73a2d61830` | 209 | 977 | 8 | 0 |
+| First probe revision `73a2d61830` | 209 | 977 | 8 | 0 |
+| Proposed reference `a5f5d0d50f` | 209 | 977 | 8 | 0 |
 
 * Between the first two rows, 17 files under the trace root were added,
   35 removed and 213 changed, with rename detection off. The
@@ -128,6 +129,12 @@ classes and the contents of all 283 owned reports.
   `TestSlotOccupancyProbe.java`. Both enter the source inventory.
   Neither changes the selection for this profile. Run those controls
   separately with `-Pfull-suite -Dtest=TestS3kDezColdRoutes,TestSlotOccupancyProbe`.
+* I repeated the profile after the optional slot observer learned to
+  describe controllers without a placement. The first observer stopped
+  on IceCap's palette controller when I enabled it across the fleet.
+  The corrected observer accepts both dump formats and leaves gameplay
+  state alone. I checked it separately with the observer enabled. All
+  442 fixtures completed, including IceCap.
 
 At the proposed reference the fixture digest is
 `8d421354477af443efe5cc7fca02a563ed1200e71a034abd1341b9bc37a92a68`.
