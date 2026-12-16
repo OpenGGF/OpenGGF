@@ -225,7 +225,9 @@ Other placements, routes and full-world rewind remain open.
 The [Hydrocity current and bar check](../architecture/validation/levels/s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
 follows Knuckles through a star post, the conveyor and the falling pieces.
 The [Act 2 handoff](../architecture/validation/levels/s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
-still changes some slot numbers after the camera moves.
+keeps the four live markers and all 2,563 subsequent air bubble samples
+in their cartridge slots. The carrier and bounds checks cover restore and
+a handoff with no retained controller.
 
 Temporal scroll matching (2026-11-16): [HCZ1](../architecture/validation/levels/s3k-hcz1-sonic.md#temporal-scroll-matching-2026-11-16)
 and [HCZ2](../architecture/validation/levels/s3k-hcz2.md#temporal-scroll-matching-2026-11-16)

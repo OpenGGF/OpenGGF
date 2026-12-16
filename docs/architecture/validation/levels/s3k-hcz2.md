@@ -1484,16 +1484,38 @@ on the original recordings. Wider viewport, donor, and configuration
 products retain their existing coverage obligations.
 ## Act change and air bubbles (2026-12-16)
 
-In the [Knuckles recording](s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
-all 2,563 air bubble positions after the act change matched, including
-duplicates. The slots differed on 1,222 observations. The cartridge keeps
-earlier placements at the change on local row 4,156. The engine frees
-them, so the wall gets slot 4 instead of 7 and the next bubble gets
-slot 6 instead of 11. Treat the positions and the allocation order as
-separate results. Retain the standard `s3k/hcz_completerun` control and
-the two Carnival Night 2 floor bubbler slot checks when changing the shared
-bubble code. The Jawz check in `TestHydrocityBadnikDispatch` requires the
-exploding parent to stay until its next dispatch.
+The [Knuckles recording](s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
+crosses the background reload on local row 4,156. Before the handoff
+change all 2,563 later air bubbles matched by position, including
+duplicates. The engine freed four live placements, so the wall acquired
+slot 4 instead of 7, the next bubble got slot 6 instead of 11 and 1,222
+bubble observations differed by slot.
+
+`HCZ1BGE_DoTransition` (sonic3k.asm:105798-105830) resets placement.
+`Offset_ObjectsDuringTransition` (sonic3k.asm:104212-104227) shifts the
+world positions in slots 4 through 93 by −$3600 in X. Hidden monitors 4
+and 6 and path switches 10 and 13 survive. The screen-space countdown
+stays put. The post-results controller owns slot 9 through row 4,771.
+Carrier 11 runs on 4,723–4,881. Its release starts the three gradual
+camera workers in slots 15, 16 and 43. The first two survive through
+5,324 and 4,994 respectively, the third through 4,969.
+
+At base `1eddf2cc3b` with the handoff changes the native comparison matched
+all 4,662 air bubble observations, 1,091 bar and debris observations,
+7,108 transition bubble observations (including 36 awaiting dispatch),
+159 carrier observations, 1,741 path switch observations and 1,760 hidden
+monitor observations. All include physical holds. The check compares
+occupied slots and positions for the named objects. Unused coordinates
+on the camera controllers, the sign's last dispatch and the later Jawz
+explosion have separate checks.
+
+On the updated base `13e2844a9b`, `TestHydrocityActTransition` checks the
+live markers through a real reload, the carrier and camera workers
+through a restore, and the fallback when there is no retained controller.
+Run the Knuckles segment above, `s3k/hcz_completerun` and
+`TestS3kAizTraceReplay#replayMatchesTrace` for the inlet. Keep the two
+Carnival Night floor bubbler checks. A forced transition and the recorded
+routes do not cover every roster, a new cold approach or a full slot table.
 
 ## Spinning-column animation handoff (2026-12-02)
 

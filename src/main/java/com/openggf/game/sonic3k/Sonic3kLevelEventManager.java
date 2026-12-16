@@ -2208,7 +2208,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     public void startNativeHczPostTransitionCarriers() {
         if (hczPendingPostTransitionCutscene && hczEvents != null) {
             hczPendingPostTransitionCutscene = false;
-            hczEvents.startPostTransitionCarriers();
+            // PostResultsControl owns the real carrier slots. Only the path
+            // without that controller needs the event-driven fallback.
+            GameServices.module().getTitleCardProvider().releaseInLevelPlayerControlLockOwnership();
         }
     }
 

@@ -1205,6 +1205,15 @@ The ordinary selection passes 407 of 427 cases, including the
 focused signpost tests and four S3K keep-green classes. 20 inherited
 strict replay assertions remain, with zero execution errors or skips.
 
+#### Hydrocity background reload follow-up, 16 December 2026
+
+`python3 tools/testing/maven_queue.py --suite segment --segment s3k/runs/s3-knux-multibonus-ss/hcz_2`
+and the `s3k/hcz_completerun` control pass on `13e2844a9b` with the
+carrier changes. The separate [slot check](../architecture/validation/levels/s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
+at the act change on row 4,156 removes 1,222 differences in bubble slots.
+The next independent lifetimes to check are the sign's last update at
+4,848 and the Jawz explosion at 7,595.
+
 ### 2026-12-03 — MHZ cap phase and arena helper contact
 
 `MHZ1_BackgroundEvent` (sonic3k.asm:112320-112336) clears the animation

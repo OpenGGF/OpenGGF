@@ -39,8 +39,9 @@ direct lifetime call before its replacement by the standard helper.
 Run `TestHydrocityWaterObjects` and `TestHydrocityBadnikDispatch` for
 both players' flags, retained visibility, allocation limits and rewind.
 The [Act 2 continuation](s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
-has a separate slot discrepancy. These checks do not establish a Sonic
-route from entry, multiplayer coverage or a full-world rewind.
+now preserves these placements until each owner's range check runs.
+These checks leave the Sonic route from entry, multiplayer coverage and
+full-world rewind as separate obligations.
 
 ## Badnik score popup dispatch (2026-11-22)
 
