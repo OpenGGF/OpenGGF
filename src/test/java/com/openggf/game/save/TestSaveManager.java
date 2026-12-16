@@ -69,6 +69,30 @@ class TestSaveManager {
     }
 
     @Test
+    void failedReaderDoesNotQuarantineAValidSave() throws Exception {
+        SaveManager manager = new SaveManager(root);
+        manager.writeSlot("s3k", 1, Map.of("lives", 3));
+        var failure = new IllegalStateException("reader unavailable");
+        var unavailable = new SaveManager(root, file -> { throw failure; });
+
+        assertSame(failure, assertThrows(IllegalStateException.class,
+                () -> unavailable.readSlotSummary("s3k", 1)));
+        assertEquals(SaveSlotState.VALID, manager.readSlotSummary("s3k", 1).state());
+    }
+
+    @Test
+    void nullDocumentAndNonObjectPayloadAreCorrupt() throws Exception {
+        Path slot = root.resolve("s3k").resolve("slot1.json");
+        Files.createDirectories(slot.getParent());
+        SaveManager manager = new SaveManager(root);
+        for (String invalid : new String[]{"null", "{\"game\":\"s3k\",\"payload\":[]}"}) {
+            Files.writeString(slot, invalid);
+            assertEquals(SaveSlotState.EMPTY, manager.readSlotSummary("s3k", 1).state());
+            assertFalse(Files.exists(slot));
+        }
+    }
+
+    @Test
     void transientReadIOException_leavesSaveInPlace() throws Exception {
         Path slot = root.resolve("s3k").resolve("slot1.json");
         Files.createDirectories(slot.getParent());

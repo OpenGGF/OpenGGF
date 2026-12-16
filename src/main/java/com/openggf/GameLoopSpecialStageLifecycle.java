@@ -750,12 +750,9 @@ final class GameLoopSpecialStageLifecycle {
         // (BonusStageTransitionCoordinator.restoreReturnState); the
         // special-stage return is the second implementation of the same contract
         // and was missing it.
-        int returnStarPostActivationMark = -1;
         RespawnState checkpointBeforeReturnReload = host.level().getCheckpointState();
-        if (checkpointBeforeReturnReload != null) {
-            returnStarPostActivationMark =
-                    checkpointBeforeReturnReload.getStarPostActivationMark();
-        }
+        int retainedStarPostMark = checkpointBeforeReturnReload == null
+                ? -1 : checkpointBeforeReturnReload.getStarPostActivationMark();
         // The reload's title card is presented below by this method, so the
         // load must request it (keeping the queued initial PLCs live for the
         // card's locked loop) rather than model an omitted presentation.
@@ -768,7 +765,6 @@ final class GameLoopSpecialStageLifecycle {
             com.openggf.level.NativeLevelLoadAccess.afterAttempt(cleanupLevel,
                     () -> cleanupLevel.setResultsReturnCardOwnedByCaller(false));
         }
-        int retainedStarPostMark = returnStarPostActivationMark;
         com.openggf.level.NativeLevelLoadAccess.afterPlayerAssembly(host.level(), () -> {
             if (retainedStarPostMark >= 0) {
                 RespawnState checkpointAfterReturnReload = host.level().getCheckpointState();

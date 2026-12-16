@@ -114,7 +114,7 @@ public final class SaveManager {
             WRITER.execute(() -> {
                 try {
                     write.run();
-                } catch (IOException | RuntimeException e) {
+                } catch (IOException e) {
                     LOG.log(Level.WARNING, "Failed to write save " + file + ": " + e.getMessage(), e);
                 }
             });
@@ -200,14 +200,16 @@ public final class SaveManager {
         }
         try {
             Map<String, Object> raw = reader.read(file);
-            if (!game.equals(raw.get("game"))) {
+            if (raw == null || !game.equals(raw.get("game"))) {
                 return quarantineCorruptAndReturnEmpty(file, slot, "wrong game");
             }
-            @SuppressWarnings("unchecked")
-            Map<String, Object> payload = (Map<String, Object>) raw.get("payload");
-            if (payload == null) {
-                return quarantineCorruptAndReturnEmpty(file, slot, "missing payload");
+            if (!(raw.get("payload") instanceof Map<?, ?> fields)) {
+                return quarantineCorruptAndReturnEmpty(file, slot, "missing or invalid payload");
             }
+            // Jackson decodes JSON object keys as strings. A reader or profile failure
+            // must propagate without moving a potentially valid save out of its slot.
+            @SuppressWarnings("unchecked")
+            Map<String, Object> payload = (Map<String, Object>) fields;
             if (profile != null && !profile.isPayloadValid(payload)) {
                 return quarantineCorruptAndReturnEmpty(file, slot, "invalid payload");
             }
@@ -218,7 +220,7 @@ public final class SaveManager {
             return valid
                     ? new SaveSlotSummary(slot, SaveSlotState.VALID, payload)
                     : new SaveSlotSummary(slot, SaveSlotState.HASH_WARNING, payload);
-        } catch (JsonProcessingException | RuntimeException ex) {
+        } catch (JsonProcessingException ex) {
             return quarantineCorruptAndReturnEmpty(file, slot, ex.getMessage());
         } catch (IOException ex) {
             LOG.warning("Transient I/O while reading save " + file + "; leaving it in place: "
