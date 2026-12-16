@@ -136,6 +136,15 @@ Knuckles traces advance. Their later combat and entry mismatches remain open.
 Launch Base Act 2 has focused checks for [linked boss platform carry](../architecture/validation/levels/s3k-lbz-act2.md#bobbing-boss-platform-carry-2026-12-01)
 and [spike-ball launch and finale rewind](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launch-and-finale-rewind-2026-12-01).
 
+The [Flying Battery pair](../architecture/validation/levels/s3k-fbz-act1.md#sonic-and-tails-through-the-act-transition-16-december-2026)
+now has fresh Act 1 input replays through the boss, signpost, results
+and Act 2 control at 320, 352, 400, 528 and 800 pixels. The 800-pixel
+platform has a separate restore and retirement check. Six independent
+[Act 2 inputs](../architecture/validation/levels/s3k-fbz-act2.md#fresh-approaches-to-sandopolis-16-december-2026)
+reach the Sandopolis request with the same team at all five widths
+and Knuckles at 320. Continuous two-act play, other solo routes and
+donor combinations remain separate obligations.
+
 Additional focused checks cover [Flying Battery powered balance](../architecture/validation/levels/s3k-fbz-act1.md#powered-edge-balance-2026-12-01)
 and [IceCap swing landings and Star Pointer activation](../architecture/validation/levels/s3k-icz-act1.md#fresh-swing-landings-and-star-pointer-activation-2026-12-01).
 Replay and component checks also cover

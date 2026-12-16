@@ -441,6 +441,10 @@ under the matching area heading; see the
   its drill and body hit players where the cartridge draws them.
 
 
+- **Flying Battery** can carry a floating platform across the Act 1
+  transition at 800 pixels. It moves with the scenery and leaves play
+  on the same update after a rewind.
+
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.
 
