@@ -1753,6 +1753,27 @@ matched all 2,290 rows. AIZ3 completed its 8,221-of-8,235 comparison gate
 with identical error spans, starting at row 519 with the retained ring
 (75 expected, 76 actual).
 
+## Falling bridge pieces and the next spill (2026-12-16)
+
+`TestS3kChildDispatch` exercises the normal log and fire variants.
+The converted piece retains the display slot's visibility. Each piece
+keeps the full bridge extents through the last delay and movement pass.
+In the Sonic and Tails emerald recording, slot 9 draws at Y 577 on row
+4,939, crosses to 581 on 4,940 and retires on 4,941. It holds the first
+lost ring on 4,949.
+
+Both collapses matched all 644 completed bridge observations. The
+twelve pieces matched 648 physical position and visibility checks from
+the native starting positions and the disassembly. All 2,318 completed
+moving-ring observations now agree, up from zero. Including interrupted
+updates, all 2,350 match. Both players' positions, speeds and fractions,
+the camera and ring count agree on 7,175 rows.
+
+This comparison leaves a Rhinobot at 122, a floor border on 843–848,
+the earlier bridge display allocation and a boss flame on 4,988 open.
+The movement check also excludes six derived ground modes at angle
+`$20` and the routine and animation at the transition.
+
 ## Breakable-rock placement across a special stage — 2026-12-02
 
 `loc_1BA64` (`sonic3k.asm:37874-37888`) and
@@ -1785,24 +1806,3 @@ and the entire `aiz_4` segment matches through its giant-ring exit at
 BK2 row 32367. The next strict physics failure is in `aiz_5` at row 7606.
 The original Sonic+Tails AIZ opening, Act 2 forest-loop check, and
 full AIZ zone slice pass in the same qualification.
-
-## Falling bridge pieces and the next spill (2026-12-16)
-
-`TestS3kChildDispatch` exercises the normal log and fire variants.
-The converted piece retains the display slot's visibility. Each piece
-keeps the full bridge extents through the last delay and movement pass.
-In the Sonic and Tails emerald recording, slot 9 draws at Y 577 on row
-4,939, crosses to 581 on 4,940 and retires on 4,941. It holds the first
-lost ring on 4,949.
-
-Both collapses matched all 644 completed bridge observations. The
-twelve pieces matched 648 physical position and visibility checks from
-the native starting positions and the disassembly. All 2,318 completed
-moving-ring observations now agree, up from zero. Including interrupted
-updates, all 2,350 match. Both players' positions, speeds and fractions,
-the camera and ring count agree on 7,175 rows.
-
-This comparison leaves a Rhinobot at 122, a floor border on 843–848,
-the earlier bridge display allocation and a boss flame on 4,988 open.
-The movement check also excludes six derived ground modes at angle
-`$20` and the routine and animation at the transition.
