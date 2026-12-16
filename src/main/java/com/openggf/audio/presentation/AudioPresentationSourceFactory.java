@@ -803,6 +803,14 @@ public final class AudioPresentationSourceFactory
             int continuousSfxId,
             int trackCount,
             int maxStereoFrames) {
+        return resolveSmpsSfx(standaloneVoiceId, assetKey, dependencyGeneration,
+                pitchQ16, priority, continuousSfxId, trackCount, maxStereoFrames, 0);
+    }
+
+    ResolvedSmpsSfxSource resolveSmpsSfx(
+            long standaloneVoiceId, SmpsAssetKey assetKey, long dependencyGeneration,
+            int pitchQ16, int priority, int continuousSfxId, int trackCount,
+            int maxStereoFrames, int headerTranspose) {
         if (pitchQ16 <= 0) {
             throw new IllegalArgumentException("pitchQ16 must be positive");
         }
@@ -815,7 +823,7 @@ public final class AudioPresentationSourceFactory
                 pitchQ16, priority,
                 continuousSfxId, trackCount, maxStereoFrames,
                 cached != null ? cached.assetId() : assetKey.sfxId(),
-                cached != null && cached.specialSfx());
+                cached != null && cached.specialSfx(), headerTranspose);
     }
 
     @Override
@@ -828,10 +836,7 @@ public final class AudioPresentationSourceFactory
         SmpsDriver owner = Objects.requireNonNull(
                 currentOwner, "currentOwner");
         SmpsSequencer sequencer = newSequencer(cached, owner);
-        sequencer.setSfxMode(true);
-        sequencer.setPitch(source.pitchQ16() / 65_536.0f);
-        sequencer.setSfxPriority(source.priority());
-        sequencer.setSpecialSfx(cached.specialSfx());
+        configureSfx(sequencer, source, cached);
         SmpsSequencer music = owner.firstMusicSequencer();
         if (music != null) {
             sequencer.setFallbackVoiceData(music.getSmpsData());
@@ -846,13 +851,21 @@ public final class AudioPresentationSourceFactory
         cacheLookupCount.incrementAndGet();
         SmpsAssetCatalog.ProgramEntry cached = requireCached(source);
         SmpsSequencer sequencer = detachedSequencer(cached);
+        configureSfx(sequencer, source, cached);
+        return new PreparedSmpsSfxProgram(
+                sequencerEntry(sequencer, true, cached, null),
+                source.continuousSfxId(), source.trackCount());
+    }
+
+    private static void configureSfx(SmpsSequencer sequencer, ResolvedSmpsSfxSource source,
+                                     SmpsAssetCatalog.ProgramEntry cached) {
         sequencer.setSfxMode(true);
         sequencer.setPitch(source.pitchQ16() / 65_536.0f);
         sequencer.setSfxPriority(source.priority());
         sequencer.setSpecialSfx(cached.specialSfx());
-        return new PreparedSmpsSfxProgram(
-                sequencerEntry(sequencer, true, cached, null),
-                source.continuousSfxId(), source.trackCount());
+        if (source.headerTranspose() != 0) {
+            sequencer.transposeSfxHeader(source.headerTranspose());
+        }
     }
 
     @Override

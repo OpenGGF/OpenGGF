@@ -109,6 +109,13 @@ switch's deferred retirement in both slot orders. The Sonic/Tails controller
 route reaches Act 2 and passes its rewind checks. Both recorded MHZ frontiers
 advance. Other configuration and native presentation obligations remain open.
 
+The Mushroom Hill [fresh starts](../architecture/validation/levels/s3k-mhz-act1.md#controller-routes-into-playable-act-2-2026-12-16)
+include three 320-pixel rosters and an 800-pixel solo run. Three
+[fixed inputs from Act 1 into Flying Battery](../architecture/validation/levels/s3k-mhz-act2.md#both-acts-from-the-first-controller-poll-2026-12-16)
+check exact movement through the chase and capsule. The first movement
+differences after results, the team ring history and the distinct ship
+dispatch orders are recorded alongside the seven route checks.
+
 The Mushroom Hill [miniboss seed](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-interrupt-seed--2026-12-03),
 [leaf-blower Switch and carriers](../architecture/validation/levels/s3k-mhz-act2.md#leaf-blower-switch-and-lift-dispatch--2026-12-03),
 and [ship escape](../architecture/validation/levels/s3k-mhz-act2.md#ship-escape-facing--2026-12-03)
@@ -1502,7 +1509,9 @@ The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.
 
 The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.md#bridge-collapse-rider-release-2026-12-01) covers retained standing on the conversion frame and release on the following collapse-wave dispatch.
 
-The SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
+The SOZ2 [cold movement check](../architecture/validation/levels/s3k-soz-act2.md#cold-movement-and-lost-rings-2026-12-16) compares four native-width starts through their first death. Knuckles recovers his lost ring on the cartridge input. The team's spill still has a timing gap. None of these inputs proves a clear.
+
+The retired SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
 
 The SOZ2 [rappel rider ring check](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02) covers Tails collecting a placed ring while the wire owns movement and permits his touch scan.
 
@@ -3315,6 +3324,11 @@ recreation. [Exact selection and limitations](../architecture/audits/2026-10-22-
 retain the remaining PLC, later-route, queue and API pin obligations; this does
 not certify a complete act matrix or complete emerald chain.
 
+
+The [Act 1 Chainspike return](../architecture/validation/levels/s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
+matches cartridge movement, collision bytes and frames on five input
+controls. The [Act 2 upper spike](../architecture/validation/levels/s3k-dez-act2.md#upper-chainspike-return-2026-12-16)
+covers the mirrored hit sequence on a positioned conveyor approach.
 
 ### DEZ native tube/Chainspike component follow-up — 2026-10-23
 

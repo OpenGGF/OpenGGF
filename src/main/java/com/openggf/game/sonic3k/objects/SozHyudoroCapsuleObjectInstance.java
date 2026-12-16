@@ -12,7 +12,13 @@ import java.util.List;
 
 /** SKL $AC, Obj_SOZHyudoroCapsule and the shared loc_89C14 prison opening prefix. */
 public final class SozHyudoroCapsuleObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider,SpawnRewindRecreatable, ObjectVisualFacing.Container {
+        implements SolidObjectProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider,
+        ObjectVisualFacing.Container {
+
+    // Obj_SOZHyudoroCapsule installs loc_89C14 or loc_89C54. The
+    // closed and opened solids both leave bank 8 in Tails_CPU_interact
+    // (sonic3k.asm:195916-195935,26879-26885).
+    @Override public int romObjectCodePointerHighWord() { return 0x0008; }
 
     // Escaping ghosts own opposite native directions; capsule/button/fragment
     // geometry stays native rather than borrowing one ghost's direction.
@@ -66,8 +72,12 @@ public final class SozHyudoroCapsuleObjectInstance extends AbstractObjectInstanc
         var r=getRenderer(Sonic3kObjectArtKeys.SOZ_GHOST_CAPSULE);
         if(r!=null&&r.isReady())r.drawFrameIndexForcedPriority(opened?1:0,getX(),getY(),false,false,-1,true);
     }
-    public static final class Button extends AbstractObjectInstance implements SolidObjectProvider,SolidObjectListener,SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
-    // The capsule button only depresses; it has no native horizontal-facing body.
+    public static final class Button extends AbstractObjectInstance implements SolidObjectProvider,
+            SolidObjectListener, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        // SOZHyudoroCapsule_Switch uses loc_8672A or loc_86754
+        // (sonic3k.asm:195940-195950). The button has its own slot.
+        @Override public int romObjectCodePointerHighWord() { return 0x0008; }
+        // The capsule button only depresses and has no horizontal-facing body.
         private SozHyudoroCapsuleObjectInstance parentRef;private boolean recessed;private int entries;
         public Button(ObjectSpawn spawn){this(spawn,null,false);}
         private Button(ObjectSpawn spawn,SozHyudoroCapsuleObjectInstance parent,boolean recessed){super(spawn,"SOZHyudoroCapsuleButton");parentRef=parent;this.recessed=recessed;}

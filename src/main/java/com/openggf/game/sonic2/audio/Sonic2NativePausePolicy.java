@@ -23,7 +23,6 @@ public final class Sonic2NativePausePolicy implements SmpsNativePausePolicy {
     private static final int VOICE_SIZE = 25;
     private static final int[] CARRIER_MASKS = {0x08, 0x08, 0x08, 0x08, 0x0C, 0x0E, 0x0E, 0x0F};
     private static final int[] PARAMETER_REGISTERS = {0x30, 0x50, 0x60, 0x70, 0x80};
-    private static final SmpsWriteProgram PAUSE = pauseProgram();
 
     private Sonic2NativePausePolicy() { }
 
@@ -38,7 +37,9 @@ public final class Sonic2NativePausePolicy implements SmpsNativePausePolicy {
 
     @Override
     public SmpsWriteProgram pause() {
-        return PAUSE;
+        // zPauseMusic (s2.sounddriver.asm:1422-1430) uses the same two
+        // silence routines as zInitMusicPlayback.
+        return Sonic2SmpsCompatibilityPolicy.SILENCE_ALL;
     }
 
     @Override
@@ -130,20 +131,6 @@ public final class Sonic2NativePausePolicy implements SmpsNativePausePolicy {
                 writes.add(new SmpsChipWrite.Ym2612(port, 0x40 + operator * 4 + channel, tl));
             }
         }
-    }
-
-    private static SmpsWriteProgram pauseProgram() {
-        List<SmpsChipWrite> writes = new ArrayList<>(202);
-        // zFMSilenceAll (sd:2518-2540): B counts down 3..1, C=B-1.
-        for (int channel : new int[] {2, 6, 1, 5, 0, 4}) {
-            writes.add(new SmpsChipWrite.Ym2612(0, 0x28, channel));
-        }
-        for (int register = 0x30; register < 0x90; register++) {
-            writes.add(new SmpsChipWrite.Ym2612(0, register, 0xFF));
-            writes.add(new SmpsChipWrite.Ym2612(1, register, 0xFF));
-        }
-        writes.addAll(SmpsWriteProgram.SILENCE_ALL_PSG.writes());
-        return new SmpsWriteProgram(writes);
     }
 
     private record RestoreVoice(SmpsTrackSnapshot track, byte[] voice) { }

@@ -74,11 +74,31 @@ a navigation index. Nothing in the list was dropped.
 
 - [TAS evidence reports](tas_audit/README.md) preserve the original publication census and render reviewed binary scenario verdicts; the [Gens SOZ observer](gens/README.md) records read-only input-owner, completed-player and collision-response boundaries (2026-10-26 TAS audit).
 
+- [Cartridge movie diagnostic](bizhawk/README.md#movie-endpoint-diagnostic)
+  checks an input stream from power-on and can sample native movement for
+  both player slots. [Compare dropped rings](bizhawk/README.md#compare-every-dropped-ring-by-slot)
+  in S1, S2, lock-on and S3K by slot and input using the
+  [comparison script](bizhawk/compare_ring_slots.py), physical capture
+  and per-visit replay files. [Compare player samples](bizhawk/compare_movie_motion.py)
+  with ordinary V5 records using the BK2, completed log and movement CSV.
+  Both tools originated in the December 2026 gameplay audit.
+
+- [S3K ring comparison](bizhawk/README.md#compare-the-14-standalone-s3k-gameplay-recordings)
+  pairs [standalone observations](traces/SpillSampleAudit.java) with the
+  native movie using [an offline check](bizhawk/compare_spill_motion.py).
+  It distinguishes loss position, slot allocation, bounce timing and
+  actor movement. Originated in the December 2026 release audit.
+
+- [Movement sample audit](traces/MovementSampleAudit.java) counts complete,
+  partial and differing movement rows per actor from live `FrameComparison`
+  results. See the [December 2026 audit](../docs/architecture/audits/2026-12-15-develop-release-readiness.md#reproduce-the-movement-counts)
+  for call sites, actor prefixes and controls. Use in a disposable checkout.
+
 - [Stock native-clock diagnostic reader](tracechaser/bizhawk-headless/README.md#stock-native-clock-diagnostic-adapter): preserves reviewed stock-core identity/access checks and raw scalar copying with explicit inputs; dormant, with no recorder/gameplay/readiness wiring or qualified phase origin (2026-10-17 S3K ending timing investigation).
 
 - [ColdCampaign pool journal](../src/test/java/com/openggf/tools/ColdCampaignPoolJournal.java): opt-in **maintained-driver-call protocol**, with no installed campaign instrumentation. The tested R30 typed extension adds all Animal/EggRobo phase transitions and last actual removal snapshots to bounded raw SST ownership, explicit input/restore keys and sample/write passivity checks; source-epoch absence and motion-only limits stay explicit. The [existing plan](../docs/architecture/plans/2026-10-13-s3k-playable-completion.md#r30r34-matched-typed-pool-evidence-and-preservation--2026-10-17) records both803/781c arms, post-footer qualification and reversible markers (R32–R34).
 
-- [S3K controller route observer](bizhawk/README.md#fixed-controller-movement-from-a-declared-start) compares both players from the Mushroom Hill level start or a positioned Carnival Night approach, including every movement fraction and speed.
+- [S3K controller route observer](bizhawk/README.md#fixed-controller-movement-from-a-declared-start) compares both players from the Mushroom Hill, Sandopolis and Death Egg level starts or a positioned Carnival Night approach, including every movement fraction and speed.
 
 - [S2 fixed-tail pressure diagnostic](bizhawk/README.md#s2-fixed-tail-pressure-diagnostic): original-ROM headless instruction/RAM observations with declared last-slot/two-parent setup, empty/live/reinstalled fixed targets and physical retirement; comparison-only, finite coverage (2026-10-24 Sideways ownership research).
 - [Stageplay capture](../src/main/java/com/openggf/tools/StageplayCaptureTool.java): render a saved `.stageplay` scene with supplied ROMs to synchronized lossless MKV; see [render](../docs/guide/creating/stageplay-authoring.md#render). [Stageplay HUD pictures](../src/test/java/com/openggf/editor/project/TestStageplayHudPictures.java) use explicit `-Dopenggf.stageplay.hudPictures=true`, surfaceless EGL and an absolute S2 REV01 ROM path, writing `target/stageplay-hud/` for visual review; desktop has its equivalent `TestStageplayChromePictures` in OpenGGF Editor. The guide screenshots in `docs/guide/creating/images/stageplay/` are 256-colour palette PNGs reduced from these pictures (plus `TestStageplayRouteOverlayPictures`); refresh them from the same tests when the UI changes. Origin: 2026-10-21 Stageplay delivery.
@@ -133,11 +153,22 @@ a navigation index. Nothing in the list was dropped.
   catalog/asset shapes. Origin: mod framework readiness, 2026-10-07; see
   [probe limits and acceptance](../docs/modding/tools/scalability.md).
 
+- [Mod API consumption audit](modding/ModApiConsumptionAudit.java) compares the
+  matching creator kit and signature pin, then lists pinned members rejected by
+  the strict creator contract. The header gives the JDK 25 commands. Review
+  each exclusion before a freeze. Success means the scan completed with a
+  matching pin. Originated in the [December 2026 release audit](../docs/architecture/audits/2026-12-15-develop-release-readiness.md).
+
 - [Sitar Hero S2 native reference](../src/test/java/com/openggf/mods/code/SitarHeroS2NativeProgram.java) (test scope): independently interprets supplied S2 ROM control flow, saved duration/frequency and service cadence; `TestSitarHeroS2SongCatalogue` compares complete requested attack streams and natural ends (2026-10-07 full-song catalogue).
 
 - [Sitar Hero S3K song probe](../src/main/java/com/openggf/tools/SitarHeroS3kSongProbe.java): executes both locked-on ROM music tables through the production S3K driver and reports complete jump candidates, tempo boundaries, real channel/sample attacks and natural stops; input is an absolute ROM path and optional hex music IDs (2026-10-07 full song catalogue).
 
 - [Sonic 1 startup instruction audit](audio/s1_startup_instruction_audit.py): verifies supplied REV01 ROM checksum, RAM-clear and SEGA CPU-wait instruction components; reports INCOMPLETE rather than treating instruction cycles or PCM exhaustion as presentation-time authority (2026-10-22 audio evidence); [cause and limits](../docs/architecture/validation/audio/2026-10-22-s1-s2-native-audio-evidence.md#s1-startup-causal-slice-instruction-work-is-not-presentation-time).
+
+- The [Sonic 2 extra-life probe](audio/README.md#sonic-2-extra-life-and-effect-requests)
+  replays accepted sound requests from a power-on run. It compares ordered
+  chip writes across the song load, spin dash, jingle and restore. The
+  [controls](audio/probes/s2-one-up/test_check.py) run without a cartridge.
 
 - [Sonic 1 song-form survey](audio/s1_song_forms.py): independently
   walks a supplied REV01 ROM's SMPS calls, counted loops, native tempo/divider

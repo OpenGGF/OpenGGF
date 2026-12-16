@@ -152,6 +152,7 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         private final List<EventTemplate> stagedEvents = new ArrayList<>();
         private boolean serviced;
         private AudioCommand stagedConsequence;
+        private int sfxHeaderTranspose;
         private OutcomeReservation outcomeReservation;
         private AppliedOutcome appliedOutcome;
         private boolean prepared;
@@ -224,10 +225,19 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
                 AudioCommand consequence = consequence(dispatch);
                 if (consequence != null) {
                     stagedConsequence = consequence;
+                    // zPlaySound_CheckSpindash (s2.sounddriver.asm:2152-2175)
+                    // selects the index for this request. zPlaySound adds it to
+                    // each copied header key independently of pitch (:2297-2307).
+                    sfxHeaderTranspose = dispatch.spindashTransposeOffset();
                     commandSink.accept(consequence);
                 }
             }
             pipeline.finishDriverInvocation();
+        }
+
+        @Override
+        public int sfxHeaderTranspose() {
+            return sfxHeaderTranspose;
         }
 
         @Override
