@@ -3795,6 +3795,18 @@ byte-identical, with the same failing cases and skips.
   timing contract owner.
 - Next owner: L13 (bundle 7).
 
+### 16 December 2026 — Tails at a moving camera limit
+
+Four movement checks reproduced the delayed death in ordinary and
+hurt movement, with normal and reversed gravity. Sonic 2 retained its
+independent CPU limit in the control. The [Angel Island boundary
+check](../architecture/validation/levels/s3k-aiz2.md#live-sidekick-death-boundary-16-december-2026)
+covers a resize and replay. The production change also completed all
+442 recordings against `d39dffefeb` with 3,275,269 compared rows,
+including 5,369 presentation rows. The synthetic resize exercises an
+edge outside those ordinary recordings. The engine keeps its existing
+logical lower-bound arithmetic for the unbounded camera sentinel.
+
 ### December five-game sweep
 
 The 15 December sweep ran on `207efc9db2`. On 16 December the

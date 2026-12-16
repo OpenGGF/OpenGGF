@@ -213,9 +213,14 @@ kill plane. ROM compares centre Y (`y_pos(a0)`).
 against `getCentreY()` not `getY()`. Same for X-axis side boundaries:
 `getCentreX()` not `getX()`.
 
-**ROM citation.** S3K bottom-kill is gated by `Tails_LevelBound`-analog
-inside the S3K Tails/Knuckles AI; search `sonic3k.asm` for level-boundary
-labels.
+**ROM citation.** `Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483)
+and `sub_15716` (sonic3k.asm:29257-29273) read the live camera
+limits on the player's slot. With normal gravity, equality at
+`Camera_max_Y_pos + $E0` is safe. In reverse gravity equality at the
+upper limit kills. A resize can place the live word between the
+controller's cached copy and the camera target. Keep that distinction
+when testing both sides of a restore. Sonic 2 has its own
+`Tails_Max_Y_pos` in `Tails_Boundary_CheckBottom` (s2.asm:40280-40296).
 
 **Originating commit (S2).** `4361de0e8 fix(s2): sidekick level-bound
 bottom kill uses centre Y to match ROM` (fix applied universally for CPU

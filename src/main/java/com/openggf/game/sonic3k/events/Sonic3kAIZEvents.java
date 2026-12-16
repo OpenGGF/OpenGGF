@@ -2505,14 +2505,13 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private void syncSidekickBoundsToLiveCamera(Camera cam) {
         int minX = cam.getMinX();
         int maxX = cam.getMaxX();
-        int maxY = Math.max(cam.getMaxY(), cam.getMaxYTarget());
+        int maxY = cam.getMaxY();
         for (AbstractPlayableSprite sidekick : spriteManager().getSidekicks()) {
             if (sidekick.getCpuController() != null) {
                 // Tails_Check_Screen_Boundaries (sonic3k.asm:28447-28492)
-                // reads Camera_min/max directly during the object pass. The engine's
-                // sidekick CPU carries a mirrored bound override, so refresh it
-                // when AIZ2_DoShipLoop rewrites camera bounds before physics
-                // (sonic3k.asm:105246-105299).
+                // reads Camera_min/max directly during the object pass. Keep
+                // the CPU mirror on those words when AIZ2_DoShipLoop
+                // (sonic3k.asm:105251-105277) rewrites both X limits.
                 sidekick.getCpuController().setLevelBounds(minX, maxX, maxY);
             }
         }

@@ -297,6 +297,10 @@ under the matching area heading; see the
 - Death Egg's teleporters spin the rider's sprite without changing the
   direction the rider faces.
 
+- In Sonic 3 & Knuckles, Tails now checks the current camera limits
+  when falling out of the level, including after a hit and in reverse
+  gravity. This keeps an earlier camera position from delaying his fall.
+
 - Under Death Egg's reverse gravity, a CPU Tails who flies back in
   starts below the player, as on the cartridge.
 
