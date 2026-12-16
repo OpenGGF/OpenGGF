@@ -44,7 +44,7 @@ class TestStageplayObjectCoverageTool {
         assertTrue(json.get("groups").findValuesAsText("freeRestriction")
                 .contains(StageplayObjectCatalog.NATIVE_ARENA_LABEL));
         String markdown = StageplayObjectCoverageTool.markdown(report);
-        assertTrue(markdown.contains("Free: native arena position, anchor ignored"));
+        assertTrue(markdown.contains("Live: native arena position, anchor ignored"));
         assertTrue(markdown.lines().filter(line -> line.startsWith("|56|"))
                 .anyMatch(line -> line.contains(StageplayObjectCatalog.NATIVE_ARENA_LABEL) && line.contains("Obj56_Init")));
         assertTrue(markdown.contains("VISUAL_METADATA_MISSING"));

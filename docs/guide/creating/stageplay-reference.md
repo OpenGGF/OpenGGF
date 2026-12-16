@@ -6,8 +6,15 @@ for looking things up. To learn Stageplay, start with
 [Stageplay from the terminal](stageplay-authoring.md).
 
 It describes the **0.8.prerelease development line**. The screenplay is
-version 7 and the saved scene (`.stageplay`) is version 9. Both formats are
-unpublished. OpenGGF accepts only the current version of each format.
+version 8 and the saved scene (`.stageplay`) is version 10. OpenGGF 0.7 wrote
+screenplay version 7 and scene version 9; both still load unchanged and are
+saved in the current version. Older versions are rejected.
+
+Every actor is **Live** (the game drives it) or **Posed** (you key it by hand).
+Objects can also be **Held**: frozen and slid around. The saved files keep their
+original spellings: a cast member's `"puppet": true` and the scene's `puppets`
+list mean a Live player, and the object modes `FREE`, `PUPPET` and `POSE` mean
+Live, Held and Posed.
 
 - [Files](#files)
 - [Screenplay format](#screenplay-format)
@@ -65,9 +72,9 @@ The whole scene can be up to 36,000 frames (ten minutes).
 | `name` | yes | | Name shown on dialogue panels. |
 | `gameId` | yes | | `s1`, `s2` or `s3k`: the game the character comes from. |
 | `character` | yes | | `sonic` (all games), `tails` (`s2`, `s3k`) or `knuckles` (`s3k`). |
-| `puppet` | no | `true` | `true` for a **Puppet** (moves with the game's physics), `false` for a **Poser** (you key every position). |
-| `snapToFloor` | no | `true` | Puppets only. At the start of each shot, attach the feet to a floor within 14 pixels. Turn it off for a deliberate fall. |
-| `collisionPath` | no | `0` | Puppets only. Terrain layer `0` or `1`. |
+| `puppet` | no | `true` | `true` for a **Live** player (moves with the game's physics; it can switch to Posed at a key), `false` for a player that is **Posed** throughout (you key every position). |
+| `snapToFloor` | no | `true` | Live players only. At the start of each shot, attach the feet to a floor within 14 pixels. Turn it off for a deliberate fall. A hand-back from Posed never snaps. |
+| `collisionPath` | no | `0` | Live players only. Terrain layer `0` or `1`. |
 
 A character from one game can appear in a set from another, for example Sonic
 1's Sonic in Sonic 3 & Knuckles' Angel Island. Each character's game must have a
@@ -83,9 +90,9 @@ ROM available.
 | `transition` | no | cut | How this shot begins. Not allowed on the first shot. |
 | `camera` | yes | | Camera keys; the first must be at frame 0. |
 | `actors` | no | | Keys for each player in this shot. |
-| `actions` | no | | Actions for each Puppet player ([actions](#actions-for-players)). |
+| `actions` | no | | Actions for each Live player ([actions](#actions-for-players)). |
 | `objects` | no | | Keys for each object role ([objects](#objects)). |
-| `objectActions` | no | | Moves for each object Puppet. |
+| `objectActions` | no | | Moves for each Held object. |
 | `worldCommands` | no | `[]` | Clear or remove objects. |
 | `captions` | no | `[]` | On-screen text. |
 | `dialogue` | no | `[]` | Spoken lines. |
@@ -129,15 +136,32 @@ finish before the scene ends.
 | `x`, `y` | `0`, `0` | Position of the character's centre in level pixels. |
 | `facing` | `RIGHT` | `LEFT` or `RIGHT`, as seen on screen. |
 | `visible` | `true` | Show or hide the character. |
-| `animation` | `0` | Posers only: animation number. |
-| `pose` | `-1` | Posers only: `-1` plays the animation; a number holds that sprite frame. |
-| `scale` | `1` | Posers only: 0.01–64. |
-| `interpolation` | `HOLD` (Puppet), `LINEAR` (Poser) | Posers only: `HOLD`, `LINEAR` or `SMOOTH`, from this key to the next. |
+| `animation` | `0` | Posed only: animation number. |
+| `pose` | `-1` | Posed only: `-1` plays the animation; a number holds that sprite frame. |
+| `scale` | `1` | Posed only: 0.01–64. |
+| `interpolation` | `HOLD` (Live), `LINEAR` (Posed) | Posed only: `HOLD`, `LINEAR` or `SMOOTH`, from this key to the next. |
+| `mode` | (none) | Live players only: `POSED` or `LIVE`. Switches the player at this key and stays in force until the next switch. |
 
-A Puppet's frame-0 key places it at the start of the shot. Later keys in the
-same shot may only change `visible`; the game's physics owns position, facing
-and animation. Write `facing`, never `flipX` (a screenplay with `flipX` is
-rejected).
+A Live player's frame-0 key places it at the start of the shot. Later keys in
+the same shot may only change `visible`; the game's physics owns position,
+facing and animation. Write `facing`, never `flipX` (a screenplay with `flipX`
+is rejected).
+
+#### Switching between Live and Posed
+
+A Live player can stop and be hand-keyed for a while, then return to the game:
+
+- `"mode": "POSED"` on a key stops the game's physics at that frame. From
+  there the player is shown from its keys, like a Posed actor, and the keys may
+  set any position, animation, pose, scale and easing.
+- `"mode": "LIVE"` on a later key hands the player back. Physics restarts from
+  that key's position with zero speed. The game's own floor check decides on
+  the next frame: at floor height the player lands; above it, it falls.
+
+A player starts every scene Live. Actions cannot fall inside a Posed interval,
+and a held button (jump, hover, crouch, look up) must be released before the
+switch. A frozen input track cannot overlap a Posed interval. A route can be
+planned from a hand-back as well as from a shot entry.
 
 ### Captions
 
@@ -195,7 +219,7 @@ IDs must be unique across the scene.
 
 ## Actions for players
 
-The shot's `actions` maps each Puppet's ID to a list of actions in frame
+The shot's `actions` maps each Live player's ID to a list of actions in frame
 order. Actions are button presses for the character. They never move a
 character directly, so a destination is an attempt, not a promise.
 
@@ -262,29 +286,29 @@ Each shot's `objects` maps role IDs to keys:
 | --- | --- | --- |
 | `frame` | (required) | Local frame. |
 | `x`, `y` | `0`, `0` | Position in level pixels. |
-| `mode` | `FREE` | `FREE` runs the object's own behaviour; `PUPPET` freezes it so you can move it with `objectActions`; `POSE` places it and its frame exactly at each key. |
+| `mode` | `FREE` | `FREE` is **Live**: the object runs its own behaviour. `PUPPET` is **Held**: frozen so you can move it with `objectActions`. `POSE` is **Posed**: placed with its frame exactly at each key. |
 | `facing` | `RIGHT` | `LEFT` or `RIGHT`, as seen on screen. |
 | `visible` | `true` | Show or hide it. |
-| `animation`, `pose` | `0`, `-1` | Animation, or a held sprite frame (`pose` ≥ 0). Free keys must keep the defaults. |
-| `interpolation` | `HOLD` (Free), `LINEAR` (others) | Free keys must use `HOLD`. |
+| `animation`, `pose` | `0`, `-1` | Animation, or a held sprite frame (`pose` ≥ 0). Live keys must keep the defaults. |
+| `interpolation` | `HOLD` (Live), `LINEAR` (others) | Live keys must use `HOLD`. |
 | `parts` | `[]` | Frames for individual parts of a multi-part object: `{"partId":"root/0","animation":0,"pose":0}`. |
 
-Free keys inside a shot must keep the shot's first position and facing: a Free
+Live keys inside a shot must keep the shot's first position and facing: a Live
 object goes where its own behaviour takes it. Some bosses always appear at
-their arena position; their keys show **Free: native arena position, anchor
+their arena position; their keys show **Live: native arena position, anchor
 ignored**. An object placed from a level (`layoutIndex` ≥ 0) can only appear in
 its own level.
 
-`objectActions` move object Puppets:
+`objectActions` move Held objects:
 
 | `kind` | Fields | Effect |
 | --- | --- | --- |
 | `MOVE_TO` | `x`, `y` (required), `speed` (default 1, pixels per frame) | Slide the object's picture toward a point. |
 | `STOP` | | Stop sliding. |
 
-An object action needs a visible Puppet key at or before its frame. Object
+An object action needs a visible Held key at or before its frame. Object
 actions rise strictly by frame. Sliding is visual: the object's own behaviour,
-contact damage and effects stay off while it is a Puppet or Pose.
+contact damage and effects stay off while it is Held or Posed.
 
 ## Camera
 
@@ -294,7 +318,7 @@ contact damage and effects stay off while it is a Puppet or Pose.
 | `x`, `y` | (required) | Top-left corner of the view in level pixels. |
 | `zoom` | `1` | 0.05–64; 2 shows the level twice as large. |
 | `interpolation` | `LINEAR` | `HOLD`, `LINEAR` or `SMOOTH`, from this key to the next. |
-| `follow` | none | Follow one or more Puppets (below). |
+| `follow` | none | Follow one or more Live players (below). |
 
 The camera moves the centre of the view between keys, so two keys with the same
 centre and different zoom make a straight push-in. The picture is clamped to the
@@ -304,13 +328,13 @@ level's edges.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `actors` | `[]` | Puppet IDs to keep in frame. Several actors are framed together. |
+| `actors` | `[]` | Live player IDs to keep in frame. Several actors are framed together. |
 | `deadZoneX`, `deadZoneY` | `0`, `0` | How far the subject can move before the camera follows (0–960, 0–540). |
 | `lookAhead` | `0` | Lead in the direction of travel, 0–60. |
 | `smoothing` | `1` | 0.001–1; smaller is softer. |
 | `offsetX`, `offsetY` | `0`, `0` | Shift of the framing. |
 
-A followed actor must be a Puppet that is visible somewhere in the same shot.
+A followed actor must be a Live player that is visible somewhere in the same shot.
 
 ## Dialogue, typing and styles
 
@@ -486,7 +510,7 @@ three pages: **Cast**, **Keys / cues** and **Commands**.
 | Space | | Play / pause. |
 | Tab | View | Switch between **Cast** and **Keys / cues**. |
 | F1 | Start | Open **Commands**. |
-| K | X | Direct the selected actor: the action menu for a Puppet, a key for a Poser. In camera mode: capture a camera key. |
+| K | X | Direct the selected actor: the action menu while it is Live, a key (or the Live/Posed switch menu) while it is Posed. In camera mode: capture a camera key. |
 | R | | Record an actor take; in camera mode, a camera take. |
 | C | | Camera mode on / off. |
 | | Y | Add actor. |
@@ -497,7 +521,7 @@ three pages: **Cast**, **Keys / cues** and **Commands**.
 The **Stop** button stops playback and returns to frame 0.
 
 The prompt bar along the bottom names the current mode in a chip (**CAMERA**,
-**REC CAMERA TAKE**, **REC POSER TAKE**, **REC PUPPET TAKE**, **FRACTIONAL ZOOM**,
+**REC CAMERA TAKE**, **REC POSED TAKE**, **REC LIVE TAKE**, **FRACTIONAL ZOOM**,
 **COMMANDS**; plain directing leaves the bar to its keys at the smallest window) and
 shows the keys that act in that mode, or the pad buttons after a controller press.
 Panel buttons and **Commands** rows show their keyboard shortcut as a key cap.
@@ -506,8 +530,9 @@ Camera mode: WASD or arrow keys pan (Shift pans faster), Q and E step the zoom
 through whole numbers from 1 to 64, K captures a key and R records a camera
 take. To zoom below 1, type the zoom in the **Camera key** form.
 
-Recording a take: in a Puppet take, A and D move, S brakes and W jumps. In a
-Poser take, WASD moves the actor 2 pixels per frame. Space or Esc ends the take,
+Recording a take: in a Live take, A and D move, S brakes and W jumps. In a
+Posed take, WASD moves the actor 2 pixels per frame; a Live player that is Posed
+at the playhead records a Posed take up to its next hand-back. Space or Esc ends the take,
 which undoes as one step.
 
 ### Forms
@@ -548,10 +573,10 @@ apply the form.
 | Import screenplay, Export screenplay | Open a screenplay as a new unsaved scene, or write the scene as a screenplay. Export does not change the save state or undo history. |
 | Scene / set | **Scene and set** form: name, length, game, zone, act. Advanced: width, height, ROM identity, level project. |
 | Film format presets | Widescreen 16:9 (384×216), Native (320×224), HD 16:9 (1280×720) or Custom. |
-| Add actor, Actor properties, Remove actor | Name, character, Puppet or Poser and starting position. Advanced: game, **Start on floor**, collision path. |
-| Direct actor / set key | Puppet: the **Direct** menu (below). Poser: the **Actor key** form. |
+| Add actor, Actor properties, Remove actor | Name, character, **Mode** (`LIVE` or `POSED`) and starting position. Advanced: game, **Start on floor**, collision path. |
+| Direct actor / set key | Live: the **Direct** menu (below). Posed: the **Actor key** form; for a Live player that is Posed at the playhead, a menu with **Edit posed key**, **Hand back to Live here** and **Remove mode switch here**. |
 | Remove actor key / action | Delete the key or action at the playhead. |
-| Puppet actions | The **Direct** menu for the selected Puppet. |
+| Live actions | The **Direct** menu for the selected Live player. |
 | Plan route | Find a route under the game's physics ([route motion](#route-motion)). |
 | Place on floor | Find floors in a column for the selected actor or object. |
 | ROM object cast / clear | The **Object cast** menu: add, take over or direct objects; Clear badniks; Clear objects; world commands. |
@@ -566,13 +591,15 @@ apply the form.
 | Direction details | Full status, preview problems and route diagnostics. |
 | Level editor | Return to the level editor. |
 
-The **Direct** menu for a Puppet offers **Move to destination**, **Jump**,
+The **Direct** menu for a Live player offers **Move to destination**, **Jump**,
 **Stop / brake**, **Wait**, **Release**, **Crouch**, **Look Up** and **Roll**,
 plus **Fly toward target** and **Hover (bounded)** for Sonic 3 & Knuckles
 Tails and **Glide toward target** for Sonic 3 & Knuckles Knuckles. **Place
 actor** sets where the actor starts the shot and which way it faces;
 **Actor visibility** hides or shows it at the playhead. Each existing action is
-listed below these, with **Edit** and **Delete**.
+listed below these, with **Edit** and **Delete**. Last come **Switch to Posed
+here**, which stops the game's physics at the playhead and starts a posed key
+from where the player is, and, on a switch frame, **Remove mode switch here**.
 
 ## OpenGGF Editor commands and keys
 

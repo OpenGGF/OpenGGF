@@ -19,18 +19,18 @@ second.
 | Film size | 480×270 (16:9), exported at `--scale 4` for 1920×1080 |
 | Length | 4498 frames, six shots |
 | Sets | Sonic 1 Green Hill 1, Sonic 2 Emerald Hill 1, Sonic 3 & Knuckles Angel Island 1 |
-| Cast | Sonic (Sonic 1), Tails (Sonic 2), Knuckles (Sonic 3 & Knuckles), all Puppets; the Motobug (Sonic 1 object 64) |
+| Cast | Sonic (Sonic 1), Tails (Sonic 2), Knuckles (Sonic 3 & Knuckles), all Live; the Motobug (Sonic 1 object 64) |
 | Dialogue | 16 lines, four typers, four styles with original 24×24 nine-slice frames, default voices |
 | Assets | Four small PNG frames; no recordings |
 
 ## Shot 1: the patrol (Green Hill, 840 frames)
 
 The Motobug is cast as a new object (`layoutIndex: -1`) and starts the shot
-**Free** at the ledge. Its own Sonic 1 behaviour drives it back and forth, so
+**Live** at the ledge. Its own Sonic 1 behaviour drives it back and forth, so
 the patrol is genuinely the game's.
 
 The story turns on one key. At frame 327, while the Motobug pauses at the edge
-of its patrol, a **Puppet** key freezes it. From then on it never turns back:
+of its patrol, a **Held** key freezes it. From then on it never turns back:
 the film's rebellion is also Stageplay's central idea. The frame was chosen
 during that pause on purpose; freezing it mid-drive would also freeze its
 exhaust puff in the air.
@@ -44,7 +44,7 @@ exhaust puff in the air.
   letter, 14 after punctuation), which suits a tired badnik.
 - `MUSIC_STOP` at frame 359 silences Green Hill's music as the Motobug stops:
   the quiet makes its first real line land.
-- At frame 790 the Motobug switches to **Pose** and drives off the ledge, with
+- At frame 790 the Motobug switches to **Posed** and drives off the ledge, with
   a key every two frames that traces its drop.
 
 ![The Motobug at the ledge with its first line, "Thirty-five years", typing in a panel framed in grey.](images/stageplay/day-off-motobug.png)
@@ -60,7 +60,7 @@ Sonic runs the loop and skids to a stop in front of the Motobug.
   `MOVE_TO`, a `STOP` and a `FACE_LEFT`. The skid and turn are Sonic 1's own.
 - Later actions are hand-written: a 40-frame `LOOK_UP` as Sonic thinks about
   it, then a `MOVE_TO` off-screen to the right.
-- The Motobug drives through the loop in **Pose**: one key every 8 frames, each
+- The Motobug drives through the loop **Posed**: one key every 8 frames, each
   8 pixels further on, cycling its sprite frames 0, 1, 0, 2. Stageplay has no
   separate driving animation to play for a directed Motobug, so the keys are
   the animation.
@@ -79,7 +79,7 @@ A 24-frame `WIPE_RIGHT` carries the Motobug into Sonic 2.
   jumps, waits until he lands (`WAIT` until `GROUNDED`, 90-frame timeout), then
   taps right (`FACE_RIGHT`) to watch it leave. The wait means the turn happens
   on landing however long the jump takes.
-- The Motobug's Pose keys follow Emerald Hill's gentle slope: their heights
+- The Motobug's Posed keys follow Emerald Hill's gentle slope: their heights
   come from the `ground` command.
 - Emerald Hill's music (Sonic 2's own song `$82`, 130) is cued 8 frames into the
   shot. That offset was a workaround for an early build in which the level's
@@ -104,7 +104,7 @@ Another wipe, and the Motobug reaches its third game.
 A 40-frame `FADE_BLACK` and a "LATER" caption bring all four together.
 
 - Everyone is still, but not frozen: Knuckles crouches (`CROUCH` for 420
-  frames) and Sonic looks up (`LOOK_UP` for 180) while the Motobug, in Pose,
+  frames) and Sonic looks up (`LOOK_UP` for 180) while the Motobug, Posed,
   faces its friends.
 - "Best. Day. Ever." uses `revealFrames` to give each word its own beat.
 - The music moves from the Data Select theme to the act-clear jingle at frame
@@ -115,13 +115,13 @@ A 40-frame `FADE_BLACK` and a "LATER" caption bring all four together.
 ## Shot 6: next morning (Green Hill, 480 frames)
 
 The epilogue reuses the first shot's camera and the Motobug's first key, back
-in **Free**: it is patrolling again. "Patrol... turn." "...Only 364 days to go."
+**Live**: it is patrolling again. "Patrol... turn." "...Only 364 days to go."
 
 ## Techniques worth reusing
 
-- **Let the game perform.** Every player move is a Puppet action or a planned
+- **Let the game perform.** Every player move is a Live action or a planned
   route. Nothing is keyed by hand except the Motobug's directed driving.
-- **Turn on a key.** Free to Puppet is a story beat as well as a tool: the
+- **Turn on a key.** Live to Held is a story beat as well as a tool: the
   moment an object stops doing its job.
 - **Find floors with the tools.** All floor heights came from the `ground`
   command, three batched queries in total, and the picker's floor snap.

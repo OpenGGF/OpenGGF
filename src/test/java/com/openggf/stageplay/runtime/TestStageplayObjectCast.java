@@ -40,7 +40,7 @@ class TestStageplayObjectCast {
                     new SetSource(game.equals("s1") ? "s2" : "s1", 2, 1, "", ""))) {
                 var error = assertThrows(IllegalArgumentException.class, () -> StageplayObjectCast.requireNativeContext(actor, source));
                 assertTrue(error.getMessage().contains("native source set " + game + "/2/1"));
-                assertTrue(error.getMessage().contains("Puppet/Pose"));
+                assertTrue(error.getMessage().contains("Held/Posed"));
             }
         }
     }

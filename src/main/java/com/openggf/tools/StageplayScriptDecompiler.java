@@ -106,9 +106,17 @@ public final class StageplayScriptDecompiler {
             ObjectNode actions = shot.putObject("actions");
             for (var actor : canonical.withArray("actors")) {
                 String id = actor.path("id").textValue();
-                actorTracks.set(id, localize((ArrayNode) actor.get("keys"), first, end, "frame"));
+                ArrayNode keys = localize((ArrayNode) actor.get("keys"), first, end, "frame");
+                actorTracks.set(id, keys);
                 ObjectNode puppet = puppets.get(id);
                 if (puppet != null) {
+                    // A mode switch is written on the key it applies at.
+                    for (JsonNode mode : puppet.withArray("modes")) {
+                        int frame = mode.path("frame").intValue() - first;
+                        for (JsonNode key : keys)
+                            if (key.path("frame").intValue() == frame)
+                                ((ObjectNode) key).set("mode", mode.get("mode"));
+                    }
                     actions.set(
                             id, localize((ArrayNode) puppet.get("commands"), first, end, "frame"));
                 }

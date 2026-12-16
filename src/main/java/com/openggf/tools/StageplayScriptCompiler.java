@@ -20,7 +20,9 @@ import java.util.Set;
  * Compiles shot-local directing recipes into the portable Stageplay contract. No ROM or UI needed.
  */
 public final class StageplayScriptCompiler {
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
+    /** The 0.7 screenplay format: identical except that actor keys cannot switch a Live player's mode. */
+    public static final int PREVIOUS_VERSION = 7;
     /** Shared authoring default for new editor and screenplay dialogue lines. */
     public static final int DEFAULT_DIALOGUE_Y = 12;
     public static final int MAX_BYTES = 32 * 1024 * 1024;
@@ -69,8 +71,9 @@ public final class StageplayScriptCompiler {
                             "inputTracks",
                             "order");
             int version = integer(script, "version", -1);
-            if (version != VERSION)
+            if (version != VERSION && version != PREVIOUS_VERSION)
                 throw new IOException("Unsupported screenplay version: " + version);
+            boolean modeSwitches = version == VERSION;
             ArrayNode cast = array(script, "cast"), shots = array(script, "shots");
             if (cast.size() > 32 || shots.isEmpty() || shots.size() > 129)
                 throw new IOException("Screenplay needs 1..129 shots and at most 32 cast members");
@@ -99,6 +102,7 @@ public final class StageplayScriptCompiler {
             Map<String, ObjectNode> roles = new LinkedHashMap<>();
             Map<String, ObjectNode> lastPoses = new LinkedHashMap<>();
             Map<String, ArrayNode> commands = new LinkedHashMap<>();
+            Map<String, PlayerModes> modes = new LinkedHashMap<>();
             for (JsonNode item : cast) {
                 ObjectNode role =
                         object(
@@ -123,9 +127,10 @@ public final class StageplayScriptCompiler {
                                     .put("snapToFloor", bool(role, "snapToFloor", true))
                                     .put("collisionPath", integer(role, "collisionPath", 0));
                     commands.put(id, track.putArray("commands"));
+                    modes.put(id, new PlayerModes(track.putArray("modes"), modeSwitches));
                 } else if (role.has("snapToFloor") || role.has("collisionPath")) {
                     throw new IOException(
-                            "Floor snapping and collision paths require a puppet: " + id);
+                            "Floor snapping and collision paths require a Live cast member (puppet: true): " + id);
                 }
                 role.remove(java.util.List.of("puppet", "snapToFloor", "collisionPath"));
                 role.putArray("keys");
@@ -241,7 +246,7 @@ public final class StageplayScriptCompiler {
                         || integer(object(localCamera.get(0), "camera key"), "frame", -1) != 0)
                     throw new IOException(
                             "Every shot needs a camera key at local frame zero: " + id);
-                appendKeys(camera, localCamera, offset, duration, false, false);
+                appendKeys(camera, localCamera, offset, duration, false, null);
                 ObjectNode tracks =
                         shot.has("actors")
                                 ? object(shot.get("actors"), "actor tracks")
@@ -263,8 +268,7 @@ public final class StageplayScriptCompiler {
                                             + id
                                             + "/"
                                             + roleId);
-                        appendKeys(
-                                keys, track, offset, duration, true, commands.containsKey(roleId));
+                        appendKeys(keys, track, offset, duration, true, modes.get(roleId));
                         lastPoses.put(roleId, ((ObjectNode) keys.get(keys.size() - 1)).deepCopy());
                     } else {
                         ObjectNode hidden =
@@ -272,7 +276,8 @@ public final class StageplayScriptCompiler {
                                         ? lastPoses.get(roleId).deepCopy()
                                         : JSON.createObjectNode();
                         hidden.put("frame", offset).put("visible", false);
-                        actorDefaults(hidden, commands.containsKey(roleId));
+                        hidden.remove("mode");
+                        actorDefaults(hidden, modes.containsKey(roleId) && modes.get(roleId).live());
                         keys.add(hidden);
                     }
                 }
@@ -530,7 +535,7 @@ public final class StageplayScriptCompiler {
             String actor = fields.next();
             ArrayNode out = tracks.get(actor);
             if (out == null)
-                throw new IOException("Actions require a physical cast member: " + actor);
+                throw new IOException("Actions require a Live cast member (puppet: true): " + actor);
             int index = 0, previous = -1;
             for (JsonNode item : array(actions, actor)) {
                 var command =
@@ -550,7 +555,7 @@ public final class StageplayScriptCompiler {
                                 .deepCopy();
                 int frame = integer(command, "frame", -1);
                 if (frame < previous || frame < 0 || frame >= duration)
-                    throw new IOException("Puppet actions must ascend within their shot");
+                    throw new IOException("Live actions must ascend within their shot");
                 previous = frame;
                 String kind = text(command, "kind");
                 if (kind.equals("MOVE_TO") || kind.equals("FLY_TO") || kind.equals("GLIDE_TO") || kind.equals("SPINDASH")) {
@@ -701,8 +706,39 @@ public final class StageplayScriptCompiler {
         }
     }
 
+    /**
+     * A Live player's mode as the shots are read in order. A key's optional {@code mode} (LIVE or
+     * POSED) switches it at that key; omitted, the key keeps the mode in force.
+     */
+    private static final class PlayerModes {
+        private final ArrayNode switches;
+        private final boolean allowed;
+        private boolean live = true;
+
+        PlayerModes(ArrayNode switches, boolean allowed) {
+            this.switches = switches;
+            this.allowed = allowed;
+        }
+
+        boolean live() {
+            return live;
+        }
+
+        void key(ObjectNode key, int frame) throws IOException {
+            if (!key.has("mode")) return;
+            if (!allowed) throw new IOException("Actor key mode requires screenplay version " + VERSION);
+            String mode = text(key, "mode");
+            key.remove("mode");
+            if (!mode.equals("LIVE") && !mode.equals("POSED"))
+                throw new IOException("Actor key mode must be LIVE or POSED");
+            if (mode.equals("LIVE") == live) return;
+            live = mode.equals("LIVE");
+            switches.addObject().put("frame", frame).put("mode", mode);
+        }
+    }
+
     private static void appendKeys(
-            ArrayNode out, ArrayNode input, int offset, int duration, boolean actor, boolean puppet)
+            ArrayNode out, ArrayNode input, int offset, int duration, boolean actor, PlayerModes modes)
             throws IOException {
         int previous = -1;
         for (JsonNode item : input) {
@@ -720,7 +756,8 @@ public final class StageplayScriptCompiler {
                                                 "facing",
                                                 "visible",
                                                 "scale",
-                                                "interpolation"
+                                                "interpolation",
+                                                "mode"
                                             }
                                             : new String[] {
                                                 "frame", "x", "y", "zoom", "interpolation", "follow"
@@ -731,7 +768,10 @@ public final class StageplayScriptCompiler {
                 throw new IOException("Keys must ascend within the shot");
             previous = frame;
             key.put("frame", offset + frame);
-            if (actor) actorDefaults(key, puppet);
+            if (actor && key.has("mode") && modes == null)
+                throw new IOException("Only a Live cast member (puppet: true) can switch mode at a key");
+            if (modes != null) modes.key(key, offset + frame);
+            if (actor) actorDefaults(key, modes != null && modes.live());
             else {
                 defaults(key, "zoom", 1);
                 defaults(key, "follow", StageplayDocument.CameraFollow.none());
@@ -741,7 +781,7 @@ public final class StageplayScriptCompiler {
         }
     }
 
-    private static void actorDefaults(ObjectNode key, boolean puppet) {
+    private static void actorDefaults(ObjectNode key, boolean live) {
         defaults(key, "x", 0);
         defaults(key, "y", 0);
         defaults(key, "animation", 0);
@@ -749,7 +789,7 @@ public final class StageplayScriptCompiler {
         defaults(key, "facing", "RIGHT");
         defaults(key, "visible", true);
         defaults(key, "scale", 1);
-        defaults(key, "interpolation", puppet ? "HOLD" : "LINEAR");
+        defaults(key, "interpolation", live ? "HOLD" : "LINEAR");
     }
 
     private static void appendEvents(

@@ -56,7 +56,7 @@ final class StageplayMenuPresentation {
             else if(f.key().equals("transition"))choices=context.choices().get("Transition");
             else if(f.key().equals("condition"))choices=context.choices().get("WaitCondition");
             else if(f.key().equals("sourceKind"))choices=context.choices().get("ObjectSourceKind");
-            else if(f.key().equals("mode"))choices=keys.contains("character")?List.of("PUPPET","POSER"):context.choices().get("ObjectMode");
+            else if(f.key().equals("mode"))choices=keys.contains("character")?List.of("LIVE","POSED"):context.choices().get("ObjectMode");
             else if(f.key().equals("kind"))choices=keys.contains("gain")?context.choices().get("AudioKind"):keys.contains("actor")?context.choices().get("WorldCommandKind"):context.choices().get("ObjectCommandKind");
             if(!choices.isEmpty()&&choices.contains(f.value()))menu.configureField(f.key(),labels.getOrDefault(f.key(),f.label()),choices,Map.of());
         }

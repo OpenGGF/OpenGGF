@@ -120,7 +120,7 @@ public final class StageplayResources implements AutoCloseable {
         if (liveWorld == null) throw new IllegalStateException("Live world was not resolved");
         var document = liveWorld.document();
         boolean posed = frame.actors().stream().anyMatch(a -> a.visible()
-                && document.puppets().stream().noneMatch(p -> p.actorId().equals(a.actorId())));
+                && document.playerModeAt(a.actorId(), frame.frame()) == StageplayDocument.PlayerMode.POSED);
         if (!posed) { liveWorld.draw(frame, view); return; }
         if (nativePosers == null) nativePosers = new com.openggf.mods.scene.host.SceneSurface();
         var renderer = new StageplayRenderer(this);

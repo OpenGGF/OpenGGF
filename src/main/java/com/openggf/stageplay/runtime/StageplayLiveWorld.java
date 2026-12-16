@@ -288,6 +288,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
                 while (performer.index < performer.track.commands().size()
                         && performer.track.commands().get(performer.index).frame() < first) performer.index++;
                 performer.lastProgress = first;
+                if (performer.track.modeAt(first) == PlayerMode.POSED) hold(performer);
             }
             owned.getCamera().setFocusedSprite(nativeCast.getFirst());
             com.openggf.level.LevelCameraInitialization.recenterPositionedEntry(owned.getLevelManager());
@@ -325,6 +326,8 @@ public final class StageplayLiveWorld implements AutoCloseable {
         events.clear();
         var audio = EngineServices.current().audio();
         audio.beginGameplayAudioFrame(audio.commandTimeline().currentFrame() + 1);
+        var authored = StageplayTimeline.sample(document, frame);
+        for (var p : cast) direct(p, frame, authored);
         if (objectCast != null) objectCast.beforeTick(frame);
         refreshActivationWindows();
         var inputs = new LinkedHashMap<String, PlayerInputState>();
@@ -340,8 +343,62 @@ public final class StageplayLiveWorld implements AutoCloseable {
                             LevelFrameStep.DIRECT_WRAPPER);
                 }));
         if (objectCast != null) objectCast.afterTick();
-        for (var p : cast) observe(p, frame);
-        follow(StageplayTimeline.sample(document, frame));
+        for (var p : cast) if (!p.posed) observe(p, frame);
+        follow(authored);
+    }
+
+    /**
+     * Applies the Live/Posed mode in force at {@code frame} before the shared world tick. A Posed
+     * player is held out of the world like the empty-cast driver (hidden, noninteractive, no
+     * physics) while its keys own the picture; its held native body follows the posed position
+     * so camera follow and object activation still track it.
+     */
+    private void direct(Performer p, int frame, Frame authored) {
+        boolean posed = p.track.modeAt(frame) == PlayerMode.POSED;
+        if (posed) {
+            if (!p.posed) { hold(p); event(p, frame, "POSED", "hand-keyed"); }
+            var pose = authored.actors().stream().filter(a -> a.actorId().equals(p.actor.id())).findFirst().orElseThrow();
+            NativePositionOps.writeXPosResetSubpixel(p.sprite, nativePixel(pose.x(), true));
+            NativePositionOps.writeYPosResetSubpixel(p.sprite, nativePixel(pose.y(), false));
+        } else if (p.posed) {
+            var key = p.actor.keys().stream().filter(k -> k.frame() == frame).findFirst().orElseThrow();
+            handBack(p, key, frame);
+            event(p, frame, "LIVE", "handed back to native physics");
+        }
+    }
+
+    /** Stops simulating this player: pending directions end and its native body is set aside. */
+    private void hold(Performer p) {
+        p.posed = true;
+        p.goal = null; p.wait = null; p.jumpEnd = 0; p.previousHeld = 0;
+        p.status = PuppetStatus.POSED;
+        p.sprite.setHidden(true);
+        p.sprite.setDebugMode(true);
+        p.sprite.setObjectControlled(true);
+    }
+
+    /**
+     * Hands a Posed player back to native physics at its Live key, with zero speed and in the air:
+     * the host game's own debug-placement exit resets the player (for example S2 Debug_ExitDebugMode
+     * and S3K loc_92C0C), and the next native tick's ground or air checks decide whether it lands
+     * or falls. Directions queued before the Posed interval never resume after it.
+     */
+    private void handBack(Performer p, ActorKey key, int frame) {
+        var sprite = p.sprite;
+        sprite.setDebugMode(false);
+        sprite.setObjectControlled(false);
+        sprite.setHidden(false);
+        var placement = com.openggf.game.LevelDebugPlacement.provider(owned.getLevelManager());
+        if (placement != null) placement.resetPlayer(sprite);
+        NativePositionOps.writeXPosResetSubpixel(sprite, nativePixel(key.x(), true));
+        NativePositionOps.writeYPosResetSubpixel(sprite, nativePixel(key.y(), false));
+        sprite.setXSpeed((short) 0); sprite.setYSpeed((short) 0); sprite.setGSpeed((short) 0);
+        sprite.setAir(true);
+        sprite.setDirection(key.facing() == Facing.LEFT ? Direction.LEFT : Direction.RIGHT);
+        p.posed = false;
+        while (p.index < p.track.commands().size() && p.track.commands().get(p.index).frame() < frame) p.index++;
+        p.goal = null; p.wait = null; p.jumpEnd = 0; p.previousHeld = 0; p.command = null;
+        p.best = Double.POSITIVE_INFINITY; p.lastProgress = frame; p.status = PuppetStatus.IDLE;
     }
 
     private void refreshActivationWindows() {
@@ -412,6 +469,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
     }
 
     private PlayerInputState input(Performer p, int frame) {
+        if (p.posed) return PlayerInputState.neutral();
         var frozen = frozenInput(p, frame);
         if (frozen != null) return frozen;
         if (p.wait != null && waitSatisfied(p)) { event(p, frame, "WAIT_SATISFIED", p.wait.condition().name()); p.wait = null; p.status = PuppetStatus.SATISFIED; }
@@ -596,6 +654,12 @@ public final class StageplayLiveWorld implements AutoCloseable {
                         samples.add(new PuppetSample(pose.actorId(), "", PuppetStatus.INACTIVE, 0, 0, 0, false, 0, t.collisionPath())));
                 continue;
             }
+            if (p.posed) {
+                poses.add(pose);
+                samples.add(new PuppetSample(pose.actorId(), "", PuppetStatus.POSED, 0, 0, 0, false, 0,
+                        p.track.collisionPath()));
+                continue;
+            }
             var sprite = p.sprite;
             poses.add(new ActorPose(p.actor.id(), p.actor.gameId(), p.actor.character(),
                     sprite.getCentreX() + sprite.getXSubpixelRaw() / 65536.0,
@@ -728,7 +792,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
     private Saved capture() {
         return new Saved(owned.getRewindRegistry().capture(), director, cast.stream().map(p -> new Control(p.index, p.previousHeld,
                 p.jumpEnd, p.goalStart, p.routeApproach, p.routeReturning, p.deadline, p.waitRings, p.lastProgress, p.rings, p.ringDelta, p.best, p.hoverY,
-                p.goal, p.wait, p.command, p.status, p.arrived, p.targetStatus, p.hurt, p.onObject, p.abilityState, Set.copyOf(p.seenTargets))).toList(), List.copyOf(events), objectCast == null ? null : objectCast.capture());
+                p.goal, p.wait, p.command, p.status, p.arrived, p.targetStatus, p.hurt, p.onObject, p.abilityState, Set.copyOf(p.seenTargets), p.posed)).toList(), List.copyOf(events), objectCast == null ? null : objectCast.capture());
     }
     private void restore(Saved saved) {
         owned.getRewindRegistry().restore(saved.world()); director = saved.camera();
@@ -738,18 +802,18 @@ public final class StageplayLiveWorld implements AutoCloseable {
             var p = cast.get(i); var s = saved.cast().get(i);
             p.index=s.index(); p.previousHeld=s.previousHeld(); p.jumpEnd=s.jumpEnd(); p.goalStart=s.goalStart(); p.routeApproach=s.routeApproach(); p.routeReturning=s.routeReturning();
             p.deadline=s.deadline(); p.waitRings=s.waitRings(); p.lastProgress=s.lastProgress(); p.rings=s.rings(); p.ringDelta=s.ringDelta();
-            p.best=s.best(); p.hoverY=s.hoverY(); p.goal=s.goal(); p.wait=s.waiting(); p.command=s.command(); p.status=s.status(); p.arrived=s.arrived(); p.targetStatus=s.targetStatus(); p.hurt=s.hurt(); p.onObject=s.onObject(); p.abilityState=s.abilityState(); p.seenTargets.clear(); p.seenTargets.addAll(s.seenTargets());
+            p.best=s.best(); p.hoverY=s.hoverY(); p.goal=s.goal(); p.wait=s.waiting(); p.command=s.command(); p.status=s.status(); p.arrived=s.arrived(); p.targetStatus=s.targetStatus(); p.hurt=s.hurt(); p.onObject=s.onObject(); p.abilityState=s.abilityState(); p.seenTargets.clear(); p.seenTargets.addAll(s.seenTargets()); p.posed=s.posed();
         }
     }
     private record Saved(CompositeSnapshot world, CameraPose camera, List<Control> cast, List<LiveEvent> events, StageplayObjectCast.Snapshot objects) { }
     private record Control(int index, int previousHeld, int jumpEnd, int goalStart, int routeApproach, boolean routeReturning, int deadline, int waitRings,
                            int lastProgress, int rings, int ringDelta, double best, double hoverY, PuppetCommand goal,
-                           PuppetCommand waiting, PuppetCommand command, PuppetStatus status, boolean arrived, String targetStatus, boolean hurt, boolean onObject, int abilityState, Set<Integer> seenTargets) { }
+                           PuppetCommand waiting, PuppetCommand command, PuppetStatus status, boolean arrived, String targetStatus, boolean hurt, boolean onObject, int abilityState, Set<Integer> seenTargets, boolean posed) { }
     private static final class Performer {
         final Actor actor; final PuppetTrack track; final ActorKey anchor; AbstractPlayableSprite sprite;
         final Set<Integer> seenTargets = new HashSet<>();
         int index, previousHeld, jumpEnd, goalStart, routeApproach, deadline, waitRings, lastProgress, rings, ringDelta;
-        double best = Double.POSITIVE_INFINITY, hoverY; boolean arrived, hurt, onObject, routeReturning; int abilityState;
+        double best = Double.POSITIVE_INFINITY, hoverY; boolean arrived, hurt, onObject, routeReturning, posed; int abilityState;
         PuppetCommand goal, wait, command; PuppetStatus status = PuppetStatus.IDLE; String targetStatus = "NONE";
         Performer(Actor actor, PuppetTrack track, ActorKey anchor) { this.actor=actor; this.track=track; this.anchor=anchor; }
     }
