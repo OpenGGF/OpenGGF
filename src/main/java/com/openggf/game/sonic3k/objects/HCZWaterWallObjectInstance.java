@@ -970,7 +970,7 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
                 motion.yVel = 0;
                 motion.xVel >>= 2;
                 sinking = true;
-                spawnDynamicObject(new WaterWallSplashChild(motion.x, water));
+                spawnChild(() -> new WaterWallSplashChild(motion.x, water));
             }
             return true;
         }
@@ -1039,7 +1039,6 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
 
     static class WaterWallSprayChild extends GeyserAnimation {
         private final SubpixelMotion.State motion;
-        private final boolean useBubbleArt;
         private int animId;
         private boolean routineChanged;
 
@@ -1053,7 +1052,6 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
             int subtype = spawn.subtype();
             int yVel = (subtype & 0x80) != 0 ? -0x700 : 0;
             motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, signedRawYWord(spawn), yVel);
-            useBubbleArt = (subtype & 0x40) != 0;
             animId = (subtype >> 2) & 3;
             animTimer = subtype & 3;
         }
@@ -1093,7 +1091,7 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            PatternSpriteRenderer renderer = getRenderer(useBubbleArt
+            PatternSpriteRenderer renderer = getRenderer((spawn.subtype() & 0x40) != 0
                     ? Sonic3kObjectArtKeys.HCZ_BUBBLES : Sonic3kObjectArtKeys.HCZ_GEYSER_SPRAY);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, motion.x, motion.y, false, false);
