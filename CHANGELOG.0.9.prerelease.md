@@ -56,6 +56,8 @@ matching area heading; see the
 
 - The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
   subset. Linux component pixel tests can select either API with surfaceless EGL.
+  After drawing a tilemap, scene effects now restore the previous texture on
+  the unit used by the second atlas page.
 - Prepared the shared boot, menu, level-load, rewind and save paths for Android
   by isolating desktop runtime services and using the engine PNG codec. The
   Android package backports newer Java calls for Android 10. Each APK build

@@ -810,7 +810,7 @@ public final class ScenePresentationPass {
         final int[] viewport = new int[4],
                 cachedViewport = new int[4],
                 scissorBox = new int[4],
-                textures = new int[8];
+                textures = new int[9]; // TilemapGpuRenderer binds the second atlas page on unit 8.
         final float[] clearColor = new float[4];
         final boolean[] colorMask = new boolean[4];
 

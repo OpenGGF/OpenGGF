@@ -57,7 +57,7 @@ default for RetroArch presets and fixtures that directly query desktop GL.
 env -u DISPLAY -u WAYLAND_DISPLAY \
   python3 tools/testing/maven_queue.py -Dmse=off \
   -Dopenggf.headless.gl=surfaceless-egl -Dopenggf.headless.egl.api=es \
-  '-Dtest=TestForegroundCoverageDraw,TestCinematicBackgroundPixels,GlReadPixelsGrabberTest,TestSetupGuideRendering' test
+  '-Dtest=TestInstancedPatternRenderer,TestEncounterDissolve,TestTilemapGpuRendererAtlasPages#levelLookupSelectsThePageForBothForegroundAndBackground' test
 ```
 
 ## Preferred setup
