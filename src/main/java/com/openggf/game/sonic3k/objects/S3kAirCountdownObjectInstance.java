@@ -3,11 +3,13 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.features.HCZWaterTunnelHandler;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.NullableSpawnCoordinateZeroScalarArgsRewindRecreatable;
 import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.DrowningController;
@@ -25,7 +27,7 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.SCREEN_POSITION)
 public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
-        implements NullableSpawnCoordinateZeroScalarArgsRewindRecreatable {
+        implements NullableSpawnCoordinateZeroScalarArgsRewindRecreatable, RomWorldPositionedObject {
     // AirCountdown_Index (sonic3k.asm:33346-33355).
     private static final int ROUTINE_INIT = 0x00;
     private static final int ROUTINE_RISE = 0x02;
@@ -150,6 +152,20 @@ public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // AirCountdown_ShowNumber (sonic3k.asm:33450-33469) clears bit 2.
+        return !isScreenSpace();
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Offset_ObjectsDuringTransition (sonic3k.asm:104212-104227) leaves
+        // the separate $34 centre used by AirCountdown_Wobble untouched.
+        x = (x + offsetX) & 0xFFFF;
+        y = (y + offsetY) & 0xFFFF;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (routine == ROUTINE_DELETE || routine == ROUTINE_NUMBER_DELETE) {
             setDestroyed(true);
@@ -207,11 +223,19 @@ public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
         moveSprite2();
         if ((renderFlags & 0x80) == 0) {
             setDestroyed(true);
-            return;
         }
-        renderFlags = isWithinOnScreenRenderBounds()
-                ? (renderFlags | 0x80)
-                : (renderFlags & 0x7F);
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        // These fixed-controller children have no placement, so the generic
+        // placement render-bit capture skips them. AirCountdown_Wobble reads
+        // the previous sprite pass after movement (sonic3k.asm:33386-33394).
+        if (!isScreenSpace() && !isDestroyed()) {
+            renderFlags = isWithinOnScreenRenderBounds()
+                    ? (renderFlags | 0x80)
+                    : (renderFlags & 0x7F);
+        }
     }
 
     /** {@code AirCountdown_Display} (sonic3k.asm:33454-33460). */
@@ -374,6 +398,12 @@ public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
     }
 
     private void applyWobble() {
+        // AirCountdown_Wobble (sonic3k.asm:33372-33385) tests the word
+        // containing both players' tunnel flags. Either current advances
+        // the centre once, before the transient wobble offset is applied.
+        if (HCZWaterTunnelHandler.isPlayerInTunnel(0) || HCZWaterTunnelHandler.isPlayerInTunnel(1)) {
+            obj34 = (obj34 + 4) & 0xFFFF;
+        }
         int offset = WOBBLE[angle & 0x7F];
         angle = (angle + 1) & 0xFF;
         x = (obj34 + offset) & 0xFFFF;
@@ -431,9 +461,9 @@ public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
     /**
      * {@code Obj_AirCountdown} writes {@code width_pixels=$10} but never
      * initializes {@code height_pixels}; the cleared SST field remains zero
-     * (sonic3k.asm:33364-33370). Render_Sprites therefore uses no vertical
+     * (AirCountdown_Init, sonic3k.asm:33329-33340). Render_Sprites therefore uses no vertical
      * margin when refreshing this child's on-screen bit, which is also the
-     * delete gate in {@code AirCountdown_Wobble} (sonic3k.asm:33440-33448).
+     * delete gate in {@code AirCountdown_Wobble} (sonic3k.asm:33386-33394).
      */
     @Override
     public int getOnScreenHalfHeight() {

@@ -50,10 +50,22 @@ the owning audit or validation document; link it from the entry.
 
 ## Active frontiers
 
+The [cartridge contact checks](#cartridge-contact-and-partner-status-16-december-2026)
+cover Sonic 1's fatal hit, wall smash, teleport and both Scrap Brain
+edges, the last barrier push on both Sonic 2 cartridges and the facing
+of an offscreen Tails in Sonic 3 & Knuckles. The comparison reports
+routine and status differences even when the motion agrees.
+
 These results cover the installed recordings and their declared comparison
 windows. The [December validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
-lists the exclusions, inputs and independent controls. For the previous
+lists the exclusions, inputs and independent controls. The [beta follow-up](../architecture/audits/2026-12-16-develop-beta-fixes.md)
+checks handoffs and distinguishes completed movement from a physical
+interrupt within an update. For the previous
 table and its references to the pinned ledger, see this file at `831ee6dc39`.
+
+The [last star update in Lava Reef](../architecture/validation/levels/s3k-lrz-act2.md#super-tails-on-the-last-bonus-star-update-2026-12-16)
+now agrees for both birds at row 9,401. The separate boss comparison
+matched 31,795 native observations on each entry path (2026-12-16).
 
 ### Sonic 1
 
@@ -66,17 +78,42 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
 | `TestS2CompleteEmeraldRunChain` and standalone replays | All 61 fixtures passed, with 455,460 rows compared. The stock REV01 movie exercises 27 measured loads and all 34 art windows. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Sonic 2 stage one, Emerald approach | Both decisions matched 2,217 completed passes on ring totals, speed and release. The failure message matched all 1,360 letter observations. | 2026-12-16 | [Final ring check](../architecture/designs/2026-10-22-s2-special-stage-slot-topology.md#stage-one-at-the-final-ring-check-2026-12-16) |
 | `TestKis2CompleteEmeraldRunChain` and standalone replays | All 37 fixtures passed, with 249,859 rows compared. The lock-on run reaches Death Egg through all seven special stages. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 3 & Knuckles
 
+The 16 December [Hydrocity bonus-entry check](../architecture/validation/levels/s3k-hcz1-sonic.md#miniboss-water-column-and-bonus-star-order-2026-12-16)
+found 134 Tails and 250 Knuckles star-position differences. The miniboss
+water child closes both gaps. Absolute slots require the earlier act history.
+
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
+| Knuckles Super `slots_2` | A cage payout crossed 50 at row 1150. The pickup at 1490 awarded a Continue. X, Y and award deltas agree over 2,072 active samples. | 2026-12-16 | [Both visits and return](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return) |
 | `TestS3kSonicTailsCompleteEmeraldRunChain` | All 63 members passed, including Carnival Night, the Launch Base transition and the Sky Sanctuary interrupted passes. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Fresh Mushroom Hill team | The landing burst retires on the native slot pass. The next RNG difference is the boss clock read at 29,454. | 2026-12-16 | [Pollen](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst) |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Tails in Mushroom Hill Act 2 | Held movement matched on both late lifts. Hit flash disarms both spikes. The next knockback depends on interrupt parity. | 2026-12-16 | [Lift and spike checks](../architecture/validation/levels/s3k-mhz-act2.md#pulley-grab-and-boss-damage-during-a-flash) |
+| S3K upright capsule | The button has its own slot. All 27 animals and 21 explosion draws match across three recorded Mushroom Hill openings. | 2026-12-16 | [Opening order](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-and-opening-order-2026-12-16) |
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| IceCap miniboss and snow | Three segments passed. All 27 reconstructions retained actor and random state. Earlier freezer differences on the team route remain open. | 2026-12-16 | [Miniboss slots and snow](../architecture/validation/levels/s3k-icz-act1.md#miniboss-slots-and-snow-after-rewind-2026-12-16) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Fresh Death Egg from the original movie | Sonic and Tails agree through 17,685 at 320. The campaign beam hits one step sooner on 17,686. | 2026-12-16 | [Cold route](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Recollected loose rings | In 95 pickups the slot now frees on update +25, up from +21. All 64 matching native lifetimes agree. The four checked controller streams retained player motion. | 2026-12-16 | [Sparkle and slot check](../../src/test/java/com/openggf/game/sonic3k/TestS3kLostRingSparkle.java) |
+| Fixed-input S3K captures | The final gameplay state survives both a death and input exhaustion on a fresh level start. | 2026-12-16 | [Capture checks](#fixed-input-cartridge-closure) |
+
+The [solo Mushroom Hill carrier](../architecture/validation/levels/s3k-mhz-act1.md#temporary-carrier-on-solo-entry-16-december-2026)
+now retains its cooldown on input 20, stops on input 54 and leaves the
+partner slot on 89. The comparison uses the separate fresh solo start
+at 320. It adds no assumptions about the installed run-chain entries.
+
+All three [fresh Death Egg starts](#16-december-2026--the-last-death-egg-update-before-respawn)
+agree through the fatal hit, including both players' contact status.
+
+The [placement checks](../architecture/validation/levels/s3k-lrz-act1.md#push-break-before-the-special-stage)
+and [IceCap activation checks](../architecture/validation/levels/s3k-icz-act1.md#freezer-activation-and-penguinator-contact-16-december-2026)
+track the 16 December object comparisons alongside the campaign results.
 
 ### Sonic CD
 
@@ -1205,6 +1242,19 @@ The ordinary selection passes 407 of 427 cases, including the
 focused signpost tests and four S3K keep-green classes. 20 inherited
 strict replay assertions remain, with zero execution errors or skips.
 
+#### Hydrocity background reload follow-up, 16 December 2026
+
+`python3 tools/testing/maven_queue.py --suite segment --segment s3k/runs/s3-knux-multibonus-ss/hcz_2`
+and the `s3k/hcz_completerun` control pass on `13e2844a9b` with the
+carrier changes. The separate [slot check](../architecture/validation/levels/s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
+at the act change on row 4,156 removes 1,222 differences in bubble slots.
+On `40723bc89e` with the follow-up, [both sign slots](../architecture/validation/levels/s3k-hcz1-sonic.md#signpost-and-base-after-results-2026-12-16)
+survive the last draw on 4,848. [Jawz's impact](../architecture/validation/levels/s3k-hcz2.md#jawz-and-blade-impacts-2026-12-16)
+stays visible through 7,596. The ten segment checks, including five
+other Hydrocity segments and the Tails Sandopolis hold, pass alongside
+the AIZ inlet test. The earlier seven differences in where the sign or
+base first spawn still need separate allocation checks.
+
 ### 2026-12-03 — MHZ cap phase and arena helper contact
 
 `MHZ1_BackgroundEvent` (sonic3k.asm:112320-112336) clears the animation
@@ -1991,6 +2041,12 @@ Pinned ledger line 121875. DEZ attracted-ring causal frontier and touch suppress
 
 Pinned ledger line 122170. DEZ original-input camera and lag frontier at row 16448.
 
+On 2026-12-16, `TestS3kDezColdRoutes` on develop `d39dffefeb` plus the
+test observed both camera samples through the split pass. Both players
+matched for 17,686 inputs from offset 468,982. The first difference is
+Sonic's routine on the campaign beam hit. See the [Death Egg matrix](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16)
+for the command, interrupt phase, beam positions and remaining cold route.
+
 ### 2026-11-02 — KiS2 glide landing and LBZ2 camera-owned art
 
 Pinned ledger line 122831. KiS2 glide landing and LBZ2 camera-owned art repairs; neither replay frontier went green.
@@ -2673,6 +2729,17 @@ The SSZ complete run falls from 8,144 to 8,141 groups (10 pairs removed,
 none added); its first mismatch moves from f969 to f1774. No newly divergent
 rows. The other classes in the 40-class selection are unchanged and fail
 the same 8 classes as the parent.
+
+#### 16 December 2026 — The last Death Egg update before respawn
+
+* On `dfe0ce7014` plus the changes in `bugfix/ai-death-object-contact`,
+  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segment -Dtest=TestTraceSegmentLocalizer -Dopenggf.trace.fixtureRoot=<capture-root> -Dtrace.segment=@<three-starts> test`
+  passed all three fresh recordings. Use the three `ssz` entries reached
+  through the selector with start delays of 80, 81 and 102.
+* At row 18,189 of the middle start, `status_byte` changed from 0A to 02,
+  `tails_status_byte` from 06 to 02 and `tails_rolling` from 1 to 0.
+  All three errors are gone. The [arm contact observations](../architecture/validation/levels/s3k-dez-act1.md#a-fatal-hit-on-the-miniboss-arm-16-december-2026)
+  cover the first death. The next route obligation is to survive it.
 
 ### 2026-12-04 — Standalone primary Bubble Shield through loc_6A4E
 
@@ -3444,6 +3511,37 @@ The released-vine witness fails on the parent (handle X `$2603`, expected
 `$2606`). The same merged develop also moves Tails MHZ3 from f2667 to
 f5170, through the live-slot handoff in #697.
 
+### 16 December 2026 — Mushroom Hill landing burst
+
+The [paired entry check](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst)
+uses the original 320-pixel team controller recording from a fresh start.
+At input 27,685 the native particle gained 12 units of speed and the
+engine gained zero. The first random-state difference moved from 27,749
+to the interrupt-driven miniboss reseed at 29,454. A cold controller run
+has its own interrupt clock. No counter was fitted or imported.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPollenParticle,TestS3kMhzSpillRecollection test`.
+The recording's earlier ring count differences remain outside the
+isolated motion test. No canonical fixture changed.
+
+### 16 December 2026 — Mushroom Hill capsule opening
+
+Starting at `7be4d49382` on `bugfix/ai-mhz-egg-capsule`, the button
+occupied no separate slot on the solo Sonic route at row 25413.
+On the opening pass the nine animals also advanced the random state.
+The [three recorded openings](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-and-opening-order-2026-12-16)
+now agree on the first free button slot and all seven successful
+explosion draws per capsule. This comparison includes the earlier
+route repairs and uses observed readiness for submitted load jobs.
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestS3kUprightCapsuleRelease test`
+checks actual contact, failed allocations and forced restoration. A separate
+`-Ptrace-segment -Dtest=TestTraceSegmentLocalizer -Dtrace.segment=@<list>`
+run passed all 308,528 compared rows in eleven existing segments. They
+cover the complete-run AIZ, FBZ, HCZ, CNZ, ICZ, MHZ and SOZ directories,
+multi-bonus Knuckles HCZ 6 and Super Knuckles HCZ 7, MGZ 2 and FBZ 4.
+The estimate-only Mushroom Hill approach remains a separate check.
+
 ### 2026-12-04 - Standalone Mushroom Hill leaves through the titleless Hidden Palace load
 
 Eleven standalone MHZ leaves end during the titleless zone $17 load. They are
@@ -3789,7 +3887,225 @@ byte-identical, with the same failing cases and skips.
   timing contract owner.
 - Next owner: L13 (bundle 7).
 
+### 16 December 2026 — Tails at a moving camera limit
+
+Four movement checks reproduced the delayed death in ordinary and
+hurt movement, with normal and reversed gravity. Sonic 2 retained its
+independent CPU limit in the control. The [Angel Island boundary
+check](../architecture/validation/levels/s3k-aiz2.md#live-sidekick-death-boundary-16-december-2026)
+covers a resize and replay. The production change also completed all
+442 recordings against `d39dffefeb` with 3,275,269 compared rows,
+including 5,369 presentation rows. The synthetic resize exercises an
+edge outside those ordinary recordings. The engine keeps its existing
+logical lower-bound arithmetic for the unbounded camera sentinel.
+
+### Fixed-input cartridge closure
+
+On 16 December the [local capture](../../tools/bizhawk/README.md#capture-the-last-playable-input)
+based on `312aa5a88d` omitted the last played input when the complete-run
+writer reached the end of the stream. Sandopolis team died on input
+15,103 with eight intervening holds. The last row now records that death
+at 15,111. All earlier rows are retained. A separate Sonic run from
+Mushroom Hill preserved the earlier segment byte for byte after
+decompression and added the final input to the Flying Battery segment.
+
+The Death Egg interval exported 39,979 polls from 39,984 movie inputs.
+The unpolled offsets were 16,449, 17,383, 18,671, 19,370 and 39,825.
+The exported controller log matched the independent transport. On
+re-entry with 81 menu waits the physics, auxiliary and work timing
+streams matched after decompression. The route needs the same menu
+selection host. The recorder rejects a positioned input and cannot
+supply a campaign's carried state. Keep these runs separate from the
+canonical sweep.
+
 ### December five-game sweep
+
+#### 15 December baseline before the recording changes
+
+**Update after the palette, runway and CD donor merges.** I repeated
+the stock sweep on `99786869cf8ff782b2139dd1c7236c096d2cc52f` with all
+seven verified media. The first 388 passes and 54 outstanding entries
+became 435 passes and seven failures after `--fill-missing`. The same
+seven independent KiS2 special stages failed. The ring count, hit and
+track motion in the seventh first differed at 6,133, 6,190 and 6,199
+respectively. The 144,133 groups still include 141,198 dynamic art
+groups. The full suite passed with 49 accepted skips, but policy rejected
+29 of 67 skips with the three workflow cartridges. Both trace selections
+ran 968 cases with two failures and the collector rejected both results.
+[The current audit](../architecture/audits/2026-12-15-develop-release-readiness.md#what-was-tested)
+records the exact tests and the different media-dependent failure.
+I repeated the diagnostic on `99786869cf`. All 442 recordings passed
+after the additional starts. The 354 selected movement streams and 323
+contact streams matched `34b3e0ade3` byte for byte. The check also
+matched all 452 movement and 420 contact observations by digest,
+including repeated attempts. This preserves the same contact gaps.
+
+**Menu and glide merges.** I repeated the unmodified and diagnostic
+checks on `e3fa9246e4` and `d39dffefeb218c82620634a65cee683ecaf6a468`.
+The unmodified sweeps passed 435 of 442 with the same seven KiS2
+special stages failing. Both replay profiles again returned two
+failures. Policy rejected 30 of 68 full-suite skips with the three
+cartridges. The extra lock-on menu test accounts for the increase.
+With the additional media all 30 passed.
+
+The separate diagnostic passed all 442 and all 452 movement and 420
+contact streams reproduced by value and multiplicity. From 29 power-on
+movies I independently rebuilt the [movement digest](../architecture/audits/2026-12-15-develop-release-readiness.md#reproduce-the-movement-counts)
+for 2,809,532 lead and 1,295,752 partner samples. The 22 validated
+partial object passes affect 36 samples. Six differ at the literal
+input and all match with the recorded completion. Always choosing the
+last row with the same counter would create 161 differences.
+
+On `e3fa9246e4` I repeated all 14 joined starts in the normal Sonic and
+Tails movie. All 47 movement and 47 contact streams reproduced. In
+Marble Garden, Mushroom Hill and Sandopolis I checked both characters
+across 21 inputs around each first difference with the cartridge.
+On all three windows the separate starts matched. The joined ones did
+not. These windows overlap the full set.
+
+**Independent entries on 16 December.** The stock and instrumented
+segment runs on `d39dffefeb` both passed 263 of 263 without skips.
+The [comparison with the same recordings in continuous play](../architecture/audits/2026-12-15-develop-release-readiness.md#comparing-independent-starts-with-continuous-play)
+found identical movement in 2,436,290 shared actor samples. The
+standalone window ends before 102 further samples at 33 bonus exits.
+All matched on the continuous path. In nine other recordings 497
+supported samples changed slot number after an independent start.
+The same two status observations can conceal different slots.
+I logged the ride owner on the nine entries. On all 497 supported
+samples the recorded subtype and code high word agreed. Coordinates
+agreed directly on 433. The other 64 were the Mushroom Hill button
+with a four-pixel drawing offset, cancelled at the solid surface.
+No different support surface was established in this subset.
+
+**Post-merge check on `34b3e0ade39eaa56922cf8c7bc66350ec33ef4fa`.**
+The installed movement result reproduced. The stock suite and release
+runner still need work. The results below distinguish fresh checkouts,
+test-only changes and the earlier evidence.
+
+- The unmodified seven-media `-Ptrace-replay` ran 968 cases. Two
+  lock-on bootstrap checks failed and eight cases skipped. Coverage
+  passed. The collector rejected the Maven conclusion and a separate
+  control exposed a required CD replay skip. With the three workflow
+  cartridges `-Pfull-suite` ran 19,209 cases without failures or errors.
+  The policy rejected 29 of 67 skips.
+- The unmodified two-fork sweep with `--fill-missing` passed 435 of
+  442 recordings. All seven failures are independent KiS2 special stages.
+  Their continuous entries passed. Of 144,133 errors grouped as physics,
+  141,198 concerned artwork. The seventh stage measured different
+  movement on 809 rows after the wrong character selection. Verify
+  cartridge and character identity before investigating the halfpipe.
+- In a separate test copy I kept the verified lock-on catalogue across
+  the environment reset, restored both fractions on standalone entries
+  and recorded the comparisons. All 442 installed recordings passed,
+  including 54 additional starts. All [5,648 earlier movement differences](../architecture/audits/2026-12-15-develop-release-readiness.md#measured-movement-after-the-merge)
+  cleared on the original keys and targets. Of the 2,895,345 lead
+  samples, 2,809,532 had paired cartridge actor evidence. All ten fields
+  matched on those and on 1,295,752 partner samples. The rest were
+  S1 demos, empty slots and CD rows. They also matched the comparator.
+- [Separate contact checks](../architecture/audits/2026-12-15-develop-release-readiness.md#what-the-contact-checks-found)
+  found 442 lead and 26 partner status differences. Start with the two
+  trapdoor approaches and three entries to the collapsing floor in SBZ2.
+  Keep the two characters, collisions and continuous handoffs separate
+  from art and clock-only differences.
+- In the catalogue control, all 102,461 observed pairs of halfpipe
+  fractions matched. Preserve the two players and the lock-on start
+  as separate checks.
+- Against the physical input, [six Hidden Palace samples](../architecture/audits/2026-12-15-develop-release-readiness.md#is-the-reference-right-at-those-inputs)
+  differed despite matching the completed gameplay step. Do not call the
+  result exact on all literal inputs.
+- The [S1 support controls](../architecture/audits/2026-12-15-develop-release-readiness.md#what-the-contact-checks-found)
+  cleared 12 trapdoor and 228 pushing differences without changing the
+  observed movement. They did not clear the 199 post-hit support
+  differences. Keep the controls separate from shipped behaviour.
+- On the [continuous Sonic and Tails movie](../architecture/audits/2026-12-15-develop-release-readiness.md#continuous-normal-sonic-gameplay),
+  applying the preceding Start poll and publishing paused inputs restored
+  the Hydrocity comparisons. A scattered ring then bounced one input
+  early on Marble Garden row 9,185. The walk reached results with one
+  extra ring. Both players first differed in speed on input 75,166.
+  On the [five-spill comparison](../architecture/audits/2026-12-15-develop-release-readiness.md#a-scattered-ring-bounces-before-its-recorded-floor-check)
+  all 15,169 paired ring samples matched at step end in the independent
+  starts. The walks differed on 8,516. The first early bounces are
+  confirmed against velocities in the power-on replay.
+- Across [81 losses at independent starts](../architecture/audits/2026-12-15-develop-release-readiness.md#independent-ring-motion)
+  on `99786869cf`, matching rings by their distinct velocity pairs
+  identified 75 first motion differences at 11 losses. Slot differences
+  changed the bounce for 14. In the Lava Reef boss encounter 32 started
+  with different X. In Death Egg 2, 29 first differed on the ceiling
+  check. Review these separately from the handoff. All 460,219 observed
+  lead and 460,191 partner samples and all ring counts agreed.
+  [The offline comparison](../../tools/bizhawk/README.md#compare-the-14-standalone-s3k-gameplay-recordings)
+  preserves the method and its limits.
+  I repeated all 14 starts through `d39dffefeb`. A [ceiling control](../architecture/audits/2026-12-15-develop-release-readiness.md#independent-ring-motion)
+  in a separate build cleared all 29 reverse-gravity differences
+  and matched all 6,423 moving rings in the two reverse-gravity
+  losses. Applying the live lava current to the new ring owner
+  cleared the 32 initial position differences. Holding an expired
+  fragment in slot 28 until its next update then matched all 1,877
+  samples at that impact and removed the 28 extra early ends. The
+  other 43 early ends and 14 bounces at nine losses remained. Use
+  another movie before adopting these changes.
+- [Starting at each of the 14 gameplay recordings](../architecture/audits/2026-12-15-develop-release-readiness.md#starting-at-every-gameplay-recording)
+  separated later Mushroom Hill and Sandopolis differences from that
+  first stop. Check interrupt ownership across the handoff and which
+  gameplay step actually ran. Do not seed the clock from comparison
+  fields. The missing transition journals limit what this walk can prove.
+
+**Earlier evidence and controls**
+
+- Tested `0a3cd48887b41eee9c6cafcf8de07c0c9e389530` on GitHub develop
+  with all seven verified inputs, Java 25 and surfaceless EGL.
+- Ran `python3 tools/testing/maven_queue.py -Dmse=off test -Ptrace-replay -B`
+  and `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2`
+  in separate checkouts.
+- Canonical replay ran 957 cases with six failures, no errors and ten skips.
+  The same six failures reproduced on `831ee6dc39`. MZ1 had no slot dump
+  at 517. Two lock-on bootstraps selected the wrong implementation. S2
+  failed ten art gaps starting at movie edge 46,347. The S3K team first
+  differed in HCZ at 2,677. Big Arm first differed at 1,454. See the
+  [compared fields and outcomes](../architecture/audits/2026-12-15-develop-release-readiness.md#which-recordings-actually-finish).
+- Torture ran 1,012 cases with nine failures, 15 errors and ten skips.
+  The additional three failures are the two Knuckles boundaries and
+  solo Tails. The 15 errors were in the standalone S3K harness.
+  KiS2's full run and the 27 CD cases passed.
+- The [disposable combination](../architecture/audits/2026-12-15-develop-release-readiness.md#what-happens-if-the-proposed-fixes-land-together)
+  at `43be207e88` with #775, #776 and a test-only catalogue rebind
+  compared 3,275,269 rows across all 442 paths. A second run on
+  `ea295e99d5` with #776 at `036b2ec8a2` gave the same result.
+  Neither run moves the develop baseline.
+- On `3a51ea7170`, [ten-field movement checks](../architecture/audits/2026-12-15-develop-release-readiness.md#does-gameplay-match-the-rom-one-for-one)
+  found 5,648 different primary samples among 1,165,908 observed, all
+  in four S3K recordings. All 754,745 complete partner samples matched.
+  On `eb8760f44c` all those keys and targets remained present and all
+  differences cleared. That trial matched 2,505,600 complete primary
+  samples and 1,295,752 complete partner samples. Check fractions on
+  the 389,745 other movement rows. A diagnostic with both fractions
+  restored passed 41 cases on `ea295e99d5`.
+- From power-on, the eight cartridge movies matched all ordinary fields
+  sampled by the [native movement check](../../tools/bizhawk/README.md#movie-endpoint-diagnostic)
+  across 279 files. The 2,338,623 primary and 1,033,031 occupied partner
+  rows verify the reference, including the first differences above.
+- The normal Sonic and Tails [continuous rehearsal](../architecture/audits/2026-12-15-develop-release-readiness.md#continuous-normal-sonic-gameplay)
+  cleared Angel Island and stopped at HCZ2 input 50,681 on the first
+  pause. Both `3a51ea7170` and `eb8760f44c` attempted a second
+  `VINT_SERVICE` on local row 23,511. The normal S3K movie reaches the
+  ending with zero Chaos emeralds. Its `ddz_completerun` data begins
+  after the switch to the ending. Use the emerald route to measure DDZ.
+  Title-screen timing and terminal art are outside this decision.
+- The [same-movie DEZ1 check](../architecture/audits/2026-12-15-develop-release-readiness.md#the-original-cold-death-egg-input)
+  on `0a3cd48887` survived 18,670 original Sonic and Tails inputs from
+  offset 468,982 at width 320. The camera first differed at row 16,448,
+  X `$3554` against `$354E`. The following row held native gameplay while
+  the cold runner advanced. This confirms the October boundary.
+- For Tails `lrz_3`, changing only the recorded `interact_state` character
+  label to match the current producer lost the recorded entry shield
+  in both readers. The [controlled comparison](../architecture/audits/2026-12-15-develop-release-readiness.md#what-a-passing-cold-start-report-leaves-open)
+  returned 32 on the original and repacked control and null on the variant.
+- Replay owners should verify the clean-checkout catalogue, merged
+  recording windows and release collector. Campaign owners should
+  establish continuous gameplay across the 14 playable normal segments
+  with the existing movie and check both characters across handoffs.
+
+#### Playback after the recording changes
 
 The 15 December sweep ran on `207efc9db2`. On 16 December the
 follow-up from develop `d39dffefeb` used the unabridged native files
@@ -3820,6 +4136,15 @@ lists the file digests, control runs, earlier failures and verification.
   zero. Angel Island returned to the saved apparent act, restoring
   `x_sub` to `$4100` at row 105 in the multibonus movie and `x_speed`
   to `$021C` at row 1169 in the Knuckles Super movie.
+* On 16 December the platform, rock and IceCap changes on
+  `fdb640574c` passed twelve `--suite segment` starts plus
+  `-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace`.
+  The queued focused checks passed 1,781 cases without skips.
+  The combined object comparison on `455842c6b4` moved the first
+  [Angel Island sign slot](../architecture/validation/levels/s3k-aiz2.md#first-falling-fragment-16-december-2026)
+  at 4,033 from 15 to 14, Lava Reef at 2,407 from 13 to 15 and
+  IceCap at 12,039 from 17 to 19. All three match the cartridge.
+  Remaining animal slots are recorded with the IceCap checks above.
 * The CD stage and chain checks passed all 34 fixtures. The Quartz
   continuation kept the same ring placement indices after restore.
   All 6,758 fallback placement searches disappeared.
@@ -3828,8 +4153,73 @@ lists the file digests, control runs, earlier failures and verification.
   first title, both Hidden Palace boss loads and the Death Egg graphics
   submissions now reach their recorded boundaries. The two long Sonic 2
   runs end their comparisons at the mode change out of Death Egg.
+* The [release comparison](../architecture/audits/2026-12-16-develop-beta-fixes.md#comparing-dropped-rings) also checks pending, moving and collected
+  rings by slot, including interrupted inputs. It reports both the first
+  physical difference and the first difference after a completed update.
 * The older [Sonic and Tails movie](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#the-older-movie-as-one-continuous-run)
   reached input 466333. Fourteen loads and 1,967 paused inputs retained
   the movie clock. All 224,503 moving-ring samples matched after each
   level step. At seven inputs the cartridge was still inside an object
   pass. Eight ring samples differ at those physical interrupts.
+
+### Cartridge contact and partner status (16 December 2026)
+
+Base `d39dffefeb`. The ordinary reports passed before the correction.
+A second, read-only check sampled the actor on each gameplay comparison.
+It found 442 lead and 26 partner status differences. The first affected
+rows in each group are below. No sampled movement field diverged.
+
+| Route | First row and field | Before → after |
+| --- | --- | ---: |
+| S1 emerald `lz1` | 3197, standing after a fatal hit | 199 → 0 |
+| S1 emerald `sbz2` and `sbz2_completerun` | 4099 and 1134, standing on a trapdoor or the crumbling floor | 12 → 0 |
+| S1 `ghz3_completerun` and `sbz2_completerun` | 2691 and 6435, pushing after smashing a wall or entering a teleporter | 228 → 0 |
+| S2 `seg28_dez1`, KiS2 `seg29_dez1` and S2 `dez_ending` | 1391, 1330 and 1558, pushing on the barrier's final solid tick | 3 → 0 |
+| S3K `aiz1_to_hcz_fullrun` | 16217, parked Tails facing right instead of left | 26 → 0 |
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-torture` with
+`-Dtest=TestS1CompleteEmeraldRunChain,TestS2CompleteEmeraldRunChain,TestS2DezEndingLevelSelectTraceReplay#replayMatchesTrace,TestS3kAizTraceReplay#replayMatchesTrace,TestS2Ehz1TraceReplay#replayMatchesTrace,TestTraceFleetTorture`,
+`-Dtrace.torture.filter=^s1/(ghz3|sbz2)_completerun$` and `test`
+selected seven cases. The segment localizer added the lock-on Death
+Egg and six S3K control paths. All 14 passed without skips on both
+sides. Across 609,249 paired lead and 368,387 paired partner samples,
+the status corrections changed no position word or fraction, speed,
+angle, air or roll value. This paired run still used the one-way floor
+with a separate landing-width override. A rising-player control then
+exposed the missing underside. `FFloor_Solid` (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:265-280)
+calls the full solid routine. Using that routine keeps the same
+shrinking landing interval and stops upward motion. Downward motion
+continues on the shipped branch.
+
+The final focused `-Pfull-suite` selection passed all 491 cases,
+including the two underside directions, the [parked partner](../architecture/validation/levels/s3k-aiz1-sonic.md#parked-partner-after-a-timeout-16-december-2026)
+and seven former exceptions in `TestTraceBinder`. The binder now
+compares partner status even when movement matches. The table includes
+diagnostics outside the ordinary report. An absent actor is excluded
+from movement pairs. Slot equality and support identity remain separate
+object-lifetime checks.
+
+### Primary contact in the replay report
+
+The live observer used a formatted context without routine or status.
+The standalone path for Sonic 1 and 2 similarly reduced a complete
+snapshot to a display string and a few fields. A temporary negative
+control changed only comparison data after the step in Green Hill 1
+and Emerald Hill 1. Changing routine by XOR 4 on row 200 and status by
+XOR $20 on row 201 first produced no errors. Comparing the captured
+state directly reported exactly the two errors on each replay. The
+control is absent from ordinary runs. `LiveTraceComparatorTest` keeps
+independent motion-identical cases for the two fields. No recorded
+actor values feed the simulation.
+
+### 2026-12-16 — Contact checks on the updated cartridge recordings
+
+I merged `acc9650853` into the contact branch and tested `a5d00e844e`.
+Standalone comparisons retain the complete actor with position fractions,
+lives, routine, status and diagnostic context. The new movie and load
+identities remain in force. All 485 focused cases passed without skips.
+The queued `--suite trace-torture --forks 2 --fill-missing` sweep on each
+revision passed 442 recordings and 3,275,269 rows, with eight skipped
+profile cases in the first 1,034 and all 54 additional cases executed.
+These totals include presentation comparisons. They are separate from
+the direct ten-field sample counts above.

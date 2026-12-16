@@ -405,8 +405,15 @@ public final class GolfMenuChecks {
         var menu = new GolfMenu(null, () -> 320, launches::add, null, cues::add);
         var input = new InputHandler();
         menu.initialize();
-        same(List.of(GolfMenu.Cue.MUSIC), cues, "menu music starts with the menu"); cues.clear();
-        Runnable tick = () -> { input.refreshLogicalSnapshot(); menu.update(input); input.update(); };
+        require(cues.isEmpty(), "initialization waits for the host audio service");
+        menu.update(input, null);
+        require(cues.isEmpty(), "a device-free update leaves music pending");
+        var audio = com.openggf.audio.AudioManager.createSilent();
+        Runnable tick = () -> { input.refreshLogicalSnapshot(); menu.update(input, audio); input.update(); };
+        tick.run();
+        same(List.of(GolfMenu.Cue.MUSIC), cues, "the first active update with audio starts menu music");
+        tick.run();
+        same(List.of(GolfMenu.Cue.MUSIC), cues, "later updates do not restart menu music"); cues.clear();
         java.util.function.IntConsumer tap = key -> {
             input.handleKeyEvent(key, GLFW_PRESS); tick.run(); input.handleKeyEvent(key, GLFW_RELEASE); tick.run();
         };

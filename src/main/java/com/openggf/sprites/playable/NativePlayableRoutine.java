@@ -34,17 +34,29 @@ public enum NativePlayableRoutine {
      * The caller supplies the already resolved primary player.
      */
     public static boolean isAtOrBeyondDeathForNativeRead(AbstractPlayableSprite player) {
-        // Same package: read stored fields, not creator-overridable getters.
+        return deathGateByte(player) >= DEAD.byteValue;
+    }
+
+    /** Process_Sprites (sonic3k.asm:36005-36014) exempts the dedicated drown routine. */
+    public static boolean usesDeathDisplayForNativeRead(AbstractPlayableSprite player) {
+        int routine = deathGateByte(player);
+        return routine != DROWN.byteValue && routine >= DEAD.byteValue;
+    }
+
+    private static int deathGateByte(AbstractPlayableSprite player) {
+        // Only the threshold and the dedicated drowning routine matter. Read
+        // the engine-owned fields even if a creator overrides their getters.
         Integer override = player.objectRoutineOverride;
         if (override != null) {
-            return (override & 0xFF) >= 6;
+            return override & 0xFF;
         }
         if (player.dead) {
-            return true;
+            return DEAD.byteValue;
         }
         var rules = player.gameRules;
         return player.drowningDeath && player.drownPreDeathTimer > 0
                 && rules != null && rules.drowningBubble() != null
-                && rules.drowningBubble().drownInstallsDedicatedPlayerRoutine();
+                && rules.drowningBubble().drownInstallsDedicatedPlayerRoutine()
+                ? DROWN.byteValue : CONTROL.byteValue;
     }
 }

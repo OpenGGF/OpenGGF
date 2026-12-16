@@ -10,7 +10,8 @@ public interface CameraDrivenScrollHandler {
     /**
      * Advances the zone's camera-driving scroll logic for one gameplay frame.
      *
-     * @return true when the normal player-follow camera step should be skipped
+     * @return true when the handler has published both the live camera and
+     *         its render copy, replacing the normal player-follow step
      */
     boolean advanceCameraForFrame(Camera camera, int actId);
 }

@@ -174,7 +174,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             new Sonic3kGlobalAnimationState();
     private final Sonic3kLevelEventManager levelEventManager = new Sonic3kLevelEventManager();
     private final com.openggf.game.internal.WallGrabSuppression wallGrabSuppression =
-            levelEventManager::isKnucklesBgRiseWallGrabSuppressed;
+            levelEventManager::isKnucklesWallGrabSuppressed;
     private final Sonic3kTitleCardManager titleCardManager = new Sonic3kTitleCardManager();
     private final Sonic3kZoneRegistry zoneRegistry = new Sonic3kZoneRegistry();
     private final Sonic3kTitleScreenManager titleScreenProvider = new Sonic3kTitleScreenManager();
@@ -654,6 +654,12 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
+            // loc_1AB0E (sonic3k.asm:36040-36046) runs slots 0–3 and 94–109.
+            // sub_1AB1A (sonic3k.asm:36051-36060) only draws visible slots 4–93.
+            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
+                    com.openggf.sprites.playable.NativePlayableRoutine::usesDeathDisplayForNativeRead);
+        }
         if (type == com.openggf.game.internal.CampaignPauseControls.class) {
             // Pause_Loop (sonic3k.asm:1572-1606) uses Slow_motion_flag and P1 Start.
             return type.cast(campaignPauseControls);
@@ -714,10 +720,25 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
                 @Override public boolean isTimerWarning(int seconds) { return seconds / 60 == 9; }
             };
         }
-        if (type == com.openggf.game.internal.HudLivesNumberPaletteProvider.class) {
-            // HUD_Lives writes PlayerLifeIcon+9/+11, inside Map_HUD's
-            // second lives piece ($210E), which selects palette line 1.
-            return (T) (com.openggf.game.internal.HudLivesNumberPaletteProvider) () -> 1;
+        if (type == com.openggf.game.internal.HudLivesNumberProvider.class) {
+            return (T) new com.openggf.game.internal.HudLivesNumberProvider() {
+                // HUD_Lives writes PlayerLifeIcon+9/+11 inside Map_HUD's second lives piece ($210E).
+                @Override public int paletteLine() { return 1; }
+
+                // HUD_Lives (sonic3k.asm:18185-18238) divides the live byte by ten.
+                // The full quotient indexes ArtUnc_LivesDigits, immediately followed by
+                // ArtUnc_DebugDigits (sonic3k.asm:18244-18249). Use raw tiles, including punctuation.
+                @Override public int tensPattern(int lives, int digitBase, int debugBase) {
+                    int tens = (lives & 0xFF) / 10;
+                    if (tens == 0) return -1;
+                    if (tens < 10) return digitBase + tens;
+                    return debugBase > 0 ? debugBase + (tens - 10) : -1;
+                }
+
+                @Override public int unitsPattern(int lives, int digitBase) {
+                    return digitBase + (lives & 0xFF) % 10;
+                }
+            };
         }
         if (type == com.openggf.game.internal.WorldRewindAdapterFactory.class)
             return type.cast(worldDataFactory);

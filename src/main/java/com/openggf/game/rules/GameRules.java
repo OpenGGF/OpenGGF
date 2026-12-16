@@ -407,7 +407,7 @@ public record GameRules(
                     false,
                     true,
                     new PlayerLandingRules(true, true, true, false, true),
-                    new PlayerLevelBoundaryRules(true, true, false, false, false, false, false),
+                    new PlayerLevelBoundaryRules(true, true, false, false, false, false, false, 24, 0x40, true),
                     false,
                     true,
                     false,

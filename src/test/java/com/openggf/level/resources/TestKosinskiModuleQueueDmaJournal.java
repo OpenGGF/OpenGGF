@@ -1,5 +1,9 @@
 package com.openggf.level.resources;
 
+import com.openggf.data.Rom;
+import com.openggf.data.RomBorrowedViewAccess;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.LevelLoadContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -9,6 +13,80 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Pure queue/DMA tests: intentionally always-on and ROM-independent. */
 class TestKosinskiModuleQueueDmaJournal {
+    @Test
+    void twoProducersCanCloseTheirViewsBeforeDmaAndRestore() throws Exception {
+        // Two short archives, each with four literals and an end marker.
+        byte[] bytes = new byte[64];
+        byte[] header = {0, 4, 0x2f, 0, 1, 2, 3, 4, 0, (byte) 0xf0, 0};
+        System.arraycopy(header, 0, bytes, 0, header.length);
+        System.arraycopy(header, 0, bytes, 16, header.length);
+        bytes[20] = 9;
+        var reader = new RomByteReader(bytes);
+        try (Rom host = Rom.fromReader(reader, "fixture"); Rom other = Rom.fromReader(reader, "fixture")) {
+            var context = new LevelLoadContext();
+            context.setRom(host);
+            var queue = new KosinskiModuleQueue();
+            byte[] memory = new byte[128];
+            queue.bindDmaTarget(new MutableTarget(memory));
+            try (var first = context.getRom()) {
+                assertTrue(queue.enqueue(first, 0, 0));
+            }
+            var pending = queue.capture();
+            try (var second = context.getRom(); var nested = RomBorrowedViewAccess.borrowedView(second)) {
+                assertTrue(queue.enqueue(nested, 16, 64));
+            }
+            // Even two hosts wrapping the same reader must stay separate.
+            try (var foreign = RomBorrowedViewAccess.borrowedView(other)) {
+                assertThrows(IllegalArgumentException.class, () -> queue.enqueue(foreign, 16, 96));
+            }
+            assertEquals(2, queue.queuedArchives().size());
+            for (int i = 0; i < 4; i++) queue.processNativeFrame();
+            assertArrayEquals(new byte[]{1, 2, 3, 4}, Arrays.copyOf(memory, 4));
+            assertArrayEquals(new byte[]{9, 2, 3, 4}, Arrays.copyOfRange(memory, 64, 68));
+
+            queue.restore(pending);
+            assertThrows(IllegalArgumentException.class, () -> queue.enqueue(other, 16, 96));
+            assertTrue(queue.enqueue(host, 16, 32));
+            for (int i = 0; i < 4; i++) queue.processNativeFrame();
+            assertArrayEquals(new byte[]{9, 2, 3, 4}, Arrays.copyOfRange(memory, 32, 36));
+            assertEquals(KosinskiModuleQueue.Phase.IDLE, queue.phase());
+            assertTrue(host.isOpen());
+        }
+    }
+
+    @Test
+    void aClosedProducerCannotIssueMoreWorkOrStrandAnAcceptedArchive() throws Exception {
+        byte[] data = {0, 4, 0x2f, 0, 1, 2, 3, 4, 0, (byte) 0xf0, 0};
+        try (Rom host = Rom.fromReader(new RomByteReader(data), "closed producer")) {
+            var queue = new KosinskiModuleQueue();
+            byte[] memory = new byte[32];
+            queue.bindDmaTarget(new MutableTarget(memory));
+            Rom producer = RomBorrowedViewAccess.borrowedView(host);
+            assertTrue(queue.enqueue(producer, 0, 0));
+            producer.close();
+            assertThrows(java.io.IOException.class, () -> queue.enqueue(producer, 0, 8));
+            queue.processNativeFrame();
+            queue.processNativeFrame();
+            assertArrayEquals(new byte[]{1, 2, 3, 4}, Arrays.copyOf(memory, 4));
+            assertTrue(queue.queuedArchives().isEmpty());
+        }
+    }
+
+    @Test
+    void aBufferFailureDoesNotExposeTheHostToTheCreator() {
+        var failure = new java.io.IOException("unavailable ROM bytes");
+        try (Rom host = new Rom() {
+            @Override public boolean isOpen() { return true; }
+            @Override public byte[] readAllBytes() throws java.io.IOException { throw failure; }
+        }) {
+            var context = new LevelLoadContext();
+            context.setRom(host);
+            assertSame(failure, assertThrows(java.io.IOException.class,
+                    () -> RomBorrowedViewAccess.borrowedView(host)));
+            assertSame(failure, assertThrows(java.io.UncheckedIOException.class, context::getRom).getCause());
+        }
+    }
+
     @Test void unboundHeadlessQueueCompletesBookkeepingWithoutInventingPhysicalReconciliation() {
         byte[] payload={1,2,3,4};
         KosinskiModuleQueue.ArchiveState active=new KosinskiModuleQueue.ArchiveState(

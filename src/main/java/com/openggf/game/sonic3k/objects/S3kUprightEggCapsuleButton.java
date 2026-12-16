@@ -1,11 +1,12 @@
-package com.openggf.game.sonic3k.objects.bosses;
+package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
-import com.openggf.game.sonic3k.objects.AbstractS3kUprightEggCapsuleInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
@@ -17,8 +18,9 @@ import com.openggf.level.objects.SolidObjectProvider;
 import java.util.List;
 
 /** Separate top-button SST slot created by {@code Obj_EggCapsule}. */
-public final class HczEndBossEggCapsuleButton extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable, RomObjectCodePointerProvider {
+public final class S3kUprightEggCapsuleButton extends AbstractObjectInstance
+        implements SolidObjectProvider, RewindRecreatable, RomObjectCodePointerProvider,
+        ObjectVisualFacing.NonDirectional {
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -39,17 +41,21 @@ public final class HczEndBossEggCapsuleButton extends AbstractObjectInstance
 
     private final AbstractS3kUprightEggCapsuleInstance parent;
 
-    public HczEndBossEggCapsuleButton(AbstractS3kUprightEggCapsuleInstance parent, int x, int y) {
+    private boolean initialized;
+    private boolean pressed;
+
+    S3kUprightEggCapsuleButton(AbstractS3kUprightEggCapsuleInstance parent, int x, int y) {
         super(new ObjectSpawn(x, y, Sonic3kObjectIds.EGG_CAPSULE, 0, 0, false, y),
-                "HCZEggCapsuleButton");
+                "EggCapsuleButton");
         this.parent = parent;
     }
 
     @Override
-    public HczEndBossEggCapsuleButton recreateForRewind(RewindRecreateContext ctx) {
-        var restoredParent = RewindRecreateObjectLinks.nearestLiveObject(
-                ctx, AbstractS3kUprightEggCapsuleInstance.class);
-        return restoredParent == null ? null : new HczEndBossEggCapsuleButton(
+    public S3kUprightEggCapsuleButton recreateForRewind(RewindRecreateContext ctx) {
+        var restoredParent = ctx.hasKnownConstructionFamily()
+                ? ctx.capturedParent(AbstractS3kUprightEggCapsuleInstance.class)
+                : RewindRecreateObjectLinks.nearestLiveObject(ctx, AbstractS3kUprightEggCapsuleInstance.class);
+        return restoredParent == null ? null : new S3kUprightEggCapsuleButton(
                 restoredParent, ctx.spawn().x(), ctx.spawn().y());
     }
 
@@ -91,13 +97,32 @@ public final class HczEndBossEggCapsuleButton extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        var batch = checkpointAll();
-        if (hasStandingContact(batch)) {
+        // loc_8671C (sonic3k.asm:181803-181806) installs the attributes
+        // and returns before the first solid test.
+        if (!initialized) {
+            initialized = true;
+            return;
+        }
+        // loc_8672A (sonic3k.asm:181809-181825) signals once and then
+        // keeps the same full solid at the same Y under the recessed frame.
+        var contacts = checkpointAll();
+        if (!pressed && hasStandingContact(contacts)) {
+            pressed = true;
             parent.signalButtonPressed();
         }
     }
 
+    // word_86B3E (sonic3k.asm:182251-182253) supplies size, priority and the up frame.
+    @Override public int getOnScreenHalfHeight() { return 8; }
+    @Override public int getPriorityBucket() { return parent.getPriorityBucket(); }
+    @Override public boolean isHighPriority() { return parent.isHighPriority(); }
+
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!initialized) return;
+        var renderer = getRenderer(Sonic3kObjectArtKeys.EGG_CAPSULE);
+        if (renderer != null && renderer.isReady()) {
+            renderer.drawFrameIndex(pressed ? 0x0C : 5, getX(), getY(), false, false);
+        }
     }
 }

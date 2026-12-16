@@ -434,8 +434,11 @@ public final class ChaosControllerChecks {
         check(cleared.announced().isEmpty() && cleared.launches().isEmpty() && cleared.noticeEffect().isEmpty(),"Boundary retained presentation history");
     }
     private static ChaosController.Snapshot announcing(ChaosController.Snapshot s,String effect,long at) {
+        return announcing(s,effect,at,s.chat());
+    }
+    private static ChaosController.Snapshot announcing(ChaosController.Snapshot s,String effect,long at,String chat) {
         return new ChaosController.Snapshot(s.schedule(),s.world(),s.visit(),s.lastPresentation(),s.sidegameActivation(),s.sidegame(),
-                s.quietUntil(),s.terminalSeen(),s.chat(),s.wasAirborne(),s.oldRings(),s.notice(),s.noticeUntil(),s.noticeEffect(),effect,at,s.launches());
+                s.quietUntil(),s.terminalSeen(),chat,s.wasAirborne(),s.oldRings(),s.notice(),s.noticeUntil(),s.noticeEffect(),effect,at,s.launches());
     }
     /**
      * Activation feedback must leave the player and the native HUD visible at every supported width. On level ground
@@ -487,9 +490,12 @@ public final class ChaosControllerChecks {
      */
     public static void fiveActiveEffectsKeepTheChaosPanelClear() {
         var catalogue=new ChaosCatalog();var preferences=new ChaosPreferences(new Memory(),catalogue);
-        check(preferences.save(ChaosSettings.defaults(catalogue).enabled(true).interval(1).maxActive(5)),"Cannot publish fixture settings");
+        var defaults=ChaosSettings.defaults(catalogue);
+        // Seed 3 produces chat alongside five leases at presentation 600.
+        var settings=new ChaosSettings(1,defaults.durationQuarters(),5,defaults.selected(),true,3);
+        check(preferences.save(settings),"Cannot publish fixture settings");
         var controller=new ChaosController(catalogue,preferences);var port=new Port(catalogue);
-        int peak=0;
+        int peak=0;boolean sawChat=false;
         for(int n=1;n<=900;n++) {
             controller.onPresentation(observe(n,n,GameplayObservation.Phase.ACTIVE),port);
             var active=controller.schedule().active();peak=Math.max(peak,active.size());
@@ -501,8 +507,8 @@ public final class ChaosControllerChecks {
             var stacked=controller.capture();
             for(int width:new int[]{320,400}) {
                 int centre=width/2,hud=(width-320)/2;
-                // The announcement card is checked separately; judge the stacked panel on its own.
-                controller.restore(announcing(stacked,"",0));
+                // Measure the effect panel alone, then add the same run's simulated chat.
+                controller.restore(announcing(stacked,"",0,""));
                 var canvas=new Canvas(width,224);controller.drawOverlay(canvas,view);int fifthRow=0;
                 for(int i=0;i<canvas.pixels.length;i++) {
                     if(canvas.pixels[i]==0)continue;
@@ -512,10 +518,25 @@ public final class ChaosControllerChecks {
                     check(y<67,width+": five-effect panel reaches row "+y);
                 }
                 check(fifthRow>0,width+": the fifth stacked effect was not drawn");
+                if(!stacked.chat().isEmpty()) {
+                    controller.restore(announcing(stacked,"",0));
+                    var combined=new Canvas(width,224);controller.drawOverlay(combined,view);
+                    int painted=0;
+                    for(int i=0;i<combined.pixels.length;i++) {
+                        if(combined.pixels[i]==canvas.pixels[i])continue;
+                        int x=i%width,y=i/width;
+                        check(canvas.pixels[i]==0,width+": chat covers the effect panel");
+                        check(x<centre-48 && y>=56 && y<196,width+": chat crosses into play at "+x+","+y);
+                        painted++;
+                    }
+                    check(painted>0,width+": active chat must be drawn");
+                    sawChat=true;
+                }
                 controller.restore(stacked);
                 controller.drawOverlay(new Canvas(width,224),view);
             }
         }
+        check(sawChat,"Seed 3 never exercised simulated chat with five effects");
         check(peak==5,"Controller never stacked five effects: "+peak);
     }
     public static void sceneryUsesPreparedDonorsAndExcludesNativeZone() {

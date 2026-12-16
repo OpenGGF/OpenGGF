@@ -17,6 +17,16 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** An admission whose animation starts without clearing a previous first step. */
+    public interface AnimationStepReceiver {
+        void inheritAnimationStep(int remainingTicks);
+    }
+
+    /** Only the departing owner can leave a completed first step for the next admission. */
+    public static void leaveAnimationStep(ObjectManager manager, AbstractObjectInstance source, int remainingTicks) {
+        if (manager != null) manager.leaveAnimationStep(source, remainingTicks);
+    }
+
     /** Heroes mode: moves the leader-role touch-response overlap buffer to the new leader. */
     public static void handOverTouchResponseMainRole(ObjectManager manager, com.openggf.game.PlayableEntity oldLeader,
                                                      com.openggf.game.PlayableEntity newLeader) {
@@ -41,6 +51,29 @@ public final class ObjectManagerInternalAccess {
             return -1;
         }
         return manager.allocateLostRingSpillSlot(previousSlot);
+    }
+
+    /**
+     * HurtCharacter (s2.asm:85604-85622) claims one slot. Obj37_Init
+     * (s2.asm:25125-25147) allocates the rest with plain AllocateObject during
+     * RunObjects, before Level_MainLoop (s2.asm:5095-5112) loads placed objects.
+     * The matching KiS2 c336fede routines are in docs/kis2disasm/s2.asm at
+     * lines 88901-88923, 25725-25747 and 5418-5435 respectively.
+     * Competition has its own processed range and native participant banks.
+     */
+    public static boolean dispatchesPlainSpillOwner(ObjectManager manager) {
+        if (manager == null) return false;
+        var slots = manager.population().slots;
+        if (slots == ObjectSlotLayout.SONIC_2) return true;
+
+        // HurtSonic (docs/s1disasm/_incObj/Sonic ReactToItem.asm:375-385)
+        // writes one owner. ExecuteObjects (docs/s1disasm/_inc/ExecuteObjects.asm:10-30)
+        // reaches RLoss_Count (docs/s1disasm/_incObj/25, 37 Rings.asm:234-254)
+        // while higher slots still hold the objects due to retire on this pass.
+        // The spawner-first counter layout has a separate damage/dispatch order.
+        return slots == ObjectSlotLayout.SONIC_1
+                && manager.placement.isCounterBasedRespawn()
+                && !manager.placement.spawnerBeforeObjectPass();
     }
 
     public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
@@ -303,6 +336,10 @@ public final class ObjectManagerInternalAccess {
                         && zones.zoneKey(zone) instanceof com.openggf.game.ZoneKey.Mod;
         var order = module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class);
         manager.placement.setStoredLayoutOrder(order != null && (!editedLayout || order.includesEditedLayouts()));
+        if (!editedLayout && order != null && manager.stageplayDirection == null && manager.stageplayActivation == null
+                && module.getGameService(com.openggf.game.internal.UntrackedEntriesSpawnWhileLive.class) != null) {
+            manager.placement.spawnUntrackedEntriesWhileLive();
+        }
     }
 
     /**

@@ -345,12 +345,9 @@ public final class PpzAmyRose extends CdObject implements ObjectVisualFacing.Sou
         services().updatePalette(1, palette);
     }
 
-    // DespawnObjTimeWarp (Level/Object Spawner.asm:442-445).
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
-        if (timeAttackMode()) return false;
-        var time = CdTimeTravel.of(services().gameModule());
-        return (time != null && time.warping()) || super.isCustomOutOfRange(cameraX);
+        return !timeAttackMode() && super.isCustomOutOfRange(cameraX);
     }
 
     @Override protected boolean calledDrawObjectThisFrame() { return !timeAttackMode(); }
@@ -397,12 +394,6 @@ public final class PpzAmyRose extends CdObject implements ObjectVisualFacing.Sou
 
         @Override protected boolean despawnsByCheckObjDespawn() { return true; }
         @Override protected boolean drawsBeforeDespawnCheck() { return true; }
-
-        @Override
-        public boolean isCustomOutOfRange(int cameraX) {
-            var time = CdTimeTravel.of(services().gameModule());
-            return (time != null && time.warping()) || super.isCustomOutOfRange(cameraX);
-        }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {

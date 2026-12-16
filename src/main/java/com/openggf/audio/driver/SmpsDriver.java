@@ -412,6 +412,18 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
                 && access.fadeOutCompletesWithGlobalStop();
     }
 
+    @Override
+    public RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
+        return synthesizer instanceof SmpsDriverSessionAccess access
+                ? access.restoreFadeRules(source) : RestoreFadeRules.DEFAULT;
+    }
+
+    @Override
+    public boolean requestInServiceRestore(SmpsSourceDescriptor source) {
+        return synthesizer instanceof SmpsDriverSessionAccess access
+                && access.requestInServiceRestore(source);
+    }
+
     /** Installs the disabled-by-default complete-service diagnostic observer. */
     public void setServiceObserver(SmpsDriverServiceObserver observer) {
         serviceObserver = Objects.requireNonNull(observer, "observer");
@@ -2426,17 +2438,28 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     }
 
     public void stopAllSfx() {
+        stopAllSfx(false);
+    }
+
+    public void stopAllSfx(boolean inChannelOrder) {
         synchronized (sequencersLock) {
             sfxRemovalBuffer.clear();
             sfxRemovalBuffer.addAll(sfxSequencers);
+            if (inChannelOrder) {
+                // A single effect can own non-adjacent channels. Walking the
+                // lock table preserves the order even for interleaved owners.
+                releaseChannelLocks(null);
+            }
             for (int i = 0; i < sfxRemovalBuffer.size(); i++) {
                 SmpsSequencer sfx = sfxRemovalBuffer.get(i);
                 sequencers.remove(sfx);
-                releaseLocks(sfx);
+                if (!inChannelOrder) {
+                    releaseChannelLocks(sfx);
+                }
+                forgetLockState(sfx);
                 sfxSequencers.remove(sfx);
                 sfxSequencersById.remove(sfx.getSmpsData().getId(), sfx);
                 forgetSfxClaims(sfx);
-                sfxAdmissionOrdinals.remove(sfx);
                 forgetSequencerServiceIdentity(sfx);
             }
             pendingConflictOwners.clear();
@@ -2969,23 +2992,30 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     }
 
     private void releaseLocks(SmpsSequencer seq) {
-        boolean isSfx = isSfx(seq);
-        for (int i = 0; i < 6; i++) {
-            if (fmLocks[i] == seq) {
+        releaseChannelLocks(seq);
+        forgetLockState(seq);
+    }
+
+    /** Release one owner, or all SFX owners in channel order when owner is null. */
+    private void releaseChannelLocks(SmpsSequencer owner) {
+        for (int i = 0; i < fmLocks.length; i++) {
+            SmpsSequencer seq = fmLocks[i];
+            if (seq != null && (owner == null ? seq.isSfx() : seq == owner)) {
                 // If this was an SFX, ensure the channel is silenced before handing it back.
-                if (isSfx && seq.getConfig().getFmSfxReleaseMode()
+                if (seq.isSfx() && seq.getConfig().getFmSfxReleaseMode()
                         == SmpsSequencerConfig.FmSfxReleaseMode.LEGACY_FULL_RESTORE) {
                     seq.forceSilence(SmpsSequencer.TrackType.FM, i);
-                } else if (isSfx) {
+                } else if (seq.isSfx()) {
                     keyOffTornDownSfxTrack(seq, i);
                 }
                 fmLocks[i] = null;
                 updateOverrides(SmpsSequencer.TrackType.FM, i, false);
             }
         }
-        for (int i = 0; i < 4; i++) {
-            if (psgLocks[i] == seq) {
-                if (isSfx && seq.getConfig().getPsgSfxReleaseMode()
+        for (int i = 0; i < psgLocks.length; i++) {
+            SmpsSequencer seq = psgLocks[i];
+            if (seq != null && (owner == null ? seq.isSfx() : seq == owner)) {
+                if (seq.isSfx() && seq.getConfig().getPsgSfxReleaseMode()
                         != SmpsSequencerConfig.PsgSfxReleaseMode.ROM_REST_RESTORE) {
                     // Preserve the established wholesale-teardown silence for
                     // profiles whose ROM-specific policy is scoped to F2.
@@ -2995,6 +3025,9 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
                 updateOverrides(SmpsSequencer.TrackType.PSG, i, false);
             }
         }
+    }
+
+    private void forgetLockState(SmpsSequencer seq) {
         // Clear cached PSG latch channel and remove from fallback HashMap
         seq.setPsgLatchChannel(-1);
         psgLatches.remove(seq);

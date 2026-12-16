@@ -6,7 +6,9 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent.ZoneActState;
+import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
+import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.tests.trace.AbstractTraceReplayTest;
 
@@ -42,7 +44,25 @@ public abstract class AbstractS3kBonusStageTraceReplayTest extends AbstractTrace
                 }
             }
         }
-        return deriveLastBonusRawFrame(representedFrames, zoneActStates);
+        int predecessor = lastRepresentedBeforeDeparture(representedFrames, zoneActStates);
+        // LevelLoop (sonic3k.asm:7916-7928) increments the counter and runs Process_Sprites
+        // before checking for a restart. Level (sonic3k.asm:7536-7537) sets the reload
+        // bit before the recorder samples that same row. The following hold belongs to the load.
+        int index = TraceReplayBootstrap.levelLoopRowCount(trace) - 1;
+        ZoneActState departure = zoneActStates.getLast();
+        if (index < 1 || departure.gameMode() == null || departure.gameMode() != 0x8C) {
+            return predecessor;
+        }
+        TraceFrame previous = trace.getFrame(index - 1);
+        TraceFrame current = trace.getFrame(index);
+        boolean exitTick = previous.frame() == predecessor
+                && current.frame() == departure.frame()
+                && current.frame() == predecessor + 1
+                && previous.gameplayFrameCounter() >= 0
+                && current.gameplayFrameCounter() == ((previous.gameplayFrameCounter() + 1) & 0xFFFF)
+                && TraceReplayBootstrap.phaseForReplay(trace, previous, current)
+                        == TraceExecutionPhase.FULL_LEVEL_FRAME;
+        return exitTick ? current.frame() : predecessor;
     }
 
     /**
@@ -71,7 +91,7 @@ public abstract class AbstractS3kBonusStageTraceReplayTest extends AbstractTrace
         return provider != null && provider.isStageComplete();
     }
 
-    static int deriveLastBonusRawFrame(
+    static int lastRepresentedBeforeDeparture(
             List<TraceFrame> representedFrames, List<ZoneActState> zoneActStates) {
         if (zoneActStates.isEmpty()
                 || zoneActStates.getFirst().frame() != 0

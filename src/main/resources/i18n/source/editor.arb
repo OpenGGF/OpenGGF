@@ -800,9 +800,9 @@
       }
     }
   },
-  "editor.stageplay_hud.puppet_5urosi": "{value0} / Puppet",
+  "editor.stageplay_hud.puppet_5urosi": "{value0} / Live",
   "@editor.stageplay_hud.puppet_5urosi": {
-    "description": "stageplay_hud host UI: {value0} / Puppet",
+    "description": "stageplay_hud host UI: {value0} / Live",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -810,9 +810,9 @@
       }
     }
   },
-  "editor.stageplay_hud.poser_rojl83": "{value0} / Poser",
+  "editor.stageplay_hud.poser_rojl83": "{value0} / Posed",
   "@editor.stageplay_hud.poser_rojl83": {
-    "description": "stageplay_hud host UI: {value0} / Poser",
+    "description": "stageplay_hud host UI: {value0} / Posed",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -946,13 +946,13 @@
   "@editor.stageplay_hud.camera_take_wasd_or_arrows_pan_q_e_integer_zoom_space_s_1olj1l5": {
     "description": "stageplay_hud host UI: CAMERA TAKE / WASD or arrows pan / Q E integer zoom / Space stop"
   },
-  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "PUPPET TAKE  /  A D move  /  W jump  /  release or S brake  /  Space end",
+  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "LIVE TAKE  /  A D move  /  W jump  /  release or S brake  /  Space end",
   "@editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": {
-    "description": "stageplay_hud host UI: PUPPET TAKE / A D move / W jump / release or S brake / Space end"
+    "description": "stageplay_hud host UI: LIVE TAKE  /  A D move  /  W jump  /  release or S brake  /  Space end"
   },
-  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "POSER TAKE  /  WASD move  /  Space or South stop",
+  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "POSED TAKE  /  WASD move  /  Space or South stop",
   "@editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": {
-    "description": "stageplay_hud host UI: POSER TAKE / WASD move / Space or South stop"
+    "description": "stageplay_hud host UI: POSED TAKE  /  WASD move  /  Space or South stop"
   },
   "editor.stageplay_hud.camera_wasd_arrows_pan_q_e_integer_zoom_k_key_r_record_193lecu": "CAMERA  WASD/arrows pan  Q E integer zoom  K key  R record  C exit  F1 commands",
   "@editor.stageplay_hud.camera_wasd_arrows_pan_q_e_integer_zoom_k_key_r_record_193lecu": {
@@ -2006,9 +2006,57 @@
   "@editor.stageplay_workspace.remove_actor_key_action_9ry3hr": {
     "description": "Stageplay command label DELETE_KEY"
   },
-  "editor.stageplay_workspace.puppet_actions_qleqlt": "Puppet actions",
+  "editor.stageplay_workspace.puppet_actions_qleqlt": "Live actions",
   "@editor.stageplay_workspace.puppet_actions_qleqlt": {
     "description": "Stageplay command label PUPPET_ACTIONS"
+  },
+  "editor.stageplay_workspace.switch_to_posed_here": "Switch to Posed here",
+  "@editor.stageplay_workspace.switch_to_posed_here": {
+    "description": "Stageplay Live actions menu entry: stop the game at this key and hand-key the player."
+  },
+  "editor.stageplay_workspace.hand_back_to_live_here": "Hand back to Live here",
+  "@editor.stageplay_workspace.hand_back_to_live_here": {
+    "description": "Stageplay key chooser entry: return the posed player to native physics at this key with zero speed."
+  },
+  "editor.stageplay_workspace.edit_posed_key": "Edit posed key",
+  "@editor.stageplay_workspace.edit_posed_key": {
+    "description": "Stageplay key chooser entry: edit the hand-keyed pose at the playhead."
+  },
+  "editor.stageplay_workspace.remove_mode_switch_here": "Remove mode switch here",
+  "@editor.stageplay_workspace.remove_mode_switch_here": {
+    "description": "Stageplay menu entry: delete the Live/Posed switch at the playhead."
+  },
+  "editor.stageplay_workspace.mode_switch_title": "Live / Posed at this key",
+  "@editor.stageplay_workspace.mode_switch_title": {
+    "description": "Stageplay key chooser title for a player that is Posed at the playhead."
+  },
+  "editor.stageplay_workspace.mode_switch_subtitle": "Posed stops the game and shows the sprite from your keys. Hand back to Live restarts physics from the posed key with zero speed; the game decides whether the player lands or falls.",
+  "@editor.stageplay_workspace.mode_switch_subtitle": {
+    "description": "Stageplay explanation of switching a player between Live and Posed."
+  },
+  "editor.stageplay_workspace.mode_switch_needs_live_player": "Switching to Posed needs a Live player at this frame",
+  "@editor.stageplay_workspace.mode_switch_needs_live_player": {
+    "description": "Stageplay error when switching a player that is not Live."
+  },
+  "editor.stageplay_workspace.mode_switch_needs_posed_player": "Handing back to Live needs a Posed player at this frame",
+  "@editor.stageplay_workspace.mode_switch_needs_posed_player": {
+    "description": "Stageplay error when handing back a player that is not Posed."
+  },
+  "editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": "Mode must be LIVE, HELD or POSED",
+  "@editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": {
+    "description": "Stageplay object authoring error for an unknown object mode."
+  },
+  "editor.value.live": "Live",
+  "@editor.value.live": {
+    "description": "Display label for player mode LIVE (the game drives it). Saved form values remain unchanged."
+  },
+  "editor.value.posed": "Posed",
+  "@editor.value.posed": {
+    "description": "Display label for player mode POSED (hand-keyed). Saved form values remain unchanged."
+  },
+  "editor.value.held": "Held",
+  "@editor.value.held": {
+    "description": "Display label for object mode HELD (frozen and moved). Saved form values remain unchanged."
   },
   "editor.stageplay_workspace.plan_route_fkwmnm": "Plan route",
   "@editor.stageplay_workspace.plan_route_fkwmnm": {
@@ -2168,13 +2216,13 @@
   "@editor.stageplay_workspace.select_a_cast_member_to_edit_their_voice_17mkob7": {
     "description": "stageplay_workspace host UI: Select a cast member to edit their voice"
   },
-  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "Recorded Puppet instructions. Undo removes the whole take.",
+  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "Recorded Live instructions. Undo removes the whole take.",
   "@editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": {
-    "description": "stageplay_workspace host UI: Recorded Puppet instructions. Undo removes the whole take."
+    "description": "stageplay_workspace host UI: Recorded Live instructions. Undo removes the whole take."
   },
-  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "Recorded Poser visual take. Undo removes the whole take.",
+  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "Recorded Posed visual take. Undo removes the whole take.",
   "@editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": {
-    "description": "stageplay_workspace host UI: Recorded Poser visual take. Undo removes the whole take."
+    "description": "stageplay_workspace host UI: Recorded Posed visual take. Undo removes the whole take."
   },
   "editor.stageplay_workspace.playing_from_frame_seeking_is_visual_and_does_not_repla_a3odut": "Playing from frame {value0}; seeking is visual and does not replay audio.",
   "@editor.stageplay_workspace.playing_from_frame_seeking_is_visual_and_does_not_repla_a3odut": {
@@ -2186,21 +2234,21 @@
       }
     }
   },
-  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "Recording Poser movement: WASD. Space stops. Undo removes the whole visual take.",
+  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "Recording Posed movement: WASD. Space stops. Undo removes the whole visual take.",
   "@editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": {
-    "description": "stageplay_workspace host UI: Recording Poser movement: WASD. Space stops. Undo removes the whole visual take."
+    "description": "stageplay_workspace host UI: Recording Posed movement: WASD. Space stops. Undo removes the whole visual take."
   },
-  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "Recording Puppet actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration.",
+  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "Recording Live actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration.",
   "@editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": {
-    "description": "stageplay_workspace host UI: Recording Puppet actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration."
+    "description": "stageplay_workspace host UI: Recording Live actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration."
   },
   "editor.stageplay_workspace.select_a_cast_member_1cwgajc": "Select a cast member",
   "@editor.stageplay_workspace.select_a_cast_member_1cwgajc": {
     "description": "stageplay_workspace host UI: Select a cast member"
   },
-  "editor.stageplay_workspace.poser_x_y_i0793": "Poser x{value0} y{value1}",
+  "editor.stageplay_workspace.poser_x_y_i0793": "Posed x{value0} y{value1}",
   "@editor.stageplay_workspace.poser_x_y_i0793": {
-    "description": "stageplay_workspace host UI: Poser x{value0} y{value1}",
+    "description": "stageplay_workspace host UI: Posed x{value0} y{value1}",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -2212,17 +2260,17 @@
       }
     }
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "Puppet preview unavailable",
+  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "Live preview unavailable",
   "@editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": {
-    "description": "stageplay_workspace host UI: Puppet preview unavailable"
+    "description": "stageplay_workspace host UI: Live preview unavailable"
   },
   "editor.stageplay_workspace.inactive_hidden_for_this_shot_12u672t": "INACTIVE / hidden for this shot",
   "@editor.stageplay_workspace.inactive_hidden_for_this_shot_12u672t": {
     "description": "stageplay_workspace host UI: INACTIVE / hidden for this shot"
   },
-  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "Puppet preview must be available before recording this actor",
+  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "Live preview must be available before recording this actor",
   "@editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": {
-    "description": "stageplay_workspace host UI: Puppet preview must be available before recording this actor"
+    "description": "stageplay_workspace host UI: Live preview must be available before recording this actor"
   },
   "editor.stageplay_workspace.make_this_actor_visible_during_the_shot_before_recordin_17lixvc": "Make this actor visible during the shot before recording physics",
   "@editor.stageplay_workspace.make_this_actor_visible_during_the_shot_before_recordin_17lixvc": {
@@ -2438,9 +2486,9 @@
   "@editor.stageplay_workspace.character_1n0e4nd": {
     "description": "stageplay_workspace host UI: Character"
   },
-  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "Performance: PUPPET / POSER",
+  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "Mode: LIVE / POSED",
   "@editor.stageplay_workspace.performance_puppet_poser_1l04nsq": {
-    "description": "stageplay_workspace host UI: Performance: PUPPET / POSER"
+    "description": "stageplay_workspace host UI: Mode: LIVE / POSED"
   },
   "editor.stageplay_workspace.start_on_floor_true_false_kz0hnz": "Start on floor: true / false",
   "@editor.stageplay_workspace.start_on_floor_true_false_kz0hnz": {
@@ -2458,37 +2506,37 @@
   "@editor.stageplay_workspace.initial_world_centre_y_near_floor_e8m3lb": {
     "description": "stageplay_workspace host UI: Initial world centre Y (near floor)"
   },
-  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "Performance must be PUPPET or POSER",
+  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "Mode must be LIVE or POSED",
   "@editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": {
-    "description": "stageplay_workspace host UI: Performance must be PUPPET or POSER"
+    "description": "stageplay_workspace host UI: Mode must be LIVE or POSED"
   },
   "editor.stageplay_workspace.change_actor_performance_17c2aay": "Change actor performance?",
   "@editor.stageplay_workspace.change_actor_performance_17c2aay": {
     "description": "stageplay_workspace host UI: Change actor performance?"
   },
-  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "Use Puppet; replace Poser motion keys",
+  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "Use Live; replace posed motion keys",
   "@editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": {
-    "description": "stageplay_workspace host UI: Use Puppet; replace Poser motion keys"
+    "description": "stageplay_workspace host UI: Use Live; replace posed motion keys"
   },
-  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "Use Poser; remove Puppet commands",
+  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "Use Posed; remove Live actions",
   "@editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": {
-    "description": "stageplay_workspace host UI: Use Poser; remove Puppet commands"
+    "description": "stageplay_workspace host UI: Use Posed; remove Live actions"
   },
   "editor.stageplay_workspace.keep_current_performance_155ccge": "Keep current performance",
   "@editor.stageplay_workspace.keep_current_performance_155ccge": {
     "description": "stageplay_workspace host UI: Keep current performance"
   },
-  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "This is one undoable change. Puppet keeps shot placements and visibility; Poser starts from those placements. Undo restores all previous keys and commands.",
+  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "This is one undoable change. Live keeps shot placements and visibility; Posed starts from those placements. Undo restores all previous keys and commands.",
   "@editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": {
-    "description": "stageplay_workspace host UI: This is one undoable change. Puppet keeps shot placements and visibility; Poser starts from those placements. Undo restores all previous keys and commands."
+    "description": "stageplay_workspace host UI: This is one undoable change. Live keeps shot placements and visibility; Posed starts from those placements. Undo restores all previous keys and commands."
   },
-  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "Puppet uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Poser controls position, animation and frames. Existing scenes keep their original mode.",
+  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "Live uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Posed controls position, animation and frames. Switch between them at a key from the Live actions menu. Existing scenes keep their original mode.",
   "@editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": {
-    "description": "stageplay_workspace host UI: Puppet uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Poser controls position, animation and frames. Existing scenes keep their original mode."
+    "description": "stageplay_workspace host UI: Live uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Posed controls position, animation and frames. Switch between them at a key from the Live actions menu. Existing scenes keep their original mode."
   },
-  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "Choose PUPPET in Actor properties to direct native movement and jump actions",
+  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "Choose LIVE in Actor properties, or hand back to Live at this key, to direct native movement and jump actions",
   "@editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": {
-    "description": "stageplay_workspace host UI: Choose PUPPET in Actor properties to direct native movement and jump actions"
+    "description": "stageplay_workspace host UI: Choose LIVE in Actor properties, or hand back to Live at this key, to direct native movement and jump actions"
   },
   "editor.stageplay_workspace.move_to_destination_1ra2wag": "Move to destination",
   "@editor.stageplay_workspace.move_to_destination_1ra2wag": {
@@ -3580,9 +3628,9 @@
   "@editor.stageplay_workspace.place_physical_players_only_at_a_shot_boundary_use_move_1crcya9": {
     "description": "stageplay_workspace host UI: Place physical players only at a shot boundary; use movement actions inside the shot"
   },
-  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "Place on floor cannot relocate FREE or release-to-FREE objects in this shot",
+  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "Place on floor cannot relocate Live or release-to-Live objects in this shot",
   "@editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": {
-    "description": "stageplay_workspace host UI: Place on floor cannot relocate FREE or release-to-FREE objects in this shot"
+    "description": "stageplay_workspace host UI: Place on floor cannot relocate Live or release-to-Live objects in this shot"
   },
   "editor.stageplay_workspace.check_inputs_and_apply_route_19uole7": "Check inputs and apply route",
   "@editor.stageplay_workspace.check_inputs_and_apply_route_19uole7": {
@@ -3760,13 +3808,13 @@
   "@editor.stageplay_workspace.apply_replaces_commands_in_the_requested_window_4bhyn7": {
     "description": "stageplay_workspace host UI: Apply replaces commands in the requested window"
   },
-  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "Players start at a shot entry. Objects start at an existing visible PUPPET key in the same shot.",
+  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "Players start at a shot entry or a hand-back to Live. Objects start at an existing visible HELD key in the same shot.",
   "@editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": {
-    "description": "stageplay_workspace host UI: Players start at a shot entry. Objects start at an existing visible PUPPET key in the same shot."
+    "description": "stageplay_workspace host UI: Players start at a shot entry or a hand-back to Live. Objects start at an existing visible HELD key in the same shot."
   },
-  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "Puppet actor / object ID",
+  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "Live player / object ID",
   "@editor.stageplay_workspace.puppet_actor_object_id_msp184": {
-    "description": "stageplay_workspace host UI: Puppet actor / object ID"
+    "description": "stageplay_workspace host UI: Live player / object ID"
   },
   "editor.stageplay_workspace.attempt_frames_1tgqird": "Attempt frames",
   "@editor.stageplay_workspace.attempt_frames_1tgqird": {
@@ -3832,9 +3880,9 @@
   "@editor.stageplay_workspace.plan_playable_route_1s2i7e6": {
     "description": "stageplay_workspace host UI: Plan playable route"
   },
-  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "Player routes start at a shot-entry frame",
+  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "Player routes start at a shot-entry frame or a hand-back to Live",
   "@editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": {
-    "description": "stageplay_workspace host UI: Player routes start at a shot-entry frame"
+    "description": "stageplay_workspace host UI: Player routes start at a shot-entry frame or a hand-back to Live"
   },
   "editor.stageplay_workspace.saved_spindash_start_is_unavailable_for_this_actor_choo_u1v455": "Saved Spindash start is unavailable for this actor; choose Walk or Jump",
   "@editor.stageplay_workspace.saved_spindash_start_is_unavailable_for_this_actor_choo_u1v455": {
@@ -3942,9 +3990,9 @@
   "@editor.stageplay_object_authoring.rom_object_cast_1q2makw": {
     "description": "stageplay_object_authoring host UI: ROM object cast"
   },
-  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "Free runs the native routine and its world effects. Puppet/Pose animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings.",
+  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "Live runs the native routine and its world effects. Held/Posed animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings.",
   "@editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": {
-    "description": "stageplay_object_authoring host UI: Free runs the native routine and its world effects. Puppet/Pose animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings."
+    "description": "stageplay_object_authoring host UI: Live runs the native routine and its world effects. Held/Posed animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings."
   },
   "editor.stageplay_object_authoring.declared_appearance_exclusions_rknmmz": "Declared appearance exclusions",
   "@editor.stageplay_object_authoring.declared_appearance_exclusions_rknmmz": {
@@ -4020,9 +4068,9 @@
   "@editor.stageplay_object_authoring.initial_anchor_y_15q49ii": {
     "description": "stageplay_object_authoring host UI: Initial anchor Y"
   },
-  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "Initial mode: FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "Initial mode: LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": {
-    "description": "stageplay_object_authoring host UI: Initial mode: FREE / PUPPET / POSE"
+    "description": "stageplay_object_authoring host UI: Initial mode: LIVE / HELD / POSED"
   },
   "editor.stageplay_object_authoring.source_anchor_properties_1nhvkc9": "Source / anchor / properties",
   "@editor.stageplay_object_authoring.source_anchor_properties_1nhvkc9": {
@@ -4032,9 +4080,9 @@
   "@editor.stageplay_object_authoring.mode_position_animation_keys_1jmj5pm": {
     "description": "stageplay_object_authoring host UI: Mode / position / animation keys"
   },
-  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "Puppet move / stop commands",
+  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "Held move / stop commands",
   "@editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": {
-    "description": "stageplay_object_authoring host UI: Puppet move / stop commands"
+    "description": "stageplay_object_authoring host UI: Held move / stop commands"
   },
   "editor.stageplay_object_authoring.remove_from_world_at_playhead_1bw5ot5": "Remove from world at playhead",
   "@editor.stageplay_object_authoring.remove_from_world_at_playhead_1bw5ot5": {
@@ -4106,9 +4154,9 @@
   "@editor.stageplay_object_authoring.frame_14kgnh": {
     "description": "stageplay_object_authoring host UI: Frame"
   },
-  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.free_puppet_pose_1l334o9": {
-    "description": "stageplay_object_authoring host UI: FREE / PUPPET / POSE"
+    "description": "stageplay_object_authoring host UI: LIVE / HELD / POSED"
   },
   "editor.stageplay_object_authoring.world_x_1gr5ctm": "World X",
   "@editor.stageplay_object_authoring.world_x_1gr5ctm": {
@@ -4216,9 +4264,9 @@
       }
     }
   },
-  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "Each part path accepts up to 256 characters; up to 256 overrides are retained. Free uses native appearance and cannot have overrides.",
+  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "Each part path accepts up to 256 characters; up to 256 overrides are retained. Live uses native appearance and cannot have overrides.",
   "@editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": {
-    "description": "stageplay_object_authoring host UI: Each part path accepts up to 256 characters; up to 256 overrides are retained. Free uses native appearance and cannot have overrides."
+    "description": "stageplay_object_authoring host UI: Each part path accepts up to 256 characters; up to 256 overrides are retained. Live uses native appearance and cannot have overrides."
   },
   "editor.stageplay_object_authoring.add_object_part_override_14md4zb": "Add object part override",
   "@editor.stageplay_object_authoring.add_object_part_override_14md4zb": {
@@ -4276,17 +4324,17 @@
   "@editor.stageplay_object_authoring.add_move_stop_at_playhead_1j2cd2c": {
     "description": "stageplay_object_authoring host UI: Add move / stop at playhead"
   },
-  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "Visual Puppet commands",
+  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "Visual Held commands",
   "@editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": {
-    "description": "stageplay_object_authoring host UI: Visual Puppet commands"
+    "description": "stageplay_object_authoring host UI: Visual Held commands"
   },
-  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Pose keys for authored frames and child part overrides.",
+  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Posed keys for authored frames and child part overrides.",
   "@editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": {
-    "description": "stageplay_object_authoring host UI: MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Pose keys for authored frames and child part overrides."
+    "description": "stageplay_object_authoring host UI: MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Posed keys for authored frames and child part overrides."
   },
-  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "Visual Puppet instruction",
+  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "Visual Held instruction",
   "@editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": {
-    "description": "stageplay_object_authoring host UI: Visual Puppet instruction"
+    "description": "stageplay_object_authoring host UI: Visual Held instruction"
   },
   "editor.stageplay_object_authoring.move_to_stop_12zy9ii": "MOVE_TO / STOP",
   "@editor.stageplay_object_authoring.move_to_stop_12zy9ii": {
@@ -4340,17 +4388,17 @@
   "@editor.stageplay_object_authoring.delete_command_true_false_1kytt6k": {
     "description": "stageplay_object_authoring host UI: Delete command: true / false"
   },
-  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "Free runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Puppet/Pose suspend AI and use visual child followers.",
+  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "Live runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Held/Posed suspend AI and use visual child followers.",
   "@editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": {
-    "description": "stageplay_object_authoring host UI: Free runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Puppet/Pose suspend AI and use visual child followers."
+    "description": "stageplay_object_authoring host UI: Live runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Held/Posed suspend AI and use visual child followers."
   },
-  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "Released animal: the source set supplies native species/art. Free runs the native animal routine; Puppet/Pose use visual motion without native effects. See auxiliary routine coverage.",
+  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "Released animal: the source set supplies native species/art. Live runs the native animal routine; Held/Posed use visual motion without native effects. See auxiliary routine coverage.",
   "@editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": {
-    "description": "stageplay_object_authoring host UI: Released animal: the source set supplies native species/art. Free runs the native animal routine; Puppet/Pose use visual motion without native effects. See auxiliary routine coverage."
+    "description": "stageplay_object_authoring host UI: Released animal: the source set supplies native species/art. Live runs the native animal routine; Held/Posed use visual motion without native effects. See auxiliary routine coverage."
   },
-  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}. Puppet/Pose suspend AI; state-machine appearances use held/authored frames.",
+  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}. Held/Posed suspend AI; state-machine appearances use held/authored frames.",
   "@editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": {
-    "description": "stageplay_object_authoring host UI: {value0}. Puppet/Pose suspend AI; state-machine appearances use held/authored frames.",
+    "description": "stageplay_object_authoring host UI: {value0}. Held/Posed suspend AI; state-machine appearances use held/authored frames.",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -5120,9 +5168,9 @@
   "@editor.stageplay_menu_presentation.choose_a_voice_or_start_with_a_preset_68904b": {
     "description": "stageplay_menu_presentation host UI: Choose a voice or start with a preset."
   },
-  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "Puppet moves with physics; Poser uses keys.",
+  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "Live moves with physics; Posed uses keys.",
   "@editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": {
-    "description": "stageplay_menu_presentation host UI: Puppet moves with physics; Poser uses keys."
+    "description": "stageplay_menu_presentation host UI: Live moves with physics; Posed uses keys."
   },
   "editor.stageplay_menu_presentation.actor_11kb11": "Actor",
   "@editor.stageplay_menu_presentation.actor_11kb11": {
@@ -5750,9 +5798,9 @@
   "@editor.editor_project_workspace.discard_changes_and_continue_12z0qjz": {
     "description": "editor_project_workspace host UI: Discard changes and continue"
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "Puppet preview unavailable: {value0}",
+  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "Live preview unavailable: {value0}",
   "@editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": {
-    "description": "stageplay_workspace host UI: Puppet preview unavailable: {value0}",
+    "description": "stageplay_workspace host UI: Live preview unavailable: {value0}",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -5864,9 +5912,9 @@
   "@editor.stageplay_object_authoring.other_object_f2s0a7": {
     "description": "stageplay_object_authoring host UI: Other object"
   },
-  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "No initialized visual graph is available at this frame. Start in Free in its native set, then switch once the native appearance has initialized.",
+  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "No initialized visual graph is available at this frame. Start in Live in its native set, then switch once the native appearance has initialized.",
   "@editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": {
-    "description": "stageplay_object_authoring host UI: No initialized visual graph is available at this frame. Start in Free in its native set, then switch once the native appearance has initialized."
+    "description": "stageplay_object_authoring host UI: No initialized visual graph is available at this frame. Start in Live in its native set, then switch once the native appearance has initialized."
   },
   "mutator.mutator_configuration_screen.configure_mutators_1crs5gr": "Configure mutators",
   "@mutator.mutator_configuration_screen.configure_mutators_1crs5gr": {
@@ -6387,9 +6435,9 @@
   "@editor.value.fly_to": {
     "description": "Display label for canonical editor option Fly To. Saved form values remain unchanged."
   },
-  "editor.value.free": "Free",
+  "editor.value.free": "Live",
   "@editor.value.free": {
-    "description": "Display label for canonical editor option Free. Saved form values remain unchanged."
+    "description": "Display label for object mode FREE (Live: the game drives the object). Saved form values remain unchanged."
   },
   "editor.value.gentle_stop": "Gentle stop",
   "@editor.value.gentle_stop": {
@@ -6475,17 +6523,17 @@
   "@editor.value.overshoot": {
     "description": "Display label for canonical editor option Overshoot. Saved form values remain unchanged."
   },
-  "editor.value.pose": "Pose",
+  "editor.value.pose": "Posed",
   "@editor.value.pose": {
-    "description": "Display label for canonical editor option Pose. Saved form values remain unchanged."
+    "description": "Display label for object mode POSE (Posed: hand-keyed). Saved form values remain unchanged."
   },
   "editor.value.proximity": "Proximity",
   "@editor.value.proximity": {
     "description": "Display label for canonical editor option Proximity. Saved form values remain unchanged."
   },
-  "editor.value.puppet": "Puppet",
+  "editor.value.puppet": "Held",
   "@editor.value.puppet": {
-    "description": "Display label for canonical editor option Puppet. Saved form values remain unchanged."
+    "description": "Display label for object mode PUPPET (Held: frozen and moved). Saved form values remain unchanged."
   },
   "editor.value.recovered": "Recovered",
   "@editor.value.recovered": {
@@ -6879,17 +6927,17 @@
   "@editor.menu.stageplay_hud.rec_camera_take": {
     "description": "Editor menu presentation: REC CAMERA TAKE"
   },
-  "editor.menu.stageplay_hud.rec_puppet_take": "REC PUPPET TAKE",
+  "editor.menu.stageplay_hud.rec_puppet_take": "REC LIVE TAKE",
   "@editor.menu.stageplay_hud.rec_puppet_take": {
-    "description": "Editor menu presentation: REC PUPPET TAKE"
+    "description": "Editor menu presentation: REC LIVE TAKE"
   },
   "editor.menu.stageplay_hud.fractional_zoom": "FRACTIONAL ZOOM",
   "@editor.menu.stageplay_hud.fractional_zoom": {
     "description": "Editor menu presentation: FRACTIONAL ZOOM"
   },
-  "editor.menu.stageplay_hud.rec_poser_take": "REC POSER TAKE",
+  "editor.menu.stageplay_hud.rec_poser_take": "REC POSED TAKE",
   "@editor.menu.stageplay_hud.rec_poser_take": {
-    "description": "Editor menu presentation: REC POSER TAKE"
+    "description": "Editor menu presentation: REC POSED TAKE"
   },
   "editor.menu.stageplay_hud.pick_position": "PICK POSITION",
   "@editor.menu.stageplay_hud.pick_position": {
@@ -7059,17 +7107,17 @@
   "@editor.menu.editor_project_workspace.keep_the_existing_file": {
     "description": "Editor menu presentation: Keep the existing file"
   },
-  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "Recording a Puppet take. Goals use native acceleration; Undo removes the whole take.",
+  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "Recording a Live take. Goals use native acceleration; Undo removes the whole take.",
   "@editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": {
-    "description": "Editor menu presentation: Recording a Puppet take. Goals use native acceleration; Undo removes the whole take."
+    "description": "Editor menu presentation: Recording a Live take. Goals use native acceleration; Undo removes the whole take."
   },
   "editor.menu.stageplay_workspace.recording_a_camera_take_one_take_is_one_undo_the_prompt_bar_lists_its_keys": "Recording a camera take. One take is one undo; the prompt bar lists its keys.",
   "@editor.menu.stageplay_workspace.recording_a_camera_take_one_take_is_one_undo_the_prompt_bar_lists_its_keys": {
     "description": "Editor menu presentation: Recording a camera take. One take is one undo; the prompt bar lists its keys."
   },
-  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "Recording a Poser take. Undo removes the whole visual take.",
+  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "Recording a Posed take. Undo removes the whole visual take.",
   "@editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": {
-    "description": "Editor menu presentation: Recording a Poser take. Undo removes the whole visual take."
+    "description": "Editor menu presentation: Recording a Posed take. Undo removes the whole visual take."
   },
   "editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost": "Unsaved scene edits are lost",
   "@editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost": {

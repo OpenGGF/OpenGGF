@@ -52,6 +52,11 @@ package com.openggf.game.rules;
  *        (docs/s1disasm/_incObj/01 Sonic.asm:1072-1074; S3K never adds it),
  *        Sonic CD {@code addi.w #56} (Main.asm:1688-1690), so both reach
  *        {@code +$168} with the screen unlocked.
+ * @param sharedLiveDeathPlanes
+ *        both player slots check the current camera limits. S3K reads the
+ *        same words in Tails_Check_Screen_Boundaries (sonic3k.asm:28447-28483)
+ *        and sub_15716 (sonic3k.asm:29257-29273). S2 has a separate
+ *        Tails_Max_Y_pos in Tails_Boundary_CheckBottom (s2.asm:40280-40296).
  */
 public record PlayerLevelBoundaryRules(
         boolean rightStrict,
@@ -62,7 +67,17 @@ public record PlayerLevelBoundaryRules(
         boolean deathFallRestartHandoffCancelsGravity,
         boolean hurtStopBottomKillUnsigned,
         int rightEdgeInset,
-        int rightEdgeExtension) {
+        int rightEdgeExtension,
+        boolean sharedLiveDeathPlanes) {
+
+    public PlayerLevelBoundaryRules(boolean rightStrict, boolean usesCentreY, boolean lockUsesScreenLockFlag,
+            boolean usesPreEasedMaxXDuringBossLock, boolean deathFallBottomReferenceIsCameraBottomBoundary,
+            boolean deathFallRestartHandoffCancelsGravity, boolean hurtStopBottomKillUnsigned,
+            int rightEdgeInset, int rightEdgeExtension) {
+        this(rightStrict, usesCentreY, lockUsesScreenLockFlag, usesPreEasedMaxXDuringBossLock,
+                deathFallBottomReferenceIsCameraBottomBoundary, deathFallRestartHandoffCancelsGravity,
+                hurtStopBottomKillUnsigned, rightEdgeInset, rightEdgeExtension, false);
+    }
 
     /** S1/S2/S3K right-edge geometry: {@code +$128}, plus {@code $40} when unlocked. */
     public PlayerLevelBoundaryRules(boolean rightStrict, boolean usesCentreY, boolean lockUsesScreenLockFlag,

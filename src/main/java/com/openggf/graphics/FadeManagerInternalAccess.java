@@ -15,6 +15,11 @@ public final class FadeManagerInternalAccess {
         return fade.isNextUpdateDeferred();
     }
 
+    /** Release an indefinite field while preserving in-flight fades and timed holds. */
+    public static void releaseHeldOverlayForImmediatePaletteLoad(FadeManager fade) {
+        fade.releaseHeldOverlayForImmediatePaletteLoad();
+    }
+
     /** Native palette routines may retain counted waits after their colour steps. */
     public static void startFadeFromWhite(FadeManager fade, Runnable onComplete, int terminalNoOpFrames) {
         java.util.Objects.requireNonNull(fade, "fade").startFadeFromWhite(onComplete, terminalNoOpFrames);

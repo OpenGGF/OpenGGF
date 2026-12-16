@@ -275,8 +275,13 @@ public class Sonic1BigSpikedBallObjectInstance extends AbstractObjectInstance
     // ---- Persistence ----
 
     @Override
+    public int getOutOfRangeReferenceX() {
+        // BBall_Move checks bball_origX after moving the ball (docs/s1disasm/_incObj/58 SYZ Big Spiked Ball.asm:45-54).
+        return origX;
+    }
+
+    @Override
     public boolean isPersistent() {
-        // out_of_range.w DeleteObject,bball_origX(a0) — checks origX not current X
         return !isDestroyed() && isOrigXOnScreen();
     }
 

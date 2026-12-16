@@ -134,6 +134,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private final Sonic2LevelEventManager levelEventManager = new Sonic2LevelEventManager();
     private final Sonic2PlayerArtModeAuthority playerArtModeAuthority = () ->
             Sonic2PlayerArtModeAuthority.onePlayer(levelEventManager.getPlayerCharacter()).initialLifePlc();
+    private static final com.openggf.game.internal.UntrackedEntriesSpawnWhileLive UNTRACKED_COPIES =
+            new com.openggf.game.internal.UntrackedEntriesSpawnWhileLive() { };
     private final Sonic2ZoneRegistry zoneRegistry = new Sonic2ZoneRegistry();
     private final com.openggf.game.sonic2.debug.Sonic2SpecialStageSpriteDebug specialStageSpriteDebug =
             new com.openggf.game.sonic2.debug.Sonic2SpecialStageSpriteDebug();
@@ -444,6 +446,11 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             // (docs/kis2disasm/s2.asm:88424-88434) call Touch_Rings first.
             return type.cast(com.openggf.game.internal.StageRingTouchOrder.BEFORE_OBJECTS);
         }
+        // ChkLoadObj skips a live placement only through its saved bit.
+        // Untracked records go straight to AllocateObject in both versions
+        // (s2.asm:33598-33610, docs/kis2disasm/s2.asm:35228-35240).
+        if (type == com.openggf.game.internal.UntrackedEntriesSpawnWhileLive.class)
+            return type.cast(UNTRACKED_COPIES);
         if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
             return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);

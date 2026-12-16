@@ -17,7 +17,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools/modding/native-windows"))
-from build_windows import digest, run, extract_jar, archive_bundle, retention_inputs
+from build_windows import digest, run, extract_jar, archive_bundle, retention_inputs, bootstrap_control
 from build_inputs import tool
 
 from toolchain import VERSION as GRAAL_VERSION, ASSETS
@@ -35,22 +35,6 @@ def elf_x64(path):
     data = Path(path).read_bytes()[:64]
     if len(data)<64 or data[:6]!=b"\x7fELF\x02\x01" or struct.unpack_from("<H",data,18)[0]!=62:
         raise ValueError("Expected Linux x64 ELF: " + str(path))
-
-def bootstrap_control(work, engine):
-    # Compile separately: this fixture must remain invisible to image analysis.
-    classes=work / "bootstrap-control-classes";classes.mkdir()
-    run([tool("javac"),"--release","25","-cp",engine,"-d",classes,
-        Path(__file__).parent / "BootstrapControl.java"],work)
-    manifest=classes / "META-INF/openggf-mod.yaml";manifest.parent.mkdir()
-    manifest.write_text('formatVersion: 1\nid: native-bootstrap-control\nname: Native bootstrap control\n'
-        'version: 0.1.0\nauthors: [OpenGGF contributors]\ndescription: Runtime-loaded JDK bootstrap regression control.\nengineApiRange: ">=0.7.0 <0.8.0"\n'
-        'type: patch\nbaseGame: s2\nentrypoint: nativecontrol.BootstrapControl\n'
-        'dependencies: []\naudioOverrides: {}\nartOverrides: {}\n')
-    fixture=work / "bootstrap-control.jar"
-    sdk=next((ROOT / "target").glob("*-openggf-mod-sdk.jar"))
-    run([tool("java"), "--enable-native-access=ALL-UNNAMED","-cp",os.pathsep.join(map(str,(engine,sdk))),
-        "com.openggf.tools.modsdk.GgfModCli","package","--input",classes,"--out",fixture],work)
-    return fixture
 
 def assemble(bundle, image, engine, inputs, contract, graal, evidence, native_source=None):
     bundle.mkdir(parents=True, exist_ok=False)

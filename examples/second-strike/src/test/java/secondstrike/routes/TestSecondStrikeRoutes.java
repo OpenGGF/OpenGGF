@@ -84,12 +84,35 @@ public final class TestSecondStrikeRoutes {
                 new LogicalRomResolver(() -> originalRomBytes), SonicConfigurationService.createStandalone(), List.of())) {
         var plan = kit.plan("second-strike");
         var module = kit.launch(new Sonic3kGameModule(), new GameplayLaunchRequest("s3k", "sonic", List.of()));
-        assertEquals(11, plan.objectFactories().size());
+        // Other zones register their own factories in the same plan.
+        var opening = List.of("spotter", "guard", "artillery", "artillery-split", "shot", "caterkiller",
+                "robotnik-monitor", "gumball-post", "sphere-post", "brittle-log", "exit-lookout-tree");
+        for (String key : opening) {
+            assertTrue(plan.objectFactories().containsKey("second-strike:" + key), key);
+        }
         for (boolean fire : List.of(false, true)) {
             var originals = fire ? fireObjects : forestObjects;
             var inventory = new NativeInventory(originals, fire ? fireRings : forestRings);
             assertSame(inventory, module.transformDecodedLevel(inventory));
-            var bound = inventory.getObjects().stream().filter(spawn -> spawn.ownerModId() != null
+            var placements = inventory.getObjects();
+            assertEquals(originals.size(), placements.size());
+            // Keep native entrances, rocks, vines and character routes intact. Only
+            // the marked checkpoint in each bank should invite a bonus stage.
+            int markedPost = fire ? 476 : 102;
+            for (int i = 0; i < placements.size(); i++) {
+                var original = originals.get(i);
+                var placed = placements.get(i);
+                if (i == markedPost) {
+                    assertEquals(0x34, placed.objectId());
+                    assertEquals(fire ? "second-strike:sphere-post" : "second-strike:gumball-post",
+                            placed.objectKey());
+                } else if (original.objectId() == 0x34 || original.objectId() == 0x85
+                        || original.objectId() == 0x05 || original.objectId() == 0x10
+                        || (original.objectId() == 0x01 && (original.subtype() & 0xF) == 4)) {
+                    assertEquals(original, placed, "native placement " + i);
+                }
+            }
+            var bound = placements.stream().filter(spawn -> spawn.ownerModId() != null
                     && java.util.Set.of(0x8C, 0x8D, 0x8E, 0x8F).contains(spawn.objectId())).toList();
             assertEquals(fire ? 16 : 9, bound.size());
             for (var spawn : bound) {
@@ -98,7 +121,7 @@ public final class TestSecondStrikeRoutes {
                 assertEquals(original.x(), spawn.x()); assertEquals(original.y(), spawn.y());
                 assertEquals(original.renderFlags(), spawn.renderFlags()); assertEquals(original.rawYWord(), spawn.rawYWord());
                 assertEquals(original.respawnTracked(), spawn.respawnTracked());
-                assertTrue(List.of(0x8C, 0x8D, 0x8E, 0x8F).contains(spawn.objectId()));
+                assertEquals("second-strike", spawn.ownerModId());
                 assertTrue(plan.objectFactories().containsKey(spawn.objectKey()));
             }
             if (fire) {

@@ -100,9 +100,11 @@ public class MhzPollenParticleInstance extends AbstractObjectInstance implements
         boolean wasRenderFlagOnScreen = renderFlagOnScreen;
         if (!enteredFloatingRoutine) {
             SubpixelMotion.moveSprite2(motion);
-            if (motion.yVel < 0) {
-                motion.yVel += gravityStep << 2;
-            }
+            // Obj_MHZ_Pollen and loc_3DC18 add the full acceleration before
+            // testing the sign (sonic3k.asm:81813-81821,81846-81853). A burst
+            // can have zero initial Y velocity when the table cancels the
+            // impulse. It still gets this step before the slower drift.
+            motion.yVel += gravityStep << 2;
             if (motion.yVel >= 0) {
                 routine = Routine.FLOATING;
                 if (!preserveInitialAngleOnFloat) {

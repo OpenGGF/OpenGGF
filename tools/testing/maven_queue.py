@@ -150,7 +150,13 @@ def handle_termination():
 
 
 def is_test_invocation(mvn_args):
-    if any(arg in ('-DskipTests', '-DskipTests=true', '-Dmaven.test.skip=true') for arg in mvn_args):
+    # A later -D definition replaces the same property, including an explicit false.
+    skips = {}
+    for arg in mvn_args:
+        key, sep, value = arg.partition('=')
+        if key in ('-DskipTests', '-Dmaven.test.skip'):
+            skips[key] = not sep or value.lower() == 'true'
+    if any(skips.values()):
         return False
     return any(arg in TEST_GOALS or arg.startswith('-Dtest=') for arg in mvn_args)
 
@@ -300,6 +306,12 @@ def parse_wrapper_args(argv):
             raise SystemExit(0)
         mvn_args.append(arg)
         i += 1
+    if '--lean' in mvn_args:
+        raise SystemExit(
+            '--lean was retired. Even a single -Dtest selector can trigger full compilation. '
+            'The Maven compiler uses the build JVM heap (check MAVEN_OPTS). '
+            'Surefire forks have a separate heap (check surefire.argLine). '
+            'Rerun the queued command without --lean.')
     return opts, mvn_args
 
 

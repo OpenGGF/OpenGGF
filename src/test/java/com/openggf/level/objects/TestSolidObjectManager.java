@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.game.GameModule;
@@ -18,6 +19,11 @@ import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic1.Sonic1GameModule;
+import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
+import com.openggf.game.sonic1.objects.Sonic1BreakableWallObjectInstance;
+import com.openggf.game.sonic1.objects.Sonic1SpinPlatformObjectInstance;
+import com.openggf.game.sonic1.objects.Sonic1TeleporterObjectInstance;
+import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
@@ -64,6 +70,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Isolated
@@ -88,6 +95,142 @@ public class TestSolidObjectManager {
 
         assertInstanceOf(Sonic2GameModule.class, GameModuleRegistry.getBootstrapDefault(),
                 "a following class must not inherit Sonic 1 unified-collision rules");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0, -76, false", "0, -67, true", "0, 67, true", "0, 76, false",
+            "128, -17, false", "128, -16, true", "128, 15, true", "128, 16, false"
+    })
+    void s1SpinPlatformChecksBothTheSolidSpanAndTheVariantLandingWidth(
+            int subtype, int dx, boolean lands) {
+        var platform = new Sonic1SpinPlatformObjectInstance(
+                new ObjectSpawn(100, 100, 0x69, subtype | 1, 0, false, 0));
+        var manager = s1ContactManager(platform);
+        // Spin_Main starts the trapdoor on its closing animation. Wait for
+        // frame zero before probing a landing. The spinner starts flat.
+        var player = s1ContactPlayer(100, 10);
+        if (subtype == 0) {
+            for (int tick = 0; tick < 8; tick++) {
+                manager.update(0, player, List.of(), tick, false, true, false);
+            }
+        }
+        ((AbstractObjectInstance) platform).captureNativeDisplayVisibility(true);
+        int height = subtype == 0 ? 12 : 7;
+        player.setCentreX((short) (100 + dx));
+        player.setCentreY((short) (100 - height - 19));
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        manager.update(0, player, List.of(), 8, false, true, false);
+        assertTrue(platform.isSolidFor(player));
+        assertTrue(platform.isWithinSolidContactBounds());
+        assertEquals(lands, player.isOnObject());
+        assertEquals(!lands, player.getAir());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1, false", "0, true", "223, true", "224, false"})
+    void s1FirstFloorBreakMovesTheLeftLandingEdgeButKeepsTheRightEdge(int dx, boolean lands) {
+        var floor = new Sonic1FalseFloorInstance(new ObjectSpawn(0x2080, 0x5D0, 0x83, 0, 0, false, 0));
+        var manager = s1ContactManager(floor);
+        var player = s1ContactPlayer(0x2000, 0x500);
+        manager.update(0x2000, player, List.of(), 0, false, true, false);
+        floor.signalDisintegrate();
+        manager.update(0x2000, player, List.of(), 1, false, true, false);
+
+        // The first $20-wide block disappears on the next dispatch. The
+        // remaining seven span [$2020, $2100) before the extra $B of reach.
+        player.setCentreX((short) (0x2020 + dx));
+        player.setCentreY((short) (floor.getY() - 16 - 19));
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        manager.update(0x2000, player, List.of(), 2, false, true, false);
+        assertEquals(lands, player.isOnObject());
+        assertEquals(!lands, player.getAir());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-0x100, 0x100})
+    void s1FalseFloorStopsOnlyARisingPlayerUnderneath(int speed) {
+        var floor = new Sonic1FalseFloorInstance(new ObjectSpawn(0x2080, 0x5D0, 0x83, 0, 0, false, 0));
+        var manager = s1ContactManager(floor);
+        var player = s1ContactPlayer(0x2080, 0x500);
+        manager.update(0x2000, player, List.of(), 0, false, true, false);
+
+        // Solid_Below (_incObj/sub SolidObject.asm:278-301), FixBugs=0.
+        // Only upward motion corrects the overlap and cancels Y speed.
+        int overlapY = floor.getY() + 24;
+        player.setCentreY((short) overlapY);
+        player.setYSpeed((short) speed);
+        player.setAir(true);
+        manager.update(0x2000, player, List.of(), 1, false, true, false);
+        assertEquals(Math.max(speed, 0), player.getYSpeed());
+        assertEquals(speed < 0, player.getCentreY() > overlapY);
+        if (speed > 0) assertEquals(overlapY, player.getCentreY());
+        assertTrue(player.getAir());
+        assertFalse(player.isOnObject());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0x47F, 0x480, -0x480})
+    void s1SmashClearsTheContactPushOnlyWhenTheWallBreaks(int speed) {
+        var wall = new Sonic1BreakableWallObjectInstance(new ObjectSpawn(100, 100, 0x3C, 0, 0, false, 0));
+        var manager = s1ContactManager(wall);
+        var player = s1ContactPlayer(speed < 0 ? 126 : 74, 100);
+        player.setRolling(true);
+        player.setAnimationId(Sonic1AnimationIds.ROLL.id());
+        player.setXSpeed((short) speed);
+        player.setGSpeed((short) speed);
+        manager.update(0, player, List.of(), 0, false, true, false);
+
+        boolean broken = Math.abs(speed) >= 0x480;
+        assertEquals(broken, wall.isDestroyed());
+        assertEquals(!broken, player.getPushing());
+        assertEquals(broken ? speed : 0, player.getXSpeed());
+        assertEquals(broken ? speed : 0, player.getGSpeed());
+    }
+
+    @Test
+    void s1TeleporterClearsPushOnlyAtCaptureAndPreservesTheStandingBit() {
+        var teleporter = new Sonic1TeleporterObjectInstance(new ObjectSpawn(100, 100, 0x72, 0, 0, false, 0));
+        var player = s1ContactPlayer(116, 100);
+        teleporter.setServices(new TestObjectServices().withGameModule(new Sonic1GameModule()));
+        player.setPushing(true);
+        player.setOnObject(true);
+        teleporter.update(0, player);
+        assertTrue(player.getPushing());
+        assertFalse(player.isObjectControlled());
+
+        player.setCentreX((short) 115);
+        teleporter.update(1, player);
+        assertTrue(player.isObjectControlled());
+        assertFalse(player.getPushing());
+        assertTrue(player.isOnObject());
+        assertTrue(player.getAir());
+        assertEquals(100, player.getCentreX());
+    }
+
+    private ObjectManager s1ContactManager(ObjectInstance object) {
+        var module = new Sonic1GameModule();
+        GameModuleRegistry.setCurrent(module);
+        var services = new TestObjectServices().withGameModule(module)
+                .withCamera(new Camera(SonicConfigurationService.createStandalone()))
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry());
+        var manager = buildManager(object, services);
+        services.withDirectObjectManager(manager);
+        return manager;
+    }
+
+    private static TestPlayableSprite s1ContactPlayer(int x, int y) {
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_1);
+        player.setWidth(20);
+        player.setHeight(38);
+        player.applyCustomRadii(9, 19);
+        player.setCentreX((short) x);
+        player.setCentreY((short) y);
+        player.setAir(false);
+        return player;
     }
 
     @Test
@@ -3186,6 +3329,12 @@ public class TestSolidObjectManager {
         assertTrue(player.isOnObject());
 
         player.applyCrushDeath();
+        TestSolidObject earlier = new TestSolidObject(200, 100, params, true);
+        manager.addDynamicObject(earlier);
+        manager.processImmediateInlineSolidCheckpoint(earlier, player, List.of());
+        assertTrue(player.isOnObject(), "the other platform has no standing bit for this rider");
+        assertSame(object, manager.getRidingObject(player), "the supporting platform still has a turn");
+
         manager.processImmediateInlineSolidCheckpoint(object, player, List.of());
 
         assertFalse(player.isOnObject(),

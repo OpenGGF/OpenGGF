@@ -567,7 +567,8 @@ final class GameLoopSpecialStageLifecycle {
         int totalEmeralds = host.gameState().getEmeraldCount();
         // Native results creation stays bound to this executing provider and world.
         resultsScreen = prepared != null ? prepared : com.openggf.game.sonic3k.specialstage.S3kSpecialStageWorldAccess.createResults(
-                ssProvider, host.boundGameplayContext(), ssRingsCollected, ssEmeraldCollected, ssStageIndex, totalEmeralds);
+                ssProvider, host.boundGameplayContext(), ssRingsCollected, ssEmeraldCollected, ssStageIndex, totalEmeralds,
+                () -> host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE));
 
         if (resultsScreen == null) {
             resultsScreen = NoOpResultsScreen.INSTANCE;
@@ -657,6 +658,9 @@ final class GameLoopSpecialStageLifecycle {
     void doExitResultsScreen() {
         // Clean up results screen
         boolean nativeResultsReturn = activeSpecialStageProvider instanceof NativeSpecialStageResultsSetup;
+        // The native results owner already handled its save before the first tally frame.
+        boolean saveOnReturn = !com.openggf.game.sonic3k.specialstage.S3kSpecialStageWorldAccess
+                .isNativeWorldCreation(activeSpecialStageProvider);
         resultsScreen = null;
         host.deregisterSpecialStageAdapter();
         activeSpecialStageProvider = NoOpSpecialStageProvider.INSTANCE;
@@ -702,7 +706,7 @@ final class GameLoopSpecialStageLifecycle {
                 GameMode old = host.changeMode(GameMode.LEVEL);
                 host.notifyModeChanged(old);
                 startResultsReturnFadeIn();
-                host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
+                if (saveOnReturn) host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
             });
             return;
         }
@@ -747,12 +751,9 @@ final class GameLoopSpecialStageLifecycle {
         // (BonusStageTransitionCoordinator.restoreReturnState); the
         // special-stage return is the second implementation of the same contract
         // and was missing it.
-        int returnStarPostActivationMark = -1;
         RespawnState checkpointBeforeReturnReload = host.level().getCheckpointState();
-        if (checkpointBeforeReturnReload != null) {
-            returnStarPostActivationMark =
-                    checkpointBeforeReturnReload.getStarPostActivationMark();
-        }
+        int retainedStarPostMark = checkpointBeforeReturnReload == null
+                ? -1 : checkpointBeforeReturnReload.getStarPostActivationMark();
         // The reload's title card is presented below by this method, so the
         // load must request it (keeping the queued initial PLCs live for the
         // card's locked loop) rather than model an omitted presentation.
@@ -765,7 +766,6 @@ final class GameLoopSpecialStageLifecycle {
             com.openggf.level.NativeLevelLoadAccess.afterAttempt(cleanupLevel,
                     () -> cleanupLevel.setResultsReturnCardOwnedByCaller(false));
         }
-        int retainedStarPostMark = returnStarPostActivationMark;
         com.openggf.level.NativeLevelLoadAccess.afterPlayerAssembly(host.level(), () -> {
             if (retainedStarPostMark >= 0) {
                 RespawnState checkpointAfterReturnReload = host.level().getCheckpointState();
@@ -789,7 +789,7 @@ final class GameLoopSpecialStageLifecycle {
             host.notifyModeChanged(oldMode);
             com.openggf.level.NativeLevelLoadAccess.afterCompletion(host.level(), () -> {
                 startResultsReturnFadeIn();
-                host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
+                if (saveOnReturn) host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE);
             });
             LOGGER.info("Exited Results Screen directly into the HPZ sanctuary hub"
                     + " (stage=" + ssStageIndex + ", success=" + ssEmeraldCollected + ")");
@@ -818,8 +818,10 @@ final class GameLoopSpecialStageLifecycle {
         // Reveal the title card from the exit fade's colour. Without this, the overlay
         // persists indefinitely because completeFade() sees no new fade was started.
         com.openggf.level.NativeLevelLoadAccess.afterTitlePrefix(host.level(), this::startResultsReturnFadeIn);
-        com.openggf.level.NativeLevelLoadAccess.afterCompletion(host.level(),
-                () -> host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE));
+        if (saveOnReturn) {
+            com.openggf.level.NativeLevelLoadAccess.afterCompletion(host.level(),
+                    () -> host.requestSessionSave(SaveReason.SPECIAL_STAGE_SAVE));
+        }
 
         LOGGER.info("Exited Results Screen, entering Title Card for zone " + zoneIndex + " act " + actIndex);
     }

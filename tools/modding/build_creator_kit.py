@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a reproducible, versioned unpublished creator kit from local artifacts.
+"""Create a reproducible, versioned creator kit from local artifacts.
 
 Contains only matching packaged jars, generated API docs, handbook, launchers and
 authored starter sources. No ROMs, runtime config, build trees or saves are copied.
@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
@@ -86,7 +87,52 @@ def pending_migration(root):
     return {line.strip() for line in listing.read_text().splitlines() if line.strip() and not line.startswith("#")}
 
 
-def export_examples(root):
+def bundled_mica_art(project, engine):
+    """Use the same authored inventory and converted sheets as the matching player package."""
+    with zipfile.ZipFile(io.BytesIO(engine)) as engine_jar:
+        try:
+            manifest = json.loads(engine_jar.read("META-INF/openggf/bundled-mods.json"))
+            records = [mod for mod in manifest["mods"] if mod["id"] == "mica-and-talon"]
+            if len(records) != 1 or manifest["formatVersion"] != 1:
+                raise ValueError("Expected one bundled MICA and TALON mod in the engine manifest")
+            record = records[0]
+            packed = engine_jar.read("openggf-bundled/" + record["file"])
+        except KeyError as error:
+            raise ValueError("Missing bundled MICA and TALON mod; rebuild with -Puniversal-jar") from error
+    if len(packed) != record["size"] or hashlib.sha256(packed).hexdigest() != record["sha256"]:
+        raise ValueError("Bundled MICA and TALON mod differs from the engine manifest")
+
+    # Read the repository's own resource declaration without running its build.
+    # Never scan target/ or copy arbitrary files from the nested jar.
+    inventory = runpy.run_path(str(ROOT / "examples/mica-and-talon/build.py"))["INVENTORY"]
+    art = {}
+    with zipfile.ZipFile(io.BytesIO(packed)) as bundle:
+        names = set(bundle.namelist())
+        if len(names) != len(bundle.infolist()):
+            raise ValueError("Duplicate entry in bundled MICA and TALON mod")
+        for _, _, sheet in inventory["sheets"]:
+            if sheet not in names or not (data := bundle.read(sheet)).startswith(b"GGFP"):
+                raise ValueError(f"Missing or invalid MICA and TALON playable sheet: {sheet}")
+            art[sheet] = data
+        for source, destination, patterns in inventory["surfaces"]:
+            directory = project / source
+            for pattern in patterns:
+                for file in sorted(directory.glob(pattern)):
+                    name = (Path(destination) / file.relative_to(directory)).as_posix()
+                    if (not file.is_file() or file.resolve() != file.absolute() or name not in names
+                            or bundle.read(name) != file.read_bytes()):
+                        raise ValueError(f"Missing, linked or stale MICA and TALON surface: {name}")
+                    art[name] = bundle.read(name)
+        # A deleted source file disappears from the glob. Do not silently
+        # export a partial character from a stale, otherwise valid engine.
+        missing = sorted(name for name in names
+                         if name.startswith("art/") and not name.endswith("/") and name not in art)
+        if missing:
+            raise ValueError(f"Undeclared or removed MICA and TALON art: {missing[0]}")
+    return art
+
+
+def export_examples(root, *, engine=None, api_description=""):
     entries = {}
     pending = pending_migration(root)
     for name, project in exported_projects(root).items():
@@ -103,6 +149,12 @@ def export_examples(root):
                 if (file.is_file() and "__pycache__" not in relative.parts and file.suffix != ".pyc"
                         and file.name != "ggfmod.local.json"):
                     entries["examples/" + name + "/" + relative.as_posix()] = file.read_bytes()
+        if name == "mica-and-talon" and engine is not None:
+            for resource, data in bundled_mica_art(project, engine).items():
+                path = f"examples/{name}/src/main/resources/{resource}"
+                if path in entries:
+                    raise ValueError(f"Bundled art collides with a source resource: {resource}")
+                entries[path] = data
         # Controller recipes are creator inputs; rendered captures, ROMs and
         # runtime state are not. Never follow a linked walkthrough source.
         walkthroughs = project / "walkthroughs"
@@ -141,7 +193,8 @@ def export_examples(root):
         instructions = f'''# Build {name} from the creator kit
 
 Use a Java **25 JDK** and Python 3, or Maven **3.8 or newer**. Keep `engine.jar`
-and `sdk.jar` from the same creator kit/source commit; this is a mutable candidate.
+and `sdk.jar` from the same creator kit and source commit.
+{api_description}
 {legacy_note}
 From this project directory, build with the portable launcher:
 
@@ -324,15 +377,15 @@ def collect(root, commit, allow_dirty=False, source_dirty=False):
             entries["handbook/" + file.relative_to(root / "docs/modding").as_posix()] = file.read_bytes()
     for file in ("build_project.py",):
         entries["tools/" + file] = (root / "tools/modding" / file).read_bytes()
-    entries.update(export_examples(root))
-    relocate_markdown_links(root, entries, commit)
-    entries["ggfmod"] = b'#!/bin/sh\nset -eu\nkit=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "${JAVA_HOME:+$JAVA_HOME/bin/}java" --enable-native-access=ALL-UNNAMED -cp "$kit/engine.jar:$kit/sdk.jar" com.openggf.tools.modsdk.GgfModCli "$@"\n'
-    entries["ggfmod.ps1"] = b'param([Parameter(ValueFromRemainingArguments=$true)][string[]]$CommandArgs)\n$javaExe = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin/java" } else { "java" }\n& $javaExe --enable-native-access=ALL-UNNAMED -cp "$PSScriptRoot/engine.jar$([IO.Path]::PathSeparator)$PSScriptRoot/sdk.jar" com.openggf.tools.modsdk.GgfModCli @CommandArgs\nexit $LASTEXITCODE\n'
     api_version = policy["currentApi"]
     if policy["currentStatus"] == "published":
         api_description = f"Published Mod API {api_version}. Its immutable signature baseline is tracked with the release."
     else:
         api_description = f"Mutable unpublished Mod API {api_version} candidate."
+    entries.update(export_examples(root, engine=entries["engine.jar"], api_description=api_description))
+    relocate_markdown_links(root, entries, commit)
+    entries["ggfmod"] = b'#!/bin/sh\nset -eu\nkit=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "${JAVA_HOME:+$JAVA_HOME/bin/}java" --enable-native-access=ALL-UNNAMED -cp "$kit/engine.jar:$kit/sdk.jar" com.openggf.tools.modsdk.GgfModCli "$@"\n'
+    entries["ggfmod.ps1"] = b'param([Parameter(ValueFromRemainingArguments=$true)][string[]]$CommandArgs)\n$javaExe = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin/java" } else { "java" }\n& $javaExe --enable-native-access=ALL-UNNAMED -cp "$PSScriptRoot/engine.jar$([IO.Path]::PathSeparator)$PSScriptRoot/sdk.jar" com.openggf.tools.modsdk.GgfModCli @CommandArgs\nexit $LASTEXITCODE\n'
     entries["README.md"] = f'# OpenGGF {release} creator kit\n\n{api_description} Built at {commit}. Read handbook/getting-started.md. Java 25 and Python 3 for portable builds; Maven 3.8+ for uncached test dependencies or advanced builds. The kit requires your own ROMs or Sonic CD disc to play.\n\nUse `sh ggfmod init /absolute/project --id my-mod --kind scene --package example.mymod`. Use `python3 tools/build_project.py /absolute/project --doctor` then the same command without `--doctor` to build starters or exported examples. Add `--test --testkit /absolute/kit/mod-testkit.jar` for tests or `--run` with the required game media paths to play. Matching engine.jar and sdk.jar default to this kit; optional local paths are documented in the handbook. The Maven workflow remains available. API docs are in api-docs.jar (unzip to browse); testkit support is in mod-testkit.jar.\n'.encode()
     entries["creator-kit.json"] = json.dumps({"formatVersion": 1, "engineVersion": release, "apiVersion": policy["currentApi"], "apiStatus": policy["currentStatus"], "sourceCommit": commit, "sourceDirty": dirty, "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(entries.items())}}, indent=2, sort_keys=True).encode() + b"\n"
     return entries

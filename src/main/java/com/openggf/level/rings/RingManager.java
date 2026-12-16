@@ -9,6 +9,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.internal.SpriteTableBuildProfile;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelState;
+import com.openggf.game.internal.LostRingDisplayProfile;
 import com.openggf.game.internal.RingExtraLifeReplacesPickupSound;
 import com.openggf.game.internal.VerticalRingPlacement;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
@@ -129,6 +130,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         this.lostRings.objectId = lostRingObjectId;
         this.lostRings.spillAtOwnerTurn = module != null
                 && module.getGameService(com.openggf.game.internal.LostRingSpillAtOwnerTurn.class) != null;
+        this.lostRings.continuousSpin = module != null
+                && module.getGameService(LostRingDisplayProfile.Spin.class) == LostRingDisplayProfile.Spin.CONTINUOUS;
         this.stageRingsUseObjectTouchCollection =
                 ringRules != null && ringRules.stageRingsUseObjectTouchCollection();
         this.ringExtraLifeReplacesPickupSound = module != null
@@ -200,7 +203,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             nativeCompetitionStreaming.reset(placement.getAllSpawns(), cameraX);
             refreshNativeCompetitionRingInterest();
         }
-        lostRings.reset();
+        lostRings.resetStage();
         spinBounds = null;
     }
 
@@ -1122,6 +1125,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         renderer.drawFrameIndex(frameIndex, x, y);
     }
 
+    void drawLostRingSparkle(int x, int y, int elapsed) {
+        if (renderer == null || renderer.getSparkleFrameCount() <= 0) return;
+        int count = renderer.getSparkleFrameCount();
+        int delay = renderer.getSparkleFrameDelay();
+        int offset = elapsed / delay;
+        // loc_1AC68 (sonic3k.asm:36254-36260) leaves mapping_frame alone.
+        // loc_1A7D6 (sonic3k.asm:35705-35712) still draws it before the next pass deletes.
+        if (elapsed == count * delay && renderer.spriteSheet.drawsLastSparkleOnAdvance()) {
+            offset = count - 1;
+        }
+        if (offset < count) drawSparkleAt(x, y, offset);
+    }
+
     /**
      * Check if ring rendering is available.
      */
@@ -1693,7 +1709,9 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return false;
         }
 
-        ar.animationFrameTimer = renderer.getSparkleFrameDelay();
+        // loc_1AC00 (sonic3k.asm:36206-36215) reloads the script byte on
+        // underflow. A reload of 5 holds the mapping for six object passes.
+        ar.animationFrameTimer = renderer.spriteSheet.getSparkleTimerReload();
         if (ar.sparkleAnimationFrame >= renderer.getSparkleFrameCount()) {
             ar.sparkleAnimationFrame++;
             return false; // $FC advances routine; the next object pass deletes.
@@ -2369,6 +2387,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         private int objectId = LostRingObjectInstance.DEFAULT_OBJECT_ID;
         /** {@link com.openggf.game.internal.LostRingSpillAtOwnerTurn}. */
         private boolean spillAtOwnerTurn;
+        private boolean continuousSpin;
 
         private final LevelManager levelManager;
         private final RingRenderer renderer;
@@ -2396,6 +2415,20 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             for (int i = 0; i < MAX_LOST_RINGS; i++) {
                 ringPool[i] = new LostRing();
             }
+        }
+
+        private void resetStage() {
+            reset();
+            // GM_Level (sonic.asm:2740-2743) clears all three Sync4 values.
+            if (continuousSpin) spillAnimation.restore(new int[3]);
+        }
+
+        private void startSpill(boolean synchronizedSpin) {
+            reset();
+            // RLoss_Count (_incObj/25, 37 Rings.asm:270) writes only v_ani3_time.
+            // Sync4 (sonic.asm:3165-3175) continues from the previous accumulator.
+            if (synchronizedSpin) spillAnimation.restartCounter();
+            else spillAnimation.reset();
         }
 
         private void reset() {
@@ -2544,10 +2577,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 }
                 return;
             }
-            if (spillInitialized) {
-                reset();
-                spillAnimation.reset();
-            }
+            boolean synchronizedSpin = continuousSpin && !beyondNativeLimit;
+            if (spillInitialized) startSpill(synchronizedSpin);
             int previousSlot = firstReservedSlot;
             int spawned = 0;
             for (int i = 0; i < toSpawn; i++) {
@@ -2600,9 +2631,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 }
 
                 if (!spillInitialized) {
-                    reset();
-                    // Obj37_Init resets the shared lifetime and spin owner.
-                    spillAnimation.reset();
+                    startSpill(synchronizedSpin);
                     spillInitialized = true;
                 }
 
@@ -2622,7 +2651,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 if (objectManager != null && i == 0 && existingOwner != null) {
                     // .DoInit with a1 = a0: the owner turns into the first ring in its own slot.
                     existingOwner.beginSpill(x, y, xVel, yVel, phase, LIFETIME_FRAMES, spillAnimation);
-                    existingOwner.initializeNativeDisplayState();
+                    existingOwner.initializeNativeDisplayState(synchronizedSpin);
                 } else if (objectManager != null) {
                     LostRingObjectInstance ringObject = LostRingObjectInstance.spawn(objectId,
                             x, y, xVel, yVel,
@@ -2646,7 +2675,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                         ringObject.deferFirstUpdateUntilOwnerPass();
                     }
                     objectManager.spawnLostRingObjectAtSlot(ringObject, slotIndex);
-                    ringObject.initializeNativeDisplayState();
+                    ringObject.initializeNativeDisplayState(synchronizedSpin);
                     if (applyInitialObjectStep
                             && appliesInitialObj37Step(slotIndex, firstReservedSlot)) {
                         ringObject.updateMovement();

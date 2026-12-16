@@ -60,7 +60,6 @@ public final class S3kSlotBonusStageRuntime {
     private boolean exitTriggered;
     private AbstractPlayableSprite slotPlayer;
     private S3kSlotBonusCageObjectInstance slotCage;
-    private boolean continueAwarded;
     // ROM loc_4BC1E's goal-fade trigger executes `move.w #60,$38(a0)`
     // (sonic3k.asm:99017). $38 is the character_id offset
     // (sonic3k.constants.asm:66), so the high byte of 60 (=$003C) overwrites
@@ -87,7 +86,6 @@ public final class S3kSlotBonusStageRuntime {
         slotPlayer = null;
         slotArt = null;
         slotCage = null;
-        continueAwarded = false;
         goalFadeRollOverrideApplied = false;
         baseSlotAnimations = null;
         goalFadeAnimations = null;
@@ -286,7 +284,6 @@ public final class S3kSlotBonusStageRuntime {
         slotPlayer = null;
         slotArt = null;
         slotCage = null;
-        continueAwarded = false;
         goalFadeRollOverrideApplied = false;
         baseSlotAnimations = null;
         goalFadeAnimations = null;
@@ -310,7 +307,7 @@ public final class S3kSlotBonusStageRuntime {
     private record RuntimeRewindState(S3kSlotStageState.RewindState stage, S3kSlotRenderBuffers.RewindState buffers,
             S3kSlotPlayerRuntime.RewindState player, com.openggf.game.rewind.schema.RewindObjectStateBlob layoutRenderer,
             java.util.List<com.openggf.game.rewind.schema.RewindObjectStateBlob> legacyAnimations, boolean exitTriggered,
-            boolean continueAwarded, boolean goalRollOverride,
+            boolean goalRollOverride,
             int lastFrame, short[] points, int visibleFrame, S3kSlotPlayerArt.RewindState art,
             com.openggf.game.rewind.identity.ObjectRefId cage,
             java.util.List<com.openggf.game.rewind.identity.ObjectRefId> ringRewards,
@@ -329,7 +326,7 @@ public final class S3kSlotBonusStageRuntime {
         return new RuntimeRewindState(slotStageState.captureSlotRewindState(),
                 slotRenderBuffers.captureSlotRewindState(),slotPlayerRuntime.captureSlotRewindState(),
                 com.openggf.game.rewind.schema.CompactFieldCapturer.capture(slotLayoutRenderer),layoutAnimator.captureSlotRewindState(),
-                exitTriggered,continueAwarded,goalFadeRollOverrideApplied,lastFrameCounter,
+                exitTriggered,goalFadeRollOverrideApplied,lastFrameCounter,
                 pointGrid,slotRenderBuffers.visibleFrameIndex(visibleCells),
                 slotArt==null?null:slotArt.capture(),requireRuntimeObjectId(identities,slotCage),java.util.List.copyOf(rings),java.util.List.copyOf(spikes));
     }
@@ -349,7 +346,7 @@ public final class S3kSlotBonusStageRuntime {
         slotPlayerRuntime.restoreSlotRewindState(state.player(),slotStageController);
         com.openggf.game.rewind.schema.CompactFieldCapturer.restore(slotLayoutRenderer,state.layoutRenderer());
         layoutAnimator.restoreSlotRewindState(state.legacyAnimations());
-        exitTriggered=state.exitTriggered(); continueAwarded=state.continueAwarded();
+        exitTriggered=state.exitTriggered();
         goalFadeRollOverrideApplied=state.goalRollOverride();
         lastFrameCounter = state.lastFrame();
         pointGrid=state.points(); visibleCells=slotRenderBuffers.visibleFrame(state.visibleFrame());
@@ -630,13 +627,13 @@ public final class S3kSlotBonusStageRuntime {
             if (GameServices.audio() != null) {
                 GameServices.audio().playSfx(GameSound.RING);
             }
-            // ROM lines 99168-99174: 50-ring continue bonus (once per stage)
-            if (slotPlayer.getRingCount() >= 50 && !continueAwarded) {
-                continueAwarded = true;
-                bonusStage = GameServices.bonusStageOrNull();
-                if (bonusStage != null) {
-                    bonusStage.addLife();
-                }
+            // loc_4BE10 (sonic3k.asm:99217-99225) tests the total after GiveRing.
+            // The cage payout at loc_1AA02 (sonic3k.asm:35902-35927) calls GiveRing
+            // alone. A later layout ring can therefore be the first over 50.
+            var level = slotPlayer.currentLevelState();
+            if (level != null && level.getRings() >= 50 && (level.getRingExtraLifeFlags() & 1) == 0) {
+                level.setRingExtraLifeFlags(level.getRingExtraLifeFlags() | 1);
+                slotPlayer.currentGameState().addContinue();
                 if (GameServices.audio() != null) {
                     GameServices.audio().playSfx(Sonic3kSfx.CONTINUE.id);
                 }

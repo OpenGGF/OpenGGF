@@ -102,7 +102,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
 
     @Override
     public Rom getRom() {
-        return rom;
+        return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom);
     }
 
     @Override

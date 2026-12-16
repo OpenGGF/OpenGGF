@@ -20,7 +20,9 @@ public record StageplayDocument(int version, String name, int durationFrames, in
         List<DialogueTyper> dialogueTypers, List<DialogueSkin> dialogueSkins, List<DialogueCue> dialogue,
         List<PuppetTrack> puppets, List<ObjectActor> objectActors, List<WorldCommand> worldCommands,
         List<SpeakerVoice> voices, List<FrozenInputTrack> inputTracks) {
-    public static final int VERSION = 9;
+    public static final int VERSION = 10;
+    /** The previous format, upgraded on read: v9 Live players have no mode switches. */
+    public static final int PREVIOUS_VERSION = 9;
     public static final int FRAMES_PER_SECOND = 60;
     public static final int MAX_DURATION_FRAMES = 36_000;
     private static final int MAX_KEYS = 100_000;
@@ -71,7 +73,7 @@ public record StageplayDocument(int version, String name, int durationFrames, in
         for (CameraKey key : camera) {
             for (String actor : key.follow().actors()) {
                 require(actors.stream().anyMatch(a -> a.id().equals(actor)), "Unknown camera actor: " + actor);
-                require(puppets.stream().anyMatch(p -> p.actorId().equals(actor)), "Following requires a Puppet actor: " + actor);
+                require(puppets.stream().anyMatch(p -> p.actorId().equals(actor)), "Following requires a Live player: " + actor);
                 int first = sceneChanges.stream().filter(c -> c.frame() <= key.frame()).mapToInt(SceneChange::frame).max().orElse(0);
                 int end = sceneChanges.stream().filter(c -> c.frame() > key.frame()).mapToInt(SceneChange::frame).min().orElse(durationFrames);
                 require(actors.stream().filter(a -> a.id().equals(actor)).findFirst().orElseThrow().keys().stream()
@@ -124,16 +126,27 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             require(puppetActors.add(puppet.actorId()), "Duplicate puppet track: " + puppet.actorId());
             Actor actor = actors.stream().filter(value -> value.id().equals(puppet.actorId())).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Unknown puppet actor: " + puppet.actorId()));
+            for (PlayerModeKey mode : puppet.modes()) {
+                require(mode.frame() < durationFrames, "Player mode switch exceeds scene duration: " + actor.id());
+                require(actor.keys().stream().anyMatch(key -> key.frame() == mode.frame()),
+                        "A player mode switch needs the player's key at its frame: " + actor.id());
+            }
             ActorKey anchor = actor.keys().getFirst();
             for (ActorKey key : actor.keys()) {
+                // Posed intervals of a Live player take any hand-keyed position, pose and easing.
+                if (puppet.modeAt(key.frame()) == PlayerMode.POSED) continue;
                 require(key.interpolation() == Interpolation.HOLD && key.animation() == 0 && key.pose() == -1
                                 && key.scale() == 1,
-                        "Physics puppets require held unit-scale keys and native animation: " + actor.id());
-                if (boundaries.contains(key.frame())) anchor = key;
+                        "Live player keys are held, unit-scale and use native animation: " + actor.id());
+                // A shot entry or a hand-back from Posed is where native physics starts again.
+                if (boundaries.contains(key.frame()) || puppet.handsBackAt(key.frame())) anchor = key;
                 else require(key.x() == anchor.x() && key.y() == anchor.y() && key.facing() == anchor.facing(),
-                        "Physics puppet position/facing keys are only allowed at shot boundaries: " + actor.id());
+                        "Live player position/facing keys are only allowed at shot entries and hand-backs from Posed: "
+                                + actor.id());
             }
             for (PuppetCommand command : puppet.commands()) {
+                require(puppet.modeAt(command.frame()) == PlayerMode.LIVE,
+                        "Live actions cannot fall in a Posed interval: " + command.id());
                 if (command.kind() == PuppetCommandKind.FLY_TO || command.kind() == PuppetCommandKind.HOVER)
                     require(actor.gameId().equals("s3k") && actor.character().equals("tails"), "Native flight requires S3K Tails");
                 if (command.kind() == PuppetCommandKind.GLIDE_TO)
@@ -147,6 +160,8 @@ public record StageplayDocument(int version, String name, int durationFrames, in
                     for (SceneChange change : sceneChanges)
                         require(change.frame() <= command.frame() || change.frame() >= end,
                                 "Jump hold crosses a scene boundary");
+                    require(puppet.nextSwitch(command.frame(), end) >= end,
+                            "A held action cannot continue into a Posed interval: " + command.id());
                 }
             }
             commandCount += puppet.commands().size();
@@ -165,7 +180,7 @@ public record StageplayDocument(int version, String name, int durationFrames, in
                 }
                 if (key.mode() == ObjectMode.FREE)
                     require(key.x() == anchor.x() && key.y() == anchor.y() && key.facing() == anchor.facing(),
-                            "Free object keys must retain the shot's native anchor: " + actor.id());
+                            "Live object keys must retain the shot's native anchor: " + actor.id());
             }
             for (ObjectCommand command : actor.commands()) {
                 require(ids.add(command.id()), "Duplicate id: " + command.id());
@@ -173,7 +188,7 @@ public record StageplayDocument(int version, String name, int durationFrames, in
                 ObjectKey pose = actor.keys().getFirst();
                 for (ObjectKey key : actor.keys()) if (key.frame() <= command.frame()) pose = key;
                 require(pose.visible() && pose.mode() == ObjectMode.PUPPET,
-                        "Object commands require a visible Puppet object: " + command.id());
+                        "Object commands require a visible Held object: " + command.id());
             }
             commandCount += actor.commands().size();
         }
@@ -220,10 +235,13 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             require(track.endFrame() <= durationFrames, "Frozen input track exceeds scene duration: " + track.id());
             for (LaneBinding binding : track.lanes()) {
                 var puppet = puppets.stream().filter(p -> p.actorId().equals(binding.actorId())).findFirst();
-                require(puppet.isPresent(), "A frozen input track binds a physical Puppet actor: " + binding.actorId());
+                require(puppet.isPresent(), "A frozen input track binds a Live player: " + binding.actorId());
                 require(puppet.get().commands().stream().noneMatch(c -> c.frame() >= track.startFrame()
                                 && c.frame() < track.endFrame()),
                         "Commands and a frozen input track cannot both drive " + binding.actorId() + " in one interval");
+                require(puppet.get().modeAt(track.startFrame()) == PlayerMode.LIVE
+                                && puppet.get().nextSwitch(track.startFrame(), track.endFrame()) >= track.endFrame(),
+                        "A frozen input track cannot drive " + binding.actorId() + " while it is Posed");
             }
         }
         for (int a = 0; a < inputTracks.size(); a++) {
@@ -511,7 +529,7 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             for (ObjectPartPose part : parts) require(partIds.add(part.partId()), "Duplicate object part: " + part.partId());
             if (mode == ObjectMode.FREE)
                 require(interpolation == Interpolation.HOLD && animation == 0 && pose == -1 && parts.isEmpty(),
-                        "Free objects use native animation, held anchors and no part overrides");
+                        "Live objects use native animation, held anchors and no part overrides");
         }
     }
 
@@ -557,12 +575,43 @@ public record StageplayDocument(int version, String name, int durationFrames, in
     @ModApi public enum ObjectCommandKind { MOVE_TO, STOP }
     @ModApi public enum WorldCommandKind { CLEAR_BADNIKS, CLEAR_OBJECTS, REMOVE_OBJECT }
 
-    /** Presence opts an actor into native physics; absent actors retain manual choreography. */
+    /**
+     * Who drives a player at a frame. LIVE: native physics and controller directions drive it.
+     * POSED: its keys place it by hand. Players without a {@link PuppetTrack} are always POSED.
+     */
+    @ModApi public enum PlayerMode { LIVE, POSED }
+
+    /** A switch of a Live player's mode, applied at one of its own actor keys. */
     @ModApi
-    public record PuppetTrack(String actorId, boolean snapToFloor, int collisionPath, List<PuppetCommand> commands) {
+    public record PlayerModeKey(int frame, PlayerMode mode) {
+        public PlayerModeKey {
+            range(frame, 0, MAX_DURATION_FRAMES - 1, "player mode frame");
+            require(mode != null, "Player mode is required");
+        }
+    }
+
+    /**
+     * Presence opts an actor into native physics (a Live player); absent actors retain manual
+     * choreography (a Posed player). {@code modes} switches the Live player between LIVE and
+     * POSED at its keys; it starts LIVE and each entry changes the mode.
+     */
+    @ModApi
+    public record PuppetTrack(String actorId, boolean snapToFloor, int collisionPath, List<PuppetCommand> commands,
+                              List<PlayerModeKey> modes) {
+        public PuppetTrack(String actorId, boolean snapToFloor, int collisionPath, List<PuppetCommand> commands) {
+            this(actorId, snapToFloor, collisionPath, commands, List.of());
+        }
         public PuppetTrack {
             actorId = identifier(actorId);
             range(collisionPath, 0, 1, "puppet collision path");
+            modes = boundedCopy(modes, MAX_DURATION_FRAMES, "player mode switches");
+            PlayerMode current = PlayerMode.LIVE;
+            int previousSwitch = -1;
+            for (PlayerModeKey key : modes) {
+                require(key.frame() > previousSwitch, "Player mode switches must be strictly ascending");
+                require(key.mode() != current, "Each player mode switch must change the mode");
+                previousSwitch = key.frame(); current = key.mode();
+            }
             commands = boundedCopy(commands, 4096, "puppet commands");
             int previous = -1, movement = -1, jump = -1, jumpEnd = -1;
             for (PuppetCommand command : commands) {
@@ -578,6 +627,42 @@ public record StageplayDocument(int version, String name, int durationFrames, in
                 }
             }
         }
+
+        /** The mode in force at {@code frame}. */
+        public PlayerMode modeAt(int frame) {
+            PlayerMode mode = PlayerMode.LIVE;
+            for (PlayerModeKey key : modes) {
+                if (key.frame() > frame) break;
+                mode = key.mode();
+            }
+            return mode;
+        }
+
+        /** The first frame after {@code frame} at which the mode switches, or {@code end}. */
+        public int nextSwitch(int frame, int end) {
+            for (PlayerModeKey key : modes) if (key.frame() > frame) return Math.min(key.frame(), end);
+            return end;
+        }
+
+        /** Whether {@code frame} hands a POSED player back to native physics. */
+        public boolean handsBackAt(int frame) {
+            return modes.stream().anyMatch(key -> key.frame() == frame && key.mode() == PlayerMode.LIVE);
+        }
+
+        public PuppetTrack withCommands(List<PuppetCommand> value) {
+            return new PuppetTrack(actorId, snapToFloor, collisionPath, value, modes);
+        }
+
+        public PuppetTrack withModes(List<PlayerModeKey> value) {
+            return new PuppetTrack(actorId, snapToFloor, collisionPath, commands, value);
+        }
+    }
+
+    /** The mode driving {@code actorId} at {@code frame}: LIVE only while its track is Live. */
+    public PlayerMode playerModeAt(String actorId, int frame) {
+        for (PuppetTrack track : puppets)
+            if (track.actorId().equals(actorId)) return track.modeAt(frame);
+        return PlayerMode.POSED;
     }
 
     /** A controller lane of a frozen input track. */

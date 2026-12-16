@@ -30,10 +30,9 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  *       for queued sprites (Object Functions.asm:251-346). DrawObject runs inside RunObjects, before the
  *       frame's LevelScroll (Level_MainLoop, Level/Main.asm:402-421), so the test uses the camera from
  *       before that frame's scroll; {@link #renderFlagOnScreen()} keeps it.</li>
- *   <li>Objects delete themselves: {@link #despawnsByCheckObjDespawn()} objects call
- *       CheckObjDespawn after drawing (Object Spawner.asm:385-399): kept while on screen,
- *       otherwise despawned once the chunk distance exceeds $80+(320+$40)+$80. All others are
- *       never unloaded by range.</li>
+ *   <li>Objects that call CheckObjDespawn (Object Spawner.asm:385-399,442-446) leave during a
+ *       time warp. Otherwise they leave only when off screen and the chunk distance exceeds
+ *       $80+(320+$40)+$80. Objects with their own range test override {@link #isCustomOutOfRange}.</li>
  *   <li>{@code oPriority} n is render bucket n; bit 15 of the tile word is high priority.</li>
  * </ul>
  */
@@ -223,7 +222,12 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
 
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
-        return despawnsByCheckObjDespawn() && outsideDespawnRange(despawnX(), cameraX,
+        if (!despawnsByCheckObjDespawn()) return false;
+        // Both keep paths in CheckObjDespawn2 go through DespawnObjTimeWarp
+        // (Level/Object Spawner.asm:388-399,442-446), including an on-screen object.
+        var time = CdTimeTravel.of(services().gameModule());
+        if (time != null && time.warping()) return true;
+        return outsideDespawnRange(despawnX(), cameraX,
                 !(drawsBeforeDespawnCheck() && calledDrawObjectThisFrame()) && renderFlagOnScreen());
     }
 

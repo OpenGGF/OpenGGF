@@ -10,7 +10,7 @@ it as a film, or hands it to a mod as an in-game cutscene.
 
 *A frame from [Day Off](stageplay-day-off.md), made entirely in Stageplay.*
 
-The characters are not animated by hand. A Puppet character runs on the game's
+The characters are not animated by hand. A Live character runs on the game's
 own physics, so you give it directions and it walks, jumps, skids and lands the
 way it does in the game. You can also pose characters exactly, frame by frame,
 when a moment calls for it.
@@ -59,12 +59,13 @@ because they all read and write the same `.stageplay` file.
   place in one **set**: a level from one of the three games.
 - The **cast** are the players (Sonic, Tails and Knuckles) and **objects**
   (badniks, animals, bosses, platforms and other level objects).
-- A player is a **Puppet** or a **Poser**. You give a Puppet **actions** such as
-  *move to*, *jump* or *wait*, and the game's physics moves it. You place a
-  Poser with **keys**: exact positions and poses at chosen frames.
-- An object is **Free** (it runs its own game behaviour), **Puppet** (frozen in
-  place so you can slide it around) or **Pose** (placed exactly at each key). An
-  object can switch modes during a shot.
+- Every actor is **Live** (the game drives it) or **Posed** (you key it by
+  hand). You give a Live player **actions** such as *move to*, *jump* or
+  *wait*, and the game's physics moves it. You place a Posed player with
+  **keys**: exact positions and poses at chosen frames. A Live player can switch
+  to Posed at a key and be handed back to the game later.
+- Objects can also be **Held**: frozen in place so you can slide them around.
+  An object can switch between Live, Held and Posed during a shot.
 - **Facing** is simply Left or Right as you see it on screen. The game owns how
   each sprite is drawn when it turns.
 - The **camera** has its own keys, with pans, zooms, following and shake.

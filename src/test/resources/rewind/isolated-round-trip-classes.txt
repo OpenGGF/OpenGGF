@@ -594,6 +594,7 @@ com.openggf.game.sonic3k.objects.Hcz2CutsceneButtonInstance
 com.openggf.game.sonic3k.objects.HczHarmfulExplosionObjectInstance
 com.openggf.game.sonic3k.objects.HczMinibossInstance
 com.openggf.game.sonic3k.objects.HczMinibossInstance$VortexBubbleChild
+com.openggf.game.sonic3k.objects.HczMinibossInstance$WaterColumn
 com.openggf.game.sonic3k.objects.HpzBossExplosionSpawnerObjectInstance
 com.openggf.game.sonic3k.objects.HpzCollapseBlockFragmentObjectInstance
 com.openggf.game.sonic3k.objects.HpzCollapseBlockObjectInstance
@@ -949,6 +950,7 @@ com.openggf.game.sonic3k.objects.badniks.BuggernautBabyInstance
 com.openggf.game.sonic3k.objects.badniks.BuggernautBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.ButterdroidBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.CaterkillerJrBodyInstance
+com.openggf.game.sonic3k.objects.badniks.CaterkillerJrBodyInstance$Pulse
 com.openggf.game.sonic3k.objects.badniks.CaterkillerJrHeadInstance
 com.openggf.game.sonic3k.objects.badniks.ChainspikeBadnikInstance
 com.openggf.game.sonic3k.objects.badniks.ChainspikeBadnikInstance$ChainspikeChild

@@ -94,8 +94,10 @@ class Checkout:
             any((self.git_dir / name).exists() for name in (
                 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge',
                 'rebase-apply', 'sequencer', 'BISECT_LOG')),
-            self.git('status', '--porcelain=v1', '-z', '--untracked-files=all').decode(errors='backslashreplace'),
-            hashlib.sha256(self.git('diff', '--no-ext-diff', '--binary', 'HEAD', '--')).hexdigest(),
+            self.git('status', '--porcelain=v1', '-z', '--untracked-files=all',
+                     '--ignore-submodules=none').decode(errors='backslashreplace'),
+            hashlib.sha256(self.git('diff', '--no-ext-diff', '--binary', '--ignore-submodules=none',
+                                    'HEAD', '--')).hexdigest(),
             hashlib.sha256(self.git('ls-files', '--stage', '-z')).hexdigest())
 
     def read_record(self):

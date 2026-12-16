@@ -89,13 +89,13 @@ public final class CdStageTraceComparison {
         return start;
     }
 
-    /** The binder every Sonic CD replay comparison uses (rings are not compared here). */
+    /** Every completed stage pass compares the ring bank along with the player's motion. */
     public static TraceBinder binder() {
         return new TraceBinder(tolerances());
     }
 
     public static ToleranceConfig tolerances() {
-        return ToleranceConfig.DEFAULT.withRingCountMode(ToleranceConfig.RingCountMode.DISABLED);
+        return ToleranceConfig.DEFAULT;
     }
 
     /** {@link #compare} with a native row standing in for the engine (the rule's own checks). */

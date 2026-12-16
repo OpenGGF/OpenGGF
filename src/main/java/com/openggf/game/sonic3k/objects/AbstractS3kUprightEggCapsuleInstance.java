@@ -4,20 +4,16 @@ import com.openggf.level.objects.PlayerControlOwners;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
-import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.EggPrisonAnimalInstance;
-import com.openggf.level.objects.MultiPieceSolidProvider;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
-import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -33,16 +29,10 @@ import java.util.List;
  * that child sets the parent trigger bit consumed by the capsule-open routine.
  */
 public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEggCapsuleInstance
-        implements MultiPieceSolidProvider {
-    protected static final int PIECE_BODY = 0;
-    protected static final int PIECE_BUTTON = 1;
-
+        implements SolidObjectProvider, RomObjectCodePointerProvider {
     private static final int BODY_HALF_WIDTH = 0x2B;
     private static final int BODY_HALF_HEIGHT = 0x18;
     private static final int BUTTON_Y_OFFSET = -0x24;
-    private static final int BUTTON_HALF_WIDTH = 0x1B;
-    private static final int BUTTON_AIR_HALF_HEIGHT = 4;
-    private static final int BUTTON_GROUND_HALF_HEIGHT = 6;
 
     private int centreX;
     private int centreY;
@@ -52,25 +42,7 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
     private final List<PlayableEntity> resultsSolidContactPlayers = new ArrayList<>();
 
     protected final PlayerControlOwners sidekickPoseOwners = new PlayerControlOwners();
-    // The folded button keeps its own native push bits when the body poses a player.
-    private final PlayerControlOwners buttonPushLatches = new PlayerControlOwners();
-    private final PlayerControlOwners buttonPushContacts = new PlayerControlOwners();
-    protected S3kBossExplosionController explosionController;
-    // Recreated capsules must resume Obj_CreateBossExplosion's timers; its children draw the
-    // shared Random_Number seed, which the RNG owner restores separately.
-    private final com.openggf.game.rewind.RewindStateful<S3kBossExplosionController.Snapshot> explosionRewind =
-            new com.openggf.game.rewind.RewindStateful<>() {
-                @Override
-                public S3kBossExplosionController.Snapshot captureRewindStateValue() {
-                    return explosionController == null ? null : explosionController.captureSnapshot();
-                }
-
-                @Override
-                public void restoreRewindStateValue(S3kBossExplosionController.Snapshot snapshot) {
-                    explosionController = snapshot == null ? null
-                            : S3kBossExplosionController.fromSnapshot(snapshot, services().rng());
-                }
-            };
+    private boolean buttonAllocationAttempted;
 
     protected AbstractS3kUprightEggCapsuleInstance(ObjectSpawn spawn, String name) {
         super(spawn, name);
@@ -122,6 +94,7 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        installButton();
         // Obj_EggCapsule dispatches its routine before its SolidObjectFull
         // tail (sonic3k.asm:181592-181603). A landing at the tail should
         // reach sub_868F8's grounded check on the following dispatch.
@@ -137,7 +110,6 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
             return;
         }
 
-        tickExplosionController();
         if (resultsStarted) {
             if (sidekickEndPoseWaiting && endOfLevelFlagSet()) {
                 // loc_86626 runs Check_TailsEndPose before SolidObjectFull
@@ -153,9 +125,22 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         }
     }
 
+    /** loc_8657A (sonic3k.asm:181618-181624) tries once, after the body. */
+    protected final void installButton() {
+        if (buttonAllocationAttempted) return;
+        buttonAllocationAttempted = true;
+        spawnChild(() -> new S3kUprightEggCapsuleButton(this, getX(), getY() + BUTTON_Y_OFFSET));
+    }
+
+    // ObjDat_EggCapsule (sonic3k.asm:182246-182250) sets the sprite extents.
+    // Player balance uses that width, independently of SolidObjectFull's padding.
+    @Override public int getOnScreenHalfWidth() { return 0x20; }
+    @Override public int getOnScreenHalfHeight() { return 0x20; }
+    @Override public int romObjectCodePointerHighWord() { return 0x0008; }
+
     @Override
     public SolidObjectParams getSolidParams() {
-        return getPieceParams(PIECE_BODY);
+        return SolidObjectParams.of(BODY_HALF_WIDTH, BODY_HALF_HEIGHT, BODY_HALF_HEIGHT);
     }
 
     @Override
@@ -170,78 +155,12 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         return true;
     }
 
-    @Override
-    public int getPieceCount() {
-        return 2;
-    }
-
-    @Override
-    public int getPieceX(int pieceIndex) {
-        return centreX;
-    }
-
-    @Override
-    public int getPieceY(int pieceIndex) {
-        return pieceIndex == PIECE_BUTTON
-                ? centreY + BUTTON_Y_OFFSET
-                : centreY;
-    }
-
-    @Override
-    public int getPieceBalanceWidthPixels(int pieceIndex) {
-        // Object-edge balance reads width_pixels, not the SolidObjectFull widths:
-        // ObjDat_EggCapsule sets $20 and the button's word_86B3E sets $10
-        // (sonic3k.asm:182246-182253), against solid half-widths $2B and $1B.
-        return pieceIndex == PIECE_BUTTON ? 0x10 : 0x20;
-    }
-
-    @Override
-    public SolidObjectParams getPieceParams(int pieceIndex) {
-        if (pieceIndex == PIECE_BUTTON) {
-            return SolidObjectParams.of(BUTTON_HALF_WIDTH, BUTTON_AIR_HALF_HEIGHT, BUTTON_GROUND_HALF_HEIGHT);
-        }
-        return SolidObjectParams.of(BODY_HALF_WIDTH, BODY_HALF_HEIGHT, BODY_HALF_HEIGHT);
-    }
-
-    @Override
-    public void onPieceContact(int pieceIndex, PlayableEntity player, SolidContact contact, int frameCounter) {
-        if (pieceIndex != PIECE_BUTTON || contact == null) {
-            return;
-        }
-        if (contact.pushing() && player instanceof AbstractPlayableSprite sprite) {
-            buttonPushContacts.add(sprite);
-        }
-        if (!opened && contact.standing()) {
-            triggerButton();
-        }
-    }
-
-    @Override
-    public void setPlayerPushing(PlayableEntity player, boolean pushing) {
-        if (player instanceof AbstractPlayableSprite sprite) {
-            if (pushing && buttonPushContacts.players().contains(sprite)) {
-                buttonPushLatches.add(sprite);
-            } else {
-                buttonPushLatches.remove(sprite);
-            }
-            buttonPushContacts.remove(sprite);
-        }
-    }
-
     protected final boolean isOpened() {
         return opened;
     }
 
     protected final boolean isResultsStarted() {
         return resultsStarted;
-    }
-
-    protected int animalCount() {
-        return 9;
-    }
-
-    protected int animalYOffset() {
-        return -8;
     }
 
     /**
@@ -273,13 +192,9 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
                 services().configuration());
     }
 
-    protected final void triggerButton() {
-        buttonTriggered = true;
-    }
-
     /** loc_8672A signals the upright parent from a separately dispatched button. */
     public final void signalButtonPressed() {
-        triggerButton();
+        buttonTriggered = true;
     }
 
     protected final void openCapsule() {
@@ -287,40 +202,7 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
             return;
         }
         initializeCapsuleOpening();
-        // The fragments retire before sub_868F8 scans for the first free slot.
-        // Allocating animals first would leave them in the results object's way.
-        spawnOpeningFragments();
-        // sub_865DE selects subtype $08 (sonic3k.asm:181665-181667).
-        // CreateBossExp08 (sonic3k.asm:176802) uses normal explosions with child-owned sfx_Break.
-        explosionController = new S3kBossExplosionController(centreX, centreY, 8, services().rng());
-        spawnAnimals();
-    }
-
-    protected final void tickExplosionController() {
-        if (explosionController == null || explosionController.isFinished()) {
-            return;
-        }
-        explosionController.tick();
-        for (var entry : explosionController.drainPendingExplosions()) {
-            spawnChild(() -> new FbzEndEggCapsuleExplosionController.FbzEndEggCapsuleNormalExplosion(
-                    new ObjectSpawn(entry.x(), entry.y(), 0, 0, 0, false, 0), services()));
-        }
-    }
-
-    private void spawnAnimals() {
-        for (int i = 0; i < animalCount(); i++) {
-            int animalX = centreX + (i % 2 == 0 ? -(8 + i * 4) : (8 + i * 4));
-            int animalY = centreY + animalYOffset();
-            int delay = i * 4;
-            int artVariant = services().rng().nextBits(1);
-            ObjectSpawn animalSpawn = new ObjectSpawn(animalX, animalY, 0x28, 0, 0, false, 0);
-            spawnCapsuleAnimal(animalSpawn, delay, artVariant);
-        }
-    }
-
-    /** Preserve native allocation ownership when the capsule has real child SST slots. */
-    protected void spawnCapsuleAnimal(ObjectSpawn animalSpawn, int delay, int artVariant) {
-        spawnChild(() -> new EggPrisonAnimalInstance(animalSpawn, delay, artVariant));
+        spawnOpeningChildren();
     }
 
     protected final boolean isButtonTriggered() {
@@ -383,7 +265,7 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
                 continue;
             }
             S3kSignpostInstance.applySidekickEndingPose(sidekickPoseOwners.acquire(sprite));
-            clearCapsuleBodyPushLatches(leader);
+            clearCapsuleBodyPushLatches();
         }
         return waiting;
     }
@@ -417,26 +299,14 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         // Set_PlayerEndingPose pins movement while leaving Ctrl_1_locked alone
         // (sonic3k.asm:182073-182082). Sonic_RecordPos stores the live logical pad.
         S3kSignpostInstance.applyMainPlayerEndingPose(sprite);
-        clearCapsuleBodyPushLatches(sprite);
+        clearCapsuleBodyPushLatches();
     }
 
-    private void clearCapsuleBodyPushLatches(AbstractPlayableSprite leader) {
-        // Set_PlayerEndingPose clears status bits 5 and 6 of this SST
-        // (sonic3k.asm:182073-182082). The later button keeps its own bits.
+    private void clearCapsuleBodyPushLatches() {
+        // Set_PlayerEndingPose clears both push bits on the body only
+        // (sonic3k.asm:182073-182082). The later button owns its own contact.
         var manager = services().objectManager();
-        if (manager == null) {
-            return;
-        }
-        var buttonPushers = buttonPushLatches.players();
-        if (buttonPushers.isEmpty()) {
-            manager.solidContacts().releaseObjectPushLatchForAllPlayers(this);
-            return;
-        }
-        for (var player : resultParticipants(leader)) {
-            if (!buttonPushers.contains(player)) {
-                manager.solidContacts().releaseObjectPushLatch(player, this);
-            }
-        }
+        if (manager != null) manager.solidContacts().releaseObjectPushLatchForAllPlayers(this);
     }
 
     @Override
@@ -450,12 +320,6 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.EGG_CAPSULE);
-        if (renderer == null || !renderer.isReady()) {
-            return;
-        }
         drawCapsuleBody();
-        renderer.drawFrameIndex(buttonTriggered ? 0x0C : 5,
-                centreX, centreY + BUTTON_Y_OFFSET, false, false);
     }
 }

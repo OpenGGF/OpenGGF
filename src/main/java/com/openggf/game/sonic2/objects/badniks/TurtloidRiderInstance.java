@@ -6,7 +6,9 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DestructionEffects;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -30,7 +32,7 @@ import java.util.List;
  * Turtloid Rider (0x9B) - Rides on the Turtloid turtle in Sky Chase Zone.
  * Follows parent Turtloid at offset (+4, -$18). Has enemy touch response.
  *
- * Based on disassembly Obj9B (s2.asm:75022-75079).
+ * Based on Obj9B (s2.asm:75071-75106).
  */
 public class TurtloidRiderInstance extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable, RewindRecreatable {
@@ -104,7 +106,7 @@ public class TurtloidRiderInstance extends AbstractObjectInstance
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (destroyed || parent.isParentDestroyed()) {
-            setDestroyed(true);
+            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
 
@@ -147,16 +149,20 @@ public class TurtloidRiderInstance extends AbstractObjectInstance
 
     @Override
     public void onPlayerAttack(PlayableEntity playerEntity, TouchResponseResult result) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (destroyed) {
             return;
         }
-        // ROM parity: destroying the rider should not destroy the turtle base.
+        // Touch_KillEnemy (s2.asm:85514-85535) replaces the rider in place.
+        // Obj27_InitWithAnimal (s2.asm:46712-46719) and Obj28_InitRandom
+        // (s2.asm:24596-24636) each allocate on their own first object pass.
         int hitX = getPreUpdateX();
         int hitY = getPreUpdateY();
         destroyed = true;
-        setDestroyed(true);
-        parent.onRiderDestroyed(hitX, hitY, player);
+        parent.onRiderDestroyed();
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        ObjectLifetimeOps.destroyLatched(this);
+        DestructionEffects.destroyBadnik(hitX, hitY, spawn, slot,
+                playerEntity, services(), Sonic2BadnikConfig.DESTRUCTION);
     }
 
     @Override

@@ -3,7 +3,9 @@ package com.openggf.game.sonic3k.objects.badniks;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -12,7 +14,6 @@ import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.SwingMotion;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -54,9 +55,7 @@ public final class CaterkillerJrBodyInstance extends AbstractObjectInstance
                     com.openggf.game.profiles.touchresponse.TouchOverlapStopPolicy
                             .STOP_AFTER_FIRST_OVERLAP_FOR_ALL_ACTORS));
 
-    // Projectile animation from byte_878A8: (delay, frame) pairs, $F4 loop
-    private static final int[] PROJ_ANIM_DELAYS = {3, 3, 4, 5};
-    private static final int[] PROJ_ANIM_FRAMES = {2, 2, 3, 4};
+    // CaterKillerJrBody_SpawnProjectile (sonic3k.asm:183571-183574).
     private static final int PROJ_FIRE_COOLDOWN = 0x1A;
 
     enum SegmentRole { TALL, MIDDLE, THIN, TAIL }
@@ -94,8 +93,7 @@ public final class CaterkillerJrBodyInstance extends AbstractObjectInstance
     private boolean swingDown;
 
     private int fireTimer;
-    private int projAnimStep = -1;
-    private int projAnimTimer;
+    private Pulse pulse;
 
     CaterkillerJrBodyInstance(ObjectSpawn headSpawn,
                               int segmentIndex, int waitDelay) {
@@ -161,16 +159,11 @@ public final class CaterkillerJrBodyInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (destroyed) return;
 
         switch (state) {
             case WAITING -> updateWaiting();
             case ACTIVE -> updateActive();
-        }
-
-        if (projAnimStep >= 0) {
-            updateProjectileAnimation();
         }
     }
 
@@ -220,8 +213,10 @@ public final class CaterkillerJrBodyInstance extends AbstractObjectInstance
 
         if (shouldMove) {
             moveWithVelocity();
+            // CaterKillerJr_RunBodyWait (sonic3k.asm:183560-183568) is
+            // reached only from movement. A swing setup returns directly.
+            checkFireProjectile();
         }
-        checkFireProjectile();
     }
 
     private boolean applySwing() {
@@ -263,20 +258,11 @@ public final class CaterkillerJrBodyInstance extends AbstractObjectInstance
         fireTimer--;
         if (fireTimer < 0) {
             fireTimer = PROJ_FIRE_COOLDOWN;
-            projAnimStep = 0;
-            projAnimTimer = PROJ_ANIM_DELAYS[0];
+            // CreateChild1_Normal (sonic3k.asm:177015-177040) searches
+            // after this segment. Exhaustion still consumes the cooldown.
+            var child = spawnChild(() -> new Pulse(getSpawn(), this));
+            if (!child.isDestroyed()) pulse = child;
         }
-    }
-
-    private void updateProjectileAnimation() {
-        projAnimTimer--;
-        if (projAnimTimer > 0) return;
-
-        projAnimStep++;
-        if (projAnimStep >= PROJ_ANIM_FRAMES.length) {
-            projAnimStep = 0;
-        }
-        projAnimTimer = PROJ_ANIM_DELAYS[projAnimStep];
     }
 
     boolean belongsTo(CaterkillerJrHeadInstance owner) { return ownerRef == owner; }
@@ -293,6 +279,7 @@ public final class CaterkillerJrBodyInstance extends AbstractObjectInstance
 
     @Override
     protected void onRemovedFromObjectManager() {
+        if (pulse != null) pulse.detach();
         if (ownerRef != null) {
             ownerRef.detachBodySegment(this);
             ownerRef = null;
@@ -345,13 +332,99 @@ public final class CaterkillerJrBodyInstance extends AbstractObjectInstance
         if (renderer != null && renderer.isReady()) {
             renderer.drawFrameIndex(mappingFrame, currentX, currentY, !facingLeft, false);
         }
+    }
 
-        if (projAnimStep >= 0 && canFire) {
-            PatternSpriteRenderer projRenderer = renderManager.getRenderer(
-                    Sonic3kObjectArtKeys.CATERKILLER_JR);
-            if (projRenderer != null && projRenderer.isReady()) {
-                projRenderer.drawFrameIndex(PROJ_ANIM_FRAMES[projAnimStep],
-                        currentX, currentY, !facingLeft, false);
+    /**
+     * CaterKillerJrProjectile_Init and CaterKillerJrProjectile_Main
+     * (sonic3k.asm:183544-183557). The pulse draws over one body without a
+     * collision box. It occupies a later slot until Delete_Current_Sprite.
+     */
+    static final class Pulse extends AbstractObjectInstance implements RewindRecreatable {
+        // ObjDat3_CaterKillerJrProjectile, AniRaw_CaterKillerJrProjectile
+        // (sonic3k.asm:183596-183612). Entries are (frame, delay). The first
+        // frame is installed by SetUp_ObjAttributes3, without a timer write.
+        private static final int[] FRAMES = {3, 3, 4, 5};
+        private static final int[] DELAYS = {2, 2, 3, 4};
+
+        private CaterkillerJrBodyInstance source;
+        private int x;
+        private int y;
+        private int cursor;
+        private int timer;
+        private boolean initialized;
+        private boolean flipX;
+        private boolean deleteNext;
+
+        private Pulse(ObjectSpawn spawn, CaterkillerJrBodyInstance source) {
+            this(spawn);
+            this.source = source;
+        }
+
+        // Rewind can recreate the pending delete after the parent left the table.
+        private Pulse(ObjectSpawn spawn) {
+            super(spawn, "CaterKillerJrProjectile");
+            x = spawn.x();
+            y = spawn.y();
+        }
+
+        @Override
+        public Pulse recreateForRewind(RewindRecreateContext ctx) {
+            // Both exact references are rebound after all the actors exist.
+            return new Pulse(ctx.spawn());
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (deleteNext) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            if (source == null || source.isDestroyed()) {
+                // Child_Draw_Sprite (sonic3k.asm:178137-178141) branches to
+                // Go_Delete_Sprite (sonic3k.asm:179227-179231) with no draw.
+                detach();
+                deleteNext = true;
+                return;
+            }
+            if (!initialized) {
+                initialized = true;
+                return;
+            }
+            // Refresh_ChildPositionAdjusted (sonic3k.asm:177391-177415) with
+            // zero offsets. Only the main routine copies the parent flip.
+            x = source.currentX;
+            y = source.currentY;
+            flipX = !source.facingLeft;
+            // Animate_RawNoSSTMultiDelay advances before reading the pair
+            // (sonic3k.asm:177657-177681). $F4 calls the saved delete routine
+            // through loc_84600 (sonic3k.asm:177706-177711), then still draws.
+            if (--timer < 0) {
+                if (cursor + 1 == FRAMES.length) {
+                    deleteNext = true;
+                } else {
+                    timer = DELAYS[++cursor];
+                }
+            }
+        }
+
+        private void detach() {
+            if (source != null && source.pulse == this) source.pulse = null;
+            source = null;
+        }
+
+        @Override protected void onRemovedFromObjectManager() { detach(); }
+        @Override public int getX() { return x; }
+        @Override public int getY() { return y; }
+        @Override public int getPriorityBucket() { return RenderPriority.fromS3kWord(0x200); }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            if (!initialized || source == null || isDestroyed()) return;
+            var renderManager = services().renderManager();
+            var renderer = renderManager == null ? null
+                    : renderManager.getRenderer(Sonic3kObjectArtKeys.CATERKILLER_JR);
+            if (renderer != null && renderer.isReady()) {
+                renderer.drawFrameIndex(FRAMES[cursor], x, y, flipX, false);
             }
         }
     }

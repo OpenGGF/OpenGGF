@@ -140,8 +140,14 @@ enum ordinals. The mutable `0.7` signature pin (regenerated with
 it; descriptor candidate `0.7.0` and the empty published-baseline set are unchanged.
 
 Stageplay uses the engine's unpublished 0.7.0 candidate. Canonical documents
-(version seven) and screenplays (version six) accept only their current shape;
-there is no published Stageplay format to migrate. Every set uses the same native
+are version 10 and screenplays version 8. OpenGGF 0.7 wrote document version 9
+and screenplay version 7, so those still decode: a v9 document gains empty
+`puppets[].modes` (its Live players never switch to Posed) and a v7 screenplay
+cannot carry key `mode` fields. Older versions are rejected. `PlayerMode`,
+`PlayerModeKey`, the `PuppetTrack.modes` component, `PuppetStatus.POSED`,
+`playerModeAt` and `PREVIOUS_VERSION` are candidate additions; the four-argument
+`PuppetTrack` constructor and the serialized `FREE`/`PUPPET`/`POSE` and
+`puppets` names are kept, and the editor labels them Live, Held and Posed. Every set uses the same native
 world, camera, donor cast, activation and hand-back behavior. A terrain-only shot
 uses an ordinary `CLEAR_OBJECTS` command; rings retain their separate native owner.
 `WorldPolicy` contains only `LIVE`. The mutable candidate signature pin reflects

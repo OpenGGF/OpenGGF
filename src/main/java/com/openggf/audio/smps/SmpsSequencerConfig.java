@@ -108,13 +108,10 @@ public final class SmpsSequencerConfig {
     @com.openggf.game.ModApi
     public enum NoteFillTail {
         /**
-         * The engine's existing behaviour for S1 and S2. S1's
-         * {@code NoteTimeoutUpdate} and S2's {@code zNoteFillUpdate} both set
-         * the rest bit, discard the caller's return address and send a note
-         * off for either track type (s2.sounddriver.asm:1153-1163). S2 does
-         * not currently take that path in the engine, which models its fill
-         * as an elapsed comparison rather than the ROM's per-pass countdown;
-         * that difference is unverified and deliberately untouched here.
+         * S1's {@code NoteTimeoutUpdate} and S2's {@code zNoteFillUpdate}
+         * (s2.sounddriver.asm:968-979) rest both FM and PSG and end the
+         * current track pass on expiry. The S2 countdown continues through
+         * ties and duration holds. A tie suppresses only the FM key-off.
          */
         LEGACY,
         /**

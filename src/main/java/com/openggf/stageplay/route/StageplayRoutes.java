@@ -47,7 +47,7 @@ public final class StageplayRoutes {
         var puppets = document.puppets().stream().map(p -> {
             if (!p.actorId().equals(actor)) return p;
             var commands = p.commands().stream().filter(c -> c.frame() < start || c.frame() >= end).toList();
-            return new StageplayDocument.PuppetTrack(p.actorId(), p.snapToFloor(), p.collisionPath(), commands);
+            return p.withCommands(commands);
         }).toList();
         var tracks = new ArrayList<StageplayDocument.FrozenInputTrack>();
         for (var existing : document.inputTracks()) {

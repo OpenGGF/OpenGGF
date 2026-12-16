@@ -1,6 +1,7 @@
 package com.openggf.audio.smps;
 
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
+import com.openggf.audio.rewind.SmpsSourceDescriptor;
 
 /**
  * Logical driver callbacks used by an SMPS sequencer independently of its
@@ -11,6 +12,24 @@ public interface SmpsSequencerHost {
 
     /** Host command ownership, independent of the source song's driver configuration. */
     default boolean fadeOutCompletesWithGlobalStop() {
+        return false;
+    }
+
+    /**
+     * Host rules for a song fading back in after an override.
+     * Keeping the delay means both waiting out the final step and preserving
+     * an unfinished wait when a new override interrupts the fade.
+     */
+    record RestoreFadeRules(boolean stepBeforeDispatch, boolean keepDelay, boolean usePsgTrackVolume) {
+        public static final RestoreFadeRules DEFAULT = new RestoreFadeRules(false, false, false);
+    }
+
+    default RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
+        return RestoreFadeRules.DEFAULT;
+    }
+
+    /** Accepts a native restore for completion when the current track walk unwinds. */
+    default boolean requestInServiceRestore(SmpsSourceDescriptor source) {
         return false;
     }
 

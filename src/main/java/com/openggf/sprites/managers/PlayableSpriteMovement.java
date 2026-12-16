@@ -4669,17 +4669,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			// counterpart here. Tails_Check_Screen_Boundaries loc_14F30/loc_14F4C
 			// (:28463-28481) is the identical pair for the sidekick, which is why this
 			// single owner covers both ROM rows.
-			//
-			// The inverted check retains the engine's allowance for an easing top bound.
-			boolean reverseGravity = isReverseGravityActive();
-			int effectiveMinY = Math.min(camera.getMinY(), camera.getMinYTarget());
-			if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
-				effectiveMinY = Math.min(effectiveMinY,
-						sprite.getCpuController().getMinYBound(effectiveMinY));
-			}
-			boolean pastKillPlane = reverseGravity
-					? playerY <= effectiveMinY
-					: playerY > (short) liveBottomBoundary(camera) + 0xE0;
+			boolean pastKillPlane = isReverseGravityActive()
+					? playerY <= topDeathBoundary(camera, boundaryRules)
+					: playerY > (short) liveBottomBoundary(camera, boundaryRules) + 0xE0;
 			if (pastKillPlane) {
 				GameModule module = sprite.currentGameModule();
 				LevelEventProvider levelEvents = module != null ? module.getLevelEventProvider() : null;
@@ -4743,14 +4735,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// -- the top of the level, with no $E0 offset and no unsigned variant. Tails
 		// sub_15716 (:29260) and Knuckles sub_17C10 (:32951) are the same code.
 		if (isReverseGravityActive()) {
-			int minBoundary = Math.min(camera.getMinY(), camera.getMinYTarget());
-			if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
-				minBoundary = Math.min(minBoundary,
-						sprite.getCpuController().getMinYBound(minBoundary));
-			}
-			return sprite.getCentreY() <= minBoundary && applyHurtStopKill();
+			return sprite.getCentreY() <= topDeathBoundary(camera, movementRules.levelBoundary())
+					&& applyHurtStopKill();
 		}
-		int boundary = liveBottomBoundary(camera);
+		int boundary = liveBottomBoundary(camera, movementRules.levelBoundary());
 		// ROM: addi.w #224,d0 / cmp.w y_pos(a0),d0 -- a 16-bit word compare, so both
 		// operands are masked to a word before the unsigned test.
 		int killRow = (boundary + 224) & 0xFFFF;
@@ -4764,7 +4752,18 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		return applyHurtStopKill();
 	}
 
-	private int liveBottomBoundary(Camera camera) {
+	private int topDeathBoundary(Camera camera, PlayerLevelBoundaryRules rules) {
+		if (rules != null && rules.sharedLiveDeathPlanes()) {
+			return camera.getMinY();
+		}
+		int top = Math.min(camera.getMinY(), camera.getMinYTarget());
+		if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
+			top = Math.min(top, sprite.getCpuController().getMinYBound(top));
+		}
+		return top;
+	}
+
+	private int liveBottomBoundary(Camera camera, PlayerLevelBoundaryRules rules) {
 		// Match the shipped S1 FixBugs = 0 and S2 fixBugs = 0 branches:
 		// Sonic_LevelBound (_incObj/01 Sonic.asm:1057-1097) and
 		// Sonic_Boundary_CheckBottom (s2.asm:37254-37270) read the live word.
@@ -4773,7 +4772,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// word in Player_Boundary_CheckBottom (sonic3k.asm:23223-23231).
 		// S2 Tails_Boundary_CheckBottom (s2.asm:40280-40296) uses its own live word.
 		int boundary = camera.getMaxY();
-		if (sprite.isCpuControlled() && sprite.getCpuController() != null) {
+		if ((rules == null || !rules.sharedLiveDeathPlanes())
+				&& sprite.isCpuControlled() && sprite.getCpuController() != null) {
 			return sprite.getCpuController().getMaxYBound(boundary);
 		}
 		return boundary;

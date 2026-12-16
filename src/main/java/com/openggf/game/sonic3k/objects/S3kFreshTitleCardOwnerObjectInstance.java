@@ -67,9 +67,10 @@ public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectIn
         // Obj_TitleCardWait2 reads words $2E/$30 before higher-slot children.
         if (wait2!=0) { wait2=(wait2-1)&0xFFFF; return; }
         if (childrenLeft!=0) { stagger=(stagger+1)&0xFFFF; return; }
-        // loc_2D86E publishes art/Hyudoro while this SST is still occupied.
-        if (ownsRuntimeArtAdmission && services().titleCardProvider() instanceof Sonic3kTitleCardManager title) {
-            title.retireFreshTitleCardSstOwner();
+        // loc_2D86E allocates Hyudoro before deleting this slot, even
+        // when presentation was omitted (sonic3k.asm:62303-62312,62335-62342).
+        if (services().titleCardProvider() instanceof Sonic3kTitleCardManager title) {
+            title.retireFreshTitleCardSstOwner(ownsRuntimeArtAdmission);
         }
         ObjectLifetimeOps.deleteNoRespawn(this);
     }
