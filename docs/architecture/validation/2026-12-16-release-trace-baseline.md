@@ -135,6 +135,15 @@ The 157 suite executions, 977 test outcomes and 283 reports match
 `ea06214c77`. I retained the inventory check that rejected the first
 attempt. The reference is distinct from the commit updating the pin.
 
+The first pilot after the update rejected a missing Hydrocity timing
+file before it could run the level. The recorder had compressed the
+companion. The SHA-256 of the original file at `d39dffefeb` and the
+decoded file at `acc9650853` is
+`f055e4863d0048dd5143d353ad5946544a09da9d14325fe0fdf113a3d002a811`.
+The route list now names the installed gzip file. The fixture test
+runs preflight against the checked-in files as well as the synthetic
+tree. The gate still requires all ten inputs and 26 test identities.
+
 ## Requalification
 
 Run the [private checks](../../project/release-publishing.md#media-on-the-private-fixture-runner)

@@ -21,7 +21,8 @@ class RoutePilot(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve() / 'candidate'
         self.root.mkdir()
-        self.inventory = gate.read_json(gate.ROOT / gate.INVENTORY)
+        self.checkout = gate.ROOT
+        self.inventory = gate.read_json(self.checkout / gate.INVENTORY)
         self.cases = gate.case_inventory(gate.ROOT, self.inventory)
         self.assertEqual(26, len(self.cases))
         owners = {owner for owner, _ in self.cases}
@@ -89,6 +90,13 @@ class RoutePilot(unittest.TestCase):
             self.reports.mkdir()
         self.write_reports(self.reports)
         return 0
+
+    def test_checked_in_fixture_paths_pass_the_real_preflight(self):
+        # The scratch tree fabricates its fixtures from the list itself. A
+        # recorder can compress a companion while leaving that list stale.
+        cases, _, files, _, _ = gate.preflight(self.checkout, None, self.rom)
+        self.assertEqual(self.cases, cases)
+        self.assertEqual(set(self.inventory['fixtures']), files.keys())
 
     def test_canonical_inventory_matches_six_opt_in_owners_and_five_menu_widths(self):
         self.assertEqual([320, 352, 400, 528, 800], self.inventory['parameter_sources'][-1]['values'])

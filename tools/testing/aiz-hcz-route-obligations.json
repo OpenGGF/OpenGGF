@@ -13,7 +13,7 @@
     "src/test/resources/traces/s3k/hcz_completerun/metadata.json",
     "src/test/resources/traces/s3k/hcz_completerun/physics.csv.gz",
     "src/test/resources/traces/s3k/hcz_completerun/aux_state.jsonl.gz",
-    "src/test/resources/traces/s3k/hcz_completerun/hardware_timing.jsonl",
+    "src/test/resources/traces/s3k/hcz_completerun/hardware_timing.jsonl.gz",
     "src/test/resources/traces/s3k/aiz1_to_hcz_fullrun/s3-aiz1-2-sonictails.bk2",
     "src/test/resources/traces/s3k/_movies/s3k-complete-sonic-tails.bk2"
   ],
