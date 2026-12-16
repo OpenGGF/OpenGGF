@@ -94,6 +94,59 @@ adds only that existing library to this child's preload. All options are recorde
 Never apply these changes to global display/audio settings or another window.
 See the [measurement hazards](../../docs/agent-workflow/briefing-trace-rounds.md#measurement-hazards--all-produce-plausible-output).
 
+## Capture evidence checks
+
+Run `compare_capture_evidence.py` with Python 3.11+ and Pillow on separate
+capture directories. It reads existing evidence and writes JSON to stdout.
+A mismatch or invalid input exits 1. Keep original 8-bit RGB or RGBA PNGs
+unscaled. For an engine movie, extract lossless frames with zero-based
+numbering (`ffmpeg -i clip.mkv -fps_mode passthrough -start_number 0 frames/%05d.png`).
+
+```bash
+python3 tools/media/compare_capture_evidence.py control stock/run.json probe/run.json
+python3 tools/media/compare_capture_evidence.py pair native/sample.json engine/sample.json \
+  --source "$EXPECTED_COMMIT" --build "$EXPECTED_BUILD_SHA256" \
+  --native-source "$EXPECTED_ROM_SHA1" --native-build "$EMULATOR_SHA256" \
+  --movie "$EXPECTED_MOVIE_SHA256"
+```
+
+Supply one JSON sidecar per capture from its own observation log. Record
+`role`, `source` (full Git hash or native ROM hash), `build_sha256` (production
+build or emulator), `movie_sha256`, `config_sha256`, `clock` (e.g.
+`V_int_run_count`), `boundary` (`completed` or `pre-step`) and ordered `frames`.
+Use lowercase hex digests. Capture provenance must be trustworthy. The tool
+checks those declarations and hashes each PNG against its recorded
+`png_sha256`. Always use the observed `tick` at that boundary. Use
+one increasing clock interval. Split a wrap or reset into separate
+comparisons. Each image and output needs its own file inside its capture
+directory. The check rejects links that cross directories or reuse a
+file, even under another frame index or output name.
+
+- Engine sidecars include the [frame window](../../.agents/skills/trace-capture/SKILL.md)
+  manifest's `clip` object, including `frame_rows` and `skipped_lag_rows` when
+  omitting lag. Each frame gives `video_index`, `trace_row`, `tick` and
+  `png_sha256` for `frames/%05d.png` at that index. In the
+  [AIZ2 sample](../../docs/architecture/validation/levels/s3k-aiz2.md#fresh-original-movie-evidence),
+  `{"name":"frames:25550:26050"}` puts row 25758 at index 208.
+- `control` compares every frame of the uninstrumented `control` and
+  `diagnostic` runs. Pin the same production identities, configuration,
+  clip and input. Declare `outputs` on both sides, e.g. `{"state":"state.csv"}`
+  or `{}`. Exit 0 covers frame count, order, rows, ticks, dimensions, decoded
+  RGBA hashes and named file bytes only. Diagnostic fields do not affect it.
+- `pair` uses roles `native` and `engine`. Both name the same `event` and
+  `subject` and list only selected images. Supply the expected engine, emulator,
+  cartridge and movie hashes independently of the sidecars. Each native record gives `tick`, `png_sha256` and
+  `completed_frame` (`input_ordinal` for pre-step) for `f<number>.png`.
+  Native frame 26700 and engine index 208 share completed tick 26662.
+  Ticks must match uniquely in order on the same movie, clock and boundary.
+
+Pairing exits 3 with a table awaiting review. Before publishing, inspect the
+named subject in **both originals of every pair**. Rerun with
+`--review review.json` containing `reviewer`, the resulting `table_sha256`,
+`"all_native_visible":true` and `"all_engine_visible":true`. Exit 0 records
+that human attestation. The tool cannot determine visibility or pixel parity
+between native and engine captures.
+
 ## Mutator gameplay showcase captures
 
 `com.openggf.tools.MutatorGameplayCaptureTool` extends the normal gameplay capture
