@@ -659,9 +659,20 @@ The dispatch fixture uses Sonic. It checks the unsigned coarse boundary at
 320 px and the horizontal wall's survival at 528 px, including admission of
 the first HCZ1 placement at X=$0A00 when the camera reaches X=$0780. Other
 viewport, donor and team combinations and whole-route native pixel parity
-remain outside this coverage. The
-[child lifetime and audio audit](../../../status/s3k-known-bugs.md#hcz-geyser-child-lifetimes-and-cleanup-sound-commands)
-tracks the remaining object parity gaps.
+remain outside this coverage.
+
+`TestHCZWaterWallChildren` drives both bursts through the manager. All
+14 cases failed on `d39dffefeb`. They now check the descending animation
+frames, drag with retained fractions, the previous draw at the right
+edge, all four surface scripts and the separate irregular splash script.
+The tests repeat slot retirement after recreation. A bubble draws on the
+crossing and retires on its next pass. The splash draws 18 times and
+retires on dispatch 19.
+
+The horizontal wall submits mute then stop. The vertical one submits stop
+then mute. Both pairs reach the sound command timeline once when the queue
+starts empty. The [cleanup audio audit](../../../status/s3k-known-bugs.md#hcz-geyser-child-lifetimes-and-cleanup-sound-commands)
+tracks competing requests in the same update.
 
 ## Intro spring animation handoff (2026-12-03)
 
