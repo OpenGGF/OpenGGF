@@ -8,6 +8,7 @@ import com.openggf.game.PlayableEntity;
 
 import com.openggf.level.objects.DestructionEffects.DestructionConfig;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
@@ -330,7 +331,7 @@ public class Sonic1NewtronBadnikInstance extends AbstractBadnikInstance implemen
         // Newt_GreenDelete (_incObj/42 Badnik - Newtron.asm:186-192) runs on the
         // next pass. DeleteObject skips RememberState and preserves the load bit.
         if (animStepIndex == FIRES_FRAMES.length) {
-            setDestroyed(true);
+            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
 

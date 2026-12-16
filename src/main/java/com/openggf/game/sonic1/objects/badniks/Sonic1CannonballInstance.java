@@ -218,13 +218,13 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
         int deleteThreshold = (services().camera().getMaxY() + OFFSCREEN_Y_MARGIN) & 0xFFFF;
         if ((currentY & 0xFFFF) > deleteThreshold) {
             destroyed = true;
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
         }
     }
 
     private void explode(int vIntRunCount, PlayableEntity player) {
         destroyed = true;
-        setDestroyed(true);
+        ObjectLifetimeOps.expireDynamic(this);
 
         var objects = services().objectManager();
         if (objects == null) {
