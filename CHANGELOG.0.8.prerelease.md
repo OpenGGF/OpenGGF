@@ -945,6 +945,8 @@ under the matching area heading; see the
 
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
+  Rings drawn to a lightning shield now finish their turn before a later
+  ice spike breaks the shield.
 
 - **Eggman monitors in Sonic 3 & Knuckles** roll back the player's vertical
   movement before an accepted hit and knock the player away from the contents.

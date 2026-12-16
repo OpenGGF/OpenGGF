@@ -11,6 +11,8 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.rewind.snapshot.RingSnapshot;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.IczHarmfulIceObjectInstance;
 import com.openggf.graphics.*;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
@@ -18,6 +20,8 @@ import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.level.objects.*;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.NativeCompetitionRuntimeFixture;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.SonicGame;
@@ -39,6 +43,7 @@ class TestRingNativeSlotDispatch {
     private GraphicsManager graphics;
     private LevelManager level;
     private ObjectManager objects;
+    private TestObjectServices services;
     private RingManager rings;
     private AudioManager audio;
     private Sonic player;
@@ -57,7 +62,11 @@ class TestRingNativeSlotDispatch {
         when(camera.getWidth()).thenReturn((short) 320);
         when(camera.getHeight()).thenReturn((short) 224);
         when(camera.getMaxY()).thenReturn((short) 1024);
-        var services = new TestObjectServices().withLevelManager(level).withCamera(camera)
+        services = new TestObjectServices() {
+            @Override public void spawnLostRings(PlayableEntity target, int clock) {
+                rings.spawnLostRings((AbstractPlayableSprite) target, target.getRingCount(), clock);
+            }
+        }.withLevelManager(level).withCamera(camera)
                 .withGraphicsManager(graphics).withGameModule(GameServices.currentOrBootstrapGameModule());
         objects = new ObjectManager(List.of(), new EmptyRegistry(), 0, null, null, graphics, camera, services);
         when(level.getObjectManager()).thenReturn(objects);
@@ -272,6 +281,122 @@ class TestRingNativeSlotDispatch {
             var differences = RewindSnapshotDiff.diffKey(key, forward.get(key), replayed.get(key));
             assertTrue(differences.isEmpty(), key + ": " + differences);
         }
+    }
+
+    @Test void iceBreakReleasesOnlyTheRingsThatHaveYetToRun() {
+        restoreRings(attracted(0, 6, 96, false, 0, 0, 0),
+                attracted(1, 9, 80, false, 0, 0, 0));
+        var ice = addBreakableIce(7);
+        player.setInvulnerableFrames(10); // FixBugs=0 ignores flashing
+        ice.onTouchResponse(player, ICE_TOUCH, 100);
+        assertEquals(ShieldType.LIGHTNING, player.getShieldType());
+
+        step();
+        assertTrue(player.isHurt());
+        var flying = rings.capture().attractedRings();
+        assertEquals(1, flying.length);
+        assertEquals(6, flying[0].objectSlotIndex());
+        assertEquals(0x30, flying[0].xVel());
+        var late = objects.activeObjectsOfType(LostRingObjectInstance.class).getFirst();
+        assertEquals(9, late.getSlotIndex());
+        assertEquals(0x30, late.getXVelForTest());
+        assertEquals(0x30, late.getYVelForTest());
+        assertFalse(ice.isDestroyed(), "Go_Delete_Sprite retains the slot until its next invocation");
+        assertEquals(0, ice.getCollisionFlags());
+        assertEquals(12, objects.activeObjectsOfType(IczHarmfulIceObjectInstance.IceDebris.class).size());
+
+        nextClock(); step();
+        assertTrue(ice.isDestroyed());
+        assertEquals(0, rings.capture().attractedRings().length);
+        var early = objects.activeObjectsOfType(LostRingObjectInstance.class).stream()
+                .filter(ring -> ring.getSlotIndex() == 6).findFirst().orElseThrow();
+        assertEquals(0x60, early.getXVelForTest(), "the earlier ring gets another attraction step");
+        assertEquals(0x60, early.getYVelForTest());
+        assertEquals((96 << 8) + 0x30 + 0x60, early.getXSubpixelForTest());
+        assertEquals((64 << 8) + 0x30 + 0x60, early.getYSubpixelForTest());
+        assertEquals((80 << 8) + 0x30 + 0x30, late.getXSubpixelForTest());
+        assertEquals((64 << 8) + 0x30 + 0x30, late.getYSubpixelForTest());
+        assertEquals(0x48, late.getYVelForTest(), "only the later ring has started bouncing");
+    }
+
+    @Test void simultaneousIceTouchesSelectPlayerTwoAtDispatchEvenAfterRecreation() {
+        var sidekick = new Sonic("sidekick", (short) 0, (short) 0);
+        sidekick.setCpuControlled(true);
+        services.withSidekicks(List.of(sidekick));
+        var ice = addBreakableIce(7);
+        ice.onTouchResponse(player, ICE_TOUCH, 100);
+        ice.onTouchResponse(sidekick, ICE_TOUCH, 100);
+        var registry = new RewindRegistry();
+        registry.register(objects.rewindSnapshottable());
+        var touched = registry.capture();
+        sidekick.setInvincibleFrames(10);
+        step();
+        assertFalse(player.isHurt());
+        assertFalse(sidekick.isHurt(), "invincibility is tested by the ice slot");
+        assertEquals(12, objects.activeObjectsOfType(IczHarmfulIceObjectInstance.IceDebris.class).size());
+
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(touched);
+        sidekick.setInvincibleFrames(0);
+        step();
+        assertFalse(player.isHurt());
+        assertTrue(sidekick.isHurt(), "word_8B52C maps collision property 3 to Player_2");
+        assertEquals(12, objects.activeObjectsOfType(IczHarmfulIceObjectInstance.IceDebris.class).size());
+    }
+
+    @Test void unshieldedIceHitAllocatesBeforeDebrisAndDelaysSpillUntilTheOwnersTurn() {
+        player.removeShield();
+        player.setRingCount(3);
+        player.setInvulnerableFrames(10);
+        var ice = addBreakableIce(7);
+        ice.onTouchResponse(player, ICE_TOUCH, 100);
+        step();
+        assertTrue(player.isHurt());
+        var pending = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(1, pending.size());
+        var owner = pending.getFirst();
+        assertTrue(owner.isPendingSpillOwner());
+        assertEquals(4, owner.getSlotIndex());
+        assertEquals(3, player.getRingCount());
+        nextClock(); step();
+        assertEquals(0, player.getRingCount());
+        assertEquals(3, objects.activeObjectsOfType(LostRingObjectInstance.class).size());
+    }
+
+    @Test void iceKillsAFlashingPlayerWithoutRingsButAShieldSparesTheSameHit() {
+        player.giveShield(ShieldType.FIRE);
+        var first = addBreakableIce(7);
+        first.onTouchResponse(player, ICE_TOUCH, 100);
+        step();
+        assertFalse(player.hasShield());
+        assertTrue(player.isHurt());
+        assertFalse(player.getDead());
+        var second = addBreakableIce(6);
+        second.onTouchResponse(player, ICE_TOUCH, 101);
+        nextClock(); step();
+        assertTrue(player.getDead());
+        assertTrue(objects.activeObjectsOfType(LostRingObjectInstance.class).isEmpty());
+    }
+
+    @Test void competitionPlayerTwoTakesTheHitAgainstTheirOwnRingBank() {
+        var competition = new NativeCompetitionRuntimeFixture();
+        services.withWorldSession(competition.world);
+        competition.p1.setRingCount(4);
+        competition.p2.setRingCount(0);
+        var ice = addBreakableIce(7);
+        ice.onTouchResponse(competition.p2, ICE_TOUCH, 100);
+        objects.update(0, competition.p1, List.of(), levelClock.get(), false);
+        assertTrue(competition.p2.getDead());
+        assertFalse(competition.p1.isHurt());
+        assertEquals(4, competition.p1.getRingCount());
+    }
+
+    private static final TouchResponseResult ICE_TOUCH = new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL);
+    private IczHarmfulIceObjectInstance addBreakableIce(int slot) {
+        var ice = new IczHarmfulIceObjectInstance(
+                new ObjectSpawn(128, 64, Sonic3kObjectIds.ICZ_HARMFUL_ICE, 2, 0, false, 64));
+        objects.addDynamicObjectAtSlot(ice, slot);
+        return ice;
     }
 
     @Test void actualSlotTargetsAndLateClockSuppressExactlyOneFallbackStep() {

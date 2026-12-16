@@ -949,3 +949,20 @@ Tails movie retains 169 rings at f12930 and clears them at f12969. The
 focused results test verifies that the handoff preserves the counters and
 arms the native title gate on its next dispatch. The standalone segment
 checks the full window through camera release.
+
+## Breakable ice and the lightning shield (2026-12-16)
+
+On the Tails emerald campaign, the breakable ice in slot 18 takes the
+shield on physical row 4,084. Attracted rings in slots 6 and 8 have already
+moved by then. They start falling on row 4,085. A fresh replay of the same
+movie in BizHawk 2.11 and the engine agreed on all 226 falling-ring
+observations in 22,481 rows. Previously every sample differed and the
+engine retained ten extra samples. The corresponding Knuckles replay
+(20,128 rows) produced no spill at the two invincible contacts.
+
+`TestRingNativeSlotDispatch` covers the order on either side of the ice
+slot, a simultaneous touch across recreation, an unshielded spill before
+debris, zero rings while flashing, and the second player's competition
+ring bank. The cartridge credits the touch at loc_103FA and consumes it
+at loc_8B4EC (sonic3k.asm:189849-189879). These checks leave other team
+routes, debris pixels and a full campaign rewind open.

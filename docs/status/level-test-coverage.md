@@ -151,6 +151,9 @@ and [IceCap frost capture and puff retirement](../architecture/validation/levels
 Additional checks cover the [IceCap platform input gate](../architecture/validation/levels/s3k-icz-act1.md#path-follow-platform-input-gate-2026-12-02),
 [Super ring drain during cup ejection](../architecture/validation/levels/s3k-lbz-act1.md#super-ring-clock-during-cup-ejection-2026-12-02),
 and [wire cage horizontal lifetime](../architecture/validation/levels/s3k-fbz-act1.md#wire-cage-horizontal-lifetime-2026-12-02).
+The [IceCap lightning shield check](../architecture/validation/levels/s3k-icz-act1.md#breakable-ice-and-the-lightning-shield-2026-12-16)
+covers ring motion on both sides of breakable ice in the object table.
+
 The [Penguinator touch check](../architecture/validation/levels/s3k-icz-act1.md#penguinator-touch-activation-2026-12-02)
 covers contact before and after patrol initialization.
 The [Launch Base setup check](../architecture/validation/levels/s3k-lbz-act1.md#orbinaut-setup-and-rolling-drum-handoff-2026-12-02)
