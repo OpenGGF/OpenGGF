@@ -36,9 +36,44 @@ engine version. Clear any `candidateBranchAliases` and set
 `targetBranch=master` in the promotion. For the first immutable Mod API
 release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md).
 
+## Check the GitHub remote
+
+Use the same GitHub repository for the promotion base, tag check,
+publishing push and release verification. Some checkouts still call
+the Forgejo mirror `origin`. A mirror can have the same `master` tip
+and different development commits or tags.
+
+Run `git remote` and choose the name that points to
+[OpenGGF on GitHub](https://github.com/OpenGGF/OpenGGF). The examples
+use `github`. In a fresh GitHub clone this is usually `origin`.
+
+```bash
+release_remote=github
+git remote get-url --all "$release_remote"
+git remote get-url --push --all "$release_remote"
+```
+
+Check the fetch URL and **every** push URL. If they point to different
+repositories, choose the remote that fetches from and pushes only to
+`github.com/OpenGGF/OpenGGF`. Keep that choice in the same shell.
+Fetch the two tips before creating the promotion worktree.
+
+```bash
+git fetch --no-recurse-submodules --no-tags "${release_remote:?}" \
+  "refs/heads/master:refs/remotes/$release_remote/master" \
+  "refs/heads/develop:refs/remotes/$release_remote/develop" &&
+  git rev-parse "refs/remotes/$release_remote/master" "refs/remotes/$release_remote/develop"
+```
+
+Record both commit IDs. Check that the second matches the development
+commit selected for release. Use the first as the base for the separate
+`master` worktree. If either tip moves, review the difference before
+qualifying another candidate.
+
 ## Prepare and publish
 
-1. Prepare the versioned release in a separate `master` worktree, following
+1. [Check the GitHub remote](#check-the-github-remote). Prepare the
+   versioned release in a separate `master` worktree, following
    [release rollover](release-rollover.md). Read the version from that commit's
    `pom.xml`. [Rebuild, review and commit the project atlas](#refresh-the-project-atlas-for-a-release)
    before fixing the final candidate SHA and running its release qualification.
@@ -57,26 +92,37 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    Run the exact-candidate local route pilot below on the final committed
    candidate too. Qualification of a development ancestor does not qualify a
    later version bump, merge resolution or promotion commit.
-2. Check the remote `v<version>` tag before pushing. The workflow rejects an
-   existing tag rather than overwriting a published release. A later push
-   with the same POM version will build but fail the existing-tag check; use
-   a new release version when another release is intended. **Do not create
-   the tag yourself** or delete/move an existing tag as a routine retry.
-3. Once the reviewed release is ready and publication is authorized, push
-   from the `master` worktree:
+2. Set `version` to the release version from the candidate POM, without
+   the leading `v`. Check for that exact tag immediately before publishing.
 
    ```bash
-   git push origin master
+   git ls-remote --tags "${release_remote:?}" "refs/tags/v${version:?}"
+   ```
+
+   Continue only on successful exit with empty output. A failed lookup
+   leaves the tag status unknown. The workflow rejects an existing tag.
+   **Never create the tag first or move a published tag.**
+3. Once publication is authorized, set `reviewed_sha` to the full commit
+   ID from final qualification. In the separate `master` worktree, check
+   that the branch still points to that commit and publish it.
+
+   ```bash
+   test "$(git branch --show-current)" = master &&
+     test "$(git rev-parse HEAD)" = "${reviewed_sha:?}" &&
+     git push --no-follow-tags "${release_remote:?}" "$reviewed_sha:refs/heads/master"
    ```
 
    This is the publication trigger. It starts validation and builds, then
    creates a public, non-draft GitHub release. The workflow tags the exact
    pushed `github.sha`, not whichever commit a branch points to later.
-4. Find the push run and verify its commit and job results:
+4. Find the push run for the reviewed commit and set `run_id` to its
+   database ID. Check the commit, trigger and results.
 
    ```bash
-   gh run list --workflow release.yml --branch master --event push --limit 5
-   gh run view <run-id> --json headSha,event,status,conclusion,jobs,url
+   gh run list --repo github.com/OpenGGF/OpenGGF --workflow release.yml \
+     --branch master --event push --limit 5 --json databaseId,headSha,url
+   gh run view "${run_id:?}" --repo github.com/OpenGGF/OpenGGF \
+     --json headSha,event,status,conclusion,jobs,url
    ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
@@ -85,7 +131,8 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
-   gh release view v<version> --json tagName,isDraft,isPrerelease,url,assets
+   gh release view "v${version:?}" --repo github.com/OpenGGF/OpenGGF \
+     --json tagName,isDraft,isPrerelease,url,assets
    ```
 
    A push accepted by GitHub, a green build, and uploaded Actions artifacts
