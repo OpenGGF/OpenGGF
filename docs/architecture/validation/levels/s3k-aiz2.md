@@ -1678,6 +1678,24 @@ records the AIZ2 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
 
+## Caterkiller Jr. pulses and ring loss (2026-12-16)
+
+On the Knuckles Super Emerald run, Act 2, the waiting sprite first
+appears on row 1,161. The next pass releases it. The head creates
+the body on row 1,163. The first pulse takes slot 29 on row 1,232
+at (2727, 1373). Its final draw is on 1,245 and it leaves on 1,246.
+The pulses on rows 1,395 and 1,399 occupy slots 30 and 31 before
+the next spill. The cartridge allocates after the firing segment,
+even though the pulse has no collision box.
+
+`TestCaterkillerJrSlots` covers the waiting pass, thin and tall
+segments, exhaustion, detachment and rewind across deletion. Across
+9,276 physical inputs all 1,610 moving-ring samples agree by slot,
+position, both fractions and both velocities. The old implementation
+matched 625 of the 1,600 completed samples. The observer saw all
+1,600 after the repair. Alternate viewport widths and final composed
+pixels remain open.
+
 ## Native AIZ2 boss head art (2026-11-22)
 
 `Obj_AIZEndBossMusic` (sonic3k.asm:138107-138112) leaves main init for the

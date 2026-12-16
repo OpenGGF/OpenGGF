@@ -1050,6 +1050,10 @@ under the matching area heading; see the
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 
+- **Caterkiller Jr.** starts moving after its first visible frame. Its pulses
+  now take their own places in the object table, keeping the next ring spill
+  in the original order.
+
 - **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
   bit selection when Player 1 changes riding pose.
 

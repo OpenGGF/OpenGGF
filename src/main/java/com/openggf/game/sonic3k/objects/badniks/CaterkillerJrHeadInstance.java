@@ -81,6 +81,7 @@ public final class CaterkillerJrHeadInstance extends AbstractS3kBadnikInstance
     private boolean bodySpawned;
     /** ROM loc_85B02 restores the saved operation pointer exactly once. */
     private boolean waitOffscreenReleased;
+    private boolean placeholderVisible;
     /**
      * routine 0. loc_85B02 returns without dispatching and leaves routine at 0, so
      * the first dispatch after the gate releases runs CaterKillerJr_Init.
@@ -115,7 +116,7 @@ public final class CaterkillerJrHeadInstance extends AbstractS3kBadnikInstance
         // loc_85B02 returns without running the routine, so the release frame consumes
         // a dispatch and the first real one is the frame after.
         if (!waitOffscreenReleased) {
-            if (!isOnScreen(WAIT_OFFSCREEN_MARGIN)) return;
+            if (!placeholderVisible) return;
             waitOffscreenReleased = true;
             return;
         }
@@ -148,6 +149,20 @@ public final class CaterkillerJrHeadInstance extends AbstractS3kBadnikInstance
         if (shouldMove) {
             moveWithVelocity();
         }
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        // loc_85AD2 tests the previous sprite pass (sonic3k.asm:180370-180378).
+        // The first draw can set visibility, but cannot release the waiting head.
+        if (!waitOffscreenReleased) {
+            placeholderVisible = isWithinRenderSpriteBounds(WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN);
+        }
+    }
+
+    @Override
+    public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) {
+        if (!initPending) super.appendRenderCommands(commands);
     }
 
     @Override
