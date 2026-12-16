@@ -8,13 +8,23 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** A hosted act's additive movement voices. No peer ever submits a request to the local driver. */
 public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable {
+    /** Prepared for one act. A scene can temporarily claim all available overlays. */
+    public interface Request extends AutoCloseable {
+        RemoteMovementAudio attach();
+        @Override void close();
+    }
+
     static final Set<GameSound> MOVEMENT = Set.of(GameSound.JUMP, GameSound.SKID,
             GameSound.ROLLING, GameSound.SPINDASH_CHARGE, GameSound.SPINDASH_RELEASE);
 
-    private final Object performer;
+    private final Supplier<?> mainPlayer;
+    private final int attackFrames;
+    private final float releaseStep;
+    private float limiterGain = 1;
     // The relay forwards up to eight nearby streams. Keep their simultaneous attacks separate.
     private static final int VOICES_PER_CUE = 8;
     private final MovementDucking ducking = new MovementDucking();
@@ -27,9 +37,11 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
     private float volume = 1;
     private boolean closed;
 
-    RemoteMovementAudio(Object performer, Map<GameSound, short[]> clips,
+    RemoteMovementAudio(Supplier<?> mainPlayer, Map<GameSound, short[]> clips, int sampleRate,
                         Consumer<RemoteMovementAudio> detach) {
-        this.performer = performer;
+        this.mainPlayer = mainPlayer;
+        attackFrames = Math.max(1, sampleRate / 500);  // 2 ms
+        releaseStep = 1f / Math.max(1, sampleRate / 8); // 125 ms
         this.detach = detach;
         clips.forEach((sound, samples) -> {
             Voice[] pool = new Voice[VOICES_PER_CUE];
@@ -45,7 +57,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
     }
 
     void observe(Object player, GameSound sound) {
-        if (player == performer && MOVEMENT.contains(sound)) local = sound;
+        if (MOVEMENT.contains(sound) && player == mainPlayer.get()) local = sound;
     }
 
     public GameSound localSound() {
@@ -78,21 +90,35 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
             Arrays.fill(block, 0, count, 0f);
             int used = 0;
             for (Voice voice : channels) used = Math.max(used, voice.mix(block, count));
-            if (used == 0) continue;
+            mixBlock(target, offset, count, used);
+        }
+    }
 
-            // One stereo gain for the summed voices. Local PCM never passes through the limiter.
-            int localPeak = 0;
-            float remotePeak = 0;
-            for (int i = 0; i < used; i++) {
-                localPeak = Math.max(localPeak, Math.abs((int) target[offset + i]));
-                remotePeak = Math.max(remotePeak, Math.abs(block[i]));
-            }
-            if (remotePeak == 0) continue;
-            float gain = Math.min(volume, Math.max(0, Short.MAX_VALUE - localPeak) / remotePeak);
-            for (int i = 0; i < used; i++) {
-                target[offset + i] += (short) Math.round(block[i] * gain);
+    private void mixBlock(short[] target, int offset, int count, int used) {
+        // Look ahead across both channels. Shorten the attack only if a peak would
+        // arrive before the ramp could protect it. Never scale the local samples.
+        int attack = attackFrames;
+        int localPeak = 0;
+        float remotePeak = 0;
+        for (int i = 0; i < used; i++) {
+            int local = Math.abs((int) target[offset + i]);
+            float remote = Math.abs(block[i]) * volume;
+            localPeak = Math.max(localPeak, local);
+            remotePeak = Math.max(remotePeak, remote);
+            if (local + remote * limiterGain > Short.MAX_VALUE) {
+                attack = Math.min(attack, i / 2 + 1);
             }
         }
+        float ceiling = remotePeak == 0 ? 1 : Math.min(1, Math.max(0, Short.MAX_VALUE - localPeak) / remotePeak);
+        float attackStep = Math.max(0, limiterGain - ceiling) / attack;
+        for (int i = 0; i < used; i += 2) {
+            limiterGain = limiterGain > ceiling ? Math.max(ceiling, limiterGain - attackStep)
+                    : Math.min(ceiling, limiterGain + releaseStep);
+            float gain = volume * limiterGain;
+            target[offset + i] += (short) Math.round(block[i] * gain);
+            target[offset + i + 1] += (short) Math.round(block[i + 1] * gain);
+        }
+        limiterGain = Math.min(1, limiterGain + (count - used) / 2 * releaseStep);
     }
 
     public boolean isClosed() {

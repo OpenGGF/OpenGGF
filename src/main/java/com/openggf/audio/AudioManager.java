@@ -67,6 +67,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -427,23 +428,80 @@ public class AudioManager implements MusicRestoreSink {
         if (movementAudio != null) movementAudio.observe(player, sound);
     }
 
-    /** Optional, per-act overlay. A busy producer can be retried on the next step. */
+    private MovementAudioRequest movementRequest;
+
+    /** Direct, fixed-performer scope. Hosted runs prepare separately and resolve the live role. */
     @EngineOnly
     public RemoteMovementAudio openMovementAudio(Object player) {
-        if (movementAudio != null) return null;
+        if (movementRequest != null || movementAudio != null) return null;
         presentationBinding.ensureShadowPresentation();
-        var producer = presentationBinding.shadowProducer;
-        if (!producer.hasPcmOverlayCapacity()) return null;
+        if (!presentationBinding.shadowProducer.hasPcmOverlayCapacity()) return null;
+        return attachMovementAudio(() -> player, prepareMovementClips());
+    }
+
+    /** Prepare at level readiness. This does not reserve a scene overlay slot. */
+    RemoteMovementAudio.Request prepareMovementAudio(Supplier<?> mainPlayer) {
+        if (movementRequest != null || movementAudio != null) return null;
+        movementRequest = new MovementAudioRequest(mainPlayer);
+        refreshMovementClips();
+        return movementRequest;
+    }
+
+    private Map<GameSound, short[]> prepareMovementClips() {
         var base = sourcePublication.base();
-        var clips = movementClips.prepare(base.generation(), outputSampleRate(),
-                presentationBinding.shadowTuning.region(), soundMap, base.profile(), base.loader(), base.dac());
-        var mix = new RemoteMovementAudio(player, clips, retiring -> {
+        if (base.loader() == null || soundMap == null) return Map.of();
+        Object source = base.rom() == null ? base.loader() : base.rom();
+        return movementClips.prepare(source, base.generation(), outputSampleRate(),
+                presentationBinding.currentTuning().region(), soundMap,
+                base.profile(), base.loader(), base.dac());
+    }
+
+    /** Rebuild only at setup boundaries, never when attaching on a gameplay step. */
+    private void refreshMovementClips() {
+        if (movementRequest == null) return;
+        try {
+            var clips = prepareMovementClips();
+            if (movementRequest.clips != clips && movementAudio != null) movementAudio.close();
+            movementRequest.clips = clips;
+        } catch (IllegalStateException | IllegalArgumentException failure) {
+            movementRequest.close();
+            LOGGER.log(Level.WARNING, "Movement audio unavailable for this act", failure);
+        }
+    }
+
+    private RemoteMovementAudio attachMovementAudio(Supplier<?> mainPlayer, Map<GameSound, short[]> clips) {
+        var producer = presentationBinding.shadowProducer;
+        var mix = new RemoteMovementAudio(mainPlayer, clips, outputSampleRate(), retiring -> {
             producer.removePcmOverlay(retiring);
             movementAudio = null;
         });
         producer.addPcmOverlay(mix);
         movementAudio = mix;
         return mix;
+    }
+
+    /** The act owns the request. Producer changes and scene priority retire only the mix. */
+    private final class MovementAudioRequest implements RemoteMovementAudio.Request {
+        private final Supplier<?> mainPlayer;
+        private Map<GameSound, short[]> clips;
+
+        private MovementAudioRequest(Supplier<?> mainPlayer) {
+            this.mainPlayer = mainPlayer;
+        }
+
+        @Override public RemoteMovementAudio attach() {
+            if (movementRequest != this || movementAudio != null) return null;
+            presentationBinding.ensureShadowPresentation();
+            var producer = presentationBinding.shadowProducer;
+            if (!producer.hasPcmOverlayCapacity()) return null;
+            return attachMovementAudio(mainPlayer, clips);
+        }
+
+        @Override public void close() {
+            if (movementRequest != this) return;
+            if (movementAudio != null) movementAudio.close();
+            movementRequest = null;
+        }
     }
 
     /** Host-owned finite scene music routed through the existing capture/speaker producer. */
@@ -819,6 +877,7 @@ public class AudioManager implements MusicRestoreSink {
 
     public void setSoundMap(Map<GameSound, Integer> soundMap) {
         this.soundMap = soundMap;
+        refreshMovementClips();
     }
 
     public void resetRingSound() {
@@ -3027,7 +3086,8 @@ public class AudioManager implements MusicRestoreSink {
         this.soundMap = null;
         diagnosticInstallation.reset();
         logicalPublication.setRingLeft(true);
-        movementClips.clear(); // Source generations restart at zero on reset.
+        movementClips.resetGeneration();
+        if (movementRequest != null) movementRequest.clips = Map.of();
         this.rewindReplaySuppressionDepth = 0;
         this.audioFrameOwnedExternally = false;
         this.audioFrameAdvanced = false;
@@ -3380,12 +3440,14 @@ public class AudioManager implements MusicRestoreSink {
             } else if (shadowFactory != null) {
                 shadowFactory.setSfxAdmissionPolicy(sfxAdmissionPolicy());
             }
+            refreshMovementClips();
         }
 
         private void romPublished() {
             if (shadowProducer != null) {
                 replaceShadowPresentationForBaseMutation();
             }
+            refreshMovementClips();
         }
 
         private void installStreamedPort(StreamedMusicPort replacement) {
@@ -3413,6 +3475,7 @@ public class AudioManager implements MusicRestoreSink {
         private void installFailedBackendSink() {
             presentationSink = new NoDeviceAudioSink(backend.outputSampleRate());
             presentationSpeakerFailed = true;
+            refreshMovementClips();
         }
 
         private void markSpeakerFailed() {
@@ -3472,6 +3535,7 @@ public class AudioManager implements MusicRestoreSink {
                         new NoDeviceAudioSink(backend.outputSampleRate());
                 presentationSpeakerFailed = true;
             }
+            refreshMovementClips();
         }
 
         private void handlePresentationSinkFailure(Throwable failure) {
@@ -3516,16 +3580,19 @@ public class AudioManager implements MusicRestoreSink {
             return new SmpsDriverSession(settings, policy, observer, fingerprint, configuration);
         }
 
+        private AudioPresentationTuning currentTuning() {
+            if (shadowTuning != null) return shadowTuning;
+            if (standaloneTuning != null) return standaloneTuning;
+            return backend != null ? backend.presentationTuning() : AudioPresentationTuning.DEFAULT;
+        }
+
         private void ensureShadowPresentation() {
             if (shadowProducer != null) return;
             int sampleRate = Math.max(1, presentationSink != null
                     ? presentationSink.sampleRate()
                     : backend != null ? backend.outputSampleRate() : 48_000);
             int frameRate = configuredFrameRate();
-            AudioPresentationTuning tuning = standaloneTuning != null
-                    ? standaloneTuning : backend != null
-                    ? backend.presentationTuning()
-                    : AudioPresentationTuning.DEFAULT;
+            AudioPresentationTuning tuning = currentTuning();
             shadowTuning = tuning;
             if (presentationCoordFlagHandlers == null) {
                 publishPresentationCoordHandlers(
@@ -5369,6 +5436,8 @@ public class AudioManager implements MusicRestoreSink {
 
     @EngineOnly
     public void destroy() {
+        if (movementRequest != null) movementRequest.close();
+        movementClips.clear();
         invalidateAndReleaseStreamedMusicSession();
         heldReverseRestore.invalidatePreparation();
         presentationBinding.closeShadowPresentation();

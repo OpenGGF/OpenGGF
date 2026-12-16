@@ -1,6 +1,6 @@
 package com.openggf;
 
-import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.game.GameServices;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
@@ -48,7 +48,7 @@ class TestHostedRunController {
 
     @Test
     void lobbyReacquiresAudioAfterProducerResetAndSurvivesPreparationFailure() {
-        var audio = com.openggf.audio.AudioManagerInternalAccess.createDeviceFreePresentation();
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
         var player = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
         var input = new InputHandler();
         try (var services = org.mockito.Mockito.mockStatic(GameServices.class);
@@ -64,18 +64,31 @@ class TestHostedRunController {
             var handle = controller.begin(spec, new RunHost() { });
             controller.onLevelReady(false);
             handle.enableGhostMovementAudio();
-            for (int i = 0; i < 2; i++) {
+            controller.beforeStep(input);
+            var replacement = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
+            players.when(() -> RecordingMainPlayerResolver.resolve(org.mockito.Mockito.any(), org.mockito.Mockito.any()))
+                    .thenReturn(replacement);
+            audio.observeMovementSound(player, GameSound.SKID);
+            assertNull(handle.localMovementSound());
+            audio.observeMovementSound(replacement, GameSound.JUMP);
+            assertEquals(GameSound.JUMP, handle.localMovementSound());
+            audio.resetState();
+            controller.beforeStep(input);
+            audio.observeMovementSound(replacement, GameSound.ROLLING);
+            assertEquals(GameSound.ROLLING, handle.localMovementSound());
+
+            controller.onLevelReady(false);
+            try (var setup = org.mockito.Mockito.mockStatic(AudioManagerInternalAccess.class)) {
+                setup.when(() -> AudioManagerInternalAccess.prepareMovementAudio(
+                        org.mockito.Mockito.eq(audio), org.mockito.Mockito.any()))
+                        .thenThrow(new IllegalStateException("cue"));
+                handle.enableGhostMovementAudio();
+                setup.verify(() -> AudioManagerInternalAccess.prepareMovementAudio(
+                        org.mockito.Mockito.eq(audio), org.mockito.Mockito.any()));
                 controller.beforeStep(input);
-                audio.observeMovementSound(player, GameSound.JUMP);
-                assertEquals(GameSound.JUMP, handle.localMovementSound());
-                audio.resetState();
+                controller.beforeStep(input);
+                setup.verifyNoMoreInteractions();
             }
-            var unavailable = mock(AudioManager.class);
-            org.mockito.Mockito.when(unavailable.openMovementAudio(player)).thenThrow(new IllegalStateException("cue"));
-            services.when(GameServices::audio).thenReturn(unavailable);
-            controller.beforeStep(input);
-            controller.beforeStep(input);
-            org.mockito.Mockito.verify(unavailable).openMovementAudio(player);
             assertNull(handle.localMovementSound());
             assertTrue(handle.isActive());
             assertNull(controller.consumeLeave());

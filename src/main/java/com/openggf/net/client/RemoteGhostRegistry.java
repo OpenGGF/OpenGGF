@@ -140,6 +140,7 @@ public final class RemoteGhostRegistry {
             }
             // The roster owns identity. A new occupant of a recycled slot starts fresh.
             Roster info = roster.get(entry.getKey());
+            if (info == null) continue;
             Optional<RemoteGhostPlayback.RenderState> state = entry.getValue().advance(onSample == null
                     ? null : frame -> onSample.accept(info.fingerprint(), frame));
             if (state.isPresent() && (!omitStalled || !entry.getValue().isStalled()

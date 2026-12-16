@@ -13,6 +13,12 @@ public final class AudioManagerInternalAccess {
         return AudioManager.createDeviceFreePresentation();
     }
 
+    /** Prepare an act's movement cues before stepping, without claiming a scene slot. */
+    public static RemoteMovementAudio.Request prepareMovementAudio(
+            AudioManager manager, java.util.function.Supplier<?> mainPlayer) {
+        return manager.prepareMovementAudio(mainPlayer);
+    }
+
     /** Window-thread service between semantic ticks, without a synthesis/history/command clock. */
     public static void serviceDevice(AudioManager manager) {
         Objects.requireNonNull(manager, "manager").servicePresentationDevice();

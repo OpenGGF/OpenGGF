@@ -1,6 +1,11 @@
 package com.openggf.game;
 
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.GameSound;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayerAbilityAudio;
 import com.openggf.tests.rules.SonicGame;
+import org.mockito.Mockito;
 import com.openggf.game.rules.GameRules;
 
 import com.openggf.tests.TestEnvironment;
@@ -25,6 +30,32 @@ import static org.junit.jupiter.api.Assertions.*;
  * S2 module: spindash should be enabled.
  */
 class TestSpindashGating {
+
+    private interface OwnedAbility extends PowerUpSpawner, PlayerAbilityAudio { }
+
+    @Test
+    void lobbyObservesDonatedAndPerformerOwnedSpindashesWithoutReplayingThemLocally() {
+        var player = Mockito.mock(AbstractPlayableSprite.class);
+        var donor = Mockito.mock(CrossGameFeatureProvider.class);
+        var owner = Mockito.mock(OwnedAbility.class);
+        var audio = Mockito.spy(AudioManagerInternalAccess.createDeviceFreePresentation());
+        Mockito.when(player.currentCrossGameFeatures()).thenReturn(donor);
+        Mockito.when(donor.playDonatedChargeSound(player, audio, GameSound.SPINDASH_CHARGE)).thenReturn(true);
+        try (var mix = audio.openMovementAudio(player)) {
+            mix.beginStep();
+            PlayerAbilityAudio.play(player, GameSound.SPINDASH_CHARGE, audio);
+            assertEquals(GameSound.SPINDASH_CHARGE, mix.localSound());
+            Mockito.verify(donor).playDonatedChargeSound(player, audio, GameSound.SPINDASH_CHARGE);
+            mix.beginStep();
+            Mockito.when(player.getPowerUpSpawner()).thenReturn(owner);
+            PlayerAbilityAudio.play(player, GameSound.SPINDASH_RELEASE, audio);
+            assertEquals(GameSound.SPINDASH_RELEASE, mix.localSound());
+            Mockito.verify(owner).playAbilitySound(GameSound.SPINDASH_RELEASE);
+            Mockito.verify(audio, Mockito.never()).playSfx(Mockito.any(GameSound.class));
+        } finally {
+            audio.destroy();
+        }
+    }
 
     @BeforeEach
     void setUp() {

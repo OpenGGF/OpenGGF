@@ -779,11 +779,12 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
 
     /** Advances the other players' lobby playback by one frame. */
     public void advanceLobbyGhosts(RunHandle handle) {
-        if (!betweenRounds()) return;
-        var ghosts = lobbyRegistry.advanceLobby(session.localSlot(), (player, frame) -> {
-            GameSound sound = LobbyMovement.decode(frame.progress());
-            if (sound != null && handle != null) handle.playGhostMovementSound(player, sound);
-        });
+        // Drain buffered poses through countdown, with movement cues confined to the lobby.
+        var ghosts = lobbyRegistry.advanceLobby(session.localSlot(), betweenRounds() && handle != null
+                ? (player, frame) -> {
+                    GameSound sound = LobbyMovement.decode(frame.progress());
+                    if (sound != null) handle.playGhostMovementSound(player, sound);
+                } : null);
         lobbyGhosts = presentRemoteGhosts("lobby:", ghosts, session::appearance);
     }
 

@@ -11,6 +11,7 @@ import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.synth.ChipWriteObserver;
 
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -24,11 +25,16 @@ final class MovementClip {
 
     /** Retain only the current source's PCM. Each act gets fresh cursors and envelopes. */
     static final class Cache {
-        private record Key(long generation, int rate, SmpsSequencer.Region region, Map<GameSound, Integer> ids) {}
+        private record Key(int rate, SmpsSequencer.Region region, Map<GameSound, Integer> ids) {}
+        // A reset restarts generation numbering. Compare the published cartridge and profile
+        // as well, without keeping an old world or its cartridge alive.
+        private WeakReference<Object> source;
+        private WeakReference<GameAudioProfile> profileRef;
         private Key key;
+        private long sourceGeneration = -1;
         private Map<GameSound, short[]> clips;
 
-        Map<GameSound, short[]> prepare(long generation, int rate, SmpsSequencer.Region region,
+        Map<GameSound, short[]> prepare(Object sourceIdentity, long generation, int rate, SmpsSequencer.Region region,
                                        Map<GameSound, Integer> sounds, GameAudioProfile profile,
                                        SmpsLoader loader, DacData dac) {
             var ids = new EnumMap<GameSound, Integer>(GameSound.class);
@@ -38,8 +44,9 @@ final class MovementClip {
                     if (id != null) ids.put(sound, id);
                 }
             }
-            var requested = new Key(generation, rate, region, ids);
-            if (!requested.equals(key)) {
+            var requested = new Key(rate, region, ids);
+            if (!requested.equals(key) || !source.refersTo(sourceIdentity) || !profileRef.refersTo(profile)
+                    || (sourceGeneration >= 0 && sourceGeneration != generation)) {
                 var prepared = new EnumMap<GameSound, short[]>(GameSound.class);
                 for (var entry : ids.entrySet()) {
                     try {
@@ -49,9 +56,16 @@ final class MovementClip {
                     }
                 }
                 clips = prepared;
+                source = new WeakReference<>(sourceIdentity);
+                profileRef = new WeakReference<>(profile);
                 key = requested;
             }
+            sourceGeneration = generation;
             return clips;
+        }
+
+        void resetGeneration() {
+            sourceGeneration = -1;
         }
 
         void clear() {

@@ -63,10 +63,10 @@ class TestRemoteMovementAudio {
     @Test void retiringTheProducerDetachesOnlyItsOwnMovementMix() {
         var audio = AudioManager.createDeviceFreePresentation();
         Object player = new Object();
-        try {
-            var first = audio.openMovementAudio(player);
+        try (var request = audio.prepareMovementAudio(() -> player)) {
+            var first = request.attach();
             audio.resetState();
-            try (var next = audio.openMovementAudio(player)) {
+            try (var next = request.attach()) {
                 first.close();
                 audio.observeMovementSound(player, GameSound.JUMP);
                 assertNull(first.localSound());
@@ -83,14 +83,15 @@ class TestRemoteMovementAudio {
         try (var first = audio.prepareSceneSamples(Map.of());
              var second = audio.prepareSceneSamples(Map.of());
              var third = audio.prepareSceneSamples(Map.of());
-             var mix = audio.openMovementAudio(player)) {
-            assertNull(audio.openMovementAudio(player));
+             var request = audio.prepareMovementAudio(() -> player);
+             var mix = request.attach()) {
+            assertNull(request.attach());
             assertFalse(mix.isClosed());
             try (var fourth = audio.prepareSceneSamples(Map.of())) {
                 assertTrue(mix.isClosed());
-                assertNull(audio.openMovementAudio(player));
+                assertNull(request.attach());
             }
-            try (var resumed = audio.openMovementAudio(player)) {
+            try (var resumed = request.attach()) {
                 assertNotNull(resumed);
             }
         } finally {
@@ -99,8 +100,8 @@ class TestRemoteMovementAudio {
     }
 
     @Test void simultaneousJumpersKeepSeparateVoicesAndGains() {
-        try (var mix = new RemoteMovementAudio(this, Map.of(GameSound.JUMP,
-                new short[]{10000, 10000}), ignored -> {})) {
+        try (var mix = new RemoteMovementAudio(() -> this, Map.of(GameSound.JUMP,
+                new short[]{10000, 10000}), 48000, ignored -> {})) {
             var pcm = new short[2];
             mix.play("a", GameSound.JUMP);
             mix.render(pcm, 1);
@@ -117,13 +118,69 @@ class TestRemoteMovementAudio {
     @Test void localPeaksLimitTheWholeRemoteBlockWithoutModulatingItsSamples() {
         short[] constant = new short[8];
         Arrays.fill(constant, (short) 10_000);
-        try (var mix = new RemoteMovementAudio(this,
-                Map.of(GameSound.JUMP, constant, GameSound.SKID, constant), ignored -> {})) {
+        try (var mix = new RemoteMovementAudio(() -> this,
+                Map.of(GameSound.JUMP, constant, GameSound.SKID, constant), 48000, ignored -> {})) {
             mix.play("a", GameSound.JUMP);
             mix.play("a", GameSound.SKID);
             short[] local = {30_000, 0, -30_000, 0, 0, 0, 0, 0};
             mix.render(local, 4);
             assertArrayEquals(new short[]{32767, 2767, -27233, 2767, 2767, 2767, 2767, 2767}, local);
+        }
+    }
+
+    @Test void limiterRampsIntoAPeakAndRecoversAcrossBlocksIncludingSilence() {
+        var samples = new short[800];
+        Arrays.fill(samples, (short) 10000);
+        try (var mix = new RemoteMovementAudio(() -> this, Map.of(GameSound.JUMP, samples), 48000, ignored -> {})) {
+            mix.play("a", GameSound.JUMP);
+            short[] local = new short[320];
+            local[256] = Short.MAX_VALUE;
+            mix.render(local, 160);
+            assertTrue(local[0] > 6400 && local[0] < 6500);
+            assertTrue(local[96] < local[0] && local[96] > 0);
+            assertEquals(local[96], local[97]);
+            assertEquals(0, local[220]);
+            assertEquals(Short.MAX_VALUE, local[256]);
+            Arrays.fill(local, (short) 0);
+            mix.render(local, 160);
+            assertTrue(local[0] < 5);
+            assertTrue(local[318] > 150 && local[318] < 200);
+            mix.render(new short[14000], 7000);
+            mix.play("b", GameSound.JUMP);
+            Arrays.fill(local, (short) 0);
+            mix.render(local, 160);
+            assertEquals(6500, local[0]);
+        }
+    }
+
+    @Test void levelSetupPreparesOnceAndOnlyANewSourceInvalidatesPcmAcrossResets() {
+        var audio = AudioManager.createDeviceFreePresentation();
+        var loader = org.mockito.Mockito.mock(SmpsLoader.class);
+        var profile = new Sonic2AudioProfile() {
+            @Override public SmpsLoader createSmpsLoader(com.openggf.data.Rom rom) { return loader; }
+        };
+        var sounds = Map.of(GameSound.JUMP, 1);
+        var rom = com.openggf.data.Rom.fromReader(new com.openggf.data.RomByteReader(new byte[32]), "first");
+        var other = com.openggf.data.Rom.fromReader(new com.openggf.data.RomByteReader(new byte[32]), "other");
+        try {
+            audio.installMatchedSource(rom, profile, AudioRules.DEFAULT);
+            audio.setSoundMap(sounds);
+            try (var request = audio.prepareMovementAudio(() -> this)) {
+                org.mockito.Mockito.verify(loader).loadSfx(1);
+                assertNotNull(request.attach());
+                audio.resetState();
+                audio.installMatchedSource(rom, profile, AudioRules.DEFAULT);
+                audio.setSoundMap(sounds);
+                assertNotNull(request.attach());
+                org.mockito.Mockito.verify(loader).loadSfx(1);
+                audio.resetState();
+                audio.installMatchedSource(other, profile, AudioRules.DEFAULT);
+                audio.setSoundMap(sounds);
+                org.mockito.Mockito.verify(loader, org.mockito.Mockito.times(2)).loadSfx(1);
+                assertNotNull(request.attach());
+            }
+        } finally {
+            audio.destroy();
         }
     }
 
@@ -137,19 +194,21 @@ class TestRemoteMovementAudio {
         org.mockito.Mockito.when(loader.loadSfx(1)).thenReturn(cue);
         var sounds = Map.of(GameSound.JUMP, 1);
         var dac = new DacData(Map.of(), Map.of());
-        var first = cache.prepare(1, 48000, Region.NTSC, sounds, profile, loader, dac);
+        var first = cache.prepare(loader, 1, 48000, Region.NTSC, sounds, profile, loader, dac);
         var pcm = first.get(GameSound.JUMP);
         assertTrue(pcm.length > 96000 && pcm.length < 192000);
         assertTrue(peak(Arrays.copyOfRange(pcm, 96000, pcm.length)) > 100);
         assertEquals(0, pcm[pcm.length - 2]);
         assertEquals(0, pcm[pcm.length - 1]);
-        assertSame(first, cache.prepare(1, 48000, Region.NTSC, sounds, profile, loader, dac));
+        assertSame(first, cache.prepare(loader, 1, 48000, Region.NTSC, sounds, profile, loader, dac));
         org.mockito.Mockito.verify(loader).loadSfx(1);
-        var pal = cache.prepare(1, 48000, Region.PAL, sounds, profile, loader, dac);
+        var pal = cache.prepare(loader, 1, 48000, Region.PAL, sounds, profile, loader, dac);
         assertTrue(pal.get(GameSound.JUMP).length > pcm.length);
-        var resampled = cache.prepare(1, 44100, Region.PAL, sounds, profile, loader, dac);
+        var resampled = cache.prepare(loader, 1, 44100, Region.PAL, sounds, profile, loader, dac);
         assertTrue(resampled.get(GameSound.JUMP).length < pal.get(GameSound.JUMP).length);
-        assertNotSame(resampled, cache.prepare(2, 44100, Region.PAL, sounds, profile, loader, dac));
+        cache.resetGeneration();
+        assertSame(resampled, cache.prepare(loader, 3, 44100, Region.PAL, sounds, profile, loader, dac));
+        assertNotSame(resampled, cache.prepare(loader, 4, 44100, Region.PAL, sounds, profile, loader, dac));
     }
 
     @ParameterizedTest @EnumSource(SonicGame.class)
@@ -160,7 +219,8 @@ class TestRemoteMovementAudio {
         audio.installMatchedSource(rom, profile, AudioTestSupport.rulesFor(profile));
         audio.setSoundMap(profile.getSoundMap());
         Object player = new Object();
-        try (var mix = audio.openMovementAudio(player)) {
+        try (var request = audio.prepareMovementAudio(() -> player);
+             var mix = request.attach()) {
             mix.beginStep();
             audio.observeMovementSound(new Object(), GameSound.SKID);
             assertNull(mix.localSound());

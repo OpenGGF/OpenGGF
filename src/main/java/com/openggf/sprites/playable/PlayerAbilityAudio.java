@@ -12,10 +12,10 @@ public interface PlayerAbilityAudio {
     }
 
     static void play(AbstractPlayableSprite player, GameSound sound, com.openggf.audio.AudioManager ordinaryAudio) {
+        ordinaryAudio.observeMovementSound(player, sound);
         if (player.getPowerUpSpawner() instanceof PlayerAbilityAudio owner) owner.playAbilitySound(sound);
         else if (!CrossGameFeatureInternalAccess.playDonatedChargeSound(
                 player.currentCrossGameFeatures(), player, ordinaryAudio, sound)) {
-            ordinaryAudio.observeMovementSound(player, sound);
             ordinaryAudio.playSfx(sound);
         }
     }

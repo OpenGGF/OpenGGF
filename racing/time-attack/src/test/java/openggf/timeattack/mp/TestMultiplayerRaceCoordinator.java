@@ -317,6 +317,38 @@ class TestMultiplayerRaceCoordinator {
     }
 
     @Test
+    void countdownDrainsBufferedLobbyPosesWithoutPlayingTheirCues() {
+        var transport = new FakeTransport();
+        var session = new ClientRaceSession(() -> now);
+        session.applyJoin(new ControlMessage.JoinAccepted("tok", 0,
+                new ControlMessage.RoomDescriptor("LAN", "s2", 0, 0, "OPEN", null, 8, false),
+                new ControlMessage.RoundSnapshot("LOBBY", null, 0, 0, List.of())));
+        var coordinator = new MultiplayerRaceCoordinator(transport, session, () -> now);
+        transport.inbound.add(new RaceClient.Control(new ControlMessage.RoomState(List.of(
+                new ControlMessage.PlayerInfo(1, "fp1", "PEER", "tails")))));
+        coordinator.beginLobbyPresence();
+        for (int x = 100; x < 109; x++) {
+            coordinator.publishLobbyPose(new PlayerPose(x, 50, 1, false, false, 2, false), GameSound.JUMP);
+        }
+        for (byte[] packet : transport.sentBinary) {
+            var batch = GhostPackets.decodeLobbyFrames(packet);
+            var entry = new GhostPackets.AggregateEntry(1, batch.attemptId(),
+                    batch.startFrameIndex(), batch.frameCount(), batch.frameData());
+            transport.inbound.add(new RaceClient.LobbyGhostData(new GhostPackets.Aggregate(0, List.of(entry))));
+        }
+        coordinator.pump();
+        coordinator.advanceLobbyGhosts(null);
+        assertEquals(100, coordinator.lobbyGhosts().getFirst().pose().centreX());
+        session.onControl(new ControlMessage.RoundStart(new ControlMessage.RoundConfig(
+                "s2", 0, 0, 10, "OPEN", null), now + 3000, now + 13000));
+        assertEquals(ClientRaceSession.Phase.COUNTDOWN, session.phase());
+        var handle = org.mockito.Mockito.mock(RunHandle.class);
+        coordinator.advanceLobbyGhosts(handle);
+        assertEquals(101, coordinator.lobbyGhosts().getFirst().pose().centreX());
+        org.mockito.Mockito.verifyNoInteractions(handle);
+    }
+
+    @Test
     void lobbyCuesFollowRealRemoteSamplesOnly() {
         var transport = new FakeTransport();
         var session = new ClientRaceSession(() -> now);

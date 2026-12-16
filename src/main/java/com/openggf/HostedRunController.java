@@ -7,6 +7,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.RemoteMovementAudio;
 import com.openggf.game.GameServices;
@@ -925,21 +926,35 @@ final class HostedRunController {
 
         private boolean active = true;
         private boolean levelReady;
-        private boolean movementAudioRequested;
+        private RemoteMovementAudio.Request movementRequest;
         private RemoteMovementAudio movementAudio;
 
         @Override public void enableGhostMovementAudio() {
-            if (active && levelReady && !spec.policy().liveRewind()) {
-                movementAudioRequested = true;
+            if (active && levelReady && !spec.policy().liveRewind() && movementRequest == null) {
+                try {
+                    movementRequest = AudioManagerInternalAccess.prepareMovementAudio(
+                            GameServices.audio(), this::movementPlayer);
+                } catch (IllegalStateException | IllegalArgumentException failure) {
+                    LOGGER.log(Level.WARNING, "Movement audio unavailable for this act", failure);
+                }
+            }
+        }
+
+        private AbstractPlayableSprite movementPlayer() {
+            try {
+                return loadoutPlayer();
+            } catch (IllegalStateException unavailable) {
+                // A main-role replacement can leave the slot empty during a handoff.
+                return null;
             }
         }
 
         private void beginMovementStep() {
-            if (!movementAudioRequested) return;
+            if (movementRequest == null) return;
             // A producer change or a higher-priority scene can retire this act's overlay.
             if (movementAudio == null || movementAudio.isClosed()) {
                 try {
-                    movementAudio = GameServices.audio().openMovementAudio(loadoutPlayer());
+                    movementAudio = movementRequest.attach();
                 } catch (IllegalStateException | IllegalArgumentException failure) {
                     closeMovementAudio();
                     LOGGER.log(Level.WARNING, "Movement audio unavailable for this act", failure);
@@ -958,11 +973,9 @@ final class HostedRunController {
         }
 
         private void closeMovementAudio() {
-            movementAudioRequested = false;
-            if (movementAudio != null) {
-                movementAudio.close();
-                movementAudio = null;
-            }
+            if (movementRequest != null) movementRequest.close();
+            movementRequest = null;
+            movementAudio = null;
         }
 
         @Override public void queueRaceEvent(com.openggf.game.arena.RaceEvent event) {
