@@ -3708,6 +3708,11 @@ inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
 
+The [Death Egg Act 1 original-movie check](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16)
+compares both players from a fresh 320-pixel start through row 17,685.
+Opposite interrupt parity changes the next beam hit. Reaching Act 2 on
+the original campaign inputs from that fresh start remains open.
+
 ## Late-zone standalone entry assembly — 2026-12-01
 
 The Sonic+Tails regression covers the assembly pass at
