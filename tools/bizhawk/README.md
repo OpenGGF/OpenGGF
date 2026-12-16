@@ -413,6 +413,71 @@ slot's role before comparing it. Solo Sonic's carrier is temporary.
 `SLOT` gives input, slot, code, routine, collision flags, X and Y, both
 fractions, X and Y speeds, status, collision property and mapping frame.
 
+#### Capture the last playable input
+
+Use [S3kRouteCapture.cs](S3kRouteCapture.cs) for a private V5 comparison
+of a fresh `mhz1`, `soz2` or `dez1` route. The output requires this host
+to repeat the menu selection. Keep it outside the fixture collection.
+The positioned Carnival Night preset belongs to the single-pass observer.
+
+The first pass saves the physical input at every advance, including
+lag. A final neutral advance lets the complete-run recorder see the last
+state. Its second pass starts from power-on with the same menu choices
+and checks every applied button, both players' positions, fractions,
+speeds and state, the clocks, RNG, camera and rings. It writes the run
+manifest after the comparisons succeed. `source_result=2` records a
+death. The recorder can succeed when the route itself dies.
+
+Run the following in the same Bash environment after the build above,
+using `agent-run` for the whole script. Allow about five minutes per
+short route on two cores with 536 MiB of memory. The example selects
+the team in Sandopolis. The first death is at controller index 15,103.
+Eight lag frames put it on physical row 15,111 in a 15,112-row segment.
+
+```bash
+mono /usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe /nologo /deterministic+ \
+   /langversion:7.3 /reference:System.IO.Compression.dll /out:"$out/Route.exe" /main:S3kRouteCapture \
+   /reference:"$bin/BizHawk.Headless.Gpgx.exe" \
+   /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Cores.dll" \
+   /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Common.dll" \
+   /reference:"$BIZHAWK_HOME/dll/Newtonsoft.Json.dll" \
+   /reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll "$root/tools/bizhawk/S3kRouteProbe.cs" "$root/tools/bizhawk/S3kRouteCapture.cs"
+git -C "$source_repo" show "$pin:traces/validate_trace_v5.py" > "$out/validate_trace_v5.py"
+mkdir -p "$out/s3k/runs"
+run="$out/s3k/runs/soz2-team"
+mono "$out/Route.exe" "$ROM" "$sync_movie" "$routes/soz2-cold-sonic-tails.bk2" \
+    0 0 soz2 80 "$run" > "$out/soz2.log"
+grep -E '^(DEATH|END|SEGMENT|CAPTURE|VERIFIED)' "$out/soz2.log"
+find "$run" -name '*.gz' -print0 | xargs -0 -r gzip -t --
+python3 -B "$out/validate_trace_v5.py" "$run" --require-frame-keyed-auxiliary
+```
+
+To reuse the buttons from one known, uninterrupted level interval,
+`--polled-input` plays the entire source up to the requested end. It
+exports the first player's buttons when the original polls the pad and
+enters the level loop exactly once. An input with neither event is
+reported and omitted. A split, repeated poll, reset or partner input
+in the interval fails the export. Do not apply this to pauses or level
+transitions. Its zero-based start and count refer to physical inputs.
+Use a new output name. The resulting file has only an input log.
+
+```bash
+campaign="$root/src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds"
+movie="$campaign/s3k-sonic-tails-complete-emeralds.bk2"
+mono "$out/Route.exe" --polled-input "$ROM" "$movie" 468982 39984 "$out/pads.bk2"
+run="$out/s3k/runs/dez-81"
+mono "$out/Route.exe" "$ROM" "$movie" "$out/pads.bk2" 0 0 dez1 81 "$run" > "$out/dez.log"
+grep -E '^(DEATH|END|SEGMENT|CAPTURE|VERIFIED)' "$out/dez.log"
+python3 -B "$out/validate_trace_v5.py" "$run" --require-frame-keyed-auxiliary
+```
+
+At the pinned capture version this example exports 39,979 controller
+inputs and reports five without a poll. The fresh start has its own
+inventory and interrupt count. Use the manifest offset and actual zone
+word when comparing the resulting level. The segment directory may use
+a shared historical name. Do not use the original campaign's state or
+the physical input count as the replay length.
+
 #### Compare an exact movement window
 
 [`S3kMotionWindow`](../../src/test/java/com/openggf/tests/S3kMotionWindow.java) checks the
