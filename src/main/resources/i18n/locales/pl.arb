@@ -16637,6 +16637,22 @@
       "reviewed": false
     }
   },
+  "settings.key.audio_fm_core_toggle_key.label": "Skrót zmiany układu FM",
+  "@settings.key.audio_fm_core_toggle_key.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a592a6caa5f04c7c5d5044a322931b06772055883e17d0688d56cebc9c945b13",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_fm_core_toggle_key.help": "Opcjonalny skrót debugowania do przełączania układu FM między trybami Szybki i Dokładny w trakcie gry. Domyślnie nie ma przypisanego klawisza.",
+  "@settings.key.audio_fm_core_toggle_key.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c78abf6a8f72dca43e4be115156c2180c4e9784c2602de7b964625a63486d191",
+      "reviewed": false
+    }
+  },
   "settings.key.level_select_key.label": "Skrót wyboru poziomu",
   "@settings.key.level_select_key.label": {
     "x-openggf": {

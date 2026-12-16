@@ -179,7 +179,8 @@ under the matching area heading; see the
   canonical register order on switch, warms it up until outputs correlate (or a
   500 ms timeout), crossfades over 20 ms, and drops the old core. An optional
   debug shortcut (`debug.keys.fmCoreToggle`, unbound by default) flips the core
-  in play for A/B listening when debug tools are enabled. Rewind snapshots carry
+  in play for A/B listening when debug tools are enabled. Its label and help
+  follow the selected menu language. Rewind snapshots carry
   the active core identity and restore whichever core was live. Physical audio
   parity captures remain locked to the accurate core.
 
