@@ -43,8 +43,12 @@ public final class NativeDataSelectLaunchFlow {
         SessionSaveRequests.flushPendingSaves();
         GameModule module = SessionManager.requireCurrentGameModule();
         var hosted = module.getGameService(com.openggf.game.internal.HostedDataSelect.class);
-        Map<String, Object> payload = hosted == null
-                ? loadPayload(module, action, new SaveManager(SavePaths.root())) : null;
+        Map<String, Object> payload = null;
+        if (hosted == null) {
+            var saves = new SaveManager(SavePaths.root());
+            payload = loadPayload(module, action, saves);
+            requireSlotMatchesSelection(module, action, saves, payload);
+        }
         SaveSessionContext save = hosted == null ? saveContext(module, action, payload)
                 : SaveSessionContext.noSave(module.getGameCode(), action.team(), action.zone(), action.act());
         String game = SessionManager.getCurrentWorldSession().rootGameModule().getGameId().code();
@@ -164,6 +168,60 @@ public final class NativeDataSelectLaunchFlow {
             }
             case NONE, NO_SAVE_START, NEW_SLOT_START, DELETE_SLOT -> null;
         };
+    }
+
+    /**
+     * The menu chose this action from a summary read earlier. A slot-backed
+     * launch commits a save as soon as its level loads, so it must not start
+     * unless the slot still holds what the menu offered: a Continue or Clear
+     * Restart needs a valid payload, and a new game needs an empty slot.
+     * Otherwise the launch commit would replace real progress with defaults.
+     * The failure reaches GameLoop before any session opens, and it restores
+     * Data Select with its load-failure message.
+     */
+    private static void requireSlotMatchesSelection(GameModule module, DataSelectAction action,
+                                                    SaveManager saves, Map<String, Object> payload) {
+        if (action.slot() <= 0) return;
+        switch (action.type()) {
+            case LOAD_SLOT, CLEAR_RESTART -> {
+                if (payload == null || !matchesSelection(module.getDataSelectHostProfile(), action, payload)) {
+                    throw new IllegalStateException("Save slot " + action.slot()
+                            + " is unavailable or has changed since selection");
+                }
+            }
+            case NEW_SLOT_START -> {
+                SaveSlotState state;
+                try {
+                    state = saves.readSlotSummary(module.getGameCode(), action.slot()).state();
+                } catch (IOException failure) {
+                    throw new IllegalStateException("Failed to read save slot " + action.slot()
+                            + " for data select launch", failure);
+                }
+                if (state != SaveSlotState.EMPTY) {
+                    throw new IllegalStateException("Save slot " + action.slot()
+                            + " is no longer empty (" + state + ")");
+                }
+            }
+            case NONE, NO_SAVE_START, DELETE_SLOT -> { }
+        }
+    }
+
+    // A successful read and matching hash do not rule out a newer save.
+    // Taking the old destination with the new progress would write the
+    // player back to the earlier act on the first save after loading.
+    private static boolean matchesSelection(DataSelectHostProfile profile, DataSelectAction action,
+                                            Map<String, Object> payload) {
+        if (profile == null) return true;
+        if (!profile.isPayloadValid(payload) || !SavePayloadReader.readTeam(payload).equals(action.team())) {
+            return false;
+        }
+        var destination = new DataSelectDestination(action.zone(), action.act());
+        if (action.type() == DataSelectActionType.CLEAR_RESTART) {
+            return Boolean.TRUE.equals(payload.get("clear"))
+                    && profile.clearRestartDestinations(payload).contains(destination);
+        }
+        return !Boolean.TRUE.equals(payload.get("clear"))
+                && destination.equals(profile.resolveLoadDestination(payload));
     }
 
     public static void restoreProgress(GameplayModeContext gameplay, Map<String, Object> payload) {

@@ -380,14 +380,17 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         cachedNoSavePortraitFrames.clear();
         List<SaveSlotSummary> summaries = new ArrayList<>();
         for (int slot = 1; slot <= hostProfile.slotCount(); slot++) {
+            var hosted = hostedSlots();
             try {
                 DataSelectGameProfile legacyProfile =
                         hostProfile instanceof DataSelectGameProfile gameProfile ? gameProfile : null;
-                var hosted = hostedSlots();
                 summaries.add(hosted != null ? hosted.summarize(slot)
                         : saveManager.readSlotSummary(hostProfile.gameCode(), slot, legacyProfile));
             } catch (IOException e) {
-                summaries.add(hostProfile.summarizeFreshSlot(slot));
+                // A cartridge slot that could not be read may still hold a save.
+                // Showing it as a fresh slot would offer a new game over it.
+                summaries.add(hosted != null ? hostProfile.summarizeFreshSlot(slot)
+                        : SaveSlotSummary.unavailable(slot));
             }
         }
         sessionController.loadSlotSummaries(summaries);

@@ -122,6 +122,32 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
+    void unreadableSlotsAreNotOfferedAsNewGames() throws Exception {
+        SaveManager saveManager = new SaveManager(root);
+        saveManager.writeSlot("s3k", 1, Map.of("zone", 2, "act", 0, "mainCharacter", "sonic",
+                "sidekicks", List.of(), "lives", 9, "chaosEmeralds", List.of(0, 1), "clear", false));
+        DataSelectSessionController controller = new DataSelectSessionController(new S3kDataSelectProfile());
+        S3kDataSelectPresentation presentation = new S3kDataSelectPresentation(
+                controller, saveManager, EngineServices.current().configuration(),
+                new RecordingAssets(0x2A), new RecordingRenderer(), ignored -> { });
+
+        // An interrupted wait makes every summary read fail without touching the files.
+        Thread.currentThread().interrupt();
+        try {
+            presentation.initialize();
+        } finally {
+            Thread.interrupted();
+        }
+
+        for (var summary : presentation.slotSummaries()) {
+            assertEquals(com.openggf.game.save.SaveSlotState.UNAVAILABLE, summary.state());
+        }
+        controller.menuModel().setSelectedRow(1);
+        assertEquals(DataSelectActionType.NONE, controller.confirmSelection().type());
+        assertEquals(9, saveManager.readSlotSummary("s3k", 1).payload().get("lives"));
+    }
+
+    @Test
     void draw_carriesLaunchErrorMessageIntoRenderedObjectState() {
         RecordingAssets assets = new RecordingAssets(0x2A);
         RecordingRenderer renderer = new RecordingRenderer();

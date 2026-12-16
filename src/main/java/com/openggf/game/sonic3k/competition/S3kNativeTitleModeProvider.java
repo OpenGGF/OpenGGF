@@ -7,6 +7,8 @@ import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.nativemenu.NativeTitleModeProvider;
 import com.openggf.game.save.SaveManager;
 import com.openggf.game.save.SavePaths;
+import com.openggf.game.save.SaveSlotState;
+import com.openggf.game.save.SaveSlotSummary;
 import com.openggf.level.LevelArtInternalAccess;
 
 import java.io.IOException;
@@ -14,10 +16,13 @@ import java.io.UncheckedIOException;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.logging.Logger;
 
 /** Stateless menu composition. A module never retains a world, input source or GPU view. */
 public final class S3kNativeTitleModeProvider implements NativeTitleModeProvider {
+    private static final Logger LOG = Logger.getLogger(S3kNativeTitleModeProvider.class.getName());
     private final Supplier<NativeMenuScreen.Exit> singlePlayerExit;
 
     public S3kNativeTitleModeProvider() { this(() -> NativeMenuScreen.Exit.NONE); }
@@ -50,10 +55,8 @@ public final class S3kNativeTitleModeProvider implements NativeTitleModeProvider
             var views = new S3kCompetitionViews(context.engine().graphics());
             try {
                 var host = new S3kCompetitionNativeHost(context.engine(), context.rootModule(), context.input(),
-                        context.publishMode(), new S3kCompetitionRecords(block), updated -> {
-                            try { saves.writeSlotAsync(key, 0, Map.of("nativeRecords", HexFormat.of().formatHex(updated))); }
-                            catch (IOException failure) { throw new UncheckedIOException("Cannot persist Competition records", failure); }
-                        }, views, LevelArtInternalAccess::initializeObjectArt);
+                        context.publishMode(), new S3kCompetitionRecords(block), recordWriter(saved, saves, key),
+                        views, LevelArtInternalAccess::initializeObjectArt);
                 return new Visit(host, views);
             } catch (IOException | RuntimeException | Error failure) {
                 views.close();
@@ -62,6 +65,24 @@ public final class S3kNativeTitleModeProvider implements NativeTitleModeProvider
         } catch (IOException failure) {
             throw new UncheckedIOException("Cannot open ROM-native Competition", failure);
         }
+    }
+
+    /**
+     * Where this visit's new records go. Only a healthy or confirmed-empty
+     * slot is written. When the stored records could not be read, or failed
+     * their checksum, the visit plays on the cartridge defaults and leaves
+     * the stored records alone: writing those defaults would replace them.
+     */
+    static Consumer<byte[]> recordWriter(SaveSlotSummary saved, SaveManager saves, String key) {
+        if (saved.state() != SaveSlotState.VALID && saved.state() != SaveSlotState.EMPTY) {
+            LOG.warning("Competition records in " + key + " are " + saved.state()
+                    + "; this visit will not overwrite them");
+            return updated -> { };
+        }
+        return updated -> {
+            try { saves.writeSlotAsync(key, 0, Map.of("nativeRecords", HexFormat.of().formatHex(updated))); }
+            catch (IOException failure) { throw new UncheckedIOException("Cannot persist Competition records", failure); }
+        };
     }
 
     /** One visit owns its host and all its views, including the menu-only exit. */

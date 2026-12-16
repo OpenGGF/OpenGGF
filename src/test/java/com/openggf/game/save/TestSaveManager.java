@@ -111,6 +111,47 @@ class TestSaveManager {
     }
 
     @Test
+    void undeterminableExistence_isUnavailableNotEmpty() throws Exception {
+        // A self-referential link cannot be resolved: the slot neither
+        // provably exists nor provably is absent, even when run as root.
+        Path slot = root.resolve("s3k").resolve("slot1.json");
+        Files.createDirectories(slot.getParent());
+        Files.createSymbolicLink(slot, slot.getFileName());
+        SaveManager manager = new SaveManager(root);
+
+        assertEquals(SaveSlotState.UNAVAILABLE, manager.readSlotSummary("s3k", 1).state());
+        assertTrue(Files.isSymbolicLink(slot), "an unreadable slot must stay where it is");
+    }
+
+    @Test
+    void linkedSave_remainsOccupiedUntilItsTargetReturns() throws Exception {
+        SaveManager manager = new SaveManager(root);
+        manager.writeSlot("s3k", 1, Map.of("lives", 9));
+        Path slot = root.resolve("s3k").resolve("slot1.json");
+        Path backup = Files.move(slot, root.resolve("backup.json"));
+        Files.createSymbolicLink(slot, Path.of("mounted.json"));
+
+        assertEquals(SaveSlotState.UNAVAILABLE, manager.readSlotSummary("s3k", 1).state());
+        assertTrue(Files.isSymbolicLink(slot));
+        Files.move(backup, slot.resolveSibling("mounted.json"));
+        assertEquals(9, manager.readSlotSummary("s3k", 1).payload().get("lives"));
+    }
+
+    @Test
+    void failedQuarantine_leavesTheSlotUnavailableNotEmpty() throws Exception {
+        SaveManager manager = new SaveManager(root);
+        manager.writeSlot("s1", 1, Map.of("lives", 9));
+        Path slot = root.resolve("s3k").resolve("slot1.json");
+        Files.createDirectories(slot.getParent());
+        Files.move(root.resolve("s1").resolve("slot1.json"), slot);
+        // A dangling link occupies the quarantine name, so the move fails.
+        Files.createSymbolicLink(slot.resolveSibling("slot1.json.corrupt"), Path.of("missing-target"));
+
+        assertEquals(SaveSlotState.UNAVAILABLE, manager.readSlotSummary("s3k", 1).state());
+        assertTrue(Files.isRegularFile(slot), "the unquarantined file must stay in its slot");
+    }
+
+    @Test
     void hashMismatch_keepsPayloadForRecoveryButIsNotLoadable() throws Exception {
         SaveManager manager = new SaveManager(root);
         manager.writeSlot("s3k", 1, Map.of("zone", 0, "act", 0));
