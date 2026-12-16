@@ -864,6 +864,10 @@ under the matching area heading; see the
   after the pickup awards a Continue once. Cage payouts can take you over
   50 before that pickup. The checkpoint remembers the award on return.
 
+- **Sandopolis Act 2** lets Tails catch up after a loop and push away
+  from a closing door on the same steps as the cartridge. Knuckles can
+  recover a lost ring on the correct bounce when the ghosts appear.
+
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
 

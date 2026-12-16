@@ -9,6 +9,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -21,7 +22,7 @@ import java.util.List;
  * recapture timer. Extra followers receive independent native-P2 equivalents.
  */
 public final class SozQuicksandObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // Native capture/slide direction belongs to an invisible sand region; it has no horizontal-facing art.
     @RewindTransient(reason = "Constructor-derived from the immutable spawn subtype.")
@@ -37,8 +38,21 @@ public final class SozQuicksandObjectInstance extends AbstractObjectInstance
         variant = spawn.subtype() & 0xC0;
     }
 
+    // Obj_SOZQuicksand (sonic3k.asm:84577-84610) starts in bank 3.
+    // Only the last subtype switches banks on its first dispatch,
+    // to loc_400CA (sonic3k.asm:84934-84943).
+    // sub_13EFC reads the live word through the retained ride slot,
+    // including while a different object holds the player on its surface.
+    private boolean dispatched;
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        return dispatched && variant == 0xC0 ? 0x0004 : 0x0003;
+    }
+
     @Override
     public void update(int vIntRunCount, PlayableEntity leader) {
+        dispatched = true;
         if (leader instanceof AbstractPlayableSprite player) {
             updatePlayer(player);
         }

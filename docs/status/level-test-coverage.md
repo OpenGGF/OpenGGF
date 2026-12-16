@@ -1505,7 +1505,9 @@ The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.
 
 The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.md#bridge-collapse-rider-release-2026-12-01) covers retained standing on the conversion frame and release on the following collapse-wave dispatch.
 
-The SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
+The SOZ2 [cold movement check](../architecture/validation/levels/s3k-soz-act2.md#cold-movement-and-lost-rings-2026-12-16) compares four native-width starts through their first death. Knuckles recovers his lost ring on the cartridge input. The team's spill still has a timing gap. None of these inputs proves a clear.
+
+The retired SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
 
 The SOZ2 [rappel rider ring check](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02) covers Tails collecting a placed ring while the wire owns movement and permits his touch scan.
 

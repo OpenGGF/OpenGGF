@@ -346,6 +346,9 @@ are no RAM writes, savestate loads or corrections from a replay.
   row 0 follows the first live input. Text rows give a repeat count and
   a hexadecimal mask with Up, Down, Left, Right, A, B and C in bits 0–6.
   The Carnival Night files use A for Jump.
+- `soz2` selects Sandopolis Act 2 through the menu. Its BK2 has a
+  live pad at index 0. Compare the initial state at −1 and every input
+  through first death. See the [cold movement checks](../../docs/architecture/validation/levels/s3k-soz-act2.md#cold-movement-and-lost-rings-2026-12-16).
 - `dez1` selects Death Egg Act 1 through the menu. It uses the same
   text format and initial row −1, with no positioning or checkpoint
   writes. The [spike controls](#death-egg-spike-controls) retain B for Jump.
