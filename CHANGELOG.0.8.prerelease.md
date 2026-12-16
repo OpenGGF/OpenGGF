@@ -2514,6 +2514,10 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mod API release checks** now build sample manifests for the current API
+  and check retired and future versions separately. The publication guide
+  includes Boss Rush and both JAR paths in the ROM art example.
+
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.

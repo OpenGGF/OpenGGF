@@ -1,6 +1,8 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.mods.ModApiVersion;
 import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.VersionRange;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,6 +23,8 @@ import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
+import static com.openggf.mods.ModApiFixtures.NEXT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Isolated
@@ -53,8 +57,8 @@ class TestModJarValidator {
     void reportsManifestApiRangeAndPerJarPatternBudgetRules() throws Exception {
         assertCode(validateWithManifest(validManifest().replace("formatVersion: 1", "formatVersion: 2")),
                 "MANIFEST_INVALID");
-        assertCode(validateWithManifest(validManifest().replace(">=0.7.0 <0.8.0", ">=9.0.0")),
-                "ENGINE_API_INCOMPATIBLE");
+        assertCode(validateWithManifest(manifest(">=not-a-version")), "MANIFEST_INVALID");
+        assertCode(validateWithManifest(manifest(NEXT_API_RANGE)), "ENGINE_API_INCOMPATIBLE");
         assertCode(validateWithManifest(validManifest().replace("patternWindows: 1", "patternWindows: 17")),
                 "MANIFEST_INVALID");
     }
@@ -68,11 +72,17 @@ class TestModJarValidator {
                 range -> contracts.stream().anyMatch(range::contains),
                 () -> contracts.stream().sorted().toList().toString());
 
-        assertTrue(validator.validate(jar(validEntries())).valid());
-        Map<String, byte[]> rejectedEntries = validEntries();
-        rejectedEntries.put(MANIFEST, validManifest()
-                .replace(">=0.7.0 <0.8.0", ">=0.9.0").getBytes(StandardCharsets.UTF_8));
-        ModJarValidator.Report rejected = validator.validate(jar(rejectedEntries));
+        // The synthetic policy retains 0.7. The live engine must retire that candidate at publication.
+        String candidate = ">=0.7.0 <0.8.0";
+        Path candidateJar = jarWithManifest(manifest(candidate));
+        assertTrue(validator.validate(candidateJar).valid());
+        ModJarValidator.Report live = new ModJarValidator().validate(candidateJar);
+        if (VersionRange.parse(candidate).contains(ModApiVersion.CURRENT)) {
+            assertTrue(live.valid(), live.findings()::toString);
+        } else {
+            assertCode(live, "ENGINE_API_INCOMPATIBLE");
+        }
+        ModJarValidator.Report rejected = validator.validate(jarWithManifest(manifest(">=0.9.0")));
 
         ModJarValidator.Finding finding = rejected.findings().stream()
                 .filter(value -> value.code().equals("ENGINE_API_INCOMPATIBLE"))
@@ -286,9 +296,13 @@ class TestModJarValidator {
     }
 
     private ModJarValidator.Report validateWithManifest(String manifest) throws Exception {
+        return new ModJarValidator().validate(jarWithManifest(manifest));
+    }
+
+    private Path jarWithManifest(String manifest) throws Exception {
         Map<String, byte[]> entries = validEntries();
         entries.put(MANIFEST, manifest.getBytes(StandardCharsets.UTF_8));
-        return new ModJarValidator().validate(jar(entries));
+        return jar(entries);
     }
 
     private static void assertCode(ModJarValidator.Report report, String code) {
@@ -346,6 +360,10 @@ class TestModJarValidator {
     }
 
     private static String validManifest() {
+        return manifest(CURRENT_API_RANGE);
+    }
+
+    private static String manifest(String apiRange) {
         return """
                 formatVersion: 1
                 id: example
@@ -353,7 +371,7 @@ class TestModJarValidator {
                 version: 1.0.0
                 authors: [Author]
                 description: Fixture
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: "%s"
                 type: patch
                 baseGame: s2
                 entrypoint: example.Entry
@@ -362,7 +380,7 @@ class TestModJarValidator {
                 artOverrides:
                   object: art/object.ggfsheet
                 patternWindows: 1
-                """;
+                """.formatted(apiRange);
     }
 
     private static byte[] validSheet() throws Exception {

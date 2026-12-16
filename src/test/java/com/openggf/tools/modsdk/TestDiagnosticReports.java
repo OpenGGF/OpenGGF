@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestDiagnosticReports {
@@ -93,13 +94,13 @@ class TestDiagnosticReports {
                 version: 1.0.0
                 authors: [Author]
                 description: Fixture
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: "%s"
                 type: patch
                 baseGame: s2
                 dependencies: []
                 audioOverrides: {}
                 artOverrides: {}
-                """);
+                """.formatted(CURRENT_API_RANGE));
         Path jar = temp.resolve("success.jar");
         var packaged = report(0, "package", "--input", input.toString(), "--out", jar.toString(), "--format", "json");
         assertTrue(Files.isRegularFile(jar));
