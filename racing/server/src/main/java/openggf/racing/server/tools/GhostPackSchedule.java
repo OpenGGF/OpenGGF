@@ -27,20 +27,26 @@ public final class GhostPackSchedule {
         return Math.clamp((int) Math.floor(elapsed + sign * offset), 0, frames - 1);
     }
 
+    // GHZ1 has no track wrap. As in TrackRules.delta, centres still wrap at 16 bits.
+    static boolean withinSpeedLimit(GhostFrame before, GhostFrame after) {
+        int max = TrackValidationProfile.GLOBAL_SPEED_CEILING_PX_PER_FRAME;
+        return Math.abs((short) (after.x() - before.x())) <= max
+                && Math.abs((short) (after.y() - before.y())) <= max;
+    }
+
     /** Retain intermediate recorded poses when retiming would exceed ingress speed bounds. */
     public static int admittedSourceFrame(int runner, int elapsed, List<GhostFrame> route, int previous) {
         int target = Math.min(sourceFrame(runner, elapsed, route.size()), previous + 2);
         GhostFrame before = route.get(previous);
-        int max = TrackValidationProfile.GLOBAL_SPEED_CEILING_PX_PER_FRAME;
         while (target > previous) {
             GhostFrame after = route.get(target);
-            if (Math.abs(after.x() - before.x()) <= max && Math.abs(after.y() - before.y()) <= max)
+            if (withinSpeedLimit(before, after))
                 return target;
             target--;
         }
         if (sourceFrame(runner, elapsed, route.size()) > previous && previous + 1 < route.size()) {
             GhostFrame next = route.get(previous + 1);
-            if (Math.abs(next.x() - before.x()) > max || Math.abs(next.y() - before.y()) > max)
+            if (!withinSpeedLimit(before, next))
                 throw new IllegalArgumentException("recorded route itself exceeds ghost speed admission");
         }
         return previous;

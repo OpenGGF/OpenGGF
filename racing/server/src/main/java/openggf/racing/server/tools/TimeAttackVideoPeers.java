@@ -18,8 +18,8 @@ import java.util.concurrent.*;
 /**
  * Owned loopback peers for the October 2026 full-capacity Time Attack video.
  * One real engine player joins through the ordinary browser. The remaining peers
- * are authenticated protocol clients, retiming a recorded engine route into a
- * varied pack, not independent ROM simulations or verified results.
+ * are authenticated protocol clients replaying recorded engine poses. These
+ * are cosmetic streams, not independent ROM simulations or verified results.
  */
 public final class TimeAttackVideoPeers implements AutoCloseable {
     private final MasterServer server;
@@ -29,7 +29,7 @@ public final class TimeAttackVideoPeers implements AutoCloseable {
     private final int players;
     private final List<Peer> peers = new ArrayList<>();
     private final List<MasterClient> masters = new ArrayList<>();
-    private final TimeAttackRouteTool.Route route;
+    private final List<TimeAttackRouteTool.Route> routes;
     private final Map<Integer, ControlMessage.StandingsRow> standings = new HashMap<>();
     private String room;
     private long countdown;
@@ -47,28 +47,31 @@ public final class TimeAttackVideoPeers implements AutoCloseable {
     private static final class Peer {
         final RaceConnection connection;
         final GhostStreamPublisher publisher;
-        final int index;
+        final Playback playback;
         boolean started;
         boolean sentFinish;
-        int generated;
-        int sourceFrame;
-        int firstInput = -1;
         int members;
         final Set<Integer> memberSlots = new HashSet<>();
-        Peer(RaceConnection connection, int index) {
+        Peer(RaceConnection connection, Playback playback) {
+            this.playback = playback;
             this.connection = connection;
             publisher = new GhostStreamPublisher(connection::sendBinary);
-            this.index = index;
         }
     }
 
     public TimeAttackVideoPeers(Path root, Path liveIdentity, String fingerprint, int players,
                                TimeAttackRouteTool.Route route) throws Exception {
+        this(root, liveIdentity, fingerprint, players, List.of(route));
+    }
+
+    public TimeAttackVideoPeers(Path root, Path liveIdentity, String fingerprint, int players,
+                               List<TimeAttackRouteTool.Route> routes) throws Exception {
         if (players < 2 || players > 256) throw new IllegalArgumentException("players 2..256");
         this.root = root;
         this.fingerprint = fingerprint;
         this.players = players;
-        this.route = Objects.requireNonNull(route);
+        this.routes = List.copyOf(routes);
+        if (routes.isEmpty() || routes.size() >= players) throw new IllegalArgumentException("expected 1..players-1 routes");
         MasterConfig config = new MasterConfig(0, null, null, true, "identities.db", 0,
                 UUID.randomUUID().toString(), 48, 10, 14, 50, 8, 8, false,
                 2, 4, 30, 20, 30, 10000, 60);
@@ -119,7 +122,7 @@ public final class TimeAttackVideoPeers implements AutoCloseable {
             }
             RaceConnection connection = awaitOwned(
                     master.joinRoom(room, identity, name, fingerprint), RaceConnection::close);
-            peers.add(new Peer(connection, index));
+            peers.add(new Peer(connection, new Playback(routes, index)));
             connection.sendControl(new ControlMessage.SelectCharacter("sonic"));
             pump();
         }
@@ -140,30 +143,65 @@ public final class TimeAttackVideoPeers implements AutoCloseable {
         pump();
     }
 
+    /** One frame between starts. Waiting outside the attempt keeps the recorded clock and poses intact. */
+    static final class Playback {
+        private final TimeAttackRouteTool.Route route;
+        private final int index;
+        private final boolean retime;
+        private int generated;
+        private int source;
+        private int firstInput = -1;
+
+        Playback(List<TimeAttackRouteTool.Route> routes, int index) {
+            this.route = routes.get(index % routes.size());
+            this.index = index;
+            retime = routes.size() == 1;
+        }
+
+        int startFrame() { return retime ? 0 : index; }
+
+        GhostFrame next(int elapsed) {
+            source = retime ? GhostPackSchedule.admittedSourceFrame(index, elapsed, route.frames(), source) : generated;
+            if (firstInput < 0 && source >= route.firstInput()) firstInput = generated;
+            generated++;
+            return route.frames().get(source);
+        }
+
+        boolean finished() { return generated > 0 && source == route.frames().size() - 1; }
+        int firstInput() { return firstInput; }
+        int finishFrame() { return generated - 1; }
+
+        int remainingAtRecordedSpeed(int elapsed) {
+            return Math.max(0, startFrame() - elapsed - 1) + route.frames().size() - generated;
+        }
+    }
+
     private void publish() {
         if (countdown == 0 || System.currentTimeMillis() < countdown) return;
         for (Peer peer : peers) {
+            if (peer.sentFinish || elapsed < peer.playback.startFrame()) continue;
             if (!peer.started) {
                 peer.connection.sendControl(new ControlMessage.AttemptStart(1));
                 peer.publisher.beginAttempt(1);
                 peer.started = true;
             }
-            if (peer.sentFinish) continue;
-            int source = GhostPackSchedule.admittedSourceFrame(peer.index, elapsed, route.frames(), peer.sourceFrame);
-            peer.sourceFrame = source;
-            if (peer.firstInput < 0 && source >= route.firstInput()) peer.firstInput = peer.generated;
-            peer.publisher.onFrame(route.frames().get(source));
-            peer.generated++;
-            if (source == route.frames().size() - 1) {
+            peer.publisher.onFrame(peer.playback.next(elapsed));
+            if (peer.playback.finished()) {
                 peer.publisher.finishAttempt();
-                int first = peer.firstInput;
-                int finish = peer.generated - 1;
+                int first = peer.playback.firstInput();
+                int finish = peer.playback.finishFrame();
                 peer.connection.sendControl(new ControlMessage.AttemptFinish(1, finish - first,
                         first, finish, "ab".repeat(32),
                         HexFormat.of().formatHex(peer.publisher.streamHashSha256()), null));
                 peer.sentFinish = true;
             }
         }
+    }
+
+    public boolean multipleRoutes() { return routes.size() > 1; }
+
+    int remainingFrames() {
+        return peers.stream().mapToInt(peer -> peer.playback.remainingAtRecordedSpeed(elapsed)).max().orElse(0);
     }
 
     public void finishBots() { liveFinished = true; }
