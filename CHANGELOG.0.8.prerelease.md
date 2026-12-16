@@ -1188,6 +1188,9 @@ under the matching area heading; see the
 - **Sonic 2 and Knuckles in Sonic 2 special-stage objects** use the cartridge's
   119 dynamic slots. Dense ring groups now retry their object stream at the
   same capacity boundary as the cartridge.
+  The Emerald and its shadow appear as soon as they approach. The Emerald
+  changes size in steps and bobs when you earn it. If you finish short of
+  rings, the missing message now appears before the stage ends.
 
 - **The hub header carries the new OpenGGF logo,** the quilled, two-tailed mark
   from the README. It is drawn from a high-resolution image with smooth
