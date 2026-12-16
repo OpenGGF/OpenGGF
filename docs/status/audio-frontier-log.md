@@ -130,6 +130,39 @@ digest, or why a frontier moved on a particular day. This page is the current
 pin. If they disagree, the test source wins, and this page is updated to match
 it in the same change.
 
+## Sonic 2 extra-life restore on 16 December 2026
+
+On `acc9650853725f66aa8cbbafdcc04da42b338b48` plus the service change,
+use REV01 and Java 25. Run
+`python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestSonic2OneUpService test`.
+This tests the live driver. The archived song-only helper does not
+provide the saved voice stack that this path needs.
+
+The comparison used the historical
+`s2-driver-state-w20107-23600.reference-v2.jsonl.gz`, SHA-256
+`1fa3d0bdb032b0f23d84d807833878b0ea6cd491830e408d28e0a8c8315bf786`.
+Start Emerald Hill, play the 1-up, omit unrelated sound effects and
+compare from the jingle's E4 command. Exclude YM $2A sample writes.
+
+* `cfFadeInToPrevious` (s2.sounddriver.asm:3084-3095,3150-3163) replaces
+  the jingle in the same service. On 23201 and 23202 the live driver
+  issued 8 and 153 writes. It now matches all 134 and 20, including
+  their order. The resumed tracks first advance on 23202.
+* Both production entry paths agree for all 399 observed services on
+  positions and durations for the nine represented tracks, tempo,
+  fade steps, wait, active flag and DAC mute. There are still 159
+  differing write groups, starting at 23214. That count includes no
+  PCM comparison. No existing archive threshold moved.
+* `zUpdateFadeIn` (s2.sounddriver.asm:2725-2745) finishes two waits
+  after the last volume step. Independent ring requests from a common
+  saved state were refused at +120 and played on the left at +121.
+  Pausing consumes neither the wait nor the release. These requests
+  are controls derived from the driver listing. They are absent from
+  the historical window.
+* Got Emerald uses FM6 where Emerald Hill uses DAC. Both restore their
+  own selection. Overlapping 1-ups during an earlier fade remain
+  unmeasured.
+
 ## Recent entries (post-rotation)
 
 ### 2026-12-16 — Sonic 1 command replay

@@ -1493,9 +1493,11 @@ under the matching area heading; see the
   pass before the new song starts. The closing pass skips slots claimed by
   active normal or special sound effects.
 
-- **Sonic 2 extra-life audio:** requests refused during the jingle or its fade-in
-  clear the sound-effect priority without advancing ring panning, gloop alternation
-  or spindash pitch. The fade-in restores the saved priority, which the cartridge clears before backup.
+- **Sonic 2 extra-life audio** restores the previous song as the jingle
+  ends. Sound effects wait until the last fade step has finished, so the
+  next ring plays on the correct side. Requests refused during the jingle
+  or the fade-in clear the sound-effect priority without advancing ring
+  panning, gloop alternation or spindash pitch. The fade-in restores the saved priority, which the cartridge clears before backup.
 
 - **Death Egg's final fight:** entering the arena now links foreground and
   background rows 4 and 31 to the same terrain as foreground row 0, as on the

@@ -46,6 +46,11 @@ public interface SmpsStatefulCommandPolicy {
         return true;
     }
 
+    /** Wait out the final restore delay before clearing the fade ahead of the request queue. */
+    default boolean checksRestoreFadeDelayFirst() {
+        return false;
+    }
+
     /**
      * Whether starting an override stops the SFX already playing. S1's
      * extra-life branch clears the playing bit on every SFX track before it
