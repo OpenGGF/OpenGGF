@@ -535,3 +535,36 @@ records the counts and the separate capsule dependency. The samples
 span the level recordings. They do not isolate every Act 2 placement
 or the end boss's own frost children. The existing boss and camera
 obligations remain open where recorded above.
+
+## An offscreen rider on the sinking platform (16 December 2026)
+
+The Sonic and Tails recording for both acts reaches a sinking platform
+at X 12,480 in Act 2. On `6449a3b9e5` both players had the recorded
+position, fractions, velocity, inertia, angle, routine and status.
+That still left a platform movement error.
+
+* Tails lands on the returning deck at row 17,124. When the deck
+  reaches Y 2,772 at 17,141, Tails still has the second player's
+  standing bit set. The cartridge enters the sink routine on the
+  next turn. The position increases by one on each following turn.
+* The object in cartridge slot 28 reached Y 2,778 and 2,781 at 17,148
+  and 17,151. The engine's slot 9 stayed at 2,772. The player stayed
+  at 2,818. The difference is in the deck.
+* `SolidObjectFull` (sonic3k.asm:41045-41054) can skip the second
+  player without clearing the platform's standing bit or carrying
+  the player. `loc_8A178` and `loc_8A192` (sonic3k.asm:187693-187717)
+  use either standing bit before that check. The shaking variant at
+  `loc_89FB6` (sonic3k.asm:187506-187515) uses only the first.
+  When contact runs again and the rider has left the deck,
+  `loc_1DC98` (sonic3k.asm:41075-41080) clears that rider's bit.
+* `TestSolidObjectManager.iceCapPlatformReadsItsOwnStandingBitsBeforeCheckingTheRiders`
+  covers the two triggers, the skipped second player, the first active
+  miss and the turn that starts the rebound. It uses the real collision
+  pass. It does not check every offscreen position or a wider camera.
+* On `2e18695232` the Sonic and Tails `icz` recording had 39
+  mismatches in 1,459 comparable positions of this platform while
+  supporting a player. A replay with the standing-bit change and
+  the independent Wing Fortress and Sky Sanctuary fixes matched
+  all 1,459, including 258 for Tails. In slot 28 the deck reached
+  Y 2778 on row 17148 and 2781 on row 17151. Match by the live
+  supporting object. In 180 cases its slot number differed.
