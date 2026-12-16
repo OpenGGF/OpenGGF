@@ -51,6 +51,14 @@ import java.util.logging.Logger;
  *      Design doc: Sonic 2 Level Init Profile (57 steps)</a>
  */
 public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
+    @Override
+    public boolean startsInactiveLevelRequestsAtLoopTail() {
+        // Obj01_Gone writes Level_Inactive_flag inside RunObjects. Level_MainLoop
+        // branches immediately, so the next interrupt belongs to Pal_FadeToBlack
+        // (s2.asm:38346-38353,5095-5097,4764-4769,3370-3382).
+        return true;
+    }
+
     private static final Logger LOGGER = Logger.getLogger(
             Sonic2LevelInitProfile.class.getName());
     private static final int LEVEL_ENTRY_FADE_OUT_REQUEST = 0xF9;

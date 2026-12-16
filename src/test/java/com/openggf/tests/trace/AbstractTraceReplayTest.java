@@ -505,7 +505,7 @@ public abstract class AbstractTraceReplayTest {
             FrontierReplayStopper frontierStopper = FrontierReplayStopper.fromSystemProperties(verificationScope);
             if ("s3k".equals(meta.game())) {
                 var schedule = InitializationTimingStreamLoader.loadStandaloneLevel(
-                        traceDir, meta, bk2Path, fixture.recordedMovie().getFrameCount());
+                        traceDir, meta, fixture.recordedMovie());
                 var initialization = schedule.hasRecordedInput()
                         ? new InitializationTimingReplayPort(schedule)
                         : null;
@@ -573,7 +573,7 @@ public abstract class AbstractTraceReplayTest {
                     // started. Preserve whether the prescribed gate was reached;
                     // total_frames counts retained rows, including structural-only comparisons.
                     TestSessionOutputPaths.ReportAllocation allocation = writeReport(reportDirectory,
-                            buildDivergenceReport(binder, meta, trace), meta,
+                            buildDivergenceReport(binder, meta, trace), trace,
                             new ReplayGate(
                                     trace.frameCount(), comparisonGateReached, verificationScope), carriedEntry);
                     TraceReplayConsole.printDiagnosticRoute(
@@ -647,7 +647,7 @@ public abstract class AbstractTraceReplayTest {
         }
         var report = new DivergenceReport(comparisons, trace);
         TraceReportWriter.assertGroupAccountingHolds(report);
-        writeReport(reportDirectory, report, trace.metadata(),
+        writeReport(reportDirectory, report, trace,
                 new ReplayGate(trace.frameCount(), true, verificationScope), null);
         TraceReplayConsole.printSummary(report, verificationScope);
         assertReportHasNoReleaseBlockingDivergences(report, verificationScope);
@@ -796,10 +796,10 @@ public abstract class AbstractTraceReplayTest {
                 sprite.getAngle(),
                 sprite.getAir(), sprite.getRolling(),
                 sprite.getGroundMode().ordinal(), romDiag,
-                EngineDiagnostics.formattedWithCameraAnimationAndRings(
+                EngineDiagnostics.formattedWithCameraAnimationSubpixelAndRings(
                         engineDiag.cameraX(), engineDiag.cameraY(),
                         engineDiag.animationId(), engineDiag.mappingFrame(),
-                        engineDiag.rings(), engineDiagText)
+                        engineDiag.xSub(), engineDiag.ySub(), engineDiag.rings(), engineDiagText)
                         .withLives(engineDiag.lives()),
                 secondaryCharacterLabel, actualSidekick,
                 expectedSidekickCpu, actualSidekickCpu, expectedSidekickNormalStep);
@@ -1065,7 +1065,7 @@ public abstract class AbstractTraceReplayTest {
             if (destinationSourceRow >= 0 && fixture.drivesProductionDestination()) {
                 boolean presentationHeld = initialization.verifyStandaloneLeafComplete(
                         destinationSourceRow, meta.traceFrameCount() - 1);
-                if (presentationHeld && verifyDestinationArtHandoff(fixture, binder, meta)) return true;
+                if (presentationHeld && verifyDestinationArtHandoff(fixture, binder, trace)) return true;
             } else {
                 initialization.verifyRunComplete();
             }
@@ -1074,8 +1074,9 @@ public abstract class AbstractTraceReplayTest {
     }
 
     private boolean verifyDestinationArtHandoff(HeadlessTestFixture fixture, TraceBinder binder,
-                                                 TraceMetadata metadata) throws IOException {
-        var expected = S3kHpzEntryArtHandoff.expected(TraceFixtureRoot.resolve(traceDirectory()), metadata);
+                                                 TraceData trace) throws IOException {
+        TraceMetadata metadata = trace.metadata();
+        var expected = S3kHpzEntryArtHandoff.expected(trace.sourceDirectory().orElseThrow(), metadata);
         if (expected.isEmpty()) return false;
         fixture.verifyHardwareTimingSegmentEdges();
         recordUnmatchedHardwareCompletions(fixture, binder, metadata.traceFrameCount() - 1);
@@ -1769,8 +1770,9 @@ public abstract class AbstractTraceReplayTest {
     }
 
     private TestSessionOutputPaths.ReportAllocation writeReport(
-            Path outputDirectory, DivergenceReport report, TraceMetadata meta,
+            Path outputDirectory, DivergenceReport report, TraceData trace,
             ReplayGate replayGate, TraceSegmentCarriedState carriedEntry) throws IOException {
+        TraceMetadata meta = trace.metadata();
         TraceVerificationScope scope = replayGate.verification();
         TestSessionOutputPaths.ReportAllocation allocation = TraceReportWriter.writeReport(
                 outputDirectory, report, "trace", SessionInvocationExtension.SessionInvocation.current(),
@@ -1778,7 +1780,7 @@ public abstract class AbstractTraceReplayTest {
                 TraceReplayConsole.contextRadius(), replayGate,
                 carriedEntry == null ? null : new CarriedEntryDiagnostics(
                         carriedEntry.provenance(), carriedEntry.disagreements(), carriedEntry.unresolved()));
-        TraceFleetCoverage.replay(TraceFixtureRoot.resolve(traceDirectory()), report,
+        TraceFleetCoverage.replay(trace.sourceDirectory().orElseThrow(), report,
                 replayGate.comparisonGateReached(), scope);
         onReportPublished(allocation);
         return allocation;

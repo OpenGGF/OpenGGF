@@ -493,15 +493,53 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     }
 
     private void spawnCompositeRenderChildren() {
-        for (int role = MgzEndBossRenderChild.ROLE_FIRST; role <= MgzEndBossRenderChild.ROLE_LAST; role++) {
-            int childRole = role;
-            MgzEndBossRenderChild child = spawnChild(() -> new MgzEndBossRenderChild(this, childRole));
-            childComponents.add(child);
+        // loc_6BFCA (sonic3k.asm:142517-142524), loc_6C354 (sonic3k.asm:142836-142843)
+        // and loc_6C72A (sonic3k.asm:143122-143129) allocate Child1_MakeRoboShip3
+        // (sonic3k.asm:136761-136764) before ChildObjDat_6D7C0 (sonic3k.asm:144649-144658).
+        // All five direct parts take slots before any runs its own child table.
+        for (int role : DIRECT_PARTS) {
+            var part = spawnChild(() -> new MgzEndBossRenderChild(this, role));
+            if (part.isDestroyed()) break;
+            childComponents.add(part);
+        }
+        // The parent dispatches its components in order. Anchor each further
+        // AllocateObjectAfterCurrent at the part that owns it. The free slot
+        // search stops at the end of the list (sonic3k.asm:177015-177024).
+        for (var child : List.copyOf(childComponents)) {
+            if (child instanceof MgzEndBossRenderChild part) createAttachment(part);
         }
     }
 
-    void rewindAttachRenderChild(MgzEndBossRenderChild child) {
-        if (child != null && !childComponents.contains(child)) {
+    private static final int[] DIRECT_PARTS = {
+            MgzEndBossRenderChild.ROLE_POD, MgzEndBossRenderChild.ROLE_STATIC_BACK,
+            MgzEndBossRenderChild.ROLE_ANGLED, MgzEndBossRenderChild.ROLE_LOWER_FRONT,
+            MgzEndBossRenderChild.ROLE_LOWER_BACK
+    };
+
+    private void createAttachment(MgzEndBossRenderChild part) {
+        // Obj_RobotnikShipInit (sonic3k.asm:136475-136481) adds the head via Child1_MakeRoboHead (sonic3k.asm:136733-136736).
+        // loc_6C962 (sonic3k.asm:143288-143298) adds the tip via ChildObjDat_6D7DA (sonic3k.asm:144659-144662).
+        // Each loc_6CEB0 (sonic3k.asm:143745-143761) adds a flame via ChildObjDat_6D7E2 (sonic3k.asm:144663-144666).
+        int role = part.role();
+        if (role == MgzEndBossRenderChild.ROLE_ANGLED && this instanceof MgzEndBossKnuxInstance knuckles) {
+            spawnChildAfterSlot(part.getSlotIndex(), () -> new MgzEndBossKnuxDrillChild(knuckles));
+            return;
+        }
+        int attachment = switch (role) {
+            case MgzEndBossRenderChild.ROLE_POD -> MgzEndBossRenderChild.ROLE_PILOT;
+            case MgzEndBossRenderChild.ROLE_ANGLED -> MgzEndBossRenderChild.ROLE_DRILL_HEAD;
+            case MgzEndBossRenderChild.ROLE_LOWER_FRONT -> MgzEndBossRenderChild.ROLE_FLAME_FRONT;
+            case MgzEndBossRenderChild.ROLE_LOWER_BACK -> MgzEndBossRenderChild.ROLE_FLAME_BACK;
+            default -> -1;
+        };
+        if (attachment >= 0) {
+            attachRenderChild(spawnChildAfterSlot(part.getSlotIndex(),
+                    () -> new MgzEndBossRenderChild(this, attachment)));
+        }
+    }
+
+    void attachRenderChild(MgzEndBossRenderChild child) {
+        if (!child.isDestroyed() && !childComponents.contains(child)) {
             childComponents.add(child);
         }
     }
@@ -574,6 +612,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             // The underflow callback (Obj_MGZ2DrillingRobotnikGo) only installs
             // Obj_MGZ2DrillingRobotnikStart. Its loc_6BFCA setup runs in the
             // following ExecuteObjects pass and leaves routine 2 for the next.
+            ensureCompositeRenderChildren();
             initializePilotArt();
             state.routine = ROUTINE_START_DROP;
             updateCustomFlash();
@@ -610,20 +649,22 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     /** Shared art/palette and child-SST setup used by both native MGZ end-boss variants. */
     protected final void prepareSharedBossPresentation() {
-        ensureCompositeRenderChildren();
+        // The surprise drill waits in Obj_Wait before loc_6BFCA creates
+        // its parts. The full encounters enter with their child tables.
+        if (endBossMode) ensureCompositeRenderChildren();
         queueInitialAssetsIfNeeded(true);
     }
 
     protected final void initializePilotArt() {
         // loc_6BFCA and loc_6C72A create Child1_MakeRoboShip3 here,
         // after the wait (sonic3k.asm:142508-142524,143112-143128).
-        // The pod owns the head in the composite. Obj_RobotnikHeadInit
+        // Only an admitted head can submit the art. Obj_RobotnikHeadInit
         // selects sub_67B14 by character_id (sonic3k.asm:136112-136132).
         var players = services().playerQuery();
         if (players == null || !(players.mainPlayerOrNull() instanceof AbstractPlayableSprite main)
                 || !CharacterKey.KNUCKLES.equals(main.characterKey())
                 || childComponents.stream().noneMatch(child -> child instanceof MgzEndBossRenderChild part
-                        && part.role() == MgzEndBossRenderChild.ROLE_POD && !part.isDestroyed())) return;
+                        && part.role() == MgzEndBossRenderChild.ROLE_PILOT && !part.isDestroyed())) return;
         try {
             if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
                     Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR, Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
@@ -1685,8 +1726,8 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         PatternSpriteRenderer drillRenderer = getRenderer(Sonic3kObjectArtKeys.MGZ_ENDBOSS);
         PatternSpriteRenderer shipRenderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
         if (endBossBodyHiddenAfterFadeHandoff) {
-            if (role == MgzEndBossRenderChild.ROLE_POD) {
-                drawEndBossMiniCraft(shipRenderer);
+            if (role == MgzEndBossRenderChild.ROLE_POD || role == MgzEndBossRenderChild.ROLE_PILOT) {
+                drawEndBossMiniCraft(shipRenderer, role);
             }
             return;
         }
@@ -1701,7 +1742,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                     drawDrillPart(drillRenderer, angledDrillPiece());
                 }
             }
-            case MgzEndBossRenderChild.ROLE_POD -> drawPodAndHead(shipRenderer);
+            case MgzEndBossRenderChild.ROLE_POD, MgzEndBossRenderChild.ROLE_PILOT -> drawShipPart(shipRenderer, role);
             case MgzEndBossRenderChild.ROLE_DRILL_HEAD -> drawPartIfReady(drillRenderer, drillHeadPart());
             case MgzEndBossRenderChild.ROLE_LOWER_FRONT -> drawPartIfReady(drillRenderer, lowerDrillPart(0));
             case MgzEndBossRenderChild.ROLE_LOWER_BACK -> drawPartIfReady(drillRenderer, lowerDrillPart(1));
@@ -1719,7 +1760,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         return switch (role) {
             case MgzEndBossRenderChild.ROLE_STATIC_BACK -> 7; // word_6D77C
             case MgzEndBossRenderChild.ROLE_ANGLED -> 6; // word_6D782; sub_6D228's active table resolves to $300
-            case MgzEndBossRenderChild.ROLE_POD -> 5;
+            case MgzEndBossRenderChild.ROLE_POD, MgzEndBossRenderChild.ROLE_PILOT -> 5;
             case MgzEndBossRenderChild.ROLE_DRILL_HEAD -> {
                 // sub_6D228 + byte_6D25A: angles 6/8/A publish $300;
                 // the remaining native angles retain $280.
@@ -1733,25 +1774,22 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         };
     }
 
-    private void drawPodAndHead(PatternSpriteRenderer shipRenderer) {
+    private void drawShipPart(PatternSpriteRenderer shipRenderer, int role) {
         if (shipRenderer == null) return;
         int podX = state.x + renderOffsetX(POD_OFFSET_X);
         int podY = state.y + POD_OFFSET_Y;
-        // Obj_MGZEndBoss allocates the pod through this native child table:
-        // Child1_MakeRoboShip3 (sonic3k.asm:136761-136764);
-        // Obj_RobotnikShipInit then creates the head (Child1_MakeRoboHead, 136415-136416)
-        // and Obj_RobotnikShipReady the flame (Child1_MakeRoboShipFlame, 136465-136466),
-        // each via CreateChild1_Normal / AllocateObjectAfterCurrent (176924-176929).
-        // All three are priority $280 (136645-136662) and the lower slot wins in
-        // Draw_Sprite order, so the pod is in front of the head, which is in front
-        // of the flame. Painter's order: flame, head, pod.
+        // ObjDat_RobotnikHead and ObjDat_RobotnikShip both use $280.
+        // The earlier ship slot draws over its pilot (sonic3k.asm:136710-136724).
+        if (role == MgzEndBossRenderChild.ROLE_POD) {
+            shipRenderer.drawFrameIndex(currentPodFrame(), podX, podY, flipX, false);
+            return;
+        }
         if (isEscapePodActive()) {
             shipRenderer.drawFrameIndex(SHIP_FLAME_FRAME, podX + renderOffsetX(SHIP_FLAME_OFFSET_X),
                     podY + SHIP_FLAME_OFFSET_Y, flipX, false, SHIP_FLAME_PALETTE_LINE);
         }
         shipRenderer.drawFrameIndex(computeHeadFrame(), podX + renderOffsetX(HEAD_OFFSET_X),
                 podY + HEAD_OFFSET_Y, flipX, false);
-        shipRenderer.drawFrameIndex(currentPodFrame(), podX, podY, flipX, false);
     }
 
     /**
@@ -1769,13 +1807,15 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         return ((renderTick / HEAD_ANIM_DELAY) & 1);
     }
 
-    private void drawEndBossMiniCraft(PatternSpriteRenderer shipRenderer) {
+    private void drawEndBossMiniCraft(PatternSpriteRenderer shipRenderer, int role) {
         if (!endBossMiniCraftActive || shipRenderer == null) {
             return;
         }
         boolean craftFlipX = endBossMiniCraftFlyingRight || flipX;
-        // Same slot order as drawPodAndHead(): flame (latest child), head, then
-        // the pod on top.
+        if (role == MgzEndBossRenderChild.ROLE_POD) {
+            shipRenderer.drawFrameIndex(POD_ESCAPE_FRAME, endBossMiniCraftX, endBossMiniCraftY, craftFlipX, false);
+            return;
+        }
         if (endBossMiniCraftFlyingRight && shouldDrawShipFlame()) {
             int flameOffX = craftFlipX ? -SHIP_FLAME_OFFSET_X : SHIP_FLAME_OFFSET_X;
             shipRenderer.drawFrameIndex(SHIP_FLAME_FRAME,
@@ -1790,7 +1830,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                 endBossMiniCraftY + HEAD_OFFSET_Y,
                 craftFlipX,
                 false);
-        shipRenderer.drawFrameIndex(POD_ESCAPE_FRAME, endBossMiniCraftX, endBossMiniCraftY, craftFlipX, false);
     }
 
     private int currentPodFrame() {

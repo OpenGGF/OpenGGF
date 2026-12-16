@@ -215,7 +215,9 @@ public final class Mhz1CutsceneButtonInstance extends AbstractObjectInstance
         }
         peerSpawned = true;
         queueKnucklesPeerArt();
-        spawnFreeChild(() -> {
+        // MHZ1CutsceneButton_LoadKnucklesPeer uses CreateChild6_Simple,
+        // which searches above this slot (sonic3k.asm:130134-130142,177210-177217).
+        spawnAfterCurrentSibling(() -> {
             spawnedKnuckles = new CutsceneKnucklesMhz1Instance(new ObjectSpawn(
                     0x0374, 0x066C, Sonic3kObjectIds.CUTSCENE_KNUCKLES, 0x1C, 0, false, 0), this);
             return spawnedKnuckles;

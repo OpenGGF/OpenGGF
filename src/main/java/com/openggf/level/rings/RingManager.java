@@ -1206,7 +1206,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 slotsFullyReserved, true, forceDeferredOwnerRingClear, beyondNativeLimit, null, touchLayer);
     }
 
-    void admitNativeSpillOwner(AbstractPlayableSprite player, int ringCount) {
+    void admitNativeSpillOwner(AbstractPlayableSprite player, int ringCount, int ownerDeltaX16_16) {
         if (renderer == null) return;
         var objects = levelManager.getObjectManager();
         if (objects == null) return;
@@ -1216,7 +1216,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         // loc_1A67A (sonic3k.asm:35588-35663) allocates the children on the owner's turn.
         // loc_1A7B0 (sonic3k.asm:35692-35696) publishes the resulting ring.
         var owner = LostRingObjectInstance.pendingSpillOwner(
-                lostRings.objectId, player.getCentreX(), player.getCentreY(), Math.min(ringCount, 32));
+                lostRings.objectId, player.getCentreX(), player.getCentreY(), Math.min(ringCount, 32),
+                ownerDeltaX16_16);
         owner.captureNativeLossOwner(player);
         owner.setTouchLayer(com.openggf.game.internal.PlayerStageRoutines.captureLostRingTouchLayer(player));
         objects.spawnLostRingObjectAtSlot(owner, slot);
@@ -2534,7 +2535,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if ((directAfterOwnerSpill || (spillAtOwnerTurn && ownerWaitsForNextPass))
                     && !beyondNativeLimit && !applyInitialObjectStep && !forceDeferredOwnerRingClear) {
                 if (firstReservedSlot >= 0) {
-                    LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn);
+                    LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn, 0);
                     owner.setTouchLayer(touchLayer);
                     if (directAfterOwnerSpill) {
                         owner.captureNativeLossOwner(player);

@@ -621,6 +621,7 @@ com.openggf.game.sonic3k.objects.IczMinibossExplosionControllerChild
 com.openggf.game.sonic3k.objects.IczMinibossInstance
 com.openggf.game.sonic3k.objects.IczMinibossPostBossPaletteController
 com.openggf.game.sonic3k.objects.IczPathFollowPlatformObjectInstance
+com.openggf.game.sonic3k.objects.IczPathFollowPlatformObjectInstance$IceSupport
 com.openggf.game.sonic3k.objects.IczPathFollowPlatformObjectInstance$IczPlatformBreakDebris
 com.openggf.game.sonic3k.objects.IczSegmentColumnObjectInstance
 com.openggf.game.sonic3k.objects.IczSegmentColumnObjectInstance$BreakDebris

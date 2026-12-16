@@ -30,11 +30,17 @@ public final class FbzMissileLauncherProjectileObjectInstance
     yFixed = y << 8;
     xDelta = xv;
   }
+  @Override
+  public boolean usesCustomOutOfRangeCheck() {
+    // loc_3C756 draws unconditionally. A projectile keeps its slot after
+    // the launcher leaves the placement window (sonic3k.asm:80362-80378).
+    return true;
+  }
   public void update(int vIntRunCount, PlayableEntity p) {
     if (converted)
       return;
     if (pendingImpact) {
-      convertToExplosion();
+      convertToExplosion(vIntRunCount, p);
       return;
     }
     yFixed += yVel;
@@ -75,7 +81,7 @@ public final class FbzMissileLauncherProjectileObjectInstance
       return;
     pendingImpact = true;
   }
-  private void convertToExplosion() {
+  private void convertToExplosion(int vIntRunCount, PlayableEntity player) {
     if (converted)
       return;
     pendingImpact = false;
@@ -86,11 +92,11 @@ public final class FbzMissileLauncherProjectileObjectInstance
     services().playSfx(Sonic3kSfx.EXPLODE.id);
     int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
     ObjectLifetimeOps.deleteNoRespawn(this);
-    ObjectLifetimeOps.addReplacementAtTransferredSlot(
-        services().objectManager(),
-        new com.openggf.level.objects.ExplosionObjectInstance(
-            0, x, y, services().renderManager()),
-        slot);
+    var explosion = new ExplosionObjectInstance(0, x, y, services().renderManager());
+    ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), explosion, slot);
+    // loc_3C768 jumps into Obj_Explosion in the same dispatch. The slot
+    // walk has already reached this slot (sonic3k.asm:80381-80389,42226-42253).
+    explosion.update(vIntRunCount, player);
   }
   public int getCollisionFlags() { return damaging ? 0x9E : 0; }
   public int getCollisionProperty() { return 0; }

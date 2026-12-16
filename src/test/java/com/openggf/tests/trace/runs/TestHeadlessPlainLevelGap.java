@@ -22,7 +22,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Exercises production dispatch while a loaded destination awaits its first input row. */
+/** Checks who owns the movie cursor across load and pause waits. */
 @RequiresRom(SonicGame.SONIC_3K)
 class TestHeadlessPlainLevelGap extends AbstractRunChainTest {
     @AfterEach
@@ -89,7 +89,11 @@ class TestHeadlessPlainLevelGap extends AbstractRunChainTest {
         });
 
         // Input 0 is the unrecorded arm row; destination row 0 starts at input 1.
-        stepLoadedPlainLevelGap(context, loop, playback);
+        int consumed = admitPlainLevelBoundaryWhenReady(context, loop, playback, 1, 0, 4, rows -> {
+            assertEquals(1, playback.getCursorFrame(), "the final load wait has no receipt yet");
+            return true;
+        });
+        assertEquals(0, consumed);
         assertEquals(1, playback.getCursorFrame());
         assertEquals(List.of(0), inputs);
         assertEquals(levelClock, context.getSpriteManager().getFrameCounter(),
@@ -106,5 +110,36 @@ class TestHeadlessPlainLevelGap extends AbstractRunChainTest {
         assertEquals(0, player.getYSubpixelRaw());
         assertEquals(0x38, player.getYSpeed());
         assertEquals(levelClock + 1, context.getSpriteManager().getFrameCounter());
+    }
+
+    @Test
+    void pausePollAdvancesTheMovieAndVblankWithoutRunningObjectsOrSavingAJump() throws Exception {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        HeadlessTestFixture.builder().withZoneAndAct(1, 0).build();
+        var context = SessionManager.getCurrentGameplayMode();
+        var loop = new GameLoop(new InputHandler());
+        loop.setGameMode(GameMode.LEVEL);
+        loop.step();
+        var playback = PlaybackDebugManager.getInstance();
+        var samples = List.of(
+                new Bk2FrameInput(0, 0, 0, true, "Start"),
+                new Bk2FrameInput(1, 0, 0, true, "held"),
+                new Bk2FrameInput(2, 0, 1, false, "action during pause"),
+                new Bk2FrameInput(3, 0, 0, true, "resume"),
+                new Bk2FrameInput(4, 0, 0, false, "ordinary"),
+                new Bk2FrameInput(5, 0, 0, false, "next"));
+        playback.startSession(new Bk2Movie(Path.of("pause.bk2"), "logkey", Map.of(), samples, 1), 0);
+
+        var objects = context.getLevelManager().getObjectManager();
+        int vint = objects.getVblaCounter();
+        int clock = context.getSpriteManager().getFrameCounter();
+        for (int row = 0; row < 5; row++) {
+            stepEngineFrame(loop);
+            assertEquals(row + 1, playback.getCursorFrame(), "movie poll " + row);
+            assertEquals(vint + row + 1, objects.getVblaCounter(), "interrupt " + row);
+            assertEquals(clock + (row == 4 ? 2 : 1), context.getSpriteManager().getFrameCounter(),
+                    "level body " + row);
+            assertFalse(playback.isCurrentForcedJumpPress(), "input was consumed by its poll " + row);
+        }
     }
 }

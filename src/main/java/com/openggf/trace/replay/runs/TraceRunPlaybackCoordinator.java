@@ -110,6 +110,7 @@ public final class TraceRunPlaybackCoordinator {
     private record HeldTitle(RunPlaybackObservation.LevelIdentity level,
                              RunLevelLoadCause cause, boolean awaitingLoad) { }
     private HeldTitle heldTitle;
+    private RunPlaybackObservation.LevelIdentity bonusReturnSource;
     private RunPlaybackObservation.LevelIdentity loadedInSegment;
     private final List<RunPlaybackObservation.LevelIdentity> inLevelAdvances =
             new ArrayList<>();
@@ -388,6 +389,7 @@ public final class TraceRunPlaybackCoordinator {
         observedBoundary = null;
         rememberedLevelLoad = null;
         heldTitle = null;
+        bonusReturnSource = null;
         loadedInSegment = null;
         inLevelAdvances.clear();
         transitionStartStepOrdinal = -1;
@@ -427,13 +429,9 @@ public final class TraceRunPlaybackCoordinator {
         List<Action> actions = new ArrayList<>();
         actions.add(new CloseSegment(currentSegmentIndex));
         if (currentSegmentIndex == run.segments().size() - 1) {
-            TraceRunManifest.Segment finalSegment = run.segments().getLast();
-            int tailStart = Math.addExact(finalSegment.bk2FrameOffset(),
-                    finalSegment.traceFrameCount());
             TraceRunReplayWalker.TerminalMovieTailPlan tail =
-                    TraceRunReplayWalker.planTerminalMovieTail(
-                            run.expectedMovieEndMode(), tailStart, movieFrameCount);
-            if (tail.shouldAssertExpectedMode()) {
+                    TraceRunReplayWalker.planRecordedTerminalTail(run, movieFrameCount);
+            if (tail.shouldAssertExpectedMode() || tail.shouldReplay()) {
                 phase = Phase.TERMINAL_TAIL;
                 actions.add(new BeginTerminalTail(tail));
             } else {
@@ -508,13 +506,9 @@ public final class TraceRunPlaybackCoordinator {
         if (phase != Phase.TERMINAL_TAIL) {
             return List.of();
         }
-        TraceRunManifest.Segment finalSegment = run.segments().getLast();
-        int tailStart = Math.addExact(finalSegment.bk2FrameOffset(),
-                finalSegment.traceFrameCount());
         TraceRunReplayWalker.TerminalMovieTailPlan tail =
-                TraceRunReplayWalker.planTerminalMovieTail(
-                        run.expectedMovieEndMode(), tailStart, movieFrameCount);
-        if (tail.expectedMode() != actualMode) {
+                TraceRunReplayWalker.planRecordedTerminalTail(run, movieFrameCount);
+        if (tail.shouldAssertExpectedMode() && tail.expectedMode() != actualMode) {
             phase = Phase.FAILED;
             return List.of(new FailRun("terminal movie mode expected "
                     + tail.expectedMode() + " but was " + actualMode));
@@ -633,6 +627,44 @@ public final class TraceRunPlaybackCoordinator {
                 ? loadedInSegment.equals(level) : matchesLevel(segment, level));
     }
 
+    /**
+     * The bonus exit restarts Level from the saved bank (loc_61076,
+     * sonic3k.asm:127808-127819). Its title can occupy the rest of the
+     * bonus recording. Only production can name and open this return.
+     */
+    public void observeBonusReturn(RunPlaybackObservation source, int zone, int act) {
+        if (phase != Phase.CURRENT_SEGMENT || !(observedBoundary instanceof RunBoundarySignal.StageExit)
+                || !"bonus_stage".equals(currentSegment().kind())
+                || currentSegmentIndex + 1 >= run.segments().size() || !"level".equals(nextSegment().kind())
+                || nextSegment().zoneId() == null || nextSegment().act() == null
+                || !matchesBonus(currentSegment(), source) || !pastRecordedLevelLoop(currentSegment(), source)
+                || source.level() == null || source.level().loadGeneration() != currentLevelGeneration) return;
+        var destination = profile.resolveRecordedLevel(nextSegment().zoneId(), nextSegment().act());
+        if (destination.zone() == zone && destination.act() == act) bonusReturnSource = source.level();
+    }
+
+    private boolean ownsBonusReturnTitle(RunPlaybackObservation observation) {
+        var level = observation.level();
+        if (bonusReturnSource == null || level == null || observation.mode() != GameMode.TITLE_CARD
+                || !pastRecordedLevelLoop(currentSegment(), observation)) return false;
+        // The display clear can still show the interior before the saved
+        // destination is visible. Completion must be the very next load.
+        if (rememberedLevelLoad == null) {
+            return level.loadGeneration() == currentLevelGeneration
+                    && (level.equals(bonusReturnSource) || matchesLevel(nextSegment(), level));
+        }
+        var loaded = rememberedLevelLoad.identity();
+        if (rememberedLevelLoad.cause() != RunLevelLoadCause.INTERIOR_RETURN
+                || loaded.loadGeneration() != currentLevelGeneration + 1) return false;
+        if (loaded.equals(level)) return true;
+        // withProductionOwner attributes the completion row to the title
+        // which began it. Only that row may still carry the old generation.
+        return rememberedLevelLoad.physicalBk2Frame() == observation.sharedBk2Cursor() - 1
+                && level.loadGeneration() == currentLevelGeneration
+                && level.progressionZone() == loaded.progressionZone()
+                && level.romZone() == loaded.romZone() && level.act() == loaded.act();
+    }
+
     private boolean ownsCurrentSegment(RunPlaybackObservation observation) {
         TraceRunManifest.Segment segment = currentSegment();
         if (policy(currentSegmentIndex)
@@ -647,7 +679,7 @@ public final class TraceRunPlaybackCoordinator {
         }
         return switch (segment.kind()) {
             case "level" -> ownsLevel(segment, observation);
-            case "bonus_stage" -> matchesBonus(segment, observation);
+            case "bonus_stage" -> matchesBonus(segment, observation) || ownsBonusReturnTitle(observation);
             // A recorded special_stage segment spans the ROM's whole
             // GameModeID_SpecialStage, results screen included; the engine
             // splits that mode in two. See

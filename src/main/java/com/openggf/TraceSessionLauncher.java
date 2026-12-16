@@ -186,6 +186,7 @@ public final class TraceSessionLauncher {
             runCoordinatorTranscript = new ArrayList<>();
     private long runAdmittedStepOrdinal;
     private long runLevelLoadGeneration;
+    private RunLevelLoadTracker.PendingStart preparedGapLoad;
     private int runForwardedBoundarySegment = -1;
     private TraceRunSpecialStageRows runSpecialRows;
     private TraceRunSpecialStageRowDriver runSpecialRowDriver;
@@ -209,7 +210,7 @@ public final class TraceSessionLauncher {
     private int runSpecialObservationRow = -1;
     private TraceRunReplayWalker.TerminalMovieTailPlan runTerminalTail;
     private boolean runTerminalRowAdvanced;
-    private boolean runTerminalMovieEndReached;
+    private boolean runTerminalWindowEndReached;
     private boolean runTerminalTailCompared;
     /** True once the terminal-tail action has opened the final source gap. */
     private boolean runTerminalGapOpened;
@@ -781,7 +782,8 @@ public final class TraceSessionLauncher {
     }
 
     interface TitleCardPresentation {
-        void prepareLevel() throws Exception;
+        /** True when production requested an initial title card. */
+        boolean prepareLevel() throws Exception;
 
         void enterTitleCard() throws Exception;
     }
@@ -790,7 +792,10 @@ public final class TraceSessionLauncher {
     void beginTitleCardPresentation(TitleCardPresentation presentation)
             throws Exception {
         Objects.requireNonNull(presentation, "presentation");
-        presentation.prepareLevel();
+        if (!presentation.prepareLevel()) {
+            finishPreparedReplayLaunch(Engine.currentGameLoop());
+            return;
+        }
         launchPhase.beginTitleCardPresentation();
         becomeActiveSession();
         presentation.enterTitleCard();
@@ -823,17 +828,25 @@ public final class TraceSessionLauncher {
         try {
             beginTitleCardPresentation(new TitleCardPresentation() {
                 @Override
-                public void prepareLevel() throws Exception {
+                public boolean prepareLevel() throws Exception {
                     TraceReplaySessionBootstrap.resetLevelSubsystemsForReplay();
                     GameplayTeamBootstrap.registerActiveTeam(
                             GameServices.module(),
                             GameServices.sprites(),
                             GameServices.configuration());
-                    GameServices.level().loadZoneAndActForFreshRuntime(
-                            entry.zone(), entry.act());
+                    // Use the same origin as TraceReplayDriver. A fresh plane
+                    // entrance can bypass the locked wait entirely (loc_6248
+                    // and loc_62B6, sonic3k.asm:7731-7740,7762-7769).
+                    var level = GameServices.level();
+                    var initial = isRunSession() ? activeRunTrace(0) : trace;
+                    com.openggf.level.LevelEntryInitialization.declareNextLoad(
+                            level, TraceReplayBootstrap.entryProvenanceForTraceReplay(initial));
+                    level.loadZoneAndActWithTitleCard(entry.zone(), entry.act());
                     loop.setGameMode(GameMode.LEVEL);
-                    GameServices.level().consumeTitleCardRequest();
-                    GameServices.level().consumeInLevelTitleCardRequest();
+                    boolean requested = level.consumeTitleCardRequest();
+                    level.consumeInLevelTitleCardRequest();
+                    if (!requested) level.consumePendingInitialProcessSpritesPass();
+                    return requested;
                 }
 
                 @Override
@@ -926,10 +939,14 @@ public final class TraceSessionLauncher {
         beginTitleCardPresentationAfterGameBootstrap();
     }
 
-    /**
-     * The only caller, {@link #advanceTitleCardPresentationIfReady}, owns the
-     * launch failure boundary and its {@code abortLaunchFailure} recovery.
-     */
+    private void finishPreparedReplayLaunch(GameLoop loop) throws Exception {
+        if (isRunSession()) {
+            finishRunReplayLaunch(loop);
+        } else {
+            finishStandaloneReplayLaunch(loop);
+        }
+    }
+
     private void finishRunReplayLaunch(GameLoop loop) throws Exception {
         PlaybackDebugManager playback = GameServices.playbackDebug();
         TraceData seg0Trace = activeRunTrace(0);
@@ -1465,7 +1482,12 @@ public final class TraceSessionLauncher {
         if (segmentIndex >= 0 && segmentIndex < runSegments.size()) {
             TraceRunManifest.Segment segment =
                     runSegments.get(segmentIndex).segment();
-            if ("special_stage".equals(segment.kind())) {
+            // A completed special-stage row stream stops at its last object
+            // pass. Results, the exit fade and the return load consume the
+            // shared movie in the gap. The exit belongs to that live clock.
+            if ("special_stage".equals(segment.kind())
+                    && (runCoordinator == null
+                    || runCoordinator.phase() != TraceRunPlaybackCoordinator.Phase.TRANSITION_GAP)) {
                 return Math.addExact(
                         segment.bk2FrameOffset(), currentRunSpecialRow());
             }
@@ -1610,11 +1632,7 @@ public final class TraceSessionLauncher {
             return true;
         }
         try {
-            if (isRunSession()) {
-                finishRunReplayLaunch(loop);
-            } else {
-                finishStandaloneReplayLaunch(loop);
-            }
+            finishPreparedReplayLaunch(loop);
         } catch (Throwable launchFailure) {
             abortLaunchFailure(
                     launchFailure,
@@ -1668,6 +1686,13 @@ public final class TraceSessionLauncher {
         int rowsConsumed = destinationRowsConsumedForAdmission();
         RunPlaybackObservation currentObservation = captureRunObservation(
                 mode, rowsConsumed, isLagOnlySameLevelContinuation());
+        // A fade can select the destination during this iteration. Its title
+        // already owns the new act, but the load generation is still the
+        // source's. Report the pending title before checking that first row.
+        var context = SessionManager.getCurrentGameplayMode();
+        if (context != null && context.runLevelLoads().holdsTitleRow(GameServices.level())) {
+            context.runLevelLoads().reportHeldLoad(runCoordinator, GameServices.level(), currentObservation);
+        }
         int observationSegmentIndex = runCoordinator.currentSegmentIndex();
         applyRunCoordinatorActions(runCoordinator.beforeAdmission(
                 currentObservation));
@@ -2315,23 +2340,13 @@ public final class TraceSessionLauncher {
             return;
         }
         int sourceIndex = entryBoundary.fromSegment();
-        // Deliberately a literal 1, NOT receipt.rowsConsumed(). The budget now
-        // carries the consumed-row term, but this production admission is not
-        // reached by any test today -- the chain harness runs its own anchor and
-        // never this one, and the visual harness self-pauses in the results
-        // screen well before the return -- so the count this receipt carries
-        // here has never been observed. One is the value the budget hardcoded
-        // before the term existed, so passing it preserves this path's behaviour
-        // exactly while the derivation itself becomes layout-independent.
-        // Substituting the receipt's real count is the correct end state and
-        // should be done once the path is reachable and the value measured;
-        // until then it would be an unverified behaviour change, and a count of
-        // 0 would now throw where it previously produced a silent answer.
+        // A completed load can be admitted before its first gameplay row.
+        // Budget only the rows already consumed, as for level-to-level loads.
         runVblankClock.uncomparedInteriorReturnTarget(
                 sourceIndex,
                 runSegments.get(sourceIndex).segment(),
                 destination,
-                1).ifPresent(objects::initVblaCounter);
+                receipt.rowsConsumed()).ifPresent(objects::initVblaCounter);
     }
 
     /**
@@ -2555,7 +2570,7 @@ public final class TraceSessionLauncher {
         }
         runTerminalTail = plan;
         runTerminalRowAdvanced = false;
-        runTerminalMovieEndReached = false;
+        runTerminalWindowEndReached = false;
         runTerminalTailCompared = false;
         if (!plan.shouldReplay()) {
             compareRunTerminalDynamicArtTail();
@@ -2569,8 +2584,8 @@ public final class TraceSessionLauncher {
             return;
         }
         runTerminalRowAdvanced = false;
-        if (runTerminalMovieEndReached) {
-            runTerminalMovieEndReached = false;
+        if (runTerminalWindowEndReached) {
+            runTerminalWindowEndReached = false;
             compareRunTerminalDynamicArtTail();
             applyRunCoordinatorActions(runCoordinator.finishTerminalTail(mode));
         }
@@ -2670,7 +2685,27 @@ public final class TraceSessionLauncher {
     }
 
     static void markNextRunInteriorReturnLoad() {
+        // Both callers have committed to leaving a special or bonus stage.
+        // Publish that exit before the load can synchronously report its
+        // destination. Admission still needs the new generation and identity.
+        observeRunStageExitIfActive();
         markNextRunLevelLoadCause(RunLevelLoadCause.INTERIOR_RETURN);
+    }
+
+    static void markNextRunBonusReturnLoad(int zone, int act) {
+        markNextRunInteriorReturnLoad();
+        var session = active();
+        if (session != null && session.runCoordinator != null && session.runProductionOwnerObservation != null) {
+            session.runCoordinator.observeBonusReturn(session.runProductionOwnerObservation, zone, act);
+        }
+    }
+
+    static void observeRunBonusEntryIfActive(BonusStageType request) {
+        var session = active();
+        if (session != null && session.runCoordinator != null && session.runBoundaryProbe != null) {
+            session.runBoundaryProbe.observeSignal(new RunBoundarySignal.BonusRequest(
+                    session.currentRunBoundaryBk2Frame(), request));
+        }
     }
 
     /** Records the native special/bonus-stage exit before any return load starts. */
@@ -2702,6 +2737,24 @@ public final class TraceSessionLauncher {
         action.load();
     }
 
+    private void rememberPendingGapLoad(TraceRunFrameDriver.Step row) {
+        if (row.disposition() != TraceRunFrameDriver.Disposition.SHARED_GAP
+                || runHardwareTiming == null || !runHardwareTiming.hasInitializationTiming()) return;
+        int source = currentRunSegmentIndex();
+        if (source < 0 || source + 1 >= runSegments.size()) return;
+        var exit = runSegments.get(source).exitBoundary();
+        if (exit == null || !("level_advance".equals(exit.entryKind())
+                || "death_restart".equals(exit.entryKind()))) return;
+        var manager = GameServices.level();
+        if (!com.openggf.level.NativeLevelLoadAccess.isPending(manager)) return;
+        var level = manager.getCurrentLevel();
+        if (level != null && (preparedGapLoad == null || preparedGapLoad.level() != level
+                || preparedGapLoad.source() != source)) {
+            preparedGapLoad = new RunLevelLoadTracker.PendingStart(
+                    source, runLevelLoadGeneration, level, row.movieRow());
+        }
+    }
+
     /** Reports a completed level load before any pending playback bridge activates. */
     public static void beforeRunLevelLoadPlaybackActivationIfActive() {
         var level = GameServices.level();
@@ -2720,6 +2773,13 @@ public final class TraceSessionLauncher {
         }
         session.runLevelLoadGeneration = receipt.identity().loadGeneration();
         int frame = session.currentRunBoundaryBk2Frame();
+        if (session.preparedGapLoad != null) {
+            if (session.preparedGapLoad.completedBy(session.currentRunSegmentIndex(),
+                    session.runLevelLoadGeneration, level.getCurrentLevel())) {
+                frame = session.preparedGapLoad.movieRow();
+            }
+            session.preparedGapLoad = null;
+        }
         RunPlaybackObservation.LevelIdentity identity = receipt.identity();
         RunLevelLoadCause cause = receipt.cause();
         RunBoundarySignal.LevelLoaded signal =
@@ -3303,6 +3363,7 @@ public final class TraceSessionLauncher {
                                     SessionManager.getCurrentGameplayMode()::updateFade);
                         } else {
                             productionIteration.run();
+                            rememberPendingGapLoad(row);
                         }
                     }
 
@@ -3320,7 +3381,7 @@ public final class TraceSessionLauncher {
                         if (row.disposition()
                                 == TraceRunFrameDriver.Disposition.TERMINAL_TAIL) {
                             runTerminalRowAdvanced = true;
-                            runTerminalMovieEndReached =
+                            runTerminalWindowEndReached =
                                     row.terminalSegmentRow();
                         }
                     }
@@ -3398,6 +3459,10 @@ public final class TraceSessionLauncher {
                 GameServices.playbackDebug().getCursorFrame());
         TraceRunPlaybackCoordinator.Phase phase = runCoordinator.phase();
         int segmentIndex = runCoordinator.currentSegmentIndex();
+        if (phase == TraceRunPlaybackCoordinator.Phase.TRANSITION_GAP) {
+            return TraceRunFrameDriver.gapStep(runSegments.get(segmentIndex).exitBoundary(),
+                    runSegments.get(segmentIndex + 1).segment().bk2FrameOffset(), movieRow);
+        }
         TraceRunReplayWalker.SegmentExecutionPolicy policy =
                 segmentIndex >= 0 && segmentIndex < runSegments.size()
                         ? runSegments.get(segmentIndex).executionPolicy()
@@ -3436,7 +3501,7 @@ public final class TraceSessionLauncher {
             terminalRow = localRow == plan.segment().traceFrameCount() - 1;
         } else if (phase
                 == TraceRunPlaybackCoordinator.Phase.TERMINAL_TAIL) {
-            terminalRow = movieRow == movie.getFrameCount() - 1;
+            terminalRow = movieRow == runTerminalTail.endExclusive() - 1;
         }
         TraceRunFrameDriver.Disposition disposition =
                 TraceRunFrameDriver.selectDisposition(
@@ -3670,6 +3735,19 @@ public final class TraceSessionLauncher {
         }
     }
 
+    private boolean runDriverOwnsLoadRow() {
+        if (activeRunDisposition == TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW) {
+            return true;
+        }
+        // A level member can include the next title card before its last
+        // physical row. The frame driver has already installed that row's
+        // queue events. A locked title runs its own object and queue pass.
+        // Only an actual uncovered interval can discard that schedule.
+        return (activeRunDisposition == TraceRunFrameDriver.Disposition.SHARED_GAP
+                || activeRunDisposition == TraceRunFrameDriver.Disposition.GAMEPLAY_SHARED)
+                && runHardwareTiming != null && runHardwareTiming.representsInitializationRow();
+    }
+
     /**
      * Selects represented hardware-timing authority before iteration
      * admission, so paused VBlank service and transition/title-card scans
@@ -3679,9 +3757,7 @@ public final class TraceSessionLauncher {
         if (fixture == null) {
             return;
         }
-        if (activeRunDisposition == TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW
-                || (activeRunDisposition == TraceRunFrameDriver.Disposition.SHARED_GAP
-                    && runHardwareTiming != null && runHardwareTiming.representsInitializationRow())) {
+        if (runDriverOwnsLoadRow()) {
             // The physical driver prepared this source row before production.
             // Re-beginning it here would reset service-boundary ordering.
             return;
@@ -3750,10 +3826,7 @@ public final class TraceSessionLauncher {
     }
 
     public void deactivateHardwareTimingForAdmission() {
-        if (fixture != null
-                && activeRunDisposition != TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW
-                && !(activeRunDisposition == TraceRunFrameDriver.Disposition.SHARED_GAP
-                    && runHardwareTiming != null && runHardwareTiming.representsInitializationRow())) {
+        if (fixture != null && !runDriverOwnsLoadRow()) {
             fixture.enterHardwareTimingGap();
         }
     }
