@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Read the initial state and every completed pad once, outside any local rewind trials.
  * See tools/bizhawk/README.md to reproduce the reference or locate a differing row.
  */
-final class S3kMotionWindow {
+public final class S3kMotionWindow {
     private final String name;
     private final int first;
     private final int length;
@@ -28,7 +28,7 @@ final class S3kMotionWindow {
     private final boolean showRows;
     private int count;
 
-    S3kMotionWindow(String name, int first, int length, boolean partner, String reference) {
+    public S3kMotionWindow(String name, int first, int length, boolean partner, String reference) {
         this.name = name;
         this.first = first;
         this.length = length;
@@ -43,7 +43,7 @@ final class S3kMotionWindow {
         }
     }
 
-    void observe(int row) {
+    public void observe(int row) {
         if (count == length) return;
         assertEquals(first + count, row, name);
         sample.clear();
@@ -66,7 +66,7 @@ final class S3kMotionWindow {
                 .putShort((short) (c.angle() & 0xff));
     }
 
-    void verify() {
+    public void verify() {
         assertEquals(length, count, name + " sample count");
         assertEquals(reference, HexFormat.of().formatHex(digest.digest()),
                 () -> name + " movement differs. Inspect with -Dopenggf.motion.show=" + name);

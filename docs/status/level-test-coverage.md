@@ -1363,7 +1363,9 @@ The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.
 
 The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.md#bridge-collapse-rider-release-2026-12-01) covers retained standing on the conversion frame and release on the following collapse-wave dispatch.
 
-The SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
+The SOZ2 [cold movement check](../architecture/validation/levels/s3k-soz-act2.md#cold-movement-and-lost-rings-2026-12-16) compares four native-width starts through their first death. Knuckles recovers his lost ring on the cartridge input. The team's spill still has a timing gap. None of these inputs proves a clear.
+
+The retired SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
 
 The SOZ2 [rappel rider ring check](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02) covers Tails collecting a placed ring while the wire owns movement and permits his touch scan.
 
@@ -3148,6 +3150,11 @@ recreation. [Exact selection and limitations](../architecture/audits/2026-10-22-
 retain the remaining PLC, later-route, queue and API pin obligations; this does
 not certify a complete act matrix or complete emerald chain.
 
+
+The [Act 1 Chainspike return](../architecture/validation/levels/s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
+matches cartridge movement, collision bytes and frames on five input
+controls. The [Act 2 upper spike](../architecture/validation/levels/s3k-dez-act2.md#upper-chainspike-return-2026-12-16)
+covers the mirrored hit sequence on a positioned conveyor approach.
 
 ### DEZ native tube/Chainspike component follow-up — 2026-10-23
 

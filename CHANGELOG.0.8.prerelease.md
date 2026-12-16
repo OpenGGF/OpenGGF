@@ -324,7 +324,9 @@ under the matching area heading; see the
   as on the cartridge.
 
 - Death Egg Chainspike children keep their collision slots until the parent
-  retires. Super Tails' Flickies keep their target position through the pass
+  retires. Attacking a retracting spike no longer bounces the player again
+  on the next step. Both tips show the chain extending in the right order.
+  Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.
 
 - Death Egg's conveyor pads preserve the running animation when a
@@ -801,6 +803,10 @@ under the matching area heading; see the
   Pachinko's energy beams follow the level clock, preserving the order
   in which the board allocates objects and attracted rings. A spent
   reward orb stays collidable until its slot runs the delete routine.
+
+- **Sandopolis Act 2** lets Tails catch up after a loop and push away
+  from a closing door on the same steps as the cartridge. Knuckles can
+  recover a lost ring on the correct bounce when the ghosts appear.
 
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.

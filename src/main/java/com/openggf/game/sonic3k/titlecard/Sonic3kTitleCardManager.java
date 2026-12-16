@@ -1673,10 +1673,14 @@ public class Sonic3kTitleCardManager
     }
 
     /** Called only by the surviving fresh owner at its native SST dispatch. */
-    public void retireFreshTitleCardSstOwner() {
+    public void retireFreshTitleCardSstOwner(boolean ownsRuntimeArtAdmission) {
+        // Omitted presentation can hold a teardown lease of its own on
+        // a declared native start. Let the real object retire it during
+        // its turn so later slots can run this pass. A placement-only
+        // graph without either lease must leave the visible owner alone.
         if (Sonic3kObjectArtProvider.of(GameServices.module().getObjectArtProvider()) instanceof Sonic3kObjectArtProvider art
                 && art.retireSkippedFreshTitleCardSstOwner()) return;
-        consumeRuntimeArtAdmissionIfNeeded(true);
+        if (ownsRuntimeArtAdmission) consumeRuntimeArtAdmissionIfNeeded(true);
     }
 
     private void consumeRuntimeArtAdmissionIfNeeded() {

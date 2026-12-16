@@ -1046,10 +1046,119 @@ calls `Check_CollapsePlayerRelease` (`sonic3k.asm:45394-45424`)
 on the following dispatch. The SOZ2 wire route observes this boundary on a
 placed bridge. The route matrix tracks broader viewport and donor coverage.
 
+## Cold movement and lost rings (2026-12-16)
+
+The five old recordings are failed attempts to finish the level. Four
+use the cartridge width. On `acc9650853725f66aa8cbbafdcc04da42b338b48`
+with the unmodified inputs, Sonic and Tails died on input 6,097. They
+survive to 15,103 on the cartridge. A death earlier on a route that
+also fails on the original game still needs explaining.
+
+### What changed
+
+The first different movement was Tails on 1,865. Sonic first differed
+on 3,409. A spring vine left slot 5 in Tails's interaction field. When
+he was on a loop the slot held quicksand. The CPU saved `$0003` on
+1,435. By 1,864 the occupant was an invisible path switch, code
+`$0001CD8A`. The loop set the on-object bit without replacing the old
+pointer. On 1,865 the cartridge went through `sub_13EFC`, `loc_13F24`
+and `loc_13ECA` (sonic3k.asm:26856-26885). Tails left the screen at
+`($7F00,13)` in catch-up flight. The engine had kept the old word
+through both replacements. The sand, marker, prison and button now
+expose their live routine banks. Slot reads follow current occupants
+even when a different object supports the player.
+
+The remaining 37 movement differences were all Tails, on 4,282–4,318.
+On 4,281 a closing door moved his centre from 3,049 to 3,037. With
+ground speed directed away, the side contact kept X speed −296 and
+set the push bit for one step. `loc_41C16` calls the full solid routine
+(sonic3k.asm:87054-87064). Its edge branch returns to `loc_1E042`
+(sonic3k.asm:41630-41639,41513-41545). That bit prevents an extra
+one-pixel move on the next step.
+
+Knuckles lost rings at 1,811. On a declared fresh start with presentation
+skipped, the engine used to place the ghost controller after deleting the object
+in slot 8. `loc_2D86E` allocates before deletion
+(sonic3k.asm:62303-62312,62335-62342). The live owner now retires the
+pending handoff in its own turn. The controller goes in 9 and the
+first ghost in 10 on input 34. The four lost rings occupy 4, 10, 11
+and 18. All 843 moving ring states on 1,811–2,050 match by slot,
+both coordinates, fractions and speeds. The first ring returns at 1,985.
+No card duration changed.
+
+### What the cartridge established
+
+At 320 pixels, start the act with native movement, no donor and no
+checkpoint. Use `soz2-cold-<roster>.bk2` from the repository's
+`src/test/resources/routes/s3k`. Count the initial post-setup sample as
+−1 and press the first pad on input zero. The figures include the first
+death. They exclude later inputs.
+
+| Roster | Death input | Samples per player | Players checked |
+| --- | ---: | ---: | ---: |
+| sonic | 6,815 | 6,817 | 1 |
+| tails | 6,612 | 6,614 | 1 |
+| sonic-tails | 15,103 | 15,105 | 2 |
+| knuckles | 11,787 | 11,789 | 1 |
+
+Both centre coordinates, their 16-bit fractions, X and Y speed, ground
+speed, angle, air and rolling match at all 55,430 player samples. The
+camera and low seven status bits agree throughout. All three solo ring
+counts match. In all four cases the ghost hits an unprotected player
+at maximum darkness. The old 800-pixel Knuckles run first died at 23,478
+on the base. Its inputs at 320 die at 9,074. It supplies no wide-screen
+cartridge reference. The boss approaches use separate starting points.
+
+### Repeat these checks
+
+Build the [controller observer](../../../../tools/bizhawk/README.md#fixed-controller-movement-from-a-declared-start)
+with BizHawk 2.11. After setting up the same host, issue the following
+commands in its allocation. Use an empty output directory.
+
+```bash
+for pair in sonic:1 tails:2 sonic-tails:0 knuckles:3; do
+    roster=${pair%:*}
+    movie="$root/src/test/resources/routes/s3k/soz2-cold-$roster.bk2"
+    code=0
+    mono "$out/Observe.exe" "$ROM" "$sync_movie" "$movie" "${pair#*:}" 0 soz2 80 \
+        > "$out/$roster.log" || code=$?
+    test "$code" = 2
+    grep '^DEATH ' "$out/$roster.log"
+done
+```
+
+Use the observer's digest command with first index −1, the count
+in the table and the number of players. The
+[Java test](../../../../src/test/java/com/openggf/tools/TestSozColdMovement.java) uses the same digests.
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestSozColdMovement test`.
+The test also forces object recreation before and after the live
+quicksand bank change and across the ghost, spill, loop and push.
+It compares complete snapshots on restore and after replay. It uses
+no render or audio oracle.
+
+### Where the team still differs
+
+The team movie has no hardware timing stream. On the cartridge, with
+80 menu waits, all 320 moving ring states on 8,779–8,788 agree. The
+first extra interrupt occurs during the spill on 8,780. On 8,789
+the cartridge entered `loc_1A75C` (sonic3k.asm:35664-35683) in slot
+44 with Y 1,383, Y speed 44, D7 65 and interrupt count 9,479.
+The sum of the last two values is divisible by eight. The floor check
+produced Y 1,351 and speed −51. The engine had the same slot, phase,
+Y and speed before the test. Its count was 8,790. It skipped the
+floor and finished with speed 68.
+
+The first ring count difference is 4 against 3 on 8,895. Across the
+whole attempt 5,577 counts differ. Varying only the menu wait from
+80 through 87 changed the pickup history but left both players' movement
+and death unchanged. Keep the original comparison. Do not invent a
+hold from an end-of-frame counter or move a clock read to match a ring.
+An interrupt-qualified trace is needed for a separate timed check.
+
 ## Sandworm slot reuse and Tails recovery (2026-12-02)
 
-`TestS3kLiveInteractSlotProduction#vanishedSandwormWarningStillSuppliesThePreviousInteractWord`
-points Tails' retained interaction slot at a placed Sandworm's live warning.
+The retired `TestS3kLiveInteractSlotProduction` pointed Tails' retained
+interaction slot at a placed Sandworm's live warning.
 The production CPU latches its word, keeps it while Tails is off-object
 and enters catch-up flight after the warning is gone and Tails again has
 the on-object bit. `loc_8EBE2` (`sonic3k.asm:195076-195112`) keeps the
