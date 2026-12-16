@@ -617,3 +617,22 @@ The native solo Tails HPZ222 recording keeps the glow in its slot after
 the master's deletion at f3143. The broader shield trial reaches the
 full replay gate with the rewind repair. The remaining ring mismatches
 are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12-03--hidden-palace-master-emerald-glow-rewind).
+
+## Rewind from a Hidden Palace save
+
+`TestS3kHpzSaveRewind` loads slot one through Data Select at 320 pixels
+with Knuckles, Tails and Sonic with Tails. At the first playable checkpoint
+the level still has a pending presentation request. Replaying twice must
+consume it once per pass, release the art owner and leave every registered
+snapshot equal. The Knuckles route also checks the camera limit and the
+two background cells installed by the first event pass.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestS3kHpzSaveRewind test`
+for the three short checks and three longer exits. The exit cases hold
+the movie input until the automatic run-in ends. Knuckles takes the upper
+teleporter to Sky Sanctuary Act 2. Tails and Sonic with Tails use the altar
+exit to Act 1. A new session must read the correct destination, team, lives
+and emerald progress. The change of level retires the outgoing rewind history.
+
+These are native saved entries with a prepared slot. They leave the other
+widths, borrowed characters and cold Lava Reef approaches open.
