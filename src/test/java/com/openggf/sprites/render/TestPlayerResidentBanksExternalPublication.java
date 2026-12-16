@@ -39,9 +39,12 @@ class TestPlayerResidentBanksExternalPublication {
     private static SpriteArtSet art() {
         var frame = new SpriteMappingFrame(List.of(
                 new SpriteMappingPiece(0, 0, 1, 1, 0, false, false, 0)));
-        return new SpriteArtSet(new Pattern[]{color(3), color(5)}, List.of(frame, frame),
+        var shifted = new SpriteMappingFrame(List.of(
+                new SpriteMappingPiece(8, 0, 1, 1, 0, false, false, 0)));
+        return new SpriteArtSet(new Pattern[]{color(3), color(5)}, List.of(frame, shifted, frame),
                 List.of(new SpriteDplcFrame(List.of(new TileLoadRequest(0, 1))),
-                        new SpriteDplcFrame(List.of(new TileLoadRequest(1, 1)))),
+                        new SpriteDplcFrame(List.of(new TileLoadRequest(1, 1))),
+                        new SpriteDplcFrame(List.of())),
                 0, BASE, 1, 1, null, null);
     }
     @Test void claimedBanksRejectOrdinaryInitializationRuntimeDecisionsAndImplicitDrawLoads() {
@@ -92,36 +95,41 @@ class TestPlayerResidentBanksExternalPublication {
                 owner.prime(0);
                 assertEquals(0, PlayerResidentBanks.capture(renderer).tiles()[0].getPixel(0, 0));
                 service(coordinator, PlcLifecyclePhase.ORDINARY_LEVEL);
-                assertDrawnTile(graphics, renderer, 0, 3);
+                assertDrawnTile(graphics, renderer, 0, 3, 0);
 
                 owner.observe(1);
+                // The game has advanced its pose, but neither the new layout nor its tiles are on screen yet.
+                assertDrawnTile(graphics, renderer, 1, 3, 0);
                 service(coordinator, PlcLifecyclePhase.PALETTE_FADE);
-                assertDrawnTile(graphics, renderer, 1, 3);
+                assertDrawnTile(graphics, renderer, 1, 3, 0);
                 var pending = lifecycle.capture();
                 lifecycle.discardResidentPlayerArtForLevelLoad();
                 service(coordinator, PlcLifecyclePhase.LEVEL_TITLE_CARD);
-                assertDrawnTile(graphics, renderer, 1, 3);
+                assertDrawnTile(graphics, renderer, 1, 3, 0);
 
                 // A replaced player gets a fresh renderer for the same bank.
                 var retired = renderer;
                 renderer = new PlayerSpriteRenderer(art(), graphics);
                 var replacement = new DynamicArtDecisionOwner(lifecycle, "sonic", renderer, "sonic");
                 lifecycle.restore(pending);
-                assertDrawnTile(graphics, renderer, 1, 3);
+                assertDrawnTile(graphics, renderer, 1, 3, 0);
                 service(coordinator, PlcLifecyclePhase.ORDINARY_LEVEL);
-                assertDrawnTile(graphics, renderer, 1, 5);
+                assertDrawnTile(graphics, renderer, 1, 5, 8);
+                // A layout with no load request can reuse the resident tiles at a different position.
+                replacement.observe(2);
+                assertDrawnTile(graphics, renderer, 2, 5, 0);
                 assertEquals(3, PlayerResidentBanks.capture(retired).tiles()[0].getPixel(0, 0));
                 lifecycle.restore(pending);
-                assertDrawnTile(graphics, renderer, 1, 3);
+                assertDrawnTile(graphics, renderer, 1, 3, 0);
                 service(coordinator, PlcLifecyclePhase.ORDINARY_LEVEL);
-                assertDrawnTile(graphics, renderer, 1, 5);
+                assertDrawnTile(graphics, renderer, 1, 5, 8);
 
                 lifecycle.restore(pending);
                 lifecycle.discardPendingResidentPlayerArt();
                 // Discard clears a request but leaves the ROM mapping latch.
                 replacement.observe(1);
                 service(coordinator, PlcLifecyclePhase.SPECIAL_STAGE);
-                assertDrawnTile(graphics, renderer, 1, 3);
+                assertDrawnTile(graphics, renderer, 1, 3, 0);
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 graphics.cleanup();
@@ -131,7 +139,7 @@ class TestPlayerResidentBanksExternalPublication {
     }
 
     private static void assertDrawnTile(GraphicsManager graphics, PlayerSpriteRenderer renderer,
-                                        int frame, int colour) {
+                                        int frame, int colour, int xOffset) {
         glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         graphics.executeCapturedCommands(() -> {
@@ -141,9 +149,10 @@ class TestPlayerResidentBanksExternalPublication {
             graphics.flushPatternBatch();
         }, 0, 0, 320, 224);
         try (var stack = MemoryStack.stackPush()) {
-            var pixel = stack.malloc(4);
-            glReadPixels(20, 224 - 1 - 20, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
-            assertEquals(colour * 32, Byte.toUnsignedInt(pixel.get(0)), "rendered player tile");
+            var pixels = stack.malloc(9 * 4);
+            glReadPixels(20, 224 - 1 - 20, 9, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            assertEquals(colour * 32, Byte.toUnsignedInt(pixels.get(xOffset * 4)), "resident pose");
+            assertEquals(0, Byte.toUnsignedInt(pixels.get((8 - xOffset) * 4)), "other pose");
         }
         assertEquals(colour, PlayerResidentBanks.capture(renderer).tiles()[0].getPixel(0, 0));
     }
