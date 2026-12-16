@@ -55,6 +55,10 @@ windows. The [December validation](../architecture/validation/trace/2026-12-14-f
 lists the exclusions, inputs and independent controls. For the previous
 table and its references to the pinned ledger, see this file at `831ee6dc39`.
 
+See the [release audit](../architecture/audits/2026-12-15-develop-release-readiness.md#does-gameplay-match-the-rom-one-for-one)
+for exact movement samples, comparison gaps and the extra normal Sonic
+pause and resume check, which spans separately recorded levels.
+
 ### Sonic 1
 
 | Replay | Latest recorded state | Recorded | Evidence |
@@ -3824,3 +3828,188 @@ contains the timing evidence, checks at each boundary and control runs.
 * No recording in this inventory has a remaining replay failure.
   Unrecorded routes and comparisons outside the declared windows remain
   with the relevant level and presentation owners.
+
+### 2026-12-15 — Five-game release audit
+
+**Update after the palette, runway and CD donor merges.** I repeated
+the stock sweep on `99786869cf8ff782b2139dd1c7236c096d2cc52f` with all
+seven verified media. The first 388 passes and 54 outstanding entries
+became 435 passes and seven failures after `--fill-missing`. The same
+seven independent KiS2 special stages failed. The ring count, hit and
+track motion in the seventh first differed at 6,133, 6,190 and 6,199
+respectively. The 144,133 groups still include 141,198 dynamic art
+groups. The full suite passed with 49 accepted skips, but policy rejected
+29 of 67 skips with the three workflow cartridges. Both trace selections
+ran 968 cases with two failures and the collector rejected both results.
+[The current audit](../architecture/audits/2026-12-15-develop-release-readiness.md#what-was-tested)
+records the exact tests and the different media-dependent failure.
+I repeated the diagnostic on `99786869cf`. All 442 recordings passed
+after the additional starts. The 354 selected movement streams and 323
+contact streams matched `34b3e0ade3` byte for byte. The check also
+matched all 452 movement and 420 contact observations by digest,
+including repeated attempts. This preserves the same contact gaps.
+
+**Menu and glide merges.** I repeated the unmodified and diagnostic
+checks on `e3fa9246e4` and `d39dffefeb218c82620634a65cee683ecaf6a468`.
+The unmodified sweeps passed 435 of 442 with the same seven KiS2
+special stages failing. Both replay profiles again returned two
+failures. Policy rejected 30 of 68 full-suite skips with the three
+cartridges. The extra lock-on menu test accounts for the increase.
+With the additional media all 30 passed.
+
+The separate diagnostic passed all 442 and all 452 movement and 420
+contact streams reproduced by value and multiplicity. From 29 power-on
+movies I independently rebuilt the [movement digest](../architecture/audits/2026-12-15-develop-release-readiness.md#reproduce-the-movement-counts)
+for 2,809,532 lead and 1,295,752 partner samples. The 22 validated
+partial object passes affect 36 samples. Six differ at the literal
+input and all match with the recorded completion. Always choosing the
+last row with the same counter would create 161 differences.
+
+On `e3fa9246e4` I repeated all 14 joined starts in the normal Sonic and
+Tails movie. All 47 movement and 47 contact streams reproduced. In
+Marble Garden, Mushroom Hill and Sandopolis I checked both characters
+across 21 inputs around each first difference with the cartridge.
+On all three windows the separate starts matched. The joined ones did
+not. These windows overlap the full set.
+
+**Independent entries on 16 December.** The stock and instrumented
+segment runs on `d39dffefeb` both passed 263 of 263 without skips.
+The [comparison with the same recordings in continuous play](../architecture/audits/2026-12-15-develop-release-readiness.md#comparing-independent-starts-with-continuous-play)
+found identical movement in 2,436,290 shared actor samples. The
+standalone window ends before 102 further samples at 33 bonus exits.
+All matched on the continuous path. In nine other recordings 497
+supported samples changed slot number after an independent start.
+The same two status observations can conceal different slots.
+I logged the ride owner on the nine entries. On all 497 supported
+samples the recorded subtype and code high word agreed. Coordinates
+agreed directly on 433. The other 64 were the Mushroom Hill button
+with a four-pixel drawing offset, cancelled at the solid surface.
+No different support surface was established in this subset.
+
+**Post-merge check on `34b3e0ade39eaa56922cf8c7bc66350ec33ef4fa`.**
+The installed movement result reproduced. The stock suite and release
+runner still need work. The results below distinguish fresh checkouts,
+test-only changes and the earlier evidence.
+
+- The unmodified seven-media `-Ptrace-replay` ran 968 cases. Two
+  lock-on bootstrap checks failed and eight cases skipped. Coverage
+  passed. The collector rejected the Maven conclusion and a separate
+  control exposed a required CD replay skip. With the three workflow
+  cartridges `-Pfull-suite` ran 19,209 cases without failures or errors.
+  The policy rejected 29 of 67 skips.
+- The unmodified two-fork sweep with `--fill-missing` passed 435 of
+  442 recordings. All seven failures are independent KiS2 special stages.
+  Their continuous entries passed. Of 144,133 errors grouped as physics,
+  141,198 concerned artwork. The seventh stage measured different
+  movement on 809 rows after the wrong character selection. Verify
+  cartridge and character identity before investigating the halfpipe.
+- In a separate test copy I kept the verified lock-on catalogue across
+  the environment reset, restored both fractions on standalone entries
+  and recorded the comparisons. All 442 installed recordings passed,
+  including 54 additional starts. All [5,648 earlier movement differences](../architecture/audits/2026-12-15-develop-release-readiness.md#measured-movement-after-the-merge)
+  cleared on the original keys and targets. Of the 2,895,345 lead
+  samples, 2,809,532 had paired cartridge actor evidence. All ten fields
+  matched on those and on 1,295,752 partner samples. The rest were
+  S1 demos, empty slots and CD rows. They also matched the comparator.
+- [Separate contact checks](../architecture/audits/2026-12-15-develop-release-readiness.md#what-the-contact-checks-found)
+  found 442 lead and 26 partner status differences. Start with the two
+  trapdoor approaches and three entries to the collapsing floor in SBZ2.
+  Keep the two characters, collisions and continuous handoffs separate
+  from art and clock-only differences.
+- In the catalogue control, all 102,461 observed pairs of halfpipe
+  fractions matched. Preserve the two players and the lock-on start
+  as separate checks.
+- Against the physical input, [six Hidden Palace samples](../architecture/audits/2026-12-15-develop-release-readiness.md#is-the-reference-right-at-those-inputs)
+  differed despite matching the completed gameplay step. Do not call the
+  result exact on all literal inputs.
+- The [S1 support controls](../architecture/audits/2026-12-15-develop-release-readiness.md#what-the-contact-checks-found)
+  cleared 12 trapdoor and 228 pushing differences without changing the
+  observed movement. They did not clear the 199 post-hit support
+  differences. Keep the controls separate from shipped behaviour.
+- On the [continuous Sonic and Tails movie](../architecture/audits/2026-12-15-develop-release-readiness.md#continuous-normal-sonic-gameplay),
+  applying the preceding Start poll and publishing paused inputs restored
+  the Hydrocity comparisons. A scattered ring then bounced one input
+  early on Marble Garden row 9,185. The walk reached results with one
+  extra ring. Both players first differed in speed on input 75,166.
+  On the [five-spill comparison](../architecture/audits/2026-12-15-develop-release-readiness.md#a-scattered-ring-bounces-before-its-recorded-floor-check)
+  all 15,169 paired ring samples matched at step end in the independent
+  starts. The walks differed on 8,516. The first early bounces are
+  confirmed against velocities in the power-on replay.
+- Across [81 losses at independent starts](../architecture/audits/2026-12-15-develop-release-readiness.md#independent-ring-motion)
+  on `99786869cf`, matching rings by their distinct velocity pairs
+  identified 75 first motion differences at 11 losses. Slot differences
+  changed the bounce for 14. In the Lava Reef boss encounter 32 started
+  with different X. In Death Egg 2, 29 first differed on the ceiling
+  check. Review these separately from the handoff. All 460,219 observed
+  lead and 460,191 partner samples and all ring counts agreed.
+  [The offline comparison](../../tools/bizhawk/README.md#compare-the-14-standalone-s3k-gameplay-recordings)
+  preserves the method and its limits.
+  I repeated all 14 starts through `d39dffefeb`. A [ceiling control](../architecture/audits/2026-12-15-develop-release-readiness.md#independent-ring-motion)
+  in a separate build cleared all 29 reverse-gravity differences
+  and matched all 6,423 moving rings in the two reverse-gravity
+  losses. Applying the live lava current to the new ring owner
+  cleared the 32 initial position differences. Holding an expired
+  fragment in slot 28 until its next update then matched all 1,877
+  samples at that impact and removed the 28 extra early ends. The
+  other 43 early ends and 14 bounces at nine losses remained. Use
+  another movie before adopting these changes.
+- [Starting at each of the 14 gameplay recordings](../architecture/audits/2026-12-15-develop-release-readiness.md#starting-at-every-gameplay-recording)
+  separated later Mushroom Hill and Sandopolis differences from that
+  first stop. Check interrupt ownership across the handoff and which
+  gameplay step actually ran. Do not seed the clock from comparison
+  fields. The missing transition journals limit what this walk can prove.
+
+**Earlier evidence and controls**
+
+- Tested `0a3cd48887b41eee9c6cafcf8de07c0c9e389530` on GitHub develop
+  with all seven verified inputs, Java 25 and surfaceless EGL.
+- Ran `python3 tools/testing/maven_queue.py -Dmse=off test -Ptrace-replay -B`
+  and `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2`
+  in separate checkouts.
+- Canonical replay ran 957 cases with six failures, no errors and ten skips.
+  The same six failures reproduced on `831ee6dc39`. MZ1 had no slot dump
+  at 517. Two lock-on bootstraps selected the wrong implementation. S2
+  failed ten art gaps starting at movie edge 46,347. The S3K team first
+  differed in HCZ at 2,677. Big Arm first differed at 1,454. See the
+  [compared fields and outcomes](../architecture/audits/2026-12-15-develop-release-readiness.md#which-recordings-actually-finish).
+- Torture ran 1,012 cases with nine failures, 15 errors and ten skips.
+  The additional three failures are the two Knuckles boundaries and
+  solo Tails. The 15 errors were in the standalone S3K harness.
+  KiS2's full run and the 27 CD cases passed.
+- The [disposable combination](../architecture/audits/2026-12-15-develop-release-readiness.md#what-happens-if-the-proposed-fixes-land-together)
+  at `43be207e88` with #775, #776 and a test-only catalogue rebind
+  compared 3,275,269 rows across all 442 paths. A second run on
+  `ea295e99d5` with #776 at `036b2ec8a2` gave the same result.
+  Neither run moves the develop baseline.
+- On `3a51ea7170`, [ten-field movement checks](../architecture/audits/2026-12-15-develop-release-readiness.md#does-gameplay-match-the-rom-one-for-one)
+  found 5,648 different primary samples among 1,165,908 observed, all
+  in four S3K recordings. All 754,745 complete partner samples matched.
+  On `eb8760f44c` all those keys and targets remained present and all
+  differences cleared. That trial matched 2,505,600 complete primary
+  samples and 1,295,752 complete partner samples. Check fractions on
+  the 389,745 other movement rows. A diagnostic with both fractions
+  restored passed 41 cases on `ea295e99d5`.
+- From power-on, the eight cartridge movies matched all ordinary fields
+  sampled by the [native movement check](../../tools/bizhawk/README.md#movie-endpoint-diagnostic)
+  across 279 files. The 2,338,623 primary and 1,033,031 occupied partner
+  rows verify the reference, including the first differences above.
+- The normal Sonic and Tails [continuous rehearsal](../architecture/audits/2026-12-15-develop-release-readiness.md#continuous-normal-sonic-gameplay)
+  cleared Angel Island and stopped at HCZ2 input 50,681 on the first
+  pause. Both `3a51ea7170` and `eb8760f44c` attempted a second
+  `VINT_SERVICE` on local row 23,511. The normal S3K movie reaches the
+  ending with zero Chaos emeralds. Its `ddz_completerun` data begins
+  after the switch to the ending. Use the emerald route to measure DDZ.
+  Title-screen timing and terminal art are outside this decision.
+- The [same-movie DEZ1 check](../architecture/audits/2026-12-15-develop-release-readiness.md#the-original-cold-death-egg-input)
+  on `0a3cd48887` survived 18,670 original Sonic and Tails inputs from
+  offset 468,982 at width 320. The camera first differed at row 16,448,
+  X `$3554` against `$354E`. The following row held native gameplay while
+  the cold runner advanced. This confirms the October boundary.
+- For Tails `lrz_3`, changing only the recorded `interact_state` character
+  label to match the current producer lost the recorded entry shield
+  in both readers. The [controlled comparison](../architecture/audits/2026-12-15-develop-release-readiness.md#what-a-passing-cold-start-report-leaves-open)
+  returned 32 on the original and repacked control and null on the variant.
+- Replay owners should verify the clean-checkout catalogue, merged
+  recording windows and release collector. Campaign owners should
+  establish continuous gameplay across the 14 playable normal segments
+  with the existing movie and check both characters across handoffs.

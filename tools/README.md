@@ -69,6 +69,24 @@ a navigation index. Nothing in the list was dropped.
 
 - [TAS evidence reports](tas_audit/README.md) preserve the original publication census and render reviewed binary scenario verdicts; the [Gens SOZ observer](gens/README.md) records read-only input-owner, completed-player and collision-response boundaries (2026-10-26 TAS audit).
 
+- [Cartridge movie diagnostic](bizhawk/README.md#movie-endpoint-diagnostic)
+  checks an input stream from power-on and can sample native movement for
+  both player slots. A separate S3K output records counters and scattered
+  rings by input and slot. [Compare player samples](bizhawk/compare_movie_motion.py)
+  with ordinary V5 records using the BK2, completed log and movement CSV.
+  Both tools originated in the December 2026 gameplay audit.
+
+- [S3K ring comparison](bizhawk/README.md#compare-the-14-standalone-s3k-gameplay-recordings)
+  pairs [standalone observations](traces/SpillSampleAudit.java) with the
+  native movie using [an offline check](bizhawk/compare_spill_motion.py).
+  It distinguishes loss position, slot allocation, bounce timing and
+  actor movement. Originated in the December 2026 release audit.
+
+- [Movement sample audit](traces/MovementSampleAudit.java) counts complete,
+  partial and differing movement rows per actor from live `FrameComparison`
+  results. See the [December 2026 audit](../docs/architecture/audits/2026-12-15-develop-release-readiness.md#reproduce-the-movement-counts)
+  for call sites, actor prefixes and controls. Use in a disposable checkout.
+
 - [Stock native-clock diagnostic reader](tracechaser/bizhawk-headless/README.md#stock-native-clock-diagnostic-adapter): preserves reviewed stock-core identity/access checks and raw scalar copying with explicit inputs; dormant, with no recorder/gameplay/readiness wiring or qualified phase origin (2026-10-17 S3K ending timing investigation).
 
 - [ColdCampaign pool journal](../src/test/java/com/openggf/tools/ColdCampaignPoolJournal.java): opt-in **maintained-driver-call protocol**, with no installed campaign instrumentation. The tested R30 typed extension adds all Animal/EggRobo phase transitions and last actual removal snapshots to bounded raw SST ownership, explicit input/restore keys and sample/write passivity checks; source-epoch absence and motion-only limits stay explicit. The [existing plan](../docs/architecture/plans/2026-10-13-s3k-playable-completion.md#r30r34-matched-typed-pool-evidence-and-preservation--2026-10-17) records both803/781c arms, post-footer qualification and reversible markers (R32–R34).
@@ -123,6 +141,12 @@ a navigation index. Nothing in the list was dropped.
   measures production discovery, validation and registration at explicit bounded
   catalog/asset shapes. Origin: mod framework readiness, 2026-10-07; see
   [probe limits and acceptance](../docs/modding/tools/scalability.md).
+
+- [Mod API consumption audit](modding/ModApiConsumptionAudit.java) compares the
+  matching creator kit and signature pin, then lists pinned members rejected by
+  the strict creator contract. The header gives the JDK 25 commands. Review
+  each exclusion before a freeze. Success means the scan completed with a
+  matching pin. Originated in the [December 2026 release audit](../docs/architecture/audits/2026-12-15-develop-release-readiness.md).
 
 - [Sitar Hero S2 native reference](../src/test/java/com/openggf/mods/code/SitarHeroS2NativeProgram.java) (test scope): independently interprets supplied S2 ROM control flow, saved duration/frequency and service cadence; `TestSitarHeroS2SongCatalogue` compares complete requested attack streams and natural ends (2026-10-07 full-song catalogue).
 

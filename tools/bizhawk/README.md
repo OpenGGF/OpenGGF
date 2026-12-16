@@ -55,6 +55,173 @@ inspect row counts, state, screenshots and the intended observation boundary.
 rows in 320×224 or bordered 348×240 Genesis images. Its result says nothing about
 which zone, event, or gameplay state the image depicts.
 
+## Movie endpoint diagnostic
+
+[MovieEndpointProbe.cs](MovieEndpointProbe.cs) checks which gameplay a
+movie actually reaches and can verify its recorded movement against a
+fresh run of the cartridge. It originated in the
+[December 2026 release audit](../../docs/architecture/audits/2026-12-15-develop-release-readiness.md#where-the-native-inputs-stop).
+It applies single-controller inputs from power-on with the pinned
+TraceChaser mapping, writing mode and zone changes and the last input.
+There is no extra advance.
+
+On Linux initialise the pinned `tools/tracechaser` submodule first.
+Set `TASK_DIR` to an absolute external scratch directory, `BIZHAWK_HOME`
+to the verified 2.11 installation and `ROM` and `BK2` to absolute paths.
+Set `OUTPUT` to a new CSV path in scratch. Run the following inside an
+`agent-run` allocation from the repository root. The source archive keeps
+the harness build private.
+
+```bash
+set -euo pipefail
+unset DISPLAY WAYLAND_DISPLAY
+export TMPDIR="$TASK_DIR" BIZHAWK_HOME
+tc="$TASK_DIR/tracechaser"
+mkdir "$tc"
+pin=$(git rev-parse HEAD:tools/tracechaser)
+git -C tools/tracechaser archive "$pin" | tar -xf - -C "$tc"
+source "$tc/bizhawk-headless/common-env.sh"
+bash "$tc/bizhawk-headless/build.sh"
+host="$tc/bizhawk-headless/bin/Release"
+export MONO_PATH="$host:$MONO_PATH"
+mono /usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe /nologo /langversion:7.3 \
+  "/out:$TASK_DIR/endpoint.exe" "/reference:$host/BizHawk.Headless.Gpgx.exe" \
+  "/reference:$BIZHAWK_HOME/dll/BizHawk.Emulation.Cores.dll" \
+  "/reference:$BIZHAWK_HOME/dll/BizHawk.Emulation.Common.dll" \
+  "/reference:$BIZHAWK_HOME/dll/Newtonsoft.Json.dll" \
+  /reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll \
+  tools/bizhawk/MovieEndpointProbe.cs
+mono "$TASK_DIR/endpoint.exe" "$ROM" "$BK2" "$OUTPUT" "$TASK_DIR/movement.csv.gz" \
+  >"$TASK_DIR/endpoint.log" 2>&1
+python3 tools/bizhawk/compare_movie_motion.py "$BK2" \
+  "$TASK_DIR/endpoint.log" "$TASK_DIR/movement.csv.gz"
+```
+
+For mode changes alone, omit the last argument to the probe and skip the
+Python step. Otherwise the movement file is
+gzip CSV with one row after **each** input. The index is decimal. Words,
+angle, status and routine are hexadecimal. Use signed 16-bit speeds.
+Movement is centre X and Y, both raw fractions, X and Y speed, ground
+speed, angle, air and roll. Occupancy indicates a nonempty second slot.
+It does not imply a playable sidekick. S1 always leaves those fields empty.
+Compare only fields that make sense for the recorded mode. Establish the
+movie index for each stored row from its recording contract. Do not
+silently shift past lag, loader or transition rows to improve agreement.
+
+For S3K only, add a fifth path such as `"$TASK_DIR/rings.csv.gz"`
+after the movement path on the `mono` command. The additional gzip CSV
+uses decimal values throughout. Each input has its interrupt counter
+(low word), level frame counter and ring count. There is one row per
+slot running `Obj_Bouncing_Ring` (sonic3k.asm:35560-35571) or
+`Obj_Bouncing_Ring_Reverse_Gravity` (sonic3k.asm:35574-35585). If neither
+appears, the slot and motion fields are empty. Positions are integer
+words followed by signed 16-bit X and Y speeds. The remaining columns
+are the raw 16-bit position fractions, routine byte, render flags and
+object code (decimal 108106 or 108130). Routine 2 is the moving ring.
+Keep routine changes, collection, sparkle and deletion separate
+(`loc_1A75C` and `loc_1A7C2`, sonic3k.asm:35664-35713).
+Inspect the game mode and slot lifetime before interpreting a row.
+Match the input and slot independently of player motion. A ring can
+bounce early while both players still match the recording. See the
+[Marble Garden comparison](../../docs/architecture/audits/2026-12-15-develop-release-readiness.md#a-scattered-ring-bounces-before-its-recorded-floor-check).
+
+[The comparison](compare_movie_motion.py) covers V5 cartridge recordings
+whose `source_bk2` names this movie under `src/test/resources/traces`
+(or `--root DIR`). Without a movie name the fixture must have one local
+BK2 and it must match the supplied movie by name and digest. Any BK2 in the selected
+root with the same name but a different digest fails the check.
+Use an unambiguous movie name and fresh paired outputs.
+Keep the original probe log. It records the movie SHA-256 and the hashes
+of the compressed movement and optional ring files after both are closed.
+The Python check requires the movie and movement hashes and the completed
+input count to match. Verify the ring digest before a separate slot comparison.
+The BK2 controller index is always `bk2_frame_offset + row`. Most
+profiles record state after that input. [The AIZ end-to-end profile](https://github.com/OpenGGF/TraceChaser/blob/24fc9d4b319ed435aa88cdbccd5dbde8ac322596/bizhawk-headless/src/Recording/S3KTraceCaptureRunner.cs#L472-L482)
+keeps the arming frame and lists the next input. Compare its state with
+the probe after the **previous** input. Leave the controller index unchanged.
+The tool checks movement, routine, status and second
+slot occupancy, reports the first difference per field per recording and
+exits nonzero on differences or missing data. Special-stage layouts have
+their own comparators and are counted separately. These results validate
+the stored observations. Check the live engine against those rows separately.
+
+For S1 the movement run also logs changes to the primary slot's object
+ID. An ID of zero can leave stale position and speed words behind. Use
+those entries to distinguish a stored row from a live player sample.
+
+Require exit zero, matching ROM and movie hashes, and exactly one final
+row with `completed` equal to the movie's input count. Treat any partial
+output as invalid. `input_index` starts at zero. `mode_hex` and
+`zone_act_hex` are raw observations. Interpret them with the matching
+game's disassembly. The emerald column is empty for S1, the count for
+S2 and KiS2, and the Chaos count for S3K. It can change on returning to
+the title. This cannot establish the route, art, audio or Java result
+on its own. Use a named V5 capture for publication.
+
+### Compare the 14 standalone S3K gameplay recordings
+
+Use the recording set for `s3k-complete-sonic-tails.bk2` with the
+installed V5 metadata. [This diagnostic](compare_spill_motion.py)
+measures the engine independently of the ordinary pass count. The
+ending, earlier movies, other characters and transitions between these
+starts need their own checks. It does not change any replay decision.
+
+In a clean **disposable** checkout, copy
+[SpillSampleAudit.java](../traces/SpillSampleAudit.java) beside
+`AbstractTraceReplayTest.java` in `src/test/java/com/openggf/tests/trace`.
+In the standalone S3K loop put this immediately before
+`binder.compareFrame(comparisonExpected, …)` after the sidekick snapshot.
+
+```java
+SpillSampleAudit.sample(traceDirectory().getFileName().toString(),
+        driveFrame.frame(), comparisonExpected.frame(), comparedSprite(fixture).getRingCount(),
+        TraceCharacterState.fromSprite(comparedSprite(fixture)), actualSidekick);
+```
+
+Add this method inside `TestTraceFleetTorture`.
+
+```java
+@org.junit.jupiter.api.AfterAll
+static void closeSpillAudit() throws java.io.IOException {
+    SpillSampleAudit.finish();
+}
+```
+
+Run one fork. Use a new absolute file under a task directory on disk
+and a fresh report directory. Set `TASK_DIR` to that directory. Reuse
+the native outputs from the command above for this exact movie with
+both optional CSVs enabled. The log must retain the hash lines.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-torture \
+  -Dtest=TestTraceFleetTorture -Dsurefire.forkCount=1 \
+  '-Dtrace.torture.filter=^s3k/(aiz|hcz|mgz|cnz|icz|lbz|mhz|fbz|soz|lrz|hpz22|hpz|ssz|dez)_completerun$' \
+  "-Daudit.sink=$TASK_DIR/spill-samples.gz" test -B
+python3 tools/bizhawk/compare_spill_motion.py "$TASK_DIR/endpoint.log" \
+  "$TASK_DIR/movement.csv.gz" "$TASK_DIR/rings.csv.gz" "$TASK_DIR/spill-samples.gz"
+```
+
+First require all 14 starts to finish without skips. The Python command
+checks each sample count against the corresponding full replay report.
+It prints JSON. Exit 0 means no observed difference, 1 means differences
+or ambiguous pairings, and 2 means the inputs could not be verified.
+Keep the original run's logs and compare an uninstrumented control.
+Do not count unobserved rows as matches.
+
+Each `splits` entry names a loss input, the first later or immediate
+difference, and both slots. Each state is X, Y, signed X and Y speeds,
+then the two raw position fractions. Ring motion is compared at the
+literal input and at the last consecutive input with the same level
+counter. Only the latter is used to follow a ring. At a drop to zero,
+associate moving rings only when their velocity pairs are distinct and
+the same in both runs. Do not rematch them as play continues. A missing
+slot ends a pair. `one_sided_ends` gives the first input where only one
+member still moves, both slot numbers and the side that still has the
+moving ring. This alone does not distinguish a pickup, a deletion or a
+change of routine. A change of object slot can change bounce timing even
+when the same motion appears in a different slot. See the
+[results and limits](../../docs/architecture/audits/2026-12-15-develop-release-readiness.md#independent-ring-motion).
+
 ## Existing FBZ commands
 
 [`capture_fbz_visual_references.py`](capture_fbz_visual_references.py) is the

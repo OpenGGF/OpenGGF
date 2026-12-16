@@ -89,10 +89,12 @@ defect. Do not fit the residual with a CPU cost model.
 
 ## Regression gates
 
-These tests are the gates named above. They live under
-`src/test/java/com/openggf/tools/audio/parity/`. Each comparison gate that is
-green also corrupts a reference byte and requires the comparator to report
-that tick, so a vacuous green fails.
+These are the gates behind the recorded measurements. The 11 December
+test reduction removed the driver-oracle tests from
+`src/test/java/com/openggf/tools/audio/parity/`. Use their historical source
+at `4dc3f63510` for the [December comparison](#2026-12-15--s1-and-s2-driver-windows-against-07).
+Keep the corrupt-reference checks when restoring coverage. They require a
+green comparator to identify the tick of an introduced error.
 
 | Gate | Holds |
 | --- | --- |
@@ -132,6 +134,39 @@ it in the same change.
 ## Recent entries (post-rotation)
 
 Prepend measurements here, newest first. The rotation itself measured nothing.
+
+### 2026-12-15 — S1 and S2 driver windows against 0.7
+
+- Compared `0a3cd48887b41eee9c6cafcf8de07c0c9e389530` on `develop`
+  with `v0.7.20261105` on JDK 25. Restored the missing test sources
+  from `4dc3f63510` in an isolated checkout. See the [release audit](../architecture/audits/2026-12-15-develop-release-readiness.md#audio-controls).
+- Used the 98 verified files from `external-fixtures-v1.json`, including
+  `s1-complete-run` and the S2 CPZ and one-up windows. Ran
+  `python3 tools/testing/maven_queue.py -Dmse=off -Paudio-reference "-Dopenggf.audio.fixtures=$FIXTURES" test`.
+  Both selections passed 282 cases. The reduced profile alone has two.
+- All 25 measurement lines matched across builds. S1 matched eight
+  windows of 20. First difference in `w015-id87` at tick 0 on
+  `PSG3.overridden`, reference true, engine false. S2 CPZ matched
+  719 ticks with writes. In `w20107-23600` the first write differed at
+  tick 0, row 20,114, expected `ym0[0x28]=0x6` and got `ym0[0xb0]=0x8`.
+  State alone first differed at tick 2,880, row 22,997, on `PSG1.volFlutter`,
+  reference 6, engine 7.
+- No pin moved. The restored `-Paudio-stress` comparator also passed its
+  434,417-frame streaming check on a 32 MiB heap. No new native PCM window
+  or listening result.
+- On the packaged `0a3cd48887` engine, both live FM switch directions gave
+  identical samples for blocks of one, 512 and 26,460 stereo frames. The
+  LFO chord reached the 500 ms warm-up limit at two of four tested ages
+  in each direction. The 20 ms mix had 0.754 to 0.913 of the sustained
+  destination's RMS. Check that interval in listening tests. The
+  [method and bounds](../architecture/audits/2026-12-15-develop-release-readiness.md#audio-controls)
+  distinguish the transient from the settled tail.
+- Recovered all 13 earlier `TestSonic2SoundRequestPipeline` checks on
+  `99786869cf`. After #786 I supplied zero for the new voice-table
+  pointer in three initialisation calls and two snapshots. The same
+  13 cases passed on `e3fa9246e4` and `d39dffefeb` with unchanged
+  assertions. These supplement the three new cases and say nothing
+  about audible output.
 
 ### Entry template
 
