@@ -2,10 +2,13 @@ package com.openggf.level.rings;
 
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.ShieldType;
+import com.openggf.game.mutators.GameplayMutatorPolicy;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kInvisibleHurtBlockHObjectInstance;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,6 +36,8 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Sonic;
+import com.openggf.tests.MutatorPhysicsWorld;
 import com.openggf.tests.TestEnvironment;
 
 import java.lang.reflect.Field;
@@ -44,6 +49,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -892,6 +898,112 @@ class TestLostRingObjectInstance {
                 "S3K HurtCharacter preallocates the first Obj37 owner slot before Obj37_Init");
         assertTrue(rings.get(1).getSlotIndex() > rings.get(0).getSlotIndex(),
                 "subsequent S3K lost rings allocate after the owner slot");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"4,5", "12,4"})
+    void s3kSolidHurtCreatesOnlyTheSpillOwnerUntilItsSlotRuns(int blockSlot, int ownerSlot) throws Exception {
+        var player = onS3kHurtFloor(blockSlot);
+        var objects = GameServices.level().getObjectManager();
+        objects.update(0, player, List.of(), 1, false, true, true);
+        assertTrue(player.isHurt());
+        assertEquals(-0x400, player.getYSpeed());
+        if (ownerSlot < blockSlot) {
+            var pending = objects.activeObjectsOfType(LostRingObjectInstance.class);
+            assertEquals(1, pending.size());
+            var owner = pending.getFirst();
+            assertTrue(owner.isPendingSpillOwner());
+            assertEquals(ownerSlot, owner.getSlotIndex());
+            assertEquals(player.getCentreX(), owner.getX());
+            assertEquals(player.getCentreY(), owner.getY());
+            assertEquals(3, player.getRingCount());
+            assertTrue(objects.reserveDynamicSlot(5), "a later allocation can claim the first child slot");
+            objects.update(0, player, List.of(), 2, false, true, true);
+        }
+        var rings = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(List.of(ownerSlot, 6, 7), rings.stream().map(AbstractObjectInstance::getSlotIndex).toList());
+        assertFalse(rings.getFirst().isPendingSpillOwner());
+        assertEquals(0, player.getRingCount());
+        var first = rings.getFirst();
+        assertTrue(first.getYVelForTest() < 0);
+        assertEquals((player.getCentreY() << 8) + first.getYVelForTest() - 0x18, first.getYSubpixelForTest(),
+                "the owner's init falls into one movement step, then applies gravity");
+    }
+
+    @Test
+    void s3kSolidHurtCannotRetryWhenNoSpillSlotWasAvailable() throws Exception {
+        var player = onS3kHurtFloor(12);
+        var level = GameServices.level();
+        var objects = level.getObjectManager();
+        objects.reserveAllButNFreeSlots(0);
+        objects.update(0, player, List.of(), 1, false, true, true);
+        assertTrue(player.isHurt(), "HurtCharacter still applies knockback if AllocateObject failed");
+        objects.releaseDynamicSlot(4);
+        level.setFrameCounter(2);
+        level.update();
+        assertTrue(objects.activeObjectsOfType(LostRingObjectInstance.class).isEmpty());
+        assertEquals(3, player.getRingCount(), "without an owner no initializer can clear the bank");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void s3kShieldedPlayerAndCpuPartnerTakeTheHitWithoutASpill(boolean cpu) throws Exception {
+        var player = onS3kHurtFloor(12);
+        if (cpu) player.setCpuControlled(true);
+        else player.giveShield(ShieldType.BASIC);
+        var objects = GameServices.level().getObjectManager();
+        objects.update(0, player, List.of(), 1, false, true, true);
+        assertTrue(player.isHurt());
+        assertFalse(player.hasShield());
+        assertEquals(3, player.getRingCount());
+        assertTrue(objects.activeObjectsOfType(LostRingObjectInstance.class).isEmpty());
+    }
+
+    @Test
+    void s3kFullInventorySpillWaitsForTheNextLevelFrameWhenTheObjectClockDiffers() throws Exception {
+        var player = onS3kHurtFloor(12, new GameplayMutatorPolicy(100, 0, true, 100, 0xC00, 100, false));
+        player.setRingCount(40);
+        var level = GameServices.level();
+        var objects = level.getObjectManager();
+        level.setFrameCounter(16);
+        objects.update(0, player, List.of(), 1, false, true, true);
+        level.update();
+        assertTrue(objects.activeObjectsOfType(LostRingObjectInstance.class).isEmpty());
+        assertEquals(40, player.getRingCount());
+        level.advanceLevelFrameCounter();
+        level.update();
+        assertEquals(40, objects.activeObjectsOfType(LostRingObjectInstance.class).size());
+        assertEquals(0, player.getRingCount());
+    }
+
+    private Sonic onS3kHurtFloor(int slot) throws Exception {
+        return onS3kHurtFloor(slot, null);
+    }
+
+    private Sonic onS3kHurtFloor(int slot, GameplayMutatorPolicy policy) throws Exception {
+        var module = new Sonic3kGameModule();
+        TestEnvironment.configureGameModuleFixture(module);
+        var level = GameServices.level();
+        level.resetLevelGamestate(module.createLevelState());
+        var services = TestEnvironment.objectServices();
+        if (policy != null) {
+            services = spy(services);
+            var world = MutatorPhysicsWorld.create(() -> policy);
+            when(services.worldSession()).thenReturn(world);
+        }
+        var objects = new ObjectManager(List.of(), new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), 0, null, null,
+                services.graphicsManager(), services.camera(), services);
+        setField(level, "objectManager", objects);
+        setField(level, "ringManager", buildRingManagerWithLevelManager(level));
+        var player = new Sonic("sonic", (short) 0, (short) 0);
+        player.setRingCount(3);
+        player.setCentreX((short) 100);
+        player.setCentreY((short) (100 - 8 - player.getYRadius()));
+        player.setYSpeed((short) 0x100);
+        player.setAir(true);
+        var floor = new Sonic3kInvisibleHurtBlockHObjectInstance(new ObjectSpawn(100, 100, 0x6A, 0, 0, false, 0));
+        objects.addDynamicObjectAtSlot(floor, slot);
+        return player;
     }
 
     @Test
