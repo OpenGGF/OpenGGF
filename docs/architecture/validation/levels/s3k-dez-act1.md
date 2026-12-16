@@ -1155,6 +1155,41 @@ this correction does not investigate them. Missing row IDs are not synthesized,
 and reaching the final assertion is not a parity pass.
 
 
+## A fatal hit on the miniboss arm (16 December 2026)
+
+Start Sonic and Tails from the normal level selector and play the same
+controller stream with start delays of 80, 81 and 102 ticks. Capture through
+the first routine 6 update, including the following poll so the capture
+writer closes that update. The capture writer labels zone ID 11
+`ssz`. The level selector goes directly to Death Egg (`$0B00`). Check
+the zone and the live arm at the hit.
+
+At delay 81 the cartridge showed the following order on local row 18,189.
+
+| Instruction reached | Sonic routine and status | Tails routine and status | Arm in slot 7 |
+| --- | --- | --- | --- |
+| `Kill_Character` entry | 02 / 08 | 02 / 06 | 08 |
+| After the death writes | 06 / 0A | 02 / 06 | 08 |
+| Return from Tails CPU control | 06 / 0A | 02 / 02 | 08 |
+| Top solid releases the rider | 06 / 02 | 02 / 02 | 00 |
+
+`Kill_Character` (sonic3k.asm:21172-21195) sets the air bit. Both calls to
+`loc_7EC24` (sonic3k.asm:169156-169161) still see the standing bit.
+The earlier arm in slot 6 must leave slot 7's contact available to
+`SolidObjectTop_1P` (sonic3k.asm:41838-41857), even if a previous check
+consumed the separate standing latch. Tails independently follows
+`loc_13D4A` (sonic3k.asm:26696-26705), which cancels the charge and writes
+the whole status byte without changing motion, collision radii or water
+physics. Clearing standing inside the player's death routine would give
+the wrong state to both arms.
+
+On `dfe0ce7014` the 81 start retained Sonic's standing bit and Tails' roll.
+The other starts already passed. The three recordings now match through
+the death update. The two production controls in `TestSolidObjectManager`
+and `TestRespawnStrategies` exercise that ordering without the recordings.
+These controller inputs reach death, so the later fight and subsequent
+respawn still need separate evidence.
+
 ## Donor coverage for the turbine route
 
 `TestS3kDezGravityRoomHeadless` drives the placed six-panel puzzle from a local

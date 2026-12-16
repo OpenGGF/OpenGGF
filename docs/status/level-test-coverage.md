@@ -2072,6 +2072,10 @@ playable HPZ; prior Act1/Act2 tests retain51/85 spots. Fresh playback matches
 all68,977 rows. Knuckles' cold chain and broader products remain open.
 
 
+[Death on the miniboss arm](../architecture/validation/levels/s3k-dez-act1.md#a-fatal-hit-on-the-miniboss-arm-16-december-2026)
+now matches all three cartridge starts through the fatal update. These
+starts leave the route beyond that hit open.
+
 DEZ1 solo route follow-up (2026-09-25): ordinary native320 Sonic alone now
 clears both eight-hit miniboss phases and reaches released Act2 control from
 cold entry in23533 inputs, zero deaths;61 full-registry restore/replay windows

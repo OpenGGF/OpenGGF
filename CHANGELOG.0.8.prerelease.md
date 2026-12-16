@@ -294,6 +294,9 @@ under the matching area heading; see the
   swing, so Tails keeps the cartridge's rhythm when a lower tube takes
   him while the upper one still holds him.
 
+- When Sonic dies on a Death Egg miniboss arm, the arm now lets go on
+  its own turn and Tails stops rolling as he starts to fly.
+
 - Death Egg's teleporters spin the rider's sprite without changing the
   direction the rider faces.
 
