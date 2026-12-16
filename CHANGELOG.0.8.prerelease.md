@@ -1562,7 +1562,12 @@ under the matching area heading; see the
   ends. Sound effects wait until the last fade step has finished, so the
   next ring plays on the correct side. Requests refused during the jingle
   or the fade-in clear the sound-effect priority without advancing ring
-  panning, gloop alternation or spindash pitch. The fade-in restores the saved priority, which the cartridge clears before backup.
+  panning, gloop alternation or spindash pitch. The fade-in restores the
+  saved priority, which the cartridge clears before backup. The PSG
+  fades even when its volume envelope is holding. Earning another life
+  during the fade now preserves the time left before the next step.
+  Repeated spin dash charges climb in pitch, and the 1-up jingle clears
+  the previous sound effects as it starts.
 
 - **Death Egg's final fight:** entering the arena now links foreground and
   background rows 4 and 31 to the same terrain as foreground row 0, as on the

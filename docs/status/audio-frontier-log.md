@@ -154,9 +154,8 @@ compare from the jingle's E4 command. Exclude YM $2A sample writes.
   their order. The resumed tracks first advance on 23202.
 * Both production entry paths agree for all 399 observed services on
   positions and durations for the nine represented tracks, tempo,
-  fade steps, wait, active flag and DAC mute. There are still 159
-  differing write groups, starting at 23214. That count includes no
-  PCM comparison. No existing archive threshold moved.
+  fade steps, wait, active flag and DAC mute. The initial music-only
+  comparison had 159 differing write groups, starting at 23214.
 * `zUpdateFadeIn` (s2.sounddriver.asm:2725-2745) finishes two waits
   after the last volume step. Independent ring requests from a common
   saved state were refused at +120 and played on the left at +121.
@@ -164,8 +163,73 @@ compare from the jingle's E4 command. Exclude YM $2A sample writes.
   are controls derived from the driver listing. They are absent from
   the historical window.
 * Got Emerald uses FM6 where Emerald Hill uses DAC. Both restore their
-  own selection. Overlapping 1-ups during an earlier fade remain
-  unmeasured.
+  own selection.
+
+### Fade writes and repeated awards
+
+`zUpdateFadeIn` (s2.sounddriver.asm:2725-2780) uses the PSG track
+volume directly. At 23214 the held envelope hid the final $FF write
+on PSG3. With the direct volume path, both music requests now match
+all 1,800 ordered non-sample writes across 23201–23379. The control
+that omits effects retains 134 differing groups starting at 23380.
+
+I replayed the original movie from power-on on REV01 and checked the
+accepted requests against all 124 effect markers and 3,484 recorded
+driver images. Replaying all 127 transferred commands, or just adding
+the eight effects in the restore interval to the music test, matched
+all 399 services and all 3,091 ordered writes excluding YM $2A. Removing
+the effects reproduced the same 134 differences. The combined check
+on `67b53048a6` with the fade changes also includes the note-fill and
+tone-pointer corrections. All 209 post-admission jingle services match.
+That comparison still differed at admission and on 39 earlier services.
+The follow-up below covers those groups. Both checks exclude PCM, PAL
+timing and audio output devices.
+
+For a repeated award, `zUpdateEverything` (s2.sounddriver.asm:411-429)
+processes the old fade before the music backup. `cfFadeInToPrevious`
+(s2.sounddriver.asm:3084-3155) keeps its remaining wait. The recording
+has only one award. The extra production controls in
+`TestSonic2OneUpService` start a second award at +1, +2 and +3. All
+three save 39 steps left with waits of 2, 1 and 0. The next restore
+starts 40 steps with that wait. The controls also cover failure during
+the write and retry from the saved state. A repeated award over silence
+remains a separate check.
+
+### Driver entry and the original effect requests
+
+The [complete follow-up](../../tools/audio/README.md#sonic-2-extra-life-and-effect-requests)
+uses `6264635d74` with the effect and load changes. The original REV01 movie has SHA-256
+`e850798f882b8c580aad148bc97cb50f260cae1d336dd649fe2f4dfae6796aa5`.
+The source is a power-on run through 23,600. The observer keeps accepted
+music and effect transfers, including slot and order. The 127 inputs
+are 124 effects and three music requests. None of the comparison
+registers or driver images are input to the player.
+
+* `cfChangePSGVolume` (s2.sounddriver.asm:3243-3246) changes track
+  attenuation. It leaves the port alone until the next volume service.
+  Writing immediately produced two extra values on both 22,169 and 22,583.
+* `zPlaySound_CheckSpindash` (s2.sounddriver.asm:2152-2175) picks the
+  displacement applied to each new track header. Keeping that value
+  with the accepted request fixes the other 37 earlier services.
+  `TestSonic2OneUpService` covers retry after abort as well as two
+  successive charges.
+* `zBGMLoad` (s2.sounddriver.asm:1738-1739) enters initialization for
+  the immediate jingle too. Release effects in channel order and apply
+  the 202 silence writes, including the descending part pairs in
+  `zFMSilenceAll` (s2.sounddriver.asm:2518-2540). At 22,991 the live
+  driver originally emitted 229 writes. The corrected 431 now agree in
+  order and value.
+
+All 20,874 non-sample writes match across all 3,484 services. This
+includes the initial 202 writes at 20,107, six quiet load services,
+2,874 ordinary services, the jingle admission, 209 jingle services and
+399 restore services. The observer records the initial group even when
+no song track exists. Dropping the effects still serves as a separate
+negative control. Command-only playback does not carry the live request
+state. Other recordings, PAL, DAC samples and device output need separate
+comparisons. This excludes 367,612 sample writes and 117 residual
+writes counted outside the completed groups. Five synthetic checks
+reject incomplete coverage, missing input or reordered writes.
 
 ## Recent entries (post-rotation)
 

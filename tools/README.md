@@ -139,6 +139,11 @@ a navigation index. Nothing in the list was dropped.
 
 - [Sonic 1 startup instruction audit](audio/s1_startup_instruction_audit.py): verifies supplied REV01 ROM checksum, RAM-clear and SEGA CPU-wait instruction components; reports INCOMPLETE rather than treating instruction cycles or PCM exhaustion as presentation-time authority (2026-10-22 audio evidence); [cause and limits](../docs/architecture/validation/audio/2026-10-22-s1-s2-native-audio-evidence.md#s1-startup-causal-slice-instruction-work-is-not-presentation-time).
 
+- The [Sonic 2 extra-life probe](audio/README.md#sonic-2-extra-life-and-effect-requests)
+  replays accepted sound requests from a power-on run. It compares ordered
+  chip writes across the song load, spin dash, jingle and restore. The
+  [controls](audio/probes/s2-one-up/test_check.py) run without a cartridge.
+
 - [Sonic 1 song-form survey](audio/s1_song_forms.py): independently
   walks a supplied REV01 ROM's SMPS calls, counted loops, native tempo/divider
   changes and track stops to report complete forms and natural endings. Origin:

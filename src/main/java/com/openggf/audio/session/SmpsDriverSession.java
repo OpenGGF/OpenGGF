@@ -9,6 +9,7 @@ import com.openggf.audio.rewind.SmpsDriverSnapshot;
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsSequencer;
+import com.openggf.audio.smps.SmpsSequencerHost.RestoreFadeRules;
 import com.openggf.audio.smps.SmpsMusicParameters;
 import com.openggf.audio.synth.FmChip;
 import com.openggf.audio.smps.SmpsLoadReadiness;
@@ -523,9 +524,9 @@ public final class SmpsDriverSession implements AutoCloseable {
         }
 
         @Override
-        public boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
+        public RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
             return source.kind() == SmpsSourceDescriptor.Kind.BASE_MUSIC
-                    && configuration.statefulCommandPolicy().checksRestoreFadeDelayFirst();
+                    ? configuration.statefulCommandPolicy().restoreFadeRules() : RestoreFadeRules.DEFAULT;
         }
 
         @Override
@@ -1261,15 +1262,18 @@ public final class SmpsDriverSession implements AutoCloseable {
             // retain neither its tracks nor its old tempo for a later restore.
             clearOverrides();
         }
+        SmpsWriteProgram load = policy.beginMusicLoad();
+        if (!load.writes().isEmpty()) {
+            withPort(driverIdentity, port -> {
+                applyProgram(port, load);
+                return null;
+            });
+        }
         if (resolved.readiness().immediate()) {
             restoreLogicalWithoutWrites(transition.logical());
             applyCurrentLogicalControls();
             driver.firstMusicSequencer().seedPackageTempoOnActivation();
         } else {
-            withPort(driverIdentity, port -> {
-                applyProgram(port, policy.beginMusicLoad());
-                return null;
-            });
             restoreLogicalWithoutWrites(emptyLogicalSnapshot(
                     driver.captureSnapshot()));
         }
@@ -2003,7 +2007,7 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     private void stopAllSfx() {
         withPort(driverIdentity, port -> {
-            driver.stopAllSfx();
+            driver.stopAllSfx(configuration.statefulCommandPolicy().stopsSfxInChannelOrder());
             if (driver.firstMusicSequencer() == null) {
                 port.silenceOutput();
             }
@@ -2056,6 +2060,18 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     private void pushOverride(
             PreparedSmpsMusicActivation activation) {
+        // zUpdateEverything (s2.sounddriver.asm:411-429) runs the old
+        // song's fade before zPlayMusic saves it (s2.sounddriver.asm:1667-1712).
+        // Only the new song will get the track walk for this invocation.
+        SmpsSequencer music = driver.firstMusicSequencer();
+        if (music != null && music.isFadingIn() && pendingService == null && !fadeServiceHeld()
+                && activation.activation().source().kind() == SmpsSourceDescriptor.Kind.BASE_MUSIC
+                && driver.restoreFadeRules(music.getSourceDescriptor()).stepBeforeDispatch()) {
+            withPort(driverIdentity, port -> {
+                music.serviceRestoreFadeBeforeOverride();
+                return null;
+            });
+        }
         SmpsDriverSnapshot current = driver.captureSnapshot();
         int activeMusicId = musicId(current);
         if (activeMusicId < 0 || activeMusicId == activation.activation()
