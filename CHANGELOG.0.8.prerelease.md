@@ -359,9 +359,11 @@ under the matching area heading; see the
   widescreen picture's edges, and widescreen nameplates clear the stock HUD with
   either HUD anchor. Large rooms retain the eight-stream forwarding limit per player.
   In the lobby you can hear other players jump, skid, roll and charge or release
-  a spindash. Rapid spindashes quieten quickly and repeated jumps fade more
-  gradually. Each player and move recovers independently, with spindash charge
-  and release counting together. Your own sounds and races are unchanged.
+  a spindash. Each repeated jump gets 3 dB quieter, up to a 12 dB cut.
+  Jumps return to full volume after about 20 seconds without jumping.
+  Rapid spindashes quieten faster, with charge and release counting together.
+  Each player and move recovers independently. Your own sounds and races
+  are unchanged.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
