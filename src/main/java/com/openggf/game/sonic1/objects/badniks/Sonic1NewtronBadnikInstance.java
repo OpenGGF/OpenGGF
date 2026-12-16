@@ -26,7 +26,7 @@ import java.util.List;
  *   <li>Type 1 (subtype != 0): Appears using palette line 1, fires a missile, then disappears</li>
  * </ul>
  * <p>
- * Based on docs/s1disasm/_incObj/42 Newtron.asm.
+ * Based on Newtron (_incObj/42 Badnik - Newtron.asm:6-16).
  * <p>
  * State machine (ob2ndRout values):
  * <ul>
@@ -326,6 +326,14 @@ public class Sonic1NewtronBadnikInstance extends AbstractBadnikInstance implemen
      * </pre>
      */
     private void updateType01() {
+        // Anim_End_FC advances the primary routine (_incObj/sub AnimateSprite.asm:89-92).
+        // Newt_GreenDelete (_incObj/42 Badnik - Newtron.asm:186-192) runs on the
+        // next pass. DeleteObject skips RememberState and preserves the load bit.
+        if (animStepIndex == FIRES_FRAMES.length) {
+            setDestroyed(true);
+            return;
+        }
+
         // Enable collision when mapping frame reaches 1 (Normal standing frame)
         if (!collisionEnabled && mappingFrame >= 1) {
             collisionEnabled = true;
@@ -374,6 +382,9 @@ public class Sonic1NewtronBadnikInstance extends AbstractBadnikInstance implemen
 
     @Override
     protected void updateAnimation(int vIntRunCount) {
+        if (isDestroyed()) {
+            return;
+        }
         animTickCounter++;
 
         int speed = getAnimSpeed();
@@ -406,13 +417,12 @@ public class Sonic1NewtronBadnikInstance extends AbstractBadnikInstance implemen
                 mappingFrame = 8 + animStepIndex;
             }
             case 4 -> {
-                // A_Newt_Fires: 0, 1, 1, 2, 1, 1, 0, afRoutine
-                if (animStepIndex < FIRES_FRAMES.length - 1) {
-                    animStepIndex++;
+                // Ani_Newt .fires (_anim/Newtron.asm:32-34). Keep the terminal
+                // cursor for the next dispatch, including across rewind.
+                animStepIndex++;
+                if (animStepIndex < FIRES_FRAMES.length) {
                     mappingFrame = FIRES_FRAMES[animStepIndex];
                 }
-                // afRoutine: after finishing, stay on last frame
-                // (ROM would increment ob2ndRout, but firing is already handled)
             }
         }
     }
@@ -433,7 +443,9 @@ public class Sonic1NewtronBadnikInstance extends AbstractBadnikInstance implemen
         }
         currentAnim = animIndex;
         animStepIndex = 0;
-        animTickCounter = 0;
+        // Anim_LoadNextFrame (_incObj/sub AnimateSprite.asm:20-31) loads frame zero
+        // on the activation pass. Its updateAnimation increment leaves age zero.
+        animTickCounter = animIndex == 4 ? -1 : 0;
 
         // Set initial mapping frame for each animation
         mappingFrame = switch (animIndex) {

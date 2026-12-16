@@ -1880,8 +1880,21 @@ public class ObjectManager {
      * arriving 1px behind, s2.asm:58759-58799).
      */
     private boolean inlineCreateObject(ObjectSpawn source, int counterValue) {
-        ObjectSpawn spawn = population.placed.containsKey(source) ? placement.untrackedLiveCopy(source) : source;
-        if (spawn == null || !placementAdmission.allows(spawn)) return true;
+        if (!population.placed.containsKey(source)) {
+            return createCounterObject(source, counterValue);
+        }
+        ObjectSpawn copy = placement.untrackedLiveCopy(source);
+        if (copy == null) return true;
+        try {
+            return createCounterObject(copy, counterValue);
+        } finally {
+            // A refused or full-pool attempt owns no slot or occurrence.
+            if (!population.placed.containsKey(copy)) placement.forgetOccurrence(copy);
+        }
+    }
+
+    private boolean createCounterObject(ObjectSpawn spawn, int counterValue) {
+        if (!placementAdmission.allows(spawn)) return true;
         if (!stageplayAllowsPlacement(spawn)) {
             noteStageplayFactorySuppression(spawn);
             return true; // Loader state advances, but authoring admission forbids native AI.
@@ -4205,7 +4218,7 @@ public class ObjectManager {
         if (instance == null) {
             releaseSlot(preSlot);
             placement.clearCounterForSpawn(occurrence);
-            placement.forgetTwoAxisOccurrence(occurrence);
+            placement.forgetOccurrence(occurrence);
             return false;
         }
         if (instance instanceof AbstractObjectInstance object) {
@@ -4284,7 +4297,7 @@ public class ObjectManager {
         population.retirePlaced(spawn, removalCallback,
                 solidContacts::releaseObjectLatchesForAllPlayers,
                 (removed, capturedCallback) -> {
-                    placement.forgetTwoAxisOccurrence(spawn);
+                    placement.forgetOccurrence(spawn);
                     notifyObjectManagerRemoval(removed, capturedCallback);
                 });
     }
@@ -4458,6 +4471,8 @@ public class ObjectManager {
                                 object.getRespawnStateIndex(), object.getSlotIndex());
                     }
                 }
+            } else {
+                placement.restoreUntrackedCopies(population.placed.keySet());
             }
             // The S2 post-camera coarse-X unload latch must rewind with the
             // placement cursors; a stale later-frame latch makes the first

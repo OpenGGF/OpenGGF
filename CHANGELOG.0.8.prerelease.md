@@ -338,6 +338,12 @@ under the matching area heading; see the
   Sonic's roll holds its facing until the next animation frame, and the end-of-act
   capsule follows the original switch flash and fiery explosion timing.
 
+- **Sonic 1** gives lost rings the right bounce as they fall past the left
+  edge of Green Hill. Newtron shots, cannonballs, bomb fragments, air
+  countdowns and moving platforms now leave their slots at the right
+  time. Returning to an unflagged object can load a second copy while
+  the first is still moving.
+
 - **Green Hill (Sonic 1 REV01)** wraps the fixed cloud and water rows on the
   original 512-pixel background strip, retains the streamed hills under the
   water shear and matches the cartridge's fixed-point water perspective.

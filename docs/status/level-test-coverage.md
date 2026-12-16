@@ -1036,6 +1036,11 @@ results supersede the earlier unclosed-new-ring blocker, while fullaux, four
 native debris, broader SST/configuration/cold/BK2 and Root's composed validation
 remain open. Prior R1–R6 numbers retain their historical source/coverage limits.
 
+The [Sonic 1 lost-ring checks](../architecture/validation/levels/s1-lost-ring-motion.md)
+cover all 44 recorded ordinary segments at 320 pixels. They distinguish
+the completed trajectories from interruptions, pickup sparks and other
+objects in the same slots.
+
 The [S1 boss mechanics matrix](../architecture/audits/2026-10-22-s1-boss-components.md#bounded-verification-and-inherited-gaps)
 records native component, allocation, animation, contact and recreation checks
 for GHZ3, MZ3, SYZ3, LZ3 and SLZ3, plus ROM explosion pixels. Continuous boss

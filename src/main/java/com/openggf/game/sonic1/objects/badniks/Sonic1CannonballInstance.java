@@ -1,13 +1,16 @@
 package com.openggf.game.sonic1.objects.badniks;
-import com.openggf.game.PlayableEntity;
 
+import com.openggf.debug.DebugColor;
 import com.openggf.debug.DebugRenderContext;
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
-import com.openggf.level.objects.ExplosionObjectInstance;
+import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -17,15 +20,13 @@ import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-import com.openggf.debug.DebugColor;
 import java.util.List;
 
 /**
  * Cannonball (0x20) - Projectile thrown by Ball Hog (SBZ).
  * <p>
- * Based on docs/s1disasm/_incObj/20 Cannonball.asm.
+ * CBal_Main (_incObj/1E, 20 Badnik - Ball Hog and Cannonball.asm:105-123).
  * <p>
  * The cannonball bounces off the floor and eventually explodes. It uses the
  * Ball Hog's sprite sheet (Map_Hog) with frames 4 and 5 (alternating black
@@ -92,7 +93,6 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
      * @param y           Spawn Y position (from Ball Hog + offset)
      * @param xVel        Initial X velocity (-$100 left, +$100 right)
      * @param subtype     Ball Hog's subtype (explosion timer = subtype * 60)
-     * @param levelManager Level manager reference
      */
     public Sonic1CannonballInstance(int x, int y, int xVel, int subtype) {
         super(new ObjectSpawn(x, y, 0x20, subtype, 0, false, 0), "Cannonball");
@@ -121,13 +121,12 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (destroyed) {
             return;
         }
 
         // Cbal_Bounce routine (routine 2, but entered immediately after routine 0 setup)
-        updateBounce();
+        updateBounce(vIntRunCount, playerEntity);
     }
 
     /**
@@ -157,7 +156,7 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
      *     neg.w  obVelX(a0)            ; reverse to move left
      * </pre>
      */
-    private void updateBounce() {
+    private void updateBounce(int vIntRunCount, PlayableEntity player) {
         // ROM ObjectFall (_incObj/sub ObjectFall & SpeedToPos.asm:8-23): X moves with
         // x_vel (no gravity), then Y moves with the OLD y_vel and gravity is added to
         // y_vel afterwards (one-frame delayed gravity). The previous manual
@@ -177,8 +176,6 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
         // tst.w obVelY(a0) / bmi.s Cbal_ChkExplode (tests POST-gravity velocity)
         if (yVelocity >= 0) {
             // Only check floor when moving downward
-            // ObjFloorDist returns the angle after FindFloor applies the chunk's H/V flips.
-            // Cannonball consumes the sign of d3 to choose its horizontal bounce direction.
             TerrainCheckResult floorResult = ObjectTerrainUtils.checkFloorDistWithFlipAwareAngle(
                     currentX, currentY, 7);
 
@@ -187,25 +184,13 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
                 currentY += floorResult.distance(); // add.w d1,obY(a0)
                 yVelocity = BOUNCE_VELOCITY;         // move.w #-$300,obVelY(a0)
 
-                // Check floor angle (d3) for X velocity direction changes
-                byte floorAngle = floorResult.angle();
-                // tst.b d3 / beq.s Cbal_ChkExplode
-                if (floorAngle != 0) {
-                    if (floorAngle < 0) {
-                        // bmi.s loc_8CA4: negative angle = leftward slope
-                        // tst.w obVelX(a0) / bmi.s Cbal_ChkExplode
-                        if (xVelocity >= 0) {
-                            // Moving right on left-slope: reverse to left
-                            xVelocity = -xVelocity;
-                        }
-                    } else {
-                        // Positive angle = rightward slope
-                        // tst.w obVelX(a0) / bpl.s Cbal_ChkExplode
-                        if (xVelocity < 0) {
-                            // Moving left on right-slope: reverse to right
-                            xVelocity = -xVelocity;
-                        }
-                    }
+                // ObjFloorDist2 (_incObj/sub ObjFloorDist.asm:27-36) snaps odd
+                // angles to flat after applying tile flips. Only a signed slope
+                // reverses an uphill throw in CBal_Bounce
+                // (_incObj/1E, 20 Badnik - Ball Hog and Cannonball.asm:135-147).
+                byte angle = floorResult.angle();
+                if ((angle & 1) == 0 && angle != 0 && (angle < 0) != (xVelocity < 0)) {
+                    xVelocity = -xVelocity;
                 }
             }
         }
@@ -214,7 +199,7 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
         explosionTimer--;
         if (explosionTimer < 0) {
             // Timer expired: explode
-            explode();
+            explode(vIntRunCount, player);
             return;
         }
 
@@ -227,48 +212,35 @@ public class Sonic1CannonballInstance extends AbstractObjectInstance
             currentFrame = (currentFrame == BALL_FRAME_1) ? BALL_FRAME_2 : BALL_FRAME_1;
         }
 
-        // Cbal_Display: check if below level bottom
-        int levelBottom = services().camera().getMaxY() & 0xFFFF;
-        int deleteThreshold = levelBottom + OFFSCREEN_Y_MARGIN;
-        if (currentY > deleteThreshold) {
-            // DeleteObject: gone below level
-            destroyed = true;
-            setDestroyed(true);
-            return;
-        }
-
-        // Also check general off-screen for cleanup
-        if (!isOnScreenX(256)) {
+        // CBal_Animate (_incObj/1E, 20 Badnik - Ball Hog and Cannonball.asm:169-189)
+        // uses only the unsigned lower boundary. FixBugs=0 queues the sprite
+        // before this check. The fixed path checks first. Neither culls by X.
+        int deleteThreshold = (services().camera().getMaxY() + OFFSCREEN_Y_MARGIN) & 0xFFFF;
+        if ((currentY & 0xFFFF) > deleteThreshold) {
             destroyed = true;
             setDestroyed(true);
         }
     }
 
-    /**
-     * Explode the cannonball: spawn ExplosionBomb (object $3F) with bomb sound.
-     * <pre>
-     * Cbal_Explode:
-     *     _move.b #id_ExplosionBomb,obID(a0)
-     *     move.b  #0,obRoutine(a0)
-     *     bra.w   ExplosionBomb
-     * </pre>
-     * ExplosionBomb plays sfx_Bomb ($C4) and renders explosion animation.
-     */
-    private void explode() {
+    private void explode(int vIntRunCount, PlayableEntity player) {
         destroyed = true;
         setDestroyed(true);
 
-        if (services().objectManager() == null) {
+        var objects = services().objectManager();
+        if (objects == null) {
             return;
         }
 
-        // Spawn bomb explosion (object $3F)
-        spawnFreeChild(() -> new ExplosionObjectInstance(
-                0x3F, currentX, currentY,
-                services().renderManager()));
-
-        // sfx_Bomb = $C4 = BOSS_EXPLOSION
-        services().playSfx(Sonic1Sfx.BOSS_EXPLOSION.id);
+        // CBal_ChkExplode (_incObj/1E, 20 Badnik - Ball Hog and Cannonball.asm:150-166)
+        // overwrites this slot. FixBugs=0 writes the unused $24 first, then
+        // immediately replaces it with $3F. Only $3F ever runs.
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        var explosion = new ExplosionObjectInstance(Sonic1ObjectIds.EXPLOSION, currentX, currentY,
+                services().renderManager(), Sonic1Sfx.BOSS_EXPLOSION.id);
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(objects, explosion, slot);
+        // Expl_Main (_incObj/27, 3F Explosions.asm:72-84) plays its sound now.
+        // The slot walk starts the animation countdown on the next pass.
+        explosion.update(vIntRunCount, player);
     }
 
     // --- TouchResponseProvider ---

@@ -176,6 +176,86 @@ public class TestObjectManagerCounterBasedDynamicUnload {
                         + "fails against the object's current/reference X");
     }
 
+    private InRangeButMovedRegistry startCounterLayout(List<ObjectSpawn> entries) {
+        var registry = new InRangeButMovedRegistry();
+        objectManager = new ObjectManager(entries, registry, 0, null, null,
+                null, camera, new StubObjectServices() {
+                    @Override
+                    public Camera camera() {
+                        return camera;
+                    }
+                });
+        objectManager.enableCounterBasedRespawn();
+        ObjectManagerInternalAccess.configureCounterSpawner(
+                objectManager, new com.openggf.game.sonic1.Sonic1GameModule());
+        objectManager.reset(0);
+        return registry;
+    }
+
+    @Test
+    void returningToTheOriginDoesNotLoadTheFirstEntryTwice() {
+        var origin = new ObjectSpawn(0, 0x0100, 0x5C, 0, 0, false, 0x0100, 0);
+        var next = new ObjectSpawn(1, 0x0100, 0x56, 0, 0, false, 0x0100, 1);
+        var registry = startCounterLayout(List.of(origin, next));
+        objectManager.postCameraPlacementUpdate(0x80);
+        objectManager.postCameraPlacementUpdate(0x100);
+        objectManager.postCameraPlacementUpdate(0x80);
+        assertEquals(3, objectManager.getActiveObjects().size());
+        assertEquals(next, registry.instance.getSpawn(), "the edge at zero admits X = 1");
+        objectManager.postCameraPlacementUpdate(0x7F);
+        assertEquals(3, objectManager.getActiveObjects().size(), "underflow skips the backward scan");
+        assertFalse(objectManager.placement.isBetweenLoadCursors(origin));
+    }
+
+    @Test
+    void sonicOneOnlySkipsTheReturningEntryWithASavedFlag() {
+        var loose = new ObjectSpawn(0x0100, 0x0100, 0x56, 0x37, 0, false, 0x0100, 0);
+        var saved = new ObjectSpawn(0x0120, 0x0100, 0x56, 0x37, 0, true, 0x0100, 1);
+        var registry = startCounterLayout(List.of(loose, saved));
+        var originals = List.copyOf(objectManager.getActiveObjects());
+        assertEquals(2, originals.size());
+        // Both placements are now behind the cursor. Both objects have moved
+        // to $0200, still inside the live range when the cursor comes back.
+        for (int x = 0x0080; x <= 0x0200; x += 0x0080) {
+            objectManager.postCameraPlacementUpdate(x);
+        }
+        objectManager.update(0x0200, null, List.of(), 1);
+        assertTrue(objectManager.getActiveObjects().containsAll(originals));
+        assertFalse(objectManager.placement.isBetweenLoadCursors(loose));
+        objectManager.postCameraPlacementUpdate(0x0180);
+        objectManager.postCameraPlacementUpdate(0x0100);
+        assertTrue(objectManager.placement.isBetweenLoadCursors(loose));
+        var copy = registry.instance;
+        assertEquals(3, objectManager.getActiveObjects().size());
+        assertFalse(originals.contains(copy));
+        assertEquals(loose, copy.getSpawn());
+        assertTrue(objectManager.usesOccurrenceSolidStateKey(copy));
+        objectManager.postCameraPlacementUpdate(0x0100);
+        assertEquals(3, objectManager.getActiveObjects().size(), "resting cursor");
+        int slot = copy.getSlotIndex();
+        var rewind = objectManager.rewindSnapshottable();
+        var savedPass = rewind.capture();
+        copy.setDestroyed(true);
+        objectManager.update(0x0100, null, List.of(), 2);
+        assertEquals(2, objectManager.getActiveObjects().size());
+        assertTrue(objectManager.getActiveObjects().containsAll(originals));
+        assertFalse(objectManager.placement.isNoncanonicalOccurrence(copy.getSpawn()));
+
+        rewind.restore(savedPass);
+        var restored = objectManager.currentNativeSstOwner(slot);
+        assertEquals(3, objectManager.getActiveObjects().size());
+        assertNotNull(restored);
+        assertTrue(objectManager.usesOccurrenceSolidStateKey(restored));
+        assertEquals(0, objectManager.placement.getSpawnIndex(restored.getSpawn()));
+
+        objectManager.postCameraPlacementUpdate(0x0180);
+        objectManager.postCameraPlacementUpdate(0x0200);
+        objectManager.reserveAllButNFreeSlots(0);
+        objectManager.postCameraPlacementUpdate(0x0180);
+        objectManager.postCameraPlacementUpdate(0x0100);
+        assertEquals(3, objectManager.getActiveObjects().size(), "a full pool cannot replace either copy");
+    }
+
     @Test
     public void counterBasedBurrobotUnloadsWithRomRememberStateWindow() {
         ObjectSpawn spawn = new ObjectSpawn(0x0650, 0x00D0, Sonic1ObjectIds.BURROBOT, 0, 0, true, 0);

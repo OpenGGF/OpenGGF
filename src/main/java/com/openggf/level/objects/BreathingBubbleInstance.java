@@ -57,7 +57,7 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
     /**
      * Drowning-bubble bucket: S1 Obj0A {@code move.b #1,obPriority(a0)}
      * (_incObj/0A LZ Drowning Countdown.asm:39), S2 Obj0A {@code move.b #1,priority(a0)}
-     * (s2.asm:41890), S3K Obj_Bubbler child {@code move.w #$80,priority(a0)} (sonic3k.asm:64793).
+     * (s2.asm:41890), S3K AirCountdown_Init (sonic3k.asm:33329-33340).
      * Other spawners pass their own ROM bucket (S2 ChopChop bubbles are Obj91's
      * {@code move.b #4,priority(a1)}, s2.asm:74201).
      */
@@ -303,10 +303,16 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
         boolean observedRomRenderOnScreen = romRenderOnScreen;
         lifetime++;
 
+        var window = countdownNumber >= 0 && services().levelEventProvider()
+                instanceof com.openggf.game.internal.FixedAirCountdown fixed ? fixed.numberWindow() : null;
+        // A fixed window ends at the transition from AirLeft to Display.
+        // Display keeps animating even if the player has since taken a breath.
+        boolean checksAir = window == null || countdownFrame < window.lastAirCheck();
+
         // S2 Obj0A_AirLeft / Obj0A_DisplayNumber read air_left through
         // obj0a_character, copied by Obj0A_MakeBubbleNow from the fixed slot.
         // Recovery of one player must only clear that player's formed numbers.
-        if (numberFormed && owner != null && owner.getDrowningController() != null
+        if (numberFormed && checksAir && owner != null && owner.getDrowningController() != null
                 && owner.getDrowningController().getRemainingAir() > 12) {
             setDestroyed(true);
             return;
@@ -321,11 +327,11 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
         }
 
         // Check if we've exited water (bubble pops)
-        // ROM: Bub_ChkWater compares against the gameplay waterline
-        // (S1 v_waterpos1, docs/s1disasm/_incObj/64 Bubbles.asm:57-70).
+        // Drown_ChkWater (_incObj/0A LZ Drowning Countdown.asm:68-85)
+        // compares the rising bubble against the gameplay waterline.
         // Use getFeatureZoneId/ActId to match the keys WaterSystem stores
         // configs under (important for SBZ3).
-        if (services().currentLevel() != null) {
+        if ((window == null || !numberFormed) && services().currentLevel() != null) {
             WaterSystem waterSystem = services().waterSystem();
             int zoneId = services().featureZoneId();
             int actId = services().featureActId();
@@ -346,7 +352,8 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
 
         // Handle countdown bubble animation
         if (countdownNumber >= 0) {
-            if (numberFormed && !observedRomRenderOnScreen) {
+            if (numberFormed && !observedRomRenderOnScreen
+                    && (window == null || countdownFrame + 1 < window.lastAirCheck())) {
                 setDestroyed(true);
                 return;
             }
@@ -354,12 +361,8 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
 
             // Check if number is about to form (one frame before)
             int formFrame = COUNTDOWN_BUBBLE_FRAMES * COUNTDOWN_FRAME_DELAY;
-            if (countdownFrame >= formFrame - 1 && !numberFormed) {
-                // Lock position relative to camera
-                Camera camera = services().camera();
-                lockedScreenX = (int) currentX - camera.getX();
-                lockedScreenY = currentY - camera.getY();
-                numberFormed = true;
+            if (window == null && countdownFrame >= formFrame - 1 && !numberFormed) {
+                lockToCamera();
             }
 
             // Check if animation is complete.
@@ -379,8 +382,8 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
             // Normal bubble movement
             ZoneFeatureProvider zoneFeatures = services().zoneFeatureProvider();
             if (zoneFeatures != null && zoneFeatures.isWaterTunnelActive()) {
-                // docs/s1disasm/s1disasm/_incObj/0A LZ Drowning Countdown.asm:
-                // Drown_ChkWater tests f_wtunnelmode, then addq.w #4,drown_origX(a0).
+                // Drown_ChkWater (_incObj/0A LZ Drowning Countdown.asm:89-102)
+                // advances the wobble centre inside the tunnel.
                 baseX += 4;
             }
             int wobbleIndex = wobbleAngle & 0x7F;
@@ -389,22 +392,31 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
             int wobble = WOBBLE_DATA[wobbleIndex];
             currentX = baseX + (profile == null ? wobble : profile.offset(wobbleIndex, wobble));
 
+            if (window != null && countdownFrame == window.lockUpdate()) {
+                // Drown_ShowNumber sets the render flag and clears vertical
+                // speed between the last horizontal wobble and SpeedToPos.
+                riseVelocity = 0;
+                lockToCamera();
+                return;
+            }
             yPos16 += riseVelocity << 8;
             currentY = yPos16 >> 16;
 
             // ROM Obj0A Drown_ChkWater deletes live mouth bubbles when
             // BuildSprites cleared obRender bit 7 on the previous frame
-            // (docs/s1disasm/s1disasm/_incObj/0A LZ Drowning Countdown.asm:75-78).
+            // (_incObj/0A LZ Drowning Countdown.asm:104-112).
             if (!observedRomRenderOnScreen) {
                 setDestroyed(true);
                 return;
             }
         }
+    }
 
-        // No lifetime cap: Obj0A live bubbles only delete via the water-surface
-        // display path or when Drown_ChkWater observes obRender bit 7 clear
-        // after SpeedToPos (docs/s1disasm/s1disasm/_incObj/
-        // 0A LZ Drowning Countdown.asm:55-92).
+    private void lockToCamera() {
+        Camera camera = services().camera();
+        lockedScreenX = currentX - camera.getX();
+        lockedScreenY = currentY - camera.getY();
+        numberFormed = true;
     }
 
     @Override
