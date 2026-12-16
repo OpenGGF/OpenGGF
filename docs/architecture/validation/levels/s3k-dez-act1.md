@@ -1204,3 +1204,39 @@ uses a managed child across the coarse unload boundary and verifies its
 collision-list registration through parent retirement. The solo Tails SSZ
 standalone replay now matches the DEZ1 boss reversion. Its next mismatch is
 DEZ2 movement at f17056.
+
+## Original movie from a fresh Death Egg start (2026-12-16)
+
+[Issue 229](https://github.com/OpenGGF/OpenGGF/issues/229) retains the cold
+Sonic and Tails route. Run
+`python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestS3kDezColdRoutes test`.
+The `ssz` recording is Death Egg Act 1. Input zero here is movie input 468,982
+in `s3k-sonic-tails-complete-emeralds.bk2`. The game starts from its own
+320-pixel level entry with no campaign state imported.
+
+The [first contact investigation](#spikebonker-creation-and-the-original-cold-opening--2026-10-29)
+located the earlier Tails difference in the mace creation pass. Commit
+`5c9305e7dd` separated the initial position from the orbit step. Both players
+now match through the original Tails differences at 160, 161 and 546 and
+Sonic's velocity at 853. The five Chainspike actors present at 582 have all
+retired by 583. That observation alone does not establish which earlier change
+caused the old survival difference. The death at 1,008 inputs no longer occurs.
+
+At 16,448 the players have already run. The cartridge records the camera at
+`$354E` and finishes scrolling to `$3554` on the held row. The test checks both
+observations around the engine's single camera step. The shared scheduler
+consumes inputs 16,449 and 17,383 with no extra gameplay step. Through 17,685
+inclusive, both centres, fractions, velocities, inertia, angle, air and roll,
+routine and status agree. So do Tails' CPU routine, rings, camera, level clock
+and elapsed V-int. No recorded position, camera word or clock is assigned.
+
+The beam appears at `($3711,$02E5)` on 17,604. The campaign's V-int low word
+is `$6604` and the fresh start's is `$44C5`. The even-only increment at
+`loc_7E98C` (sonic3k.asm:168864-168878) puts the beam at Y `$02E7` on the next
+campaign input and `$02E6` in the fresh game. Its feet grow on 17,685 and
+17,686 respectively. The subsequent `loc_7EA3C` (sonic3k.asm:168927-168940)
+call to `sub_7EB34` (sonic3k.asm:169022-169057) hurts Sonic on 17,686 in the
+campaign and 17,687 from cold. That is the first damage difference. The
+test stops before it. A fresh start still dies at 18,500 in the diagnostic.
+The Act 2 handoff, other rosters and widths, slot identity, art and audio
+remain outside this comparison.

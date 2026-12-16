@@ -76,6 +76,7 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Fresh Death Egg from the original movie | Sonic and Tails agree through 17,685 at 320. The campaign beam hits one step sooner on 17,686. | 2026-12-16 | [Cold route](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic CD
@@ -1990,6 +1991,12 @@ Pinned ledger line 121875. DEZ attracted-ring causal frontier and touch suppress
 ### 2026-10-30 — DEZ original-input camera and lag frontier at row 16448
 
 Pinned ledger line 122170. DEZ original-input camera and lag frontier at row 16448.
+
+On 2026-12-16, `TestS3kDezColdRoutes` on develop `d39dffefeb` plus the
+test observed both camera samples through the split pass. Both players
+matched for 17,686 inputs from offset 468,982. The first difference is
+Sonic's routine on the campaign beam hit. See the [Death Egg matrix](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16)
+for the command, interrupt phase, beam positions and remaining cold route.
 
 ### 2026-11-02 — KiS2 glide landing and LBZ2 camera-owned art
 
