@@ -50,6 +50,12 @@ the owning audit or validation document; link it from the entry.
 
 ## Active frontiers
 
+The [cartridge contact checks](#cartridge-contact-and-partner-status-16-december-2026)
+cover Sonic 1's fatal hit, wall smash, teleport and both Scrap Brain
+edges, the last barrier push on both Sonic 2 cartridges and the facing
+of an offscreen Tails in Sonic 3 & Knuckles. The comparison reports
+routine and status differences even when the motion agrees.
+
 These results cover the installed recordings and their declared comparison
 windows. The [December validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 lists the exclusions, inputs and independent controls. For the previous
@@ -57,17 +63,11 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 
 ### Sonic 1
 
-The [contact follow-up](#cartridge-contact-and-partner-status-16-december-2026)
-covers the fatal hit, wall smash, teleport and both Scrap Brain edges.
-
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
 | `TestS1CompleteEmeraldRunChain` and standalone replays | All 66 fixtures passed. The 422,004 comparisons include 5,369 rows in seven presentation bridges. The credits demos have 30 rows outside the comparison windows. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 2 and Knuckles in Sonic 2
-
-The [barrier check](#cartridge-contact-and-partner-status-16-december-2026)
-keeps pushing through the last opening tick on both cartridges.
 
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
@@ -75,9 +75,6 @@ keeps pushing through the last opening tick on both cartridges.
 | `TestKis2CompleteEmeraldRunChain` and standalone replays | All 37 fixtures passed, with 249,859 rows compared. The lock-on run reaches Death Egg through all seven special stages. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
 ### Sonic 3 & Knuckles
-
-The [partner check](#cartridge-contact-and-partner-status-16-december-2026)
-covers Tails' offscreen facing and treats status differences as errors.
 
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
@@ -3892,3 +3889,15 @@ state directly reported exactly the two errors on each replay. The
 control is absent from ordinary runs. `LiveTraceComparatorTest` keeps
 independent motion-identical cases for the two fields. No recorded
 actor values feed the simulation.
+
+### 2026-12-16 — Contact checks on the updated cartridge recordings
+
+I merged `acc9650853` into the contact branch and tested `a5d00e844e`.
+Standalone comparisons retain the complete actor with position fractions,
+lives, routine, status and diagnostic context. The new movie and load
+identities remain in force. All 485 focused cases passed without skips.
+The queued `--suite trace-torture --forks 2 --fill-missing` sweep on each
+revision passed 442 recordings and 3,275,269 rows, with eight skipped
+profile cases in the first 1,034 and all 54 additional cases executed.
+These totals include presentation comparisons. They are separate from
+the direct ten-field sample counts above.
