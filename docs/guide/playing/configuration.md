@@ -1,11 +1,15 @@
 # Configuration
 
-The engine reads `config.yaml` from the working directory. This sparse file holds
-only your overrides; missing keys use built-in defaults. Each run writes the bundled
-reference to `config.yaml.example` without replacing your settings. A legacy
-`config.json` is migrated automatically on first run. This page answers common setup
-questions. For the full reference of every key, see the
-[Configuration Reference](../../../CONFIGURATION.md).
+The native build reads `config.yaml` beside the executable or beside
+`OpenGGF.app` on macOS. The universal JAR looks in the folder you run
+it from. OpenGGF creates this file on first launch. If that folder
+has a legacy `config.json` and no YAML file, OpenGGF migrates the JSON
+first.
+
+Only your overrides go into `config.yaml`. Missing keys use built-in
+defaults. Each run refreshes `config.yaml.example`, so copy a setting
+into `config.yaml` before editing it. See the
+[Configuration Reference](../../../CONFIGURATION.md) for every key.
 
 Most answers name a menu first and then the equivalent `config.yaml` keys. Menu
 choices you save are written to `config.yaml`.

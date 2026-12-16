@@ -3,13 +3,18 @@
 This reference follows **0.8 on develop**. Published 0.7 packages may
 have fewer settings and different menus.
 
-Settings live in `config.yaml` in the working directory, and that file
-holds **only the settings you have changed**. Every other setting reads its built-in
-default, so a default that changes in a later build applies to every install that never
-touched the key. The bundled [reference template](src/main/resources/config.yaml) documents settings with
-their defaults and is written to **`config.yaml.example`** alongside your file on every run;
-copy a line from it into `config.yaml` to change that setting. Your own `config.yaml` is
-never overwritten by the example.
+The native build keeps `config.yaml` beside the executable. On macOS
+the file sits beside `OpenGGF.app`. The universal JAR uses the working
+directory. When you move an installation, put your settings in the
+new location before the first launch. If you have only `config.json`,
+put it there for migration.
+
+The file holds **only the settings you have changed**. Each missing
+key uses its built-in default, including changes in later versions.
+Native downloads include the [reference template](src/main/resources/config.yaml)
+as **`config.yaml.example`**. OpenGGF refreshes this example on
+each launch. Copy the settings you want into `config.yaml` and keep
+your changes there.
 
 The file opens with `configFormat: 2`, which marks this sparse format. A `config.yaml`
 written by an older build (one that copied every default into it) is converted once on

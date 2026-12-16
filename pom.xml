@@ -792,10 +792,12 @@
                                                 <include name="**/*.dll"/>
                                             </fileset>
                                         </copy>
-                                        <!-- Copy config.yaml next to the native binary so it
-                                             can be edited without rebuilding -->
+                                        <!-- Reference template only. Never write config.yaml
+                                             here: it holds the settings of whoever runs this
+                                             build's binary, and native boot checks create it. -->
                                         <copy file="${basedir}/src/main/resources/config.yaml"
-                                              todir="${project.build.directory}"/>
+                                              tofile="${project.build.directory}/config.yaml.example"
+                                              overwrite="true"/>
                                     </target>
                                 </configuration>
                             </execution>
