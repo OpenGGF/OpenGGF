@@ -26,7 +26,8 @@ def checked_commit(message: bytes, paths: list[str], coauthors: list[str]) -> No
     head = git("rev-parse", "--verify", "HEAD")
     tree = git("write-tree")
     staged = {os.fsdecode(path) for path in git(
-        "diff", "--cached", "--no-renames", "--name-only", "-z").split(b"\0") if path}
+        "diff", "--cached", "--ignore-submodules=none", "--no-renames", "--name-only", "-z"
+    ).split(b"\0") if path}
     if not paths or len(paths) != len(set(paths)) or set(paths) != staged:
         raise ValueError(f"expected literal staged paths {paths!r}, found {sorted(staged)!r}")
 
@@ -49,6 +50,8 @@ def checked_commit(message: bytes, paths: list[str], coauthors: list[str]) -> No
                         str(prepared)], check=True)
         if prepared.read_bytes() != message:
             raise ValueError("validator changed the prepared message")
+        if merge_head.exists():
+            raise ValueError("merge started during preparation")
         if (git("symbolic-ref", "--quiet", "HEAD") != branch
                 or git("rev-parse", "--verify", "HEAD") != head
                 or git("write-tree") != tree):

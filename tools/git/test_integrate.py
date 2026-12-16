@@ -19,7 +19,8 @@ class IntegrationTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.env = dict(os.environ, GIT_CONFIG_NOSYSTEM='1',
+        self.env = dict({k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
+                        GIT_ALLOW_PROTOCOL='file', GIT_CONFIG_NOSYSTEM='1',
                         GIT_CONFIG_GLOBAL=os.devnull, GIT_AUTHOR_NAME='Test',
                         GIT_AUTHOR_EMAIL='test@example.invalid', GIT_COMMITTER_NAME='Test',
                         GIT_COMMITTER_EMAIL='test@example.invalid', GIT_TERMINAL_PROMPT='0')
@@ -110,6 +111,21 @@ class IntegrationTest(unittest.TestCase):
         self.assertEqual(self.remote_head(), self.base)
         self.assertFalse(self.checked.exists())
         self.assertEqual(self.status()['record']['phase'], 'failed')
+
+    def test_dirty_submodule_cannot_be_hidden_by_local_preferences(self):
+        self.git(self.tree, 'submodule', 'add', '-b', 'develop', self.remote.as_uri(), 'vendor')
+        self.git(self.tree, 'commit', '-m', 'add local submodule')
+        before = self.head()
+        self.git(self.tree, 'config', 'submodule.vendor.ignore', 'all')
+        edited = self.tree / 'vendor/shared'
+        edited.write_text('not ready')
+        self.assertEqual('', self.git(self.tree, 'status', '--porcelain'))
+        self.call(*self.delivery(self.marker_check()), success=False)
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.remote_head(), self.base)
+        self.assertFalse(self.checked.exists())
+        self.assertEqual(edited.read_text(), 'not ready')
+        self.assertIsNone(self.status()['record'])
 
     def test_failed_fast_forward_cannot_merge_check_or_push(self):
         (self.tree / 'local').write_text('local')
