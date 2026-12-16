@@ -298,8 +298,6 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
     private static final int CARRIER_X_ACCELERATION = 0x100;
     /** Obj_Wait starts at $2F, so loc_6A2A0 creates bubbles for $30 dispatches. */
     private static final int TRANSITION_BUBBLE_SPAWN_FRAMES = 0x30;
-    private static final int TRANSITION_BUBBLE_AXIS_CAMERA_OFFSET = 0xA0;
-    private static final int TRANSITION_BUBBLE_WATER_OFFSET = 8;
 
     /** Remaining loc_6A2A0 controller dispatches that create loc_6A710 children. */
     private int transitionBubbleSpawnFrames;
@@ -502,7 +500,7 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         }
         List<AbstractPlayableSprite> participants = nativeCarrierParticipants();
         carrierP1Active = carrierP1Active && !participants.isEmpty()
-                && updateCarrier(participants.get(0), true);
+                && updateEventOwnedLeader(participants.get(0));
         carrierP2Active = carrierP2Active && participants.size() > 1
                 && updateCarrier(participants.get(1), false);
         cutsceneActive = carrierP1Active || carrierP2Active;
@@ -558,6 +556,15 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         return true;
     }
 
+    /** Dispatch one loc_6A7C4 / loc_6A872 slot using the existing per-player motion state. */
+    public boolean dispatchNativeCarrier(AbstractPlayableSprite player, boolean p1, boolean initialize) {
+        if (initialize) {
+            waterSystem().setDynamicWaterLocked(Sonic3kZoneIds.ZONE_HCZ, 1, false);
+            return captureCarrier(player, p1);
+        }
+        return updateCarrier(player, p1);
+    }
+
     private boolean updateCarrier(AbstractPlayableSprite player, boolean p1) {
         int xFixed = p1 ? carrierP1XFixed : carrierP2XFixed;
         int yFixed = p1 ? carrierP1YFixed : carrierP2YFixed;
@@ -607,14 +614,16 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         player.setAnimationFrameIndex(0);
         player.setAnimationTick(0);
         player.forceAnimationRestart();
-        if (p1) {
-            // loc_6A8AE clears Camera_stored_min_Y_pos and creates the three
-            // Child1_Act2LevelSize gradient objects after restoring Player 1.
-            levelSizeTransitionActive = true;
-            levelSizeMaxXGradient = 0;
-            levelSizeMinYGradient = 0;
-            levelSizeMaxYGradient = 0;
-        }
+        return false;
+    }
+
+    /** Only a handoff without a retained controller needs the event-driven bounds. */
+    private boolean updateEventOwnedLeader(AbstractPlayableSprite player) {
+        if (updateCarrier(player, true)) return true;
+        levelSizeTransitionActive = true;
+        levelSizeMaxXGradient = 0;
+        levelSizeMinYGradient = 0;
+        levelSizeMaxYGradient = 0;
         return false;
     }
 
@@ -629,16 +638,8 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
     }
 
     private HczTransitionBubbleInstance createTransitionBubble() {
-        int random = randomWordSource.getAsInt();
-        int axisX = (camera().getX() & 0xFFFF) + TRANSITION_BUBBLE_AXIS_CAMERA_OFFSET;
-        int x = axisX + (byte) random;
-        int randomHighWord = (random >>> 16) & 0xFFFF;
-        int waterY = waterSystem().getWaterLevelY(Sonic3kZoneIds.ZONE_HCZ, 1);
-        int y = waterY + TRANSITION_BUBBLE_WATER_OFFSET + (randomHighWord & 0x1F);
-        int mappingFrame = randomHighWord & 0x03;
-        boolean secondAnimationStep = (random & 1) != 0;
-        return new HczTransitionBubbleInstance(
-                x, y, axisX, mappingFrame, secondAnimationStep);
+        return HczTransitionBubbleInstance.atWaterline(randomWordSource.getAsInt(), camera().getX(),
+                waterSystem().getWaterLevelY(Sonic3kZoneIds.ZONE_HCZ, 1));
     }
 
     /**
@@ -929,8 +930,13 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
                         // Load_Level swaps HCZ resources without clearing the
                         // running act-results ring/time globals.
                         .preserveLevelGamestate(true)
+                        // HCZ1BGE_DoTransition (sonic3k.asm:105798-105830) resets
+                        // placement, leaving the live sprites in place. Only the
+                        // world entries move with the players in
+                        // Offset_ObjectsDuringTransition (sonic3k.asm:104212-104227).
                         .objectSurvivalPolicy(
-                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_EXACT_SST)
+                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                        .romWorldObjectOffsetRange(4, 94)
                         // _unkFAA8 / End_of_level_flag are global RAM, and the
                         // carried results/end-sign objects continue to own them
                         // after HCZ1BGE_DoTransition calls Load_Level.
@@ -958,6 +964,11 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
                         .postTransitionMinXTarget(postTransitionMinX)
                         .postTransitionMaxXTarget(postTransitionMaxX)
                         .postTransitionMinY(postTransitionMinY)
+                        // HCZMiniboss_WaitCameraLocks (sonic3k.asm:139310-139319)
+                        // holds the top edge until loc_6A8AE (sonic3k.asm:140141-140147)
+                        // starts Obj_DecLevStartYGradual. Loading the new act
+                        // must not start generic easing towards its minimum.
+                        .postTransitionMinYTarget(postTransitionMinY)
                         .postTransitionMaxY(postTransitionMaxY)
                         .postTransitionMaxYTarget(postTransitionMaxYTarget)
                         .playerOffset(TRANSITION_OFFSET_X, 0)

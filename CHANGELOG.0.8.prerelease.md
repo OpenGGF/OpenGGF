@@ -543,7 +543,11 @@ under the matching area heading; see the
   bubbles spread as on the cartridge. The current carries air bubbles
   downstream. Breaking a bar leaves its first piece in place. A second
   pass over a conveyor no longer creates a duplicate belt, and its spikes
-  keep moving across the whole belt.
+  keep moving across the whole belt. As Act 2 begins, the camera waits
+  for the current to release the first player before it starts to rise.
+  The boss's blades can still hit the floor beyond the camera and send up
+  water columns. Their blasts and Jawz's explosions stop hurting you as
+  the fourth animation frame appears.
 
 - **Standalone cartridge replays** recover the V-blank counter's high word
   from the segment's position in an uninterrupted power-on recording. Zone
@@ -1822,7 +1826,8 @@ under the matching area heading; see the
   carriers when the title finishes.
 
 - Falling signposts in **Sonic 3 & Knuckles** rebound from terrain walls
-  before landing.
+  before landing. The sign and its base move with the scenery as you
+  enter Act 2. In Death Egg the sign falls again when the floor opens.
 
 - **Marble Garden Zone Act 1:** the retained results object waits for its
   title-card children to leave before the signpost starts the Act 2 camera
