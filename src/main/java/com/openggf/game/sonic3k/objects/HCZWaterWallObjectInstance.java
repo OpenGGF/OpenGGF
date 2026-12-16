@@ -9,6 +9,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
@@ -22,11 +23,14 @@ import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -323,6 +327,9 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
         } else {
             // ROM: clr.b (Palette_cycle_counters+$00).w
             HCZWaterRushObjectInstance.HCZWaterRushPaletteCycleGate.setActive(false);
+            // HCZWaterWall_Horizontal_UpdateChildSprites (sonic3k.asm:65016-65029).
+            services().playSfx(Sonic3kSmpsConstants.CMD_PSG_SILENCE);
+            services().playSfx(Sonic3kSmpsConstants.CMD_STOP_SFX);
             timer = HORZ_CLEANUP_TIMER;
             horzPhase = HorzPhase.CLEANUP;
         }
@@ -518,7 +525,8 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
             // ROM: move.b #1,(Palette_cycle_counters+$00).w
             HCZWaterRushObjectInstance.HCZWaterRushPaletteCycleGate.setActive(true);
 
-            // Spawn 8 debris
+            // HCZWaterWall_Vertical_SpawnDebrisLoop (sonic3k.asm:65209-65230)
+            // stores the descending d1 before dbf, just like the horizontal loop.
             for (int i = 0; i < VERT_DEBRIS_TABLE.length; i++) {
                 int[] entry = VERT_DEBRIS_TABLE[i];
                 int debrisX = x + entry[0];
@@ -526,7 +534,7 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
 
                 WaterWallDebrisChild debris = new WaterWallDebrisChild(
                         debrisX, debrisY, entry[2], entry[3],
-                        i, artKey);
+                        7 - i, artKey);
                 spawnDynamicObject(debris);
             }
 
@@ -598,6 +606,12 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
         // the sprite falls only while Render_Sprites still drew it last frame
         // (width_pixels=$20 / height_pixels=$60, HCZWaterWall_Vertical_InitRise).
         if (!drawnLastFrame) {
+            // HCZWaterWall_Vertical_Fall submits E4, E3, E4 (sonic3k.asm:65327-65335).
+            // For an empty pair Play_SFX (sonic3k.asm:1515-1533) rejects the
+            // final E4 as a duplicate of slot 0. Submit the two admitted effects
+            // in order. Arbitration with other objects belongs to the sound service.
+            services().playSfx(Sonic3kSmpsConstants.CMD_STOP_SFX);
+            services().playSfx(Sonic3kSmpsConstants.CMD_PSG_SILENCE);
             // ROM: clr.b (Palette_cycle_counters+$00).w
             HCZWaterRushObjectInstance.HCZWaterRushPaletteCycleGate.setActive(false);
             // HCZWaterWall_Vertical_Fall clears the placement bit while the
@@ -807,18 +821,6 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
 
     // ===== Utility =====
 
-    private int getWaterLevel() {
-        try {
-            var ws = services().waterSystem();
-            if (ws != null) {
-                return ws.getWaterLevelY(services().romZoneId(), services().currentAct());
-            }
-        } catch (Exception e) {
-            LOG.fine(() -> "HCZWaterWall.getWaterLevel: " + e.getMessage());
-        }
-        return 0;
-    }
-
     private static ObjectSpawn createChildSpawn(int x, int y) {
         return new ObjectSpawn(x, y, 0x3B, 0, 0, false, y);
     }
@@ -836,7 +838,7 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
         }
         for (int i = 0; i < VERT_DEBRIS_TABLE.length; i++) {
             int[] entry = VERT_DEBRIS_TABLE[i];
-            if (entry[2] == xVel && entry[3] == yVel && initialFrame == i) {
+            if (entry[2] == xVel && entry[3] == yVel && initialFrame == 7 - i) {
                 return 0x80 | i;
             }
         }
@@ -877,135 +879,104 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
                 GLCommand.BlendType.SOLID, r, g, b, l, t, 0, 0));
     }
 
-    // =====================================================================
-    // CHILD: Water Wall Debris
-    // =====================================================================
-
     /**
-     * Debris child spawned by both horizontal and vertical geysers.
-     * <p>
-     * ROM: loc_3011A - Animates through 8 frames, moves with gravity (0x38).
-     * When y &gt; Water_level: stops y_vel, halves x_vel twice, spawns splash,
-     * then continues sinking until it goes off-screen.
+     * Both walls seed their children with render_flags=$84 and radii $18.
+     * See HCZWaterWall_Horizontal_SpawnDebrisLoop (sonic3k.asm:64935-64956),
+     * HCZWaterWall_Vertical_SpawnDebrisLoop (sonic3k.asm:65209-65230),
+     * HCZWaterWall_Horizontal_SpawnSpray (sonic3k.asm:64986-65014),
+     * HCZWaterWall_SpawnVerticalSpray (sonic3k.asm:65304-65322) and
+     * HCZGeyserDebris_MoveAndSplashCheck (sonic3k.asm:65054-65075).
+     *
+     * <p>Every surviving dispatch ends in Draw_Sprite. Until that first draw
+     * the seeded bit is set, even after a pre-execution camera refresh. Then
+     * use the manager's retained Render_Sprites (sonic3k.asm:36358-36410) bit.
      */
-    static class WaterWallDebrisChild extends AbstractObjectInstance implements SpawnRewindRecreatable {
+    private abstract static class GeyserChild extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, SpritePassSubmission {
+        private boolean submitted;
+        protected int mappingFrame;
+        protected int animTimer;
 
-        private static final int GRAVITY = 0x38;
-        private static final int SLOW_GRAVITY = 8;
-        private static final int ANIM_RESET_TIMER = 2;
-        private enum DebrisState { FLYING, SINKING }
+        GeyserChild(ObjectSpawn spawn, String name) {
+            super(spawn, name);
+        }
 
+        @Override public final int getOnScreenHalfWidth() { return 0x18; }
+        @Override public final int getOnScreenHalfHeight() { return 0x18; }
+        @Override public final boolean submitsToSpritePass() { return submitted; }
+
+        @Override
+        public final void update(int vIntRunCount, PlayableEntity player) {
+            if (isDestroyed()) return;
+            submitted = advance(!submitted || isWithinSolidContactBounds());
+            if (!submitted) {
+                ObjectLifetimeOps.expireDynamic(this);
+            }
+        }
+
+        /** True for Draw_Sprite, false for HCZGeyser_Delete. */
+        abstract boolean advance(boolean visibleOnLastDraw);
+
+        final int waterLevel() {
+            var water = services().waterSystem();
+            return water == null ? 0 : water.getWaterLevelY(services().romZoneId(), services().currentAct());
+        }
+    }
+
+    static class WaterWallDebrisChild extends GeyserChild {
         private final SubpixelMotion.State motion;
-        private int mappingFrame;
-        private int animTimer = ANIM_RESET_TIMER;
-        private DebrisState state = DebrisState.FLYING;
-        private boolean splashSpawned;
+        private boolean sinking;
 
-        WaterWallDebrisChild(int x, int y, int xVel, int yVel,
-                int initialFrame, String parentArtKey) {
+        WaterWallDebrisChild(int x, int y, int xVel, int yVel, int initialFrame, String parentArtKey) {
             this(createDebrisSpawn(x, y, xVel, yVel, initialFrame));
         }
 
         private WaterWallDebrisChild(ObjectSpawn spawn) {
             super(spawn, "WaterWallDebris");
-            int subtype = spawn.subtype();
-            boolean vertical = (subtype & 0x80) != 0;
-            int tableIndex = subtype & 7;
-            int[] entry = vertical
-                    ? VERT_DEBRIS_TABLE[tableIndex]
-                    : HORZ_DEBRIS_TABLE[tableIndex];
-            int x = spawn.x();
-            int y = spawn.y();
-            int xVel = entry[2];
-            int yVel = entry[3];
-            this.motion = new SubpixelMotion.State(x, y, 0, 0, xVel, yVel);
-            this.mappingFrame = vertical ? tableIndex : 7 - tableIndex;
+            boolean vertical = (spawn.subtype() & 0x80) != 0;
+            int index = spawn.subtype() & 7;
+            int[] entry = vertical ? VERT_DEBRIS_TABLE[index] : HORZ_DEBRIS_TABLE[index];
+            motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, entry[2], entry[3]);
+            mappingFrame = 7 - index;
         }
 
         @Override
         public int getPriorityBucket() {
-            // ROM: horizontal debris priority $380 -> 7 (loc_2FFAE),
-            // vertical debris priority $280 -> 5 (loc_30390). Read back from
-            // the spawn subtype so the child carries no extra rewind scalar.
+            // Horizontal priority $380, vertical $280 (sonic3k.asm:64950,65224).
             return (spawn.subtype() & 0x80) != 0 ? 5 : 7;
         }
 
-        @Override
-        public int getX() {
-            return motion.x;
-        }
+        @Override public int getX() { return motion.x; }
+        @Override public int getY() { return motion.y; }
 
         @Override
-        public int getY() {
-            return motion.y;
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (isDestroyed()) return;
-
-            switch (state) {
-                case FLYING -> updateFlying();
-                case SINKING -> updateSinking();
-            }
-        }
-
-        private void updateFlying() {
-            // Animate
-            animTimer--;
-            if (animTimer <= 0) {
-                animTimer = ANIM_RESET_TIMER;
+        boolean advance(boolean visibleOnLastDraw) {
+            // HCZGeyserDebris_Fall (sonic3k.asm:65047-65063) starts with a zero
+            // timer. HCZGeyserDebris_WaterDrag (sonic3k.asm:65081-65093) keeps
+            // the remainder when the debris enters water.
+            if (--animTimer < 0) {
+                animTimer = sinking ? 9 : 2;
                 mappingFrame = (mappingFrame + 1) & 7;
             }
+            SubpixelMotion.moveSprite(motion, sinking ? 8 : 0x38);
+            if (sinking) {
+                return visibleOnLastDraw;
+            }
 
-            // Move with gravity
-            SubpixelMotion.moveSprite(motion, GRAVITY);
-
-            // Check water level
-            int waterLevel = getWaterLevel();
-            if (waterLevel > 0 && motion.y > waterLevel) {
-                // Stop vertical, halve horizontal twice (asr twice)
+            int water = waterLevel();
+            if (water != 0 && (motion.y & 0xFFFF) > water) {
+                // Only the velocity words change. Keep both subpixels and try
+                // one forward allocation for the splash.
                 motion.yVel = 0;
                 motion.xVel >>= 2;
-
-                // Spawn water splash at water level
-                if (!splashSpawned) {
-                    splashSpawned = true;
-                    WaterWallSplashChild splash = new WaterWallSplashChild(motion.x, waterLevel);
-                    spawnDynamicObject(splash);
-                }
-
-                state = DebrisState.SINKING;
+                sinking = true;
+                spawnDynamicObject(new WaterWallSplashChild(motion.x, water));
             }
-        }
-
-        private void updateSinking() {
-            SubpixelMotion.moveSprite(motion, SLOW_GRAVITY);
-
-            // HCZGeyserDebris_MoveInWater (sonic3k.asm:65088-65093) checks
-            // the previous render bit before Draw_Sprite. Java currently
-            // tests the current sprite bounds after movement.
-            if (!isWithinRenderSpriteBounds(0x18, 0x18)) {
-                setDestroyed(true);
-            }
-        }
-
-        private int getWaterLevel() {
-            try {
-                var ws = services().waterSystem();
-                if (ws != null) {
-                    return ws.getWaterLevelY(services().romZoneId(), services().currentAct());
-                }
-            } catch (Exception e) {
-                // fallback
-            }
-            return 0;
+            return true;
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            // ROM: Debris uses Map_HCZWaterWallDebris (8 frames, separate from main geyser).
-            // Art tiles are at ArtTile_HCZGeyser+$58, registered under HCZ_GEYSER_DEBRIS.
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HCZ_GEYSER_DEBRIS);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, motion.x, motion.y, false, false);
@@ -1015,30 +986,62 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
         }
     }
 
-    // =====================================================================
-    // CHILD: Water Wall Spray Particle
-    // =====================================================================
-
-    /**
-     * Spray particle child.
-     * <p>
-     * ROM: loc_301DE - Moves with gravity (0x28).
-     * When y &gt; Water_level: snaps to water level, advances anim by 4,
-     * transitions to surface animation. Deletes when anim ends.
-     */
-    static class WaterWallSprayChild extends AbstractObjectInstance implements SpawnRewindRecreatable {
-
-        private static final int GRAVITY = 0x28;
-
-        private enum SprayState { FALLING, SURFACE }
-
-        private final SubpixelMotion.State motion;
-        private SprayState state = SprayState.FALLING;
-        private int animId;
-        private int animTimer;
+    /** Standard scripts 0-7 and the one irregular-delay splash script. */
+    private abstract static class GeyserAnimation extends GeyserChild {
+        // All three animation calls point to the S&K copy of
+        // Ani_HCZWaterWall (sonic3k.asm:65137-65138).
+        private static final int ANI_HCZ_WATER_WALL = 0x30260;
         private int animFrame;
-        private boolean useBubbleArt;
-        private int surfaceFrameCount;
+
+        GeyserAnimation(ObjectSpawn spawn, String name) {
+            super(spawn, name);
+        }
+
+        final void restartAnimation() {
+            animTimer = 0;
+            animFrame = 0;
+        }
+
+        /**
+         * Animate_Sprite (sonic3k.asm:36197-36260) and
+         * Animate_SpriteIrregularDelay (sonic3k.asm:36278-36347).
+         * The wall uses only $FF (loop) and $FC
+         * (advance routine). Return true on that routine change.
+         */
+        final boolean animate(int animation) {
+            if (animTimer > 0) {
+                animTimer--;
+                return false;
+            }
+            try {
+                var rom = services().romReader();
+                int script = rom.readPointer16(ANI_HCZ_WATER_WALL, animation);
+                boolean irregular = animation == 8;
+                int offset = irregular ? animFrame * 2 : 1 + animFrame;
+                int frame = rom.readU8(script + offset);
+                if (frame == 0xFC) {
+                    animFrame++;
+                    return true;
+                }
+                if (frame == 0xFF) {
+                    animFrame = 0;
+                    frame = rom.readU8(script + 1);
+                }
+                animTimer = rom.readU8(irregular ? script + offset + 1 : script);
+                mappingFrame = frame;
+                animFrame++;
+                return false;
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot read Ani_HCZWaterWall", e);
+            }
+        }
+    }
+
+    static class WaterWallSprayChild extends GeyserAnimation {
+        private final SubpixelMotion.State motion;
+        private final boolean useBubbleArt;
+        private int animId;
+        private boolean routineChanged;
 
         WaterWallSprayChild(int x, int y, int xVel, int yVel,
                 boolean useBubbleArt, int animId, String parentArtKey, int initialAnimTimer) {
@@ -1048,214 +1051,85 @@ public class HCZWaterWallObjectInstance extends AbstractObjectInstance implement
         private WaterWallSprayChild(ObjectSpawn spawn) {
             super(spawn, "WaterWallSpray");
             int subtype = spawn.subtype();
-            int xVel = signedRawYWord(spawn);
             int yVel = (subtype & 0x80) != 0 ? -0x700 : 0;
-            this.motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, xVel, yVel);
-            this.useBubbleArt = (subtype & 0x40) != 0;
-            this.animId = (subtype >> 2) & 0x03;
-            // ROM: freshly allocated slots start with anim_frame_timer = 0, so
-            // Animate_Sprite loads the first frame on the child's first tick.
-            this.animTimer = subtype & 0x03;
+            motion = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, signedRawYWord(spawn), yVel);
+            useBubbleArt = (subtype & 0x40) != 0;
+            animId = (subtype >> 2) & 3;
+            animTimer = subtype & 3;
         }
+
+        @Override public int getX() { return motion.x; }
+        @Override public int getY() { return motion.y; }
 
         @Override
         public int getPriorityBucket() {
-            // ROM loc_3004A / sub_304DA: spray priority $380 / $80 = 7.
+            // Both spray paths set priority $380 (sonic3k.asm:65010,65311).
             return 7;
         }
 
         @Override
-        public int getX() {
-            return motion.x;
-        }
-
-        @Override
-        public int getY() {
-            return motion.y;
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (isDestroyed()) return;
-
-            switch (state) {
-                case FALLING -> updateFalling();
-                case SURFACE -> updateSurface();
-            }
-        }
-
-        private void updateFalling() {
-            SubpixelMotion.moveSprite(motion, GRAVITY);
-
-            int waterLevel = getWaterLevel();
-            if (waterLevel > 0 && motion.y > waterLevel) {
-                motion.y = waterLevel;
-                // Advance to surface animation
-                animId += 4;
-                state = SprayState.SURFACE;
-                surfaceFrameCount = 0;
-            }
-
-            // HCZGeyserSpray_Animate (sonic3k.asm:65110-65115) checks
-            // the previous render bit before animation and Draw_Sprite.
-            // Java currently tests the current sprite bounds after movement.
-            if (!isWithinRenderSpriteBounds(0x18, 0x18)) {
-                setDestroyed(true);
-            }
-        }
-
-        private void updateSurface() {
-            // Surface animation plays through, then deletes
-            animTimer--;
-            if (animTimer <= 0) {
-                animTimer = 3;
-                animFrame++;
-                surfaceFrameCount++;
-                if (surfaceFrameCount > 12) {
-                    setDestroyed(true);
+        boolean advance(boolean visibleOnLastDraw) {
+            // HCZGeyserSpray_Fall (sonic3k.asm:65100-65115) moves first and
+            // runs the new surface animation on the crossing pass.
+            boolean falling = animId < 4;
+            if (falling) {
+                SubpixelMotion.moveSprite(motion, 0x28);
+                int water = waterLevel();
+                if (water != 0 && (motion.y & 0xFFFF) > water) {
+                    motion.y = water;
+                    animId += 4;
+                    restartAnimation();
                 }
             }
-        }
-
-        private int getWaterLevel() {
-            try {
-                var ws = services().waterSystem();
-                if (ws != null) {
-                    return ws.getWaterLevelY(services().romZoneId(), services().currentAct());
-                }
-            } catch (Exception e) {
-                // fallback
+            if (!visibleOnLastDraw) {
+                return false;
             }
-            return 0;
-        }
-
-        /**
-         * Returns the mapping frame index for the current animation state.
-         * <p>
-         * ROM uses Ani_HCZWaterWall animations, with 25% of spray using
-         * ArtTile_Bubbles (separate bubble art). Since we don't have bubble
-         * art loaded, bubble spray uses frame 2 (single tiny dot) from the
-         * geyser sheet, giving a small bubble-like appearance.
-         * <p>
-         * Non-bubble spray: anim 0-3 map to splash effect frames.
-         * Surface anims (after hitting water): smaller fade-out frames.
-         */
-        private int getCurrentMappingFrame() {
-            if (useBubbleArt) {
-                // Bubble spray: tiny single-tile dot, frame 2
-                return 2;
-            }
-            return switch (animId) {
-                case 0 -> 2;  // tiny dot
-                case 1 -> 3 + (animFrame % 3); // frames 3,4,5 (splash cycle)
-                case 2, 3 -> 6 + (animFrame % 2); // frames 6,7 (splash cycle)
-                case 4, 5, 6, 7 -> 8; // small surface frame
-                default -> 2;
-            };
+            // Only HCZGeyserSpray_OnWater tests routine (sonic3k.asm:65118-65125).
+            // Bubble script 4 starts with $FC, so the crossing still draws and
+            // the first OnWater pass retires it.
+            routineChanged |= animate(animId);
+            return falling || !routineChanged;
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            // ROM: spray art_tile = ArtTile_HCZGeyser+$30 (75%) or ArtTile_Bubbles (25%).
-            // Use the spray-specific sheet (tile indices offset by $30) for non-bubble,
-            // or the bubble sheet for bubble spray.
-            String renderKey = useBubbleArt
-                    ? Sonic3kObjectArtKeys.HCZ_BUBBLES
-                    : Sonic3kObjectArtKeys.HCZ_GEYSER_SPRAY;
-            PatternSpriteRenderer renderer = getRenderer(renderKey);
+            PatternSpriteRenderer renderer = getRenderer(useBubbleArt
+                    ? Sonic3kObjectArtKeys.HCZ_BUBBLES : Sonic3kObjectArtKeys.HCZ_GEYSER_SPRAY);
             if (renderer != null) {
-                int frame = getCurrentMappingFrame();
-                renderer.drawFrameIndex(frame, motion.x, motion.y, false, false);
+                renderer.drawFrameIndex(mappingFrame, motion.x, motion.y, false, false);
             }
         }
     }
 
-    // =====================================================================
-    // CHILD: Water Wall Splash
-    // =====================================================================
-
-    /**
-     * Water splash child spawned when debris hits the water surface.
-     * <p>
-     * ROM: loc_3023E - Uses Map_HCZWaterWall with ArtTile_HCZGeyser+$30, palette 1.
-     * Animates through splash frames, then deletes.
-     */
-    static class WaterWallSplashChild extends AbstractObjectInstance implements SpawnRewindRecreatable {
-
-        private static final int TOTAL_FRAMES = 8;
-
-        private int x;
-        private int y;
-        private int animTimer = 3;
-        private int totalFramesPlayed;
-
-        WaterWallSplashChild(int x, int y, String parentArtKey) {
-            this(createChildSpawn(x, y));
-        }
-
+    static class WaterWallSplashChild extends GeyserAnimation {
         WaterWallSplashChild(int x, int y) {
             this(createChildSpawn(x, y));
         }
 
         private WaterWallSplashChild(ObjectSpawn spawn) {
             super(spawn, "WaterWallSplash");
-            this.x = spawn.x();
-            this.y = spawn.y();
         }
 
-        @Override
-        public int getX() {
-            return x;
-        }
-
-        @Override
-        public int getY() {
-            return y;
-        }
+        @Override public int getX() { return spawn.x(); }
+        @Override public int getY() { return spawn.y(); }
 
         @Override
         public int getPriorityBucket() {
-            // ROM loc_30130 splash allocation: priority $200 / $80 = 4.
+            // HCZGeyserDebris_MoveAndSplashCheck (sonic3k.asm:65054-65075) sets priority $200.
             return 4;
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (isDestroyed()) return;
-
-            animTimer--;
-            if (animTimer <= 0) {
-                animTimer = 3;
-                totalFramesPlayed++;
-                if (totalFramesPlayed >= TOTAL_FRAMES) {
-                    setDestroyed(true);
-                }
-            }
-        }
-
-        /**
-         * Returns mapping frame for splash animation (Ani_HCZWaterWall anim 8).
-         * ROM sequence: frames 1,9,1,A,0,9,1,A,1,9,0,A,4,8,2,FC
-         * Simplified: cycle through small splash frames from the geyser sheet.
-         */
-        private int getSplashMappingFrame() {
-            // Anim 8 sequence uses geyser sheet frames 9 and 10 primarily
-            return switch (totalFramesPlayed % 4) {
-                case 0 -> 9;
-                case 1 -> 10;
-                case 2 -> 9;
-                case 3 -> 10;
-                default -> 9;
-            };
+        boolean advance(boolean visibleOnLastDraw) {
+            // HCZGeyserSplash_Animate (sonic3k.asm:65128-65135).
+            return visibleOnLastDraw && !animate(8);
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            // ROM: splash art_tile = ArtTile_HCZGeyser+$30, palette 1.
-            // Use the spray-specific sheet (tile indices offset by $30).
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HCZ_GEYSER_SPRAY);
             if (renderer != null) {
-                renderer.drawFrameIndex(getSplashMappingFrame(), x, y, false, false);
+                renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
             }
         }
     }

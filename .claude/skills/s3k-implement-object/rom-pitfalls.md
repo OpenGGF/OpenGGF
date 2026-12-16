@@ -6961,6 +6961,16 @@ for another loading delay. A regression should enter from a real externally
 owned in-level card and verify the new bonus card progresses.
 
 
+## Preserve the last submitted draw during a geyser burst
+
+The new debris and spray start with bit 7 set. After the first dispatch,
+use the preceding sprite pass, including for a stationary surface effect.
+The crossing pass can change the routine without retiring the child.
+`HCZGeyserSpray_Fall` and `HCZGeyserSpray_OnWater` (sonic3k.asm:65100-65125)
+consume that change on different passes. Keep the debris animation timer
+and both motion fractions across the waterline. Exercise the right edge
+and a forced recreation with `TestHCZWaterWallChildren`.
+
 ## Saved water height does not replace movement state (2026-11-04)
 
 Both `Load_Starpost_Settings` saved-block paths (sonic3k.asm:61800-61856)
