@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Extracts the portable-package zPSG_EnvTbl payload from a REV00 or REV01 ROM. */
+/** Decodes the shared PSG envelope table for stock playback and portable packages. */
 public final class Sonic2PackageEnvelopes {
     public static final int COUNT = 13;
     private static final int DECOMPRESS_SOUND_DRIVER = 0xec04a;

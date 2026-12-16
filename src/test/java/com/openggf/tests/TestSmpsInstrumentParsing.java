@@ -1,5 +1,11 @@
 package com.openggf.tests;
 import com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig;
+import com.openggf.data.Rom;
+import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
+import com.openggf.game.sonic2.audio.smps.Sonic2SmpsLoader;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 
 import com.openggf.game.GameServices;
 import org.junit.jupiter.api.Test;
@@ -13,9 +19,27 @@ import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TestSmpsInstrumentParsing {
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void musicAndEffectsResolvePsgTonesInDriverPointerOrder() {
+        try (Rom rom = new Rom()) {
+            assertTrue(rom.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
+            var loader = new Sonic2SmpsLoader(rom);
+            // zPSG_EnvTbl (s2.sounddriver.asm:3725-3735) selects tone 5
+            // before tone 6, despite their reversed storage order.
+            var oneUp = loader.loadMusic(Sonic2Music.EXTRA_LIFE.id);
+            var leaves = loader.loadSfx(Sonic2Sfx.LEAVES.id);
+            assertAll(
+                    () -> assertEquals(0, oneUp.psgEnvelopeByteAt(5, 0)),
+                    () -> assertEquals(3, leaves.psgEnvelopeByteAt(6, 0)));
+        }
+    }
 
     static class MockSynthesizer extends VirtualSynthesizer {
         final List<String> writeLog = new ArrayList<>();

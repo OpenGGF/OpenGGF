@@ -13,7 +13,12 @@ public class Sonic2SmpsData extends AbstractSmpsData {
     }
 
     public Sonic2SmpsData(byte[] data, int z80StartAddress) {
+        this(data, z80StartAddress, null);
+    }
+
+    Sonic2SmpsData(byte[] data, int z80StartAddress, Map<Integer, byte[]> psgEnvelopes) {
         super(data, z80StartAddress, true);
+        this.psgEnvelopes = psgEnvelopes;
         SmpsHeaderDecoder.parseInto(this, SmpsHeaderDecoder.Format.Z80_LITTLE_ENDIAN);
     }
 
@@ -57,10 +62,7 @@ public class Sonic2SmpsData extends AbstractSmpsData {
 
     @Override
     public byte[] getPsgEnvelope(int id) {
-        if (psgEnvelopes != null && psgEnvelopes.containsKey(id)) {
-            return psgEnvelopes.get(id);
-        }
-        return Sonic2PsgEnvelopes.getEnvelope(id);
+        return psgEnvelopes == null ? Sonic2PsgEnvelopes.getEnvelope(id) : psgEnvelopes.get(id);
     }
 
     @Override
