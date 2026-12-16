@@ -16,7 +16,9 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
+import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.ArrayList;
@@ -383,7 +385,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
      * (:199451-199455).
      */
     public static final class ChainspikeChild extends AbstractObjectInstance
-            implements TouchResponseProvider, RewindRecreatable {
+            implements TouchResponseProvider, TouchResponseAttackable, RewindRecreatable {
 
         static final int CHILD_COUNT = 4;
         /** {@code dc.b 0,$14 / 0,-$14 / $14,0 / -$14,0} (:199521-199527). */
@@ -412,7 +414,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
         private static final int EXTEND_FRAMES = 0x17;
         /** {@code move.w #$5F,$2E(a0)} (:199445). */
         private static final int RETRACT_FRAMES = 0x5F;
-        /** {@code RawAni_91ED4} (:199510-199511) over {@code moveq #$18,d3} steps (:199500). */
+        /** RawAni_91ED4 (sonic3k.asm:199510-199511). The last entry is outside the travel loop. */
         private static final int[] EXTENSION_FRAMES = { 7, 6, 5, 4, 2 };
         private static final int EXTENSION_STEP = 0x18;
 
@@ -438,6 +440,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
         private int extendVelocity;
         private int extendTimer;
         private int collisionFlags;
+        private byte collisionProperty;
         private int mappingFrame;
 
         ChainspikeChild(ObjectSpawn spawn, ChainspikeBadnikInstance body, int index) {
@@ -482,6 +485,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
                 }
                 phase = Phase.EXTENDING;
                 collisionFlags = SPIKE_EXTENDED_FLAGS;
+                collisionProperty = -1; // loc_91DAE (sonic3k.asm:199387-199396)
                 extendVelocity = parentFlipped ? -EXTEND_SPEED : EXTEND_SPEED;
                 extendOffset = 0;
                 extendTimer = EXTEND_FRAMES;
@@ -498,18 +502,16 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
                 body.clearExtendSignal();
                 return;
             }
-            // btst #1,render_flags(a0) / sne d0 / tst.w y_vel(a0) / bmi / not.b d0
-            // (:199418-199423): only the outbound half looks for a floor.
-            boolean outbound = extendVelocity > 0;
+            // loc_91D6C flips the upper spike. Only outward travel checks terrain
+            // and rearms a struck spike (sonic3k.asm:199364-199370,199407-199430).
+            boolean outbound = (extendVelocity < 0) == (index == 1);
             if (outbound) {
-                // tst.w d1 / bmi.s loc_91E46 (:199445-199446): the floor turns it around.
                 if (hitFloor()) {
                     bounceBack();
                     return;
                 }
-                // tst.b collision_flags(a0) / beq.s loc_91E40 (:199432): a spike whose flags
-                // have been cleared is the one that turns around here; a live one falls
-                // through to the ordinary Obj_Wait below.
+                // loc_91E40 restores only the flags before reversing the spike
+                // (sonic3k.asm:199442-199450). A floor reversal bypasses this write.
                 if (collisionFlags == 0) {
                     collisionFlags = SPIKE_EXTENDED_FLAGS;
                     bounceBack();
@@ -529,15 +531,16 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
             extendVelocity = -(extendVelocity >> 2);
         }
 
-        /** {@code sub_91EB0} :199475-199508 over {@code RawAni_91ED4}. */
+        /** sub_91EB0 (sonic3k.asm:199486-199506) counts the animation index down from 3. */
         static int frameForExtension(int distance) {
             int bound = 0;
-            for (int i = 0; i < EXTENSION_FRAMES.length - 1; i++) {
+            for (int index = 3; index > 0; index--) {
                 bound += EXTENSION_STEP;
                 if (distance <= bound) {
-                    return EXTENSION_FRAMES[i];
+                    return EXTENSION_FRAMES[index];
                 }
             }
+            // Both the fourth band and the beyond-range fallback use index zero.
             return EXTENSION_FRAMES[0];
         }
 
@@ -573,9 +576,18 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public int getCollisionProperty() {
-            // move.b #-1,collision_property(a0) (:199402) while extended; SetUp_ObjAttributes3
-            // leaves it zero otherwise.
-            return phase == Phase.EXTENDING ? -1 : 0;
+            return collisionProperty;
+        }
+
+        @Override
+        public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+            if (collisionFlags != SPIKE_EXTENDED_FLAGS) {
+                return;
+            }
+            // Touch_Enemy (sonic3k.asm:20945-20958) reflects the player using the
+            // pre-hit property. The child sees the cleared flags on its own turn.
+            collisionFlags = 0;
+            collisionProperty--;
         }
 
         @Override

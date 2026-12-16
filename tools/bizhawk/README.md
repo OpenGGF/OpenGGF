@@ -112,6 +112,183 @@ children and release it before queued tests. Engine captures continue through
 GameplayCaptureTool. The Lua exporter host above remains available for its
 explicit isolated diagnostic workflow.
 
+### Fixed controller movement from a declared start
+
+[`S3kRouteProbe.cs`](S3kRouteProbe.cs) compares a controller route to
+the locked-on cartridge. Use the same roster and initial conditions
+for both runs. The sync BK2 supplies emulator settings only. The probe
+checks the ROM, selects an act and roster in the menu, then starts playback.
+It repeats the current input across lag. After the declared start there
+are no RAM writes, savestate loads or corrections from a replay.
+
+- `mhz1` uses the fresh level start. Row 0 in the
+  [controller BK2](../../src/test/resources/routes/s3k) primes the input.
+  Observation 0 is the initial state. Row 1 is the first live input.
+- `cnz1` uses a [positioned start](../../src/test/resources/inputs/s3k/cnz1-miniboss)
+  at the third post with a fresh camera, no checkpoint and no carried state.
+  It places the leader on the floor and bypasses the opening airlift for Sonic.
+  The second player keeps its own coordinates. This measures the approach
+  to the boss from this position only. Row −1 is the initial state and
+  row 0 follows the first live input. Text rows give a repeat count and
+  a hexadecimal mask with Up, Down, Left, Right, A, B and C in bits 0–6.
+  The Carnival Night files use A for Jump.
+- `dez1` selects Death Egg Act 1 through the menu. It uses the same
+  text format and initial row −1, with no positioning or checkpoint
+  writes. The [spike controls](#death-egg-spike-controls) retain B for Jump.
+
+Run this Bash block from the checkout under
+`agent-run --cores 5 --mem 536M --est 2m -- bash`. Export absolute
+`BIZHAWK_HOME` (2.11), `ROM` (S3K) and `TASK_DIR` (private scratch
+outside Git) paths. Use the initialized TraceChaser checkout or set
+`TRACECHASER_REPO` to another checkout containing the same pinned commit.
+
+```bash
+set -euo pipefail
+: "${BIZHAWK_HOME:?}" "${ROM:?}" "${TASK_DIR:?}"
+root=$(git rev-parse --show-toplevel)
+pin=$(git rev-parse HEAD:tools/tracechaser)
+source_repo=${TRACECHASER_REPO:-"$root/tools/tracechaser"}
+out="$TASK_DIR/routes"
+mkdir "$out"
+mkdir "$out/host" "$out/temp"
+export TMPDIR="$out/temp"
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
+git -C "$source_repo" archive "$pin" bizhawk bizhawk-headless dependencies docs |
+    tar -x -C "$out/host"
+cd "$out/host"
+export MONO_PATH="$BIZHAWK_HOME/dll" LD_LIBRARY_PATH="$BIZHAWK_HOME/dll"
+bash bizhawk/preflight_bizhawk_2_11.sh --bizhawk-home "$BIZHAWK_HOME"
+bash bizhawk-headless/build.sh
+bin="$PWD/bizhawk-headless/bin/Release"
+mono /usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe /nologo /deterministic+ \
+    /langversion:7.3 /reference:System.IO.Compression.dll /out:"$out/Observe.exe" \
+    /reference:"$bin/BizHawk.Headless.Gpgx.exe" \
+    /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Cores.dll" \
+    /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Common.dll" \
+    /reference:"$BIZHAWK_HOME/dll/Newtonsoft.Json.dll" \
+    /reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll \
+    "$root/tools/bizhawk/S3kRouteProbe.cs"
+export MONO_PATH="$bin:$MONO_PATH"
+sync_movie="$root/src/test/resources/traces/s3k/_movies/s3k-knuckles-complete-superemeralds.bk2"
+routes="$root/src/test/resources/routes/s3k"
+cnz="$root/src/test/resources/inputs/s3k/cnz1-miniboss"
+mono "$out/Observe.exe" "$ROM" "$sync_movie" "$routes/mhz1-sonic-fresh-320.bk2" \
+    1 0 mhz1 80 > "$out/mhz.log"
+mono "$out/Observe.exe" "$ROM" "$sync_movie" "$cnz/sonic-320.txt" \
+    1 0 cnz1 83 1559 1561 > "$out/cnz.log"
+tail -n 1 "$out/mhz.log" "$out/cnz.log"
+```
+
+The arguments after the three paths are player (0 for the team, 1 Sonic,
+2 Tails, 3 Knuckles), extra neutral inputs (0–600), start and menu wait.
+Keep the wait fixed when comparing clocks. An optional final pair requests
+dynamic `SLOT` observations over an inclusive input interval.
+An `END` line and exit 0 mean the input ran out. Confirm the actual act
+and player state before counting a clear. A `DEATH` line gives the first
+death row and exits 2.
+
+`DATA` gives the input index, accumulated lag, level clock, camera X and
+Y, rings, then two player slots in order. Each has centre X and Y, both
+fractions, signed X speed, Y speed and inertia, air, rolling, object
+control and angle. The suffix gives zone/act, game mode, host frame,
+vertical interrupt count, RNG and both status bytes. Check the second
+slot's role before comparing it. Solo Sonic's carrier is temporary.
+`SLOT` gives input, slot, code, routine, collision flags, X and Y, both
+fractions, X and Y speeds, status, collision property and mapping frame.
+
+#### Compare an exact movement window
+
+[`S3kMotionWindow`](../../src/test/java/com/openggf/tests/S3kMotionWindow.java) checks the
+sample count and a SHA-256 of ten big-endian words per actor. Object
+control, camera, rings and clock values are separate observations.
+For example, regenerate the Carnival Night solo prefix with the first
+index, length and number of slots below. It includes the carrier.
+
+```bash
+python3 - "$out/cnz.log" -1 2858 2 > "$out/native.txt" <<'PY'
+import hashlib, struct, sys
+
+path, first, length, players = sys.argv[1:]
+first, length, players = int(first), int(length), int(players)
+assert length > 0 and players in (1, 2)
+digest, count = hashlib.sha256(), 0
+with open(path) as stream:
+    for line in stream:
+        if not line.startswith("DATA "):
+            continue
+        row = list(map(int, line[5:].split(",")))
+        assert row[0] == first + count and len(row) == 35
+        buf = bytearray()
+        for start in (6, 17)[:players]:
+            fields = row[start:start + 9] + [row[start + 10]]
+            buf += struct.pack(">10H", *(v & 65535 for v in fields))
+        digest.update(buf)
+        print("MOTION", row[0], buf.hex())
+        count += 1
+        if count == length:
+            break
+assert count == length
+print(digest.hexdigest(), file=sys.stderr)
+PY
+```
+
+This produces `d65762070e00fa78225c3d1a62ddd6614ad54ad1d40ffc3c3275388947878dbd`.
+Enable `-Dopenggf.motion.show=cnz` in the corresponding queued Java route
+test, save its output in `$out/java.log` and run
+`diff -u "$out/native.txt" <(grep '^MOTION ' "$out/java.log")`.
+Use the route's declared name to inspect another window. Start at the
+first differing word, keeping both input indices fixed. A passing prefix
+says nothing about later samples.
+
+#### Death Egg spike controls
+
+Run the setup above first. Keep the cartridge, host and scratch directory.
+This generates repeat counts from the original controller movie. No V5
+physics or event row supplies input. The [contact record](../../docs/architecture/validation/levels/s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
+gives the five paths and the phase control. Filter `SLOT` for code
+`$91D52` (597330) and slot 9 on the solo Sonic approach. At input 853
+in `sonic.log`, the collision flags and property are 0 and 254.
+At 846 and 847 in `early.log` they are 24 and 254, then 0 and 253.
+
+```bash
+movie="$root/src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/s3k-sonic-tails-complete-emeralds.bk2"
+python3 - "$movie" "$out" <<'PY'
+import hashlib, itertools, pathlib, sys, zipfile
+
+movie, out = map(pathlib.Path, sys.argv[1:])
+assert hashlib.sha256(movie.read_bytes()).hexdigest() == "ad40fb0b0a74fa12b08ab71b2e48a7455b388d14f43f4cded502ac4a15d1b3c0"
+with zipfile.ZipFile(movie) as archive:
+    lines = archive.read("Input Log.txt").decode().splitlines()
+assert lines[0] == "[Input]" and lines[1].startswith("LogKey:#Power|Reset|#P1 Up|")
+start = 2 + 468982
+pad = []
+for row in lines[start:start + 975]:
+    assert row.startswith("|..|") and row[12:] == "|........|"
+    buttons = row[4:12]
+    assert all(b in (".", key) for b, key in zip(buttons, "UDLRABC."))
+    pad.append(sum(1 << i for i, b in enumerate(buttons) if b != "."))
+assert len(pad) == 975
+def write(name, masks):
+    with (out / (name + ".txt")).open("w") as stream:
+        for mask, group in itertools.groupby(masks):
+            print(len(list(group)), format(mask, "02X"), file=stream)
+write("original", pad)
+write("team", pad[:500] + [0] * 68 + pad[568:950])
+for index in (824, 834):
+    write("spin" + str(index), pad[:index] + [2] * 11 + [34] * 3 + [32] * 2 + [0] * 94)
+PY
+observe_death_egg() {
+    mono "$out/Observe.exe" "$ROM" "$movie" "$out/$1.txt" "$2" 0 dez1 "$3" 500 900 > "$out/$4.log"
+    tail -1 "$out/$4.log"
+}
+observe_death_egg original 1 80 sonic
+observe_death_egg spin824 1 80 early
+observe_death_egg spin834 1 80 late
+observe_death_egg original 2 80 tails
+observe_death_egg team 0 80 team
+observe_death_egg team 0 86 teamplus6
+```
+
 ### HCZ phase publication diagnostic
 
 [`S3kHczPhaseProbe.cs`](S3kHczPhaseProbe.cs) preserves the read-only original-E

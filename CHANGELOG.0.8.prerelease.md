@@ -324,7 +324,9 @@ under the matching area heading; see the
   as on the cartridge.
 
 - Death Egg Chainspike children keep their collision slots until the parent
-  retires. Super Tails' Flickies keep their target position through the pass
+  retires. Attacking a retracting spike no longer bounces the player again
+  on the next step. Both tips show the chain extending in the right order.
+  Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.
 
 - Death Egg's conveyor pads preserve the running animation when a

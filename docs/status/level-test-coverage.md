@@ -3151,6 +3151,11 @@ retain the remaining PLC, later-route, queue and API pin obligations; this does
 not certify a complete act matrix or complete emerald chain.
 
 
+The [Act 1 Chainspike return](../architecture/validation/levels/s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
+matches cartridge movement, collision bytes and frames on five input
+controls. The [Act 2 upper spike](../architecture/validation/levels/s3k-dez-act2.md#upper-chainspike-return-2026-12-16)
+covers the mirrored hit sequence on a positioned conveyor approach.
+
 ### DEZ native tube/Chainspike component follow-up — 2026-10-23
 
 The [DEZ2 matrix](../architecture/validation/levels/s3k-dez-act2.md#native-tube-ownership-and-chainspike-probe-correction--2026-10-23)
