@@ -1010,6 +1010,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
     }
 
+    // Knuckles_Gliding_HitWall and Knuckles_Wall_Climb both read
+    // Disable_wall_grab (sonic3k.asm:30812-30814, 31074-31076).
+    boolean isKnucklesWallGrabSuppressed() {
+        if (currentZone == Sonic3kZoneIds.ZONE_CNZ && currentAct == 0) {
+            return cnzEvents != null && cnzEvents.isWallGrabSuppressed();
+        }
+        return isKnucklesBgRiseWallGrabSuppressed();
+    }
+
     public boolean isKnucklesBgRiseWallGrabSuppressed() {
         return currentZone == Sonic3kZoneIds.ZONE_MGZ && currentAct == 1
                 && mgzEvents != null && mgzEvents.isKnucklesBgRiseWallGrabSuppressed();

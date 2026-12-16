@@ -1152,22 +1152,7 @@ public class SidekickCpuController {
         int anchorY = levelStartLeaderCentreY != Integer.MIN_VALUE
                 ? levelStartLeaderCentreY
                 : leader.getCentreY();
-        sidekick.setCentreXPreserveSubpixel((short) (anchorX + LEVEL_START_X_OFFSET));
-        sidekick.setCentreYPreserveSubpixel((short) (anchorY + LEVEL_START_Y_OFFSET));
-
-        controlCounter = 0;
-
-        approachFrameCount = 0;
-        despawnCounter = 0;
-        normalFrameCount = 0;
-        jumpingFlag = false;
-        lastInteractObjectId = -1; // ROM Tails_interact_ID unset until next UpdateObjInteract
-        diagnosticS3kInteractWord = 0;
-        sidekick.setControlLocked(false);
-        ObjectControlState.none().applyTo(sidekick);
-        sidekick.setXSpeed((short) 0);
-        sidekick.setYSpeed((short) 0);
-        sidekick.setGSpeed((short) 0);
+        resetLevelStartFollower(anchorX, anchorY);
         // Preserve zone-event-set in-air state. S3K MGZ1 / HCZ1 / LRZ1
         // set status_InAir on the sidekick during applyZonePlayerState
         // (ROM sonic3k.asm:8164-8237 mirrors loc_6886 / loc_68A6 setting
@@ -1195,7 +1180,10 @@ public class SidekickCpuController {
             leader.prefillPositionHistoryWithCentre(
                     (short) (anchorX + LEVEL_START_X_OFFSET),
                     (short) (anchorY + LEVEL_START_Y_OFFSET));
-        } else if (!preserveExistingLeaderPrefill) {
+        } else if (!preserveExistingLeaderPrefill && !transientCarrySidekick) {
+            // A temporary carrier joins after Sonic_Init_Continued
+            // (sonic3k.asm:21972-21977) filled the ring. Keep it and the
+            // first live sample even when the carrier missed the prefill token.
             // The ROM CPU routine reads Sonic's delayed position buffer
             // (S2 s2.asm:38808-38815, S3K sonic3k.asm:26604-26605).
             // Trace/bootstrap level placement can move the leader after sprite
@@ -1208,15 +1196,25 @@ public class SidekickCpuController {
 
     /**
      * Lighter-weight placement refresh used when the bootstrap path has
-     * already populated the leader's Pos_table pre-fill. Re-anchors the
-     * sidekick at the Tails-spawn offset and clears transient CPU counters
+     * already populated the leader's Pos_table pre-fill. Re-anchors a
+     * regular follower and clears transient CPU counters
      * WITHOUT touching the leader's Pos_table — the bootstrap pre-fill plus
      * the prelude's per-frame Sonic_RecordPos writes are the authoritative
      * source for the ring at this point.
      */
     private void applyLevelStartSidekickPlacementSkipPrefill() {
-        sidekick.setCentreXPreserveSubpixel((short) (leader.getCentreX() + LEVEL_START_X_OFFSET));
-        sidekick.setCentreYPreserveSubpixel((short) (leader.getCentreY() + LEVEL_START_Y_OFFSET));
+        resetLevelStartFollower(leader.getCentreX(), leader.getCentreY());
+        sidekick.setAir(false);
+    }
+
+    private void resetLevelStartFollower(int anchorX, int anchorY) {
+        // loc_68D8 (sonic3k.asm:8222-8229) already placed the temporary
+        // carrier at the leader. If pickup is bypassed, loc_13AF4
+        // (sonic3k.asm:26498-26511) resets motion without moving either actor.
+        if (!transientCarrySidekick) {
+            sidekick.setCentreXPreserveSubpixel((short) (anchorX + LEVEL_START_X_OFFSET));
+            sidekick.setCentreYPreserveSubpixel((short) (anchorY + LEVEL_START_Y_OFFSET));
+        }
 
         controlCounter = 0;
 
@@ -1231,7 +1229,6 @@ public class SidekickCpuController {
         sidekick.setXSpeed((short) 0);
         sidekick.setYSpeed((short) 0);
         sidekick.setGSpeed((short) 0);
-        sidekick.setAir(false);
     }
 
     private boolean shouldEnterLevelEventDormantMarker() {

@@ -637,10 +637,13 @@ The [MGZ2 floating capsule and results](../architecture/validation/levels/s3k-mg
 have focused dispatch witnesses. The two maintained replays and the
 Sonic+Tails standalone segment reach their full comparison gates.
 
-The [CNZ1 completion matrix](../architecture/validation/levels/s3k-cnz-act1.md#re-authored-miniboss-completion-inputs--2026-12-03)
-records both seeded 320 px BizHawk replays and all five engine products
-through the Act 2 control handoff. All 14 completion and rewind cases pass
-with the replacement inputs.
+The [CNZ1 movement comparison](../architecture/validation/levels/s3k-cnz-act1.md#miniboss-movement-from-the-third-post-2026-12-16)
+covers four rosters at all five widths from a positioned start. The 45
+cases include the original Knuckles fall and nine repeated rewind checks
+per clear. At 320 the Tails and Knuckles movements match through Act 2
+control. The Sonic cases first differ during or after the reload.
+The [earlier five products](../architecture/validation/levels/s3k-cnz-act1.md#re-authored-miniboss-completion-inputs--2026-12-03)
+retain the previous inputs and results.
 
 The [CNZ1 end-sign allocation check](../architecture/validation/levels/s3k-cnz-act1.md#end-sign-allocation-frame--2026-12-04)
 pins the post-boss refresh fall-through and the full landing countdown.

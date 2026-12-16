@@ -127,6 +127,44 @@ class TestSidekickCpuFollowParity {
     }
 
     @Test
+    void temporaryCarrierKeepsItsSpawnAndTheLeadersDelayedTarget() {
+        // loc_68D8 (sonic3k.asm:8222-8229) creates temporary Player_2 at the leader.
+        // The leader's own history is offset, even though this actor is not.
+        for (boolean prelude : new boolean[] {false, true}) {
+            TestableSprite sonic = new TestableSprite("sonic");
+            sonic.setGameRulesForTest(GameRules.SONIC_3K);
+            sonic.setCentreX((short) 0x1200);
+            sonic.setCentreY((short) 0x0320);
+            TestableSprite tails = new TestableSprite("tails_p2");
+            tails.setGameRulesForTest(GameRules.SONIC_3K);
+            tails.setCpuControlled(true);
+            tails.setCentreX(sonic.getCentreX());
+            tails.setCentreY(sonic.getCentreY());
+            var controller = new SidekickCpuController(tails, sonic);
+            controller.setTransientCarrySidekick(true);
+            if (prelude) {
+                controller.applyLevelStartSidekickPlacementForBootstrap();
+            } else {
+                sonic.prefillPositionHistoryWithOffset(-0x20, 4);
+            }
+            sonic.setCentreX((short) 0x1201);
+            sonic.recordFollowerHistoryForTick();
+            tails.setXSpeed((short) 0x100);
+            tails.setYSpeed((short) 0x100);
+            controller.update(0x1000);
+
+            assertSame(SidekickCpuController.State.NORMAL, controller.getState());
+            assertEquals(0x1200, tails.getCentreX());
+            assertEquals(0x0320, tails.getCentreY());
+            assertEquals(0, tails.getXSpeed());
+            assertEquals(0, tails.getYSpeed());
+            assertEquals(0x11E0, sonic.getCentreX(16));
+            assertEquals(0x0324, sonic.getCentreY(16));
+            assertEquals(0x1201, sonic.getCentreX(0));
+        }
+    }
+
+    @Test
     void s3kFreshSpawnInitFrameResetsKinematicsWithoutRunningNormalCpu() {
         TestableSprite sonic = new TestableSprite("sonic");
         sonic.setGameRulesForTest(GameRules.SONIC_3K);

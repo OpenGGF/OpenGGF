@@ -461,3 +461,86 @@ countdown. The solo Tails CNZ segment matches the native end-sign
 trajectory and `Random_Number` sequence through the underwater balloons.
 The Sonic complete run, Sonic and Tails segment and zone slice remain
 green with identical reports.
+
+## Miniboss movement from the third post (2026-12-16)
+
+The [fixed-input observer](../../../../tools/bizhawk/README.md#fixed-controller-movement-from-a-declared-start)
+uses the locked-on cartridge and the same controller masks as
+`TestS3kCnz1MinibossCompletionEdge`. Use `cnz1`, 83 menu waits and zero
+tail. The fresh inlet bypasses the airlift, places P1 at the third post
+and clears checkpoint ownership. There is no preceding level history.
+Observation −1 precedes input. All hit and movement indices here start
+at zero. Subtract one from the older BizHawk hit ticks above.
+
+| Roster | Input file | Four coil hits | Exact consecutive observations | First movement difference |
+| --- | --- | --- | ---: | --- |
+| Sonic | `sonic-320.txt` | 1148, 1593, 1850, 1995 | 3,974, both slots | 3973 in Act 2 |
+| Sonic with Tails | `sonic-320.txt` | 1148, 1593, 1856, 1980 | 2,858, both slots | 2857 at rebase |
+| Tails | `tails-native-gate.txt` | 976, 1297, 1769, 2149 | 4,094 | None through 4092 |
+| Knuckles | `knuckles-native-gate.txt` | 952, 1413, 1734, 2552 | 4,584 | None through 4582 |
+| Knuckles, original fall | `knuckles-wall-fall.txt` | 952, 1413, then death | 2,083 | None through 2081 |
+
+Every window checks centre, both fractions, both velocities, ground
+speed, air, rolling and angle after each input. These are consecutive
+samples at the same input index, including the initial state. Four separate
+problems had been obscured by checking only the arrival or the total hits.
+
+1. Solo Sonic used to take the team's last two hits, and P1 first moved
+   differently at 1899. The temporary carrier already starts at Sonic's
+   centre in `loc_68D8` (sonic3k.asm:8222-8229). The bypass in
+   `loc_13AF4` (sonic3k.asm:26498-26511) clears motion and control
+   without moving Tails to the regular follower offset.
+2. Rebuilding the entire delay history on this bypass lost the first
+   recorded target. Keep the entries from `Sonic_Init_Continued`
+   (sonic3k.asm:21972-21977). This reduced 2,856 differing carrier
+   observations to one, at the top.
+3. A continued ride ends at the exact right edge. `SolidObjectFull_1P`
+   and `loc_1DC98` (sonic3k.asm:41061-41080) clear both the rider and the
+   top's standing bit. The next side contact moves the carrier to X 13041
+   at 1561 and Knuckles to X 13097 at 863. Leaving the top bit set put
+   each player two pixels short.
+4. The background event disallows a wall grab before the camera locks.
+   `CNZ1BGE_Normal` (sonic3k.asm:107503-107523) sets the flag in the
+   tunnel. `AfterBoss_CNZ` (sonic3k.asm:176675-176678) returns with it set.
+   `CNZ1BGE_DoTransition` (sonic3k.asm:107654-107681) releases it.
+   Knuckles leaves glide at 1623 with flag 2 and Y velocity 736. The old
+   input really does fall on both machines. Changing the finish kept the
+   first two hits and earned the other two in ordinary play.
+
+### Checks outside the movement digest
+
+At 80 menu waits the cartridge clock was 701 interrupts ahead of the
+engine. At 83 it was 704 ahead. The latter keeps the floor-check phase
+of `loc_1A75C` (sonic3k.asm:35664-35690) for the observed dropped rings.
+All 2,246 live ring samples then matched, including positions, fractions
+and velocity. The 11 solo and 10 team ring-count differences disappeared
+with no change to the player movement. The short camera differences in
+the positioned Tails and Knuckles inlets end by input 26.
+
+Both Sonic cases still have differences after the common Act 1 prefix.
+The results job starts at input 2850. At 2853 the cartridge module byte
+is `$01` for solo and `$81` for the team. The engine rebases both at
+2857. The cartridge rebases at 2857 and 2858. After release, the next
+four archives finish three or four inputs later on the cartridge.
+The right camera bound opens at 3971 in the engine and 3974 or 3975 on
+the cartridge. At 3973 the solo leader reaches the clamp with speed 84
+in the engine and zero on the cartridge. Compared from the first free
+run, 419 solo and 425 team P1 samples agree. That relative check explains
+the difference and does not extend the same-input counts. The tests do
+not shift inputs or impose a delay.
+
+### Fixed input and rewind at all five display widths
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestS3kCnz1MinibossCompletionEdge test`
+passed 45 cases without skips. Twenty ordinary clears and twenty matching
+rewind runs cover the four rosters at 320, 352, 400, 528 and 800. Each
+repeats nine restore windows twice. Two dormant starts, no input, a
+truncated approach and the original Knuckles fall are the negative
+controls. The restore windows stay on one side of the level replacement.
+
+Only solo Sonic at 800 uses `sonic-wide-finish.txt`. The 320 input
+lost him at 2982 after two hits. Both finishes share hits 1148 and 1593.
+The new finish earns hits 2004 and 2243. The other widths retain their
+ordinary stream. Playing the old 800 inputs on the 320 cartridge also
+reproduced the engine's deaths or unfinished attempt at that width.
+A wide clear establishes playability for those inputs only.

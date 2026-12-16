@@ -1484,6 +1484,10 @@ under the matching area heading; see the
   position and takes flight on his first CPU dispatch. Tails keeps flying
   and playing his flight sound after setting Sonic down. The carry cooldown
   starts at the cartridge value and advances during the team flight pass.
+  If the opening flight is skipped, Tails keeps his position and follows
+  Sonic's recorded path. Players who slip off the miniboss's spinning top
+  can hit its side on the next update. Knuckles can no longer cling to
+  the tunnel or arena wall while the wall lock is active.
 
 - **Angel Island Act 2:** defeating the miniboss sends four flickering pieces
   of wreckage falling from the ship, as on the cartridge.
