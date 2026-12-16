@@ -59,6 +59,7 @@ public final class SlotOccupancyProbe implements AutoCloseable {
     private final Writer out;
     private final DumpFormat format;
     private final boolean full;
+    private final RingSlotAudit ringAudit;
     private int firstSlot = -1;
     private int endSlot = -1;
     private int outsideRom;
@@ -74,7 +75,8 @@ public final class SlotOccupancyProbe implements AutoCloseable {
     private int unattributed;
 
     private SlotOccupancyProbe(Map<Integer, Map<Integer, Long>> samples, Writer out,
-                               DumpFormat format, boolean full) {
+                               DumpFormat format, boolean full, RingSlotAudit ringAudit) {
+        this.ringAudit = ringAudit;
         this.samples = samples;
         this.out = out;
         this.format = format;
@@ -90,10 +92,17 @@ public final class SlotOccupancyProbe implements AutoCloseable {
         Path outputRoot = dir == null || dir.isBlank()
                 ? TestSessionOutputPaths.diagnostics("slot-occupancy")
                 : Path.of(dir);
-        return open(trace, label, outputRoot, "1".equals(System.getenv("OGGF_SLOT_PROBE_FULL")));
+        String ringDir = System.getenv("OGGF_RING_AUDIT_OUT");
+        return open(trace, label, outputRoot, "1".equals(System.getenv("OGGF_SLOT_PROBE_FULL")),
+                ringDir == null || ringDir.isBlank() ? null : Path.of(ringDir));
     }
 
     static SlotOccupancyProbe open(TraceData trace, String label, Path outputRoot, boolean full) {
+        return open(trace, label, outputRoot, full, null);
+    }
+
+    static SlotOccupancyProbe open(TraceData trace, String label, Path outputRoot, boolean full,
+                                   Path ringOutput) {
         String game = trace.metadata().game();
         var format = DumpFormat.forGame(game);
         Path source = trace.sourceDirectory().orElse(null);
@@ -126,8 +135,15 @@ public final class SlotOccupancyProbe implements AutoCloseable {
                     + " no_physics=" + (trace.frameCount() == 0 ? recorded : 0)
                     + " eligible=" + samples.size() + "\n", StandardOpenOption.APPEND);
             var writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
-            var probe = new SlotOccupancyProbe(samples, writer, format, full);
-            if (samples.isEmpty()) {
+            RingSlotAudit ringAudit;
+            try {
+                ringAudit = RingSlotAudit.open(source, ringOutput);
+            } catch (IOException | RuntimeException failure) {
+                writer.close();
+                throw failure;
+            }
+            var probe = new SlotOccupancyProbe(samples, writer, format, full, ringAudit);
+            if (samples.isEmpty() && ringAudit == null) {
                 probe.close();
                 return null;
             }
@@ -224,6 +240,8 @@ public final class SlotOccupancyProbe implements AutoCloseable {
 
     /** Called after the replay row, without feeding any state back into the game. */
     public void observe(int traceFrame, ObjectManager objectManager) {
+        // A spill can start and end between sparse occupancy dumps.
+        if (ringAudit != null) ringAudit.observe(traceFrame, objectManager);
         var rom = samples.get(traceFrame);
         if (rom == null || objectManager == null) return;
         if (observed.contains(traceFrame)) {
@@ -351,7 +369,7 @@ public final class SlotOccupancyProbe implements AutoCloseable {
 
     @Override
     public void close() {
-        try (out) {
+        try (out; ringAudit) {
             out.write("# observations: unobserved=" + (samples.size() - observed.size())
                     + " repeated=" + repeatedVisits
                     + " outside_rom=" + outsideRom + " outside_engine=" + outsideEngine + "\n"

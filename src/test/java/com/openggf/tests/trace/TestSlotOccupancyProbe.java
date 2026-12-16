@@ -9,6 +9,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
 import org.junit.jupiter.api.Test;
@@ -163,6 +164,36 @@ class TestSlotOccupancyProbe {
         String text = reports().getFirst();
         assertTrue(text.contains("IczMinibossPostBossPaletteController @- spawn=-"), text);
         assertTrue(text.contains("engine_only=1"), text);
+    }
+
+    @Test
+    void ringAuditKeepsEmptyAndOccupiedPassesBetweenDumps() throws IOException {
+        var data = TraceData.load(Path.of("src/test/resources/traces/s2/ehz1_fullrun"));
+        var manager = manager();
+        var ringDir = temporary.resolve("rings");
+        for (int visit = 0; visit < 2; visit++) {
+            try (var probe = SlotOccupancyProbe.open(data, "test", temporary, false, ringDir)) {
+                int row = 0;
+                var dumps = probe.comparedFrames();
+                while (dumps.contains(row) || dumps.contains(row + 1)) row++;
+                assertTrue(row + 1 < data.frameCount());
+                probe.observe(row, manager);
+                var ring = LostRingObjectInstance.forTest(100, 80, -128, 255, 3, 256);
+                manager.addDynamicObjectAtSlot(ring, 40);
+                probe.observe(row + 1, manager);
+                manager.removeDynamicObject(ring);
+            }
+        }
+        try (var files = Files.list(ringDir)) {
+            var outputs = files.toList();
+            assertEquals(2, outputs.size());
+            var rows = Files.readAllLines(outputs.getFirst());
+            assertEquals(rows, Files.readAllLines(outputs.getLast()));
+            assertEquals(4, rows.size());
+            assertTrue(rows.get(1).endsWith(",,,,,,,,,"));
+            assertTrue(rows.get(2).endsWith(",,,,,,,,,"));
+            assertTrue(rows.get(3).endsWith(",40,100,80,-128,255,0,0,3,moving"), rows::toString);
+        }
     }
 
     @Test

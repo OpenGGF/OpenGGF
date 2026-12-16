@@ -61,6 +61,17 @@ and [S1 Marble Zone tests](../../src/test/java/com/openggf/tests/trace/s1/TestS1
 make their own focused assertions. Run the diagnostic checks explicitly
 with `-Pfull-suite -Dtest=TestSlotOccupancyProbe`.
 
+Set `OGGF_RING_AUDIT_OUT` to a fresh directory alongside
+`OGGF_SLOT_PROBE=1` to record dropped rings on every callback in an
+installed cartridge recording. [RingSlotAudit](../../src/test/java/com/openggf/tests/trace/RingSlotAudit.java)
+writes a CSV per visit. An empty slot field starts a row, including passes
+without rings and any callback after the last recorded row. The following
+lines give the occupied slots, unsigned centres, signed velocities,
+fractional words, floor phases and waiting, moving or collected states.
+The replay’s eight fractional bits occupy the upper byte of the recorded
+word. Retain repeated visits and interrupted updates for comparison. A
+blank pass is evidence of an empty ring list. A missing pass is a gap.
+
 To repeat the table, select `#replayMatchesTrace` in `TestS1Ghz1TraceReplay`,
 `TestS1Mz1TraceReplay`, `TestS2Ehz1TraceReplay`, `TestKis2Ehz1TraceReplay`,
 `TestS3kAizTraceReplay`, `TestS3kCnzTraceReplay`,
