@@ -365,6 +365,10 @@ under the matching area heading; see the
   uses the original TIME and RINGS lettering and publishes the TIME
   digits on the same frame as the cartridge.
 
+- **Marble Zone** keeps the fractional motion of Eggman's fire across
+  bounces. The last stationary flames clear at the right time, and rings
+  dropped in successive hits keep the original spin and sparkle timing.
+
 - **Time Attack** adds five acts that end without a results tally: Sonic 1's
   Scrap Brain 3 and Final Zone, and Sonic 2's Sky Chase, Wing Fortress and
   Death Egg. A run finishes on the frame the act raises its own exit (Scrap

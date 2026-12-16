@@ -1162,6 +1162,14 @@ for GHZ3, MZ3, SYZ3, LZ3 and SLZ3, plus ROM explosion pixels. Continuous boss
 routes, FZ topology, SLZ escape timing and broader roster/presentation coverage
 remain open; these local mechanics do not certify any complete act.
 
+The [Marble Zone fire and dropped ring checks](../../src/test/java/com/openggf/level/rings/TestSonic1BossFireAnimation.java)
+cover the falling flame, stationary expiry and reuse of a vacated slot before
+and after rewind. All 2,001 fire slot and routine observations match on rows
+15,700–16,473 of `s1/mz3_completerun`. The moving flame still selects a
+different animation. The short `mz2` and `mz3` special-stage return segments
+retain their standalone startup differences. Both reports were identical
+before and after this change.
+
 The [2026-10-23 S1 native boss rewind repair](../architecture/plans/2026-10-22-native-gap-swarm.md#s1-native-boss-rewind-fixture-and-coverage-repair--2026-10-23)
 adds bounded forced-reconstruction/forward obligations for independent SYZ, GHZ,
 standard Eggman and FZ components and Obj3F display/lifetime/SFX boundaries. Its
