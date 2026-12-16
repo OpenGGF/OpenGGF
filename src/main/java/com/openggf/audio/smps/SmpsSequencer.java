@@ -2334,9 +2334,14 @@ public class SmpsSequencer implements CoordFlagContext {
             fadeState.deferFirstStep = false;
             return;
         }
-        // ROM: Check if fade counter is already 0 BEFORE processing
-        // This happens after all steps have been applied
         if (fadeSteps() == 0) {
+            // zUpdateFadeIn (s2.sounddriver.asm:2725-2745) still consumes
+            // every wait reloaded by the last volume step.
+            if (!fadeState.fadeOut && fadeDelayCounter() > 0
+                    && host.checksRestoreFadeDelayFirst(sourceDescriptor)) {
+                setFadeDelayCounter(fadeDelayCounter() - 1);
+                return;
+            }
             if (fadeState.fadeOut) {
                 // Stop all tracks
                 for (Track t : tracks) {
@@ -4552,15 +4557,14 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     private void handleFadeIn(Track t) {
-        // E4 is "Fade in to previous song" in Sonic 2.
-        // It's used at the end of the 1-up jingle.
-        // This command should stop ALL tracks in this sequence and restore the previous
-        // music.
+        // cfFadeInToPrevious replaces the jingle's tracks outright, without
+        // keying them off first (s2.sounddriver.asm:3084-3095,3156-3163).
+        boolean inService = !isSfx && host.requestInServiceRestore(sourceDescriptor);
         for (Track track : tracks) {
             track.active = false;
-            stopNote(track);
+            if (!inService) stopNote(track);
         }
-        audioManager.restoreMusic();
+        if (!inService) audioManager.restoreMusic();
     }
 
     /**
@@ -4609,6 +4613,12 @@ public class SmpsSequencer implements CoordFlagContext {
     /** Whether a fade in armed by {@link #triggerFadeIn} is still running. */
     public boolean isFadingIn() {
         return fadeState.active && !fadeState.fadeOut;
+    }
+
+    public boolean restoreFadeClearsBeforeNextRequest() {
+        return isFadingIn() && !fadeArmedOutsideService && !fadeState.deferFirstStep
+                && fadeSteps() == 0 && fadeDelayCounter() == 0
+                && host.checksRestoreFadeDelayFirst(sourceDescriptor);
     }
 
     public void triggerFadeIn(int steps, int delay) {

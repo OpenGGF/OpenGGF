@@ -1,5 +1,6 @@
 package com.openggf.audio.driver;
 
+import com.openggf.audio.rewind.SmpsSourceDescriptor;
 import com.openggf.audio.smps.SmpsLogicalWriteTarget;
 
 /**
@@ -14,4 +15,12 @@ public interface SmpsDriverSessionAccess extends SmpsLogicalWriteTarget {
     boolean completeFadeOut();
 
     boolean fadeOutCompletesWithGlobalStop();
+
+    default boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
+        return false;
+    }
+
+    default boolean requestInServiceRestore(SmpsSourceDescriptor source) {
+        return false;
+    }
 }
