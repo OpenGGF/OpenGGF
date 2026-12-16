@@ -6,6 +6,7 @@ import com.openggf.audio.smps.SmpsSfxData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -58,10 +59,17 @@ public class Sonic2SfxData extends AbstractSmpsData implements SmpsSfxData {
     private List<TrackEntry> tracks = new ArrayList<>();
     private final int bankOffset; // position of this blob within its Z80 bank (ptr & Z80_BANK_MASK for start)
     private final int headerOffset;
+    private final Map<Integer, byte[]> psgEnvelopes;
     private int tickMultiplier = 1;
 
     public Sonic2SfxData(byte[] data, int z80StartAddress, int bankOffset, int headerOffset) {
+        this(data, z80StartAddress, bankOffset, headerOffset, null);
+    }
+
+    Sonic2SfxData(byte[] data, int z80StartAddress, int bankOffset, int headerOffset,
+                  Map<Integer, byte[]> psgEnvelopes) {
         super(data, z80StartAddress); // parseHeader() runs here with headerOffset=0 (wrong)
+        this.psgEnvelopes = psgEnvelopes;
         this.bankOffset = bankOffset;
         this.headerOffset = headerOffset;
         parseHeader(); // Re-parse with correct headerOffset
@@ -153,7 +161,7 @@ public class Sonic2SfxData extends AbstractSmpsData implements SmpsSfxData {
 
     @Override
     public byte[] getPsgEnvelope(int id) {
-        return Sonic2PsgEnvelopes.getEnvelope(id);
+        return psgEnvelopes == null ? Sonic2PsgEnvelopes.getEnvelope(id) : psgEnvelopes.get(id);
     }
 
     @Override
