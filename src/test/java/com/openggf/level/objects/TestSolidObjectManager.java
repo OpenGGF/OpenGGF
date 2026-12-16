@@ -70,6 +70,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Isolated
@@ -3328,6 +3329,12 @@ public class TestSolidObjectManager {
         assertTrue(player.isOnObject());
 
         player.applyCrushDeath();
+        TestSolidObject earlier = new TestSolidObject(200, 100, params, true);
+        manager.addDynamicObject(earlier);
+        manager.processImmediateInlineSolidCheckpoint(earlier, player, List.of());
+        assertTrue(player.isOnObject(), "the other platform has no standing bit for this rider");
+        assertSame(object, manager.getRidingObject(player), "the supporting platform still has a turn");
+
         manager.processImmediateInlineSolidCheckpoint(object, player, List.of());
 
         assertFalse(player.isOnObject(),

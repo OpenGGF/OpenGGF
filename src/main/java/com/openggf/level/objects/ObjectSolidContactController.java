@@ -1016,7 +1016,13 @@ public final class ObjectSolidContactController {
             if (!clearDeadPlayerStaleStandingBit(player, instance)) {
                 clearDeadPlayerOffscreenPush(player, instance);
             }
-            contactState.clearRidingObject(player);
+            // Kill_Character leaves OnObj set. SolidObjectTop_1P tests this
+            // platform's standing bit before releasing the airborne rider
+            // (sonic3k.asm:41838-41857). Keep another platform's ride until
+            // its checkpoint, even if the separate standing latch has gone.
+            if (contactState.getRidingObject(player) == instance) {
+                contactState.clearRidingObject(player);
+            }
             return null;
         }
         // SolidObject_ChkBounds (s2.asm:35375-35382) gates both player slots.

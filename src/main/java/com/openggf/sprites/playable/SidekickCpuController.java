@@ -1672,10 +1672,19 @@ public class SidekickCpuController {
                         0, 0, 0, 0, false, 0);
                 return;
             }
-            // S3K loc_13D4A writes routine 4, object_control=$81 and
-            // status=Status_InAir before Tails_FlySwim_Unknown takes over
-            // (sonic3k.asm:26699-26705).
+            // loc_13D4A (sonic3k.asm:26696-26705) cancels the charge and
+            // replaces the whole status byte with InAir. The write leaves
+            // the old collision box, water physics and velocities alone.
+            sidekick.setSpindash(false);
+            sidekick.setSpindashCounter((short) 0);
             ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
+            sidekick.clearRollingFlagPreserveRadii();
+            sidekick.clearUnderwaterStatusPreserveWaterPhysics();
+            sidekick.setRollingJump(false);
+            sidekick.setOnObject(false);
+            sidekick.setPushing(false);
+            sidekick.setDirection(Direction.RIGHT);
+            sidekick.setPreventTailsRespawn(false);
             sidekick.setAir(true);
             sidekick.setDoubleJumpFlag(1);
             sidekick.setForcedAnimationId(flyAnimId);

@@ -104,6 +104,9 @@ now retains its cooldown on input 20, stops on input 54 and leaves the
 partner slot on 89. The comparison uses the separate fresh solo start
 at 320. It adds no assumptions about the installed run-chain entries.
 
+All three [fresh Death Egg starts](#16-december-2026--the-last-death-egg-update-before-respawn)
+agree through the fatal hit, including both players' contact status.
+
 ### Sonic CD
 
 | Replay | Latest recorded state | Recorded | Evidence |
@@ -2705,6 +2708,17 @@ The SSZ complete run falls from 8,144 to 8,141 groups (10 pairs removed,
 none added); its first mismatch moves from f969 to f1774. No newly divergent
 rows. The other classes in the 40-class selection are unchanged and fail
 the same 8 classes as the parent.
+
+#### 16 December 2026 — The last Death Egg update before respawn
+
+* On `dfe0ce7014` plus the changes in `bugfix/ai-death-object-contact`,
+  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segment -Dtest=TestTraceSegmentLocalizer -Dopenggf.trace.fixtureRoot=<capture-root> -Dtrace.segment=@<three-starts> test`
+  passed all three fresh recordings. Use the three `ssz` entries reached
+  through the selector with start delays of 80, 81 and 102.
+* At row 18,189 of the middle start, `status_byte` changed from 0A to 02,
+  `tails_status_byte` from 06 to 02 and `tails_rolling` from 1 to 0.
+  All three errors are gone. The [arm contact observations](../architecture/validation/levels/s3k-dez-act1.md#a-fatal-hit-on-the-miniboss-arm-16-december-2026)
+  cover the first death. The next route obligation is to survive it.
 
 ### 2026-12-04 — Standalone primary Bubble Shield through loc_6A4E
 
