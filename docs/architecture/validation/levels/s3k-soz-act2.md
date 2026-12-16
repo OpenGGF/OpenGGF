@@ -1089,3 +1089,37 @@ opposite clock parities and checks that the even level frame preserves the
 fade timer and lock, then the odd level frame advances the background routine
 and unlocks control. This check covers the seamless fade release. The broader
 viewport, donor and team obligations remain open.
+
+## Fixed inputs from the arena to Lava Reef (2026-12-16)
+
+The December rerun of the retired `TestSozEndBossInputRoute` exposed
+three failures in the old adaptive controller. Knuckles at 800 died
+at frame 306. Tails at 400 and Tails with Sonic 2 movement at 800 died
+at 1,342 after seven hits. Those attempts remain failures. The three
+fixed inputs below establish a playable path for each launch.
+
+`TestSozBossExitRoutes` starts a solo player at centre `$51C0,$0620` with
+99 rings. Each movie under `src/test/resources/routes/s3k/` uses only
+Left, Right and Jump through the release of results. No controller
+decision depends on where the boss or the player has moved.
+
+| Movie | Inputs | Outcome |
+| --- | ---: | --- |
+| `soz2-knuckles-800-off-boss-exit.bk2` | 2,905 | Playable LRZ1 |
+| `soz2-tails-400-off-boss-exit.bk2` | 3,345 | Playable LRZ1 |
+| `soz2-tails-800-s2-boss-exit.bk2` | 2,561 | Playable LRZ1 |
+
+All three earn eight separate hits and see all eight background
+revisions. At each new milestone, including shell opening, capsule,
+results and walk release, the test disables in-place object restore.
+It compares the registered world after restoration and again after
+replaying that input. Neutral input in `GameLoop` then carries the
+forced walk and level replacement through unlocked control. The test
+checks the destination character, donor, width, renderer, animation
+and lives.
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestSozBossExitRoutes test`
+passed all three cases with no skips on `acc9650853` plus these tests.
+This covers the positioned approaches only. Cold starts, other launch
+combinations, cartridge movement and matching pixels require separate
+checks.
