@@ -18,6 +18,7 @@ import com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance;
 import com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance;
 import com.openggf.game.sonic3k.objects.PachinkoFlipperObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
+import com.openggf.game.sonic3k.sidekick.Sonic3kCnzCarryTrigger;
 import com.openggf.graphics.GLCommand;
 import com.openggf.camera.Camera;
 import com.openggf.level.LevelManager;
@@ -513,6 +514,51 @@ class TestSidekickCpuDespawnParity {
 
         assertEquals(0, controller.getDiagnosticRespawnCounter(),
                 "the steady-zero timer frame calls Draw_Sprite, so the next CPU tick resets the shared word");
+    }
+
+    @Test
+    void soloIntroCarrierStopsOnLandingAfterSonicHasAlreadyJumpedFree() {
+        var sonic = new TestableSprite("sonic");
+        var tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        tails.setAir(true);
+        tails.setDoubleJumpFlag(1);
+        tails.setDoubleJumpProperty((byte) 80);
+        tails.setXSpeed((short) 0x100);
+        tails.setYSpeed((short) 0x180);
+        tails.setRenderFlagOnScreen(true);
+        var cpu = new SidekickCpuController(tails, sonic);
+        cpu.setCarryTrigger(new Sonic3kCnzCarryTrigger());
+        cpu.setTransientCarrySidekick(true);
+        cpu.setInitialState(SidekickCpuController.State.CARRYING);
+        tails.getTailsCarryController().setCarrying(true);
+
+        sonic.setAir(true);
+        sonic.setJumpInputPressed(true, true);
+        cpu.update(2);
+        cpu.finishCarryAfterCarrierMovement();
+        assertEquals(0x12, cpu.getReleaseCooldownForTest(), "solo Tails skips the post-movement carry pass");
+
+        sonic.setJumpInputPressed(false, false);
+        cpu.update(3);
+        assertEquals(0x100, tails.getXSpeed(), "the carrier keeps drifting while Sonic is airborne");
+        sonic.setAir(false);
+        cpu.update(4);
+        cpu.applyFlyingCarryVerticalVelocity();
+
+        assertEquals(SidekickCpuController.State.CARRY_FLYOFF, cpu.getState());
+        assertEquals(0, tails.getXSpeed());
+        assertEquals(8, tails.getYSpeed(), "flight gravity starts from zero on the landing pass");
+        assertEquals(80, tails.getDoubleJumpProperty(), "the fly-off timer refresh starts next pass");
+        assertEquals(0x10, cpu.getReleaseCooldownForTest(), "the final carry pass still counts down");
+
+        cpu.update(5);
+        assertEquals(0xF0, tails.getDoubleJumpProperty() & 0xFF);
+        assertFalse(cpu.isTransientFlyoffDespawned());
+        tails.setRenderFlagOnScreen(false);
+        cpu.update(6);
+        assertTrue(cpu.isTransientFlyoffDespawned());
     }
 
     @Test

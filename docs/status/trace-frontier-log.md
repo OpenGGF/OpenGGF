@@ -84,6 +84,11 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 
+The [solo Mushroom Hill carrier](../architecture/validation/levels/s3k-mhz-act1.md#temporary-carrier-on-solo-entry-16-december-2026)
+now retains its cooldown on input 20, stops on input 54 and leaves the
+partner slot on 89. The comparison uses the separate fresh solo start
+at 320. It adds no assumptions about the installed run-chain entries.
+
 ### Sonic CD
 
 | Replay | Latest recorded state | Recorded | Evidence |

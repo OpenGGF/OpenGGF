@@ -4909,6 +4909,15 @@ the priority carry. This applies across S1/S2/S3K mapping consumers that use the
 same word-addition path.
 
 
+## End the carry before selecting the temporary fly-off
+
+When Sonic lands after jumping free, `loc_14016` (sonic3k.asm:26963-26986)
+clears Tails' speed before the temporary and permanent paths separate.
+Keep the existing flight timer through that step. In solo play, check
+`Tails_FlyingSwimming` (sonic3k.asm:27610-27627) before scheduling a
+second carry update on release. A correct leader track can hide a
+mistimed partner exit.
+
 ## Post-solid movement is not the next checkpoint's carry delta
 
 SOZ pushable rock (`Obj_SOZPushableRock`, `$40546`; `loc_405D8`) pushes itself
