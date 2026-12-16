@@ -15,6 +15,7 @@ public interface PlayerAbilityAudio {
         if (player.getPowerUpSpawner() instanceof PlayerAbilityAudio owner) owner.playAbilitySound(sound);
         else if (!CrossGameFeatureInternalAccess.playDonatedChargeSound(
                 player.currentCrossGameFeatures(), player, ordinaryAudio, sound)) {
+            ordinaryAudio.observeMovementSound(player, sound);
             ordinaryAudio.playSfx(sound);
         }
     }

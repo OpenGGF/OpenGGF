@@ -419,6 +419,36 @@ public class AudioManager implements MusicRestoreSink {
                 || (sink == null && (backend == null || backend instanceof NullAudioBackend));
     }
 
+    private RemoteMovementAudio movementAudio;
+
+    @EngineOnly
+    public void observeMovementSound(Object player, GameSound sound) {
+        if (movementAudio != null) movementAudio.observe(player, sound);
+    }
+
+    /** Prepare only the hosted act's stock movement cues. Unsupported moves stay silent. */
+    @EngineOnly
+    public RemoteMovementAudio openMovementAudio(Object player) {
+        if (movementAudio != null) throw new IllegalStateException("Movement audio already active");
+        presentationBinding.ensureShadowPresentation();
+        var base = sourcePublication.base();
+        var clips = new EnumMap<GameSound, short[]>(GameSound.class);
+        for (GameSound sound : RemoteMovementAudio.MOVEMENT) {
+            Integer id = soundMap == null ? null : soundMap.get(sound);
+            if (id != null && base.loader() != null) {
+                clips.put(sound, MovementClip.render(base.profile(), base.loader(), base.dac(), id, outputSampleRate()));
+            }
+        }
+        var producer = presentationBinding.shadowProducer;
+        var mix = new RemoteMovementAudio(player, clips, retiring -> {
+            producer.removePcmOverlay(retiring);
+            movementAudio = null;
+        });
+        producer.addPcmOverlay(mix);
+        movementAudio = mix;
+        return mix;
+    }
+
     /** Host-owned finite scene music routed through the existing capture/speaker producer. */
     @EngineOnly
     public void setScenePcmSource(com.openggf.audio.presentation.ScenePcmSource source) {
@@ -3662,6 +3692,7 @@ public class AudioManager implements MusicRestoreSink {
             int music = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_MUSIC_VOLUME);
             int sfx = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
             shadowProducer.setMixGains(volumeGain(music), volumeGain(sfx));
+            if (movementAudio != null) movementAudio.setVolume(volumeGain(sfx));
             if (config != null) {
                 shadowProducer.setFmCore(com.openggf.audio.synth.FmCoreSelection.fromConfig(
                         config.getString(SonicConfiguration.AUDIO_FM_CORE)));
@@ -3673,6 +3704,7 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         private void closeShadowPresentation() {
+            if (this == presentationBinding && movementAudio != null) movementAudio.close();
             // Producer teardown stays here. The capture owner reconciles accepted
             // release against the current producer, including callback replacements.
             if (shadowProducer != null) {

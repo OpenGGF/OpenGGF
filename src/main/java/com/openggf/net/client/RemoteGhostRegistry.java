@@ -1,5 +1,6 @@
 package com.openggf.net.client;
 
+import com.openggf.net.ghost.GhostFrame;
 import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.GhostPackets;
 
@@ -8,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** Per-slot remote playback routing with room roster metadata. */
 @com.openggf.game.ModApi
@@ -110,7 +112,7 @@ public final class RemoteGhostRegistry {
     }
 
     public List<RemoteGhost> advanceAll(int excludeSlot) {
-        return advanceAll(excludeSlot, false);
+        return advanceAll(excludeSlot, false, null);
     }
 
     /**
@@ -118,10 +120,15 @@ public final class RemoteGhostRegistry {
      * extrapolated poses, allowing a presenter to fade its last drawn pose.
      */
     public List<RemoteGhost> advanceStreaming(int excludeSlot) {
-        return advanceAll(excludeSlot, true);
+        return advanceAll(excludeSlot, true, null);
     }
 
-    private List<RemoteGhost> advanceAll(int excludeSlot, boolean omitStalled) {
+    /** Delivers each real remote sample crossed by playback, never a projected or frozen pose. */
+    public List<RemoteGhost> advanceLobby(int excludeSlot, Consumer<GhostFrame> onSample) {
+        return advanceAll(excludeSlot, false, onSample);
+    }
+
+    private List<RemoteGhost> advanceAll(int excludeSlot, boolean omitStalled, Consumer<GhostFrame> onSample) {
         quietFrames.replaceAll((slot, age) -> age + 1);
         playbacks.entrySet().removeIf(entry -> quietFrames.getOrDefault(entry.getKey(), 0)
                 > STALE_PLAYBACK_FRAMES || attemptEnded(entry.getKey(), entry.getValue()));
@@ -131,7 +138,7 @@ public final class RemoteGhostRegistry {
             if (entry.getKey() == excludeSlot) {
                 continue;
             }
-            Optional<RemoteGhostPlayback.RenderState> state = entry.getValue().advance();
+            Optional<RemoteGhostPlayback.RenderState> state = entry.getValue().advance(onSample);
             if (state.isPresent() && (!omitStalled || !entry.getValue().isStalled()
                     || entry.getValue().hasPendingFrames())) {
                 Roster info = roster.getOrDefault(entry.getKey(), new Roster("", "?", "sonic"));

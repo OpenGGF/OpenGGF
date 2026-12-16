@@ -7,6 +7,8 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
+import com.openggf.audio.GameSound;
+import com.openggf.audio.RemoteMovementAudio;
 import com.openggf.game.GameServices;
 import com.openggf.game.ShieldType;
 import com.openggf.game.ghost.GhostRenderRegistry;
@@ -353,6 +355,7 @@ final class HostedRunController {
                         : com.openggf.mods.run.LevelStartCause.LAUNCH,
                 com.openggf.game.arena.TrackGeometry.ACT, raceSwaps == null || raceMode.getLevelManager().getCurrentLevel() == null
                         ? 0 : raceSwaps.maxSwapSources(raceMode));
+        handle.closeMovementAudio();
         handle.levelReady = true;
         guarded(() -> host.onLevelReady(start));
         if (host != null) applyLevelCover();
@@ -546,6 +549,7 @@ final class HostedRunController {
 
     /** Captures player 1's admitted input for the step about to execute. */
     void beforeStep(InputHandler input) {
+        if (handle != null && handle.movementAudio != null) handle.movementAudio.beginStep();
         var gameState = GameServices.gameStateOrNull();
         if (gameState != null) {
             gameState.setBossDefeatConfirmedThisStep(false);
@@ -747,6 +751,7 @@ final class HostedRunController {
         ghostRenderer.clearSlots();
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         localLook.clear();
+        handle.closeMovementAudio();
         handle.active = false;
         var retiringLevel = GameServices.levelOrNull();
         if (retiringLevel != null) com.openggf.level.LevelHudCoverAccess.setJoinPainter(retiringLevel, null);
@@ -920,6 +925,28 @@ final class HostedRunController {
 
         private boolean active = true;
         private boolean levelReady;
+        private RemoteMovementAudio movementAudio;
+
+        @Override public void enableGhostMovementAudio() {
+            if (active && levelReady && !spec.policy().liveRewind() && movementAudio == null) {
+                movementAudio = GameServices.audio().openMovementAudio(loadoutPlayer());
+            }
+        }
+
+        @Override public GameSound localMovementSound() {
+            return movementAudio == null ? null : movementAudio.localSound();
+        }
+
+        @Override public void playGhostMovementSound(GameSound sound) {
+            if (movementAudio != null) movementAudio.play(sound);
+        }
+
+        private void closeMovementAudio() {
+            if (movementAudio != null) {
+                movementAudio.close();
+                movementAudio = null;
+            }
+        }
 
         @Override public void queueRaceEvent(com.openggf.game.arena.RaceEvent event) {
             if (!active) return;

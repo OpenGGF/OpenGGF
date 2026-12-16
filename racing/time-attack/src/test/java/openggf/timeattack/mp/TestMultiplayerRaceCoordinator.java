@@ -1,5 +1,6 @@
 package openggf.timeattack.mp;
 
+import com.openggf.audio.GameSound;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.RunHandle;
@@ -52,7 +53,7 @@ class TestMultiplayerRaceCoordinator {
         }
         @Override public void sendBinary(byte[] data) {
             sentBinary.add(data.clone());
-            if ((data[0] & 0xFF) == GhostPackets.TYPE_GHOST_VIEWPORT) {
+            if ((data[0] & 0xFF) == GhostPackets.TYPE_GHOST_VIEWPORT || data[0] == GhostPackets.TYPE_LOBBY_FRAMES) {
                 return;
             }
             GhostPackets.FramesBatch batch = GhostPackets.decodeFrames(data);
@@ -313,6 +314,45 @@ class TestMultiplayerRaceCoordinator {
         assertFalse(rig.runtime().isAttemptActive());
         assertTrue(rig.transport().sentControl.stream()
                 .anyMatch(ControlMessage.AttemptReset.class::isInstance));
+    }
+
+    @Test
+    void lobbyCuesFollowRealRemoteSamplesOnly() {
+        var transport = new FakeTransport();
+        var session = new ClientRaceSession(() -> now);
+        session.applyJoin(new ControlMessage.JoinAccepted("tok", 0,
+                new ControlMessage.RoomDescriptor("LAN", "s2", 0, 0, "OPEN", null, 8, false),
+                new ControlMessage.RoundSnapshot("LOBBY", null, 0, 0, List.of())));
+        var coordinator = new MultiplayerRaceCoordinator(transport, session, () -> now);
+        transport.inbound.add(new RaceClient.Control(new ControlMessage.RoomState(List.of(
+                new ControlMessage.PlayerInfo(0, "fp0", "ME", "sonic"),
+                new ControlMessage.PlayerInfo(1, "fp1", "PEER", "tails")))));
+        coordinator.beginLobbyPresence();
+        var pose = new PlayerPose(100, 50, 1, false, false, 2, false);
+        var cues = List.of(GameSound.JUMP, GameSound.SKID, GameSound.ROLLING,
+                GameSound.SPINDASH_CHARGE, GameSound.SPINDASH_RELEASE);
+        for (int i = 0; i < 4; i++) coordinator.publishLobbyPose(pose, GameSound.RING);
+        for (GameSound cue : cues) coordinator.publishLobbyPose(pose, cue);
+        for (byte[] packet : transport.sentBinary) {
+            var batch = GhostPackets.decodeLobbyFrames(packet);
+            var entries = new ArrayList<GhostPackets.AggregateEntry>();
+            for (int slot = 0; slot < 2; slot++) {
+                entries.add(new GhostPackets.AggregateEntry(slot, batch.attemptId(),
+                        batch.startFrameIndex(), batch.frameCount(), batch.frameData()));
+            }
+            transport.inbound.add(new RaceClient.LobbyGhostData(new GhostPackets.Aggregate(0, entries)));
+        }
+        coordinator.pump();
+        var handle = org.mockito.Mockito.mock(RunHandle.class);
+        for (int i = 0; i < 30; i++) coordinator.advanceLobbyGhosts(handle);
+        var order = org.mockito.Mockito.inOrder(handle);
+        for (GameSound cue : cues) order.verify(handle).playGhostMovementSound(cue);
+        org.mockito.Mockito.verifyNoMoreInteractions(handle);
+        for (int i = 0; i < 16; i++) {
+            if (i < 9 || i > 13) assertNull(LobbyMovement.decode(i));
+        }
+        assertEquals(0, LobbyMovement.encode(null));
+        coordinator.endLobbyPresence();
     }
 
     @Test

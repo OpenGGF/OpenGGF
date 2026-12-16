@@ -7,6 +7,7 @@ import com.openggf.net.protocol.GhostPackets;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 
 /** Adaptive jitter-buffered playback for one remote cosmetic ghost. */
 @com.openggf.game.ModApi
@@ -76,28 +77,36 @@ public final class RemoteGhostPlayback {
     }
 
     public Optional<RenderState> advance() {
+        return advance(null);
+    }
+
+    Optional<RenderState> advance(Consumer<GhostFrame> onSample) {
         if (cursor < 0) {
             if (newestIndex + 1 < delay) {
                 return Optional.empty();
             }
             cursor = frames.containsKey(0) ? 0 : frames.firstKey();
-            return clean(cursor, false);
+            return clean(cursor, false, onSample);
         }
         if (stalled && newestIndex > cursor && !frames.containsKey(cursor + 1)) {
             // Relevance can skip a span of the stream. Resume from the first
             // available sample instead of projecting across the missing span.
             cursor = frames.higherKey(cursor);
-            return clean(cursor, true);
+            return clean(cursor, true, onSample);
         }
         int backlog = newestIndex - cursor;
         if (backlog > SNAP_BACKLOG_FRAMES) {
             cursor = newestIndex - delay;
-            return clean(cursor, true);
+            return clean(cursor, true, onSample);
         }
         int step = backlog > delay + CATCHUP_SLACK_FRAMES ? 2 : 1;
         if (cursor + step <= newestIndex) {
+            // A two-frame catch-up still crosses both samples. A snap skips stale events.
+            if (step == 2 && onSample != null && frames.containsKey(cursor + 1)) {
+                onSample.accept(frames.get(cursor + 1));
+            }
             cursor += step;
-            return clean(cursor, false);
+            return clean(cursor, false, onSample);
         }
         return dry();
     }
@@ -119,11 +128,12 @@ public final class RemoteGhostPlayback {
         return newestIndex > cursor;
     }
 
-    private Optional<RenderState> clean(int index, boolean snapped) {
+    private Optional<RenderState> clean(int index, boolean snapped, Consumer<GhostFrame> onSample) {
         GhostFrame frame = frames.get(index);
         if (frame == null) {
             return dry();
         }
+        if (onSample != null) onSample.accept(frame);
         GhostFrame previous = frames.get(index - 1);
         if (previous != null) {
             velocityX = delta(frame.x() - previous.x(), wrapWidth);
