@@ -2334,18 +2334,20 @@ public class SidekickCpuController {
         sidekick.setAir(true);
         sidekick.setForcedAnimationId(flyAnimId);
 
-        // ROM loc_14016: a landed Sonic ends the carry routine. Throwaway intro
-        // carriers enter routine $10; persistent Tails returns to normal follow.
+        // loc_14016 (sonic3k.asm:26963-26986) clears the carrier's drift
+        // before selecting normal follow or the solo intro's fly-off.
         if (leader == null || !leader.getAir()) {
+            sidekick.setXSpeed((short) 0);
+            sidekick.setYSpeed((short) 0);
+            sidekick.setGSpeed((short) 0);
             if (transientCarrySidekick) {
+                // The final $0E pass still reaches loc_14534 (sonic3k.asm:27379-27383).
+                carryController().decrementCooldown();
                 enterCarryFlyoff();
             } else {
                 state = State.NORMAL;
                 normalFrameCount = 0;
                 carryController().setCooldown(0);
-                sidekick.setXSpeed((short) 0);
-                sidekick.setYSpeed((short) 0);
-                sidekick.setGSpeed((short) 0);
                 sidekick.setControlLocked(false);
                 sidekick.setForcedAnimationId(-1);
             }
@@ -2960,9 +2962,10 @@ public class SidekickCpuController {
         mgzReleasedChaseLatched = false;
         state = nextState;
         if (nextState == State.CARRYING) {
-            // The CPU carry routine will continue to check cooldown/regrab.
-            // The post-movement pass can also consume a cooldown tick.
-            carryController().setParentagePending(cooldownFrames > 0);
+            // Tails_FlyingSwimming (sonic3k.asm:27610-27627) skips the second
+            // carry pass for solo Sonic. His temporary carrier starts counting
+            // down on the next CPU pass, never on the jump-out itself.
+            carryController().setParentagePending(cooldownFrames > 0 && !transientCarrySidekick);
             sidekick.setAir(true);
             if (carryTrigger != null && carryTrigger.usesMgzBossTransitionControl()) {
                 sidekick.setDoubleJumpProperty((byte) 0xF0);
@@ -2977,10 +2980,8 @@ public class SidekickCpuController {
     }
 
     /**
-     * Enters ROM Tails_CPU_routine $10 (loc_1408A, sonic3k.asm:26993-27012) for a
-     * throwaway intro carrier that has just dropped a solo leader. Mirrors the
-     * routine's setup: keep Tails airborne with the flight animation and a topped-
-     * up double_jump_property so flight stays active while it leaves the screen.
+     * Selects routine $10 for the next CPU pass. The current flight state and
+     * timer survive until loc_1408A (sonic3k.asm:26993-26999) refreshes the timer.
      */
     private void enterCarryFlyoff() {
         state = State.CARRY_FLYOFF;
@@ -2993,16 +2994,7 @@ public class SidekickCpuController {
         jumpingFlag = false;
         carryController().setCarrying(false);
         carryController().setParentagePending(false);
-        // ROM routine $10 (loc_1408A) does NOT object-control Tails or write its
-        // position; Tails stays FLYING (double_jump_flag persists from the carry)
-        // with the flight timer (double_jump_property) topped up, and normal
-        // Tails_FlyingSwimming physics moves it — driven by the synthetic Ctrl_2
-        // pulses injected in updateCarryFlyoff(). Mirror the carry's flight state
-        // (setControlLocked(false), no object-control) so the flyaway runs at
-        // flight pace instead of a fixed per-frame position step.
         sidekick.setAir(true);
-        sidekick.setDoubleJumpFlag(1);
-        sidekick.setDoubleJumpProperty((byte) 0xF0);
         sidekick.setControlLocked(false);
         sidekick.setForcedAnimationId(flyAnimId);
         ObjectControlState.none().applyTo(sidekick);
@@ -3012,10 +3004,7 @@ public class SidekickCpuController {
      * ROM Tails_CPU_routine $10 body (loc_1408A, sonic3k.asm:26993-27012). The ROM
      * pulses A/B/C + Right into Ctrl_2 every 16 frames so Tails flaps up and to the
      * right; once {@code render_flags} reports it off-screen, loc_140AC clears the
-     * object code pointer (deleting the slot). This is a one-shot intro cutscene
-     * with no recorded trace, so the engine drives the flyaway directly through the
-     * object-controlled flight path (matching {@link #updateCatchUpFlight()} style)
-     * and removes the temporary sprite when it leaves the camera.
+     * object code pointer (deleting the slot).
      */
     private void updateCarryFlyoff() {
         // ROM loc_1408A (sonic3k.asm:26993-27012): each frame clear Ctrl_2_logical

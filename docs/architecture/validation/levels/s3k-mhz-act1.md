@@ -869,6 +869,27 @@ standalone replay exercises the shielded overlap at frame 616 and agrees
 through frame 1078. Full act, other teams and widths, native pixels and
 broader boss lifecycle coverage remain inherited obligations.
 
+## Temporary carrier on solo entry (16 December 2026)
+
+With `mhz1-sonic-fresh-320.bk2`, the player jumps out on input 20. The
+temporary partner keeps the full cooldown on that pass. In
+`Tails_FlyingSwimming` (sonic3k.asm:27610-27627), solo Sonic skips the
+second carry update. On landing, `loc_14016` (sonic3k.asm:26963-26986)
+stops Tails before the game chooses temporary fly-off or normal follow.
+
+On `d39dffefeb`, input 54 left Tails moving at (280, 424). The
+cartridge has (0, 8) after flight gravity. The corrected run keeps the
+current flight timer until the next pass. The previous render bit clears
+at 88 and the slot retires at 89, formerly 98. A native comparison at
+320 matched the active partner's movement, animation, status, routine
+and cooldown. The same opening on a second solo recording agreed.
+
+Run `TestSidekickCpuDespawnParity` to exercise the release and landing
+independently. A six-movie before/after check covered 173,317 input rows
+with unchanged lead movement, camera, rings, lives and clocks. It covered
+Sonic, Tails and the pair. This establishes the temporary flight and its
+exit, independent of the later act and the continuous-campaign entry.
+
 ## 2026-12-03 — Solo Sonic 320 native requalification
 
 The solo 320 tape predates the native MHZ carry placement in #603

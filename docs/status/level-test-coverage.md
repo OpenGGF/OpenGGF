@@ -74,6 +74,10 @@ remain open.
 Hydrocity Act 1's [intro spring handoff](../architecture/validation/levels/s3k-hcz1-sonic.md#intro-spring-animation-handoff-2026-12-03)
 has a focused contact and animation witness and strict solo-Tails campaign coverage.
 
+The [solo carrier check](../architecture/validation/levels/s3k-mhz-act1.md#temporary-carrier-on-solo-entry-16-december-2026)
+covers the jump out, the landing and removal of the temporary Tails at
+native width. The Act 2 route has separate obligations.
+
 Mushroom Hill miniboss and press lifecycles (2026-12-02): the
 [Act 1](../architecture/validation/levels/s3k-mhz-act1.md) and
 [Act 2](../architecture/validation/levels/s3k-mhz-act2.md) matrices track

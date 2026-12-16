@@ -644,6 +644,8 @@ under the matching area heading; see the
 
 - **Mushroom Hill Act 1** starts Knuckles in his native falling pose and
   applies gravity on the first gameplay pass.
+  On Sonic's solo route, Tails stops drifting when Sonic lands and flies
+  out of the picture at the original speed.
   The act queues the miniboss body and log art on arena setup.
   The miniboss seeds its random sequence from the interrupt clock.
   Tree chips initialize on their birth pass and can hit players after their
