@@ -51,6 +51,17 @@ class TestLevelIterationAdmissionController {
     }
 
     @Test
+    void onlyTheSamePendingLoadCanPublishItsStartRowAtCompletion() {
+        Object level = new String("same layout");
+        var pending = new com.openggf.trace.replay.runs.RunLevelLoadTracker.PendingStart(6, 3, level, 100);
+        assertTrue(pending.completedBy(6, 4, level));
+        assertFalse(pending.completedBy(6, 4, new String("same layout")));
+        assertFalse(pending.completedBy(6, 3, level));
+        assertFalse(pending.completedBy(6, 5, level));
+        assertFalse(pending.completedBy(7, 4, level));
+    }
+
+    @Test
     void admittedSeamlessTransitionCompletesThroughLiveBoundaryReporter() {
         var controller = new LevelIterationAdmissionController();
         var level = mock(LevelManager.class);
@@ -110,7 +121,8 @@ class TestLevelIterationAdmissionController {
         session.beginTitleCardPresentation(
                 new TraceSessionLauncher.TitleCardPresentation() {
                     @Override
-                    public void prepareLevel() {
+                    public boolean prepareLevel() {
+                        return true;
                     }
 
                     @Override
@@ -134,7 +146,8 @@ class TestLevelIterationAdmissionController {
         session.beginTitleCardPresentation(
                 new TraceSessionLauncher.TitleCardPresentation() {
                     @Override
-                    public void prepareLevel() {
+                    public boolean prepareLevel() {
+                        return true;
                     }
 
                     @Override
@@ -172,7 +185,8 @@ class TestLevelIterationAdmissionController {
         session.beginTitleCardPresentation(
                 new TraceSessionLauncher.TitleCardPresentation() {
                     @Override
-                    public void prepareLevel() {
+                    public boolean prepareLevel() {
+                        return true;
                     }
 
                     @Override
@@ -339,7 +353,7 @@ class TestLevelIterationAdmissionController {
         var session = new TraceSessionLauncher(null, null,
                 List.<com.openggf.trace.replay.runs.TraceRunSegmentDescriptor>of(), null, null);
         session.beginTitleCardPresentation(new TraceSessionLauncher.TitleCardPresentation() {
-            @Override public void prepareLevel() { }
+            @Override public boolean prepareLevel() { return true; }
             @Override public void enterTitleCard() { }
         });
         var fresh = new FreshAdmission();

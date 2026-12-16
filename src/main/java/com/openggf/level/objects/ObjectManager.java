@@ -919,6 +919,20 @@ public class ObjectManager {
     void executeObjectPass(int cameraX, PlayableEntity player, List<? extends PlayableEntity> sidekicks,
             int touchFrameCounter, boolean enableTouchResponses,
             boolean inlineSolidResolution, boolean solidPostMovement, Runnable afterExecBeforePlacement) {
+        executeObjectPass(cameraX, player, sidekicks, touchFrameCounter, enableTouchResponses,
+                inlineSolidResolution, solidPostMovement, afterExecBeforePlacement, false);
+    }
+
+    void placeBeforePlayers(int cameraX) {
+        requireNoSuspendedObjectWalk();
+        activateStageplayWindows();
+        runTwoAxisLoadThenExecutePlacement(cameraX, false);
+    }
+
+    void executeObjectPass(int cameraX, PlayableEntity player, List<? extends PlayableEntity> sidekicks,
+            int touchFrameCounter, boolean enableTouchResponses,
+            boolean inlineSolidResolution, boolean solidPostMovement, Runnable afterExecBeforePlacement,
+            boolean placedBeforePlayers) {
         requireNoSuspendedObjectWalk();
         List<? extends PlayableEntity> activeSidekicks = sidekicks != null ? sidekicks : List.of();
         frameCounter++;
@@ -940,7 +954,7 @@ public class ObjectManager {
         // than the fan, so the fan would otherwise read the already-seated Y.
         // Objects that need ROM's "player position when my slot ran, before
         // later-slot objects moved him" read this via getPlayerCentreYAtExecStart.
-        activateStageplayWindows();
+        if (!placedBeforePlayers) activateStageplayWindows();
         solidContacts.captureExecStartPlayerCentreY(player, activeSidekicks);
         SolidExecutionRegistry solidExecutionRegistry = objectServices.solidExecutionRegistry();
         solidExecutionRegistry.beginFrame(
@@ -964,7 +978,7 @@ public class ObjectManager {
                 // tails with him, and they are animated by the pass that follows the object walk.
                 runAfterExecBeforePlacement(afterExecBeforePlacement);
             } else if (execThenLoad) {
-                if (population.slots.twoAxisCursorPlacement()) {
+                if (population.slots.twoAxisCursorPlacement() && !placedBeforePlayers) {
                     // S3K Load_Sprites runs before Process_Sprites and performs
                     // the X-cursor pass before the Y-camera pass
                     // (docs/skdisasm/sonic3k.asm:7916-7926, 37680-37802).

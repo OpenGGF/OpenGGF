@@ -83,6 +83,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     private int lastFrameCounter;
     private boolean romRenderFlagForFloorProbe = true;
     private boolean deferFirstPhysicsUpdate;
+    private int retainedHeightPixels;
     private boolean clearMainPlayerRingsOnFirstUpdate;
     // Native SST parent identity is a stable human slot, not the object-pass player.
     // Scalar capture restores both latches after generic object/actor recreation.
@@ -181,10 +182,15 @@ public class LostRingObjectInstance extends AbstractObjectInstance
      * (Palmtree Panic/Player Object Collision.asm:234-238); {@code ObjLostRing_Init} spills {@code rings} rings from
      * there on its next turn.
      */
-    static LostRingObjectInstance pendingSpillOwner(int objectId, int xPixel, int yPixel, int rings) {
-        LostRingObjectInstance owner = build(objectId, xPixel, yPixel, 0, 0, 0, 0);
+    static LostRingObjectInstance pendingSpillOwner(int objectId, int xPixel, int yPixel, int rings,
+                                                     int deltaX16_16) {
+        // The owner starts with a word-sized position. Apply the current once in
+        // the ring's 24.8 units, including the borrow for a negative fraction.
+        int displacedX = (xPixel << 8) + (deltaX16_16 >> 8);
+        LostRingObjectInstance owner = build(objectId, displacedX >> 8, yPixel, 0, 0, 0, 0);
+        owner.xSubpixel = displacedX;
         owner.pendingSpillRings = rings;
-        owner.pendingSpillX = xPixel;
+        owner.pendingSpillX = displacedX >> 8;
         owner.pendingSpillY = yPixel;
         return owner;
     }
@@ -198,7 +204,9 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     void beginSpill(int xPixel, int yPixel, int xVel, int yVel, int phaseOffset, int lifetime,
                     SpillAnimationState spillAnimation) {
         this.pendingSpillRings = 0;
-        this.xSubpixel = xPixel << 8;
+        // loc_1A68C uses the owner itself for ring zero. loc_1A6B6 copies
+        // only position words to new slots (sonic3k.asm:35594-35599,35614-35624).
+        this.xSubpixel = (xPixel << 8) | (xSubpixel & 0xFF);
         this.ySubpixel = yPixel << 8;
         this.xVel = xVel;
         this.yVel = yVel;
@@ -251,6 +259,9 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             LostRingRenderState renderState) {
         LostRingObjectInstance ring = fromAttractedRing(xPixel, yPixel, xFraction, yFraction,
                 xVel, yVel, phaseOffset, spillAnimation);
+        // Obj_Attracted_Ring sets both dimensions before the in-place code change
+        // (sonic3k.asm:35757-35771). A fresh damage spill starts with height zero.
+        ring.retainedHeightPixels = 8;
         ring.displayPriorityBucket = renderState.priorityBucket();
         ring.retainedMappingFrame = renderState.mappingFrame();
         ring.retainedArtPriority = renderState.highPriority();
@@ -271,7 +282,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     }
 
     /** Creation-SST seam for Obj_Bouncing_Ring callers whose init routine draws before physics. */
-    public void deferFirstPhysicsUpdate() {
+    public void deferFirstPhysicsUpdate(int heightPixels) {
+        retainedHeightPixels = heightPixels;
         deferFirstPhysicsUpdate = true;
     }
 
@@ -730,14 +742,14 @@ public class LostRingObjectInstance extends AbstractObjectInstance
 
     private void refreshRomRenderFlagForFloorProbe() {
         romRenderFlagForFloorProbe = isWithinRenderSpriteBounds(
-                RING_RENDER_HALF_WIDTH, resolveLostRingRenderVerticalMargin());
+                RING_RENDER_HALF_WIDTH, Math.max(retainedHeightPixels, resolveLostRingRenderVerticalMargin()));
     }
 
     /**
      * Vertical extent used by the renderer that latches {@code render_flags} bit 7.
      * S1/S2 use BuildSprites' 32-pixel approximate-height path for Obj37, while
-     * S3K Render_Sprites reads the cleared {@code height_pixels} field and therefore
-     * uses no vertical margin (sonic3k.asm:36377-36410).
+     * S3K Render_Sprites reads {@code height_pixels} (sonic3k.asm:36377-36410).
+     * This default is zero for a damage spill. Converted sprites retain their own height.
      */
     protected int resolveLostRingRenderVerticalMargin() {
         RingRules rules = resolveRingRules();

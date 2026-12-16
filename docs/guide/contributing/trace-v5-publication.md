@@ -57,8 +57,10 @@ sizes and SHA-256 before requesting approval of the exact candidate bytes.
 Ordinary level rows have 42 columns, or 43 with trailing `life_count`. Special stages have fixed game/profile
 widths: S1 14, S2 48, and S3K 20. Presence of
 `hardware_timing.jsonl` (or its `.gz` sibling) enables the one current hardware
-timing registry. The loader prefers a plain sibling when both exist and applies
-the same strict UTF-8 and event validation after decompression. Every run
+timing registry. The native recorder accepts `--compress-threshold 0` to
+gzip segment and interstitial timing even for an empty queue. Publish a
+single file per stream. The validator rejects a plain and gzip pair.
+The same strict UTF-8 and event checks apply after decompression. Every run
 manifest has `dynamic_art_gap_transitions`, including an empty array.
 
 <details>
@@ -168,7 +170,11 @@ python3 tools/testing/maven_queue.py -Dmse=off \
 The property is confined to test fixture-path resolution. It is absent from
 default configuration, never changes runtime/gameplay state, and only maps a
 path below `src/test/resources/traces` to the same relative path below the
-scratch root.
+scratch root. Absolute paths to user-local media and temporary negative
+controls keep their own files. They receive no installed coverage.
+Each sweep observation records its fixture root. The summary rejects a
+different root even if all names and row counts match. Older observations
+without a root can support only the installed set.
 
 ## Exact-byte publication
 

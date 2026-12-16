@@ -34,7 +34,8 @@ public final class TraceReplayRomCatalogueExtension
         context.getStore(NAMESPACE).put(RomCatalogueFixture.class, bindCatalogue());
     }
 
-    static RomCatalogueFixture bindCatalogue() throws IOException {
+    /** Bind verified cartridge paths for one replay scope after a fixture reset. */
+    public static RomCatalogueFixture bindCatalogue() throws IOException {
         // @RequiresRom resets configuration before each test. Bind afterwards:
         // the primary ROM's JVM property alone does not expose donor images to
         // RomManager's catalogue, especially in a worktree without ROM links.

@@ -481,25 +481,9 @@ abstract class AbstractRunChainTest {
         }
 
         /**
-         * Compares the run's terminal dynamic-art tail.
-         *
-         * <p><b>Callers must gate this on the coordinator having actually
-         * begun a terminal tail</b> ({@code terminalPlan() != null}), which is
-         * the same manifest-declared opt-in the walker and the production
-         * launcher use. {@code TraceRunReplayWalker.planTerminalMovieTail}
-         * states the contract outright -- "an unspecified endpoint
-         * deliberately leaves both tail replay and terminal assertion
-         * disabled" -- and {@code
-         * TraceSessionLauncher.compareRunTerminalDynamicArtTail} is reachable
-         * only from the {@code BeginTerminalTail} action, so a manifest with
-         * no {@code expected_movie_end_mode} never compares a tail in
-         * production. This probe used to compare unconditionally, which asked
-         * the engine for art from movie rows the harness had declined to drive
-         * at all: with an unspecified endpoint the coordinator emits {@code
-         * CompleteRun} straight after the final segment closes, zero tail rows
-         * are stepped, and no production submission can occur. Runs whose
-         * manifest does declare an endpoint (currently the two S1 runs) are
-         * unaffected and still assert their tail.
+         * Compare the final ledger only after driving the window the shared
+         * coordinator opened. A mode assertion requires a declared endpoint.
+         * Recorded gap transfers can have a shorter window of their own.
          */
         private void verifyTerminal(
                 TraceRunManifest run, int movieFrameCount) {
@@ -1818,7 +1802,7 @@ abstract class AbstractRunChainTest {
                 TraceRunSegmentDescriptor next = descriptors.get(i + 1);
                 record ObservedDestination(RunLevelLoadTracker.Receipt receipt, boolean ownsTitleArt) { }
                 ObservedDestination[] observedLoad = {null};
-                record PreparedDestination(Object level, int movieRow, boolean ownsTitleArt) { }
+                record PreparedDestination(RunLevelLoadTracker.PendingStart start, boolean ownsTitleArt) { }
                 PreparedDestination[] preparedDestination = {null};
                 // The source comparison segment closes when the run movie clock
                 // LEAVES the source segment's manifest-declared recorded coverage
@@ -1913,21 +1897,21 @@ abstract class AbstractRunChainTest {
                                 var level = GameServices.level();
                                 Object destination = level.getCurrentLevel();
                                 if (timedGapRow && preparedDestination[0] == null
-                                        && com.openggf.level.NativeLevelLoadAccess.isPending(level)
-                                        && TraceRunReplayWalker.withinBoundaryWindow(
-                                                rowBeingPlayed, exit.modeChangeBk2Frame())) {
+                                        && com.openggf.level.NativeLevelLoadAccess.isPending(level)) {
                                     preparedDestination[0] = new PreparedDestination(
-                                            destination, rowBeingPlayed, pendingLoadOwnsTitleArt());
+                                            new RunLevelLoadTracker.PendingStart(sourceSegmentIndex,
+                                                    sourceLoadGeneration, destination, rowBeingPlayed),
+                                            pendingLoadOwnsTitleArt());
                                 }
                                 runCoordinator.latestLoadReceiptAfter(sourceLoadGeneration).ifPresent(receipt -> {
                                     var prepared = preparedDestination[0];
                                     // The boundary's ROM edge begins the load. Release its observation
                                     // only when that same destination has a completed production receipt.
                                     boolean completedPreparedLoad = prepared != null
-                                            && prepared.level() == destination
-                                            && receipt.identity().loadGeneration() == sourceLoadGeneration + 1;
+                                            && prepared.start().completedBy(sourceSegmentIndex,
+                                                    receipt.identity().loadGeneration(), destination);
                                     int boundaryFrame = completedPreparedLoad
-                                            ? prepared.movieRow() : playback.getCursorFrame();
+                                            ? prepared.start().movieRow() : playback.getCursorFrame();
                                     observedLoad[0] = new ObservedDestination(
                                             receipt, completedPreparedLoad && prepared.ownsTitleArt());
                                     probe.observeSignal(new RunBoundarySignal.LevelLoaded(
@@ -1937,7 +1921,7 @@ abstract class AbstractRunChainTest {
                         }, currentFrame -> {
                             var prepared = preparedDestination[0];
                             var level = GameServices.level();
-                            return prepared != null && prepared.level() == level.getCurrentLevel()
+                            return prepared != null && prepared.start().level() == level.getCurrentLevel()
                                     && currentFrame < next.segment().bk2FrameOffset()
                                     && com.openggf.level.NativeLevelLoadAccess.isPending(level);
                         });
@@ -3204,32 +3188,8 @@ abstract class AbstractRunChainTest {
             if (bridgeIndex == descriptors.size() - 1) {
                 TraceRunReplayWalker.TerminalMovieTailPlan tail =
                         runCoordinator.terminalPlan();
-                if (tail != null) {
-                    // rowsToReplay counts rows, so tailStart + rowsToReplay is
-                    // the movie's frame COUNT -- one past the last row a cursor
-                    // can ever hold. Playback pins on its last valid row and
-                    // stops, so waiting for the count itself never returns:
-                    // this loop hung the whole class rather than failing it.
-                    // Drive until the cursor stops advancing, then prove it
-                    // stopped because the movie ended.
-                    int previousCursor = -1;
-                    while (playback.getCursorFrame()
-                                    < tail.tailStart() + tail.rowsToReplay()
-                            && playback.getCursorFrame() != previousCursor) {
-                        previousCursor = playback.getCursorFrame();
-                        driveHeadlessTransitionRow(
-                                physicalRows,
-                                TraceRunFrameDriver.Disposition.TERMINAL_TAIL,
-                                loop, inputHandler, movie, playback, fixture,
-                                runCoordinator);
-                    }
-                    assertEquals(movie.getFrameCount() - 1,
-                            playback.getCursorFrame(),
-                            "terminal tail must consume the movie to its last row");
-                    assertEquals(tail.expectedMode(),
-                            loop.getCurrentGameMode(),
-                            "Complete movie must finish in the manifest-declared mode");
-                }
+                replayTerminalMovieTail(tail, loop, inputHandler, movie,
+                        playback, fixture, physicalRows, runCoordinator);
                 assertReturnBoundary(descriptors, specialIndex, runDir);
                 if (tail != null) {
                     dynamicArtGapJournal.verifyTerminal(
@@ -4475,8 +4435,12 @@ abstract class AbstractRunChainTest {
 
         System.out.printf("[TRACE-RUN-TAIL] rows=%d finalMode=%s%n",
                 tailPlan.rowsToReplay(), loop.getCurrentGameMode());
-        assertEquals(tailPlan.expectedMode(), loop.getCurrentGameMode(),
-                "Complete movie must finish in the manifest-declared mode");
+        assertEquals(Math.min(tailPlan.endExclusive(), movie.getFrameCount() - 1), playback.getCursorFrame(),
+                "the shared movie cursor must reach the end of the recorded tail");
+        if (tailPlan.shouldAssertExpectedMode()) {
+            assertEquals(tailPlan.expectedMode(), loop.getCurrentGameMode(),
+                    "Complete movie must finish in the manifest-declared mode");
+        }
     }
 
     /**
@@ -4597,14 +4561,13 @@ abstract class AbstractRunChainTest {
                         + " without admission (cursor " + cursor + ", offset "
                         + destinationOffset + ", consumed " + rowsConsumed + ")");
             }
-            if (tryAdmission.test(rowsConsumed)) {
-                return rowsConsumed;
-            }
-            // SHARED_GAP may spend only unrepresented input rows. Once row 0's
-            // input is selected, denial cannot consume it and later attach a
-            // comparator past physics that never executed. The existing 0/1
-            // preparation result remains legitimate; newly suppressed rows do not.
+            // The last gap row can still be inside the production load. Its
+            // receipt is only available after that row returns. At the first
+            // represented input, require admission before taking another step.
             if (cursor >= destinationOffset) {
+                if (tryAdmission.test(rowsConsumed)) {
+                    return rowsConsumed;
+                }
                 throw new AssertionError("plain destination denied admission at its"
                         + " advertised input row (cursor " + cursor + ", offset "
                         + destinationOffset + ")");

@@ -962,6 +962,27 @@ public class GameLoop {
         return true;
     }
 
+    private void dispatchSuppressedRunTransitions() {
+        consumeSpecialStageRequestDuringSuppressedRunRow();
+        presentPendingTitleCardDuringSuppressedRunRow();
+        // Sonic_LevelBound can write the next zone during the source's last
+        // player pass (_incObj/01 Sonic.asm:1109-1119). Dispatch that
+        // existing request once, as in normal play.
+        if (!startPendingRespawnDuringSuppressedRunRow() && currentGameMode == GameMode.LEVEL
+                && levelManager != null && fadeManager != null && !fadeManager.isActive()) {
+            startRequestedZoneActFade();
+        }
+    }
+
+    private boolean startRequestedZoneActFade() {
+        if (!levelManager.consumeZoneActRequest()) return false;
+        userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+        startZoneActFade(levelManager.getRequestedZone(), levelManager.getRequestedAct(),
+                levelManager.getRequestedMusicId(),
+                com.openggf.level.NativeLevelLoadAccess.isRequestedLevelAdvance(levelManager));
+        return true;
+    }
+
     /**
      * Set when {@link GameLoopTitleCardLifecycle#exitTitleCard()} releases into {@link GameMode#LEVEL}
      * during the current iteration, and cleared at the top of every iteration.
@@ -1476,9 +1497,7 @@ public class GameLoop {
             // raises its locked title card, and a death's own f_restart starts
             // the reload. Service those here or the run driver replays gap input
             // forever against a scene that never moves.
-            consumeSpecialStageRequestDuringSuppressedRunRow();
-            presentPendingTitleCardDuringSuppressedRunRow();
-            startPendingRespawnDuringSuppressedRunRow();
+            dispatchSuppressedRunTransitions();
             inputHandler.update();
             return;
         }
@@ -1555,7 +1574,7 @@ public class GameLoop {
         if (admission == LevelFrameResult.PAUSED) {
             if (levelIterationAdmission.campaignPauseWait()) beginGameplayAudioFrameForTick();
             levelIterationAdmission.servicePauseWait(gameplayMode, activePlcLifecycleFrame, inputHandler,
-                    hostedRuns, liveRewindManager);
+                    hostedRuns, liveRewindManager, this::finishPlaybackPausePoll);
             return false;
         }
         if (admission == LevelFrameResult.SETUP_ONLY) {
@@ -1579,6 +1598,17 @@ public class GameLoop {
         }
         // The outer input pass owns recording controls, including paused iterations.
         return true;
+    }
+
+    private void finishPlaybackPausePoll() {
+        if (!playbackDebugManager.isSessionPlaying() || !playbackDebugManager.isDriving(GameMode.LEVEL)) {
+            return;
+        }
+        PlaybackInputBridge.completePausePoll(playbackDebugManager);
+        // The visual run driver publishes its own row after production.
+        if (!TraceSessionLauncher.isRunFrameDriverActive()) {
+            advanceTraceRunPhysicalRow();
+        }
     }
 
     /** Commits the trace-owned terminal boundary through the production results request. */
@@ -1736,11 +1766,7 @@ public class GameLoop {
                 updateNonGameplayAudio(doFrameStep);
                 return false;
             }
-            if (levelManager.consumeZoneActRequest()) {
-                userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
-                startZoneActFade(levelManager.getRequestedZone(), levelManager.getRequestedAct(),
-                        levelManager.getRequestedMusicId(),
-                        com.openggf.level.NativeLevelLoadAccess.isRequestedLevelAdvance(levelManager));
+            if (startRequestedZoneActFade()) {
                 levelIterationAdmission.finishPlaybackBoundary(
                         false, playbackDebugManager, userRecordingControls);
                 updateNonGameplayAudio(doFrameStep);
@@ -1826,6 +1852,12 @@ public class GameLoop {
                 if (attract == null) {
                     userRecordingControls.afterLevelFrame();
                     hostedRuns.afterStep();
+                    if (frameResult == LevelFrameResult.GAMEPLAY_FRAME
+                            && runPolicy().deathRestart() == GameplayRunPolicy.DeathRestart.STOCK
+                            && !fadeManager.isActive()) {
+                        com.openggf.level.NativeLevelLoadAccess.dispatchLoopTailRestart(
+                                levelManager, this::startRespawnFade);
+                    }
                     LevelModeSwitch.afterGameplay(levelManager,
                             () -> userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED),
                             this::startZoneActFade, () -> runPolicy().returnsToHostOnActCompletion(),
@@ -2119,11 +2151,6 @@ public class GameLoop {
                 }
             }
             advanceGameplayAudioFrameForTick(doFrameStep);
-            // Fire the BK2-advance callback either way — on both real
-            // gameplay ticks and lag-gated skips — so the observer's cursor
-            // always matches the BK2 cursor. onLevelFrameAdvanced is a no-op
-            // when no playback session is active.
-            playbackDebugManager.onLevelFrameAdvanced();
         } else {
             updateNonGameplayAudio(doFrameStep);
             // ROM parity during the bonus-exit hold/fade: after the machine catches
@@ -2143,6 +2170,10 @@ public class GameLoop {
                         LevelFrameContext.from(gameplayMode), activePlcLifecycleFrame,
                         () -> levelManager.getObjectManager().advanceVblaCounter());
             }
+        }
+        // Gameplay, lag and the exit hold each use one physical movie row.
+        // A run commits that row in TraceRunFrameDriver after production.
+        if (!TraceSessionLauncher.isRunFrameDriverActive()) {
             playbackDebugManager.onLevelFrameAdvanced();
         }
 
@@ -3102,12 +3133,18 @@ public class GameLoop {
             } else if (restoreSanctuaryOrigin
                     // A positioned run with no intro must spawn before the host restores
                     // the entry loadout. No title owner will finish a deferred spawn.
-                    || (hostedRuns.isActive() && !hostedRuns.spec().policy().zoneIntros())
-                    || !(getTitleCardProviderLazy()
-                            instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication)) {
+                    || (hostedRuns.isActive() && !hostedRuns.spec().policy().zoneIntros())) {
                 levelManager.loadZoneAndAct(zone, act);
-            } else {
+            } else if (getTitleCardProviderLazy()
+                    instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication) {
                 levelManager.loadZoneAndActAtFreshTitleCardBoundary(zone, act);
+            } else if (TraceSessionLauncher.isRunFrameDriverActive()) {
+                // A shared movie need not have armed its next input binding
+                // before the load. Keep the production title loop in headless
+                // playback as well, including its pre-level art submissions.
+                levelManager.loadZoneAndActWithTitleCard(zone, act);
+            } else {
+                levelManager.loadZoneAndAct(zone, act);
             }
             levelIterationAdmission.loadedFreshBoundary(
                     levelManager.hasPendingFreshLevelTransitionBoundary());

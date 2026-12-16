@@ -34,7 +34,9 @@ final class RunwayLedge {
 
     private ObjectInstance place(ObjectManager source, ObjectManager contacts, int origin, int x) {
         if (profile == null) return RunwaySupport.platform(x - 32, x + 32, top);
-        return ObjectManagerInternalAccess.placePlatform(source, contacts, profile.at(origin + x, top));
+        var platform = ObjectManagerInternalAccess.placePlatform(source, contacts, profile.at(origin + x, top));
+        if (profile.held()) platform.prepareHeldPose();
+        return platform;
     }
 
     static boolean fits(int x) {

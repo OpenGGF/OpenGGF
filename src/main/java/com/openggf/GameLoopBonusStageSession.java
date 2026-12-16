@@ -110,6 +110,9 @@ final class GameLoopBonusStageSession {
 
     private void beginBonusEntryFade(BonusStageProvider provider, BonusStageType type,
                                      BonusStageState savedState) {
+        // The level can consume its request before the playback observer
+        // sees this step. Publish the admitted type while it still owns the row.
+        TraceSessionLauncher.observeRunBonusEntryIfActive(type);
         // Fade out music
         audioManager.fadeOutMusic();
 
@@ -361,7 +364,7 @@ final class GameLoopBonusStageSession {
             // captured respawn table; each write keeps its live manager lookup.
             bonusStageTransitionCoordinator.prepareReturnLoad(host::level, savedState);
             // Publish the return cause immediately before the synchronous load.
-            TraceSessionLauncher.markNextRunInteriorReturnLoad();
+            TraceSessionLauncher.markNextRunBonusReturnLoad(zone, act);
             loadBonusReturn(zone, act, savedState);
         } catch (IOException e) {
             throw new RuntimeException("Failed to reload level after bonus stage", e);

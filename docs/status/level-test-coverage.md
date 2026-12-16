@@ -12,6 +12,13 @@ The [Sonic 2 graphics checks](../architecture/validation/trace/2026-12-14-five-g
 cover both all-emerald movies, both Emerald Hill halfpipes and the direct
 special-stage start. The pixel control exercises a queued playable tile
 through a fade, a discard, a drain and a rewind.
+The [launcher checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#visual-playback-through-the-production-game-loop)
+cover the Angel Island plane start, Hidden Palace title handoffs,
+Scrap Brain’s underwater exit, both Sonic 2 death restarts and the
+final graphics submissions after Death Egg. The [moving-ring audit](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#moving-rings-in-the-continuous-movie)
+covers the recorded Sonic and Tails route through Marble Garden,
+Mushroom Hill, Flying Battery and Lava Reef. Separate Mushroom Hill
+routes and mid-pass differences remain outside that result.
 Unrecorded routes, alternate entries, exhaustive configurations and the
 remaining rewind and rendering checks retain their existing scope.
 

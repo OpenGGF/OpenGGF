@@ -238,6 +238,15 @@ under the matching area heading; see the
   Standalone checkpoint returns in Angel Island now keep the displayed
   act when the terrain has already changed. Knuckles gets the same water
   level and camera limits as in the continuous run.
+  Standalone Sonic 3 & Knuckles replays read the first player's shield
+  with either the original slot label or the recorded solo character.
+  Recorded pauses now advance one movie input per interrupt while the
+  level stays still. The original Sonic and Tails movie can resume in
+  Hydrocity and play through the ending in a single headless run.
+  Visual replay now handles the Angel Island plane intro, bonus returns
+  and changes of act that start loading during a fade. Scattered rings
+  keep their places in the object list through a spill. Rings from a
+  Flying Battery capsule now bounce at the right height.
   Special stages check the clear countdown, speed, speed timer and
   animation, including the interrupted flyaway.
 - Sonic 2 replays now follow both player slots through level setup.
@@ -247,20 +256,29 @@ under the matching area heading; see the
   and the original collision path, including Knuckles in Chemical Plant.
   Knuckles also keeps the rings saved at a checkpoint after a death
   in Aquatic Ruin. Stock Sonic 2 clears them.
+  Standalone special stages use the verified lock-on image for Knuckles
+  even when the ROMs are outside the checkout.
   Player tiles now change when the game processes the graphics queue.
   Clearing a pending request leaves the previous tile visible, including
   after rewind. The recorded Emerald Hill return now reaches the last
   level load with the same pending transfers as the original movie.
 - The trace report counts each installed recording once across the five games.
   It shows missing and incomplete comparisons and distinguishes presentation
-  rows from gameplay. Independent replays can check stages beyond an earlier
-  failure without clearing that failure from the report. The same report
+  rows from gameplay. A presentation-only return counts only when the
+  preceding special stage and its movie position match the recording.
+  A return that resumes gameplay needs a live gameplay comparison.
+  Independent replays can check stages beyond an earlier failure
+  without clearing it from the report. The same report
   can list every cartridge level and bonus stage for a separate run from
   a fresh session. A second check counts the eligible rows directly from
   the recordings and checks each reported comparison window.
   Cartridge special stages now compare the live game during the run
   as well as the separate stage replay. The movie check verifies all
   recorded controller samples, including Start.
+  The cartridge launcher plays all nine recorded runs through their
+  comparison windows. Sonic 2 keeps the controls locked through title
+  cards and checks the last graphics transfer out of Death Egg. The
+  halfpipe checks now include both players’ fractional positions.
 - Sonic CD rings now reconnect to their original placements after a
   restore. Rings at the same position keep separate collection bits,
   and the replay no longer searches the layout again on every frame.

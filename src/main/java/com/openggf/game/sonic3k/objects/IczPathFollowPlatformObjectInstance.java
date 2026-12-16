@@ -12,6 +12,8 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.GravityDebrisChild;
+import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectRangeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
@@ -125,6 +127,10 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
     private int waitTimer;
     private int pushCounter;
     private boolean standingThisFrame;
+    private boolean p1Standing;
+    private boolean waitingForOnscreen = true;
+    private boolean placeholderRenderedOnscreen;
+    private boolean initialized;
     private boolean pushingThisFrame;
 
     public IczPathFollowPlatformObjectInstance(ObjectSpawn spawn) {
@@ -136,6 +142,14 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         this.hFlip = (spawn.renderFlags() & 0x01) != 0;
         this.phase = initialPhase(spawn.subtype());
         updateDynamicSpawn(x, y);
+    }
+
+    @Override
+    public void prepareHeldPose() {
+        // A held mount has no object pass to finish Obj_WaitOffscreen.
+        // Show the intact deck and accept riders without starting its path.
+        waitingForOnscreen = false;
+        initialized = true;
     }
 
     @Override
@@ -164,15 +178,42 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public void refreshPostCameraRenderState() {
+        if (waitingForOnscreen) {
+            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(0x20, 0x20);
+        }
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (isDestroyed()) {
+            return;
+        }
+
+        // Obj_WaitOffscreen first draws a placeholder. The next dispatch
+        // restores the saved routine and returns before loc_89F7E runs
+        // (sonic3k.asm:187452-187455,180362-180396).
+        if (waitingForOnscreen) {
+            waitingForOnscreen = !placeholderRenderedOnscreen;
             return;
         }
 
         boolean standing = standingThisFrame;
         boolean pushing = pushingThisFrame;
         standingThisFrame = false;
+        p1Standing = false;
         pushingThisFrame = false;
+
+        // Only the first routine pair creates ChildObjDat_8A436. The signed
+        // offsets are independent of the platform flip (loc_89F7E,
+        // sonic3k.asm:187486-187499,188011-188014,177027-177039).
+        if (!initialized) {
+            initialized = true;
+            if ((spawn.subtype() & 0xFE) == 0) {
+                spawnChild(() -> new IceSupport(new ObjectSpawn(x - 16, y + 16,
+                        Sonic3kObjectIds.ICZ_PATH_FOLLOW_PLATFORM, 0, 0, false, y + 16), this));
+            }
+        }
 
         switch (phase) {
             case WAIT_STANDING -> {
@@ -482,7 +523,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return !isDestroyed();
+        return initialized && !isDestroyed();
     }
 
     @Override
@@ -492,6 +533,9 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
         if (contact.standing()) {
             standingThisFrame = true;
+            if (player != null && player == services().playerQuery().mainPlayerOrNull()) {
+                p1Standing = true;
+            }
             // sub_8A3C4 runs after SolidObjectFull and sees a newly established
             // p1_standing_bit in this same object pass.
             requestFastVerticalScrollIfMoving(player);
@@ -506,7 +550,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        if (!initialized || isDestroyed()) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(ART_KEY);
@@ -600,6 +644,75 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
     private static int sign16(int value) {
         return (short) value;
+    }
+
+    /** loc_8A304 and loc_8A318 (sonic3k.asm:187849-187863). */
+    public static final class IceSupport extends GravityDebrisChild implements RewindRecreatable {
+        private final IczPathFollowPlatformObjectInstance parent;
+        private boolean initialized;
+        private boolean falling;
+
+        private IceSupport(ObjectSpawn spawn) {
+            this(spawn, null);
+        }
+
+        private IceSupport(ObjectSpawn spawn, IczPathFollowPlatformObjectInstance parent) {
+            super(spawn, "ICZIceSupport", 0, 0, 0x38);
+            this.parent = parent;
+        }
+
+        @Override
+        public IceSupport recreateForRewind(RewindRecreateContext ctx) {
+            return new IceSupport(ctx.spawn(), ctx.capturedParent(IczPathFollowPlatformObjectInstance.class));
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (falling) {
+                super.update(vIntRunCount, player);
+                return;
+            }
+            // The first dispatch only installs the graphics. Later passes
+            // sample the parent after SolidObjectFull, then install MoveChkDel
+            // for the *next* pass (sonic3k.asm:179795-179797,36072-36082).
+            if (!initialized) {
+                initialized = true;
+                super.update(vIntRunCount, player);
+            } else if (parent != null && !parent.isDestroyed() && parent.p1Standing) {
+                falling = true;
+            }
+            // Sprite_OnScreen_Test still owns the release pass (sonic3k.asm:37302-37316).
+            if (ObjectRangeOps.outOfRangeX(getX(), cameraLeft())) {
+                ObjectLifetimeOps.expireDynamic(this);
+            }
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            return true;
+        }
+
+        @Override
+        public int getPriorityBucket() {
+            return 5;
+        }
+
+        @Override
+        public boolean isHighPriority() {
+            return false;
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            // ObjDat3_8A3FA (sonic3k.asm:187985-187989).
+            if (isDestroyed() || isPendingRangeRetirement()) {
+                return;
+            }
+            PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ICZ_WALL_AND_COLUMN);
+            if (renderer != null) {
+                renderer.drawFrameIndex(8, getX(), getY(), false, false, 2);
+            }
+        }
     }
 
     /**

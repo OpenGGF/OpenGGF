@@ -97,7 +97,10 @@ Trace production lives in the optional pinned `tools/tracechaser/` submodule (`g
    [carried-state contract](docs/architecture/designs/2026-11-03-segment-carried-run-state.md)
    allows `TraceSegmentCarriedStateImport` to import only authorized carried run
    state once, at standalone segment entry. Run-chain continuations keep the
-   engine's existing state and never call the import.
+   engine's existing state and never call the import. At a cold S3K
+   start-table entry, only a missing inherited camera X fraction may
+   come from the PreLevel camera long. Keep the production camera when
+   the previous level or recorded load already supplies it.
    `TestTraceSegmentCarriedStateResolution` covers carried-state resolution.
 
    Only the isolated [dedicated hardware-timing input contract](docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
@@ -111,6 +114,10 @@ Trace production lives in the optional pinned `tools/tracechaser/` submodule (`g
    The ordinary S3K LevelLoop module-hold kind may defer only the pending
    production module-queue step across a verified zero-routine interrupt.
    The recorded structural phase carries no queue identity or readiness.
+   After the ordinary level VInt, the prepared final direct child of a
+   pending S3K module may finish first only when adjacent parent and
+   child edges on the same row match both jobs, ordinals, fingerprints
+   and boundaries. Production must still prepare and retire the parent.
    Timing input supplies no gameplay values, counters or decoder progress.
    The one exception is the Sonic CD stage-load initial-base extension, which
    permits only the observed count of routine-zero interrupts for one matching

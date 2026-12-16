@@ -957,7 +957,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                         && carriedTitleResetAdditionalDispatches
                                 == com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE;
                 if (fbzCarriedTitleOwner || aizAct1MinibossTitleHandoff || nativeCarriedTitleWait) {
-                    nativeTitleChildrenOwned = aizAct1MinibossTitleHandoff || nativeCarriedTitleWait;
+                    // loc_2DD06 turns the retained results slot into Obj_TitleCard
+                    // in Flying Battery too. Its four children occupy real slots
+                    // while the next act's layout starts streaming
+                    // (sonic3k.asm:62753-62764,62209-62256).
+                    nativeTitleChildrenOwned = true;
                     // loc_2DD06 only replaces this SST's code pointer. The
                     // following Process_Sprites pass runs Obj_TitleCardInit.
                     carriedTitlePhase = CarriedTitlePhase.TITLE_CARD_INIT;
