@@ -602,6 +602,31 @@ class TestTimeAttackScene {
     }
 
     @Test
+    void hostingWithAMasterExplainsListingAndDirectConnectionsBeforeCreating() {
+        fingerprint = Optional.of(FP);
+        open(List.of("s2"));
+        scene.settings().setMasterSelection(new MasterSelection.Custom("ws://127.0.0.1:27888/master"));
+        chooseMode(1);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int width : new int[] {320, 400}) {
+            var page = new openggf.timeattack.ui.RecordingSceneCanvas(width);
+            scene.draw(null, page);
+            page.assertFillsOnScreen();
+            assertTrue(page.shows("The master can list this room"));
+            assertTrue(page.shows("Guests can see your IP address"));
+            assertTrue(page.shows("Room members see names and times"));
+        }
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
+        var hidden = new openggf.timeattack.ui.RecordingSceneCanvas(320);
+        scene.draw(null, hidden);
+        assertTrue(hidden.shows("Hidden from the room browser"));
+        assertTrue(hidden.shows("Guests can see your IP address"));
+        assertFalse(hidden.shows("The master can list this room"));
+        assertEquals(openggf.timeattack.mp.RaceSession.State.IDLE, scene.raceSession().state());
+    }
+
+    @Test
     void theKeyboardReachesCreateRoomInTheAccessForm() throws Exception {
         fingerprint = Optional.of(FP);
         open(List.of("s2"));
@@ -611,6 +636,8 @@ class TestTimeAttackScene {
         var canvas = new openggf.timeattack.ui.RecordingSceneCanvas(320);
         scene.draw(null, canvas);
         assertTrue(canvas.shows("CREATE ROOM"), "the access form is open");
+        assertTrue(canvas.shows("LAN only"));
+        assertFalse(canvas.shows("Listed in the room browser"));
         assertFalse(host.capturesTextInput());
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // members may invite
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // CREATE ROOM
@@ -679,6 +706,9 @@ class TestTimeAttackScene {
             assertFalse(host.capturesTextInput(), "the creation form keeps its arrows until its password is edited");
             scene.draw(null, canvas);
             assertTrue(canvas.shows("CREATE ROOM"));
+            assertTrue(canvas.shows("The server relays room traffic"));
+            assertTrue(canvas.shows("recorded inputs"));
+            assertFalse(canvas.shows("Guests can see your IP address"));
             assertFalse(canvas.shows("Rooms listed on your master server"));
             tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
             assertFalse(host.capturesTextInput());

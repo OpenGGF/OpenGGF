@@ -254,7 +254,7 @@ class TestServerBrowserView {
     }
 
     @Test
-    void browserSaysUnverifiedRoomsHaveNoSharedTimes() {
+    void browserLabelsTheTimesSharedInCasualRooms() {
         ControlMessage.RoomSummary room = new ControlMessage.RoomSummary("room", "Room", "s2", 0, 0,
                 "OPEN", 1, 8, "RELAY", false);
         ServerBrowserView view = browser(new Directory(List.of(room)));
@@ -263,11 +263,14 @@ class TestServerBrowserView {
         RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
         view.draw(canvas);
 
-        assertTrue(canvas.shows("NO SHARED TIMES"), canvas.joined());
+        canvas.assertFillsOnScreen();
+        assertTrue(canvas.shows("UNVERIFIED TIMES"), canvas.joined());
         input.tapKey(view::update, SceneKeys.F1);
         String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
                 view::detailsVisibleLines, view::detailsFirstLine);
-        assertTrue(details.contains("No shared times"), details);
+        assertTrue(details.contains("Unverified"), details);
+        assertTrue(details.contains("Room members see names and times"), details);
+        assertTrue(details.contains("recorded inputs"), details);
     }
 
     @Test
@@ -313,6 +316,8 @@ class TestServerBrowserView {
             assertTrue(canvas.shows("COMPETITION") && canvas.shows("TIME ATTACK"),
                     "listed modes differ, so every room carries its mode tag");
             assertTrue(canvas.shows("UNVERIFIED"), "an unverified Competition room publishes labelled times");
+            assertTrue(canvas.shows("VERIFIED TIMES"));
+            canvas.assertFillsOnScreen();
         }
         input.tapKey(view::update, SceneKeys.F1);
         String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,

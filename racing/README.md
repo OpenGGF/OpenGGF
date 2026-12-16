@@ -38,8 +38,8 @@ Master server > Off (LAN only)** for manual LAN only. DIRECT joins share
 the host address with the joining player. For a public room without
 direct peer connections, choose RELAY in Browse.
 
-Race times can be shared with room members even where the Time Attack
-browser or lobby says **NO SHARED TIMES**. Casual results are unverified.
+Room members see one another's names and finish times. **UNVERIFIED TIMES**
+means the server has not verified the standings.
 A relay with an available matching verifier can request an input recording
 for a spot check. See the [service assessment](../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
 for operator controls.
