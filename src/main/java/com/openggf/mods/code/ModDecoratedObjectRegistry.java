@@ -54,7 +54,16 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
     public ObjectInstance create(ObjectSpawn spawn) {
         Objects.requireNonNull(spawn, "spawn");
         if (spawn.objectKey() == null) {
-            return base.create(spawn);
+            if (boundary == null || spawn.ownerModId() != null
+                    || base.getClass().getClassLoader() != getClass().getClassLoader()) {
+                return base.create(spawn);
+            }
+            // A creator may ask the native registry to create a stock placement dynamically.
+            // Only the trusted factory can establish this origin, never a spawn's claimed ID.
+            var instance = OwnerCallbackScope.current() == null ? base.create(spawn)
+                    : OwnerCallbackScope.withoutOwner(() -> base.create(spawn));
+            return instance != null && instance.getClass().getClassLoader() == getClass().getClassLoader()
+                    ? ownerLookup.remember(null, instance) : instance;
         }
         if(hasHostObjectKey(spawn.objectKey())) return base.create(spawn);
         String owner = spawn.ownerModId();

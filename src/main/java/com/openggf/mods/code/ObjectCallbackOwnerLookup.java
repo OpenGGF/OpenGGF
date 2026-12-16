@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.level.objects.ObjectCallbackBoundary;
 import com.openggf.level.objects.ObjectInstance;
 
 import java.lang.ref.WeakReference;
@@ -10,12 +11,16 @@ import java.util.function.Supplier;
 
 /** Internal handoff from a creator registry callback to ObjectManager registration. */
 final class ObjectCallbackOwnerLookup
-        implements Supplier<String>, Function<ObjectInstance, String> {
+        implements Supplier<String>, Function<ObjectInstance, String>, ObjectCallbackBoundary.FactoryOrigins {
     private final ArrayList<PendingOwner> pendingOwners = new ArrayList<>();
 
     synchronized <T extends ObjectInstance> T remember(String owner, T instance) {
         if (instance == null) return null;
-        pendingOwners.removeIf(pending -> pending.instance().get() == null);
+        // The outer factory owns the result even if it delegated part of construction.
+        pendingOwners.removeIf(pending -> {
+            var object = pending.instance().get();
+            return object == null || object == instance;
+        });
         pendingOwners.add(new PendingOwner(new WeakReference<>(instance), owner));
         return instance;
     }
@@ -24,7 +29,12 @@ final class ObjectCallbackOwnerLookup
         return OwnerCallbackScope.current();
     }
 
-    @Override public synchronized String apply(ObjectInstance instance) {
+    @Override public String apply(ObjectInstance instance) {
+        Creation pending = takeCreation(instance);
+        return pending == null ? null : pending.owner();
+    }
+
+    @Override public synchronized Creation takeCreation(ObjectInstance instance) {
         for (Iterator<PendingOwner> iterator = pendingOwners.iterator(); iterator.hasNext(); ) {
             PendingOwner pending = iterator.next();
             ObjectInstance candidate = pending.instance().get();
@@ -32,11 +42,11 @@ final class ObjectCallbackOwnerLookup
                 iterator.remove();
             } else if (candidate == instance) {
                 iterator.remove();
-                return pending.owner();
+                return pending;
             }
         }
         return null;
     }
 
-    private record PendingOwner(WeakReference<ObjectInstance> instance, String owner) {}
+    private record PendingOwner(WeakReference<ObjectInstance> instance, String owner) implements Creation {}
 }

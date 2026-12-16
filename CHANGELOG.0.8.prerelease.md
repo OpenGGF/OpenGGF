@@ -2605,6 +2605,10 @@ under the matching area heading; see the
   the top bar flashes for the last third of intervals under nine seconds. Settings
   saved before MAX ACTIVE existed load with MAX ACTIVE 2.
 
+- Rewinding a modded Hydrocity course now restores the fan platform under
+  Sonic's feet. A mod can ask the game to create a stock fan without taking
+  ownership of the fan, its platform or the bubbles it blows underwater.
+
 - **Supported Mod API world/rehearsal facades & Typing of the Hedgehog:** Added
   `@ModApi` `DirectedWorldPresenter`, `DetachedSectionArtBank`, `TerrainRehearsal`,
   `MultiBucketRenderable`, `ObjectRenderManager.getAnimalMappingOrdinal/getAnimalReleaseFrame`,
