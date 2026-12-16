@@ -345,8 +345,21 @@ The destination then enters `loc_6000` (sonic3k.asm:7566-7573) and runs its
 own display and initialization phases. The leaf can end before the call
 to `Render_Sprites` in `loc_6468` (sonic3k.asm:7880-7886).
 
-The standalone companion records every literal observation through its final
-physical row. At ordinary fixture completion, the port can certify a pending
+Every observation through the last physical row belongs to this recording.
+When a level belongs to a run, use its validated manifest and attached BK2.
+Older S3K `complete_run` levels have no run manifest. Their original shared
+BK2 owns one unedited `_movies/<source_bk2>.timing/initialization_timing.jsonl.gz`.
+Require the V5 metadata on disk, the attached shared movie and its ROM
+checksum to agree. Reject two timing sources for a standalone recording.
+
+Read the entire movie stream in absolute coordinates. At standalone entry
+subtract the level's physical offset and the number of loads before that
+offset in memory. The window ends just before the first row beyond the
+recording. Reject a window that begins in a pending load. Preserve every
+operation, sequence, phase and fingerprint. A continuous run keeps its
+movie coordinates and its original ordinals throughout.
+
+At ordinary fixture completion, the port can certify a pending
 phase only when the driver observed the live handoff out of source gameplay,
 matched the destination's first `display_clear` after that source row, and
 consumed the final row's `HOLD` for the same load. A pending source phase,
@@ -1287,6 +1300,10 @@ backdate an edge ad hoc, or prepare the parent.
 
 #### Interrupted final direct child in the ordinary level loop
 
+The user approved this specific release on 15 December 2026. It permits
+no execution of a partial CPU prefix, preparation of the parent or
+reordering across rows.
+
 The two edges on one row can describe the end of one loop and part of
 the next. During solo Tails' Launch Base run a native execution probe
 observed the direct decoder before the wait, a VInt on its return path,
@@ -1413,8 +1430,12 @@ returns to the suspended iteration (sonic3k.asm:588-604).
 The native observer shares the saved `vint_return_pc` acquisition with
 the partial-object-pass recorder. Its module-step observation requires
 the ordinary LevelLoop call to still be pending at the interrupt and
-return on the held row. The audited returns are `loc_1AB04` in
-`Process_Sprites` (sonic3k.asm:36024-36034), `loc_5502C` in the
+return on the held row. During the active `Process_Sprites` call,
+the object scan may resume at the entry to `Obj_DashDust`
+(sonic3k.asm:33994-33998), the next slot at `loc_1AB04` or the
+return instruction at `locret_1AB0C` (sonic3k.asm:36024-36035).
+All three precede the module call (sonic3k.asm:7926-7940).
+Other audited returns are `loc_5502C` in the
 screen-event palette search (sonic3k.asm:112726-112748) and the block
 mapping read at `$4EA5E` in `sub_4EA4A` (sonic3k.asm:102784-102796).
 

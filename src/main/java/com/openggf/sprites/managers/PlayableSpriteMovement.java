@@ -5804,13 +5804,15 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		int dustTimer = sprite.getSkidDustTimer() - 1;
 		if (dustTimer < 0) {
 			dustTimer = 3;
-			if (glideDust != null) {
-				// The timer reloads before the allocation attempt or water check.
-				if (glideDust.canEmit(sprite)) {
+			// loc_18CE4 reloads the timer before checking Status_Underwater
+			// for both the stop and glide paths (sonic3k.asm:34120-34144).
+			var policy = glideDust != null ? glideDust : glideLandingDustPolicy();
+			if (policy == null || policy.canEmit(sprite)) {
+				if (glideDust != null) {
 					SkidDustObjectInstance.spawnFromGlideSlide(sprite);
+				} else {
+					SkidDustObjectInstance.spawn(sprite);
 				}
-			} else {
-				SkidDustObjectInstance.spawn(sprite);
 			}
 		}
 		sprite.setSkidDustTimer(dustTimer);

@@ -168,6 +168,9 @@ public final class VisualRunReplayHarness {
             TraceLaunchStatus.clear();
             TraceReplaySessionBootstrap.prepareConfiguration(
                     firstTrace, firstTrace.metadata());
+            // The production launch reopens the cartridge for the recorded
+            // team. Build the same patch, art and rules before the first load.
+            com.openggf.tests.trace.TraceReplayTestSession.reopenForRecordedTeam(firstTrace.metadata());
             HeadlessTestFixture.builder()
                     .withZoneAndAct(entry.zone(), entry.act())
                     .withHardwareReadinessAdmissionPolicy(
@@ -393,6 +396,7 @@ public final class VisualRunReplayHarness {
             ArrayDeque<String> recent = new ArrayDeque<>();
             List<String> timeline = new ArrayList<>();
             TIMELINE.set(timeline);
+            rethrowIfAborted(session, recent);
             String[] lastKey = {""};
 
             CompleteAudioDriver driver = new CompleteAudioDriver() {
@@ -744,15 +748,16 @@ public final class VisualRunReplayHarness {
             localPayload = null;
             TraceSessionLauncher session = transferredSession;
             bootstrap.afterTransfer(session, loop);
+
+            ArrayDeque<String> recent = new ArrayDeque<>();
+            List<String> timeline = new ArrayList<>();
+            TIMELINE.set(timeline);
+            rethrowIfAborted(session, recent);
             if (rejectFastForward
                     && !"< 1x >".equals(session.playbackRateDisplay())) {
                 throw new IllegalStateException(
                         "audio timeline capture rejects enabled fast-forward");
             }
-
-            ArrayDeque<String> recent = new ArrayDeque<>();
-            List<String> timeline = new ArrayList<>();
-            TIMELINE.set(timeline);
             String[] lastKey = {""};
             int steps = 0;
             boolean stalled = false;
@@ -999,13 +1004,6 @@ public final class VisualRunReplayHarness {
     }
 
     /**
-     * The production launcher CONTAINS replay failures: it logs them and
-     * records the entry as failed rather than propagating, because a windowed
-     * session must return the user to the picker instead of killing the
-     * engine. A headless driver has to turn that back into a failure or it
-     * would report a green run for a session that died on its first row.
-     */
-    /**
      * A trailing window of what the run was doing. An abort names a coordinator
      * rule, not the frames that led to it, and the frames are the diagnosis --
      * which segment owned the row, what mode the engine was in, and where the
@@ -1116,6 +1114,11 @@ public final class VisualRunReplayHarness {
         return "\n  " + String.join("\n  ", recent) + changes;
     }
 
+    /**
+     * The launcher reports failures to the picker. A load that skips the title
+     * card can already have closed the gameplay session on return from launch.
+     * Check before the first input and again after every presented frame.
+     */
     private static void rethrowIfAborted(TraceSessionLauncher session,
                                          ArrayDeque<String> recent) {
         TraceRunPlaybackCoordinator.Phase phase = coordinatorPhase(session);

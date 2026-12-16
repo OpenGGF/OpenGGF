@@ -124,6 +124,19 @@ public final class NativeLevelLoadAccess {
         return profile instanceof com.openggf.game.internal.NativeTitlelessLevelLoad owner
                 && owner.titlelessLoadSelected() ? owner : null;
     }
+    /** LevelLoop checks Restart_level_flag after the objects (sonic3k.asm:7925-7929).
+     * The next V-int belongs to the fade at loc_5FF6 (sonic3k.asm:7555-7557).
+     * Pal_FadeToBlack (sonic3k.asm:5074-5085) owns that wait. */
+    public static void dispatchLoopTailRestart(LevelManager level, Runnable startFade) {
+        if (!level.getTransitions().isRespawnRequested()
+                || !(profile(level) instanceof NativeFreshLevelLoadProfile owner)
+                || !owner.startsInactiveLevelRequestsAtLoopTail() || !hasPhaseAdmission(level)) return;
+        if (!level.consumeRespawnRequest()) return;
+        var lifecycle = com.openggf.game.GameServices.plcFrameLifecycleOrNull();
+        if (lifecycle == null) startFade.run();
+        else lifecycle.afterConsumedIteration(startFade);
+    }
+
     /** Production loop tail, after its native PLC preparation; no timing input selects this work. */
     public static void dispatchLoopTailModeSwitch(LevelManager level, Runnable consumeRequest) {
         if (!level.getTransitions().hasZoneActRequest()) return;

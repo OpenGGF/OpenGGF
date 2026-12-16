@@ -701,12 +701,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (offsets.length == 0) {
             return;
         }
-        // Parent loc_71D1E uses AllocateObjectAfterCurrent from the boss SST.
-        // Damaged top steam is emitted by the folded top-body child at slot
-        // 26, so it must retain that child's after-current allocation anchor.
-        int predecessorSlot = anchor == EffectAnchor.TOP_CHILD && structuralChildSlots != null
-                && structuralChildSlots.length > 1 && structuralChildSlots[1] >= 0
-                        ? structuralChildSlots[1] : getSlotIndex();
+        // CreateChild6_Simple searches after the emitter (sonic3k.asm:177210-177225).
+        // loc_71D1E runs on the boss, but the bottom jets run on the bottom
+        // body (sonic3k.asm:150754-150762,150980-150984,151008-151012,151025-151031).
+        int predecessorSlot = switch (anchor) {
+            case BOTTOM_CHILD -> structuralBottomChildSlot;
+            case TOP_CHILD -> structuralChildSlots != null && structuralChildSlots.length > FOLDED_TOP_CHILD_INDEX
+                    ? structuralChildSlots[FOLDED_TOP_CHILD_INDEX] : -1;
+            case PARENT -> getSlotIndex();
+        };
+        if (predecessorSlot < 0) {
+            predecessorSlot = getSlotIndex();
+        }
         for (int i = 0; i < offsets.length; i++) {
             int[][] script = frostScriptForSubtype(selector, i);
             boolean[] ledger = new boolean[1];

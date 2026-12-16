@@ -1,8 +1,12 @@
 package com.openggf.level.rings;
 
 import com.openggf.game.GameModule;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance;
+import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,9 +23,11 @@ import com.openggf.level.Pattern;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectSlotLayout;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.Sensor;
@@ -36,6 +42,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -320,6 +328,22 @@ class TestLostRingObjectInstance {
 
         assertEquals(1, ring.floorProbeCount,
                 "the next object step must consume the latched clear bit and skip terrain");
+    }
+
+    @Test
+    void capsuleRingRetainsItsDrawnHeightForTheNextFloorProbe() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        LatchedRenderProbeRing ring = new LatchedRenderProbeRing(
+                128, 231, 0, 0x0100, GameRules.SONIC_3K.ring().lostRingRenderVerticalMargin());
+        ring.deferFirstPhysicsUpdate(8);
+        ring.update(0, null);
+        ring.refreshPostCameraRenderState();
+        assertEquals(0, ring.floorProbeCount);
+        assertTrue(ring.renderFlagForTest());
+        ring.update(1, null);
+        ring.refreshPostCameraRenderState();
+        assertEquals(1, ring.floorProbeCount);
+        assertFalse(ring.renderFlagForTest());
     }
 
     @Test
@@ -1183,6 +1207,71 @@ class TestLostRingObjectInstance {
         assertTrue(rings.stream().allMatch(ring -> ring.getSlotIndex() >= 0),
                 "no stock spill ring runs without an SST slot");
         assertEquals(0, player.getRingCount(), "loc_1A738 still clears Ring_count after truncation");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"257,128,384", "1,64,-192"})
+    void lavaContactMovesOnlyTheSpillOwnerAndChildrenInheritItsIntegerPosition(
+            int direction, int ticks, int deltaX8) throws Exception {
+        LevelManager level = GameServices.level();
+        ObjectManager objects = new ObjectManager(List.of(),
+                new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), 0, null, null);
+        setField(level, "objectManager", objects);
+        RingManager rings = buildRingManagerWithLevelManager(level);
+        setField(level, "ringManager", rings);
+        var player = new SpawnTestPlayableSprite((short) 0xB00, (short) 0x600);
+        player.setRingCount(3);
+        var services = new StubObjectServices() {
+            @Override public LevelManager levelManager() { return level; }
+            @Override public RingManager ringManager() { return rings; }
+            @Override public GameStateManager gameState() { return GameServices.gameState(); }
+        }.withPlayerQuery(new ObjectPlayerQuery(() -> player, List::of));
+        var zone = new LrzZoneRuntimeState(Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ, 0,
+                PlayerCharacter.SONIC_ALONE);
+        services.zoneRuntimeRegistry().install(zone);
+        zone.bossAct().setLavaDirection(direction);
+        for (int i = 0; i < ticks; i++) zone.bossAct().advanceLava(true);
+        var surface = new LrzBossLavaSurfaceObjectInstance();
+        surface.setServices(services);
+        surface.onSolidContact(player, new SolidContact(true, false, false, true, false), 0);
+
+        assertEquals(0xB00, player.getCentreX());
+        var pending = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(1, pending.size());
+        var owner = pending.getFirst();
+        assertTrue(owner.isPendingSpillOwner());
+        int origin = (0xB00 << 8) + deltaX8;
+        assertEquals(origin, owner.getXSubpixelForTest());
+        owner.setServices(services);
+        owner.update(1, player);
+        assertFalse(owner.isPendingSpillOwner());
+        assertEquals(0, player.getRingCount());
+        assertEquals(origin + owner.getXVelForTest(), owner.getXSubpixelForTest());
+        var spilled = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(3, spilled.size());
+        for (var child : spilled) {
+            if (child != owner) assertEquals(origin & ~0xFF, child.getXSubpixelForTest());
+        }
+    }
+
+    @Test
+    void failedAllocationCannotDisplaceAnEarlierSpillOrClearItsOwnersRings() throws Exception {
+        LevelManager level = GameServices.level();
+        ObjectManager objects = new ObjectManager(List.of(),
+                new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K), 0, null, null);
+        setField(level, "objectManager", objects);
+        RingManager rings = buildRingManagerWithLevelManager(level);
+        setField(level, "ringManager", rings);
+        objects.reserveAllButNFreeSlots(1);
+        var player = new SpawnTestPlayableSprite((short) 0x140, (short) 0x180);
+        player.setRingCount(5);
+        RingManagerInternalAccess.admitNativeSpillOwner(rings, player, 5, 0);
+        RingManagerInternalAccess.admitNativeSpillOwner(rings, player, 5, -0x18000);
+
+        var pending = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(1, pending.size());
+        assertEquals(0x14000, pending.getFirst().getXSubpixelForTest());
+        assertEquals(5, player.getRingCount());
     }
 
     @Test

@@ -3799,8 +3799,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             return null;
         }
         return new Sonic2SpecialStageComparisonState.PlayerState(
-                player.getSSXPos(),
-                player.getSSYPos(),
+                player.getSSXPos(), player.getSSXSub(),
+                player.getSSYPos(), player.getSSYSub(),
                 player.getSSZPos(),
                 player.getAngle(),
                 player.getRoutine().name(),

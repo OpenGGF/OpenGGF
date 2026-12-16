@@ -10,6 +10,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -139,8 +140,7 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
 
     @Override
     public void onUnload() {
-        destroyChild(child);
-        child = null;
+        if (child != null) child.detachFromParent();
     }
 
     @Override
@@ -297,12 +297,6 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
         return true;
     }
 
-    private static void destroyChild(AbstractObjectInstance child) {
-        if (child != null) {
-            child.setDestroyed(true);
-        }
-    }
-
     private static MantisBadnikInstance findLiveMantisParentForRewind(RewindRecreateContext ctx) {
         if (ctx == null || ctx.objectServices() == null || ctx.objectServices().objectManager() == null) {
             return null;
@@ -331,26 +325,43 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
     private static final class MantisChild extends AbstractObjectInstance implements RewindRecreatable {
         @RewindCapturedReference(reason = "the visual child follows its captured Mantis, not a nearby replacement")
         private MantisBadnikInstance parent;
+        private boolean deletionScheduled;
         private int currentX;
         private int currentY;
         private int mappingFrame = CHILD_IDLE_FRAME;
 
         private MantisChild(MantisBadnikInstance parent) {
-            super(parent.spawn, "MantisChild");
+            this(parent.spawn);
             this.parent = parent;
             syncFromParent();
         }
 
+        private MantisChild(ObjectSpawn spawn) {
+            super(spawn, "MantisChild");
+        }
+
         @Override
         public MantisChild recreateForRewind(RewindRecreateContext ctx) {
-            MantisBadnikInstance liveParent = findLiveMantisParentForRewind(ctx);
-            return liveParent == null ? null : new MantisChild(liveParent);
+            MantisBadnikInstance owner = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(MantisBadnikInstance.class)
+                    : findLiveMantisParentForRewind(ctx);
+            // An orphan can still own the pending Delete_Current_Sprite dispatch.
+            return owner == null ? new MantisChild(ctx.spawn()) : new MantisChild(owner);
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (parent.isDestroyed()) {
-                setDestroyed(true);
+            if (deletionScheduled) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            if (parent == null || parent.isDestroyed()) {
+                // Mantis_HeadChild_Main ends in Child_Draw_Sprite. A retired
+                // parent schedules Go_Delete_Sprite and the slot stays busy
+                // until the next dispatch (sonic3k.asm:185900-185906,
+                // 178137-178141,179227-179230).
+                detachFromParent();
+                deletionScheduled = true;
                 return;
             }
             syncFromParent();
@@ -400,7 +411,7 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (parent.isDestroyed()) {
+            if (parent == null || parent.isDestroyed()) {
                 return;
             }
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MGZ_MANTIS);

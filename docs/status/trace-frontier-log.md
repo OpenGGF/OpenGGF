@@ -3806,11 +3806,11 @@ byte-identical, with the same failing cases and skips.
 
 ### December five-game sweep
 
-On 2026-12-15 the checks ran on `207efc9db291c46e6a13352735993f8a19f98c09`
-from `bugfix/ai-trace-december`, based on develop `831ee6dc39`.
-The producer is [TraceChaser PR 20](https://github.com/OpenGGF/TraceChaser/pull/20)
-at `24fc9d4b31`. The [validation record](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
-contains the timing evidence, checks at each boundary and control runs.
+The 15 December sweep ran on `207efc9db2`. On 16 December the
+follow-up from develop `d39dffefeb` used the unabridged native files
+and [TraceChaser PR 21](https://github.com/OpenGGF/TraceChaser/pull/21)
+at `f2ef27b285`. The [validation record](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+lists the file digests, control runs, earlier failures and verification.
 
 * `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing`
   passed 442 of 442 fixtures with zero errors and no incomplete reports.
@@ -3822,6 +3822,8 @@ contains the timing evidence, checks at each boundary and control runs.
   There were 3,275,269 comparisons, including 5,369 presentation rows,
   and 30,645 rows outside the gameplay windows. All 69 cartridge special
   stages in the runs passed both the live and independent comparisons.
+  Each of the seven presentation bridges has a recorded special stage
+  immediately before it. Both checks verify the movie and row ranges.
 * On the Emerald Hill return, `run_gap.edge[1].movie_logical_frame`
   moved from 22633 to 22644. The terminal graphics edges agree with the
   observed queue clears on both stock and lock-on cartridges.
@@ -3836,6 +3838,13 @@ contains the timing evidence, checks at each boundary and control runs.
 * The CD stage and chain checks passed all 34 fixtures. The Quartz
   continuation kept the same ring placement indices after restore.
   All 6,758 fallback placement searches disappeared.
-* No recording in this inventory has a remaining replay failure.
-  Unrecorded routes and comparisons outside the declared windows remain
-  with the relevant level and presentation owners.
+* The [visual launcher](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#visual-playback-through-the-production-game-loop)
+  completed all nine cartridge runs. The Angel Island start, Tails’
+  first title, both Hidden Palace boss loads and the Death Egg graphics
+  submissions now reach their recorded boundaries. The two long Sonic 2
+  runs end their comparisons at the mode change out of Death Egg.
+* The older [Sonic and Tails movie](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#the-older-movie-as-one-continuous-run)
+  reached input 466333. Fourteen loads and 1,967 paused inputs retained
+  the movie clock. All 224,503 moving-ring samples matched after each
+  level step. At seven inputs the cartridge was still inside an object
+  pass. Eight ring samples differ at those physical interrupts.

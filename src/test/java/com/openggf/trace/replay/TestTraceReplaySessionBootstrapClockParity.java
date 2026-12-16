@@ -1,10 +1,15 @@
 package com.openggf.trace.replay;
 
+import com.openggf.camera.CameraSubpixelAccess;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.GameServices;
+import com.openggf.tests.TestEnvironment;
 import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceFixtures;
 import com.openggf.trace.TraceMetadata;
+import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.catalog.TraceCatalog;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,6 +26,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -49,6 +55,36 @@ class TestTraceReplaySessionBootstrapClockParity {
         assertEquals(lowWord - 1, TraceReplaySessionBootstrap.vblankCounterBeforeRowZero(trace));
         if (segment.equals("mhz_6")) {
             assertEquals(0x000400AE, expectedBeforeRowZero + 1 + 185);
+        }
+    }
+
+    @Test
+    void onlyAColdStartCanSupplyTheMissingCameraFraction() throws Exception {
+        TestEnvironment.resetAll();
+        var camera = GameServices.camera();
+        var metadata = TraceMetadata.load(RUN.resolve("ddz/metadata.json"));
+        assertEquals(0x6E0FD9C0, metadata.levelEntryRam().get("camera_x_pos"));
+        var trace = TraceFixtures.trace(metadata, List.of(TraceFixtures.frameWithCounters(1, 1)));
+        var fixture = mock(TraceReplayFixture.class);
+        camera.setX((short) 0x1234);
+        CameraSubpixelAccess.setXFraction(camera, 0x0400);
+        try {
+            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture, true);
+            assertEquals(0x12340400, CameraSubpixelAccess.xFixed(camera),
+                    "a running camera already owns its low word");
+            var withLoad = TraceFixtures.trace(metadata,
+                    List.of(TraceFixtures.frameWithCounters(0, 1), TraceFixtures.frameWithCounters(1, 2)),
+                    Map.of(0, List.of(new TraceEvent.ZoneActState(0, null, null, null, 4)),
+                           1, List.of(new TraceEvent.ZoneActState(1, null, null, null, 12))));
+            assertTrue(TraceReplayBootstrap.hasRecordedPreLevelPrefix(withLoad));
+            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(withLoad, fixture);
+            assertEquals(0x12340400, CameraSubpixelAccess.xFixed(camera),
+                    "the recorded load already supplied the camera");
+            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            assertEquals(0x1234DDC0, CameraSubpixelAccess.xFixed(camera),
+                    "a cold load retains its integer position and adds its own scroll to the entry fraction");
+        } finally {
+            TestEnvironment.resetAll();
         }
     }
 

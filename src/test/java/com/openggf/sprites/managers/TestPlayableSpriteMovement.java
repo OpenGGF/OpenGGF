@@ -2576,6 +2576,32 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void s3kUnderwaterSkidReloadsDustTimerWithoutTakingASlot() throws Exception {
+                TestEnvironment.configureGameModuleFixture(new Sonic3kGameModule());
+                setGameRulesForTest(GameRules.SONIC_3K);
+                ObjectManager objects = new ObjectManager(List.of(), null, 0, null, null);
+                Field field = GameServices.level().getClass().getDeclaredField("objectManager");
+                field.setAccessible(true);
+                field.set(GameServices.level(), objects);
+                mockSprite.setSpindashDustController(new SpindashDustController(
+                        mockSprite, mock(PlayerSpriteRenderer.class)));
+                mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSkidAnimId(13));
+                mockSprite.setAnimationId(13);
+                mockSprite.setSkidDustTimer(0);
+                mockSprite.setInWater(true);
+                manager.advanceFixedSkidDustWhileStopAnimPersists();
+                assertEquals(3, mockSprite.getSkidDustTimer());
+                assertTrue(objects.activeObjectsOfType(SkidDustObjectInstance.class).isEmpty());
+                mockSprite.setInWater(false);
+                for (int i = 0; i < 3; i++) {
+                        manager.advanceFixedSkidDustWhileStopAnimPersists();
+                        assertTrue(objects.activeObjectsOfType(SkidDustObjectInstance.class).isEmpty());
+                }
+                manager.advanceFixedSkidDustWhileStopAnimPersists();
+                assertEquals(1, objects.activeObjectsOfType(SkidDustObjectInstance.class).size());
+        }
+
+        @Test
         public void s2FixedSkidDustTicksWhileAirborneStopAnimationPersists() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_2);
                 Field objectManagerField = GameServices.level().getClass().getDeclaredField("objectManager");

@@ -1,6 +1,8 @@
 package com.openggf.trace;
 
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
+import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
+import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareTimingJob;
 import com.openggf.game.timing.HardwareTimingSnapshot;
 import com.openggf.game.timing.HardwareWorkHandle;
@@ -37,8 +39,11 @@ public record LoadQueueComparisonProjection(
                 .filter(state -> DIRECT_KIND.equals(state.kind().wireName()))
                 .findFirst()
                 .orElse(null);
-        if (direct == null || !direct.busy()) {
+        if (direct == null) {
             return unchanged;
+        }
+        if (!direct.busy()) {
+            return compareDirectRetirement(trace, frame, unchanged, direct, timing);
         }
         if (direct.prepared()) {
             return excuseBoundaryGranularInProgressBit(trace, frame, unchanged, direct, timing);
@@ -59,6 +64,70 @@ public record LoadQueueComparisonProjection(
                 unchanged.actual().stream()
                         .filter(state -> !DIRECT_KIND.equals(state.kind().wireName()))
                         .toList());
+    }
+
+    /**
+     * Process_Kos_Queue_EndReached (sonic3k.asm:2970-2975) writes both
+     * end cursors, clears the sign bit, then decrements the count. Between
+     * the second cursor write and the decrement, the raw count can be
+     * $8001 or $0001. Both denote one finished slot. TraceChaser's
+     * HeadRetirementWriteInFlight uses the two cursors to retire the job
+     * for timing, while the diagnostic stream preserves the raw count.
+     *
+     * <p>Describe that slot only from the independently retired production
+     * job. Require its exact completion on this row and both end cursors.
+     * The recorder's diagnostics and production state stay untouched.
+     */
+    private static LoadQueueComparisonProjection compareDirectRetirement(
+            TraceData trace, int frame, LoadQueueComparisonProjection unchanged,
+            QueueDiagnosticSnapshot direct, HardwareTimingSnapshot timing) {
+        TraceEvent.LoadQueueState sample = unchanged.expected().stream()
+                .filter(state -> DIRECT_KIND.equals(state.kind()))
+                .findFirst().orElse(null);
+        HardwareWorkKind kind = HardwareWorkKind.KOS_DECOMPRESSION_QUEUE;
+        if (sample == null || sample.frame() != frame || !sample.busy()
+                || !sample.queuedFingerprints().isEmpty() || !timing.recordedAdmissionActive()
+                || timing.admissionPolicies().get(kind) != HardwareReadinessAdmissionPolicy.RECORDED
+                || trace.hardwareTimingSchedule() == null) {
+            return unchanged;
+        }
+        List<HardwareCompletionEdge> edges = trace.hardwareTimingSchedule()
+                .edgesAt(frame, HardwareServiceBoundary.PRE_MAIN_LOOP).stream()
+                .filter(edge -> edge.kind() == kind).toList();
+        if (edges.size() != 1) {
+            return unchanged;
+        }
+        HardwareCompletionEdge edge = edges.getFirst();
+        HardwareWorkHandle handle = new HardwareWorkHandle(
+                kind, edge.ordinal(), edge.submissionFingerprint());
+        List<HardwareTimingJob.Snapshot> remaining = timing.jobs().stream()
+                .filter(job -> job.kind() == kind && !job.claimed()).toList();
+        if (remaining.size() != 1) {
+            return unchanged;
+        }
+        HardwareTimingJob.Snapshot job = remaining.getFirst();
+        if (!job.ready() || !job.physicallyRetired() || !job.handle().equals(handle)
+                || job.compressedLength() <= 0 || job.destinationLength() <= 0) {
+            return unchanged;
+        }
+        int endSource = job.romSourceAddress() + job.compressedLength();
+        int endDestination = job.destinationAddress() + job.destinationLength();
+        if (endSource != sample.activeSource() || endDestination != sample.activeDestination()) {
+            return unchanged;
+        }
+        // Compare both sides immediately before the count decrement.
+        // The AND clears bit 15 without touching the count or cursors.
+        // All other fields stay in the comparison, including both addresses.
+        QueueDiagnosticSnapshot retiring = new QueueDiagnosticSnapshot(
+                direct.kind(), true, false, endSource, endDestination,
+                direct.activeTotalWork(), direct.activeRemainingWork(),
+                direct.queuedFingerprints(), direct.serviceObservations());
+        return new LoadQueueComparisonProjection(
+                unchanged.expected().stream()
+                        .map(state -> state == sample && state.prepared()
+                                ? withPrepared(state, false) : state).toList(),
+                unchanged.actual().stream()
+                        .map(state -> state == direct ? retiring : state).toList());
     }
 
     /**
@@ -105,15 +174,15 @@ public record LoadQueueComparisonProjection(
         return new LoadQueueComparisonProjection(
                 unchanged.expected().stream()
                         .map(state -> state == expectedDirect
-                                ? withPrepared(state)
+                                ? withPrepared(state, true)
                                 : state)
                         .toList(),
                 unchanged.actual());
     }
 
-    private static TraceEvent.LoadQueueState withPrepared(TraceEvent.LoadQueueState state) {
+    private static TraceEvent.LoadQueueState withPrepared(TraceEvent.LoadQueueState state, boolean prepared) {
         return new TraceEvent.LoadQueueState(
-                state.frame(), state.kind(), state.busy(), true,
+                state.frame(), state.kind(), state.busy(), prepared,
                 state.activeSource(), state.activeDestination(),
                 state.totalWork(), state.remainingWork(),
                 state.queuedFingerprints(), state.serviceObservations());

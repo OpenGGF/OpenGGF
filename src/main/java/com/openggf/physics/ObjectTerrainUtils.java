@@ -191,7 +191,10 @@ public final class ObjectTerrainUtils {
         BackgroundPlaneCollisionProvider.State state = provider.state(lm);
         if (!state.active()) return foreground;
         int bgX = provider.backgroundX(state, x, Direction.UP);
-        int bgY = provider.backgroundY(state, y);
+        // RingCheckFloorDist_ReverseGravity mirrors d2 before Ring_FindFloor
+        // translates it (sonic3k.asm:20447-20459,19405-19415). The shared
+        // ceiling scan takes an unmirrored point.
+        int bgY = provider.backgroundY(state, y ^ 0x0F) ^ 0x0F;
         TerrainCheckResult background = checkReverseGravityRingDist(
                 lm, (byte) 1, bgX, bgY, secondaryCollisionPath);
         if (!background.foundSurface()) return foreground;
@@ -202,26 +205,12 @@ public final class ObjectTerrainUtils {
     private static TerrainCheckResult checkReverseGravityRingDist(LevelManager lm, byte layer,
                                                                   int x, int y,
                                                                   boolean secondaryCollisionPath) {
-        ChunkDesc desc = lm.getChunkDescAt(layer, x, y);
-        SolidTile tile = getSolidTile(lm, desc, SOLIDITY_TOP, secondaryCollisionPath);
-        int metric = getHeightMetric(tile, desc, x);
-        int checkY = y;
-        if (metric == 0) return TerrainCheckResult.noCollision();
-        if (metric == FULL_TILE) {
-            int nextY = y + 16;
-            ChunkDesc nextDesc = lm.getChunkDescAt(layer, x, nextY);
-            SolidTile nextTile = getSolidTile(lm, nextDesc, SOLIDITY_TOP, secondaryCollisionPath);
-            int nextMetric = getHeightMetric(nextTile, nextDesc, x);
-            if (nextMetric > 0 && nextMetric < FULL_TILE) {
-                tile = nextTile;
-                desc = nextDesc;
-                metric = nextMetric;
-                checkY = nextY;
-            }
-        }
-        int tileY = checkY & ~0x0F;
-        return new TerrainCheckResult((tileY + 16 - metric) - y,
-                getAngle(tile, desc), getTileIndex(desc));
+        // sub_F3DE returns immediately on an empty tile. Only an overlap
+        // can probe a second block, in the opposite direction (loc_F470,
+        // sonic3k.asm:19430-19441,19466-19502). Keep the ring's top-solid bit.
+        TerrainCheckResult hit = scanCeilingTile(lm, layer, x, y, y, false, false,
+                SOLIDITY_TOP, secondaryCollisionPath, null);
+        return hit == null ? TerrainCheckResult.noCollision() : hit;
     }
 
     /** Check distance to right wall (ROM: ObjCheckRightWallDist s2.asm:43871) */
@@ -701,8 +690,11 @@ public final class ObjectTerrainUtils {
                         : null;
             }
             if (extension) {
+                // loc_F394 returns the complemented local ordinate. The caller
+                // adds one block for a forward probe or subtracts one for
+                // regression (loc_F470, sonic3k.asm:19394-19400,19497-19502).
                 return new TerrainCheckResult(
-                        ~mirroredYInTile + FULL_TILE,
+                        ~mirroredYInTile + (originalY - checkY),
                         getAngle(tile, desc, flipAwareAngle), getTileIndex(desc));
             }
 

@@ -76,8 +76,6 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private int defeatTimer;
     private boolean capsuleSpawned;
     private boolean completionReady;
-    private boolean drillChildSpawned;
-    private boolean openingChildrenSpawned;
     private boolean fatalHitPending;
     private boolean defeatLocEntered;
     private boolean postResultsContinuation;
@@ -120,8 +118,6 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         defeatTimer = 0;
         capsuleSpawned = false;
         completionReady = false;
-        drillChildSpawned = false;
-        openingChildrenSpawned = false;
         fatalHitPending = false;
         defeatLocEntered = false;
         postResultsContinuation = false;
@@ -175,19 +171,12 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private void updateAttack() {
         if (nativeRoutine == ROUTINE_INIT) {
             initializePilotArt();
-            openingChildrenSpawned = true;
-            drillChildSpawned = true;
-            spawnChild(() -> new MgzEndBossKnuxDrillChild(this));
             enter(ROUTINE_OPENING_WAIT, INITIAL_TIMER);
             return;
         }
         if (nativeRoutine == ROUTINE_OPENING_WAIT) {
             if (--nativeTimer < 0) enter(ROUTINE_WAIT_FOR_CHILD, 0);
             return;
-        }
-        if (openingChildrenSpawned && !drillChildSpawned && !childReady) {
-            drillChildSpawned = true;
-            spawnChild(() -> new MgzEndBossKnuxDrillChild(this));
         }
         switch (nativeRoutine) {
             case ROUTINE_WAIT_FOR_CHILD -> {

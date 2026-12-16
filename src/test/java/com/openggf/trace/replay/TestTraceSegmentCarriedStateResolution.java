@@ -2,6 +2,8 @@ package com.openggf.trace.replay;
 
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.tests.trace.TraceFixtureRoot;
+import com.openggf.trace.TraceEvent;
+import com.openggf.trace.TraceFixtures;
 import com.openggf.trace.TraceMetadata;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -391,15 +394,39 @@ class TestTraceSegmentCarriedStateResolution {
 
     @Test
     void entryShieldIsReadFromThePlayerOneSlotRowWhateverTheMainCharacter() throws Exception {
-        // The recorder writes Player 1's interact_state with the literal label
-        // "sonic" (s3k-aux-events.md section 3.10). Solo Tails enters lrz_3 holding
-        // the Lightning Shield (status_secondary $21 on row 0).
+        // Solo Tails enters lrz_3 holding the Lightning Shield ($21 on row 0).
         Path segment = TraceFixtureRoot.resolve(RUNS.resolve(TAILS).resolve("lrz_3"));
         assumeTrue(Files.isDirectory(segment), "fixture absent");
         var trace = com.openggf.trace.TraceData.load(segment);
         assertEquals("tails", trace.metadata().mainCharacter());
         assertEquals(0x20, TraceSegmentCarriedStateImport.recordedEntryShield(trace));
         assertEquals(0x20, TraceSegmentCarriedStateImport.resolve(trace).player1ShieldStatus());
+    }
+
+    @Test
+    void playerOneShieldAcceptsBothLabelsAndNeverUsesTheSidekick() throws Exception {
+        for (String run : List.of(TAILS, KNUCKLES)) {
+            var meta = entryMetadata(run);
+            assertEquals(0x20, entryShield(meta, interact("sonic", 0x21)));
+            assertEquals(0x20, entryShield(meta, interact(meta.recordedMainCharacter(), 0x21)));
+        }
+        var pair = entryMetadata(SONIC_TAILS);
+        assertNull(entryShield(pair, interact("tails", 0x41)));
+        assertEquals(0, entryShield(pair, interact("sonic", 0), interact("tails", 0x41)));
+    }
+
+    private static TraceMetadata entryMetadata(String run) throws Exception {
+        return TraceMetadata.load(TraceFixtureRoot.resolve(RUNS.resolve(run).resolve("aiz/metadata.json")));
+    }
+
+    private static TraceEvent.InteractState interact(String label, int secondary) {
+        return new TraceEvent.InteractState(0, label, 0, 0, 0, secondary, 0);
+    }
+
+    private static Integer entryShield(TraceMetadata meta, TraceEvent... observations) {
+        var trace = TraceFixtures.trace(meta, List.of(TraceFixtures.frameWithCounters(1, 1)),
+                Map.of(0, List.of(observations)));
+        return TraceSegmentCarriedStateImport.recordedEntryShield(trace);
     }
 
     @Test
