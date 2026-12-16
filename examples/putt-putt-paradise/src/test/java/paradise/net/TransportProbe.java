@@ -217,6 +217,25 @@ public final class TransportProbe {
         }
     }
     public static void creatorLoaderCanCloseImmediately() throws Exception {
+        runInCreatorLoader("creatorLoaderCanCloseImmediately");
+    }
+
+    public static void bufferedPacketsRemainReadableAfterLoaderClose() throws Exception {
+        runInCreatorLoader("bufferedPacketsRemainReadableAfterLoaderClose");
+    }
+
+    private static void runInCreatorLoader(String method) throws Exception {
+        // Portable Jupiter runs on the application loader. Give each close
+        // probe fresh test and production classes, sharing only the JDK.
+        URL[] paths = {TransportProbe.class.getProtectionDomain().getCodeSource().getLocation(),
+                GolfListener.class.getProtectionDomain().getCodeSource().getLocation()};
+        try (var loader = new URLClassLoader(paths, ClassLoader.getPlatformClassLoader())) {
+            var probe = loader.loadClass(TransportProbe.class.getName());
+            probe.getMethod(method, URLClassLoader.class).invoke(null, loader);
+        }
+    }
+
+    public static void creatorLoaderCanCloseImmediately(URLClassLoader loader) throws Exception {
         var failures = new CopyOnWriteArrayList<Throwable>();
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((worker, failure) -> {
@@ -233,8 +252,7 @@ public final class TransportProbe {
                 connection.send(new ViewFrame(id(0, 0), 0, 0, new byte[GolfCodec.MAX_VIEW_BYTES]));
                 await(() -> connection.stats().inFlightFrames() == 1, 3000, "loader close begins blocked write");
                 listener.finish(new Leave(MATCH, 0, "host left"));
-                // This is the creator loader used by the engine-free harness, not the engine loader.
-                ((URLClassLoader)TransportProbe.class.getClassLoader()).close();
+                loader.close();
                 raw.getOutputStream().write(lateIncoming); // First Received helper is needed after the loader has closed.
                 await(() -> !failures.isEmpty() || connection.isClosed() && connection.activeWorkers() == 0,
                         8000, "closed creator loader permits worker retirement");
@@ -243,14 +261,14 @@ public final class TransportProbe {
             } finally { raw.close(); connection.close(); }
         } finally { Thread.setDefaultUncaughtExceptionHandler(previous); }
     }
-    public static void bufferedPacketsRemainReadableAfterLoaderClose() throws Exception {
+    public static void bufferedPacketsRemainReadableAfterLoaderClose(URLClassLoader loader) throws Exception {
         // Deliberately use raw wire bytes: neither creator packet constructors nor Codec's
         // pattern-switch encoder may warm record/enum classes before this fresh loader closes.
         byte[] buffered = rawPackets();
         try (var listener = GolfListener.listen(0); var raw = new Socket("localhost", listener.boundPort())) {
             await(() -> listener.activeWorkers() == 4, 3000, "fresh loader launches socket workers");
             listener.close();
-            ((URLClassLoader)TransportProbe.class.getClassLoader()).close();
+            loader.close();
             var input = new ByteArrayInputStream(buffered);
             for (int type = 1; type <= 15; type++) check(GolfCodec.read(input) != null, "buffered packet remains decodable: " + type);
             check(GolfCodec.read(input) == null, "buffered packet boundary EOF after loader close");

@@ -2499,6 +2499,12 @@ under the matching area heading; see the
   and valley), and S3K star posts, special-stage rings, Super and Hyper stars, boss
   art and PLC loads behind the mod's art also missed S3K's art banks.
 
+- **S3K Chaos Mode** keeps viewer chat out of the central play area at
+  320 pixels. The example checks now exercise chat and all five effects
+  together. Putt Putt Paradise tests late audio startup and isolated class
+  loaders. Second Strike checks each opening enemy binding and both marked
+  checkpoints alongside the later zones.
+
 - **S3K Chaos Mode** menus play the native S3K cursor click (`sfx_Switch`, $5B)
   when the cursor moves or a setting changes, on the title menu and the pause
   menu. Title-menu cues (Back, launch, refused save) now play at once instead of
@@ -2911,6 +2917,8 @@ under the matching area heading; see the
 
 - **MICA, an original character framework example:** The complete MICA and TALON
   mod now ships bundled with JVM and native distributions, disabled by default.
+  The creator kit includes its six playable sheets and the matching art from
+  the engine package. Example build instructions identify the kit's API status.
   Enable it in the mod manager; saved enable/disable choices survive upgrades. TALON’s S3K lives label now
   spells his full name using native glyph pixels with tighter blank padding; S1,
   S2 and MICA retain their existing words and portraits. Creator S3K lives names
