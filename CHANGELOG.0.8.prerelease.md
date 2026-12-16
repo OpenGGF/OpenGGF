@@ -340,6 +340,8 @@ under the matching area heading; see the
   fade in and out as their live streams appear or stop. The race HUD follows the
   widescreen picture's edges, and widescreen nameplates clear the stock HUD with
   either HUD anchor. Large rooms retain the eight-stream forwarding limit per player.
+  The Hidden Palace lobby keeps the player at the spawn while the menu
+  holds the controls. The automatic run into the room stays in campaign play.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the

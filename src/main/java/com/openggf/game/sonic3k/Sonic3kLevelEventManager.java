@@ -1534,6 +1534,12 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * every character; {@code $300} and {@code $900} only when {@code Player_mode} is Knuckles.
      */
     private boolean usesLevelIntroPlayerRun(int zone, int act) {
+        // A hosted run can explicitly start with player control. The normal
+        // entrance actor locks the pad and writes Right independently of any
+        // held controls, including on a reload at a fenced lobby spawn.
+        if (!com.openggf.game.session.GameplayRunRouting.currentPolicy().zoneIntros()) {
+            return false;
+        }
         if (zone == Sonic3kZoneIds.ZONE_HPZ && act == 1) {
             return true;
         }
