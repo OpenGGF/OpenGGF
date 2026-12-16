@@ -222,6 +222,11 @@ class TestLbzSignpostAllocation {
         world.step(6);
         assertEquals(12, world.slots(S3kBossExplosionChild.class).size());
         world.replay(12);
+        var restoredPillars = world.manager.activeObjectsOfType(CutsceneKnucklesLbz1CollapseChild.class);
+        assertEquals(List.of(0, 1, 2, 3), restoredPillars.stream().map(p -> p.getSpawn().subtype()).toList());
+        assertEquals(List.of(0x3BC0, 0x3B80, 0x3B40, 0x3B00),
+                restoredPillars.stream().map(CutsceneKnucklesLbz1CollapseChild::getX).toList());
+        assertTrue(restoredPillars.stream().noneMatch(pillars::contains));
         world.step(75);
         assertEquals(4, world.slots(CutsceneKnucklesLbz1CollapseChild.class).size());
         world.step(1);

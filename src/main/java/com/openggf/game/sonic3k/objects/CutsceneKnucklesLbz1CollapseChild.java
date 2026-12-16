@@ -21,7 +21,6 @@ public final class CutsceneKnucklesLbz1CollapseChild extends AbstractS3kBossExpl
             {0x3B40, 0x01A0},
             {0x3B00, 0x01A0}
     };
-    private final int subtype;
     private boolean initialized;
 
     CutsceneKnucklesLbz1CollapseChild(CutsceneKnucklesLbz1Instance parent, int subtype) {
@@ -33,7 +32,6 @@ public final class CutsceneKnucklesLbz1CollapseChild extends AbstractS3kBossExpl
                 0,
                 false,
                 0), "CutsceneKnuxLBZ1CollapseChild");
-        this.subtype = subtype & 3;
     }
 
     CutsceneKnucklesLbz1CollapseChild(ObjectSpawn spawn) {
@@ -46,8 +44,8 @@ public final class CutsceneKnucklesLbz1CollapseChild extends AbstractS3kBossExpl
         if (liveParent == null) {
             return null;
         }
-        ObjectSpawn spawn = ctx.spawn();
-        int capturedSubtype = spawn != null ? spawn.subtype() : subtype;
+        ObjectSpawn capturedSpawn = ctx.spawn();
+        int capturedSubtype = capturedSpawn != null ? capturedSpawn.subtype() : spawn.subtype();
         return new CutsceneKnucklesLbz1CollapseChild(liveParent, capturedSubtype);
     }
 
