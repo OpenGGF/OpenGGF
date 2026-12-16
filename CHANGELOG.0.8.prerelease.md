@@ -1473,6 +1473,8 @@ under the matching area heading; see the
   A released swing vine keeps returning through its rest angle before it
   damps, so its handle reaches the original position for the next grab.
   Sonic 3 & Knuckles spilled rings use the live V-int counter for floor probes.
+  A ring you pick back up now keeps its object slot through all four
+  sparkle frames and the final draw, four updates longer than before.
   Rings lost during the player touch pass enter the collision list before
   the next pass, where their overlap can end the scan before a badnik.
   Curled vines apply a new rider’s segment pressure after the first continued ride.

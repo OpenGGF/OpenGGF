@@ -3,6 +3,7 @@ package com.openggf.level.rings;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.render.SpriteSheet;
 import com.openggf.level.Pattern;
+import com.openggf.sprites.animation.SpriteAnimationScript;
 
 import java.util.List;
 
@@ -16,6 +17,7 @@ public class RingSpriteSheet implements SpriteSheet<RingFrame> {
     private final int paletteIndex;
     private final int frameDelay;
     private final int sparkleFrameDelay;
+    private final SpriteAnimationScript sparkleScript;
     private final int spinFrameCount;
     private final int sparkleFrameCount;
 
@@ -31,11 +33,18 @@ public class RingSpriteSheet implements SpriteSheet<RingFrame> {
      */
     public RingSpriteSheet(Pattern[] patterns, List<RingFrame> frames, int paletteIndex, int frameDelay,
                            int sparkleFrameDelay, int spinFrameCount, int sparkleFrameCount) {
+        this(patterns, frames, paletteIndex, frameDelay, sparkleFrameDelay, spinFrameCount, sparkleFrameCount, null);
+    }
+
+    RingSpriteSheet(Pattern[] patterns, List<RingFrame> frames, int paletteIndex, int frameDelay,
+                    int sparkleFrameDelay, int spinFrameCount, int sparkleFrameCount,
+                    SpriteAnimationScript sparkleScript) {
         this.patterns = patterns;
         this.frames = frames;
         this.paletteIndex = paletteIndex;
         this.frameDelay = frameDelay;
         this.sparkleFrameDelay = sparkleFrameDelay;
+        this.sparkleScript = sparkleScript;
         int totalFrames = frames != null ? frames.size() : 0;
         int safeSpin = Math.max(0, Math.min(spinFrameCount, totalFrames));
         int safeSparkle = Math.max(0, Math.min(sparkleFrameCount, totalFrames - safeSpin));
@@ -85,6 +94,17 @@ public class RingSpriteSheet implements SpriteSheet<RingFrame> {
      */
     public int getSparkleFrameDelay() {
         return sparkleFrameDelay;
+    }
+
+    /** Raw countdown byte for an in-place sparkle. Legacy sheets use their existing frame delay. */
+    int getSparkleTimerReload() {
+        return sparkleScript == null ? Math.max(1, getSparkleFrameDelay()) : sparkleScript.delay();
+    }
+
+    /** The animation command changes routine before the final Draw_Sprite call. */
+    boolean drawsLastSparkleOnAdvance() {
+        return sparkleScript != null && !sparkleScript.trailingBytes().isEmpty()
+                && sparkleScript.trailingBytes().getFirst() == 0xFC;
     }
 
     public void cachePatterns(GraphicsManager graphicsManager, int basePatternIndex) {
