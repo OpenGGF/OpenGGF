@@ -76,6 +76,10 @@ The [IceCap miniboss and snow checks](../architecture/validation/levels/s3k-icz-
 cover partial allocations, interruption during the rise, defeat and rewind
 after the emitter retires. Team freezer state remains a separate comparison.
 
+[IceCap sinking and shaking platforms](../architecture/validation/levels/s3k-icz-act2.md#an-offscreen-rider-on-the-sinking-platform-16-december-2026)
+now have separate checks for which rider can start a movement and
+what happens when the camera leaves Tails behind.
+
 IceCap object maintenance (2026-12-01) adds focused checks for the
 [swing return and ice-cube balance](../architecture/validation/levels/s3k-icz-act1.md#swing-return-and-ice-cube-balance-2026-12-01).
 The wider viewport, roster, donor and native presentation obligations remain open.

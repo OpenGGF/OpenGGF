@@ -1094,8 +1094,10 @@ under the matching area heading; see the
   landing and the rider's current radius during continued rides.
 
 - **IceCap sinking platforms** retain their fractional height between
-  rebounds. Later path-platform slots can also clear an earlier platform's
-  fast vertical camera request.
+  rebounds and keep sinking while an offscreen Tails still holds a ride.
+  On platforms that shake before falling, only Player 1 starts the shake.
+  Later path-platform slots can also clear an earlier platform's fast
+  vertical camera request.
 
 - **Super Tails** uses his cartridge spindash release speeds. Super Tails and
   powered Knuckles keep their native run animation thresholds on transformation
