@@ -2,13 +2,14 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameRng;
-import com.openggf.game.GameStateManager;
+import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
-import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.objects.FbzEndEggCapsuleExplosionController.FbzEndEggCapsuleNormalExplosion;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance;
@@ -16,8 +17,11 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -31,24 +35,31 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestS3kUprightCapsuleRelease {
     private static final int X = 160, Y = 112;
-    private final GameRng rng = new GameRng(GameRng.Flavour.S3K);
-    private final TestablePlayableSprite lead = new TestablePlayableSprite("sonic", (short) 16, (short) 16);
-    private final ObjectManager manager;
+    private GameRng rng;
+    private TestablePlayableSprite lead;
+    private ObjectManager manager;
 
-    TestS3kUprightCapsuleRelease() {
+    @BeforeEach
+    void setUp() {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        rng = new GameRng(GameRng.Flavour.S3K);
+        lead = new TestablePlayableSprite("sonic", (short) 16, (short) 16);
         var camera = new Camera(SonicConfigurationService.createStandalone());
         camera.setFocusedSprite(lead);
         var services = new TestObjectServices().withRng(rng).withCamera(camera)
                 .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
-                .withGameState(new GameStateManager()).withGameModule(new Sonic3kGameModule());
+                .withGameState(GameServices.gameState())
+                .withGameModule(GameModuleRegistry.getCurrent());
         manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null, null, camera, services);
         services.withDirectObjectManager(manager);
         manager.reset(0);
     }
 
     @AfterEach
-    void restoreCameraBounds() {
+    void tearDown() {
         AbstractObjectInstance.resetCameraBoundsForTests();
+        SessionManager.clear();
+        GameModuleRegistry.reset();
     }
 
     private static Stream<AbstractS3kEggCapsuleInstance> capsules() {
