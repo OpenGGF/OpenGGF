@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.qqz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 /**
  * Noro Noro's spikes, object $20 with subtype {@code $FF} (loc_20D130, objects/r5/noro_noro.asm:142-157):
@@ -14,17 +15,17 @@ import com.openggf.level.objects.ObjectSpawn;
  * the touch pass still sees it because that path marks the slot drawn unconditionally.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjNoroSpikes extends QqzObject {
-    private final ObjNoroNoro parent;
+public final class ObjNoroSpikes extends QqzObject implements SpawnRewindRecreatable {
     /** oVar3E: the parent's slot; loc_20D130 tests the ID byte and the secondary subtype there each turn. */
-    private final int parentSlot;
-    private final int parentSubtype2;
+    private int parentSlot;
+
+    private ObjNoroSpikes(ObjectSpawn spawn) {
+        super(spawn, "Noro Noro spikes");
+    }
 
     ObjNoroSpikes(ObjNoroNoro parent, int x, int y, int parentTileWord, int subtype2) {
         super(new ObjectSpawn(x, y, 0x20, 0xFF, 0, false, 0), "Noro Noro spikes", subtype2);
-        this.parent = parent;
         this.parentSlot = parent.getSlotIndex();
-        this.parentSubtype2 = subtype2;
         this.tileWord = parentTileWord;                   // move.w obj.sprite_tile(a0),obj.sprite_tile(a1)
         this.colType = 0xB0;                              // move.b #$B0,obj.collide_type(a1)
         this.initialised = true;
@@ -40,7 +41,7 @@ public final class ObjNoroSpikes extends QqzObject {
         drawThisFrame = false;
         // loc_20D130 (objects/r5/noro_noro.asm:142-152): cmpi.b #$20,obj.id(a1), then the secondary subtype, then the position.
         var occupant = slotHoldsId(parentSlot, 0x20) ? slotOccupant(parentSlot) : null;
-        if (!(occupant instanceof QqzObject live) || live.sub2() != parentSubtype2) {
+        if (!(occupant instanceof QqzObject live) || live.sub2() != sub2()) {
             deleteObject();                               // loc_20D15E: jmp DeleteObject
             return;
         }
