@@ -1,6 +1,7 @@
 package com.openggf.data;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 
 /**
  * Trusted engine helper that hands out independently closable read-only {@link Rom} views
@@ -15,24 +16,20 @@ public final class RomBorrowedViewAccess {
      * Closing the returned view closes only the view and leaves {@code host} open and operational.
      */
     public static Rom borrowedView(Rom host) throws IOException {
-        if (host == null || !host.isOpen()) {
-            return host;
-        }
-        return Rom.fromReader(host.byteReader(), host.describe());
+        return host == null ? null : host.borrow();
     }
 
-    /**
-     * Non-throwing variant of {@link #borrowedView(Rom)} for accessors that do not declare
-     * {@link IOException}. Falls back to {@code host} only if {@code host} cannot be buffered.
-     */
+    /** An accessor that cannot report a checked exception must never return the host on failure. */
     public static Rom borrowedViewUnchecked(Rom host) {
-        if (host == null || !host.isOpen()) {
-            return host;
-        }
         try {
-            return Rom.fromReader(host.byteReader(), host.describe());
+            return borrowedView(host);
         } catch (IOException e) {
-            return host;
+            throw new UncheckedIOException("Could not borrow the active ROM", e);
         }
+    }
+
+    /** For engine jobs that accept work from several producers using the same open source. */
+    public static boolean sameSource(Rom left, Rom right) {
+        return left != null && right != null && left.sharesSource(right);
     }
 }
