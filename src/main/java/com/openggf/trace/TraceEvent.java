@@ -280,7 +280,7 @@ public sealed interface TraceEvent {
      *
      * <p>Field layout:
      * <ul>
-     * <li>{@code character} - "sonic" or "tails"</li>
+     * <li>{@code character} - player label, including "knuckles" on S3K</li>
      * <li>{@code interact} - {@code interact} field at offset $42 (RAM address
      *     of last linked object)</li>
      * <li>{@code interactSlot} - resolved OST slot index</li>
@@ -291,7 +291,8 @@ public sealed interface TraceEvent {
      *     bits 1+6, CPU-blocking bit 7, jumpable bit 0)</li>
      * </ul>
      *
-     * <p><strong>Diagnostic only:</strong> never hydrated into engine state.
+     * <p>At standalone S3K entry only, the carried-state importer can read
+     * Player 1's shield bits on row zero. All later samples are comparison data.
      */
     record InteractState(int frame, String character, int interact,
                          int interactSlot, int status, int statusSecondary,

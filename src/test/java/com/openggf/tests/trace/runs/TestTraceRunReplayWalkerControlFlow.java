@@ -422,6 +422,17 @@ class TestTraceRunReplayWalkerControlFlow {
     }
 
     @Test
+    void consumedBonusRequestRetainsItsOwnTypeAndPhysicalRow() {
+        var hooks = new StubHooks();
+        var probe = new TraceRunReplayWalker.BoundaryProbe(hooks);
+        probe.arm(boundaryOfKind("starpost_bonus", 100));
+        probe.observeSignal(new RunBoundarySignal.BonusRequest(90, BonusStageType.GUMBALL));
+        assertNull(hooks.peekBonusRequest());
+        assertEquals(90, probe.observation().observedBk2Frame());
+        assertEquals(BonusStageType.GUMBALL, probe.observation().bonusType());
+    }
+
+    @Test
     void awaitBoundaryObservesSpecialStageRequestRaisedAfterFrameCallback() {
         var hooks = new StubHooks();
         hooks.specialRequestAfterCallbackFrame = 1700;

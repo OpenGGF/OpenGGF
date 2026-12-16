@@ -108,8 +108,10 @@ public final class FbzEggPrisonInstance extends AbstractObjectInstance
                     LostRingObjectInstance ring = spawnChild(() -> LostRingObjectInstance.spawn(x, spawn.y() - 4,
                             vx, vy, 0, 0xFF, services().ringManager().getSpillAnimationState()));
                     if (ring.getSlotIndex() >= 0 && !ring.isDestroyed()) {
-                        // loc_89D44 initializes and draws; Obj_Bouncing_Ring physics starts next SST entry.
-                        ring.deferFirstPhysicsUpdate();
+                        // loc_89D44 draws with the dimensions from ObjDat3_89E9C.
+                        // The next dispatch keeps height_pixels for the floor probe's
+                        // render bit (sonic3k.asm:187253-187263,187391-187395,176999-177005).
+                        ring.deferFirstPhysicsUpdate(8);
                         services().ringManager().getSpillAnimationState().reset();
                         // loc_89D44 installs Obj_Bouncing_Ring. Its floor test
                         // uses the same descending counter as a damage spill

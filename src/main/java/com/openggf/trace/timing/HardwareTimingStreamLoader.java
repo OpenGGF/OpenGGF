@@ -36,6 +36,12 @@ public final class HardwareTimingStreamLoader {
     private static final String COUNT_EVENT = "stage_load_interrupt_count";
     private static final String MODULE_HOLD_EVENT = "s3k_level_loop_module_hold";
     private static final Set<String> MODULE_HOLD_FIELDS = Set.of("event", "raw_frame", "vint_return_pc");
+    // Obj_DashDust, slot advance and return from the sprite scan
+    // (sonic3k.asm:33994-33998,36024-36035), block lookup and palette search
+    // (sonic3k.asm:102784-102796,112726-112748) all precede the ordinary
+    // LevelLoop module step (sonic3k.asm:7926-7940).
+    private static final Set<Integer> MODULE_HOLD_RETURNS =
+            Set.of(0x18B3E, 0x1AB04, 0x1AB0C, 0x4EA5E, 0x5502C);
     private static final Set<String> COUNT_FIELDS = Set.of(
             "event", "raw_frame", "ordinal", "load_fingerprint", "routine_zero_count");
     private static final Pattern FINGERPRINT = Pattern.compile("sha256:[0-9a-f]{64}");
@@ -229,11 +235,8 @@ public final class HardwareTimingStreamLoader {
                 requireFields(timingPath, lineNumber, node, MODULE_HOLD_FIELDS);
                 int row = requireInt(timingPath, lineNumber, node, "raw_frame");
                 int pc = requireInt(timingPath, lineNumber, node, "vint_return_pc");
-                // The slot scan, palette search and block mapping read in
-                // sub_4EA4A all precede the pending LevelLoop module step
-                // (sonic3k.asm:36024-36034,112726-112748,102784-102796).
                 if (!s3kOrdinaryLevel || row < 2 || row >= traceFrameCount
-                        || row <= lastPhysicalRow || (pc != 0x1AB04 && pc != 0x5502C && pc != 0x4EA5E)) {
+                        || row <= lastPhysicalRow || !MODULE_HOLD_RETURNS.contains(pc)) {
                     throw rejected(timingPath, "line " + lineNumber + " has invalid LevelLoop module-hold evidence");
                 }
                 moduleHoldRows.add(row);

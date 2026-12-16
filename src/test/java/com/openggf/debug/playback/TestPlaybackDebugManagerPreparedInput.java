@@ -56,6 +56,8 @@ class TestPlaybackDebugManagerPreparedInput {
         assertTrue(playback.isCurrentForcedJumpPress());
         assertTrue(playback.isCurrentForcedStartPress(),
                 "Start admission must be available before held input is applied");
+        assertFalse(playback.wasStartPressedBeforePoll(),
+                "pause sees the predecessor of the selected row, even with an input offset");
         assertEquals(AbstractPlayableSprite.INPUT_LEFT,
                 playback.getCurrentForcedInputMask());
 

@@ -36,6 +36,10 @@ final class LevelLostRingSpawnCoordinator
     }
 
     void spawnImmediately(AbstractPlayableSprite player, int frameCounter) {
+        spawnImmediately(player, frameCounter, 0);
+    }
+
+    void spawnImmediately(AbstractPlayableSprite player, int frameCounter, int ownerDeltaX16_16) {
         if (levelManager.ringManager == null || player == null) {
             return;
         }
@@ -46,6 +50,9 @@ final class LevelLostRingSpawnCoordinator
         if (scatter.beyondNativeLimit()) {
             RingManagerInternalAccess.spawnLostRingsBeyondNativeLimit(
                     levelManager.ringManager, player, scatter.count(), frameCounter);
+        } else if (ownerDeltaX16_16 != 0) {
+            RingManagerInternalAccess.admitNativeSpillOwner(
+                    levelManager.ringManager, player, scatter.count(), ownerDeltaX16_16);
         } else {
             levelManager.ringManager.spawnLostRings(player, scatter.count(), frameCounter);
         }
@@ -57,7 +64,7 @@ final class LevelLostRingSpawnCoordinator
         if (scatter.beyondNativeLimit()) {
             queue(player, scheduledFrame, false);
         } else if (scatter.count() > 0) {
-            RingManagerInternalAccess.admitNativeSpillOwner(levelManager.ringManager, player, scatter.count());
+            RingManagerInternalAccess.admitNativeSpillOwner(levelManager.ringManager, player, scatter.count(), 0);
         }
     }
 

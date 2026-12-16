@@ -102,10 +102,8 @@ class TestTraceBinderComparisonDedup {
                 0xFA00, 0x8000, 0x02,
                 -1, -1, -1, 0x00,
                 -1, -1, -1, -1);
-        EngineDiagnostics engineDiag = new EngineDiagnostics(
-                0x02, -1, -1, -1, 0x00, -1, -1,
-                -1, -1, -1, -1, "",
-                0xFA00, 0x7800, -1, -1);
+        EngineDiagnostics engineDiag = EngineDiagnostics.formattedWithCameraAnimationSubpixelAndRings(
+                -1, -1, -1, -1, 0xFA01, 0x7FFF, -1, "standalone");
 
         FrameComparison comparison = binder.compareFrame(expected,
                 expected.x(), expected.y(),
@@ -113,8 +111,8 @@ class TestTraceBinderComparisonDedup {
                 expected.angle(), expected.air(), expected.rolling(),
                 expected.groundMode(), engineDiag);
 
-        assertEquals(true, comparison.hasErrorInField("y_sub"),
-                "Subpixel mismatches must define the true frontier before whole-pixel drift");
+        assertEquals(true, comparison.hasErrorInField("x_sub"));
+        assertEquals(true, comparison.hasErrorInField("y_sub"));
     }
 
     @Test

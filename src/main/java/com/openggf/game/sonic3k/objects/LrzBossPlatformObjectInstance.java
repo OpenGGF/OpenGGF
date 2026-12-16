@@ -61,8 +61,14 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         if(mode==DEBRIS) {
             if(!initialized) { initializeDebris(); return; }
             SubpixelMotion.moveSprite(motion,0x38);
-            coarseXCullViewport(getX());
-            if(((getY()-services().camera().getY()+0x80)&65535)>0x200) expire();
+            // Either range miss in Obj_FlickerMove (sonic3k.asm:179086-179097)
+            // goes to Go_Delete_Sprite_3 (sonic3k.asm:179245-179249).
+            // The slot stays occupied until the next dispatch calls
+            // Delete_Current_Sprite (sonic3k.asm:36148-36157).
+            if (!isInRangeAt(getX()) || ((getY() - services().camera().getY() + 0x80) & 0xFFFF) > 0x200) {
+                scheduleDeletion();
+                return;
+            }
             flickerBit=!flickerBit; visible=flickerBit; return;
         }
         if(mode==UNDERSIDE) {
@@ -140,10 +146,7 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         for(int i=0;i<10;i++) if(spawnPlatform(DEBRIS,2*i,0,0,null)==null) break;
         // sub_79FFE (sonic3k.asm:162424-162438) marks the slot before
         // Displace_PlayerOffObject clears each native standing bit (180142-180159).
-        nativeStatus7 = true;
-        pendingDelete = true;
-        displayedLastPass = false;
-        visible = false;
+        scheduleDeletion();
         var manager = services().objectManager();
         for (var rider : services().playerQuery().playersFor(
                 ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
@@ -155,6 +158,13 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         }
         services().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.CLANK.id);
         return true;
+    }
+
+    private void scheduleDeletion() {
+        nativeStatus7 = true;
+        pendingDelete = true;
+        displayedLastPass = false;
+        visible = false;
     }
 
     private void initializeDebris() {

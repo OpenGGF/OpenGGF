@@ -34,7 +34,7 @@ import java.util.logging.Logger;
  *       from {@code word_6B98E} (subtypes 0/2/4/6/8 map to -8/-0x18/-0x28/
  *       -0x38/-0x48 from water). Animation pointer set from {@code off_6B998}
  *       (per-subtype animation script). Wait timer {@code $2E} = subtype
- *       value. Subtype 0 also spawns bubble children (omitted).</li>
+ *       value. Subtype 0 also creates two water-line children.</li>
  *   <li><b>Wait (Obj_Wait):</b> Count down {@code $2E} frames. On expiry,
  *       callback {@code loc_6B4F2} transitions to active phase.</li>
  *   <li><b>Active (loc_6B502):</b> Each frame: call {@code sub_6BB40}
@@ -217,6 +217,13 @@ public class HczEndBossBladeWaterChute extends AbstractBossChild implements Rewi
         // SST pass, even when subtype 0 gives it a zero timer.
         if (!initialized) {
             initialized = true;
+            // HCZEndBossDebris_Init tests the subtype after positioning.
+            // Only the bottom segment owns HCZEndBoss_WaterLineChildren
+            // (sonic3k.asm:141357-141366,142291-142296).
+            if (slotIndex == 0) {
+                spawnChild(() -> new HczEndBossWaterSurfaceChild(boss, -4, getSlotIndex()));
+                spawnChild(() -> new HczEndBossWaterSurfaceChild(boss, 4, getSlotIndex()));
+            }
             return;
         }
 
@@ -366,6 +373,17 @@ public class HczEndBossBladeWaterChute extends AbstractBossChild implements Rewi
     // =========================================================================
     // Water level access
     // =========================================================================
+
+    boolean waterLineReleased() {
+        return animComplete || isDestroyed();
+    }
+
+    int waterLineY() {
+        // HCZEndBossDebris_YOffsets places subtype zero eight pixels
+        // above the water. The children are four pixels above it
+        // (sonic3k.asm:141326-141330,141797-141803,141811-141816).
+        return currentY - Y_OFFSETS[0] - 4;
+    }
 
     private int getWaterLevelY() {
         try {

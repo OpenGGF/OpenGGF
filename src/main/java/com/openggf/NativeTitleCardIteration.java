@@ -10,7 +10,9 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.level.LevelManager;
+import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -19,6 +21,12 @@ import java.util.function.IntConsumer;
 public final class NativeTitleCardIteration {
     private NativeTitleCardIteration() { }
 
+    static void lockPlayers(SpriteManager sprites, boolean locked) {
+        for (var sprite : sprites.getAllSprites()) {
+            if (sprite instanceof AbstractPlayableSprite playable) playable.setControlLocked(locked);
+        }
+    }
+
     public static boolean run(TitleCardProvider titleCard, PlcLifecycleFrame frame,
             GameplayModeContext gameplayMode, LevelManager levelManager,
             SpriteManager spriteManager, Camera camera,
@@ -26,7 +34,7 @@ public final class NativeTitleCardIteration {
             Consumer<PlcLifecyclePhase> preparePhase, LevelFrameStep.StepWrapper wrapper,
             Runnable publishHeldInput, Runnable playerUpdate, Runnable playerPrelude,
             IntConsumer release) {
-        var loadScan = GameLoopPlcLifecycle.scanTitleLoad(titleCard, frame, gameplayMode, levelManager);
+        var loadScan = resumeTitleLoad(titleCard, frame, gameplayMode, levelManager, spriteManager);
         if (loadScan.parked()) return parkTitleLoad(loadScan.preparedByFrameStep(), frame, preparePhase);
         boolean preparedByFrameStep = loadScan.preparedByFrameStep();
 
@@ -94,6 +102,20 @@ public final class NativeTitleCardIteration {
             }
         }
         return false;
+    }
+
+    private static GameLoopPlcLifecycle.TitleLoadScan resumeTitleLoad(
+            TitleCardProvider titleCard, PlcLifecycleFrame frame, GameplayModeContext gameplayMode,
+            LevelManager levelManager, SpriteManager spriteManager) {
+        boolean assembling = NativeLevelLoadAccess.isPending(levelManager);
+        var loadScan = GameLoopPlcLifecycle.scanTitleLoad(titleCard, frame, gameplayMode, levelManager);
+        if (assembling && !NativeLevelLoadAccess.isPending(levelManager) && titleCard != null) {
+            // After InitPlayers, Level_TtlCard locks both players (s2.asm:4945-4951).
+            // A resumed load can reset the players after the host entered TITLE_CARD.
+            // The exit loop still runs the objects before unlocking (s2.asm:5060-5078).
+            lockPlayers(spriteManager, true);
+        }
+        return loadScan;
     }
 
     private static boolean parkTitleLoad(boolean preparedByFrameStep, PlcLifecycleFrame frame,
