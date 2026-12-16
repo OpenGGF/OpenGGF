@@ -775,6 +775,11 @@ under the matching area heading; see the
 - Launch Base Act 1 arms the solo Knuckles and Tails ground launch on
   the initial sprite pass, preserving the cartridge countdown.
 
+- **Hidden Palace saves** can rewind from the first playable frame without
+  losing the pending art request. Knuckles also gets the same camera bounds
+  and background after a restore. All three teams can save and reload the
+  correct act of Sky Sanctuary.
+
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.
   Rewind also preserves the Master Emerald glow's slot after the ship

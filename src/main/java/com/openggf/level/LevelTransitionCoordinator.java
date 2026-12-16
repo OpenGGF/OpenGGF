@@ -73,6 +73,8 @@ public class LevelTransitionCoordinator {
     private boolean titleCardRequested;
     private int titleCardZone = -1;
     private int titleCardAct = -1;
+    private boolean initialPresentationPlcsCompleted;
+    private boolean initialPresentationOmitted;
     private boolean inLevelTitleCardRequested;
     private int inLevelTitleCardZone = -1;
     private int inLevelTitleCardAct = -1;
@@ -526,6 +528,46 @@ public class LevelTransitionCoordinator {
         this.titleCardRequested = true;
         this.titleCardZone = zone;
         this.titleCardAct = act;
+    }
+
+    void beginInitialPresentation() {
+        initialPresentationPlcsCompleted = false;
+        initialPresentationOmitted = false;
+    }
+
+    void markInitialPresentationOmitted() {
+        initialPresentationOmitted = true;
+    }
+
+    boolean isInitialPresentationOmitted() {
+        return initialPresentationOmitted;
+    }
+
+    void markInitialPresentationPlcsCompleted() {
+        initialPresentationPlcsCompleted = true;
+    }
+
+    boolean initialPresentationPlcsCompleted() {
+        return initialPresentationPlcsCompleted;
+    }
+
+    // A menu load can publish the destination before the first gameplay step
+    // consumes its title request. Restoring the request lets that step bind
+    // the original pending art lease and run the omitted owner's teardown.
+    record InitialTitleRewindState(boolean requested, int zone, int act,
+                                   boolean plcsCompleted, boolean omitted) {}
+
+    InitialTitleRewindState captureInitialTitleRewindState() {
+        return new InitialTitleRewindState(titleCardRequested, titleCardZone, titleCardAct,
+                initialPresentationPlcsCompleted, initialPresentationOmitted);
+    }
+
+    void restoreInitialTitleRewindState(InitialTitleRewindState state) {
+        titleCardRequested = state.requested();
+        titleCardZone = state.zone();
+        titleCardAct = state.act();
+        initialPresentationPlcsCompleted = state.plcsCompleted();
+        initialPresentationOmitted = state.omitted();
     }
 
     /**
@@ -1103,6 +1145,7 @@ public class LevelTransitionCoordinator {
         titleCardRequested = false;
         titleCardZone = -1;
         titleCardAct = -1;
+        beginInitialPresentation();
         inLevelTitleCardRequested = false;
         inLevelTitleCardZone = -1;
         inLevelTitleCardAct = -1;

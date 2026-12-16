@@ -30,14 +30,6 @@ public class Sonic3kHPZEvents extends Sonic3kZoneEvents {
     static final int KNUCKLES_BG_ROW = 1;
     static final int KNUCKLES_BG_FIRST_COLUMN = 3;
 
-    private boolean screenInitApplied;
-
-    @Override
-    public void init(int act) {
-        super.init(act);
-        screenInitApplied = false;
-    }
-
     @Override
     public void update(int act, int frameCounter) {
         HpzZoneRuntimeState state = hasRuntime()
@@ -46,8 +38,8 @@ public class Sonic3kHPZEvents extends Sonic3kZoneEvents {
         if (state == null) {
             return;
         }
-        if (!screenInitApplied) {
-            screenInitApplied = true;
+        if (!state.screenInitApplied()) {
+            state.markScreenInitApplied();
             applyScreenInit(state.playerCharacter());
         }
         // tst.w (Events_bg+$00) / tst.w (Palette_fade_timer): allocate once after the fade.

@@ -17,6 +17,36 @@ class TestLevelTransitionCoordinatorPeeks {
     }
 
     @Test
+    void rewindRestoresBothSidesOfAnInitialTitleRequest() {
+        var transitions = new LevelTransitionCoordinator();
+        var adapter = new LevelTransitionRewindAdapter(transitions,
+                new FreshLevelTransitionBoundaryController(), org.mockito.Mockito.mock(LevelManager.class));
+        transitions.requestTitleCard(7, 1);
+        var pending = adapter.capture();
+        assertTrue(transitions.consumeTitleCardRequest());
+        transitions.markInitialPresentationOmitted();
+        transitions.markInitialPresentationPlcsCompleted();
+        var consumed = adapter.capture();
+
+        transitions.requestTitleCard(4, 0);
+        adapter.restore(pending);
+        assertEquals(7, transitions.getTitleCardZone());
+        assertEquals(1, transitions.getTitleCardAct());
+        assertFalse(transitions.isInitialPresentationOmitted());
+        assertFalse(transitions.initialPresentationPlcsCompleted());
+        assertTrue(transitions.consumeTitleCardRequest());
+        assertFalse(transitions.consumeTitleCardRequest());
+
+        transitions.requestTitleCard(3, 0);
+        adapter.restore(consumed);
+        assertFalse(transitions.consumeTitleCardRequest());
+        assertEquals(7, transitions.getTitleCardZone());
+        assertEquals(1, transitions.getTitleCardAct());
+        assertTrue(transitions.isInitialPresentationOmitted());
+        assertTrue(transitions.initialPresentationPlcsCompleted());
+    }
+
+    @Test
     void bonusPeekDoesNotConsume() {
         LevelTransitionCoordinator c = new LevelTransitionCoordinator();
         assertNull(c.peekBonusStageRequest());
