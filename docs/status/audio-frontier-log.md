@@ -196,8 +196,8 @@ remains a separate check.
 
 ### Driver entry and the original effect requests
 
-The complete follow-up uses `65b8741cad` plus the effect and load
-changes. The original REV01 movie has SHA-256
+The [complete follow-up](../../tools/audio/README.md#sonic-2-extra-life-and-effect-requests)
+uses `6264635d74` with the effect and load changes. The original REV01 movie has SHA-256
 `e850798f882b8c580aad148bc97cb50f260cae1d336dd649fe2f4dfae6796aa5`.
 The source is a power-on run through 23,600. The observer keeps accepted
 music and effect transfers, including slot and order. The 127 inputs
@@ -226,7 +226,9 @@ includes the initial 202 writes at 20,107, six quiet load services,
 no song track exists. Dropping the effects still serves as a separate
 negative control. Command-only playback does not carry the live request
 state. Other recordings, PAL, DAC samples and device output need separate
-comparisons.
+comparisons. This excludes 367,612 sample writes and 117 residual
+writes counted outside the completed groups. Five synthetic checks
+reject incomplete coverage, missing input or reordered writes.
 
 ## Recent entries (post-rotation)
 
