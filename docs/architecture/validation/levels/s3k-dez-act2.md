@@ -1766,6 +1766,23 @@ that bit set. Both tubes must then read the same `_unkF7B0+1` angle
 Tails at frame $73. The replay covers the handoff at f21548-f21614.
 
 
+## Upper Chainspike return (2026-12-16)
+
+The real flipped Chainspike at `($0980,$03C0)` uses the upper tip.
+`loc_91D6C` (sonic3k.asm:199364-199370) sets its vertical flip.
+`loc_91DE2` (sonic3k.asm:199407-199430) combines that flip with the sign
+of the velocity before testing the floor or rearming. Moving at −8
+is extension and +2 is return on this tip.
+
+`TestChainspikeContact` places solo Sonic at `($0980,$0343)` on the
+conveyor. Hold Right for 42 updates, then Down. The first 80 pixels of
+travel exercise all four frame bands. At 60–62 the tip reaches Y 860,
+852 and 854. Sonic rebounds twice and the property falls to `$FD`.
+Reverting the direction test breaks this upper case while both lower
+cases still pass. This is a positioned engine test. The
+[cartridge observations](s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
+cover the Act 1 lower tip.
+
 ## Energy bridge CPU interact word (2026-12-04)
 
 `TestS3kDezGravityTubeInteractWord#theEnergyBridgeRefreshesTheCpuWordThatAnOffscreenTubeCatchCompares`
