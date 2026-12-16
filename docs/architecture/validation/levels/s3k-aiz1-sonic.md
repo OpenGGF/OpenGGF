@@ -1073,13 +1073,13 @@ boot driven by the same BK2. Paired by Level_frame_counter 1-300:
 - The AnPal_AIZ1 destination words are equal on 279. Frames 1-17 are the level fade,
   which native writes into `Normal_palette` and the engine presents separately.
 - On frames 35-38, native shows L4c12-14 at the base colours. AIZ1_Resize's camera-`$1308`
-  `LoadPalette_Immediate PalID_AIZ` reloaded them (sonic3k.asm:38959-38969).
+  palette reload reaches `loc_1C4A6` (sonic3k.asm:38933-38935) with `PalID_AIZ`.
 
 Fixed 2026-10-17 in `Sonic3kAIZEvents`:
 - The non-intro start keeps its `Pal_AIZ` preload but no longer marks routine 0's
   `$1308` reload done.
 - The reload adds the `Player_mode` 3 `word_4FAE4` colours at line 4 colours 8-11
-  (38928-38935).
+  at `loc_1C4A6` (sonic3k.asm:38936-38941).
 - Knuckles' AIZ1_ScreenInit colours (`Adjust_AIZ1Chunks2`, 104337-104338 and
   104498-104502) go to the Target palette and the level palette.
 - The engine-only routine-4 palette re-apply now runs only when the plane intro ran. ROM
@@ -1187,6 +1187,17 @@ There is no native pixel/audio-output, long-route, rewind, alternate viewport,
 donor/team or whole-boot parity certificate. The unrelated hub START-layout and
 capture-chord negatives remain unchanged. Root owns integration and broader checks.
 
+## Collapsing platform replay check
+
+The 16 December run used
+`-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace` for the
+armed start and the segment runner for the other five starts. All six
+passed. The sign and stub both left on 9,045 in the armed recording.
+The dedicated test also covers the final unpolled work that the
+segment runner leaves pending. See [Act 2](s3k-aiz2.md#first-falling-fragment-16-december-2026)
+for the first fragment's fall. These are replay and object checks at
+the recorded width. Wider viewport art and alternate routes remain open.
+
 ## Custom damage flash phase — 2026-11-02
 
 The custom palette owner now reads the 32-update hit counter before decrement,
@@ -1195,6 +1206,32 @@ collision re-admission. `TestMhzMinibossPaletteFlash` checks every palette row
 and countdown value for AIZ1 and both HCZ bosses through the public update.
 Existing route, donor/team/viewport and native pixel qualification gaps remain;
 this local correction does not renew whole-act certification.
+
+## Knuckles and rings after a fatal hit
+
+The 16 December check uses the second Angel Island segment in the
+Knuckles Super Emerald campaign. The lead dies on row 4,194. Slot 27
+has already moved to (829,679) with velocity (−196,−932). On 4,195
+the player continues falling while that ring stays put. Executing its
+routine again moved it to (828,675) and changed its vertical speed
+to −908. The error continued for 32 rings over 141 completed passes.
+
+Process_Sprites (sonic3k.asm:36005-36014) reads the primary routine
+before dispatch. Routine $C and competition take the full turn.
+Otherwise, from routine 6, loc_1AB0E (sonic3k.asm:36040-36046)
+runs slots 0–3 and 94–109. For slots 4–93 sub_1AB1A
+(sonic3k.asm:36051-36060) retains the visible sprites. The fixed
+owners and player still run.
+
+The independent replay passed all 5,174 rows. Comparing the original
+power-on movie by input and occupied slot now matches 5,344 physical
+and 4,608 completed moving-ring observations. The preceding check
+matched 96 completed observations. This is an object-motion comparison.
+The earlier camera result above covered a different property.
+
+The current full campaign also crosses the reload on the development
+base. Other death causes, alternate widths and final sprite pixels
+remain outside this ring comparison.
 
 ## Music ownership follow-up (2026-11-02)
 
@@ -1210,6 +1247,19 @@ The [AIZ publication audit](../../audits/2026-11-16-s3k-aiz-event-publication.md
 records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
+
+## Parked partner after a timeout (16 December 2026)
+
+On the native Sonic and Tails recording `aiz1_to_hcz_fullrun`, the
+offscreen timeout leaves Tails at `($7F00,0)` on rows 16217–16242.
+His status keeps the left-facing and airborne bits (`$03`). He
+returns on 16243. `TestSidekickCpuDespawnParity` also exercises the
+opposite unsigned X ordering, movement lock, spin dash and ground speed
+gates, loss of the ridden object and the ordinary follow path.
+
+These checks cover a CPU state transition and the observed approach
+on that recording. Other deaths, configurations and full campaigns
+retain their separate route obligations.
 
 ## Saved-return bootstrap — 2026-12-01
 

@@ -31,6 +31,19 @@ public class TestSonic1LevelInitProfile {
     }
 
     @Test
+    void fixedSlotsFinishTheTitleCardWithoutAPlayerRoster() {
+        SessionManager.clear();
+        var events = new Sonic1LevelEventManager();
+        // No zone art request. The fixed card still has to finish its wait and slide out.
+        events.armTitleCardArtReloadAtLevelStart(0, 0, -1);
+        assertTrue(events.isTitleCardArtReloadPending());
+        for (int frame = 0; frame < 70; frame++) {
+            events.updateFixedInLevelObjectsBeforeDynamicObjects();
+        }
+        assertFalse(events.isTitleCardArtReloadPending());
+    }
+
+    @Test
     public void teardownHasExpectedSteps() {
         List<InitStep> steps = profile.levelTeardownSteps();
 

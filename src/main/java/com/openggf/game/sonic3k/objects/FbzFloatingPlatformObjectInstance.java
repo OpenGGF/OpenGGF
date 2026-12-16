@@ -14,14 +14,17 @@ import java.util.List;
 /** Locked-on {@code Obj_FBZFloatingPlatform} ($71), sonic3k.asm $3A56C-$3A742. */
 public final class FbzFloatingPlatformObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SolidObjectListener, TouchResponseProvider,
-        SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        SpawnRewindRecreatable, RomObjectCodePointerProvider, RomWorldPositionedObject,
+        ObjectVisualFacing.NonDirectional {
     // OscillationManager addresses the data after Oscillating_table's two-byte
     // control word, so ROM offsets $0A/$1E become engine offsets $08/$1C.
     private static final int MODE_1_OSCILLATION_DATA_OFFSET = 0x08;
     private static final int MODE_2_OSCILLATION_DATA_OFFSET = 0x1C;
     private final int movementMode;
     private final int phase;
-    private final int anchorX;
+    // Rewind recreates a carried platform from its live spawn, so both saved
+    // placement words must be captured independently of that shifted position.
+    private int anchorX;
     private int anchorY;
     private int x;
     private int y;
@@ -44,6 +47,16 @@ public final class FbzFloatingPlatformObjectInstance extends AbstractObjectInsta
         anchorX = x = spawn.x(); anchorY = y = spawn.y();
     }
     @Override public int romObjectCodePointerHighWord() { return 0x0003; }
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Offset_ObjectsDuringTransition (sonic3k.asm:104212-104227) moves only
+        // x_pos/y_pos. Keep $44/$46 from Obj_FBZFloatingPlatform (sonic3k.asm:78195-78204).
+        // loc_3A616 (sonic3k.asm:78232-78234) still tests the original $44 for retirement.
+        x = (x + offsetX) & 0xFFFF;
+        y = (y + offsetY) & 0xFFFF;
+        updateDynamicSpawn(x, y);
+    }
+
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         switch (movementMode) {
             case 0 -> y = anchorY + (TrigLookupTable.sinHex(localAngle++) >> 5);

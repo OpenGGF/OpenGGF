@@ -16,9 +16,13 @@ import com.openggf.game.LevelInitProfile;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.TitleCardProvider;
 import com.openggf.game.RomDetectionService;
+import com.openggf.game.internal.FreshLevelTitleBoundaryPublication;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.game.session.EngineContext;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
+import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.physics.CollisionSystem;
 import com.openggf.sprites.managers.SpriteManager;
@@ -33,6 +37,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -44,6 +49,71 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class TestLevelManagerInitialPresentationPlcLifecycle {
+    private interface ImmediateTitle extends TitleCardProvider, FreshLevelTitleBoundaryPublication { }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void skippedFreshPaletteReleasesTheOutgoingHold(boolean white) {
+        FadeManager fade = new FadeManager();
+        if (white) fade.holdWhite();
+        else fade.holdBlack();
+
+        skipCard(fade, true, true);
+
+        assertFalse(fade.isActive(), "a held field would block the next level exit");
+    }
+
+    @Test
+    void skippingARegularCardOrADeferredPaletteLeavesTheHoldAlone() {
+        FadeManager fade = new FadeManager();
+        fade.holdBlack();
+        var original = fade.capture();
+        skipCard(fade, false, true);
+        assertEquals(original, fade.capture());
+        skipCard(fade, true, false);
+        assertEquals(original, fade.capture());
+    }
+
+    @Test
+    void skippingAFreshCardDoesNotInterruptOtherFades() {
+        FadeManager fade = new FadeManager();
+        fade.startFadeToBlack(null, 2, 3);
+        var active = fade.capture();
+        skipCard(fade, true, true);
+        assertEquals(active, fade.capture());
+
+        for (int i = 0; i < 3; i++) fade.update();
+        assertEquals(FadeManager.FadeState.HOLD_BLACK, fade.getState());
+        var timed = fade.capture();
+        skipCard(fade, true, true);
+        assertEquals(timed, fade.capture());
+
+        fade.startFadeToBlack(() -> { }, Integer.MAX_VALUE, 3);
+        for (int i = 0; i < 3; i++) fade.update();
+        skipCard(fade, true, true);
+        assertTrue(fade.hasPendingCompletion());
+    }
+
+    private static void skipCard(FadeManager fade, boolean fresh, boolean immediatePalette) {
+        ImmediateTitle title = mock(ImmediateTitle.class);
+        when(title.installsImmediateFreshLevelPalette()).thenReturn(immediatePalette);
+        GameModule module = mock(GameModule.class);
+        when(module.getLevelInitProfile()).thenReturn(mock(LevelInitProfile.class));
+        when(module.getTitleCardProvider()).thenReturn(title);
+        LevelManager manager = managerFor(module);
+        GameplayModeContext context = mock(GameplayModeContext.class);
+        when(context.getLevelManager()).thenReturn(manager);
+        when(context.getFadeManager()).thenReturn(fade);
+        try (var sessions = mockStatic(SessionManager.class)) {
+            sessions.when(SessionManager::getCurrentGameplayMode).thenReturn(context);
+            if (fresh) manager.beginFreshLevelTransitionBoundaryAfterSetup((short) 0, (short) 0, 0);
+            manager.requestTitleCard(0, 0);
+            assertTrue(manager.skipPendingInitialTitleCardPresentation());
+            assertFalse(manager.hasPendingFreshLevelTransitionBoundary());
+            assertFalse(manager.skipPendingInitialTitleCardPresentation());
+        }
+    }
+
     @Test
     void freshRuntimeArtHandoffIsAnExplicitLoadCauseNotAHeadlessPresentationFlag() {
         LevelInitProfile profile = mock(LevelInitProfile.class);

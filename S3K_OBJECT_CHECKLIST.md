@@ -1,46 +1,41 @@
 # Sonic 3&K Object Implementation Checklist
 
-Generated: 2026-11-29 13:12:21
+Generated: 2026-12-16 04:17:03
 
-> **Coverage meaning:** "Implemented" means the object ID resolves to a
-> concrete registry/runtime owner for that zone's zone set (S3KL zones 0-6,
-> SKL zones 7-13) in `Sonic3kObjectRegistry`, rather than a
-> `PlaceholderObjectInstance`; the totals count id x zone-set rows. It does not
-> certify full ROM behavior, rendering, collision, every subtype, boss phase,
-> or rewind/trace parity. Dynamically allocated child objects can also remain
-> absent even when their registered parent is checked; use the current status
-> and known-bugs documents for route-completion claims.
-
-The scan covers the checklist's 25 zone/act entries from Angel Island through
-Doomsday. Hidden Palace's separate `$1601` payload needs a pointer-table mapping
-in `Sonic3kObjectProfile` before the discovery tool can include it.
+> Each checked ID resolves to a concrete owner in `Sonic3kObjectRegistry`
+> for that zone. The scan uses S3KL from Angel Island through Launch Base
+> and SKL from Mushroom Hill through Doomsday and in Hidden Palace (`$1601`).
+> The summary groups placements by object ID and name. Each act lists
+> its placement count and the number of distinct IDs with and without owners.
+> Registry coverage alone cannot establish behavior, rendering, collision,
+> dynamically spawned children, boss phases, rewind or trace parity.
 
 ## Summary
 
-- **Total unique objects found:** 303
-- **Implemented:** 303 (100.0%)
+- **Total unique objects found:** 305
+- **Implemented:** 305 (100.0%)
 - **Unimplemented:** 0 (0.0%)
 
 ## Implemented Objects
 
 | ID | Name | Total Uses | PLC | Zones |
 |----|------|------------|-----|-------|
-| 0x01 | Monitor | 494 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2 |
-| 0x02 | PathSwap | 728 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1 |
+| 0x01 | Monitor | 504 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2, HPZ1 |
+| 0x02 | PathSwap | 735 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, HPZ1 |
 | 0x03 | AIZHollowTree | 1 | 0x0B | AIZ1 |
 | 0x04 | CollapsingPlatform | 34 | 0x0B | AIZ1, AIZ2, ICZ1, ICZ2 |
 | 0x05 | AIZLRZEMZRock | 170 | 0x0B | AIZ1, AIZ2, LRZ1, LRZ2 |
 | 0x06 | AIZRideVine | 3 | 0x0B, 0x0C | AIZ1, AIZ2 |
-| 0x07 | Spring | 491 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2 |
-| 0x08 | Spikes | 693 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2 |
+| 0x07 | Spring | 496 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2, HPZ1 |
+| 0x08 | Spikes | 696 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2, HPZ1 |
 | 0x09 | AIZ1Tree | 1 | 0x0B | AIZ1 |
 | 0x0A | AIZ1ZiplinePeg | 1 | 0x0B | AIZ1 |
 | 0x0C | AIZGiantRideVine | 10 |  | AIZ1, AIZ2 |
 | 0x0E | TwistedRamp | 18 |  | AIZ1, AIZ2, MHZ1, MHZ2, SOZ1, LRZ1, LRZ2 |
-| 0x28 | InvisibleBlock | 249 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2 |
+| 0x28 | InvisibleBlock | 254 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2, HPZ1 |
 | 0x2A | CorkFloor | 59 |  | AIZ1, AIZ2, CNZ1, CNZ2, FBZ2, ICZ2, LBZ1, LBZ2 |
 | 0x2D | AIZFallingLog | 2 |  | AIZ1, AIZ2 |
-| 0x34 | StarPost | 106 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2 |
+| 0x34 | StarPost | 107 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, SSZ1, DEZ1, DEZ2, HPZ1 |
 | 0x35 | AIZForegroundPlant | 64 |  | AIZ1 |
 | 0x51 | FloatingPlatform | 81 |  | AIZ1, AIZ2, HCZ1, MGZ1, MGZ2 |
 | 0x85 | SSEntryRing | 77 |  | AIZ1, AIZ2, HCZ1, HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ1, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2 |
@@ -88,7 +83,7 @@ in `Sonic3kObjectProfile` before the discovery tool can include it.
 | 0x6C | TensionBridge | 19 |  | HCZ2, ICZ1, ICZ2, LRZ1 |
 | 0x6D | HCZWaterSplash | 4 |  | HCZ2 |
 | 0x6E | WaterDrop | 8 |  | HCZ2 |
-| 0x82 | CutsceneKnuckles | 7 |  | HCZ2, CNZ2, LBZ1, LBZ2, MHZ1, MHZ2 |
+| 0x82 | CutsceneKnuckles | 8 |  | HCZ2, CNZ2, LBZ1, LBZ2, MHZ1, MHZ2, HPZ1 |
 | 0x93 | Jawz | 19 |  | HCZ2 |
 | 0x9A | HCZEndBoss | 2 |  | HCZ2 |
 | 0x4F | SinkingMud | 13 |  | MGZ1, MGZ2 |
@@ -288,7 +283,7 @@ in `Sonic3kObjectProfile` before the discovery tool can include it.
 | 0x75 | SSZSwingingCarrier | 8 |  | SSZ1 |
 | 0x76 | SSZRotatingPlatform | 7 |  | SSZ1 |
 | 0x77 | SSZCutsceneBridge | 1 |  | SSZ1 |
-| 0x79 | SSZHPZTeleporter | 11 |  | SSZ1, SSZ2 |
+| 0x79 | SSZHPZTeleporter | 14 |  | SSZ1, SSZ2, HPZ1 |
 | 0x7A | SSZElevatorBar | 5 |  | SSZ1 |
 | 0x7B | SSZCollapsingBridgeDiagonal | 35 |  | SSZ1 |
 | 0x7C | SSZCollapsingBridge | 8 |  | SSZ1 |
@@ -328,6 +323,8 @@ in `Sonic3kObjectProfile` before the discovery tool can include it.
 | 0xB6 | DDZEndBoss | 1 |  | DDZ1 |
 | 0xB7 | DDZAsteroid | 426 |  | DDZ1 |
 | 0xB8 | DDZMissile | 50 |  | DDZ1 |
+| 0xB0 | HPZMasterEmerald | 1 |  | HPZ1 |
+| 0xB4 | HPZSuperEmerald | 7 |  | HPZ1 |
 
 ## Unimplemented Objects (By Usage)
 
@@ -1305,4 +1302,22 @@ Total: 477 objects | Implemented: 3 | Unimplemented: 0
 **Objects:**
 - [x] 0xB7 DDZAsteroid (x426) [14 subtypes]
 - [x] 0xB8 DDZMissile (x50) [0x00]
+
+### Hidden Palace Zone
+
+#### Act 1
+
+Total: 43 objects | Implemented: 10 | Unimplemented: 0
+
+**Objects:**
+- [x] 0x01 Monitor (x10) [7 subtypes]
+- [x] 0x02 PathSwap (x7) [6 subtypes]
+- [x] 0x07 Spring (x5) [0x10, 0x03]
+- [x] 0x08 Spikes (x3) [0x00]
+- [x] 0x28 InvisibleBlock (x5) [0x11, 0x31, 0xF1]
+- [x] 0x34 StarPost (x1) [0x02]
+- [x] 0x79 SSZHPZTeleporter (x3) [0x00, 0x4A]
+- [x] 0x82 CutsceneKnuckles (x1) [0x28]
+- [x] 0xB0 HPZMasterEmerald (x1) [0x00]
+- [x] 0xB4 HPZSuperEmerald (x7) [7 subtypes]
 

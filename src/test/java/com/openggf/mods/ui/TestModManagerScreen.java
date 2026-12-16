@@ -44,6 +44,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -252,7 +253,7 @@ class TestModManagerScreen {
             String id = "pack-game" + index;
             ModManifest manifest = new ModManifest(1, id, "Game " + index,
                     SemanticVersion.parse("1.2.3"), List.of("Alice"), "Game coverage",
-                    VersionRange.parse(">=0.7.0 <0.8.0"),
+                    VersionRange.parse(CURRENT_API_RANGE),
                     games[index] == null ? ModType.STANDALONE : ModType.PATCH,
                     games[index], "any".equals(games[index]) ? "example.Scene" : null,
                     List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
@@ -766,7 +767,7 @@ class TestModManagerScreen {
     void trustPromptDoesNotMaskStructuralBlockerBehindTrustGate() {
         ModManifest manifest = new ModManifest(1, "invalid-code", "Invalid Code",
                 SemanticVersion.parse("1.2.3"), List.of("Alice"), "Compiled mod",
-                VersionRange.parse(">=0.7.0 <0.8.0"), ModType.PATCH, "s2", "example.Code",
+                VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", "example.Code",
                 List.of(), Map.of(), Map.of(), "not-a-stock-anchor", OptionalInt.empty());
         ModDescriptor code = new ModDescriptor(Path.of("invalid-code.jar"), manifest,
                 "2".repeat(64), true, List.of());
@@ -1235,7 +1236,7 @@ class TestModManagerScreen {
 
     private static ModDescriptor descriptorWithWindows(String id, String name, int windows) {
         ModManifest manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.3"),
-                List.of("Alice"), "Pattern owner", VersionRange.parse(">=0.7.0 <0.8.0"),
+                List.of("Alice"), "Pattern owner", VersionRange.parse(CURRENT_API_RANGE),
                 ModType.PATCH, "s2", null, List.of(), Map.of(), Map.of(), null,
                 OptionalInt.of(windows));
         return new ModDescriptor(Path.of(id + ".jar"), manifest, "a".repeat(64), false, List.of());
@@ -1245,7 +1246,7 @@ class TestModManagerScreen {
                                               List<ModDependency> dependencies,
                                               List<ModFinding> findings) {
         ModManifest manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.3"),
-                List.of("Alice", "Bob"), "A detailed music pack", VersionRange.parse(">=0.7.0 <0.8.0"),
+                List.of("Alice", "Bob"), "A detailed music pack", VersionRange.parse(CURRENT_API_RANGE),
                 ModType.PATCH, "s2", null, dependencies, Map.of(), Map.of(), null, OptionalInt.empty());
         return new ModDescriptor(path, manifest, "a".repeat(64), false, findings);
     }
@@ -1257,7 +1258,7 @@ class TestModManagerScreen {
     static ModDescriptor codeDescriptor(String id, String name, String hash,
                                         List<ModDependency> dependencies) {
         ModManifest manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.3"),
-                List.of("Alice"), "Compiled mod", VersionRange.parse(">=0.7.0 <0.8.0"),
+                List.of("Alice"), "Compiled mod", VersionRange.parse(CURRENT_API_RANGE),
                 ModType.PATCH, "s2", "example.Code", dependencies, Map.of(), Map.of(), null,
                 OptionalInt.empty());
         return new ModDescriptor(Path.of(id + ".jar"), manifest, hash, true, List.of());
@@ -1541,7 +1542,7 @@ class TestModManagerScreen {
         for (String game : List.of("s1", "s2", "s3k", "any")) {
             ModManifest manifest = new ModManifest(1, "pack-" + game, game,
                     SemanticVersion.parse("1.2.3"), List.of("Alice"), "Game filter",
-                    VersionRange.parse(">=0.7.0 <0.8.0"), ModType.PATCH, game,
+                    VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, game,
                     "any".equals(game) ? "example.Shared" : null, List.of(), Map.of(),
                     Map.of(), null, OptionalInt.empty());
             mods.add(new ModDescriptor(Path.of(game + ".jar"), manifest, "a".repeat(64),

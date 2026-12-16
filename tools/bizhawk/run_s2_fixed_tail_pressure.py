@@ -6,14 +6,11 @@ All generated sources, binaries and observations stay in an owned external root.
 No engine hydration, canonical publication, desktop, native patch or lock changes.
 """
 import argparse
-from contextlib import contextmanager
-import ctypes
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
-import signal
 import subprocess
 import sys
 import tarfile
@@ -23,8 +20,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/testing'))
 from maven_activity import build_activity_slot
-from maven_queue import handle_termination, inherited_slot, maven_slot, worktree_build_slot
-from category_artifacts import stop_process_tree
+from diagnostic_process import agent_lease, handle_termination, owned_process, run_admitted
+if sys.platform == 'linux':
+    from maven_queue import worktree_build_slot
 
 PIN = '322851cbfa2e1c1803332142e11ab74b4eb34eea'
 NATIVE = '34fc7f130a96db171e1a1c43e28e0bad81cd6ca7'
@@ -43,95 +41,11 @@ def save(path, value):
     path.write_text(json.dumps(value, indent=2) + '\n')
 
 
-@contextmanager
-def owned_child_reaper():
-    """Adopt orphaned compiler children so this Linux launcher can reap its group."""
-    if sys.platform != 'linux':
-        raise RuntimeError('This native launcher requires Linux child-subreaper support')
-    libc = ctypes.CDLL(None, use_errno=True)
-    previous = ctypes.c_int()
-    if libc.prctl(37, ctypes.byref(previous), 0, 0, 0) or libc.prctl(36, 1, 0, 0, 0):
-        raise OSError(ctypes.get_errno(), 'Cannot acquire owned child-subreaper scope')
-    try:
-        yield
-    finally:
-        if libc.prctl(36, previous.value, 0, 0, 0):
-            raise OSError(ctypes.get_errno(), 'Cannot restore child-subreaper scope')
-
-
-def finish_owned_group(process):
-    # Cleanup must finish before command() unwinds its caller's build/admission leases.
-    previous = {s: signal.signal(s, signal.SIG_IGN) for s in (signal.SIGINT, signal.SIGTERM)}
-    try:
-        stop_process_tree(process)  # Existing TERM/KILL escalation and leader wait.
-        while True:
-            try:
-                os.waitpid(-process.pid, 0)  # Only adopted children in this owned session's group.
-            except ChildProcessError:
-                break
-    finally:
-        for sig, handler in previous.items():
-            signal.signal(sig, handler)
-
-
-class _SpawnDefaultSignal(BaseException):
-    def __init__(self, signum):
-        self.signum = signum
-
-
-@contextmanager
-def defer_spawn_cancellation():
-    """Defer parent handlers until Popen's result can be registered for cleanup."""
-    signals = (signal.SIGINT, signal.SIGTERM)
-    previous = {}
-    pending = []
-    def defer(signum, frame):
-        pending.append((signum, frame))
-    try:
-        mask = signal.pthread_sigmask(signal.SIG_BLOCK, signals)
-        try:
-            for sig in signals:
-                previous[sig] = signal.getsignal(sig)
-                if previous[sig] != signal.SIG_IGN:
-                    signal.signal(sig, defer)
-        finally:
-            # Never create a child under our temporary mask. Ignored signals stay ignored.
-            signal.pthread_sigmask(signal.SIG_SETMASK, mask)
-        yield
-    finally:
-        mask = signal.pthread_sigmask(signal.SIG_BLOCK, signals)
-        try:
-            for sig, handler in previous.items():
-                signal.signal(sig, handler)
-        finally:
-            signal.pthread_sigmask(signal.SIG_SETMASK, mask)
-        for sig, frame in pending:
-            handler = previous[sig]
-            if handler == signal.SIG_DFL:
-                # Deliver fatal defaults only after command's finally has reaped its group.
-                raise _SpawnDefaultSignal(sig)
-            if callable(handler):
-                handler(sig, frame)
-
-
 def command(args, env, log, leases, cwd, timeout=180):
     start = time.monotonic()
-    try:
-        with owned_child_reaper(), log.open('w') as output:
-            process = None
-            try:
-                with defer_spawn_cancellation():
-                    process = subprocess.Popen(args, cwd=cwd, env=env, stdout=output,
-                                               stderr=subprocess.STDOUT, start_new_session=True,
-                                               **inherited_slot(leases))
-                code = process.wait(timeout=timeout)
-            finally:
-                if process is not None:
-                    # Spawn-boundary delivery, ready-child cancellation, timeout and normal exit.
-                    finish_owned_group(process)
-    except _SpawnDefaultSignal as cancellation:
-        signal.raise_signal(cancellation.signum)
-        raise RuntimeError('Default cancellation signal unexpectedly returned')
+    with log.open('w') as output, owned_process(args, cwd=cwd, env=env, stdout=output,
+                                              stderr=subprocess.STDOUT, leases=leases) as process:
+        code = process.wait(timeout=timeout)
     return dict(command=list(map(str, args)), exit_code=code,
                 execution_seconds=time.monotonic() - start, log=str(log))
 
@@ -167,21 +81,78 @@ def require_runtime_binding(prepared, home, stage):
         raise ValueError('Selected installation/dependencies do not match prepared runtime; prepare a new owned root')
 
 
-def validate_launch_runtime(prepared, home, stage, task, env):
-    """Reject mismatches and run unmodified strict preflight before native admission."""
-    require_runtime_binding(prepared, home, stage)
-    timings = {}; started = time.monotonic()
-    with handle_termination(), worktree_build_slot(ROOT) as tree:
-        with build_activity_slot(ROOT, timings=timings) as activity:
-            timings['lease_wait_seconds'] = time.monotonic() - started
-            record = command(['bash', str(stage / 'bizhawk/preflight_bizhawk_2_11.sh'),
-                              '--bizhawk-home', str(home)], env, task / 'run-preflight.log',
-                             (tree,) + tuple(activity), stage)
-            save(task / 'run-preflight.json', dict(command=record, timings=timings))
+def runtime_environment(home, stage, *, preparing=False):
+    env = os.environ.copy()
+    for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS'):
+        env.pop(name, None)
+    env.update(BIZHAWK_HOME=str(home), PYTHONDONTWRITEBYTECODE='1',
+               MONO_PATH=(str(home / 'dll') if preparing else
+                          str(stage / 'bizhawk-headless/bin/Release') + ':' + str(home / 'dll')),
+               LD_LIBRARY_PATH=str(home / 'dll'))
+    return env
+
+
+def prepare(task, home, started):
+    task, home = Path(task), Path(home)
+    stage = task / 'tracechaser'
+    source = ROOT / 'tools/bizhawk/S2FixedTailPressureProbe.cs'
+    exe = task / 'S2FixedTailPressureProbe.exe'
+    env = runtime_environment(home, stage, preparing=True)
+    timings = {}
+    with handle_termination(), build_activity_slot(ROOT, timings=timings) as activity:
+        timings['lease_wait_seconds'] = time.monotonic() - float(started)
+        leases = (agent_lease(required=True), *activity)
+        if not stage.exists():
+            stage.mkdir()
+            archive = subprocess.check_output(['git', '-C', str(ROOT / 'tools/tracechaser'),
+                                              'archive', PIN, 'bizhawk', 'bizhawk-headless', 'dependencies', 'docs'])
+            with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+                files.extractall(stage, filter='data')
+        records = []
+        selected_before_build = runtime_binding(home, stage)['installation']
+        for name, cmd in (
+            ('explicit-preflight', ['bash', str(stage / 'bizhawk/preflight_bizhawk_2_11.sh'), '--bizhawk-home', str(home)]),
+            ('pinned-host-build', ['bash', str(stage / 'bizhawk-headless/build.sh')]),
+            ('probe-compile', ['mono', '/usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe', '/nologo', '/deterministic+',
+                              '/langversion:7.3', '/out:' + str(exe),
+                              '/reference:' + str(stage / 'bizhawk-headless/bin/Release/BizHawk.Headless.Gpgx.exe'),
+                              *['/reference:' + str(home / 'dll' / name) for name in
+                                ('BizHawk.Emulation.Cores.dll', 'BizHawk.Emulation.Common.dll', 'Newtonsoft.Json.dll')],
+                              '/reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll', str(source)])):
+            record = command(cmd, env, task / (name + '.log'), leases, stage)
+            records.append(record); print(json.dumps(record), flush=True)
             if record['exit_code']:
-                raise ValueError('Selected installation failed strict run preflight; native admission refused')
-            require_runtime_binding(prepared, home, stage)
-    return dict(command=record, timings=timings)
+                save(task / 'prepare.json', dict(execution_status='failed', timings=timings, commands=records))
+                return record['exit_code']
+        binding = runtime_binding(home, stage)
+        if binding['installation'] != selected_before_build:
+            raise ValueError('Runtime changed during preparation; no prepared authority published')
+    save(task / 'prepare.json', dict(execution_status='completed', timings=timings, commands=records,
+         source_sha256=sha(source), host_sha256=sha(stage / 'bizhawk-headless/bin/Release/BizHawk.Headless.Gpgx.exe'),
+         probe_sha256=sha(exe), tracechaser=PIN, native=NATIVE, runtime_binding=binding))
+    return 0
+
+
+def preflight(task, home, started):
+    task, home = Path(task), Path(home)
+    stage = task / 'tracechaser'
+    timings = {}
+    with handle_termination(), build_activity_slot(ROOT, timings=timings) as activity:
+        timings['lease_wait_seconds'] = time.monotonic() - float(started)
+        record = command(['bash', str(stage / 'bizhawk/preflight_bizhawk_2_11.sh'),
+                          '--bizhawk-home', str(home)], runtime_environment(home, stage),
+                         task / 'run-preflight.log', (agent_lease(required=True), *activity), stage)
+        save(task / 'run-preflight.json', dict(command=record, timings=timings))
+        return record['exit_code']
+
+
+def run_build_stage(worker, task, home):
+    # Same ordering as queued Maven work. The scheduler and parent retain
+    # the worktree lock. Only the admitted worker takes the activity lock.
+    started = time.monotonic()
+    with handle_termination(), worktree_build_slot(ROOT) as tree:
+        return run_admitted(worker, str(task), str(home), str(started), tree_fd=tree,
+                            label='s2-fixed-tail-' + worker.__name__, cores=2, mem='2G', est='1m')
 
 
 def verify_output(output, case, rom):
@@ -253,6 +224,47 @@ def verify_output(output, case, rom):
     return dict(execution_status='completed', observations_sha256=sha(data), events=len(events), frames=len(frames))
 
 
+def run_cases(run, provenance_hash, started):
+    admitted = time.monotonic()
+    run = Path(run)
+    task, stage = run.parent, run.parent / 'tracechaser'
+    # Preserve the preflight's selected inputs across the queue wait. A
+    # replacement preparation file must never authorize a different binary.
+    raw = (run / 'provenance.json').read_bytes()
+    if hashlib.sha256(raw).hexdigest() != provenance_hash:
+        raise ValueError('Native launch provenance changed during admission')
+    provenance = json.loads(raw)
+    prepared = provenance['prepared']
+    home = Path(prepared['runtime_binding']['home'])
+    rom, movie = Path(provenance['rom']), Path(provenance['movie'])
+    exe = task / 'S2FixedTailPressureProbe.exe'
+    env = runtime_environment(home, stage)
+    records = []
+    leases = (agent_lease(required=True),)
+    with handle_termination():
+        for case in provenance['cases']:
+            argv = ['mono', str(exe), str(rom), str(movie), str(run / case), case]
+            record = dict(command=argv, exit_code=None)
+            try:
+                require_runtime_binding(prepared, home, stage)
+                if (sha(exe) != prepared['probe_sha256']
+                        or sha(stage / 'bizhawk-headless/bin/Release/BizHawk.Headless.Gpgx.exe') != prepared['host_sha256']
+                        or sha(rom, 'sha1') != provenance['rom_sha1'] or sha(movie) != provenance['movie_sha256']):
+                    raise ValueError('Prepared binary or native input changed during admission')
+                record = command(argv, env, run / (case + '.launch.log'), leases, task, timeout=180)
+                require_runtime_binding(prepared, home, stage)
+                record['output_check'] = verify_output(run / case, case, rom)
+            except (subprocess.TimeoutExpired, OSError, ValueError, KeyError) as error:
+                record.update(execution_status='incomplete', error=str(error))
+            records.append(record)
+            print(json.dumps(record), flush=True)
+    complete = all(x['exit_code'] == 0 and x.get('output_check', {}).get('execution_status') == 'completed' for x in records)
+    save(run / 'host.json', dict(execution_status='completed' if complete else 'incomplete',
+        admission_wait_seconds=admitted-float(started), execution_seconds=time.monotonic()-admitted, commands=records))
+    print('ARTIFACTS ' + str(run), flush=True)
+    return 0 if complete else 2
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-root', required=True, type=Path)
@@ -262,6 +274,8 @@ def main(argv=None):
     parser.add_argument('--phase', choices=('prepare', 'run'), required=True)
     parser.add_argument('--case', action='append', choices=CASES)
     args = parser.parse_args(argv)
+    if sys.platform != 'linux':
+        parser.error('This native launcher requires Linux child-subreaper support')
     for path in (args.task_root, args.bizhawk_home, args.rom, args.movie):
         if not path.is_absolute() or path.is_symlink():
             parser.error('Inputs/root must be absolute, nonsymlink paths')
@@ -280,58 +294,22 @@ def main(argv=None):
         parser.error('External ownership mismatch; preserve contents')
     if sha(args.rom, 'sha1') != '8bca5dcef1af3e00098666fd892dc1c2a76333f9':
         parser.error('Original ROM is not expected S2 REV01')
-    env = os.environ.copy()
-    for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS'):
-        env.pop(name, None)
+    if args.phase == 'prepare':
+        return run_build_stage(prepare, task, args.bizhawk_home)
     stage = task / 'tracechaser'
-    env.update(BIZHAWK_HOME=str(args.bizhawk_home), PYTHONDONTWRITEBYTECODE='1',
-               MONO_PATH=(str(args.bizhawk_home / 'dll') if args.phase == 'prepare' else
-                          str(stage / 'bizhawk-headless/bin/Release') + ':' + str(args.bizhawk_home / 'dll')),
-               LD_LIBRARY_PATH=str(args.bizhawk_home / 'dll'))
     source = ROOT / 'tools/bizhawk/S2FixedTailPressureProbe.cs'
     exe = task / 'S2FixedTailPressureProbe.exe'
-    if args.phase == 'prepare':
-        if not stage.exists():
-            stage.mkdir()
-            archive = subprocess.check_output(['git', '-C', str(ROOT / 'tools/tracechaser'),
-                                              'archive', PIN, 'bizhawk', 'bizhawk-headless', 'dependencies', 'docs'])
-            with tarfile.open(fileobj=io.BytesIO(archive)) as files:
-                files.extractall(stage, filter='data')
-        timings = {}; started = time.monotonic()
-        with handle_termination(), worktree_build_slot(ROOT) as tree:
-            with build_activity_slot(ROOT, timings=timings) as activity:
-                timings['lease_wait_seconds'] = time.monotonic() - started
-                leases = (tree,) + tuple(activity)
-                records = []
-                selected_before_build = runtime_binding(args.bizhawk_home, stage)['installation']
-                for name, cmd in (
-                    ('explicit-preflight', ['bash', str(stage / 'bizhawk/preflight_bizhawk_2_11.sh'), '--bizhawk-home', str(args.bizhawk_home)]),
-                    ('pinned-host-build', ['bash', str(stage / 'bizhawk-headless/build.sh')]),
-                    ('probe-compile', ['mono', '/usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe', '/nologo', '/deterministic+',
-                                      '/langversion:7.3', '/out:' + str(exe),
-                                      '/reference:' + str(stage / 'bizhawk-headless/bin/Release/BizHawk.Headless.Gpgx.exe'),
-                                      *['/reference:' + str(args.bizhawk_home / 'dll' / name) for name in
-                                        ('BizHawk.Emulation.Cores.dll', 'BizHawk.Emulation.Common.dll', 'Newtonsoft.Json.dll')],
-                                      '/reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll', str(source)])):
-                    record = command(cmd, env, task / (name + '.log'), leases, stage)
-                    records.append(record); print(json.dumps(record), flush=True)
-                    if record['exit_code']:
-                        save(task / 'prepare.json', dict(execution_status='failed', timings=timings, commands=records))
-                        return record['exit_code']
-                binding = runtime_binding(args.bizhawk_home, stage)
-                if binding['installation'] != selected_before_build:
-                    raise ValueError('Runtime changed during preparation; no prepared authority published')
-        save(task / 'prepare.json', dict(execution_status='completed', timings=timings, commands=records,
-             source_sha256=sha(source), host_sha256=sha(stage / 'bizhawk-headless/bin/Release/BizHawk.Headless.Gpgx.exe'),
-             probe_sha256=sha(exe), tracechaser=PIN, native=NATIVE, runtime_binding=binding))
-        return 0
     prepared = json.loads((task / 'prepare.json').read_text())
     if (prepared['execution_status'] != 'completed' or prepared['source_sha256'] != sha(source)
             or prepared['probe_sha256'] != sha(exe)
             or prepared['host_sha256'] != sha(stage / 'bizhawk-headless/bin/Release/BizHawk.Headless.Gpgx.exe')):
         parser.error('Prepared probe fingerprint does not match current source/binary')
     try:
-        run_preflight = validate_launch_runtime(prepared, args.bizhawk_home, stage, task, env)
+        require_runtime_binding(prepared, args.bizhawk_home, stage)
+        if run_build_stage(preflight, task, args.bizhawk_home):
+            parser.error('Selected installation failed strict run preflight. Native admission refused.')
+        require_runtime_binding(prepared, args.bizhawk_home, stage)
+        run_preflight = json.loads((task / 'run-preflight.json').read_text())
     except (OSError, ValueError) as error:
         parser.error(str(error))
     run = task / time.strftime('run-%Y%m%dT%H%M%SZ', time.gmtime())
@@ -360,26 +338,15 @@ def main(argv=None):
         runtime={name: sha(args.bizhawk_home / 'dll' / name) for name in
                  ('BizHawk.Common.dll', 'BizHawk.Emulation.Cores.dll', 'gpgx.wbx.zst', 'libwaterboxhost.so')},
         launcher_sha256=sha(Path(__file__)), run_preflight=run_preflight, cases=args.case or CASES))
-    started = time.monotonic(); records = []
-    with handle_termination(), maven_slot(ROOT, kind='native:s2-fixed-tail-pressure', estimate=600) as leases:
-        admitted = time.monotonic()
-        for case in args.case or CASES:
-            argv = ['mono', str(exe), str(args.rom), str(args.movie), str(run / case), case]
-            record = dict(command=argv, exit_code=None)
-            try:
-                require_runtime_binding(prepared, args.bizhawk_home, stage)
-                record = command(argv, env, run / (case + '.launch.log'), leases, task, timeout=180)
-                require_runtime_binding(prepared, args.bizhawk_home, stage)
-                record['output_check'] = verify_output(run / case, case, args.rom)
-            except (subprocess.TimeoutExpired, OSError, ValueError, KeyError) as error:
-                record.update(execution_status='incomplete', error=str(error))
-            records.append(record); print(json.dumps(record), flush=True)
-    complete = all(x['exit_code'] == 0 and x.get('output_check', {}).get('execution_status') == 'completed' for x in records)
-    save(run / 'host.json', dict(execution_status='completed' if complete else 'incomplete',
-        admission_wait_seconds=admitted-started, execution_seconds=time.monotonic()-admitted, commands=records))
-    print('ARTIFACTS ' + str(run), flush=True)
-    return 0 if complete else 2
+    with handle_termination():
+        return run_admitted(run_cases, str(run), sha(run / 'provenance.json'), str(time.monotonic()),
+                            label='s2-fixed-tail-native', cores=2, mem='2G', est='10m')
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (ValueError, OSError) as error:
+        sys.exit(f'S2 fixed-tail diagnostic: {error}')

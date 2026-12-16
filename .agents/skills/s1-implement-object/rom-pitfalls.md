@@ -967,3 +967,23 @@ Use the existing initialization timing contract only for independently prepared
 ROM work. Qualify selected clock/RNG-sensitive callbacks before commuting any
 zero-routine service. The [chain audit](../../../docs/architecture/audits/2026-11-06-s1-chain-plc-timing.md)
 records the bounded callback proof, source vectors and rejected approaches.
+
+## Check the broad collision and the landing edge separately (16 December 2026)
+
+`Solid_Landed` (_incObj/sub SolidObject.asm:316-326) reloads `obActWid`
+after the initial contact test and uses a left-inclusive, right-exclusive
+interval. The two widths can differ in either direction.
+
+* `Spin_Main` (_incObj/69 SBZ Spinning Platforms and Trapdoors.asm:22-46)
+  stores `$80` on a shipped trapdoor and `$10` on the small spinner.
+  With `FixBugs=0`, `Spin_Trapdoor` (_incObj/69 SBZ Spinning Platforms and Trapdoors.asm:66-88)
+  still calls the broad test with `$4B`. A new landing 70 pixels from
+  centre passes both. Using the fixed `$40` would reject it.
+* `FFloor_Solid` (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:265-280)
+  stores the remaining width, adds `$B` for the broad test and enters
+  the full solid routine. Check the underside as well as the top edges
+  after a block goes. Changing just the top width would leave rising
+  players free to pass through the remaining blocks.
+
+Use the object manager for these tests. A getter cannot distinguish
+landing, remaining on the object and passing under it.

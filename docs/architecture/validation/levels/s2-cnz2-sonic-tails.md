@@ -86,3 +86,19 @@ axes, including inherited physical and art-gap failures; no whole-route, pixel,
 donor/team or viewport certification is implied. Existing launcher graph rewind
 and focused collision/retail/source checks pass259 cases without skips. The
 previous row10361 paragraph is the historical before state for this correction.
+
+## Launcher overlap on the vertical route (16 December 2026)
+
+`TestCasinoNightLauncherRendering` drops Sonic from Y `$03D0` onto the
+Act 2 launcher at `($1A30,$0428)` at 320 pixels. It follows compression,
+a full hold and release. Y reaches `$041A` and launch velocity is
+`-$1800`. The test draws the head, coil, both and neither at the same
+game state. Wherever both parts change the background to different
+colours, the head wins. It requires such pixels on the way down and
+back up. A second render must leave the picture unchanged.
+
+Depths 15, 16, 24 and 32 cover the coil's mapping switch and fixed
+anchor. The two diagonal coil mappings have identical pieces on REV01.
+This check covers their table entries only. A diagonal playthrough,
+other widths, teams, rewind during compression and a full-scene
+comparison against native output remain separate checks.

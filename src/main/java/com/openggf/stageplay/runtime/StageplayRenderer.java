@@ -56,7 +56,9 @@ public final class StageplayRenderer {
     private void drawActors(StageplayDocument document, StageplayTimeline.Frame frame, SceneCanvas canvas,
                             StageplayTimeline.CameraPose camera, float zoom, boolean nativeWorld) {
         for (var actor : frame.actors()) {
-            if (!actor.visible() || nativeWorld && document.puppets().stream().anyMatch(p -> p.actorId().equals(actor.actorId()))) continue;
+            // The native world already drew every player that is Live at this frame.
+            if (!actor.visible() || nativeWorld && document.playerModeAt(actor.actorId(), frame.frame())
+                    == StageplayDocument.PlayerMode.LIVE) continue;
             var set = resources.actorArt(frame.set(), actor.gameId()).character(actor.character());
             var sprite = set.frame(mappingFrame(actor, set));
             if (sprite == null) throw new IllegalArgumentException("Actor animation is unavailable: " + actor.actorId());
@@ -85,7 +87,8 @@ public final class StageplayRenderer {
     private SceneAccessoryPose accessory(StageplayDocument document, StageplayTimeline.Frame frame,
                                           StageplayTimeline.ActorPose actor) {
         var rom = resources.actorArt(frame.set(), actor.gameId());
-        var nativePose = frame.puppets().stream().filter(value -> value.actorId().equals(actor.actorId())).findFirst();
+        var nativePose = frame.puppets().stream().filter(value -> value.actorId().equals(actor.actorId())
+                && value.status() != StageplayTimeline.PuppetStatus.POSED).findFirst();
         if (nativePose.isPresent()) {
             var tail = nativePose.get().accessory();
             if (tail == null) return null;
@@ -102,6 +105,14 @@ public final class StageplayRenderer {
         for (var change : document.sceneChanges()) {
             if (change.frame() <= frame.frame()) first = change.frame();
             else { end = change.frame(); break; }
+        }
+        // A Live player's Posed interval is its own motion: never sample across a mode switch.
+        for (var track : document.puppets()) {
+            if (!track.actorId().equals(actor.actorId())) continue;
+            for (var mode : track.modes()) {
+                if (mode.frame() <= frame.frame()) first = Math.max(first, mode.frame());
+                else { end = Math.min(end, mode.frame()); break; }
+            }
         }
         at = Math.max(first, at);
         var sample = at == frame.frame() ? actor : actorAt(document, actor, at);

@@ -52,15 +52,21 @@ public class Rom implements AutoCloseable {
     // a ROM releases the cache and cannot mix assets from different games.
     private RomByteReader byteReader;
 
+    // Independent handles can share a source. Two separately opened hosts remain distinct
+    // even if their readers, file paths and descriptions happen to be identical.
+    private volatile Object sourceIdentity;
+
     /** In-memory backing view; non-null only for reader-backed ROMs. */
     private RomByteReader memoryView;
     private boolean memoryOpen;
     private String description = "";
 
     public Rom() {
+        this.sourceIdentity = new Object();
     }
 
-    private Rom(RomByteReader view, String description) {
+    private Rom(RomByteReader view, String description, Object sourceIdentity) {
+        this.sourceIdentity = sourceIdentity;
         this.memoryView = view;
         this.byteReader = view;
         this.memoryOpen = true;
@@ -78,7 +84,16 @@ public class Rom implements AutoCloseable {
      */
     public static Rom fromReader(RomByteReader view, String description) {
         return new Rom(Objects.requireNonNull(view, "view"),
-                Objects.requireNonNull(description, "description"));
+                Objects.requireNonNull(description, "description"), new Object());
+    }
+
+    final synchronized Rom borrow() throws IOException {
+        if (!isOpen()) return new Rom();
+        return new Rom(byteReader(), describe(), sourceIdentity);
+    }
+
+    final boolean sharesSource(Rom other) {
+        return sourceIdentity == other.sourceIdentity;
     }
 
     /** True when this ROM serves bytes from memory rather than a file channel. */
@@ -114,6 +129,7 @@ public class Rom implements AutoCloseable {
             // are not used during normal engine operation.
             fileChannel = FileChannel.open(path, StandardOpenOption.READ);
             fileSize = fileChannel.size();
+            sourceIdentity = new Object();
             description = path.toString();
             return true;
         } catch (IOException e) {

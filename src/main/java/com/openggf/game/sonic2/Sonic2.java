@@ -57,7 +57,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
 
     @Override
     public Rom getRom() {
-        return rom;
+        return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom);
     }
 
     @Override

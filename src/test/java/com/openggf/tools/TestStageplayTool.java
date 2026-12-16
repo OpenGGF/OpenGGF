@@ -179,7 +179,7 @@ class TestStageplayTool {
         assertEquals(0, compiled.status());
         assertEquals(StageplayDocument.VERSION, compiled.json().path("result").path("version").intValue());
         assertEquals(300, compiled.json().path("result").path("frames").intValue());
-        assertEquals("PUPPET", compiled.json().path("result").path("cast").get(0).path("mode").textValue());
+        assertEquals("LIVE", compiled.json().path("result").path("cast").get(0).path("mode").textValue());
         assertEquals(5, compiled.json().path("result").path("seconds").doubleValue());
         assertEquals("First take", StageplayStore.read(scene).name());
         assertEquals(1, StageplayStore.read(scene).puppets().size());

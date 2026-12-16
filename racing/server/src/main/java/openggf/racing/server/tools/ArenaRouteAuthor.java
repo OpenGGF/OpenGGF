@@ -87,9 +87,10 @@ public final class ArenaRouteAuthor {
                 SessionManager.clear();
                 if(!rom.open(path.toString()))throw new IllegalArgumentException("ROM open failed");
                 var engine=EngineServices.current();
-                engine.roms().setRom(rom);engine.audio().setRom(rom);
+                engine.roms().setRom(rom);
                 engine.audio().setBackend(new com.openggf.audio.NullAudioBackend());engine.graphics().initHeadless();
                 var root=new Sonic3kGameModule();
+                openggf.racing.server.verifier.AttemptReplayHarness.installReplayAudio(engine, rom, root);
                 var resources=S3kCompetitionResources.identify(rom);
                 host=new S3kCompetitionNativeHost(engine,root,new InputHandler(),ignored->{},
                         new S3kCompetitionRecords(rom.readBytes(resources.defaultRecords(),80)),ignored->{},

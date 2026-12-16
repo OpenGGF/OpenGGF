@@ -557,6 +557,10 @@ Recorded during implementation; each states what the sketch said, what was built
 - **Run advice dropped (step 3).** The old Stageplay search ran a diagnostic Run pass after a failed
   Walk search and appended "needs Run" advice. B rejects diagnostic second searches inside the
   core; the advice is gone. A front-end could restore it by submitting a second task.
+  *Restored 2026-12-10:* `StageplayRoutePlanner.runAdvice` is that front-end task. After a
+  stopped Walk (or a Run whose shot allows a longer window) it plans one bounded Run task on
+  the same probe and entry with a quarter of the count budgets, and reports the result as
+  advice only; the core still runs no diagnostic search and the rows are never applied.
 - **Shot obligations are front-end checks on the qualification replay (step 3).** Death, damage,
   timeout, set change, overshoot, skid under a gentle stop, the stroll cap and the end-of-window
   settle/facing/spindash checks run as a `RouteReplay.Observer` over the single qualification

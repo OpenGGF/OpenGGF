@@ -145,11 +145,15 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Check if checkpoint was used for special stage entry already
-        var checkpointState = services().checkpointState();
-        if (checkpointState instanceof CheckpointState cs && cs.isUsedForSpecialStage()) {
-            setDestroyed(true);
-            return;
+        boolean used = services().checkpointState() instanceof CheckpointState cs && cs.isUsedForSpecialStage();
+        if (used) {
+            // Later stars in this Process_Sprites pass still move and list themselves.
+            // LevelLoop consumes the restart only after the pass (sonic3k.asm:7921-7928).
+            var level = services().levelManager();
+            if (level == null || level.getTransitions().peekBonusStageRequest() == null) {
+                setDestroyed(true);
+                return;
+            }
         }
 
         // ROM ORDER (loc_2D47E, sonic3k.asm:61931-61972): the object tests
@@ -162,7 +166,7 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance
         // ahead of updatePosition(), is what reproduces that one-frame ordering;
         // testing it after the move (as this object used to) fires the bonus
         // entry one LevelLoop iteration early.
-        if (collisionEnabled && player != null && touchesPlayer(player)) {
+        if (!used && collisionEnabled && player != null && touchesPlayer(player)) {
             // ROM: loc_2D47E — S3K lampposts enter bonus stages via Restart_level_flag.
             // Engine: request bonus stage entry through LevelTransitionCoordinator.
             // loc_2D47E (sonic3k.asm:61931-61952) has no current-ring
@@ -176,9 +180,9 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance
                         com.openggf.game.mutators.StageEntryKind.BONUS, permit, () -> {
                     services().requestBonusStageEntry(variant.bonusStageType);
                     if (parentStarPost != null) parentStarPost.markUsedForSpecialStage();
-                    setDestroyed(true);
                 });
-                return;
+                // loc_2D4CA falls through to the orbit and Sprite_CheckDeleteTouch3
+                // (sonic3k.asm:61959-62053). A late Flicky can still read this slot.
             }
         }
 

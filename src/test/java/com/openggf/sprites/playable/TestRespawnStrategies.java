@@ -685,6 +685,41 @@ class TestRespawnStrategies {
     }
 
     @Test
+    void sonic3kDeadLeaderFlightReplacesStatusWithoutUnrollingTheCollisionBox() {
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.setGameRulesForTest(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        TestableSprite leader = new TestableSprite("sonic");
+        leader.setDead(true);
+        SidekickCpuController cpu = new SidekickCpuController(tails, leader);
+        cpu.forceStateForTest(SidekickCpuController.State.NORMAL, 0);
+
+        tails.setRolling(true);
+        tails.setRollingJump(true);
+        tails.setOnObject(true);
+        tails.setPushing(true);
+        tails.setDirection(Direction.LEFT);
+        tails.setInWater(true);
+        tails.setPreventTailsRespawn(true);
+        tails.setSpindash(true);
+        tails.setSpindashCounter((short) 0x20);
+        tails.setYSpeed((short) -0x450);
+        short y = tails.getCentreY();
+        short radius = tails.getYRadius();
+
+        cpu.update(0);
+
+        assertEquals(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, cpu.getState());
+        assertEquals(0x02, TraceCharacterState.statusByteFromSprite(tails));
+        assertFalse(tails.isPreventTailsRespawn());
+        assertFalse(tails.getSpindash());
+        assertEquals(0, tails.getSpindashCounter());
+        assertEquals(y, tails.getCentreY());
+        assertEquals(radius, tails.getYRadius());
+        assertEquals(-0x450, tails.getYSpeed());
+    }
+
+    @Test
     void sonic2DeadLeaderEntryUsesFlyingRoutineWithoutRespawnTeleport() {
         TestableSprite sk = new TestableSprite("tails_p2");
         sk.setGameRulesForTest(GameRules.SONIC_2);

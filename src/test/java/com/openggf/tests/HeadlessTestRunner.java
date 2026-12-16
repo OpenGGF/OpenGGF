@@ -146,6 +146,16 @@ public class HeadlessTestRunner {
         return driver.recordedMovie();
     }
 
+    /** Observe the post-object camera coordinates before the normal scroll step. */
+    public void observeBeforeCameraScroll(Runnable observer) {
+        driver.setStepWrapper((section, step) -> {
+            if ("camera-scroll".equals(section)) {
+                observer.run();
+            }
+            step.run();
+        });
+    }
+
     public void installHardwareTimingReplayObserver(
             TraceHardwareTimingBoundaryObserver observer) {
         driver.installHardwareTimingReplayObserver(observer);

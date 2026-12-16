@@ -11,6 +11,7 @@ import java.util.List;
 import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestModTestKit {
@@ -290,13 +291,13 @@ class TestModTestKit {
                     version: 1.0.0
                     authors: [OpenGGF]
                     description: Missing manifest fixture
-                    engineApiRange: ">=0.7.0 <0.8.0"
+                    engineApiRange: "%s"
                     type: patch
                     baseGame: s2
                     dependencies: []
                     audioOverrides: {1: "missing"}
                     artOverrides: {}
-                    """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    """.formatted(CURRENT_API_RANGE).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             jar.closeEntry();
         }
         var failure = assertThrows(java.io.IOException.class,
@@ -380,14 +381,15 @@ class TestModTestKit {
                 version: 1.0.0
                 authors: [OpenGGF]
                 description: Original production pipeline test fixture
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: "%s"
                 type: patch
                 baseGame: %s
                 entrypoint: fixture.Entry
                 dependencies:%s
                 audioOverrides: {}
                 artOverrides: {}
-                """.formatted(owner, gameId, dependencies.isEmpty()?" []":"\n"+dependencies.stripTrailing()));
+                """.formatted(owner, CURRENT_API_RANGE, gameId,
+                        dependencies.isEmpty() ? " []" : "\n" + dependencies.stripTrailing()));
         for (var resource : resources.entrySet()) {
             Path destination = classes.resolve(resource.getKey());
             Files.createDirectories(destination.getParent());

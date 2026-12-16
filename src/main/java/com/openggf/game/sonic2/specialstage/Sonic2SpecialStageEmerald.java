@@ -133,6 +133,12 @@ public class Sonic2SpecialStageEmerald extends Sonic2SpecialStageObject {
         if (phase == EmeraldPhase.INITIALIZING) {
             return; // Obj59_Init returns before geometry/DisplaySprite until pass sixty.
         }
+        // Only the decision pass falls through to projection.
+        // loc_36160 (s2.asm:72576-72609) and the award loop keep that base position.
+        if ((phase == EmeraldPhase.FAILED && phaseTimer < FAIL_COUNTDOWN)
+                || (phase == EmeraldPhase.COLLECTED && phaseTimer < COLLECT_COUNTDOWN)) {
+            return;
+        }
         int depth = getDepth();
         if (depth <= 0) {
             onScreen = false;
@@ -141,68 +147,22 @@ public class Sonic2SpecialStageEmerald extends Sonic2SpecialStageObject {
 
         // Get perspective entry for current frame and depth
         Sonic2PerspectiveData.PerspectiveEntry entry =
-            perspectiveData.getEntry(currentTrackFrame, depth);
+            perspectiveData.getEmeraldEntry(currentTrackFrame, depth);
 
         if (entry == null) {
             onScreen = false;
             return;
         }
 
-        // Check visibility angle range
-        if (!entry.isAngleVisible(angle, trackFlipped)) {
-            onScreen = false;
-            return;
-        }
-
-        // Calculate screen position with 0.75 radius scaling (from loc_36088)
-        // This matches the original: d4 = d4 * 3 / 4, d5 = d5 * 3 / 4
-        int[] pos = calculateEmeraldScreenPosition(entry, angle, trackFlipped);
-        screenX = pos[0];
-        screenY = pos[1];
+        // Obj59_Init fixes the angle at $40 (cosine zero, sine $100).
+        // loc_36088 (s2.asm:72496-72537) uses the original, unmirrored
+        // perspective and never applies the ring/bomb angle cull.
+        screenX = entry.xBase;
+        screenY = entry.yBase + ((entry.yRadius * 3) >> 2);
         onScreen = true;
 
-        // Calculate track floor Y position (bottom of perspective ellipse, UNSCALED)
-        // This is where the emerald's shadow should be rendered.
-        // The emerald floats above the track (due to 0.75 radius scaling),
-        // but the shadow goes on the actual track surface.
         trackFloorY = entry.yBase + entry.yRadius;
-        updateNativeShadowScreenPosition(entry, trackFlipped);
-
-        // Determine animation index based on depth
-        animIndex = calculateAnimIndex();
-    }
-
-    /**
-     * Calculates emerald screen position with 0.75 radius scaling.
-     * This matches the original loc_36088 code which scales x_radius and y_radius
-     * to 75% of their values before the sine/cosine multiplication.
-     */
-    private int[] calculateEmeraldScreenPosition(Sonic2PerspectiveData.PerspectiveEntry entry,
-                                                  int angle, boolean trackFlipped) {
-        // Cosine/Sine tables matching the Mega Drive CalcSine
-        double radians = (angle / 256.0) * 2 * Math.PI;
-        int cos = (int) Math.round(Math.cos(radians) * 256);
-        int sin = (int) Math.round(Math.sin(radians) * 256);
-
-        // Scale radius by 0.75 (multiply by 3, divide by 4)
-        int scaledXRadius = (entry.xRadius * 3) / 4;
-        int scaledYRadius = (entry.yRadius * 3) / 4;
-
-        // Calculate position offsets using scaled radius
-        int xOffset = (cos * scaledXRadius) >> 8;
-        int yOffset = (sin * scaledYRadius) >> 8;
-
-        // Calculate base X (flipped if track is flipped)
-        int effectiveXBase = entry.xBase;
-        if (trackFlipped) {
-            effectiveXBase = 0x100 - entry.xBase;
-        }
-
-        // Final screen position (no VDP offset - emerald uses raw coordinates)
-        int x = effectiveXBase + xOffset;
-        int y = entry.yBase + yOffset;
-
-        return new int[] { x, y };
+        updateNativeShadowScreenPosition(entry, false);
     }
 
     @Override
@@ -276,6 +236,9 @@ public class Sonic2SpecialStageEmerald extends Sonic2SpecialStageObject {
                 }
                 phase = EmeraldPhase.FAILED;
                 phaseTimer = FAIL_COUNTDOWN;
+                if (manager != null && manager.getCheckpoint() != null) {
+                    manager.getCheckpoint().showEmeraldFailure(getNativeHandle());
+                }
                 LOGGER.info("Emerald check failed: " + ringsCollected + " < " + ringRequirement);
             } else if (anim >= 9) {
                 awardEmerald();
@@ -285,6 +248,15 @@ public class Sonic2SpecialStageEmerald extends Sonic2SpecialStageObject {
         // Even when loc_360F0 selects routine 8, loc_36022 continues through
         // the movement and projection tail in the same object pass.
         decrementDepth(drawingIndex4, speedFactor);
+        animIndex = calculateAnimIndex();
+        // fixBugs=0: loc_3539E (s2.asm:71303-71341) leaves the old drawing
+        // frame in place until the timer expires. The fixed branch refreshes
+        // immediately on size changes. Each one-frame script has delay $B
+        // in off_36228 (s2.asm:72679-72719).
+        if (--animTimer < 0) {
+            animTimer = 0x0B;
+            animFrame = animIndex;
+        }
 
         // Check if emerald has passed the player
         if (depthFixed <= 0 && phase == EmeraldPhase.APPROACHING) {
@@ -372,7 +344,7 @@ public class Sonic2SpecialStageEmerald extends Sonic2SpecialStageObject {
      * Emerald uses frames 0-9 based on perspective size.
      */
     public int getMappingFrame() {
-        return Math.min(animIndex, 9);
+        return animFrame;
     }
 
     @Override

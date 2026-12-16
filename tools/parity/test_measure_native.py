@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import time
 import unittest
@@ -252,6 +253,48 @@ class NativeTraceProducer(unittest.TestCase):
                 patch.object(native, 'run_maven', side_effect=execute), \
                 self.assertRaises(CommandObserved):
             native.measure(root, ['s1'], {'s1': self.root / 'original.gen'}, {})
+
+    @unittest.skipUnless(os.name == 'posix', 'POSIX descriptor inheritance')
+    def test_inherited_admission_reaches_the_queue_without_a_second_reservation(self):
+        with (self.root / 'lease').open('w') as lease:
+            os.set_inheritable(lease.fileno(), True)
+            with patch.dict(os.environ, {'AGENT_RUN_LEASE_FD': str(lease.fileno())}):
+                command = [sys.executable, '-c',
+                           'import os; print(os.fstat(int(os.environ["AGENT_RUN_LEASE_FD"])).st_ino)']
+                self.assertEqual(0, native.run_maven(command, self.root, self.log, os.environ.copy()))
+                self.assertEqual(str(os.fstat(lease.fileno()).st_ino), self.log.read_text().strip())
+                with patch.object(native, 'verify_inputs', return_value={}), \
+                        patch.object(core, 'source_identity'), \
+                        patch.object(native, 'run_maven', side_effect=InterruptedError) as execute, \
+                        self.assertRaises(InterruptedError):
+                    native.measure(core.ROOT, ['s1'], {'s1': self.root / 'original.gen'},
+                                   {'OGGF_SCRATCH_ROOT': str(self.root)})
+                command = execute.call_args.args[0]
+                self.assertIn('--no-agent-run', command)
+                self.assertTrue(any(arg.startswith('-Djava.io.tmpdir=' + str(self.root)) for arg in command))
+                self.assertFalse(list(self.root.glob('java-*')))
+
+    @unittest.skipUnless(sys.platform == 'linux', 'Linux owned children')
+    def test_log_rejection_cleans_up_outliving_test_process(self):
+        orphan = """import os, signal, time
+from pathlib import Path
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+Path('child.pid').write_text(str(os.getpid()))
+time.sleep(30)
+"""
+        launcher = f"""import sys, subprocess, time
+from pathlib import Path
+# agent-run starts the actual command in its own session.
+subprocess.Popen([sys.executable, '-c', {orphan!r}], start_new_session=True)
+while not Path('child.pid').exists(): time.sleep(.01)
+print('x' * 256, flush=True)
+time.sleep(30)
+"""
+        with patch.object(native, 'MAX_LOG_BYTES', 100), self.assertRaisesRegex(ValueError, 'diagnostic log'):
+            native.run_maven([sys.executable, '-c', launcher], self.root, self.log, os.environ.copy())
+        child = int((self.root / 'child.pid').read_text())
+        self.assertFalse(Path('/proc', str(child)).exists())
+        self.assertEqual('', self.log.read_text())
 
     def test_wrong_movie_rom_or_truncated_csv_is_rejected_even_when_hash_is_pinned(self):
         for corrupt in ('movie', 'csv'):

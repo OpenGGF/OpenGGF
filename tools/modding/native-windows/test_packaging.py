@@ -12,7 +12,7 @@ import tempfile
 import unittest
 import zipfile
 
-from build_windows import archive_bundle, assemble, digest, extract_jar, pe_x64, run, retention_inputs
+from build_windows import bootstrap_manifest, archive_bundle, assemble, digest, extract_jar, pe_x64, run, retention_inputs
 from qualify_wine import verify_bundle
 
 
@@ -26,6 +26,22 @@ def fake_pe():
 
 
 class PackagingTests(unittest.TestCase):
+    def test_runtime_control_tracks_the_built_api_and_rejects_incomplete_policy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            policy = Path(temp) / "mod-api-release-policy.properties"
+            for api, status in (("0.7.0", "candidate"), ("0.8.0", "published"), ("0.8.1", "published")):
+                with self.subTest(api=api):
+                    policy.write_text(f"masterLine=0.7\ncurrentApi={api}\ncurrentStatus={status}\n")
+                    lines = bootstrap_manifest(policy).splitlines()
+                    self.assertEqual([f'engineApiRange: "{api}"'],
+                                     [line for line in lines if line.startswith("engineApiRange:")])
+                    self.assertIn("entrypoint: nativecontrol.BootstrapControl", lines)
+            for invalid in ("", "currentApi=*", "currentApi=0.8", "currentApi=0.7.0\ncurrentApi=0.8.0"):
+                with self.subTest(invalid=invalid):
+                    policy.write_text(invalid)
+                    with self.assertRaisesRegex(ValueError, "currentApi"):
+                        bootstrap_manifest(policy)
+
     def test_complete_bundle_and_tampered_mod(self):
         with tempfile.TemporaryDirectory(prefix="windows zip spaces ") as temp:
             root = Path(temp)

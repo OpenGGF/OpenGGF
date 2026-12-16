@@ -463,6 +463,10 @@ public class DrowningController {
     public void replenishAir() {
         remainingAir = INITIAL_AIR;
         frameTimer = FRAMES_PER_SECOND;
+        if (PlayableSpriteRuntimeServices.levelEventsOrNull(player)
+                instanceof com.openggf.game.internal.FixedAirCountdown fixed) {
+            fixed.onAirReplenished(player);
+        }
 
         if (drowningMusicStarted) {
             // Restart the level music from the beginning (original Sonic 2 behavior)

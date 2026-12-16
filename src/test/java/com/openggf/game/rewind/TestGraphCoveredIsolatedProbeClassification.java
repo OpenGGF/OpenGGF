@@ -222,7 +222,7 @@ class TestGraphCoveredIsolatedProbeClassification {
                 HCZ_END_BOSS_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.bosses.HczEndBossWaterColumn",
                 HCZ_END_BOSS_GRAPH_TEST,
-                "com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleButton",
+                "com.openggf.game.sonic3k.objects.S3kUprightEggCapsuleButton",
                 S3K_SELF_CONTAINED_TRANSIENT_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.HCZCGZFanObjectInstance$FanPlatformChild",
                 HCZ_CGZ_FAN_GRAPH_TEST);

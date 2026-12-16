@@ -2,6 +2,7 @@ package com.openggf.game.sonic1.events;
 
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.internal.FixedAirCountdown;
 import com.openggf.game.sonic1.Sonic1LoopManager;
 import com.openggf.game.sonic1.Sonic1StomperDoorSingletonRewindAdapter;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
@@ -29,7 +30,12 @@ import java.nio.ByteBuffer;
  * using the base class's eventRoutineFg. Each zone handler owns its own
  * counter, which is needed because S1 zones can revert routines independently.
  */
-public class Sonic1LevelEventManager extends AbstractLevelEventManager {
+public class Sonic1LevelEventManager extends AbstractLevelEventManager implements FixedAirCountdown {
+    // .checkNumberBubble (_incObj/0A LZ Drowning Countdown.asm:341-359)
+    // starts at 28. Drown_ShowNumber (:149-171) freezes the wobble position
+    // before SpeedToPos and arms 15 Drown_AirLeft passes (:127-146).
+    private static final NumberWindow NUMBER_WINDOW = new NumberWindow(28, 28 + 15);
+
     // Zone event handlers (one per zone, each owns its own eventRoutine)
     private final Sonic1GHZEvents ghzEvents;
     private final Sonic1LZEvents lzEvents;
@@ -246,6 +252,16 @@ public class Sonic1LevelEventManager extends AbstractLevelEventManager {
     /** Whether the fixed level-name title-card element is still executing. */
     public boolean isTitleCardArtReloadPending() {
         return fixedTitleCardManager.isLive();
+    }
+
+    @Override
+    public NumberWindow numberWindow() {
+        return NUMBER_WINDOW;
+    }
+
+    @Override
+    public void onAirReplenished(AbstractPlayableSprite owner) {
+        fixedAirCountdownManager.onAirReplenished(owner);
     }
 
     @Override

@@ -1695,8 +1695,10 @@ final class ObjectTouchResponseController {
                 // Requires the concrete playable type, but still goes through ObjectServices.
                 if (player instanceof AbstractPlayableSprite aps) {
                     var level = objectManager.services().levelManager();
-                    if (level != null && objectManager.touchUsesPreviousCollisionResponseList()
-                            && objectManager.lostRingRemainderAllocatesAfterOwnerSlot()) {
+                    boolean admitOwner = ObjectManagerInternalAccess.dispatchesPlainSpillOwner(objectManager)
+                            || (objectManager.touchUsesPreviousCollisionResponseList()
+                                && objectManager.lostRingRemainderAllocatesAfterOwnerSlot());
+                    if (level != null && admitOwner) {
                         com.openggf.level.LevelLostRingSpawnInternalAccess.admitPlayerTouchSpill(
                                 level, aps, currentFrameCounter - 1);
                     } else {

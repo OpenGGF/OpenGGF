@@ -40,7 +40,26 @@ and on later changes. Owners may restrict further, and cannot enable typed chat
 above a Quick Chat maximum. This policy applies to master-hosted relay rooms;
 the browser reports the actual mode of player-hosted direct rooms. Profanity
 censorship and personal chat hiding remain client preferences. Deploy protocol
-version 6 clients, hosts and master together.
+version 10 clients, hosts and master together.
+
+## Before opening a public service
+
+Use the [0.8 multiplayer security assessment](../../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
+to choose a launch mode and record the checks for the actual deployment.
+
+- Confirm the first host can create a room on this master. A fresh database
+  and a successful health check leave every ordinary player NEW. Only relay
+  rounds award the clean rounds needed to host. The deployment witness uses
+  a prepared test identity and cannot qualify this step.
+- Choose whether to accept verifier registrations. The examples below enable
+  them. With a matching worker online the master can request an input
+  recording even for a casual result. By default a single accepted failure
+  can permanently ban a player. For a service without verification or spot
+  checks, run only the master and omit both registration-token settings from
+  its effective YAML. AMP regenerates that file at startup.
+- Confirm the production server build independently of the player release.
+  The automatic AMP deployments below cover develop and next. Verify the
+  selected channel, package digest and actual create/join flow before opening.
 
 ## Build the images
 
@@ -197,9 +216,13 @@ it does not certify a matching registered verifier or an end-to-end replay.
 The image healthcheck assumes `/config/master.yaml`; override the healthcheck if
 you change that path. Runtime Java options use `JAVA_TOOL_OPTIONS`.
 
-For a verifier on another machine, create a fresh local identity volume, mount its
-local ROM and registration token, omit `--network openggf-racing`, and keep the
-public HTTPS master URL. No shared filesystem or Compose installation is required.
+For a verifier on another machine, run just the verifier command above.
+Use a fresh local identity volume, its operator's read-only ROM and the
+verifier registration file. Omit `--network openggf-racing` and use ordinary
+bridge networking with no published ports. Set the master URL to its
+certificate hostname and actual HTTPS port. The remote worker needs neither
+the master's TLS private key nor the admin token. No shared filesystem or
+Compose installation is required.
 Transfer built images through a private registry or `docker save`/`docker load`.
 If using a registry with Compose, change the image prefix and pull policy explicitly.
 
@@ -209,7 +232,9 @@ If using a registry with Compose, change the image prefix and pull policy explic
 checked-in S1 GHZ1 BK2 controller inputs through the verifier's normal replay boot,
 requires natural completion, streams the resulting poses over a TLS relay room,
 uploads the real input recording, and waits for an independently running worker's
-accepted signed verdict. It never synthesizes a successful verdict.
+accepted signed verdict. The finish includes the lap and split times from
+the same replay as the streamed ghost. A missing split or an invented lap
+fails verification even when the input and ghost hashes match.
 
 Build the portable distribution, choose a new scratch path, and prepare the fixture
 **before starting its master**:
@@ -239,7 +264,9 @@ configure the Java truststore on both client and verifier. `replay` instead of
 `run`, omitting `--data` and `--master`, checks the ROM/controller route alone.
 The default movie start is frame 840; only controller inputs enter the engine.
 Successful network execution emits a JSON line with `"phase":"verified"` after
-`replayed` and `uploaded`. A healthy master alone is a narrower check. Delete only
+`replayed` and `uploaded`. If a run disconnects after upload, check the
+fixture's verdict and sanctions before retrying with fresh test data. A
+healthy master alone is a narrower check. Delete only
 the isolated fixture's containers, volumes and generated data after inspection.
 
 ## Multiplayer testbed (AMP)
@@ -253,7 +280,7 @@ an SNI or HTTP reverse proxy in front of it would hide client addresses.
 
 | Branch | Player address | Endpoint (from SRV) | AMP instance | Rolling prerelease |
 |---|---|---|---|---|
-| master | `multi.openggf.com` | `wss://multi.openggf.com:27900/master` | not yet created | `multi-latest` |
+| master | `multi.openggf.com` | `wss://multi.openggf.com:27900/master` | confirm with operator | `multi-latest` (planned) |
 | develop | `multi-dev.openggf.com` | `wss://multi-dev.openggf.com:27910/master` | OpenGGF Multi-Dev | `multi-dev-latest` |
 | next | `multi-next.openggf.com` | `wss://multi-next.openggf.com:27920/master` | OpenGGF Multi-Next | `multi-next-latest` |
 

@@ -526,3 +526,12 @@ in each path-follow platform's slot and sets it again only for a moving
 platform with P1 standing. The focused camera cases exercise the P1/P2
 distinction and a stationary platform clearing the preceding slot's request.
 The existing route, presentation, and donor obligations remain open.
+
+## Placed freezers and the act transition
+
+On 16 December five IceCap replays passed with the placed freezer and
+first-fragment changes. [Act 1](s3k-icz-act1.md#freezer-activation-and-penguinator-contact-16-december-2026)
+records the counts and the separate capsule dependency. The samples
+span the level recordings. They do not isolate every Act 2 placement
+or the end boss's own frost children. The existing boss and camera
+obligations remain open where recorded above.

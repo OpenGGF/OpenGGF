@@ -1,45 +1,32 @@
 package com.openggf.game.sonic1.objects.badniks;
 
+import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
-import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractProjectileInstance;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectDrawInternalAccess;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnCoordinateZeroScalarArgsRewindRecreatable;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.game.PlayableEntity;
 
 import java.util.List;
 
 /**
- * Newtron Missile - Projectile fired by Type 1 (green) Newtron.
- * <p>
- * Reuses the Buzz Bomber missile object (id_Missile = 0x23) with obSubtype=1,
- * which routes to Msl_FromNewt (routine 8) in the disassembly.
- * <p>
- * Based on docs/s1disasm/_incObj/23 Buzz Bomber Missile.asm, Msl_FromNewt routine.
- * <p>
- * Unlike Buzz Bomber missiles, Newtron missiles:
- * <ul>
- *   <li>Skip the flare countdown/animation phase entirely</li>
- *   <li>Enable collision (obColType=$87) immediately</li>
- *   <li>Use animation 1 (active ball) from the start</li>
- *   <li>Delete based on render bit (off-screen check) rather than collision flag</li>
- *   <li>Have no Y velocity (fly horizontally only)</li>
- * </ul>
+ * Green Newtron shot (object $23, subtype 1). Msl_Main selects routine 8
+ * and queues the first frame at the spawn position.
  */
 public class Sonic1NewtronMissileInstance extends AbstractProjectileInstance
-        implements SpawnCoordinateZeroScalarArgsRewindRecreatable {
+        implements SpawnCoordinateZeroScalarArgsRewindRecreatable, SpritePassSubmission {
 
     // Collision: obColType = $87 -> category HURT ($80), size index 7
     private static final int COLLISION_SIZE_INDEX = 0x07;
 
-    // Active missile animation: speed=1 means each frame shows for 2 game frames
-    // From Ani_Missile animation 1: dc.b 1, 2, 3, afEnd
+    // .missile (_anim/Buzz Bomber Missile.asm:13-15) holds each frame for two updates.
     private static final int ACTIVE_ANIM_SPEED = 2;
 
     private boolean facingLeft;
@@ -56,26 +43,44 @@ public class Sonic1NewtronMissileInstance extends AbstractProjectileInstance
      */
     public Sonic1NewtronMissileInstance(int x, int y, int xVel, boolean facingLeft) {
         super(new ObjectSpawn(x, y, 0x23, 1, 0, false, 0), "NewtronMissile",
-                xVel, 0, 0, COLLISION_SIZE_INDEX, 32);
+                xVel, 0, 0, COLLISION_SIZE_INDEX);
         this.facingLeft = facingLeft;
-        this.animTimer = 0;
-        this.animFrame = 0;
+        touchCollisionActive = false;
     }
 
-    /**
-     * Newtron missiles move horizontally only (no Y movement).
-     */
     @Override
-    protected void updateMotion() {
+    public int getOnScreenHalfWidth() {
+        return 8; // Msl_Main (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:166-171)
+    }
+
+    @Override
+    public boolean isPersistent() {
+        // Only the missile's own render-bit check can retire it.
+        return !isDestroyed();
+    }
+
+    @Override
+    public boolean submitsToSpritePass() {
+        return touchCollisionActive && !isDestroyed();
+    }
+
+    @Override
+    public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        // Msl_Main (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:162-179)
+        // writes $87 only when the slot first runs, then jumps directly to animation.
+        if (!touchCollisionActive) {
+            touchCollisionActive = true;
+            return;
+        }
+        // Msl_FromNewt (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:263-272)
+        // checks the previous BuildSprites result before SpeedToPos.
+        if (!ObjectDrawInternalAccess.completedSpritePassOnScreen(this)) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         SubpixelMotion.moveX(motionState);
-    }
-
-    @Override
-    protected void updateExtra(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Animate: alternate frames 2-3 (Ball1/Ball2) at speed 1
-        animTimer++;
-        if (animTimer >= ACTIVE_ANIM_SPEED) {
+        currentX = motionState.x;
+        if (++animTimer >= ACTIVE_ANIM_SPEED) {
             animTimer = 0;
             animFrame = (animFrame == 0) ? 1 : 0;
         }
@@ -88,6 +93,7 @@ public class Sonic1NewtronMissileInstance extends AbstractProjectileInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!submitsToSpritePass()) return;
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) {
             return;

@@ -91,7 +91,8 @@ public final class DetachedSectionArtBank implements AutoCloseable {
         int frameCount = source.getFrameCount();
         List<SpriteMappingFrame> frames = new ArrayList<>(frameCount);
         for (int i = 0; i < frameCount; i++) {
-            frames.add(source.getFrame(i));
+            SpriteMappingFrame frame = source.getFrame(i);
+            frames.add(frame != null ? new SpriteMappingFrame(List.copyOf(frame.pieces())) : null);
         }
         return new ObjectSpriteSheet(copiedPatterns, List.copyOf(frames),
                 source.getPaletteIndex(), source.getFrameDelay());

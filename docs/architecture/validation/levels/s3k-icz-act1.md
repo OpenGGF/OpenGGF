@@ -905,13 +905,42 @@ covers frost capture from the end boss's own children.
 
 ## Penguinator touch activation (2026-12-02)
 
-`TestS3kPenguinatorBadnik#publishesCollisionOnlyWhenTheNativePatrolInitializes`
-checks the dormant placeholder and the first patrol dispatch.
+The former `TestS3kPenguinatorBadnik#publishesCollisionOnlyWhenTheNativePatrolInitializes`
+checked the dormant placeholder and the first patrol dispatch.
 `Obj_WaitOffscreen` (sonic3k.asm:180362-180393) installs the temporary
 draw routine. `Penguinator_Init` (sonic3k.asm:190553-190557) sets the
 collision attributes. The standalone Sonic+Tails segment passes Tails
 through the waiting Penguinator's position while the camera is too far
 above it to activate the patrol.
+
+## Freezer activation and Penguinator contact (16 December 2026)
+
+The first visible pass restores the caller. The next pass sets up the
+object. The freezer first checks range on its **following** turn, using
+the current centre of the nearer player. Projecting X by another step
+fires a jet too early or adds a puff on exit.
+`TestS3kChildDispatch#freezerChecksTheCurrentPlayerCentreOnlyAfterSetup`
+checks a point on the boundary and a character already inside it.
+`TestS3kBadnikRetirement#penguinatorRestoresItsEntryBeforeStartingPatrolEvenAfterRewind`
+also exercises the one-pixel camera shake, touch registration and a
+restore that rebuilds the objects. The original patrol started one
+update early.
+
+Five IceCap recordings on the diagnostic combination `455842c6b4`
+with these changes, the separate capsule corrections and a read-only
+observer matched 952 puff times and positions. On the team run the
+sign and its stub occupy 19 and 21 at 12,039, previously 17 and 19.
+All 43 Penguinator defeats now match time and position, up from 25.
+On Knuckles at 12,984 and 13,221 the animal gets a lower slot and
+draws the next update. At 13,273 the higher slot still draws on the
+same update. This closed the last two random-state differences in
+92,446 observations on that combination.
+
+Allocation still differs. The explosion slot
+matched 31 times and the animal slot matched 32 times. On Tails at
+14,218 the animal moved from 9 to 16, with the expected slot 10
+already occupied by a path switch. The separate [Act 2 check](s3k-icz-act2.md#placed-freezers-and-the-act-transition)
+retains the limits on what was observed.
 
 ## Detached swinging platform stops sliding (2026-12-02)
 
@@ -921,6 +950,23 @@ checks the zero-velocity pass and the first stopped pass. `loc_8AE62`
 sign. `loc_8AEA0` (sonic3k.asm:189140-189161) keeps the body and its solid
 children active after the slide. The Sonic+Tails segment checks that
 Sonic stays on the lower child through the stop.
+
+## Breakable ice and the lightning shield (2026-12-16)
+
+On the Tails emerald campaign, the breakable ice in slot 18 takes the
+shield on physical row 4,084. Attracted rings in slots 6 and 8 have already
+moved by then. They start falling on row 4,085. A fresh replay of the same
+movie in BizHawk 2.11 and the engine agreed on all 226 falling-ring
+observations in 22,481 rows. Previously every sample differed and the
+engine retained ten extra samples. The corresponding Knuckles replay
+(20,128 rows) produced no spill at the two invincible contacts.
+
+`TestRingNativeSlotDispatch` covers the order on either side of the ice
+slot, a simultaneous touch across recreation, an unshielded spill before
+debris, zero rings while flashing, and the second player's competition
+ring bank. The cartridge credits the touch at loc_103FA and consumes it
+at loc_8B4EC (sonic3k.asm:189849-189879). These checks leave other team
+routes, debris pixels and a full campaign rewind open.
 
 ## Miniboss camera target timing (2026-12-02)
 
@@ -949,3 +995,29 @@ Tails movie retains 169 rings at f12930 and clears them at f12969. The
 focused results test verifies that the handoff preserves the counters and
 arms the native title gate on its next dispatch. The standalone segment
 checks the full window through camera release.
+
+## Miniboss slots and snow after rewind (2026-12-16)
+
+`TestIczMinibossSlots` exercises every allocation prefix from zero through
+fourteen. The forward search after the body admits up to eight orbs, then
+up to six shards. Only admitted orbs draw random numbers or become hazards.
+The rise reads `V_int_run_count` at `loc_7151E` (sonic3k.asm:150065-150074),
+including an interrupt without a movement pass. The player can defeat the
+body with a partial family. The explosion controller and the sign use the
+body's allocation boundary. Failure to create the controller cannot keep
+the body alive indefinitely. The tests reconstruct both a partial graph
+and the successful explosion and sign sequence.
+
+`TestIczSnowdustRewind` replaces the live particles both with and without
+their emitter. The new objects keep their slots, coordinates and random
+draws. On the Tails route, restoring after the emitter retired used to
+lose 26 particles. `loc_8B6A8` (sonic3k.asm:190046-190047) retires the
+emitter alone.
+
+All three `icz` segment replays completed 60,266 rows in total. At 27
+forced reconstructions, the observed actor and random state matched
+uninterrupted play. For Tails and Knuckles, 31,415 native actor samples
+agreed on slot and X. Y agreed where spatial, excluding 600 sign-controller
+samples. The team route still had earlier freezer differences in slot order
+and random state. Its rising orbs matched the 320 observed changes in X.
+These checks do not qualify other widths, donors or pixel output.

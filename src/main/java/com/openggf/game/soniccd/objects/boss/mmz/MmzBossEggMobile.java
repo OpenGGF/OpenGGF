@@ -209,16 +209,17 @@ final class MmzBossEggMobile extends MmzBossPiece implements TouchResponseAttack
     }
 
     /**
-     * EggMobileObject_0_RoutineA (:2097-2118): wait until every panel that went up is back ({@code var_3d} equal to
-     * the hits left), then pick the drop pattern from the player's X plus its animation timer, and reverse.
+     * EggMobileObject_0_RoutineA (objects/r8/boss.asm:2097-2118) picks the pattern once every remaining
+     * panel has started rising. The player slot's anim_timer is the countdown updated by
+     * PlayerAnimateCheckFrame (objects/player.asm:2511-2523).
      */
     private void waitForDrops(AbstractPlayableSprite player) {
         if (eggman == null || eggman.hitsLeft != panelsUp) {
             reversed();
             return;
         }
-        int d0 = (player == null ? 0 : player.getCentreX()) + (player == null ? 0 : player.getAnimationFrameCount());
-        dropPattern = ((d0 & 3) << 3) & 0xFF;                     // andi.b #3; add.b x3
+        int selector = player == null ? 0 : player.getCentreX() + player.getAnimationTick();
+        dropPattern = (selector & 3) << 3;                         // andi.b #3; add.b x3
         routine = 2;
         set(TOGGLE);
     }

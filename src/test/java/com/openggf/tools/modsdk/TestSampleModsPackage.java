@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -53,16 +54,6 @@ class TestSampleModsPackage {
             "openggf-gallery-music-sample", "phase2-reskin", "phase2-sample",
             "phase3-character", "phase3-standalone", "sample-flappy", "sample-platformer",
             "sample-rom-art-remix", "sample-tide-circuit");
-    private static final Map<String, String> EXPECTED_API_RANGES = Map.of(
-            "openggf-gallery-music-sample", ">=0.7.0 <0.8.0",
-            "phase2-reskin", ">=0.7.0 <0.8.0",
-            "phase2-sample", ">=0.7.0 <0.8.0",
-            "phase3-character", ">=0.7.0 <0.8.0",
-            "phase3-standalone", ">=0.7.0 <0.8.0",
-            "sample-flappy", ">=0.7.0 <0.8.0",
-            "sample-platformer", ">=0.7.0 <0.8.0",
-            "sample-rom-art-remix", ">=0.7.0 <0.8.0",
-            "sample-tide-circuit", ">=0.7.0 <0.8.0");
     private static final Map<String, String> EXPECTED_PATCH_BASE_GAMES = Map.of(
             "openggf-gallery-music-sample", "s2",
             "phase2-reskin", "s2",
@@ -115,7 +106,7 @@ class TestSampleModsPackage {
             assertFalse(descriptor.hasErrors(), descriptor.findings()::toString);
             String id = descriptor.manifest().id();
             ids.add(id);
-            assertEquals(EXPECTED_API_RANGES.get(id), descriptor.manifest().engineApiRange().toString(), id);
+            assertEquals(CURRENT_API_RANGE, descriptor.manifest().engineApiRange().toString(), id);
             boolean trustedCode = TRUSTED_CODE_SAMPLES.contains(id);
             assertEquals(trustedCode, descriptor.containsCode(), id + " code inventory");
             assertEquals(trustedCode, descriptor.manifest().entrypoint() != null, id + " entrypoint");

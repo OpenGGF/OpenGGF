@@ -1022,40 +1022,15 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     }
 
     /**
-     * ROM: Obj_CNZMinibossEndGo (sonic3k.asm:145066):
-     * <pre>
-     *   move.l #Obj_EndSignControlAwaitStart,(a0)
-     *   clr.b  (Boss_flag).w
-     *   jsr    (AfterBoss_Cleanup).l
-     *   lea    (PLC_EndSignStuff).l,a1
-     *   jmp    (Load_PLC_Raw).l
-     * </pre>
-     *
-     * <p>Final defeat step: clears the global {@code Boss_flag}, kicks off
-     * the post-boss cleanup pass, and loads the end-sign PLC. The engine
-     * only mirrors the {@code Boss_flag} clear here (plus the
-     * wall-grab release which is the inverse of the arena-entry
-     * {@code setWallGrabSuppressed(true)}) — {@code AfterBoss_Cleanup} and
-     * {@code PLC_EndSignStuff} are owned by the wider CNZ event / PLC
-     * systems and land in T10/T11.
+     * Obj_CNZMinibossEndGo clears Boss_flag before the end sign
+     * (sonic3k.asm:145066-145071). AfterBoss_CNZ returns immediately
+     * (sonic3k.asm:176675-176678), leaving the wall lock to CNZ1BGE_DoTransition.
      */
     private void onEndGo() {
         Sonic3kCNZEvents cnz = getCnzEvents();
         if (cnz != null) {
-            // ROM sonic3k.asm:145063 — clr.b (Boss_flag).w.
             cnz.setBossFlag(false);
-            // Inverse of the arena-entry setWallGrabSuppressed(true) in
-            // Sonic3kCNZEvents#handleAct1Entry; re-enables wall-grab now
-            // that the boss fight is over and the post-boss transition
-            // will be driven by the existing Events_fg_5 / BG_FG_REFRESH
-            // chain.
-            cnz.setWallGrabSuppressed(false);
         }
-        // ROM sonic3k.asm:145064 — jsr (AfterBoss_Cleanup).l — deferred to
-        // the post-boss zone event flow (T10/T11 — music restart, camera
-        // unlock handled by Sonic3kCNZEvents).
-        // ROM sonic3k.asm:145065-145066 — PLC_EndSignStuff load — deferred
-        // to the PLC slice (T10/T11).
     }
 
     /**

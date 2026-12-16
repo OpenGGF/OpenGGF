@@ -26,7 +26,9 @@ import com.openggf.level.objects.SolidObjectListener;
  * skipped; {@code Obj_InvisibleLavaBlock} sets bit 4 (fire shield) and
  * {@code Obj_InvisibleShockBlock} bit 5 (lightning shield) before falling into this routine.
  * <p>
- * ROM: Obj_InvisibleHurtBlockHorizontal / sub_1F58C (sonic3k.asm:43313, 43467-43478)
+ * ROM: Obj_InvisibleHurtBlockHorizontal (sonic3k.asm:43313-43343) selects a hurt face.
+ * Both loc_1F45E (sonic3k.asm:43345-43368) and loc_1F528 (sonic3k.asm:43425-43448)
+ * call the shared damage check after resolving the solid.
  */
 public class Sonic3kInvisibleHurtBlockHObjectInstance extends Sonic3kInvisibleBlockObjectInstance implements SolidObjectListener, ObjectVisualFacing.NonDirectional {
 
@@ -57,7 +59,7 @@ public class Sonic3kInvisibleHurtBlockHObjectInstance extends Sonic3kInvisibleBl
 
     @Override
     public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        if (playerEntity == null || !isActiveHurtFace(contact) || playerEntity.getInvulnerable()) {
+        if (playerEntity == null || !isActiveHurtFace(contact)) {
             return;
         }
 
@@ -66,30 +68,13 @@ public class Sonic3kInvisibleHurtBlockHObjectInstance extends Sonic3kInvisibleBl
             return;
         }
 
-        int sourceX = getX();
-        DamageCause cause = damageCause();
-        rewindPlayerYBeforeHurt(playerEntity);
-        if (playerEntity.isCpuControlled()) {
-            playerEntity.applyHurt(sourceX, cause);
-            return;
-        }
-
-        boolean hadRings = playerEntity.getRingCount() > 0;
-        if (hadRings && !playerEntity.hasShield()) {
-            // HurtCharacter reserves the Obj37 owner; the shared slot scheduler
-            // derives whether its initializer clears Ring_count this pass or
-            // the next. This object has no separate ring-clear rule: it reaches
-            // the same HurtCharacter path as ordinary touch damage.
-            // ROM: sonic3k.asm:21101-21113, 35589-35656.
-            services().spawnLostRingsAfterCurrentFrame(playerEntity, frameCounter);
-        }
-        playerEntity.applyHurtOrDeath(sourceX, cause, hadRings);
+        // All three faces reach sub_1F58C (sonic3k.asm:43467-43476), then sub_24280.
+        S3kSolidContactDamage.hurt(services(), playerEntity, getX(), damageCause(), frameCounter);
     }
 
     /**
      * {@code move.b shield_reaction(a0),d0 / andi.b #$73,d0 / and.b shield_reaction(a1),d0 / bne}.
-     * Note the object's bit alone decides: an invincible player without the matching shield still
-     * takes the hit, because this block's reaction byte carries only the shield bit.
+     * This block tests only its own shield bit. The shared damage check handles invincibility.
      */
     private boolean isImmune(PlayableEntity player) {
         if (shieldReactionBits == 0) {
@@ -116,16 +101,6 @@ public class Sonic3kInvisibleHurtBlockHObjectInstance extends Sonic3kInvisibleBl
      */
     private DamageCause damageCause() {
         return (shieldReactionBits & REACTION_FIRE_SHIELD) != 0 ? DamageCause.FIRE : DamageCause.NORMAL;
-    }
-
-    private void rewindPlayerYBeforeHurt(PlayableEntity player) {
-        short ySpeed = player.getYSpeed();
-        if (ySpeed != 0) {
-            // ROM sub_1F58C routes to sub_24280, which subtracts y_vel<<8 from
-            // y_pos before HurtCharacter (docs/skdisasm/sonic3k.asm:43462-43471,
-            // 49200-49220).
-            player.move((short) 0, (short) -ySpeed);
-        }
     }
 
     private boolean isActiveHurtFace(SolidContact contact) {

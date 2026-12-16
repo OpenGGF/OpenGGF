@@ -1462,6 +1462,10 @@ public class AudioManager implements MusicRestoreSink {
         }
         audioFrameAdvanced = true;
         presentationBinding.shadowParity.presented(mode);
+        if (result == AudioPresentationProducer.PresentationResult.COMMITTED_MUSIC_RESTORE) {
+            // The session already owns both the resumed song and its writes.
+            mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
+        }
         if (shadowRestoreRequested) {
             shadowRestoreRequested = false;
             mirrorShadowCommand(() -> presentationBinding.shadowCommands.submit(

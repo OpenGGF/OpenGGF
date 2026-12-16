@@ -63,6 +63,12 @@ LUA_BIN=/usr/bin/lua5.4 python3 tools/parity/measure_native.py \
 Use `--games s1` to measure one game. Supply its ROM argument. Use `--format json`
 for structured case diagnostics and first-divergence details.
 
+Launch the producer directly so the Maven queue can reserve resources. If an
+existing allocation passes its `AGENT_RUN_LEASE_FD` descriptor, the producer
+reuses that reservation and keeps the queue's worktree lock. Set
+`OGGF_SCRATCH_ROOT` to an existing absolute directory for temporary Java files.
+Leave Java and Maven option overrides unset for the evidence checks.
+
 The producer uses the existing Maven queue and exact `replayMatchesTrace`
 selectors for S1 GHZ1, S2 EHZ1 and the S3K AIZ-to-HCZ-entry fixture. It verifies
 the intended source, original ROM, complete reference files, movie settings,

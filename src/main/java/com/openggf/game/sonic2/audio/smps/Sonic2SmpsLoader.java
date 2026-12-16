@@ -13,6 +13,7 @@ import com.openggf.data.compression.DcmDecoder;
 import com.openggf.data.compression.SaxmanDecompressor;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -22,6 +23,7 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
     private static final Logger LOGGER = Logger.getLogger(Sonic2SmpsLoader.class.getName());
 
     private final Rom rom;
+    private final Map<Integer, byte[]> psgEnvelopes;
 
     /** Retail fixBugs=0 zWriteToDAC cost per byte/two decoded samples. */
     private static final int DPCM_BASE_CYCLES = 295;
@@ -33,6 +35,7 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
 
     public Sonic2SmpsLoader(Rom rom) {
         this.rom = rom;
+        this.psgEnvelopes = loadPsgEnvelopes();
         populateSfxNames();
         cacheAllSfx();
         // Known Sonic 2 final music offsets (ROM addresses, Saxman compressed)
@@ -221,9 +224,6 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
             data = loadSmps(compressed, offset, Z80_COMPRESSED_LOAD_ADDR);
         }
 
-        if (data instanceof Sonic2SmpsData) {
-            ((Sonic2SmpsData) data).setPsgEnvelopes(loadPsgEnvelopes());
-        }
         if (data != null) {
             data.setId(musicId);
             // bit 6 (0x40): disable PAL music speed fix
@@ -341,7 +341,7 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
             // end/voice table)
             byte[] raw = rom.readBytes(bankBase, readLength);
 
-            Sonic2SfxData sfx = new Sonic2SfxData(raw, Z80_BANK_BASE, 0, headerOffset);
+            Sonic2SfxData sfx = new Sonic2SfxData(raw, Z80_BANK_BASE, 0, headerOffset, psgEnvelopes);
             sfx.setId(sfxId);  // Set the SFX ID for debugging/identification
             if (isValidSfx(sfx)) {
                 return sfx;
@@ -349,9 +349,8 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
 
             LOGGER.severe("Failed to parse SFX ID " + Integer.toHexString(sfxId));
             return null;
-        } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.SEVERE, "Failed to load SFX ID " + Integer.toHexString(sfxId), e);
-            return null;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load SFX ID " + Integer.toHexString(sfxId), failure);
         }
     }
 
@@ -458,7 +457,7 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
         byte[] decompressed = decompressor.decompress(compressed, true);
         LOGGER.info("Decompressed SMPS at " + Integer.toHexString(offset)
                 + ". Size: " + decompressed.length);
-        return new Sonic2SmpsData(decompressed, z80Addr);
+        return new Sonic2SmpsData(decompressed, z80Addr, psgEnvelopes);
     }
 
     /**
@@ -482,10 +481,9 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
             byte[] raw = rom.readBytes(offset, readLen);
             LOGGER.info("Loaded uncompressed SMPS at " + Integer.toHexString(offset)
                     + ". Size: " + raw.length + " bytes (0x" + Integer.toHexString(raw.length) + ")");
-            return new Sonic2SmpsData(raw, z80Addr);
-        } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.SEVERE, "Failed to load uncompressed SMPS at " + Integer.toHexString(offset), e);
-            return null;
+            return new Sonic2SmpsData(raw, z80Addr, psgEnvelopes);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load uncompressed SMPS at " + Integer.toHexString(offset), failure);
         }
     }
 
@@ -524,33 +522,6 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
                     return size;
                 }
                 return 0x200; // 512 bytes fallback
-        }
-    }
-
-    private AbstractSmpsData loadSfxSmps(int offset, int z80Addr) {
-        try {
-            int b1 = rom.readByte(offset) & 0xFF;
-            int b2 = rom.readByte(offset + 1) & 0xFF;
-            int sizeLe = (b1) | (b2 << 8);
-            int sizeBe = (b1 << 8) | b2; // fallback only if LE is zero/invalid
-            int maxAvail = (int) Math.max(0L, rom.getSize() - offset - 2L);
-
-            int compressedSize = (sizeLe > 0 && sizeLe <= maxAvail)
-                    ? sizeLe
-                    : (sizeBe > 0 && sizeBe <= maxAvail ? sizeBe : maxAvail);
-
-            byte[] compressed = readCompressed(offset, compressedSize, maxAvail);
-            if (compressed == null) {
-                LOGGER.severe("Failed to read SMPS at " + Integer.toHexString(offset));
-                return null;
-            }
-
-            byte[] decompressed = decompressor.decompress(compressed, true);
-            LOGGER.info("Decompressed SFX SMPS at " + Integer.toHexString(offset) + ". Size: " + decompressed.length);
-            return new Sonic2SfxData(decompressed, z80Addr, 0, 0);
-        } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.SEVERE, "Failed to load SMPS at " + Integer.toHexString(offset), e);
-            return null;
         }
     }
 
@@ -600,77 +571,13 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
     }
 
     private Map<Integer, byte[]> loadPsgEnvelopes() {
-        Map<Integer, byte[]> envelopes = new HashMap<>();
-        // PSG Envelopes at PSG_ENVELOPE_TABLE_ADDR (Pointer Table)
-        int tableAddr = PSG_ENVELOPE_TABLE_ADDR;
-        int bankBase = PSG_ENVELOPE_BANK_BASE;
-
+        // Music and SFX both index zPSG_EnvTbl (s2.sounddriver.asm:3725-3735)
+        // in the decompressed driver. Tone 6 is stored before tone 5.
         try {
-            // Read 16 entries
-            for (int id = 1; id <= 16; id++) {
-                int ptrAddr = tableAddr + (id - 1) * 2;
-                int p1 = rom.readByte(ptrAddr) & 0xFF;
-                int p2 = rom.readByte(ptrAddr + 1) & 0xFF;
-                int ptr = p1 | (p2 << 8);
-
-                if (ptr == 0)
-                    continue;
-
-                // Map Z80 Z80_BANK_BASE-0xFFFF to ROM
-                int offset = ptr & Z80_BANK_MASK;
-                int romAddr = bankBase + offset;
-
-                byte[] buffer = new byte[256];
-                int len = 0;
-                for (int i = 0; i < 256; i++) {
-                    int b = rom.readByte(romAddr + i) & 0xFF;
-                    buffer[i] = (byte) b;
-                    len++;
-                    // 0x80 = Hold (S2 definition), 0x81 = Hold, 0x83 = Stop
-                    if (b == 0x80 || b == 0x81 || b == 0x83) {
-                        break;
-                    } else if (b == 0x82 || b == 0x84) {
-                        // Loop (82) or Multiplier (84) takes a parameter
-                        i++;
-                        b = rom.readByte(romAddr + i) & 0xFF;
-                        buffer[i] = (byte) b;
-                        len++;
-                        if (buffer[i - 1] == (byte) 0x82)
-                            break;
-                    }
-                }
-
-                byte[] env = new byte[len];
-                System.arraycopy(buffer, 0, env, 0, len);
-                // Validate envelope bytes against expected Sonic 2 PSG semantics before
-                // accepting.
-                boolean valid = true;
-                for (byte v : env) {
-                    int val = v & 0xFF;
-                    if (val < 0x80) {
-                        // Data byte (attenuation). Sonic 2 uses 0-0x0F, but keep it lenient to preserve
-                        // raw ROM data.
-                        if (val > 0x7F) {
-                            valid = false;
-                            break;
-                        }
-                    } else {
-                        if (val != 0x80 && val != 0x81 && val != 0x82 && val != 0x83 && val != 0x84) {
-                            valid = false;
-                            break;
-                        }
-                    }
-                }
-                if (valid) {
-                    envelopes.put(id, env);
-                } else {
-                    LOGGER.fine("Skipped invalid PSG envelope " + id + " at " + Integer.toHexString(romAddr));
-                }
-            }
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warning("Failed to load PSG Envelopes from ROM");
+            return Sonic2PackageEnvelopes.extract(rom);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Could not decode Sonic 2 PSG envelopes", failure);
         }
-        return envelopes;
     }
 
     public DacData loadDacData() {

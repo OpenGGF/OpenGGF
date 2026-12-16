@@ -558,7 +558,7 @@ public class Sonic2DEZEggmanInstance extends AbstractObjectInstance implements R
         private int wallState;
         private boolean eggmanRunning;
 
-        // Opening animation state
+        // Next script entry, as in AnimateSprite's anim_frame.
         private int openingFrameIndex;
         private int openingAnimTimer;
 
@@ -572,8 +572,6 @@ public class Sonic2DEZEggmanInstance extends AbstractObjectInstance implements R
             this.wallY = y;
             this.wallState = WALL_STATE_SOLID;
             this.eggmanRunning = false;
-            this.openingFrameIndex = 0;
-            this.openingAnimTimer = OPENING_ANIM_SPEED;
         }
 
         @Override
@@ -616,33 +614,33 @@ public class Sonic2DEZEggmanInstance extends AbstractObjectInstance implements R
 
             switch (wallState) {
                 case WALL_STATE_SOLID -> {
-                    // Wait for Eggman's running signal
+                    // loc_3D05E (s2.asm:82386-82388) only changes routine and displays.
+                    // Leave the timer at zero so the next update reads frame 0.
                     if (eggmanRunning) {
                         wallState = WALL_STATE_OPENING;
-                        openingFrameIndex = 0;
-                        openingAnimTimer = OPENING_ANIM_SPEED;
                     } else {
                         checkpointAll();
                     }
                 }
                 case WALL_STATE_OPENING -> {
-                    // ROM ObjC6_State3_State2 calls SolidObject before AnimateSprite
-                    // can advance the wall to State3 (docs/s2disasm/s2.asm:82163-82170).
+                    // ObjC6_State3_State2 (s2.asm:82391-82395) checks contact even
+                    // when AnimateSprite reads the terminator after the last frame.
                     checkpointAll();
 
-                    // Play opening animation
-                    openingAnimTimer--;
-                    if (openingAnimTimer < 0) {
+                    // Anim_Run (s2.asm:30431-30451) consumes the first entry on
+                    // underflow. Ani_objC6 (s2.asm:82441-82443) holds each for two ticks.
+                    if (--openingAnimTimer < 0) {
                         openingAnimTimer = OPENING_ANIM_SPEED;
-                        openingFrameIndex++;
-                        if (openingFrameIndex >= OPENING_FRAMES.length) {
-                            // ROM: $FA terminator advances to State3
+                        if (openingFrameIndex == OPENING_FRAMES.length) {
+                            // Anim_End_FA (s2.asm:30499-30503) advances only the routine.
                             wallState = WALL_STATE_DELETE;
+                        } else {
+                            openingFrameIndex++;
                         }
                     }
                 }
                 case WALL_STATE_DELETE -> {
-                    // ROM: State3 — clear player pushing flag, delete self
+                    // ObjC6_State3_State3 (s2.asm:82398-82401) clears pushing on deletion.
                     if (player != null) {
                         player.setPushing(false);
                     }
@@ -669,7 +667,7 @@ public class Sonic2DEZEggmanInstance extends AbstractObjectInstance implements R
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed() || wallState == WALL_STATE_DELETE) return;
+            if (isDestroyed()) return;
 
             ObjectRenderManager renderManager = services().renderManager();
             if (renderManager == null) return;
@@ -677,10 +675,8 @@ public class Sonic2DEZEggmanInstance extends AbstractObjectInstance implements R
             PatternSpriteRenderer renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.DEZ_WALL);
             if (renderer == null || !renderer.isReady()) return;
 
-            // Frame 0 = full wall (4 segments), frames 1-3 = progressively smaller during opening
-            int frame = (wallState == WALL_STATE_OPENING)
-                    ? OPENING_FRAMES[Math.min(openingFrameIndex, OPENING_FRAMES.length - 1)]
-                    : 0;
+            // The $FA tick still displays the last mapping frame.
+            int frame = openingFrameIndex == 0 ? 0 : OPENING_FRAMES[openingFrameIndex - 1];
             renderer.drawFrameIndex(frame, wallX, wallY, false, false);
         }
     }

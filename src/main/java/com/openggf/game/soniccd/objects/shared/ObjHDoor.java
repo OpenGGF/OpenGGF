@@ -65,9 +65,10 @@ public final class ObjHDoor extends CdObject implements ReevaluatingSolidObject,
         if (player instanceof AbstractPlayableSprite sprite && sprite.getYSpeed() < 0 && inBox(sprite)) {
             routine = 4;
             if (getSpawn().subtype() != 0) return;
-            var objects = services().objectManager();
-            if (objects == null) return;
-            objects.addDynamicObject(new ObjHDoorSplash(x, y - 4, getSpawn().objectId()));
+            // SpawnObject writes the splash ID and skips the opening sound
+            // on failure (objects/r1/h_door.asm:29-36).
+            int id = SharedObjectCatalogue.offset(cdLevel().payload(), "hDoorSplashId");
+            if (id < 0 || !findObjSlot(new ObjHDoorSplash(x, y - 4, id))) return;
             services().playSfx(SFX_OPEN);
             return;
         }

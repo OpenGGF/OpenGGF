@@ -1,6 +1,8 @@
 package com.openggf.sprites.playable;
 
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import com.openggf.tests.rules.SonicGame;
@@ -83,6 +85,29 @@ class TestNativePlayableRoutineRead {
         player.clearDrowningDeathState();
         assertFalse(NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(player),
                 "control suppression alone is not the dedicated primary routine");
+    }
+
+    @Test
+    void ordinaryObjectPassKeepsRunningThroughDrowningAndFreezesAfterDeath() {
+        var display = new Sonic3kGameModule().getGameService(DynamicDeathDisplay.class);
+        assertNotNull(display);
+        var player = player();
+        assertFalse(display.activeBeforePlayer(player));
+        assertTrue(player.applyDrownDeath());
+        assertTrue(NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(player));
+        assertFalse(display.activeBeforePlayer(player), "routine $C still runs the entire table");
+
+        player.clearDrowningDeathState();
+        assertTrue(player.applyPitDeath());
+        assertTrue(display.activeBeforePlayer(player));
+        player.enterDeathRestartRoutine(2);
+        assertTrue(display.activeBeforePlayer(player));
+        player.setObjectRoutineOverride(0x10C);
+        assertFalse(display.activeBeforePlayer(player), "compare the stored byte before the death threshold");
+        player.setObjectRoutineOverride(4);
+        assertFalse(display.activeBeforePlayer(player), "the hurt pass still runs objects");
+        player.setObjectRoutineOverride(0xA);
+        assertTrue(display.activeBeforePlayer(player));
     }
 
     @Test

@@ -85,7 +85,15 @@ public interface SmpsPhysicalPolicy {
         return segaPcmTransport().orElseThrow().exit();
     }
 
-    /** ROM work performed when a non-immediate music load begins. */
+    /**
+     * Final writes when the driver restores a saved song inside the current
+     * service. An absent program leaves the restore with the presentation queue.
+     */
+    default Optional<SmpsWriteProgram> inServiceRestoreTail(int savedFmDacTrackCount) {
+        return Optional.empty();
+    }
+
+    /** Writes at music-load entry, before any decompression or activation. */
     default SmpsWriteProgram beginMusicLoad() {
         return SmpsWriteProgram.EMPTY;
     }

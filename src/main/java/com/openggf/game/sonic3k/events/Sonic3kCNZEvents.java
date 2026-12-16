@@ -355,16 +355,8 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         } else {
             updateAct2Fg();
         }
-        // Falling-edge: when the boss object clears Boss_flag (via
-        // CnzMinibossInstance.onEndGo, ROM sonic3k.asm:145063), only release
-        // wall-grab suppression. ROM Obj_CNZMinibossEndGo calls
-        // AfterBoss_Cleanup, and AfterBoss_CNZ is an rts; it does not restore
-        // the stored horizontal camera bounds here (sonic3k.asm:145061-145066,
-        // 176489-176557). The arena X clamp remains in force until the later
-        // CNZ1BGE_DoTransition offset/reload path consumes it.
-        if (bossFlagPrev && !bossFlag) {
-            wallGrabSuppressed = false;
-        }
+        // Retain the boss flag history in the rewind sidecar. The arena bounds
+        // and Disable_wall_grab remain in force through the end sign.
         bossFlagPrev = bossFlag;
     }
 
@@ -429,6 +421,8 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     private void enterMinibossTunnelApproach() {
         remapLowerRouteIntoBossTunnel(camera());
         camera().setMinY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_Y);
+        // CNZ1BGE_Normal sets Disable_wall_grab at the tunnel before the
+        // separate miniboss camera lock (sonic3k.asm:107503-107523).
         wallGrabSuppressed = true;
         installMinibossPalette();
         invalidateMinibossArenaTilemaps();
@@ -744,6 +738,8 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         fgRoutine = FG_ACT2_ENTRY;
         bgRoutine = BG_NORMAL;
         bossBackgroundMode = BossBackgroundMode.ACT2_KNUCKLES_TELEPORTER;
+        // CNZ1BGE_DoTransition clears Disable_wall_grab after the second
+        // Events_fg_5 signal (sonic3k.asm:107654-107681).
         wallGrabSuppressed = false;
 
         // ROM CNZ1BGE_DoTransition sets Current_zone_and_act=$301, reloads

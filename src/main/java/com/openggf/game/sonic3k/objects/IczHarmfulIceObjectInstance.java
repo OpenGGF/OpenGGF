@@ -5,6 +5,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.DamageCause;
 import com.openggf.game.GameRng;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -12,6 +13,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.GravityDebrisChild;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -28,6 +30,8 @@ import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,6 +68,8 @@ public class IczHarmfulIceObjectInstance extends AbstractObjectInstance
     private boolean hFlip;
     private boolean breakOnTouch;
 
+    private int collisionProperty;
+    private int touchedSidekick;
     private boolean broken;
 
     public IczHarmfulIceObjectInstance(ObjectSpawn spawn) {
@@ -81,9 +87,54 @@ public class IczHarmfulIceObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        // Obj_WaitOffscreen can keep the object alive in the placement load
-        // window before Render_Sprites marks it visible. ObjectManager owns the
-        // MarkObjGone-style out-of-range unload for layout objects.
+        if (broken) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
+        if (collisionProperty == 0) return;
+
+        // loc_8B4EC (sonic3k.asm:189849-189879) reads the property only in
+        // the ice slot. Earlier attracted rings still see the lightning shield.
+        // word_8B52C (sonic3k.asm:189881-189884) selects P2 for both 2 and 3.
+        PlayableEntity target = player;
+        if ((collisionProperty & 2) != 0) {
+            var others = secondaryPlayers();
+            target = touchedSidekick < others.size() ? others.get(touchedSidekick) : null;
+        }
+        hurt(target, vIntRunCount);
+        spawnDebris();
+        // Go_Delete_Sprite (sonic3k.asm:179227-179230) leaves a final draw
+        // and an occupied, non-colliding slot until the next dispatch.
+        broken = true;
+        playIceSpikesSfx();
+    }
+
+    private void hurt(PlayableEntity target, int vIntRunCount) {
+        // loc_8B4F8 (sonic3k.asm:189856-189871), shipped FixBugs=0:
+        // invincibility protects the player, flashing does not. FixBugs=1
+        // also checks invulnerability_timer. The ice shatters either way.
+        if (target == null || target.getInvincibleFrames() > 0 || target.isSuperSonic()
+                || target.getDead() || target.isDebugMode()) return;
+        if (target instanceof AbstractPlayableSprite sprite) {
+            var homing = PlayableSpriteInternalAccess.homingAttack(sprite);
+            if (homing != null && homing.invulnerable(sprite)) return;
+        }
+
+        // HurtCharacter (sonic3k.asm:21101-21124) allocates the spill before
+        // knockback changes the centre. CPU followers and wall-clingers bypass
+        // ring loss. The ice routine is outside the spike sound range at
+        // loc_10320 (sonic3k.asm:21143-21155) and loc_10350 (sonic3k.asm:21160-21169).
+        if (target.isCpuControlled() || target.hasShield()
+                || target instanceof AbstractPlayableSprite sprite && sprite.isWallCling()) {
+            target.applyHurtIgnoringIFrames(x, DamageCause.NORMAL);
+        } else if (target.getRingCount() > 0) {
+            services().spawnLostRings(target, vIntRunCount);
+            target.applyHurtIgnoringIFrames(x, DamageCause.NORMAL);
+        } else if (target instanceof AbstractPlayableSprite sprite) {
+            sprite.applyHurtOrDeathIgnoringIFrames(x, DamageCause.NORMAL, false);
+        } else {
+            target.applyHurtOrDeath(x, DamageCause.NORMAL, false);
+        }
     }
 
     @Override
@@ -96,7 +147,7 @@ public class IczHarmfulIceObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionProperty() {
-        return 0;
+        return collisionProperty;
     }
 
     @Override
@@ -129,27 +180,26 @@ public class IczHarmfulIceObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
-        if (!breakOnTouch || broken || result.category() != TouchCategory.SPECIAL) {
+        if (!breakOnTouch || broken || player == null || result.category() != TouchCategory.SPECIAL) {
             return;
         }
-
-        // FixBugs (docs/skdisasm/sonic3k.asm:38) is assembled as 0 in the shipped
-        // ROM. loc_8B4F8 (sonic3k.asm:189858-189868) gates the hit on
-        // `btst #Status_Invincible,status_secondary(a1)` ALONE and then calls
-        // HurtCharacter, which performs no invulnerability_timer test of its own
-        // (sonic3k.asm:21101-21131). The engine implements that shipped branch: a
-        // flashing (post-hit invulnerable) character IS hurt again by the ice. The
-        // FixBugs=1 branch inserts `tst.b invulnerability_timer(a1); bne` and would
-        // skip the hurt while flashing. Either branch still breaks the ice, so only
-        // the hurt/ring-loss/death differs.
-        if (player != null && player.getInvincibleFrames() <= 0) {
-            player.applyHurtIgnoringIFrames(x, DamageCause.SPIKE);
+        // loc_103FA (sonic3k.asm:21222-21230) credits 1 for P1, 2 for P2.
+        // Keep the actual follower index for extended teams and for rewind.
+        var others = secondaryPlayers();
+        for (int i = 0; i < others.size(); i++) {
+            if (others.get(i) == player) {
+                if ((collisionProperty & 2) == 0) touchedSidekick = i;
+                collisionProperty |= 2;
+                return;
+            }
         }
+        collisionProperty |= 1;
+    }
 
-        broken = true;
-        spawnDebris();
-        setDestroyed(true);
-        playIceSpikesSfx();
+    private List<PlayableEntity> secondaryPlayers() {
+        var roster = NativeCompetitionRoster.from(services().worldSession());
+        return roster != null && roster.player(1) != null
+                ? List.of(roster.player(1)) : services().playerQuery().sidekicks();
     }
 
     private void spawnDebris() {
@@ -182,7 +232,7 @@ public class IczHarmfulIceObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (broken || isDestroyed()) {
+        if (isDestroyed()) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(ART_KEY);

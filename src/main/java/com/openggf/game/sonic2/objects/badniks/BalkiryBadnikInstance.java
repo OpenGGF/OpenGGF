@@ -24,7 +24,7 @@ import java.util.List;
  * Flies at constant speed across screen. Spawns a jet exhaust child (0x9C).
  * Position is adjusted each frame by Tornado velocity (loc_36776).
  *
- * Based on disassembly ObjAC (s2.asm lines 77362-77401).
+ * Based on ObjAC (s2.asm:77382-77414).
  *
  * Init:
  *   - LoadSubObject (mappings, art tile, render flags, priority=4, width=$20, collision=8)
@@ -74,9 +74,6 @@ public class BalkiryBadnikInstance extends AbstractBadnikInstance implements Rew
 
         // ROM: move.b #1,mapping_frame(a0)
         this.animFrame = 1;
-
-        // ROM: ObjAC_Init falls through to loc_37ABE (jet spawn) in the same frame.
-        spawnJetChild();
     }
 
     @Override
@@ -96,6 +93,9 @@ public class BalkiryBadnikInstance extends AbstractBadnikInstance implements Rew
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         if (!initialized) {
             initialized = true;
+            // ObjAC_Init (s2.asm:77394-77404) runs after placement has assigned
+            // slots to all the parents loaded on this camera step.
+            spawnJetChild();
             return;
         }
         // ROM: JmpTo26_ObjectMove - apply velocity to position (subpixel precision)
@@ -112,6 +112,14 @@ public class BalkiryBadnikInstance extends AbstractBadnikInstance implements Rew
         ParallaxManager pm = services().parallaxManager();
         currentX += pm.getTornadoVelocityX();
         currentY += pm.getTornadoVelocityY();
+
+        // ObjAC_Main (s2.asm:77407-77410) retires before its jet runs.
+        SkyChaseObjectLifetime.deleteBehindScreen(this, services());
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return !isDestroyed();
     }
 
     /**
@@ -135,7 +143,8 @@ public class BalkiryBadnikInstance extends AbstractBadnikInstance implements Rew
                 false,
                 spawn.rawYWord());
 
-        spawnFreeChild(() -> new BalkiryJetObjectInstance(jetSpawn, this));
+        // loc_37ABE (s2.asm:75158-75170) uses AllocateObjectAfterCurrent.
+        spawnChild(() -> new BalkiryJetObjectInstance(jetSpawn, this));
     }
 
     @Override

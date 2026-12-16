@@ -6,6 +6,7 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomChannel;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.BackgroundRowLayout;
+import com.openggf.game.internal.CollisionLayoutColumnWindow;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.*;
@@ -39,7 +40,8 @@ import java.util.logging.Logger;
  *   <li>Block word format differs: 0SSY X0II IIII IIII</li>
  * </ul>
  */
-public class Sonic1Level extends AbstractLevel implements com.openggf.level.objects.RingObjectPlacementMapping, BackgroundRowLayout {
+public class Sonic1Level extends AbstractLevel implements com.openggf.level.objects.RingObjectPlacementMapping,
+        BackgroundRowLayout, CollisionLayoutColumnWindow {
     private static final int V_PALETTE_RAM_ADDR = 0xFB00;
     private static final int S1_CHUNKS_PER_BLOCK = 256; // 16x16 grid
     private static final int S1_BLOCK_SIZE_IN_ROM = S1_CHUNKS_PER_BLOCK * LevelConstants.BYTES_PER_CHUNK; // 512 bytes
@@ -54,6 +56,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     // Loop flag data: bit 7 of original FG layout bytes (used by Sonic_Loops)
     private boolean[] fgLoopFlags;
     private int fgMapWidth;
+    private int bgMapWidth;
     private int fgMapHeight;
     /** Logical foreground bounds before native background RAM padding. */
     private int logicalFgMapHeight;
@@ -153,6 +156,24 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     }
 
     // ===== Level interface overrides =====
+
+    @Override
+    public int collisionLayoutColumn(int x) {
+        if (bgMapWidth == 0) {
+            // Authored levels supply a decoded map without native row headers.
+            return fgMapWidth > 0 ? Math.floorMod(x >> 8, fgMapWidth) : -1;
+        }
+        // FindNearestTile (_incObj/sub FindNearestTile & FindFloor & FindWall.asm:14-26)
+        // masks the column into one interleaved row (_Constants.asm:128-129).
+        // LevelLayoutLoad (_inc/LevelLayoutLoad.asm:66-112) leaves the unused
+        // cells clear. The repeating background columns exist only for drawing.
+        int column = (x >> 8) & 0x7F;
+        if (column < fgMapWidth) {
+            return column;
+        }
+        int background = column - 0x40;
+        return background >= 0 && background < bgMapWidth ? background | BACKGROUND_HALF : -1;
+    }
 
     @Override
     public int backgroundLayoutX(int sourceX, int sourceY) {
@@ -535,6 +556,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
 
         // Preserve loop flags (bit 7) from FG layout before stripping
         this.fgMapWidth = fgWidth;
+        this.bgMapWidth = bgWidth;
         this.fgMapHeight = fgHeight;
         this.logicalFgMapHeight = Math.max(fgHeight, bgHeight);
         this.fgLoopFlags = new boolean[fgWidth * fgHeight];

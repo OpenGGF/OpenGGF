@@ -32,6 +32,7 @@ import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -145,6 +146,7 @@ public class ObjectManager {
     private final List<ObjectRenderParts.RenderEntry>[] unifiedBuckets = new ArrayList[BUCKET_COUNT];
     boolean bucketsDirty = true;
     private final ObjectNativeSstWord2C nativeSstWord2C;
+    private final Map<Integer, Integer> pendingAnimationSteps = new HashMap<>();
     private final NativeSpriteSubmissionQueue nativeSpriteSubmissions =
             new NativeSpriteSubmissionQueue(() -> bucketsDirty = true);
     // Presentation binding only. RingManager owns its live DTOs and rewind state.
@@ -564,6 +566,7 @@ public class ObjectManager {
         deferredDynamicExecThisFrame.clear();
         runtimeState.clearPostExecDynamicSpawns();
         population.clearNativeReservationsAndExecution();
+        pendingAnimationSteps.clear();
         slotRetirement.clearOwners();
         Arrays.fill(playerCentreAtSlotStartValid, false);
         cachedActiveObjects.clear();
@@ -1019,7 +1022,8 @@ public class ObjectManager {
         // Stream objects for the next frame; counter-based S1 defers to the
         // post-camera placement pass, while S2 keeps its single exec->load pass.
         if (!counterBased) {
-            if (!execThenLoad || !population.slots.twoAxisCursorPlacement()) {
+            boolean loadInline = placement.loadsStoredEntriesInline();
+            if (!loadInline && (!execThenLoad || !population.slots.twoAxisCursorPlacement())) {
                 if (!competitionStreaming.active()) placement.update(cameraX);
             }
             if (execThenLoad && !population.slots.twoAxisCursorPlacement()
@@ -1032,6 +1036,10 @@ public class ObjectManager {
                     s2LatchedObjectManagerCameraX = cameraX;
                 }
                 cleanupDestroyedDynamicObjects();
+                if (loadInline && !competitionStreaming.active()) {
+                    // Release retired children before the cursor searches for a free slot.
+                    placement.updateAndLoad(cameraX, this::inlineCreateObject);
+                }
                 syncActiveSpawnsLoad(true);
             }
         }
@@ -1831,13 +1839,9 @@ public class ObjectManager {
      * that gap must materialize before the frame ends, matching ROM ObjPosLoad
      * timing.
      * <p>
-     * This method scans the gap region (between the old and new window right
-     * edges) and materializes any eligible spawns into the current frame's
-     * object table, WITHOUT updating the ObjectPlacementController's internal state
-     * (cursor, lastCameraChunk). This ensures that the primary ObjectPlacementController pass
-     * in the next frame still processes the chunk boundary normally
-     * (including left-edge removal), while the gap spawns already exist with
-     * ROM-accurate end-of-frame timing. Because this runs after
+     * Inline loaders commit the cursor here so the next frame sees the
+     * same chunk and does not allocate a second copy. The compatibility
+     * gap scanner leaves advancement to that next frame. Because this runs after
      * {@code ObjectManager.update(...)} for the current frame, the newly
      * created instances do not execute until the following frame's
      * ExecuteObjects pass.
@@ -1880,8 +1884,21 @@ public class ObjectManager {
      * arriving 1px behind, s2.asm:58759-58799).
      */
     private boolean inlineCreateObject(ObjectSpawn source, int counterValue) {
-        ObjectSpawn spawn = population.placed.containsKey(source) ? placement.untrackedLiveCopy(source) : source;
-        if (spawn == null || !placementAdmission.allows(spawn)) return true;
+        if (!population.placed.containsKey(source)) {
+            return createCounterObject(source, counterValue);
+        }
+        ObjectSpawn copy = placement.untrackedLiveCopy(source);
+        if (copy == null) return true;
+        try {
+            return createCounterObject(copy, counterValue);
+        } finally {
+            // A refused or full-pool attempt owns no slot or occurrence.
+            if (!population.placed.containsKey(copy)) placement.forgetOccurrence(copy);
+        }
+    }
+
+    private boolean createCounterObject(ObjectSpawn spawn, int counterValue) {
+        if (!placementAdmission.allows(spawn)) return true;
         if (!stageplayAllowsPlacement(spawn)) {
             noteStageplayFactorySuppression(spawn);
             return true; // Loader state advances, but authoring admission forbids native AI.
@@ -1914,7 +1931,9 @@ public class ObjectManager {
             return true;
         } else {
             releaseSlot(preSlot);
-            return false;
+            // A missing factory is not a full slot table. Keep walking the
+            // stored list, preserving counter-based creation failure semantics.
+            return placement.loadsStoredEntriesInline();
         }
     }
 
@@ -4205,7 +4224,7 @@ public class ObjectManager {
         if (instance == null) {
             releaseSlot(preSlot);
             placement.clearCounterForSpawn(occurrence);
-            placement.forgetTwoAxisOccurrence(occurrence);
+            placement.forgetOccurrence(occurrence);
             return false;
         }
         if (instance instanceof AbstractObjectInstance object) {
@@ -4284,7 +4303,7 @@ public class ObjectManager {
         population.retirePlaced(spawn, removalCallback,
                 solidContacts::releaseObjectLatchesForAllPlayers,
                 (removed, capturedCallback) -> {
-                    placement.forgetTwoAxisOccurrence(spawn);
+                    placement.forgetOccurrence(spawn);
                     notifyObjectManagerRemoval(removed, capturedCallback);
                 });
     }
@@ -4293,8 +4312,23 @@ public class ObjectManager {
         population.clearPlaced();
     }
 
+    void leaveAnimationStep(AbstractObjectInstance source, int remainingTicks) {
+        int slot = objectCallbacks.slotIndex(source);
+        if (isManagedDynamicSlot(slot) && currentNativeSstOwner(slot) == source) {
+            pendingAnimationSteps.put(slot, remainingTicks);
+        }
+    }
+
     private void projectPublishedPopulationIdentity(ObjectInstance instance, boolean firstIdentity) {
         nativeSstWord2C.projectPublished(instance, firstIdentity);
+        // A reservation is not an occupant. Every new admission consumes the step,
+        // including actors whose own initialization overwrites the animation.
+        if (firstIdentity && !pendingAnimationSteps.isEmpty() && instance instanceof AbstractObjectInstance object) {
+            Integer remaining = pendingAnimationSteps.remove(objectCallbacks.slotIndex(object));
+            if (remaining != null && instance instanceof ObjectManagerInternalAccess.AnimationStepReceiver receiver) {
+                objectCallbacks.run(instance, () -> receiver.inheritAnimationStep(remaining));
+            }
+        }
     }
 
     private void populateDynamicFallbackScratch() {
@@ -4423,7 +4457,7 @@ public class ObjectManager {
                                 : ObjectManagerSnapshot.TouchResponseOverlapState.empty(),
                         population.nextIdentityOrdinal(),
                         collisionResponseList.captureRewindState(population.identities::get),
-                        sineCosineInputFraction, actors.occupancy().overflowBits());
+                        sineCosineInputFraction, actors.occupancy().overflowBits(), pendingAnimationSteps);
             }
 
             @Override
@@ -4438,6 +4472,7 @@ public class ObjectManager {
         initialDispatch.retireState();
         rewind.clearPendingPlayerBindings();
         sineCosineInputFraction = s.sineCosineInputFraction();
+        pendingAnimationSteps.clear();
         RewindCaptureContext rewindContext = rewind.restorePopulation(s, () -> {
             frameCounter = s.frameCounter();
             vblaCounter = s.vblaCounter();
@@ -4446,6 +4481,7 @@ public class ObjectManager {
             bucketsDirty = s.bucketsDirty();
             markActiveObjectCachesDirty();
         });
+        pendingAnimationSteps.putAll(s.pendingAnimationSteps());
         RewindIdentityTable restoreTable = rewindContext.requireIdentityTable();
 
         if (s.placement() != null) {
@@ -4458,6 +4494,8 @@ public class ObjectManager {
                                 object.getRespawnStateIndex(), object.getSlotIndex());
                     }
                 }
+            } else {
+                placement.restoreUntrackedCopies(population.placed.keySet());
             }
             // The S2 post-camera coarse-X unload latch must rewind with the
             // placement cursors; a stale later-frame latch makes the first

@@ -114,10 +114,6 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
 
 ## Experimental projects
 
-- [Three Openings](../../examples/three-openings/README.md) runs three opening
-  acts in separate JVMs with a shared controller, linked pause and selectable
-  sound. See the [host walkthrough](guides/three-openings.md).
-
 - [Mutator Lab](../../examples/example-mutators/README.md) — an eleven-effect
   catalogue for Sonic 1, Sonic 2 and Sonic 3 & Knuckles, with common widgets,
   explicit live/load scopes and rewind-separated preferences. See the
@@ -141,6 +137,10 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
   turn-based battles across South Island, West Side Island and Angel Island: ten stock acts
   walked through `SceneRomArt.levelKit`, heroes in each game's own art, Dual and Triple
   Techs, multi-part ROM bosses and Sonic 1/2 zone themes through `ctx.music()`.
+
+- [Three Openings](../../examples/three-openings/README.md) runs three opening
+  acts in separate JVMs with a shared controller, linked pause and selectable
+  sound. See the [host walkthrough](guides/three-openings.md).
 
 - [Robotnik Tower Defence](../../examples/robotnik-tower-defense/README.md) —
   Industrial Action: defend Robotnik's base door from 15 waves of unionised

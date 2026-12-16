@@ -403,12 +403,6 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     // All transition request/consume state lives in the coordinator
     private final LevelTransitionCoordinator transitions;
-    private boolean initialPresentationPlcsCompleted;
-    /**
-     * Whether the current load's initial title-card presentation is omitted
-     * rather than presented, so its player object passes must be replayed.
-     */
-    private boolean initialPresentationOmitted;
 
     // ROM: LZ3/SBZ2 vertical wrapping — FG layer wraps Y instead of clamping
     boolean verticalWrapEnabled = false;
@@ -1905,12 +1899,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             if (warningCycle != null) {
                 HudProfileAccess.installWarningPolicy(hudRenderManager, warningCycle, this::getFrameCounter);
             }
-            var livesNumberPalette = gameModule.getGameService(
-                    com.openggf.game.internal.HudLivesNumberPaletteProvider.class);
-            if (livesNumberPalette != null) {
-                HudPaletteBridgeAccess.setLivesNumberPaletteLine(
-                        hudRenderManager, livesNumberPalette.paletteLine());
-            }
+            HudPaletteBridgeAccess.installLivesNumbers(hudRenderManager,
+                    gameModule.getGameService(com.openggf.game.internal.HudLivesNumberProvider.class));
             if (activeModZoneRuntimeContribution != null) {
                 activeCustomZonePaletteBridge = gameModule.createCustomZonePaletteBridge(
                         activeModZoneRuntimeContribution, level, provider);
@@ -3560,12 +3550,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     private void requestTitleCardIfNeeded(LevelLoadContext ctx, LevelTitleRequestPolicy selected) {
-        initialPresentationPlcsCompleted = false;
-        initialPresentationOmitted = false;
+        transitions.beginInitialPresentation();
         if (selected.bypass()) {
             // A continuation never creates a title owner or runs its locked PLC
             // loop. Do not use the omitted-presentation path, which does both.
-            initialPresentationPlcsCompleted = true;
+            transitions.markInitialPresentationPlcsCompleted();
             return;
         }
         if (!selected.show()) {
@@ -3630,7 +3619,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // presentation's animation/PLC tail runs, just as the visible owner
         // reaches loc_6468 before LevelLoop. Otherwise ordinary frames run
         // against the temporary zeroed player slots indefinitely.
-        freshLevelTransitionBoundary.complete(this);
+        freshLevelTransitionBoundary.completeSkipped(this, SessionManager.getCurrentGameplayMode());
         // A consumed request already ran the owner's init through the
         // presentation path, so this boundary queues no entry art.
         completeSkippedInitialTitleCardPresentation(false);
@@ -3638,7 +3627,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     private void completeSkippedInitialTitleCardPresentation(boolean ownsFreshArt) {
-        initialPresentationOmitted = true;
+        transitions.markInitialPresentationOmitted();
         completeInitialTitleCardPresentation();
         // The presentation can be omitted while the native title-card owner
         // continues its teardown toward LoadEnemyArt. The provider owns that
@@ -3670,7 +3659,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void completeInitialTitleCardPresentation() {
-        if (initialPresentationPlcsCompleted) {
+        if (transitions.initialPresentationPlcsCompleted()) {
             return;
         }
         var profile = activeGameModule().getLevelInitProfile();
@@ -3681,12 +3670,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // the 25 iterations of the s2.asm:5060-5066 leave loop) with player
         // physics live, so replaying them here would advance the animation and
         // the persistent last-loaded-DPLC byte a second time.
-        if (initialPresentationOmitted) {
+        if (transitions.isInitialPresentationOmitted()) {
             playableArtInitializer.replaySkippedPresentationPlayerAnimation(
                     profile.skippedPresentationPlayableFrames(),
                     profile.skippedPresentationPlayableFramesBeforeFirstVBlank());
         }
-        initialPresentationPlcsCompleted = true;
+        transitions.markInitialPresentationPlcsCompleted();
     }
 
     /**

@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.dataselect;
 import com.openggf.game.ZoneKey;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.internal.PartialSaveFields;
 import com.openggf.game.save.RuntimeSaveCapture;
 import com.openggf.game.save.RuntimeSaveContext;
 import com.openggf.game.save.SaveReason;
@@ -12,15 +13,29 @@ import com.openggf.game.sonic3k.S3kEmeraldProgression;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Captures S3K game state into a map suitable for save file serialization.
  * When the gameplay mode is available, reads live game state (lives, emeralds);
  * when null (e.g., fresh slot start), uses defaults (3 lives, 0 emeralds).
  */
-public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider {
+public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, PartialSaveFields {
     /** Captured at the request boundary: the request came from the ROM's full SaveGame. */
     private static final String SAVE_GAME_FIELD = "s3k:save-game";
+
+    @Override
+    public Set<String> partialFields(SaveReason reason) {
+        // Both routines leave the prior destination, progress code and clear flags alone.
+        return switch (reason) {
+            // SaveGame_SpecialStage (sonic3k.asm:15966-16004) leaves Life_count at +8 untouched.
+            case SPECIAL_STAGE_SAVE -> Set.of("continues", "chaosEmeralds", "superEmeralds",
+                    "emeraldsConverted", "emeraldStates", "collectedSpecialRings", "currentSpecialStageIndex");
+            // SaveGame_LivesContinues (sonic3k.asm:16011-16037) writes just the two counter bytes.
+            case LIVES_CONTINUES_SAVE -> Set.of("lives", "continues");
+            default -> Set.of();
+        };
+    }
 
     @Override
     public boolean restoreProgress(

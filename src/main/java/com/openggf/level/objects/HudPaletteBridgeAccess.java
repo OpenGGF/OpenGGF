@@ -9,8 +9,9 @@ public final class HudPaletteBridgeAccess {
         hud.setCharacterLifeIcon(enabled);
     }
 
-    public static void setLivesNumberPaletteLine(HudRenderManager hud, int paletteLine) {
-        hud.setLivesNumberPaletteLine(paletteLine);
+    public static void installLivesNumbers(HudRenderManager hud,
+                                           com.openggf.game.internal.HudLivesNumberProvider provider) {
+        if (provider != null) hud.installLivesNumbers(provider);
     }
 
     /** Heroes mode: shows another character's life icon; see {@link HudRenderManager#replaceStaticHudArt}. */

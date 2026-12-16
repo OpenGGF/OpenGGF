@@ -21,7 +21,7 @@ import java.util.Objects;
  */
 public final class HpzZoneRuntimeState implements S3kZoneRuntimeState, S3kCameraStoredBounds {
     private static final int CAPTURE_BYTES =
-            S3kScreenShake.captureBytes() + Integer.BYTES + 6 * Short.BYTES + 7;
+            S3kScreenShake.captureBytes() + Integer.BYTES + 6 * Short.BYTES + 8;
     /** {@code AnPal_HPZ}: {@code Palette_cycle_counter0} steps by 4 and wraps at {@code $28}. */
     private static final int PALETTE_CYCLE_STEP = 4;
     private static final int PALETTE_CYCLE_WRAP = 0x28;
@@ -35,6 +35,7 @@ public final class HpzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     private short paletteCycleCounter0;
     private short paletteCycleCounter1;
     private boolean paletteCycleSuppressed;
+    private boolean screenInitApplied;
     private boolean paletteControlAllocated;
     private boolean foregroundCollapsePending;
     private boolean teleporterTransportActive;
@@ -116,6 +117,10 @@ public final class HpzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     public boolean paletteCycleSuppressed() {
         return paletteCycleSuppressed;
     }
+
+    /** The first HPZ event pass applies the route-specific camera bounds and background patch. */
+    public boolean screenInitApplied() { return screenInitApplied; }
+    public void markScreenInitApplied() { screenInitApplied = true; }
 
     /** {@code Events_bg+$00}: {@code HPZ_ScreenEvent} has attempted the palette-control allocation. */
     public boolean paletteControlAllocated() {
@@ -228,6 +233,7 @@ public final class HpzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         buffer.putShort(cameraStoredMaxX);
         buffer.putShort(cameraStoredMinY);
         buffer.putShort(cameraStoredMaxY);
+        buffer.put((byte) (screenInitApplied ? 1 : 0));
         return buffer.array();
     }
 
@@ -252,5 +258,6 @@ public final class HpzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         cameraStoredMaxX = buffer.getShort();
         cameraStoredMinY = buffer.getShort();
         cameraStoredMaxY = buffer.getShort();
+        screenInitApplied = buffer.get() != 0;
     }
 }

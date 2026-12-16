@@ -9,6 +9,7 @@ import com.openggf.level.objects.PerObjectRewindSnapshot;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Composite snapshot of ObjectManager state — slot inventory + per-slot captured
@@ -60,12 +61,14 @@ public record ObjectManagerSnapshot(
         int dynamicObjectIdCounter,
         CollisionResponseState collisionResponseState,
         int sineCosineInputFraction,
-        long[] overflowUsedSlotsBits
+        long[] overflowUsedSlotsBits,
+        Map<Integer, Integer> pendingAnimationSteps
 ) {
     public ObjectManagerSnapshot {
         sineCosineInputFraction &= 0xFFFF;
         usedSlotsBits = usedSlotsBits == null ? new long[0] : Arrays.copyOf(usedSlotsBits, usedSlotsBits.length);
         overflowUsedSlotsBits = overflowUsedSlotsBits == null ? new long[0] : overflowUsedSlotsBits.clone();
+        pendingAnimationSteps = Map.copyOf(pendingAnimationSteps);
         slots = List.copyOf(slots);
         childSpawns = List.copyOf(childSpawns);
         dynamicObjects = List.copyOf(dynamicObjects);
@@ -92,7 +95,7 @@ public record ObjectManagerSnapshot(
         this(usedSlotsBits, slots, frameCounter, vblaCounter, currentExecSlot, peakSlotCount,
                 bucketsDirty, childSpawns, dynamicObjects, placement, solidContactRiding,
                 solidContactState, planeSwitchers, touchResponseOverlap, dynamicObjectIdCounter,
-                collisionResponseState, sineCosineInputFraction, null);
+                collisionResponseState, sineCosineInputFraction, null, Map.of());
     }
 
     /** Compatibility for snapshots predating the fractional arithmetic input. */

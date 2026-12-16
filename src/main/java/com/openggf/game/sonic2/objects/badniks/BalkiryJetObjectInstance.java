@@ -6,12 +6,12 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import com.openggf.debug.DebugColor;
 import java.util.List;
@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Balkiry Jet (0x9C) - Jet exhaust child that follows the Balkiry parent.
  *
- * Based on disassembly Obj9C (s2.asm lines 75110-75153).
+ * Based on Obj9C (s2.asm:75130-75155).
  *
  * Main (Obj9C_Main):
  *   - Read parent address from objoff_2C
@@ -55,16 +55,17 @@ public class BalkiryJetObjectInstance extends AbstractObjectInstance implements 
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        BalkiryBadnikInstance parent = Sonic2BadnikChildRewindLinks.nearestBalkiry(ctx);
+        BalkiryBadnikInstance parent = ctx.hasKnownConstructionFamily()
+                ? ctx.capturedParent(BalkiryBadnikInstance.class)
+                : Sonic2BadnikChildRewindLinks.nearestBalkiry(ctx);
         return parent != null ? new BalkiryJetObjectInstance(ctx.spawn(), parent) : null;
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         // ROM: cmp.b id(a1),d0 / bne.w JmpTo65_DeleteObject
         if (parent.isDestroyed()) {
-            setDestroyed(true);
+            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
 
@@ -74,11 +75,14 @@ public class BalkiryJetObjectInstance extends AbstractObjectInstance implements 
             animTimer = 0;
             animFrame = (animFrame == FRAME_A) ? FRAME_B : FRAME_A;
         }
+    }
 
-        // ROM: Obj_DeleteBehindScreen
-        if (!isOnScreenX(64)) {
-            setDestroyed(true);
-        }
+    @Override
+    public boolean isPersistent() {
+        // Obj9C_Main (s2.asm:75146-75155) copies the already-updated parent X
+        // and applies the same left-edge test. Parent deletion above therefore
+        // also covers the jet, including when both are ahead of the viewport.
+        return !isDestroyed();
     }
 
     @Override

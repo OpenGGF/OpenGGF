@@ -160,6 +160,25 @@ later change inside the span is invisible in that summary. Live comparator
 counts accumulate field mismatches. For an exact added-error gate, compare
 complete `FrameComparison` fields at the compared rows.
 
+#### Exact movement and contact
+
+For an ordinary physics claim, require both centres, both fractions, X
+and Y speed, ground speed, angle, air and roll on the same compared row
+for each present player. A report's field list can combine different
+calls. An eight-field call can pass even if it never checked either
+fraction. Count complete samples separately, keep the first different
+input and verify that earlier targets, including zeroes, are still
+checked. Move one observed value by one unit in a control and require
+that field to fail.
+
+Check actor presence separately from the stored motion words. In S1 a
+giant ring can clear the player ID while old motion remains in the slot.
+Equal centres and velocities can also hide a different supporting object
+or a missed push. Check status, routine and contact against the live owner.
+When one gameplay step spans several inputs, identify the step that
+produced the compared state. Report physical input alignment separately.
+See the [worked checks](../architecture/audits/2026-12-15-develop-release-readiness.md#does-gameplay-match-the-rom-one-for-one).
+
 #### One recording can appear in several reports
 
 A chain, a prefix and a standalone test can all visit the same recording.

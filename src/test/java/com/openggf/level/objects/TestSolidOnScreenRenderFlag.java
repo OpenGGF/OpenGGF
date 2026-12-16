@@ -1,6 +1,7 @@
 package com.openggf.level.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.sonic1.objects.badniks.Sonic1BombShrapnelInstance;
 import com.openggf.game.sonic2.objects.bosses.ARZBossPillar;
 import com.openggf.graphics.GraphicsManager;
 import org.junit.jupiter.api.AfterEach;
@@ -28,6 +29,49 @@ class TestSolidOnScreenRenderFlag {
     @AfterEach
     void resetBounds() {
         AbstractObjectInstance.resetCameraBoundsForTests();
+    }
+
+    @Test
+    void aMovingSonicOneFragmentLeavesItsSlotOnThePassAfterCrossingTheEdge() {
+        Fixture f = new Fixture();
+        var fragment = new Sonic1BombShrapnelInstance(CAMERA_X - 11, CAMERA_Y + 32, -0x200, 0);
+        f.objects.addDynamicObject(fragment);
+        f.objects.refreshPostCameraRenderState();
+        assertTrue(fragment.isWithinSolidContactBounds());
+        fragment.update(1, null);
+        assertEquals(CAMERA_X - 13, fragment.getX());
+        assertFalse(fragment.isDestroyed(), "the last completed sprite pass still saw the fragment");
+
+        f.objects.refreshPostCameraRenderState();
+        assertFalse(fragment.isWithinSolidContactBounds());
+        fragment.update(2, null);
+        assertTrue(fragment.isDestroyed());
+    }
+
+    @Test
+    void aNewHigherSlotFragmentHasOneMoveEvenIfBornOutsideTheViewport() {
+        Fixture f = new Fixture();
+        f.objects.refreshPostCameraRenderState();
+        var fragment = new Sonic1BombShrapnelInstance(CAMERA_X - 64, CAMERA_Y + 32, -0x200, 0, true);
+        f.objects.addDynamicObject(fragment);
+        var initial = fragment.captureRewindState();
+        assertTrue(initial.renderFlagOnScreen());
+
+        // Bom_Main initializes the later slot but returns without DisplaySprite.
+        // The render pass at the end of that update must leave its seed intact.
+        f.objects.refreshPostCameraRenderState();
+        assertTrue(fragment.isWithinSolidContactBounds());
+        fragment.update(1, null);
+        assertEquals(CAMERA_X - 66, fragment.getX());
+        assertFalse(fragment.isDestroyed());
+        f.objects.refreshPostCameraRenderState();
+        assertFalse(fragment.isWithinSolidContactBounds());
+        fragment.update(2, null);
+        assertTrue(fragment.isDestroyed());
+
+        fragment.restoreRewindState(initial);
+        f.objects.refreshPostCameraRenderState();
+        assertTrue(fragment.isWithinSolidContactBounds());
     }
 
     @Test
