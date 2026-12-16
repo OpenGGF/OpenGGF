@@ -1458,6 +1458,15 @@ restores the admitted scheduler and effects, while saved player preferences rema
 the latest successful publication. The development launcher uses
 `target/sonic3k-chaos-mode/player-settings`, or an explicit `--save-root`.
 
+## Three Openings prototype tool
+
+The standalone JVM [Three Openings host](examples/three-openings/README.md)
+takes ROM paths with `--s1`, `--s2` and `--s3k`. Optional `--program` and
+`--capture-dir` select a held-input program and evidence directory. The host
+has its own pause, restart and sound-focus commands. Each worker runs at
+320×224, NTSC60 with REALISTIC loading, the usual intros, a fixed roster and
+no donor. It keeps these settings in memory and leaves your bindings alone.
+
 ## Install location and bundled mods
 
 These JVM system properties (`-D<name>=<value>` on the `java` command line) are not

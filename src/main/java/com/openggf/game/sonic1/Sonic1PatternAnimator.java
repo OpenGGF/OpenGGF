@@ -15,7 +15,9 @@ import com.openggf.data.compression.KosinskiReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.channels.Channels;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -44,6 +46,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
     private final Level level;
     private final List<AnimHandler> handlers;
     private final boolean chainedTransfers;
+    private final BitSet publishedDestinations = new BitSet();
     private Sonic1PaletteCycler paletteCycler;
 
     void attachPaletteCycler(Sonic1PaletteCycler cycler) {
@@ -55,6 +58,7 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         this.handlers = createHandlers(reader, zoneIndex);
         chainedTransfers = zoneIndex == Sonic1Constants.ZONE_GHZ;
         ensurePatternCapacity();
+        for (AnimHandler handler : handlers) handler.registerDestinations(publishedDestinations);
         primeAll();
     }
 
@@ -357,6 +361,8 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         boolean tick(Level level, GraphicsManager gm);
         void prime(Level level, GraphicsManager gm);
         int requiredPatternCount();
+        /** Exact tile destinations this handler can publish, including secondary writes. */
+        void registerDestinations(BitSet destinations);
         /** Returns opaque counter state for rewind snapshot. */
         com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot.HandlerCounter captureCounters();
         /** Restores counters from a rewind snapshot entry. */
@@ -421,6 +427,11 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         @Override
         public int requiredPatternCount() {
             return destTileIndex + tilesPerFrame;
+        }
+
+        @Override
+        public void registerDestinations(BitSet destinations) {
+            destinations.set(destTileIndex, destTileIndex + tilesPerFrame);
         }
 
         private void applyFrame(Level level, GraphicsManager gm, int srcTileOffset) {
@@ -550,6 +561,12 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
             return Sonic1Constants.ARTTILE_MZ_ANIMATED_MAGMA + DEST_TILE_COUNT;
         }
 
+        @Override
+        public void registerDestinations(BitSet destinations) {
+            destinations.set(Sonic1Constants.ARTTILE_MZ_ANIMATED_MAGMA,
+                    Sonic1Constants.ARTTILE_MZ_ANIMATED_MAGMA + DEST_TILE_COUNT);
+        }
+
         private void applyFrame(Level level, GraphicsManager gm) {
             int sourceFrame = lavaSurfaceAnim != null ? lavaSurfaceAnim.getCurrentFrame() % 3 : 0;
             int frameBase = sourceFrame * FRAME_BYTES;
@@ -673,6 +690,14 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         public int requiredPatternCount() {
             return Math.max(
                     Sonic1Constants.ARTTILE_GHZ_BIG_FLOWER_1 + TILES_PER_FRAME,
+                    Sonic1Constants.ARTTILE_GHZ_BIG_FLOWER_2 + TILES_PER_FRAME);
+        }
+
+        @Override
+        public void registerDestinations(BitSet destinations) {
+            destinations.set(Sonic1Constants.ARTTILE_GHZ_BIG_FLOWER_1,
+                    Sonic1Constants.ARTTILE_GHZ_BIG_FLOWER_1 + TILES_PER_FRAME);
+            destinations.set(Sonic1Constants.ARTTILE_GHZ_BIG_FLOWER_2,
                     Sonic1Constants.ARTTILE_GHZ_BIG_FLOWER_2 + TILES_PER_FRAME);
         }
 
@@ -801,6 +826,11 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
             return destTileIndex + tilesPerFrame;
         }
 
+        @Override
+        public void registerDestinations(BitSet destinations) {
+            destinations.set(destTileIndex, destTileIndex + tilesPerFrame);
+        }
+
         private void applyFrame(Level level, GraphicsManager gm, int srcTileOffset) {
             int maxPatterns = level.getPatternCount();
             boolean canUpdateTextures = gm.isGlInitialized();
@@ -873,16 +903,74 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         return new com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot(
                 new com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot.ScriptCounter[0],
                 hc,
-                paletteCycler != null ? paletteCycler.captureCyclerState() : null);
+                capturePublishedPatterns());
     }
 
     @Override
     public void restore(com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot snap) {
+        ByteBuffer publication = restorePaletteAndReadPublication(snap.extra());
         com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot.HandlerCounter[] hc = snap.handlerCounters();
         int restoreCount = Math.min(hc.length, handlers.size());
         for (int i = 0; i < restoreCount; i++) {
             handlers.get(i).restoreCounters(hc[i]);
         }
-        if (paletteCycler != null) paletteCycler.restoreCyclerState(snap.extra());
+        if (publication != null) {
+            GraphicsManager graphics = GameServices.graphics();
+            boolean upload = graphics.isGlInitialized();
+            while (publication.hasRemaining()) {
+                int tile = publication.getInt();
+                Pattern destination = level.getPattern(tile);
+                for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++)
+                    for (int x = 0; x < Pattern.PATTERN_WIDTH; x++)
+                        destination.setPixel(x, y, publication.get());
+                if (upload) graphics.updatePatternTexture(destination, tile);
+            }
+        }
+    }
+
+    private byte[] capturePublishedPatterns() {
+        byte[] palette = paletteCycler == null ? null : paletteCycler.captureCyclerState();
+        ByteBuffer out = ByteBuffer.allocate(publicationBytes() + (palette == null ? 0 : palette.length));
+        out.putInt(publishedDestinations.cardinality());
+        for (int tile = publishedDestinations.nextSetBit(0); tile >= 0;
+             tile = publishedDestinations.nextSetBit(tile + 1)) {
+            out.putInt(tile);
+            level.getPattern(tile).copyInto(out.array(), out.position());
+            out.position(out.position() + Pattern.PATTERN_SIZE_IN_MEM);
+        }
+        if (palette != null) out.put(palette);
+        return out.array();
+    }
+
+    private int publicationBytes() {
+        return Integer.BYTES + publishedDestinations.cardinality() * (Integer.BYTES + Pattern.PATTERN_SIZE_IN_MEM);
+    }
+
+    private ByteBuffer restorePaletteAndReadPublication(byte[] bytes) {
+        // AniArt timers can still be positive after restore. Keep the actual last
+        // published tiles, rather than advancing/reconstructing a future frame.
+        if (bytes == null) return null; // Older process-local counter-only snapshot.
+        if (bytes.length >= Integer.BYTES && ByteBuffer.wrap(bytes).getInt() == Sonic1PaletteCycler.CLOCKS_ONLY) {
+            if (paletteCycler != null) paletteCycler.restoreCyclerState(bytes);
+            return null;
+        }
+        int expectedLength = publicationBytes();
+        if (bytes.length < expectedLength || (paletteCycler == null && bytes.length != expectedLength))
+            throw new IllegalArgumentException("Invalid S1 animated pattern publication shape");
+        ByteBuffer in = ByteBuffer.wrap(bytes);
+        if (in.getInt() != publishedDestinations.cardinality())
+            throw new IllegalArgumentException("Invalid S1 animated pattern publication count");
+        for (int tile = publishedDestinations.nextSetBit(0); tile >= 0;
+             tile = publishedDestinations.nextSetBit(tile + 1)) {
+            if (in.getInt() != tile)
+                throw new IllegalArgumentException("Invalid S1 animated pattern publication destination");
+            in.position(in.position() + Pattern.PATTERN_SIZE_IN_MEM);
+        }
+        // Validate all destinations and the complete palette payload before
+        // writing a single timer or tile. The cycler validates before mutation.
+        if (paletteCycler != null) {
+            paletteCycler.restoreCyclerState(java.util.Arrays.copyOfRange(bytes, expectedLength, bytes.length));
+        }
+        return in.limit(expectedLength).position(Integer.BYTES);
     }
 }

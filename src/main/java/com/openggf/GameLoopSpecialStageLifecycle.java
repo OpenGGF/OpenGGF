@@ -879,13 +879,11 @@ final class GameLoopSpecialStageLifecycle {
     }
 
     void updateSpecialStageInput() {
+        GameLoopSpecialStageInput.retainPollDuringDma(host.plcFrame(), host.input());
         SpecialStageProvider ssProvider = host.activeProvider();
-        if (GameLoopSpecialStageInput.handleDebugInput(ssProvider, host.config(),
-                host::debugKeyPressed)) {
-            return;
+        if (!GameLoopSpecialStageInput.handleDebugInput(ssProvider, host.config(), host::debugKeyPressed)) {
+            host.pacingInput().apply(ssProvider, host.input(), host.resolvedGameplayContext().getWorldSession());
         }
-
-        host.pacingInput().apply(ssProvider, host.input(), host.resolvedGameplayContext().getWorldSession());
     }
 
 }
