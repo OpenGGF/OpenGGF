@@ -2254,3 +2254,26 @@ In the Sonic + Tails movie the drill is defeated at V-int `$64EDB` with
 pose started about 32 frames late. Three miniboss tests check the reseed. One
 checks a fatal hit mid-wait, one a fatal hit at `$2E` zero, and one the
 exact `$3F`-frame fade.
+
+## Push break before the special stage
+
+On 16 December the solo Tails recording showed why a broken rock
+returned on an independent start. The intact object was visible at
+8,778. Its own slot changed from `$1FD08` to `$1FC66` at 8,946, then
+retired at 8,982, before entry at 8,992. This is Lava Reef's first
+moving fragment. The other debris slots cannot prove the placement
+was consumed.
+
+The [kept placement rule](../../designs/2026-11-03-segment-carried-run-state.md#kept-respawn-table-for-defeated-enemies-and-broken-terrain)
+still requires the original position, a matching owner, later removal
+and a unique ID in the active layout. The importer recognises both
+object tables for ID `$05`. It runs once on an eligible independent
+start. The chain retains its own placement state.
+`TestTraceSegmentCarriedStateResolution` includes the recorded loss
+and controls for an active piece, a different owner, a different
+removal routine and detached debris.
+
+In a diagnostic build based on `455842c6b4`, the Tails sign at
+2,407 moved from slot 13 to 15. Its stub retained 16. Both released
+at 3,561. The older complete movie kept 19 and 21 at 22,027.
+These observations do not extend the permitted entry data.

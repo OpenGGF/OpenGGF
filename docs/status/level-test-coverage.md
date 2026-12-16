@@ -1116,6 +1116,13 @@ and restoration of the retained window. Solo Tails Pachinko 2 and Knuckles
 Super Pachinko 3 and 4 reach zero errors in their selected segments.
 [Placed-ring window evidence](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-placed-ring-window--2026-12-03)
 
+The 16 December object checks cover the
+[Angel Island solid fragment](../architecture/validation/levels/s3k-aiz2.md#first-falling-fragment-16-december-2026),
+[Lava Reef rock removal](../architecture/validation/levels/s3k-lrz-act1.md#push-break-before-the-special-stage)
+and [IceCap activation and contact](../architecture/validation/levels/s3k-icz-act1.md#freezer-activation-and-penguinator-contact-16-december-2026).
+The matrices distinguish the independent entry from a continuous run
+and record the remaining differences in animal and explosion slots.
+
 Breakable-rock special-stage return (2026-12-02): the
 [AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
 covers a rock's in-place break, slot retirement, and rewind. It distinguishes

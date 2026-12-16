@@ -615,7 +615,8 @@ under the matching area heading; see the
   the lower swinging platform's original width, including the push state
   when a landing just outside that width is rejected. Star Pointer sets up
   its orbiting points on the cartridge's initialization pass. Penguinator
-  can hurt players once it initializes its patrol. The camera
+  waits for its first visible turn before starting its patrol. Freezers
+  use the players' current positions to start and stop their jets. The camera
   samples movement before the ice-slide acceleration, and arena frost
   captures riders in its native slot order as its animation enters the
   active range and holds its slot until its delete dispatch. Path-follow
@@ -853,6 +854,9 @@ under the matching area heading; see the
 - **Angel Island and Lava Reef breakable rocks** keep their placement attached
   to the first piece of debris until it falls out of view. A special-stage
   return can reload the rock if that piece was still active at entry.
+  Standalone Lava Reef replays remember when the original fragment
+  has already disappeared. Collapsing platforms in Angel Island and IceCap
+  drop their first piece even when the last rider has jumped away.
   A rock keeps its push state when a push slides it, so stepping away
   releases the player's push on the next pass. Tails keeps his push while
   his offscreen collision pass is skipped, and the rock's next active miss
