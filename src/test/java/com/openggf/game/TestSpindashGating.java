@@ -34,6 +34,37 @@ class TestSpindashGating {
     private interface OwnedAbility extends PowerUpSpawner, PlayerAbilityAudio { }
 
     @Test
+    void performerOwnedSoundDoesNotRequireAnOrdinaryManager() {
+        var player = Mockito.mock(AbstractPlayableSprite.class);
+        var owner = Mockito.mock(OwnedAbility.class);
+        Mockito.when(player.getPowerUpSpawner()).thenReturn(owner);
+        PlayerAbilityAudio.play(player, GameSound.SPINDASH_CHARGE, null);
+        Mockito.verify(owner).playAbilitySound(GameSound.SPINDASH_CHARGE);
+    }
+
+    @Test
+    void ordinaryAbilityKeepsItsPerformerWhileForcedRollsBelongToTheMainPlayer() {
+        var main = Mockito.mock(AbstractPlayableSprite.class);
+        var other = Mockito.mock(AbstractPlayableSprite.class);
+        var features = Mockito.mock(CrossGameFeatureProvider.class);
+        Mockito.when(other.currentCrossGameFeatures()).thenReturn(features);
+        Mockito.when(main.currentCrossGameFeatures()).thenReturn(features);
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        try (var mix = audio.openMovementAudio(main)) {
+            mix.beginStep();
+            PlayerAbilityAudio.play(other, GameSound.SKID, audio);
+            assertNull(mix.localSound());
+            PlayerAbilityAudio.play(main, GameSound.JUMP, audio);
+            assertEquals(GameSound.JUMP, mix.localSound());
+            mix.beginStep();
+            audio.playSfx(GameSound.ROLLING);
+            assertEquals(GameSound.ROLLING, mix.localSound());
+        } finally {
+            audio.destroy();
+        }
+    }
+
+    @Test
     void lobbyObservesDonatedAndPerformerOwnedSpindashesWithoutReplayingThemLocally() {
         var player = Mockito.mock(AbstractPlayableSprite.class);
         var donor = Mockito.mock(CrossGameFeatureProvider.class);

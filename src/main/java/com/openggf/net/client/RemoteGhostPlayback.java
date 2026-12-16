@@ -92,12 +92,12 @@ public final class RemoteGhostPlayback {
             // Relevance can skip a span of the stream. Resume from the first
             // available sample instead of projecting across the missing span.
             cursor = frames.higherKey(cursor);
-            return clean(cursor, true, onSample);
+            return clean(cursor, true, null);
         }
         int backlog = newestIndex - cursor;
         if (backlog > SNAP_BACKLOG_FRAMES) {
             cursor = newestIndex - delay;
-            return clean(cursor, true, onSample);
+            return clean(cursor, true, null);
         }
         int step = backlog > delay + CATCHUP_SLACK_FRAMES ? 2 : 1;
         if (cursor + step <= newestIndex) {

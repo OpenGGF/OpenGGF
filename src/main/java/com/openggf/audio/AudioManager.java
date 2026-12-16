@@ -420,12 +420,19 @@ public class AudioManager implements MusicRestoreSink {
                 || (sink == null && (backend == null || backend instanceof NullAudioBackend));
     }
 
-    private RemoteMovementAudio movementAudio;
+    private volatile RemoteMovementAudio movementAudio;
     private final MovementClip.Cache movementClips = new MovementClip.Cache();
 
     @EngineOnly
     public void observeMovementSound(Object player, GameSound sound) {
-        if (movementAudio != null) movementAudio.observe(player, sound);
+        var cues = movementCues();
+        if (cues != null) cues.observe(player, sound);
+    }
+
+    private RemoteMovementAudio.LocalCues movementCues() {
+        if (movementRequest != null) return movementRequest.local;
+        var mix = movementAudio;
+        return mix == null ? null : mix.local;
     }
 
     private MovementAudioRequest movementRequest;
@@ -436,7 +443,7 @@ public class AudioManager implements MusicRestoreSink {
         if (movementRequest != null || movementAudio != null) return null;
         presentationBinding.ensureShadowPresentation();
         if (!presentationBinding.shadowProducer.hasPcmOverlayCapacity()) return null;
-        return attachMovementAudio(() -> player, prepareMovementClips());
+        return attachMovementAudio(new RemoteMovementAudio.LocalCues(() -> player), prepareMovementClips());
     }
 
     /** Prepare at level readiness. This does not reserve a scene overlay slot. */
@@ -461,19 +468,29 @@ public class AudioManager implements MusicRestoreSink {
         if (movementRequest == null) return;
         try {
             var clips = prepareMovementClips();
-            if (movementRequest.clips != clips && movementAudio != null) movementAudio.close();
+            if (movementRequest.clips != clips) retireMovementMix();
             movementRequest.clips = clips;
         } catch (IllegalStateException | IllegalArgumentException failure) {
-            movementRequest.close();
-            LOGGER.log(Level.WARNING, "Movement audio unavailable for this act", failure);
+            movementRequest.clips = null;
+            retireMovementMix();
+            LOGGER.log(Level.WARNING, "Remote playback unavailable, continuing lobby publication", failure);
         }
     }
 
-    private RemoteMovementAudio attachMovementAudio(Supplier<?> mainPlayer, Map<GameSound, short[]> clips) {
+    private void retireMovementMix() {
+        var mix = movementAudio;
+        if (mix != null) mix.close();
+    }
+
+    private RemoteMovementAudio attachMovementAudio(RemoteMovementAudio.LocalCues local,
+                                                     Map<GameSound, short[]> clips) {
         var producer = presentationBinding.shadowProducer;
-        var mix = new RemoteMovementAudio(mainPlayer, clips, outputSampleRate(), retiring -> {
-            producer.removePcmOverlay(retiring);
-            movementAudio = null;
+        var mix = new RemoteMovementAudio(local, clips, outputSampleRate(), retiring -> {
+            try {
+                producer.removePcmOverlay(retiring);
+            } finally {
+                if (movementAudio == retiring) movementAudio = null;
+            }
         });
         producer.addPcmOverlay(mix);
         movementAudio = mix;
@@ -482,25 +499,40 @@ public class AudioManager implements MusicRestoreSink {
 
     /** The act owns the request. Producer changes and scene priority retire only the mix. */
     private final class MovementAudioRequest implements RemoteMovementAudio.Request {
-        private final Supplier<?> mainPlayer;
+        private final RemoteMovementAudio.LocalCues local;
         private Map<GameSound, short[]> clips;
 
         private MovementAudioRequest(Supplier<?> mainPlayer) {
-            this.mainPlayer = mainPlayer;
+            local = new RemoteMovementAudio.LocalCues(mainPlayer);
         }
 
-        @Override public RemoteMovementAudio attach() {
-            if (movementRequest != this || movementAudio != null) return null;
-            presentationBinding.ensureShadowPresentation();
-            var producer = presentationBinding.shadowProducer;
-            if (!producer.hasPcmOverlayCapacity()) return null;
-            return attachMovementAudio(mainPlayer, clips);
+        @Override public RemoteMovementAudio beginStep() {
+            local.sound = null;
+            if (movementRequest != this || clips == null) return null;
+            var mix = movementAudio;
+            if (mix == null) {
+                try {
+                    presentationBinding.ensureShadowPresentation();
+                    if (!presentationBinding.shadowProducer.hasPcmOverlayCapacity()) return null;
+                    mix = attachMovementAudio(local, clips);
+                } catch (IllegalStateException | IllegalArgumentException failure) {
+                    clips = null;
+                    LOGGER.log(Level.WARNING, "Cannot attach remote playback, continuing lobby publication", failure);
+                    return null;
+                }
+            }
+            mix.beginStep();
+            return mix;
+        }
+
+        @Override public GameSound localSound() {
+            return local.sound;
         }
 
         @Override public void close() {
             if (movementRequest != this) return;
-            if (movementAudio != null) movementAudio.close();
             movementRequest = null;
+            retireMovementMix();
         }
     }
 
@@ -548,7 +580,8 @@ public class AudioManager implements MusicRestoreSink {
                 samples.put(key, new com.openggf.audio.presentation.DecodedPcm(key, value.channels(), value.sampleRate(), value.samples()));
             }
             // All four scene slots remain available to Stageplay and mods.
-            if (movementAudio != null && !producer.hasPcmOverlayCapacity()) movementAudio.close();
+            var movement = movementAudio;
+            if (movement != null && producer.pcmOverlaySlotsFull()) movement.close();
             producer.addPcmOverlay(overlay);
         }
 
@@ -1868,7 +1901,14 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     public void playSfx(GameSound sound, float pitch) {
+        // Object and manager requests (for example, forced rolls) have no performer argument.
+        var cues = movementCues();
+        if (cues != null && !suppressingRewindReplay()) cues.observeMain(sound);
         playSfx(sound, pitch, false);
+    }
+
+    void playObservedAbilitySound(GameSound sound) {
+        playSfx(sound, 1.0f, false);
     }
 
     public void playSecondarySfx(GameSound sound) {
@@ -3725,7 +3765,7 @@ public class AudioManager implements MusicRestoreSink {
             heldReverseRestore.invalidatePreparation();
             captureLeases.detachLiveCaptureAudioHandleForRebuild();
             resetShadowRestoreIntent();
-            if (movementAudio != null) movementAudio.close();
+            retireMovementMix();
             adoptPresentationGraph(prepared.staged());
             if (nativeCompatiblePcmCapture != null) nativeCompatiblePcmSessions++;
             ensureShadowPresentation(sourcePublication.base(), outputSampleRate(), shadowFrameRate,
@@ -3760,7 +3800,8 @@ public class AudioManager implements MusicRestoreSink {
             int music = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_MUSIC_VOLUME);
             int sfx = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
             shadowProducer.setMixGains(volumeGain(music), volumeGain(sfx));
-            if (movementAudio != null) movementAudio.setVolume(volumeGain(sfx));
+            var movement = movementAudio;
+            if (movement != null) movement.setVolume(volumeGain(sfx));
             if (config != null) {
                 shadowProducer.setFmCore(com.openggf.audio.synth.FmCoreSelection.fromConfig(
                         config.getString(SonicConfiguration.AUDIO_FM_CORE)));
@@ -3772,7 +3813,7 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         private void closeShadowPresentation() {
-            if (this == presentationBinding && movementAudio != null) movementAudio.close();
+            if (this == presentationBinding) retireMovementMix();
             // Producer teardown stays here. The capture owner reconciles accepted
             // release against the current producer, including callback replacements.
             if (shadowProducer != null) {

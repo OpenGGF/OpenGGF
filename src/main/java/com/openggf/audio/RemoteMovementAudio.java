@@ -14,14 +14,34 @@ import java.util.function.Supplier;
 public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable {
     /** Prepared for one act. A scene can temporarily claim all available overlays. */
     public interface Request extends AutoCloseable {
-        RemoteMovementAudio attach();
+        /** Start a fresh publication step, returning the optional playback mix. */
+        RemoteMovementAudio beginStep();
+        GameSound localSound();
         @Override void close();
     }
 
     static final Set<GameSound> MOVEMENT = Set.of(GameSound.JUMP, GameSound.SKID,
             GameSound.ROLLING, GameSound.SPINDASH_CHARGE, GameSound.SPINDASH_RELEASE);
 
-    private final Supplier<?> mainPlayer;
+    /** One outgoing cue per step. Its lifetime is the act, independent of the PCM overlay. */
+    static final class LocalCues {
+        private final Supplier<?> mainPlayer;
+        GameSound sound;
+
+        LocalCues(Supplier<?> mainPlayer) {
+            this.mainPlayer = mainPlayer;
+        }
+
+        void observe(Object player, GameSound cue) {
+            if (player != null && MOVEMENT.contains(cue) && player == mainPlayer.get()) sound = cue;
+        }
+
+        void observeMain(GameSound cue) {
+            if (MOVEMENT.contains(cue) && mainPlayer.get() != null) sound = cue;
+        }
+    }
+
+    final LocalCues local;
     private final int attackFrames;
     private final float releaseStep;
     private float limiterGain = 1;
@@ -32,14 +52,18 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
     private final Voice[] channels;
     private final float[] block = new float[2048 * 2];
     private final Consumer<RemoteMovementAudio> detach;
-    private GameSound local;
     private long step;
     private float volume = 1;
-    private boolean closed;
+    private volatile boolean closed;
 
     RemoteMovementAudio(Supplier<?> mainPlayer, Map<GameSound, short[]> clips, int sampleRate,
                         Consumer<RemoteMovementAudio> detach) {
-        this.mainPlayer = mainPlayer;
+        this(new LocalCues(mainPlayer), clips, sampleRate, detach);
+    }
+
+    RemoteMovementAudio(LocalCues local, Map<GameSound, short[]> clips, int sampleRate,
+                        Consumer<RemoteMovementAudio> detach) {
+        this.local = local;
         attackFrames = Math.max(1, sampleRate / 500);  // 2 ms
         releaseStep = 1f / Math.max(1, sampleRate / 8); // 125 ms
         this.detach = detach;
@@ -52,16 +76,12 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
     }
 
     public void beginStep() {
-        local = null;
+        local.sound = null;
         step++;
     }
 
-    void observe(Object player, GameSound sound) {
-        if (MOVEMENT.contains(sound) && player == mainPlayer.get()) local = sound;
-    }
-
     public GameSound localSound() {
-        return local;
+        return closed ? null : local.sound;
     }
 
     public void play(String player, GameSound sound) {
@@ -85,6 +105,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
 
     @Override
     public void render(short[] target, int frames) {
+        if (closed) return;
         for (int offset = 0; offset < frames * 2; offset += block.length) {
             int count = Math.min(block.length, frames * 2 - offset);
             Arrays.fill(block, 0, count, 0f);
@@ -121,6 +142,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
         limiterGain = Math.min(1, limiterGain + (count - used) / 2 * releaseStep);
     }
 
+    @Override
     public boolean isClosed() {
         return closed;
     }
@@ -128,8 +150,11 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
     @Override
     public void close() {
         if (closed) return;
-        detach.accept(this);
-        closed = true;
+        try {
+            detach.accept(this);
+        } finally {
+            closed = true;
+        }
     }
 
     /** Retriggers crossfade within one player's voice, with a short per-voice admission limit. */
@@ -141,6 +166,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
         private final short[] samples;
         private int cursor;
         private int previous;
+        private boolean crossfade;
         private float previousGain;
         private long next;
         private float gain;
@@ -153,6 +179,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
         void trigger(String player, long step, float attenuation) {
             this.player = player;
             next = step + MIN_INTERVAL_STEPS;
+            crossfade = cursor < samples.length;
             previous = cursor;
             previousGain = gain;
             gain = REMOTE_GAIN * attenuation;
@@ -163,8 +190,8 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
             int end = Math.min(count, samples.length - cursor);
             for (int i = 0; i < end; i++) {
                 float sample = samples[cursor] * gain;
-                if (previous < samples.length && cursor < CROSSFADE_FRAMES * 2) {
-                    float old = samples[previous++] * previousGain;
+                if (crossfade && cursor < CROSSFADE_FRAMES * 2) {
+                    float old = previous < samples.length ? samples[previous++] * previousGain : 0;
                     sample = old + (sample - old) * (cursor / 2) / CROSSFADE_FRAMES;
                 }
                 cursor++;

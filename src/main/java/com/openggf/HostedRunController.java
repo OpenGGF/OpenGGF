@@ -950,22 +950,11 @@ final class HostedRunController {
         }
 
         private void beginMovementStep() {
-            if (movementRequest == null) return;
-            // A producer change or a higher-priority scene can retire this act's overlay.
-            if (movementAudio == null || movementAudio.isClosed()) {
-                try {
-                    movementAudio = movementRequest.attach();
-                } catch (IllegalStateException | IllegalArgumentException failure) {
-                    closeMovementAudio();
-                    LOGGER.log(Level.WARNING, "Movement audio unavailable for this act", failure);
-                    return;
-                }
-            }
-            if (movementAudio != null) movementAudio.beginStep();
+            if (movementRequest != null) movementAudio = movementRequest.beginStep();
         }
 
         @Override public GameSound localMovementSound() {
-            return movementAudio == null ? null : movementAudio.localSound();
+            return movementRequest == null ? null : movementRequest.localSound();
         }
 
         @Override public void playGhostMovementSound(String player, GameSound sound) {
@@ -973,9 +962,10 @@ final class HostedRunController {
         }
 
         private void closeMovementAudio() {
-            if (movementRequest != null) movementRequest.close();
+            var request = movementRequest;
             movementRequest = null;
             movementAudio = null;
+            if (request != null) request.close();
         }
 
         @Override public void queueRaceEvent(com.openggf.game.arena.RaceEvent event) {

@@ -19,6 +19,11 @@ public final class AudioManagerInternalAccess {
         return manager.prepareMovementAudio(mainPlayer);
     }
 
+    /** A performer-specific cue has already passed the lobby's main-player check. */
+    public static void playObservedAbilitySound(AudioManager manager, GameSound sound) {
+        manager.playObservedAbilitySound(sound);
+    }
+
     /** Window-thread service between semantic ticks, without a synthesis/history/command clock. */
     public static void serviceDevice(AudioManager manager) {
         Objects.requireNonNull(manager, "manager").servicePresentationDevice();

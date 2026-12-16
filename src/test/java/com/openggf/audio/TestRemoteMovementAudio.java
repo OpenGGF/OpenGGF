@@ -64,9 +64,9 @@ class TestRemoteMovementAudio {
         var audio = AudioManager.createDeviceFreePresentation();
         Object player = new Object();
         try (var request = audio.prepareMovementAudio(() -> player)) {
-            var first = request.attach();
+            var first = request.beginStep();
             audio.resetState();
-            try (var next = request.attach()) {
+            try (var next = request.beginStep()) {
                 first.close();
                 audio.observeMovementSound(player, GameSound.JUMP);
                 assertNull(first.localSound());
@@ -84,18 +84,81 @@ class TestRemoteMovementAudio {
              var second = audio.prepareSceneSamples(Map.of());
              var third = audio.prepareSceneSamples(Map.of());
              var request = audio.prepareMovementAudio(() -> player);
-             var mix = request.attach()) {
-            assertNull(request.attach());
+             var mix = request.beginStep()) {
+            assertSame(mix, request.beginStep());
+            audio.observeMovementSound(player, GameSound.JUMP);
             assertFalse(mix.isClosed());
             try (var fourth = audio.prepareSceneSamples(Map.of())) {
                 assertTrue(mix.isClosed());
-                assertNull(request.attach());
+                assertEquals(GameSound.JUMP, request.localSound());
+                assertNull(request.beginStep());
+                assertNull(request.localSound());
+                audio.playSfx(GameSound.ROLLING);
+                assertEquals(GameSound.ROLLING, request.localSound());
             }
-            try (var resumed = request.attach()) {
+            try (var resumed = request.beginStep()) {
                 assertNotNull(resumed);
             }
         } finally {
             audio.destroy();
+        }
+    }
+
+    @Test void failedDetachLeavesASilentReclaimableSlot() {
+        var audio = AudioManager.createDeviceFreePresentation();
+        try (var first = audio.prepareSceneSamples(Map.of());
+             var second = audio.prepareSceneSamples(Map.of());
+             var third = audio.prepareSceneSamples(Map.of());
+             var request = audio.prepareMovementAudio(() -> this);
+             var worker = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            var mix = request.beginStep();
+            var result = worker.submit(mix::close);
+            var failure = assertThrows(java.util.concurrent.ExecutionException.class, result::get);
+            assertInstanceOf(IllegalStateException.class, failure.getCause());
+            assertTrue(mix.isClosed());
+            assertDoesNotThrow(mix::close);
+            var resumed = request.beginStep();
+            assertNotNull(resumed);
+            assertNotSame(mix, resumed);
+        } finally {
+            audio.destroy();
+        }
+    }
+
+    @Test void presentingDoesNotCountAsRunningOutOfSceneSlots() {
+        var audio = AudioManager.createDeviceFreePresentation();
+        audio.beginCaptureMode(48000, 60);
+        try (var mix = audio.openMovementAudio(this)) {
+            var attempted = new java.util.concurrent.atomic.AtomicBoolean();
+            audio.setScenePcmSource((pcm, frames) -> {
+                attempted.set(true);
+                assertThrows(IllegalStateException.class, () -> audio.prepareSceneSamples(Map.of()));
+            });
+            audio.presentFrame(com.openggf.audio.presentation.PresentationMode.FORWARD);
+            assertTrue(attempted.get());
+            assertFalse(mix.isClosed());
+        } finally {
+            audio.endCaptureMode();
+            audio.destroy();
+        }
+    }
+
+    @Test void retriggerKeepsFadingInAfterThePreviousTailRunsOut() {
+        var samples = new short[256 * 2];
+        Arrays.fill(samples, 0, 248 * 2, (short) 10000);
+        try (var mix = new RemoteMovementAudio(() -> this, Map.of(GameSound.JUMP, samples), 48000, ignored -> {})) {
+            mix.play("a", GameSound.JUMP);
+            mix.render(new short[248 * 2], 248);
+            for (int i = 0; i < 4; i++) mix.beginStep();
+            mix.play("a", GameSound.JUMP);
+            var pcm = new short[100 * 2];
+            mix.render(pcm, 100);
+            int full = pcm[96 * 2];
+            assertTrue(full > 5000);
+            for (int frame = 0; frame < 96; frame++) {
+                assertEquals(full * frame / 96.0, pcm[frame * 2], 1);
+                assertEquals(pcm[frame * 2], pcm[frame * 2 + 1]);
+            }
         }
     }
 
@@ -167,17 +230,22 @@ class TestRemoteMovementAudio {
             audio.setSoundMap(sounds);
             try (var request = audio.prepareMovementAudio(() -> this)) {
                 org.mockito.Mockito.verify(loader).loadSfx(1);
-                assertNotNull(request.attach());
+                assertNotNull(request.beginStep());
                 audio.resetState();
                 audio.installMatchedSource(rom, profile, AudioRules.DEFAULT);
                 audio.setSoundMap(sounds);
-                assertNotNull(request.attach());
+                assertNotNull(request.beginStep());
                 org.mockito.Mockito.verify(loader).loadSfx(1);
                 audio.resetState();
                 audio.installMatchedSource(other, profile, AudioRules.DEFAULT);
                 audio.setSoundMap(sounds);
                 org.mockito.Mockito.verify(loader, org.mockito.Mockito.times(2)).loadSfx(1);
-                assertNotNull(request.attach());
+                assertNotNull(request.beginStep());
+                org.mockito.Mockito.when(loader.loadSfx(2)).thenThrow(new IllegalStateException("missing clip"));
+                audio.setSoundMap(Map.of(GameSound.JUMP, 2));
+                assertNull(request.beginStep());
+                audio.observeMovementSound(this, GameSound.JUMP);
+                assertEquals(GameSound.JUMP, request.localSound());
             }
         } finally {
             audio.destroy();
@@ -220,7 +288,7 @@ class TestRemoteMovementAudio {
         audio.setSoundMap(profile.getSoundMap());
         Object player = new Object();
         try (var request = audio.prepareMovementAudio(() -> player);
-             var mix = request.attach()) {
+             var mix = request.beginStep()) {
             mix.beginStep();
             audio.observeMovementSound(new Object(), GameSound.SKID);
             assertNull(mix.localSound());
