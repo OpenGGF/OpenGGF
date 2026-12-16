@@ -937,6 +937,11 @@ under the matching area heading; see the
   The Wing Fortress grabber preserves Sonic's horizontal subpixel position
   while he hangs.
 
+- **Sonic 2** now checks for character art when starting directly with
+  saved sidekicks. A lone Knuckles selection falls back to Tails when
+  Knuckles is unavailable. With an active Sonic 3 & Knuckles donor, both
+  can follow in the saved order. The saved preference stays intact.
+
 - **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
   and Death Egg. The selected team returns when a later level supports it.
   Retrying Sky Chase resets the Tornado's direction and vertical scroll.
@@ -2348,6 +2353,10 @@ under the matching area heading; see the
 - **Knuckles in Sonic 2 Casino Night flippers:** mirrored flippers use the
   lock-on program's slope data at the right edge, where Knuckles could
   previously enter the push animation without touching the flipper.
+
+- **Casino Night** keeps the launcher's head in front of the coil as it
+  compresses and springs back. The coil switches to its shorter picture
+  halfway down. Launch speed and timing are unchanged.
 
 - **S2 Casino Night boss:** an overlapping electrical check no longer hides
   the vehicle body from an invulnerable player's attack.

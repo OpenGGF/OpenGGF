@@ -8,8 +8,11 @@ import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RuntimeArtCoordinator;
+import com.openggf.game.patch.PatchContext;
 import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.kis2.Kis2GamePatch;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -203,6 +206,27 @@ class TestActiveGameplayTeamResolver {
 
         assertEquals(List.of("tails", "knuckles", "sonic"),
                 ActiveGameplayTeamResolver.resolveSidekicks(config));
+    }
+
+    @Test
+    void resolvedHostControlsBuiltinArtWithoutReorderingOrDroppingCreatorKeys() {
+        var stock = new Sonic2GameModule();
+        var lockOn = new Kis2GamePatch().apply(stock, mock(PatchContext.class));
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails,knuckles,owner:runner,tails");
+        assertEquals(List.of("tails", "owner:runner", "tails"),
+                ActiveGameplayTeamResolver.resolveSidekicks(stock, config));
+        assertEquals(List.of("tails", "knuckles", "owner:runner", "tails"),
+                ActiveGameplayTeamResolver.resolveSidekicks(lockOn, config));
+        assertEquals("tails,knuckles,owner:runner,tails", config.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE));
+    }
+
+    @Test
+    void launchOwnedTeamIsNeverResanitizedAsAConfiguredPreference() {
+        var selected = new SelectedTeam("sonic", List.of("knuckles"));
+        SessionManager.openGameplaySession(neutralGameModule(), SaveSessionContext.noSave("s2", selected, 0, 0));
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        assertEquals(selected.sidekicks(),
+                ActiveGameplayTeamResolver.resolveSidekicks(new Sonic2GameModule(), config));
     }
 
     private static CharacterDefinition definition(CharacterKey key, PlayerCharacter archetype) {
