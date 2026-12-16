@@ -584,7 +584,7 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.MgzEndBossRenderChild",
                     "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleButton",
+                    "com.openggf.game.sonic3k.objects.S3kUprightEggCapsuleButton",
                     "com.openggf.game.sonic3k.objects.TestS3kSelfContainedTransientRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.HCZCGZFanObjectInstance$FanPlatformChild",

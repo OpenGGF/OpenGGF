@@ -745,6 +745,10 @@ under the matching area heading; see the
   emit the original drifting leaves. The leaves occupy object slots during the
   fight, preserving the order of the miniboss camera release.
 
+- **End capsules** keep the button solid after a landing. The body opens
+  on its next turn. Released animals follow their original launch order,
+  so they no longer change the random sequence for later explosions.
+
 - **Mushroom Hill's Act 2 leaf blower** submits its Switch art on the
   switch's first dispatch. Each carrier sets the lift pose on its own first
   dispatch and starts moving the player on its next. The press and

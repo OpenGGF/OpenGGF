@@ -11,7 +11,7 @@ import java.util.List;
 /** One of the first nine entries in {@code ChildObjDat_86B9A}. */
 public final class FbzEndEggCapsuleAnimalInstance extends AbstractObjectInstance
         implements com.openggf.level.objects.ObjectVisualAnimationSource, SpawnRewindRecreatable {
-    private static final int[] OFFSETS = {0,-8,8,0x10,-0x10,-0x18,0x18,-4,4};
+    private static final int[] OFFSETS = AbstractS3kEggCapsuleInstance.animalOffsets();
     private static final int[] Y_VELOCITIES = {-0x380,-0x300,-0x280,-0x200};
     private int x, y, xSub, ySub, xVelocity, yVelocity, savedYVelocity, waitTimer;
     private boolean initialized;

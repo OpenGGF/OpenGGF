@@ -9,9 +9,10 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-/** Common fixed-capsule ROM state; native child graphs and results continuations remain adapters. */
+/** Fixed capsules share the opening sequence. Their button and results owners can differ. */
 public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstance {
     private static final int[] FRAGMENT_X = {0, -0x10, 0x10, -0x18, 0x18};
+    private static final int[] ANIMAL_X = {0, -8, 8, 0x10, -0x10, -0x18, 0x18, -4, 4};
     private final PlayerControlOwners nativeP2ControlOwners = new PlayerControlOwners();
     protected boolean opened;
     protected int mappingFrame;
@@ -42,22 +43,38 @@ public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstan
     protected boolean locksNativeP2CpuOnOpen() { return true; }
 
     /**
-     * loc_865EA (sonic3k.asm:181657-181666) creates ChildObjDat_86B7A
-     * (sonic3k.asm:182279-182291) before the animals.
+     * loc_865EA (sonic3k.asm:181657-181667) creates fragments, animals, then
+     * the subtype-8 controller. CreateChild1_Normal (sonic3k.asm:177015-177044)
+     * allocates after this capsule, so each admitted child gets its own turn
+     * later in the opening pass. No subsequent group can fit after a failure.
      */
-    protected final int spawnOpeningFragments() {
+    protected final int spawnOpeningChildren() {
         int firstSlot = -1;
         for (int i = 0; i < FRAGMENT_X.length; i++) {
             int index = i;
             var fragment = spawnChild(() -> new FbzEndEggCapsuleFragmentInstance(new ObjectSpawn(
                     getX() + FRAGMENT_X[index], getY() - 8, Sonic3kObjectIds.EGG_CAPSULE,
                     index << 1, 0, false, 0)));
+            if (fragment.getSlotIndex() < 0) return firstSlot;
             if (i == 0) firstSlot = fragment.getSlotIndex();
         }
+        // ChildObjDat_86B9A (sonic3k.asm:182291-182310) admits the first nine
+        // entries. sub_86A7A (sonic3k.asm:182173-182219) derives art, launch
+        // velocity and delay from the even subtype without drawing Random_Number.
+        for (int i = 0; i < ANIMAL_X.length; i++) {
+            int index = i;
+            var animal = spawnChild(() -> new FbzEndEggCapsuleAnimalInstance(new ObjectSpawn(
+                    getX() + ANIMAL_X[index], getY() - 4, Sonic3kObjectIds.EGG_CAPSULE,
+                    index << 1, 0, false, 0)));
+            if (animal.getSlotIndex() < 0) return firstSlot;
+        }
+        spawnChild(() -> new FbzEndEggCapsuleExplosionController(new ObjectSpawn(
+                getX(), getY(), Sonic3kObjectIds.EGG_CAPSULE, 8, 0, false, 0)));
         return firstSlot;
     }
 
     static int[] fragmentOffsets() { return FRAGMENT_X.clone(); }
+    static int[] animalOffsets() { return ANIMAL_X.clone(); }
 
     @Override public void releasePlayersForVisualDirection() {
         for (var player : nativeP2ControlOwners.players()) {
