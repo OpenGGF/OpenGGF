@@ -374,6 +374,8 @@ under the matching area heading; see the
 - **Marble Zone** keeps the fractional motion of Eggman's fire across
   bounces. The last stationary flames clear at the right time, and rings
   dropped in successive hits keep the original spin and sparkle timing.
+  When Sonic steps onto a block floating on lava, the platform he
+  just left no longer takes him back on the same turn.
 
 - **Time Attack** adds five acts that end without a results tally: Sonic 1's
   Scrap Brain 3 and Final Zone, and Sonic 2's Sky Chase, Wing Fortress and
