@@ -881,6 +881,19 @@ re-collection after adding delayed spill ordering and the `sub_24280` Y rewind).
 
 ---
 
+## Why picked-up rings can free a slot four steps early
+
+`Ani_RingSparkle` (sonic3k.asm:35884-35887) gives a delay of five.
+`loc_1AC00` (sonic3k.asm:36206-36215) pre-decrements, so each mapping
+lasts six passes. Elapsed-frame drawing needs six. A counter that already
+tests underflow, such as a lightning pickup's, reloads five.
+
+Check the slot again after all four frames. On pass +24 the `$FC` command
+advances the routine and leaves the mapping intact at `loc_1AC68`
+(sonic3k.asm:36254-36260). The caller still draws the ring. Only the
+following dispatch runs `loc_1A7E4` (sonic3k.asm:35705-35712) and frees
+the slot. `TestS3kLostRingSparkle` checks both the final tiles and reuse.
+
 ## P20 -- `SolidObjectFull`/`SolidObject_cont` right edge is inclusive when the ROM reject is `bhi`
 
 **Pattern.** S3K solid helpers that route through the standard

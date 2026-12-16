@@ -1073,15 +1073,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     }
 
     private void drawSparkle(RingManager ringManager) {
-        if (sparkleStartFrame < 0 || ringManager.getSparkleFrameCount() <= 0) {
-            return;
-        }
-        int elapsed = Math.max(0, lastFrameCounter - sparkleStartFrame);
-        int sparkleFrameOffset = elapsed / ringManager.getSparkleFrameDelay();
-        if (sparkleFrameOffset >= ringManager.getSparkleFrameCount()) {
-            return;
-        }
-        ringManager.drawSparkleAt(getX(), getY(), sparkleFrameOffset);
+        if (sparkleStartFrame < 0) return;
+        ringManager.drawLostRingSparkle(getX(), getY(), Math.max(0, lastFrameCounter - sparkleStartFrame));
     }
 
     private boolean collectedSparkleFinished(int frameCounter) {

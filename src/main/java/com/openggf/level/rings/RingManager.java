@@ -1122,6 +1122,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         renderer.drawFrameIndex(frameIndex, x, y);
     }
 
+    void drawLostRingSparkle(int x, int y, int elapsed) {
+        if (renderer == null || renderer.getSparkleFrameCount() <= 0) return;
+        int count = renderer.getSparkleFrameCount();
+        int delay = renderer.getSparkleFrameDelay();
+        int offset = elapsed / delay;
+        // loc_1AC68 (sonic3k.asm:36254-36260) leaves mapping_frame alone.
+        // loc_1A7D6 (sonic3k.asm:35705-35712) still draws it before the next pass deletes.
+        if (elapsed == count * delay && renderer.spriteSheet.drawsLastSparkleOnAdvance()) {
+            offset = count - 1;
+        }
+        if (offset < count) drawSparkleAt(x, y, offset);
+    }
+
     /**
      * Check if ring rendering is available.
      */
@@ -1693,7 +1706,9 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return false;
         }
 
-        ar.animationFrameTimer = renderer.getSparkleFrameDelay();
+        // loc_1AC00 (sonic3k.asm:36206-36215) reloads the script byte on
+        // underflow. A reload of 5 holds the mapping for six object passes.
+        ar.animationFrameTimer = renderer.spriteSheet.getSparkleTimerReload();
         if (ar.sparkleAnimationFrame >= renderer.getSparkleFrameCount()) {
             ar.sparkleAnimationFrame++;
             return false; // $FC advances routine; the next object pass deletes.
