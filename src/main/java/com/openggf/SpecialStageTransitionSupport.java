@@ -169,7 +169,7 @@ final class SpecialStageTransitionSupport {
             }
             return false;
         }
-        levelManager.loadCurrentLevel();
+        levelManager.loadCurrentLevel(com.openggf.game.LevelLoadMode.FULL, true);
         return enteredFromSanctuary(rewardKind);
     }
 

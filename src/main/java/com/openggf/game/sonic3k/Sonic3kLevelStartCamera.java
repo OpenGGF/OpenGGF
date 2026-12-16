@@ -19,18 +19,18 @@ final class Sonic3kLevelStartCamera {
     }
 
     static void initialize(Camera camera, int playerX, int playerY, boolean knuckles,
-                           int zone, int act, boolean checkpoint) {
-        initialize(camera, playerX, playerY, knuckles, zone, act, checkpoint, false);
+                           int zone, int act, boolean retainedPlayerStart) {
+        initialize(camera, playerX, playerY, knuckles, zone, act, retainedPlayerStart, false);
     }
 
     static void initialize(Camera camera, int playerX, int playerY, boolean knuckles,
-                           int zone, int act, boolean checkpoint, boolean standaloneSk) {
+                           int zone, int act, boolean retainedPlayerStart, boolean standaloneSk) {
         // Get_LevelSizeStart (sonic3k.asm:38108-38134) resets this word
         // before loc_6310 first tracks the freshly loaded player position.
         camera.resetYBias();
         int focusX = playerX;
         // loc_1BE46: restored starpost/Saved2 positions bypass every intro override.
-        if (!checkpoint) {
+        if (!retainedPlayerStart) {
             // loc_1BF1E: locked-on MHZ1 changes d1, not the player's x_pos.
             if (zone == Sonic3kZoneIds.ZONE_MHZ && act == 0 && !knuckles && !standaloneSk) {
                 focusX = 0x160;

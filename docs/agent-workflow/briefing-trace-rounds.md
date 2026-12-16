@@ -265,6 +265,13 @@ Native observations are diagnostic. They are not engine implementation authority
 A luminance conversion can drop a channel-only difference: `(0, 0, 1)` has
 luminance zero. Do not call that path exact pixel evidence.
 
+#### Retained engine clocks
+
+When a fixture reset replaces the engine root, a custom gameplay context can
+still own the previous root's object clock. Rebind the owning engine context,
+check that the native object clock is bound and compare the complete registry
+over two restores. The Post Two Ambush tests exposed this mismatch.
+
 #### Graphics-backend ownership
 
 Restoring the caller's GL backend includes an absent or empty property. One
