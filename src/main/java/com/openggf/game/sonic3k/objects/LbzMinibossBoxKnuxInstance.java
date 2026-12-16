@@ -56,7 +56,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
     private static final int CAMERA_MAX_X = 0x3C80;
     private static final int BOX_CHILD_DX = 0x20;
     private static final int FIGHT_START_CAMERA_Y = 0x932;
-    private static final int ARM_WAIT_FRAMES = 2 * 60 - 1;
+    static final int ARM_WAIT_FRAMES = 2 * 60 - 1;
     private static final int POST_DEFEAT_CHUNK_SWAP_WAIT = 0x1F;
     private static final int POST_DEFEAT_MAX_Y = 0xA80;
     /** ROM Obj_IncLevEndYGradual accumulates $8000 per frame. */
@@ -95,6 +95,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
 
     public LbzMinibossBoxKnuxInstance(ObjectSpawn spawn) {
         super(spawn, "LBZMinibossBoxKnux");
+        setRomWorldPositioned(false);
     }
 
     @Override
@@ -150,11 +151,10 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
             case AWAIT_SIGNPOST_CAMERA -> updateAwaitSignpostCamera();
             case FADE_TO_LEVEL_MUSIC -> startSignpost();
         }
-        // loc_8CFC8 creates the Child6_IncLevY worker with CreateChild6_Simple
-        // -> AllocateObjectAfterCurrent (sonic3k.asm:192664-192699,177210-177231,
-        // 37917-37930), which only ever returns a slot after this object. The
-        // ascending Process_Sprites walk therefore reaches the worker later in
-        // the same pass, including the pass that creates it.
+        // loc_8CFFE (sonic3k.asm:192678-192683) requests the level-height worker
+        // with CreateChild6_Simple (sonic3k.asm:177210-177230). The search in
+        // AllocateObjectAfterCurrent (sonic3k.asm:37957-37970) puts it later
+        // in the same walk. The detached path runs its first step here.
         updateGradualMaxYRaise();
     }
 
@@ -173,8 +173,14 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         camera.setMaxX((short) CAMERA_MAX_X);
         NativeViewportFraming.frameArena(camera);
         queueArenaArt();
-        leftRig.value = new LbzMinibossBoxRig(getX() - BOX_CHILD_DX, getY());
-        rightRig.value = new LbzMinibossBoxRig(getX() + BOX_CHILD_DX, getY());
+        if (getSlotIndex() < 0) {
+            leftRig.value = new LbzMinibossBoxRig(getX() - BOX_CHILD_DX, getY());
+            rightRig.value = new LbzMinibossBoxRig(getX() + BOX_CHILD_DX, getY());
+        } else {
+            // Create both boxes before either box gets to allocate its panels.
+            spawnChild(() -> new LbzMinibossBoxChild(this, getX() - BOX_CHILD_DX, getY(), 0));
+            spawnChild(() -> new LbzMinibossBoxChild(this, getX() + BOX_CHILD_DX, getY(), 2));
+        }
         phase = Phase.WAIT_FIGHT_START;
     }
 
@@ -184,10 +190,24 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         }
         // ROM loc_8CFB2 -> bit 1: the subtype-0 box child starts the miniboss
         // music fade and both children arm the 2*60-1 frame wait.
+        if (leftRig.value == null) {
+            // loc_8CFB2 sets bit 1 then waits on the defeat bits. The two
+            // loc_8D056 children own the delay and the subtype-zero music.
+            phase = Phase.FIGHT;
+        } else {
+            startMinibossMusic();
+            armTimer = ARM_WAIT_FRAMES;
+            phase = Phase.ARM_WAIT;
+        }
+    }
+
+    boolean boxesArmed() {
+        return phase == Phase.FIGHT;
+    }
+
+    void startMinibossMusic() {
         spawnFreeChild(() -> new SongFadeTransitionInstance(
                 MUSIC_FADE_FRAMES, Sonic3kMusic.MINIBOSS_S3.id));
-        armTimer = ARM_WAIT_FRAMES;
-        phase = Phase.ARM_WAIT;
     }
 
     private void updateArmWait() {
@@ -227,7 +247,7 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         if (levelMusicId > 0) {
             spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(levelMusicId));
         }
-        maxYRaiseActive = true;
+        maxYRaiseActive = getSlotIndex() < 0;
         maxYAccumulator = 0;
         // loc_8CFC8 writes Camera_stored_max_Y_pos and Camera_target_max_Y_pos
         // once, here; Obj_IncLevEndYGradual then moves Camera_max_Y_pos alone.
@@ -235,8 +255,20 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         if (armCamera != null) {
             armCamera.setMaxYTarget((short) POST_DEFEAT_MAX_Y);
         }
-        for (int x : WALL_EXPLOSION_X) {
-            wallExplosions.add(new S3kBossExplosionController(x, WALL_EXPLOSION_Y, 0, services().rng()));
+        if (getSlotIndex() < 0) {
+            for (int x : WALL_EXPLOSION_X) {
+                wallExplosions.add(new S3kBossExplosionController(x, WALL_EXPLOSION_Y, 0, services().rng()));
+            }
+        } else {
+            // loc_8CFFE calls CreateChild6_Simple twice. The five anchors all
+            // exist before any of them allocate an explosion controller.
+            spawnAfterCurrentSibling(() -> new RaiseMaxY(
+                    new ObjectSpawn(getX(), getY(), 0, 0, 0, false, 0)));
+            for (int i = 0; i < WALL_EXPLOSION_X.length; i++) {
+                int subtype = i << 1;
+                if (spawnAfterCurrentSibling(() -> new WallAnchor(new ObjectSpawn(
+                        getX(), getY(), 0, subtype, 0, false, 0))).getSlotIndex() < 0) break;
+            }
         }
         chunkSwapTimer = POST_DEFEAT_CHUNK_SWAP_WAIT;
         phase = Phase.POST_DEFEAT;
@@ -301,6 +333,56 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         int delta = maxYAccumulator >>> 16;
         int nextMax = Math.min(POST_DEFEAT_MAX_Y, currentMax + delta);
         camera.setMaxYCurrent((short) nextMax);
+    }
+
+    /** Obj_IncLevEndYGradual overshoots before clamping (sonic3k.asm:178306-178321). */
+    static final class RaiseMaxY extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private int accumulator;
+
+        RaiseMaxY(ObjectSpawn spawn) {
+            super(spawn, "LBZIncLevEndY");
+            setRomWorldPositioned(false);
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            var camera = services().camera();
+            accumulator += INC_LEVEL_END_Y_STEP;
+            int next = camera.getMaxY() + (accumulator >>> 16);
+            camera.setMaxYCurrent((short) Math.min(POST_DEFEAT_MAX_Y, next));
+            if (next > POST_DEFEAT_MAX_Y) ObjectLifetimeOps.expireDynamic(this);
+        }
+    }
+
+    /** loc_8D0AE survives its burst and the handoff (sonic3k.asm:192744-192756). */
+    static final class WallAnchor extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, ObjectVisualFacing.Container {
+        private int wait = 0x100;
+
+        WallAnchor(ObjectSpawn spawn) {
+            super(spawn, "LBZWallAnchor");
+            setRomWorldPositioned(false);
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (wait == 0x100) {
+                updateDynamicSpawn(WALL_EXPLOSION_X[spawn.subtype() >>> 1], WALL_EXPLOSION_Y);
+                spawnChild(() -> new LbzMinibossInstance.ExplosionControl(getX(), getY()));
+            } else if (wait < 0) {
+                // Obj_Wait installs Go_Delete_Sprite before deletion on the next pass.
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            wait--;
+        }
     }
 
     private void tickWallExplosions() {
@@ -385,10 +467,9 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         }
     }
 
-    // Obj_LBZMinibossBoxKnux never draws itself; each loc_8D046 box child spawns ChildObjDat_8D25C
-    // pieces that take ObjDat3_8D23C priority $100 at loc_8CE64 (sonic3k.asm:192888) and each
-    // drifting piece rewrites $380 at loc_8CF10 (sonic3k.asm:192603). The rigs track the per-piece
-    // word and this owner draws each piece in that piece's bucket.
+    // Only detached rigs draw here. In the level loc_8CE64 (sonic3k.asm:192526-192529)
+    // applies ObjDat3_8D23C (sonic3k.asm:192885-192889) at priority $100.
+    // Drifting pieces reach $380 at loc_8CF10 (sonic3k.asm:192601-192604).
     private static final int PRIORITY_BUCKET = LbzMinibossBoxRig.PIECE_PRIORITY_BUCKET;
 
     @Override

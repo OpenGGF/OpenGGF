@@ -19,6 +19,7 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomWorldPositionedObject;
@@ -309,8 +310,10 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             LOG.fine("Could not play signpost SFX: " + e.getMessage());
         }
 
-        // Spawn the stub/post child
-        spawnDynamicObject(new S3kSignpostStubChild(this));
+        // loc_83816 (sonic3k.asm:176230-176237) creates the base from
+        // Child1_EndSignStub (sonic3k.asm:176555-176558). The first free
+        // slot after the sign wins even if a lower slot is free.
+        spawnChild(() -> new S3kSignpostStubChild(this));
 
         state = State.FALLING;
         LOG.fine("S3K Signpost INIT -> FALLING at X=" + worldX + " Y=" + worldY);
@@ -392,8 +395,9 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     }
 
     private void spawnRomSparkle() {
-        spawnDynamicObject(new S3kSignpostSparkleChild(
-                worldX, worldY + romSparkleYOffset(services().rng())));
+        // CreateChild6_Simple (sonic3k.asm:177210-177229) copies the
+        // pre-move words. Only an admitted child's dispatch rolls its Y.
+        spawnChild(() -> new S3kSignpostSparkleChild(worldX, worldY));
     }
 
     /**
@@ -501,6 +505,11 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             LOG.fine("Could not play signpost bump SFX: " + e.getMessage());
         }
 
+        // sub_83A70 (sonic3k.asm:176482-176490) requests the score
+        // before moving the sign. Child6_EndSignScore (sonic3k.asm:176562-176564)
+        // starts at the sign's centre. The award survives a full suffix.
+        spawnChild(() -> new Sonic3kPointsObjectInstance(
+                new ObjectSpawn(worldX, worldY, 0x29, 0, 0, false, 0), services(), 100));
         services().gameState().addScore(100);
         bumpCooldown = BUMP_COOLDOWN;
         LOG.fine("S3K Signpost bumped! xVel=" + xVel);

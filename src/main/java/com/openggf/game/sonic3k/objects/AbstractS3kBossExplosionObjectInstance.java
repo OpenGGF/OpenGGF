@@ -20,16 +20,26 @@ abstract class AbstractS3kBossExplosionObjectInstance extends AbstractObjectInst
         y = spawn.y();
     }
 
+    /** Stationary sources enter Obj_Wait immediately. A moving source may
+     * spend its first turn installing the callback and its initial position. */
+    protected boolean prepareExplosionStep() { return true; }
+
     @Override
     public final void update(int vIntRunCount, PlayableEntity player) {
-        waitCounter = (short) (waitCounter - 1);
-        if (waitCounter >= 0) return;
-
-        remaining = (remaining - 1) & 0xFF;
+        // Obj_BossExpControl1 (sonic3k.asm:176828-176844) counts down
+        // before requesting a child. At zero, loc_83EC2 (sonic3k.asm:176872-176873)
+        // calls Go_Delete_Sprite (sonic3k.asm:179227-179230), which keeps the
+        // controller's slot for the rest of that walk.
         if (remaining == 0) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
+        if (!prepareExplosionStep()) return;
+        waitCounter = (short) (waitCounter - 1);
+        if (waitCounter >= 0) return;
+
+        remaining = (remaining - 1) & 0xFF;
+        if (remaining == 0) return;
         waitCounter = 2;
         ObjectManager manager = services().objectManager();
         if (manager == null) return;
