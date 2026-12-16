@@ -81,6 +81,10 @@ matched 31,795 native observations on each entry path (2026-12-16).
 
 ### Sonic 3 & Knuckles
 
+The 16 December [Hydrocity bonus-entry check](../architecture/validation/levels/s3k-hcz1-sonic.md#miniboss-water-column-and-bonus-star-order-2026-12-16)
+found 134 Tails and 250 Knuckles star-position differences. The miniboss
+water child closes both gaps. Absolute slots require the earlier act history.
+
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
 | Knuckles Super `slots_2` | A cage payout crossed 50 at row 1150. The pickup at 1490 awarded a Continue. X, Y and award deltas agree over 2,072 active samples. | 2026-12-16 | [Both visits and return](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return) |

@@ -256,6 +256,11 @@ reserved-slot execution, previous-frame visibility, and rewind of the
 display-only submissions. They exercise the same ordinary-level dispatch
 used by the Sky Chase Seg25 death tail.
 
+The [Hydrocity miniboss water column](../architecture/validation/levels/s3k-hcz1-sonic.md#miniboss-water-column-and-bonus-star-order-2026-12-16)
+keeps its slot through sign handoff. Tails and Knuckles match the native
+star positions before bonus entry. Standalone slot history, other child
+families and wider approaches remain separate checks.
+
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover
 both dispatch orders, a full object table and recreation between passes.
