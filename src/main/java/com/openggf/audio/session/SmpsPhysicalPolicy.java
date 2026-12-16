@@ -93,7 +93,7 @@ public interface SmpsPhysicalPolicy {
         return Optional.empty();
     }
 
-    /** ROM work performed when a non-immediate music load begins. */
+    /** Writes at music-load entry, before any decompression or activation. */
     default SmpsWriteProgram beginMusicLoad() {
         return SmpsWriteProgram.EMPTY;
     }

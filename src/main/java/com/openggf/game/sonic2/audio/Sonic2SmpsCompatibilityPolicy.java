@@ -21,6 +21,7 @@ public final class Sonic2SmpsCompatibilityPolicy
             new Identity("sonic2-compatibility-v1");
     private static final LegacyCompatibilitySmpsPhysicalPolicy DELEGATE =
             LegacyCompatibilitySmpsPhysicalPolicy.INSTANCE;
+    static final SmpsWriteProgram SILENCE_ALL = silenceAll();
 
     private Sonic2SmpsCompatibilityPolicy() {
     }
@@ -83,10 +84,24 @@ public final class Sonic2SmpsCompatibilityPolicy
 
     @Override
     public SmpsWriteProgram beginMusicLoad() {
-        // s2.sounddriver.asm zBGMLoad enters zInitMusicPlayback before
-        // OptimiseDriver=0 zSaxmanDec: 6 key-offs, 192 register clears and
-        // four PSG silences. FixDriverBugs=0 is the shipped path.
-        return DELEGATE.stopAll();
+        // zBGMLoad (s2.sounddriver.asm:1738-1739) enters zInitMusicPlayback
+        // even for uncompressed songs. Its shipped FixDriverBugs=0 tail
+        // (:2631-2653) silences all channels. The fixed driver only primes their types.
+        return SILENCE_ALL;
+    }
+
+    private static SmpsWriteProgram silenceAll() {
+        List<SmpsChipWrite> writes = new ArrayList<>(202);
+        // zFMSilenceAll (s2.sounddriver.asm:2518-2540) counts down across both parts.
+        for (int channel : new int[] {2, 6, 1, 5, 0, 4}) {
+            writes.add(new SmpsChipWrite.Ym2612(0, 0x28, channel));
+        }
+        for (int register = 0x30; register < 0x90; register++) {
+            writes.add(new SmpsChipWrite.Ym2612(0, register, 0xFF));
+            writes.add(new SmpsChipWrite.Ym2612(1, register, 0xFF));
+        }
+        writes.addAll(SmpsWriteProgram.SILENCE_ALL_PSG.writes());
+        return new SmpsWriteProgram(writes);
     }
 
     @Override

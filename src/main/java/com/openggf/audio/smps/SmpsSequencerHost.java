@@ -15,9 +15,17 @@ public interface SmpsSequencerHost {
         return false;
     }
 
-    /** Whether the restore delay runs before testing the remaining fade steps. */
-    default boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
-        return false;
+    /**
+     * Host rules for a song fading back in after an override.
+     * Keeping the delay means both waiting out the final step and preserving
+     * an unfinished wait when a new override interrupts the fade.
+     */
+    record RestoreFadeRules(boolean stepBeforeDispatch, boolean keepDelay, boolean usePsgTrackVolume) {
+        public static final RestoreFadeRules DEFAULT = new RestoreFadeRules(false, false, false);
+    }
+
+    default RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
+        return RestoreFadeRules.DEFAULT;
     }
 
     /** Accepts a native restore for completion when the current track walk unwinds. */
