@@ -15,6 +15,9 @@ matching area heading; see the
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   Angel Island also avoids allocating a background framebuffer as wide as the level.
+- Keep Sonic 2's player sprites intact when the animation changes. A new pose
+  could briefly show pieces of the previous one. The optional Player Bounds
+  outline follows the displayed pose.
 - Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
   poses directly and finding their animation periods in a single pass.
 - Lower generated record methods to direct bytecode in the Android package.
@@ -56,6 +59,8 @@ matching area heading; see the
 
 - The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
   subset. Linux component pixel tests can select either API with surfaceless EGL.
+  After drawing a tilemap, scene effects now restore the previous texture on
+  the unit used by the second atlas page.
 - Prepared the shared boot, menu, level-load, rewind and save paths for Android
   by isolating desktop runtime services and using the engine PNG codec. The
   Android package backports newer Java calls for Android 10. Each APK build

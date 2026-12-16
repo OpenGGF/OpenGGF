@@ -4,12 +4,15 @@ import com.openggf.level.Level;
 import com.openggf.level.LevelGeometry;
 import com.openggf.level.LevelTilemapManager;
 import com.openggf.level.Pattern;
+import com.openggf.level.render.ScenePresentationPass;
 import com.openggf.tools.PresentationOffscreenTestContext;
+import com.openggf.tools.RgbaTextureTestReadback;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryStack;
 
 import java.util.Arrays;
 
+import static com.openggf.platform.gl.GL.*;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.CORE_41;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.lwjgl.opengl.GL11.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -30,6 +32,7 @@ class TestTilemapGpuRendererAtlasPages {
              var stack = MemoryStack.stackPush()) {
             var atlas = new PatternAtlas(8, 8);
             var renderer = new TilemapGpuRenderer(width);
+            var scene = new ScenePresentationPass();
             int palette = glGenTextures();
             try {
                 atlas.init();
@@ -41,10 +44,9 @@ class TestTilemapGpuRendererAtlasPages {
                 assertEquals(1, second.atlasIndex());
                 assertEquals(first.slot(), second.slot(), "only the page byte differs");
 
-                var graphics = mock(GraphicsManager.class);
-                when(graphics.getPatternAtlas()).thenReturn(atlas);
-                when(graphics.getPatternAtlasEntry(0)).thenReturn(first);
-                when(graphics.getPatternAtlasEntry(1)).thenReturn(second);
+                var graphics = new GraphicsManager();
+                graphics.installLevelAtlas(atlas);
+                graphics.setViewport(0, 0, width, height);
                 var level = mock(Level.class);
                 when(level.getPatternCount()).thenReturn(2);
                 var tilemaps = new LevelTilemapManager(
@@ -69,21 +71,41 @@ class TestTilemapGpuRendererAtlasPages {
                     renderer.setTilemapData(layer, descriptors, 2, 2);
                     glClearColor(0, 0, 1, 1);
                     glClear(GL_COLOR_BUFFER_BIT);
-                    renderer.render(layer, width, height, 0, 0, width, height,
-                            0, 0, 8, 8, atlas.getTextureId(), palette, 0, -1, true, false, false, height);
+                    glActiveTexture(GL_TEXTURE8);
+                    glBindTexture(GL_TEXTURE_2D, palette);
+                    glActiveTexture(GL_TEXTURE0);
+                    scene.render(graphics, ScenePresentationPass.Frame.stock(0, 0), null,
+                            () -> renderer.render(layer, width, height, 0, 0, width, height,
+                                    0, 0, 8, 8, atlas.getTextureId(), palette, 0, -1, true, false, false, height),
+                            () -> {}, 0, 0, width, height);
+                    assertEquals(GL_TEXTURE0, glGetInteger(GL_ACTIVE_TEXTURE));
+                    glActiveTexture(GL_TEXTURE8);
+                    assertEquals(palette, glGetInteger(GL_TEXTURE_BINDING_2D), layer + " leaked second atlas binding");
+                    glActiveTexture(GL_TEXTURE0);
                     glReadPixels(0, 4, width, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
                     assertEquals(255, Byte.toUnsignedInt(pixels.get(4 * 4)), layer + " page 0 red");
                     assertEquals(0, Byte.toUnsignedInt(pixels.get(4 * 4 + 1)), layer + " page 0 green");
                     assertEquals(0, Byte.toUnsignedInt(pixels.get(12 * 4)), layer + " page 1 red");
                     assertEquals(255, Byte.toUnsignedInt(pixels.get(12 * 4 + 1)), layer + " page 1 green");
                 }
-                var readback = TilemapSamplingDiagnostics.readTextures(
-                        renderer, atlas.getTextureId(), palette,
-                        com.openggf.tools.fbzvisual.TilemapTextureReadback::read);
-                assertArrayEquals(descriptors, readback.get("foreground.rgba"));
-                assertArrayEquals(descriptors, readback.get("background.rgba"));
+                if (isEmbedded()) {
+                    // ES has no glGetTexImage. Read each logical plane through an FBO.
+                    TilemapSamplingDiagnostics.TextureReader reader =
+                            (id, indexed, w, h) -> RgbaTextureTestReadback.read(id, w, h);
+                    assertArrayEquals(descriptors, TilemapSamplingDiagnostics.readPlane(
+                            renderer.foregroundTextureForDiagnostics(), reader));
+                    assertArrayEquals(descriptors, TilemapSamplingDiagnostics.readPlane(
+                            renderer.backgroundTextureForDiagnostics(), reader));
+                } else {
+                    var readback = TilemapSamplingDiagnostics.readTextures(
+                            renderer, atlas.getTextureId(), palette,
+                            com.openggf.tools.fbzvisual.TilemapTextureReadback::read);
+                    assertArrayEquals(descriptors, readback.get("foreground.rgba"));
+                    assertArrayEquals(descriptors, readback.get("background.rgba"));
+                }
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
+                scene.cleanup();
                 renderer.cleanup();
                 atlas.cleanup();
                 glDeleteTextures(palette);

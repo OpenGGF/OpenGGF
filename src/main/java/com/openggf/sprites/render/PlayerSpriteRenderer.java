@@ -105,10 +105,11 @@ public class PlayerSpriteRenderer {
     }
 
     public void drawFrame(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip) {
-        SpriteMappingFrame frame = prepareFrame(frameIndex);
+        int displayedFrame = frameForDraw(frameIndex);
+        SpriteMappingFrame frame = prepareFrame(displayedFrame);
         if (frame == null) return;
         var subject = com.openggf.graphics.SpritePresentation.subject(graphicsManager);
-        PlayerHeadProfile.FrameHead mask = headPresentationStatus(frameIndex);
+        PlayerHeadProfile.FrameHead mask = headPresentationStatus(displayedFrame);
         boolean head = subject.part() == com.openggf.graphics.SpritePresentation.Part.BODY
                 && subject.headScalePercent() != 100 && mask.kind() == PlayerHeadProfile.Kind.MASKED;
         if (head && headFragmentBase < 0)
@@ -150,13 +151,25 @@ public class PlayerSpriteRenderer {
 
     void drawNativeTiles(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip,
                          SpritePieceRenderer.TileConsumer consumer) {
-        var frame = prepareFrame(frameIndex);
+        var frame = prepareFrame(frameForDraw(frameIndex));
         if (frame == null) return;
         for (var piece : frame.pieces()) {
             SpritePieceRenderer.renderPiece(piece, originX, originY,
                     pieceBase(piece), resolveRenderPaletteIndex(artSet.paletteIndex()),
                     hFlip, vFlip, consumer);
         }
+    }
+
+    int frameForDraw(int requested) {
+        if (!residentBankQueued || residentBankExternal || lastFrame < 0 || requested == lastFrame
+                || requested < 0 || requested >= artSet.mappingFrames().size()) {
+            return requested;
+        }
+        // Level_MainLoop (s2.asm:5088-5112) builds the sprite table after the objects queue art.
+        // Vint_Level (s2.asm:758-781) publishes that table and its tiles together. Until service,
+        // use the layout that matches the resident bank. Empty cues reuse those tiles directly.
+        var cues = dplcFrame(requested);
+        return cues == null || cues.requests().isEmpty() ? requested : lastFrame;
     }
 
     private SpriteMappingFrame prepareFrame(int frameIndex) {
