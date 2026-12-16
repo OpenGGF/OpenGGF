@@ -326,6 +326,10 @@ public final class ObjectManagerInternalAccess {
                         && zones.zoneKey(zone) instanceof com.openggf.game.ZoneKey.Mod;
         var order = module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class);
         manager.placement.setStoredLayoutOrder(order != null && (!editedLayout || order.includesEditedLayouts()));
+        if (!editedLayout && order != null && manager.stageplayDirection == null && manager.stageplayActivation == null
+                && module.getGameService(com.openggf.game.internal.UntrackedEntriesSpawnWhileLive.class) != null) {
+            manager.placement.spawnUntrackedEntriesWhileLive();
+        }
     }
 
     /**
