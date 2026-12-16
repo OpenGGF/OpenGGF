@@ -36,13 +36,15 @@ class TestRemoteMovementAudio {
         assertEquals(-6, db(ducking, "b", GameSound.SPINDASH_RELEASE, 200), 0.001);
     }
 
-    @Test void jumpsFallGraduallyAndRecoverOverTwentySeconds() {
+    @Test void fourJumpRepeatsReachTheFloorAndRecoverOverTwentySeconds() {
         var ducking = new MovementDucking();
-        for (int i = 0; i <= 15; i++) {
-            assertEquals(Math.max(-12, -i), db(ducking, "a", GameSound.JUMP, i * 6), 0.001);
+        int step = 0;
+        for (int expected : new int[]{0, -3, -6, -9, -12, -12}) {
+            assertEquals(expected, db(ducking, "a", GameSound.JUMP, step), 0.001);
+            step += 6;
         }
-        assertEquals(-6, db(ducking, "a", GameSound.JUMP, 90 + 606), 0.001);
-        assertEquals(0, db(ducking, "a", GameSound.JUMP, 90 + 606 + 1206), 0.001);
+        assertEquals(-6, db(ducking, "a", GameSound.JUMP, step + 600), 0.001);
+        assertEquals(0, db(ducking, "a", GameSound.JUMP, step + 600 + 1206), 0.001);
     }
 
     @Test void eachPlayerAndNoiseGroupHasItsOwnHistory() {
@@ -154,7 +156,7 @@ class TestRemoteMovementAudio {
             var pcm = new short[100 * 2];
             mix.render(pcm, 100);
             int full = pcm[96 * 2];
-            assertTrue(full > 5000);
+            assertEquals(6500 * Math.pow(10, -3.0 / 20), full, 1);
             for (int frame = 0; frame < 96; frame++) {
                 assertEquals(full * frame / 96.0, pcm[frame * 2], 1);
                 assertEquals(pcm[frame * 2], pcm[frame * 2 + 1]);
@@ -174,7 +176,7 @@ class TestRemoteMovementAudio {
             mix.play("a", GameSound.JUMP);
             mix.play("b", GameSound.JUMP);
             mix.render(pcm, 1);
-            assertEquals(6500 + Math.round(6500 * Math.pow(10, -1.0 / 20)), pcm[0]);
+            assertEquals(6500 + Math.round(6500 * Math.pow(10, -3.0 / 20)), pcm[0]);
         }
     }
 
@@ -307,7 +309,7 @@ class TestRemoteMovementAudio {
                 assertEquals(supported, peak(samples) > 100, sound.name());
                 assertEquals(0, peak(Arrays.copyOfRange(samples, second * 3, samples.length)), sound.name());
             }
-            // Duplicate samples from the same performer count once. The second jump is one dB quieter.
+            // Duplicate samples from the same performer count once. The second jump is 3 dB quieter.
             var jump = new short[audio.outputSampleRate() * 2];
             for (int i = 0; i < 4; i++) mix.beginStep();
             mix.play("a", GameSound.JUMP);
@@ -316,7 +318,7 @@ class TestRemoteMovementAudio {
             var recovered = new short[jump.length];
             mix.play("a", GameSound.JUMP);
             mix.render(recovered, recovered.length / 2);
-            assertEquals(-1, 20 * Math.log10((double) peak(jump) / peak(recovered)), 0.02);
+            assertEquals(-3, 20 * Math.log10((double) peak(jump) / peak(recovered)), 0.02);
             for (int i = 0; i < 4; i++) mix.beginStep();
             var local = new short[1600];
             Arrays.fill(local, Short.MAX_VALUE);

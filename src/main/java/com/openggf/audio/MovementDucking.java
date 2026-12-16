@@ -9,7 +9,7 @@ final class MovementDucking {
     private enum Group {
         // dB per repeat, maximum cut, idle hold (or rolling window), recovery, free window events
         SPINDASH(6, 18, 180, 180, 3),
-        JUMP    (1, 12,   6, 1200, 0),
+        JUMP    (3, 12,   6, 1200, 0),
         SKID    (2, 12,   6, 120, 0),
         ROLL    (2, 12,   6, 120, 0);
 
