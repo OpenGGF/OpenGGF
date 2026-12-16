@@ -21,7 +21,7 @@ import java.util.function.BooleanSupplier;
 import static org.lwjgl.glfw.GLFW.*;
 
 /**
- * Records the ordinary first-boot Time Attack flow beside 255 local protocol peers.
+ * Records Time Attack beside up to 255 local protocol peers with the setup guide skipped.
  * Inputs: OUTPUT, repository/ROM root, player count (2..256), optional window seconds
  * and a recorded route file or directory.
  * Uses the maintained GHZ1 controller movie; reads no trace state and never forces
@@ -41,7 +41,7 @@ public final class TimeAttackCapacityVideoTool {
     private final short[] samples;
     private final byte[] sampleBytes;
     private final long started;
-    private String stage = "First boot";
+    private String stage = "Startup (setup guide skipped)";
     private int movieFrame;
     private Bk2FrameInput previous;
     private boolean driving;
@@ -100,7 +100,7 @@ public final class TimeAttackCapacityVideoTool {
         started = System.nanoTime();
         capture.beforeFrame(ignored -> before());
         capture.afterFrame(ignored -> after());
-        chapter("First boot");
+        chapter("Startup (setup guide skipped)");
         } catch (Throwable failure) {
             try { close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
             if (failure instanceof Exception exception) throw exception;
@@ -261,7 +261,7 @@ public final class TimeAttackCapacityVideoTool {
         await(() -> naturalFinish, 6000, "natural level completion");
         captureWindow.end(); captureWindow.commit();
         await(() -> peers.sentFinishes() == peers.botCount(),
-                peers.multipleRoutes() ? peers.remainingFrames() : 1500, "bot finishes");
+                peers.multipleRoutes() ? peers.remainingFrames() + 120 : 1500, "bot finishes");
         capture.frames(60);
         peers.requestAllStandings();
         await(() -> peers.allStandingsReceived(), 1200, "all 256 accepted standings");

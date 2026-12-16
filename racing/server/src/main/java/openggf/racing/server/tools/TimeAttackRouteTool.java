@@ -2,6 +2,7 @@ package openggf.racing.server.tools;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.NullAudioBackend;
+import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;
 import com.openggf.net.ghost.GhostFrame;
@@ -45,6 +46,12 @@ public final class TimeAttackRouteTool {
             List<GhostFrame> frames = new ArrayList<>(count);
             byte[] encoded = new byte[GhostFrameCodec.BYTES];
             for (int i = 0; i < count; i++) { input.readFully(encoded); frames.add(GhostFrameCodec.decode(encoded, 0)); }
+            for (int i = 1; i < frames.size(); i++) {
+                if (!GhostPackSchedule.withinSpeedLimit(frames.get(i - 1), frames.get(i))) {
+                    throw new IOException(path + " frame " + i + " exceeds the relay speed limit of "
+                            + TrackValidationProfile.GLOBAL_SPEED_CEILING_PX_PER_FRAME + " px per axis");
+                }
+            }
             try { return new Route(frames, first); }
             catch (IllegalArgumentException invalid) { throw new IOException("route metadata", invalid); }
         }
@@ -71,21 +78,19 @@ public final class TimeAttackRouteTool {
     static List<Route> readRoutes(Path path) throws IOException {
         if (!Files.isDirectory(path)) return List.of(read(path));
         List<Route> routes = new ArrayList<>();
-        for (Path file : files(path, ".ghost")) {
-            Route route = read(file);
-            // Reject a bad stream before filling the room. GHZ1 has no track wrap,
-            // but the wire centres are 16-bit words (see TrackRules.delta).
-            int max = TrackValidationProfile.GLOBAL_SPEED_CEILING_PX_PER_FRAME;
-            for (int i = 1; i < route.frames().size(); i++) {
-                GhostFrame a = route.frames().get(i - 1), b = route.frames().get(i);
-                int dx = (short) (b.x() - a.x()), dy = (short) (b.y() - a.y());
-                if (Math.abs(dx) > max || Math.abs(dy) > max) {
-                    throw new IOException(file + " frame " + i + ": delta " + dx + "," + dy + " exceeds " + max);
-                }
-            }
-            routes.add(route);
-        }
+        for (Path file : files(path, ".ghost")) routes.add(read(file));
         return List.copyOf(routes);
+    }
+
+    static void checkPrefix(Bk2Movie movie, Bk2Movie reference) throws IOException {
+        if (movie.getFrameCount() <= MOVIE_START || reference.getFrameCount() <= MOVIE_START) {
+            throw new IOException(movie.getSourcePath() + ": expected GHZ1 input starting at frame " + MOVIE_START);
+        }
+        for (int i = 0; i < MOVIE_START; i++) {
+            if (!movie.getFrame(i).equals(reference.getFrame(i))) {
+                throw new IOException(movie.getSourcePath() + ": ghz1_fullrun boot prefix differs at frame " + i);
+            }
+        }
     }
 
     // Keep the recorder's GL, audio and game singletons out of the video JVM
@@ -110,6 +115,10 @@ public final class TimeAttackRouteTool {
 
     private static void batch(Path root, Path output, Path directory) throws Exception {
         var movies = files(directory, ".bk2");
+        // Check the complete set before spending time on rendering or leaving partial results.
+        var loader = new Bk2MovieLoader();
+        var reference = loader.load(root.resolve(DEFAULT_MOVIE));
+        for (Path movie : movies) checkPrefix(loader.load(movie), reference);
         Files.createDirectories(output);
         try (var existing = Files.list(output)) {
             if (existing.findAny().isPresent()) throw new IOException("Expected empty output directory: " + output);
@@ -133,7 +142,10 @@ public final class TimeAttackRouteTool {
         System.setProperty("openggf.headless.gl", "surfaceless-egl");
         AudioManager.getInstance().setBackend(new NullAudioBackend());
         Path root = Path.of(args[0]), output = Path.of(args[1]);
-        var movie = new Bk2MovieLoader().load(args.length == 3 ? Path.of(args[2]) : root.resolve(DEFAULT_MOVIE));
+        var loader = new Bk2MovieLoader();
+        var reference = loader.load(root.resolve(DEFAULT_MOVIE));
+        var movie = args.length == 3 ? loader.load(Path.of(args[2])) : reference;
+        checkPrefix(movie, reference);
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
         List<GhostFrame> frames = new ArrayList<>();
         int first = -1;

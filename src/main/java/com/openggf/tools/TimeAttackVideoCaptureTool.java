@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 import static org.lwjgl.glfw.GLFW.*;
 
 /**
- * Display-free capture driver for the ordinary Engine startup and Time Attack UI.
+ * Display-free capture driver for Engine startup and Time Attack with the setup guide skipped.
  * Inputs: an output/profile directory and an existing ROM directory. Run with an
  * isolated working directory: the mod's identity and ghost paths are relative to it.
  * Origin: 2026-10-21 Time Attack relay-capacity video task.
@@ -182,7 +182,7 @@ public final class TimeAttackVideoCaptureTool implements AutoCloseable {
     }
 
     /**
-     * Ordinary fresh-start route; every transition is driven by the actual input handler. Time
+     * After skipping setup, the actual input handler drives every transition. Time
      * Attack is a bundled mod: it reaches Extras only when the engine's classpath carries the
      * bundled-mod manifest that {@code package} writes, so a build without it fails here instead of
      * navigating the title into some other page.
