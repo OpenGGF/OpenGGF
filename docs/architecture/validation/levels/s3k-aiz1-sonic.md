@@ -1196,6 +1196,32 @@ and countdown value for AIZ1 and both HCZ bosses through the public update.
 Existing route, donor/team/viewport and native pixel qualification gaps remain;
 this local correction does not renew whole-act certification.
 
+## Knuckles and rings after a fatal hit
+
+The 16 December check uses the second Angel Island segment in the
+Knuckles Super Emerald campaign. The lead dies on row 4,194. Slot 27
+has already moved to (829,679) with velocity (−196,−932). On 4,195
+the player continues falling while that ring stays put. Executing its
+routine again moved it to (828,675) and changed its vertical speed
+to −908. The error continued for 32 rings over 141 completed passes.
+
+Process_Sprites (sonic3k.asm:36005-36014) reads the primary routine
+before dispatch. Routine $C and competition take the full turn.
+Otherwise, from routine 6, loc_1AB0E (sonic3k.asm:36040-36046)
+runs slots 0–3 and 94–109. For slots 4–93 sub_1AB1A
+(sonic3k.asm:36051-36060) retains the visible sprites. The fixed
+owners and player still run.
+
+The independent replay passed all 5,174 rows. Comparing the original
+power-on movie by input and occupied slot now matches 5,344 physical
+and 4,608 completed moving-ring observations. The preceding check
+matched 96 completed observations. This is an object-motion comparison.
+The earlier camera result above covered a different property.
+
+The current full campaign also crosses the reload on the development
+base. Other death causes, alternate widths and final sprite pixels
+remain outside this ring comparison.
+
 ## Music ownership follow-up (2026-11-02)
 
 The [cross-game music audit](../../audits/2026-11-02-music-transitions.md)
