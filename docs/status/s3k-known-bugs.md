@@ -10,16 +10,6 @@ For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 The [campaign pause cheats playback limitation](known-bugs.md#campaign-pause-cheats-in-recordings-and-playback)
 also applies to movies that unlock the cheat with the Angel Island vine.
 
-## Hidden Palace is missing from S3K object discovery
-
-`Sonic3kObjectProfile.LEVELS` includes Hidden Palace, but `LEVEL_ZONE_ACT` has
-no entry for its `$1601` payload. The stock `ObjectDiscoveryTool` iterates
-every configured level, and `loadObjects` dereferences the missing mapping
-when the scan reaches Hidden Palace. The 25-level checklist excludes it.
-
-Remove this entry once the stock discovery tool scans all configured levels
-and the regenerated checklist includes Hidden Palace's object placements.
-
 ## Blue Spheres fixed-stage support (owner decision)
 
 DetermineWhichGame (sonic3k.asm:319-355) routes the supported Sonic 2 serials

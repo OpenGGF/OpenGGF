@@ -1,12 +1,15 @@
 package com.openggf.tools;
 
 import com.openggf.data.RomByteReader;
+import com.openggf.game.sonic3k.Sonic3kLevelResourceProfile;
 import com.openggf.game.sonic3k.Sonic3kObjectPlacement;
+import com.openggf.game.sonic3k.Sonic3kZoneRegistry;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.LevelData;
+import com.openggf.level.LevelDescriptor;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.resources.PlcParser;
 
@@ -15,10 +18,10 @@ import java.util.*;
 /**
  * Sonic 3&amp;K object profile for the ObjectDiscoveryTool.
  *
- * <p>S3K uses two object pointer tables that remap many IDs by zone:
+ * <p>The scanned levels use two object pointer tables that remap many IDs by zone:
  * <ul>
  *   <li><b>S3KL</b> (SK Set 1): Zones 0-6 (AIZ through LBZ)</li>
- *   <li><b>SKL</b> (SK Set 2): Zones 7-13 (MHZ through DDZ)</li>
+ *   <li><b>SKL</b> (SK Set 2): Zones 7-12 (MHZ through DDZ) and Hidden Palace ($1601)</li>
  * </ul>
  * Names, badnik IDs, and boss IDs are resolved per-level via the zone set.
  */
@@ -51,7 +54,7 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
             new ObjectDiscoveryTool.LevelConfig(LevelData.S3K_DEATH_EGG_2, "DEZ", "Death Egg Zone", 2),
             new ObjectDiscoveryTool.LevelConfig(LevelData.S3K_DOOMSDAY, "DDZ", "The Doomsday Zone", 1),
             new ObjectDiscoveryTool.LevelConfig(LevelData.S3K_HIDDEN_PALACE,
-                    "HPZ", "Hidden Palace Sanctuary", 1)
+                    "HPZ", "Hidden Palace Zone", 1)
     );
 
     // Implemented-id sets, one per registry gate in Sonic3kObjectRegistry. An id is
@@ -283,7 +286,7 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
             0xCD // Obj_LBZFinalBossKnux: placed prelude changes to CA in the same slot
     );
 
-    // SKL-only implementations (zones 7-13: MHZ through DDZ), on top of SHARED.
+    // SKL-only implementations on top of SHARED.
     private static final Set<Integer> SKL_ONLY_IDS = Set.of(
             0x4B, // DEZTiltingBridge -- S3KL is the CNZ triangle bumper
             0x4A, // DEZFloatingPlatform -- S3KL is the zone-bound Bumper
@@ -371,6 +374,17 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
             0xB2 // KnuxFinalBossCrane
     );
 
+    // The stock registry gates these by ROM zone $16. Lava Reef's boss
+    // ($1600) and playable Hidden Palace ($1601) share that zone.
+    private static final Set<Integer> LRZ_BOSS_HPZ_IDS = Set.of(
+            0x79, // SSZHPZTeleporter
+            0x9E, // LRZ3Autoscroll
+            0xAD, // LRZBossPlatform
+            0xB0, // HPZMasterEmerald
+            0xB4, // HPZSuperEmerald
+            0xB5  // HPZSSEntryControl
+    );
+
     /** Every id implemented in at least one S3KL zone. */
     private static final Set<Integer> S3KL_IMPLEMENTED_IDS = union(
             SHARED_IMPLEMENTED_IDS, S3KL_ONLY_IDS, CNZ_ONLY_IDS, FBZ_ONLY_IDS, LBZ_ONLY_IDS);
@@ -389,6 +403,9 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
             }
             if (zoneId == Sonic3kZoneIds.ZONE_SSZ) {
                 return union(SHARED_IMPLEMENTED_IDS, SKL_ONLY_IDS, SSZ_ONLY_IDS);
+            }
+            if (zoneId == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ) {
+                return union(SHARED_IMPLEMENTED_IDS, SKL_ONLY_IDS, LRZ_BOSS_HPZ_IDS);
             }
             return zoneId == Sonic3kZoneIds.ZONE_LRZ
                     ? union(SHARED_IMPLEMENTED_IDS, SKL_ONLY_IDS, LRZ_ONLY_IDS)
@@ -444,7 +461,7 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
             0xC2  // Flybot767
     );
 
-    // SKL badniks (SK Set 2, zones 7-13: MHZ through DDZ)
+    // SKL badniks (SK Set 2)
     private static final Set<Integer> SKL_BADNIK_IDS = Set.of(
             0x8C, // Madmole
             0x8D, // Mushmeanie
@@ -490,7 +507,7 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
             0xCD  // LBZFinalBossKnux
     );
 
-    // SKL bosses (SK Set 2, zones 7-13)
+    // SKL bosses (SK Set 2)
     private static final Set<Integer> SKL_BOSS_IDS = Set.of(
             0x91, // MHZMinibossTree
             0x92, // MHZMiniboss
@@ -545,38 +562,28 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
         return Map.copyOf(map);
     }
 
-    /** Map S3K LevelData to zone/act indices for the pointer table. */
-    static final Map<LevelData, int[]> LEVEL_ZONE_ACT = Map.ofEntries(
-            Map.entry(LevelData.S3K_ANGEL_ISLAND_1, new int[]{0, 0}),
-            Map.entry(LevelData.S3K_ANGEL_ISLAND_2, new int[]{0, 1}),
-            Map.entry(LevelData.S3K_HYDROCITY_1, new int[]{1, 0}),
-            Map.entry(LevelData.S3K_HYDROCITY_2, new int[]{1, 1}),
-            Map.entry(LevelData.S3K_MARBLE_GARDEN_1, new int[]{2, 0}),
-            Map.entry(LevelData.S3K_MARBLE_GARDEN_2, new int[]{2, 1}),
-            Map.entry(LevelData.S3K_CARNIVAL_NIGHT_1, new int[]{3, 0}),
-            Map.entry(LevelData.S3K_CARNIVAL_NIGHT_2, new int[]{3, 1}),
-            Map.entry(LevelData.S3K_FLYING_BATTERY_1, new int[]{4, 0}),
-            Map.entry(LevelData.S3K_FLYING_BATTERY_2, new int[]{4, 1}),
-            Map.entry(LevelData.S3K_ICECAP_1, new int[]{5, 0}),
-            Map.entry(LevelData.S3K_ICECAP_2, new int[]{5, 1}),
-            Map.entry(LevelData.S3K_LAUNCH_BASE_1, new int[]{6, 0}),
-            Map.entry(LevelData.S3K_LAUNCH_BASE_2, new int[]{6, 1}),
-            Map.entry(LevelData.S3K_MUSHROOM_HILL_1, new int[]{7, 0}),
-            Map.entry(LevelData.S3K_MUSHROOM_HILL_2, new int[]{7, 1}),
-            Map.entry(LevelData.S3K_SANDOPOLIS_1, new int[]{8, 0}),
-            Map.entry(LevelData.S3K_SANDOPOLIS_2, new int[]{8, 1}),
-            Map.entry(LevelData.S3K_LAVA_REEF_1, new int[]{9, 0}),
-            Map.entry(LevelData.S3K_LAVA_REEF_2, new int[]{9, 1}),
-            Map.entry(LevelData.S3K_SKY_SANCTUARY_1, new int[]{10, 0}),
-            Map.entry(LevelData.S3K_SKY_SANCTUARY_2, new int[]{10, 1}),
-            Map.entry(LevelData.S3K_DEATH_EGG_1, new int[]{11, 0}),
-            Map.entry(LevelData.S3K_DEATH_EGG_2, new int[]{11, 1}),
-            Map.entry(LevelData.S3K_DOOMSDAY, new int[]{12, 0})
-    );
+    // The checklist's display act is independent of the ROM slot. In particular,
+    // Hidden Palace displays Act 1 but uses the second row of zone $16.
+    private static final Map<LevelDescriptor, Sonic3kLevelResourceProfile> RESOURCES = indexResources();
 
-    private S3kZoneSet zoneSetForLevel(ObjectDiscoveryTool.LevelConfig level) {
-        int[] za = LEVEL_ZONE_ACT.get(level.levelData());
-        return S3kZoneSet.forZone(za[0]);
+    private static Map<LevelDescriptor, Sonic3kLevelResourceProfile> indexResources() {
+        var zones = new Sonic3kZoneRegistry();
+        var resources = new HashMap<LevelDescriptor, Sonic3kLevelResourceProfile>();
+        for (int zone = 0; zone < zones.getZoneCount(); zone++) {
+            var acts = zones.getLevelDataForZone(zone);
+            for (int act = 0; act < acts.size(); act++) {
+                resources.put(acts.get(act), Sonic3kLevelResourceProfile.resolve(zone, act));
+            }
+        }
+        return Map.copyOf(resources);
+    }
+
+    private static Sonic3kLevelResourceProfile resourcesFor(ObjectDiscoveryTool.LevelConfig level) {
+        var resources = RESOURCES.get(level.levelData());
+        if (resources == null) {
+            throw new IllegalArgumentException("Unknown S3K level " + level.levelData());
+        }
+        return resources;
     }
 
     @Override public String gameName() { return "Sonic 3&K"; }
@@ -585,19 +592,18 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
     @Override public String outputFilename() { return "S3K_OBJECT_CHECKLIST.md"; }
     @Override public String coverageNote() {
         return """
-                > **Coverage meaning:** "Implemented" means the object ID resolves to a
-                > concrete registry/runtime owner for that zone's zone set (S3KL zones 0-6,
-                > SKL zones 7-13) in `Sonic3kObjectRegistry`, rather than a
-                > `PlaceholderObjectInstance`; the totals count id x zone-set rows. It does not
-                > certify full ROM behavior, rendering, collision, every subtype, boss phase,
-                > or rewind/trace parity. Dynamically allocated child objects can also remain
-                > absent even when their registered parent is checked; use the current status
-                > and known-bugs documents for route-completion claims.""";
+                > Each checked ID resolves to a concrete owner in `Sonic3kObjectRegistry`
+                > for that zone. The scan uses S3KL from Angel Island through Launch Base
+                > and SKL from Mushroom Hill through Doomsday and in Hidden Palace (`$1601`).
+                > The summary groups placements by object ID and name. Each act lists
+                > its placement count and the number of distinct IDs with and without owners.
+                > Registry coverage alone cannot establish behavior, rendering, collision,
+                > dynamically spawned children, boss phases, rewind or trace parity.""";
     }
     @Override public List<ObjectDiscoveryTool.LevelConfig> getLevels() { return LEVELS; }
     @Override public Set<Integer> getImplementedIds() { return S3KL_IMPLEMENTED_IDS; }
     @Override public Set<Integer> getImplementedIds(ObjectDiscoveryTool.LevelConfig level) {
-        return implementedIdsForZone(LEVEL_ZONE_ACT.get(level.levelData())[0]);
+        return implementedIdsForZone(resourcesFor(level).romZone());
     }
     @Override public Map<String, List<ObjectDiscoveryTool.DynamicBoss>> getDynamicBosses() { return DYNAMIC_BOSSES; }
 
@@ -606,7 +612,7 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
 
     @Override
     public Set<Integer> getBadnikIds(ObjectDiscoveryTool.LevelConfig level) {
-        return zoneSetForLevel(level) == S3kZoneSet.SKL ? SKL_BADNIK_IDS : S3KL_BADNIK_IDS;
+        return resourcesFor(level).objectZoneSet() == S3kZoneSet.SKL ? SKL_BADNIK_IDS : S3KL_BADNIK_IDS;
     }
 
     @Override
@@ -614,7 +620,7 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
 
     @Override
     public Set<Integer> getBossIds(ObjectDiscoveryTool.LevelConfig level) {
-        return zoneSetForLevel(level) == S3kZoneSet.SKL ? SKL_BOSS_IDS : S3KL_BOSS_IDS;
+        return resourcesFor(level).objectZoneSet() == S3kZoneSet.SKL ? SKL_BOSS_IDS : S3KL_BOSS_IDS;
     }
 
     @Override
@@ -622,14 +628,12 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
 
     @Override
     public Map<Integer, List<String>> getObjectNames(ObjectDiscoveryTool.LevelConfig level) {
-        return zoneSetForLevel(level) == S3kZoneSet.SKL ? SKL_NAMES : S3KL_NAMES;
+        return resourcesFor(level).objectZoneSet() == S3kZoneSet.SKL ? SKL_NAMES : S3KL_NAMES;
     }
 
     @Override
     public List<PlcObjectMapping> getPlcObjectMappings(RomByteReader rom, ObjectDiscoveryTool.LevelConfig level) {
-        int[] za = LEVEL_ZONE_ACT.get(level.levelData());
-        // LevelLoadBlock index: zone * 2 + act
-        int llbIndex = za[0] * 2 + za[1];
+        int llbIndex = resourcesFor(level).tableIndex();
         int base = Sonic3kConstants.LEVEL_LOAD_BLOCK_ADDR + llbIndex * Sonic3kConstants.LEVEL_LOAD_BLOCK_ENTRY_SIZE;
 
         // Extract PLC IDs from upper byte of first two longwords
@@ -655,14 +659,14 @@ public class Sonic3kObjectProfile implements GameObjectProfile {
 
     @Override
     public List<ObjectSpawn> loadObjects(RomByteReader rom, ObjectDiscoveryTool.LevelConfig level) {
-        int[] za = LEVEL_ZONE_ACT.get(level.levelData());
-        return new Sonic3kObjectPlacement(rom).load(za[0], za[1]);
+        var resources = resourcesFor(level);
+        return new Sonic3kObjectPlacement(rom).load(resources.romZone(), resources.romAct());
     }
 
     @Override
     public boolean isFinalAct(ObjectDiscoveryTool.LevelConfig level) {
         return switch (level.shortName()) {
-            case "DDZ" -> level.act() == 1;
+            case "DDZ", "HPZ" -> level.act() == 1;
             default -> level.act() == 2;
         };
     }
