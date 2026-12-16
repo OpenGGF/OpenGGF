@@ -3214,9 +3214,6 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
-- Replays now report a CPU partner's different facing, pushing or
-  standing state as an error even if both players' motion matches.
-
 - Sonic 3 & Knuckles run replay validates the recorded Chaos Emerald
   count against each special stage's finish, including losses and Super
   Emerald clears.
@@ -3228,6 +3225,11 @@ under the matching area heading; see the
 
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.
+
+- Replays now report a CPU partner's different facing, pushing or
+  standing state as an error even if both players' motion matches.
+  Live and standalone replays also keep the lead player's routine and
+  contact flags when building their diagnostic reports.
 
 - Whole-run trace verification now advances each movie row once during the
   pre-load fade after a death.

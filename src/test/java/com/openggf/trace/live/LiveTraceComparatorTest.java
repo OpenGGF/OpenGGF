@@ -12,6 +12,8 @@ import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.trace.TraceV5TestFixture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Map;
@@ -197,6 +199,7 @@ class LiveTraceComparatorTest {
         when(sprite.getAir()).thenReturn(false);
         when(sprite.getRolling()).thenReturn(false);
         when(sprite.getGroundMode()).thenReturn(GroundMode.GROUND);
+        when(sprite.getObjectRoutineOverride()).thenReturn(null); // ordinary control
         when(sprite.getXSubpixelRaw()).thenReturn(1);
         when(sprite.getYSubpixelRaw()).thenReturn(0);
         TraceFrame frame = TraceFrame.parseCsvRow(TraceV5TestFixture.levelRow(0));
@@ -207,6 +210,25 @@ class LiveTraceComparatorTest {
 
         assertEquals(1, c.errorCount(),
                 "live whole-movie replay must surface subpixel drift before it carries into x/y");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"4,false,routine", "2,true,status_byte"})
+    void comparesPrimaryContactEvenWhenMotionMatches(int routine, boolean pushing, String field) {
+        AbstractPlayableSprite sprite = mock(AbstractPlayableSprite.class);
+        when(sprite.isNativeSlotPresent()).thenReturn(true);
+        when(sprite.getGroundMode()).thenReturn(GroundMode.GROUND);
+        when(sprite.getObjectRoutineOverride()).thenReturn(routine);
+        when(sprite.getPushing()).thenReturn(pushing);
+        TraceFrame frame = TraceFrame.parseCsvRow(TraceV5TestFixture.levelRow(0));
+        var comparator = new LiveTraceComparator(
+                stubTrace(List.of(frame)), ToleranceConfig.DEFAULT, 0, () -> sprite);
+
+        comparator.afterFrameAdvanced(new Bk2FrameInput(0, 0, 0, false, "0"), false);
+
+        assertEquals(1, comparator.errorCount());
+        assertTrue(comparator.recentMismatches().stream().anyMatch(entry -> entry.field().equals(field)),
+                () -> "Expected a mismatch in " + field + ", got " + comparator.recentMismatches());
     }
 
     @Test

@@ -3870,3 +3870,16 @@ compares partner status even when movement matches. The table includes
 diagnostics outside the ordinary report. An absent actor is excluded
 from movement pairs. Slot equality and support identity remain separate
 object-lifetime checks.
+
+### Primary contact in the replay report
+
+The live observer used a formatted context without routine or status.
+The standalone path for Sonic 1 and 2 similarly reduced a complete
+snapshot to a display string and a few fields. A temporary negative
+control changed only comparison data after the step in Green Hill 1
+and Emerald Hill 1. Changing routine by XOR 4 on row 200 and status by
+XOR $20 on row 201 first produced no errors. Comparing the captured
+state directly reported exactly the two errors on each replay. The
+control is absent from ordinary runs. `LiveTraceComparatorTest` keeps
+independent motion-identical cases for the two fields. No recorded
+actor values feed the simulation.

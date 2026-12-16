@@ -1211,6 +1211,19 @@ records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
 
+## Parked partner after a timeout (16 December 2026)
+
+On the native Sonic and Tails recording `aiz1_to_hcz_fullrun`, the
+offscreen timeout leaves Tails at `($7F00,0)` on rows 16217–16242.
+His status keeps the left-facing and airborne bits (`$03`). He
+returns on 16243. `TestSidekickCpuDespawnParity` also exercises the
+opposite unsigned X ordering, movement lock, spin dash and ground speed
+gates, loss of the ridden object and the ordinary follow path.
+
+These checks cover a CPU state transition and the observed approach
+on that recording. Other deaths, configurations and full campaigns
+retain their separate route obligations.
+
 ## Saved-return bootstrap — 2026-12-01
 
 `TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled`
@@ -1249,16 +1262,3 @@ boundary. The opening Sonic-and-Tails replay and the AIZ1 skip controls also
 pass. The full campaign and broader death-path presentation remain open.
 
 [Lane replay results](../../../status/trace-frontier-log.md#s3k-death-camera-dispatch--2026-12-02)
-
-## Parked partner after a timeout (16 December 2026)
-
-On the native Sonic and Tails recording `aiz1_to_hcz_fullrun`, the
-offscreen timeout leaves Tails at `($7F00,0)` on rows 16217–16242.
-His status keeps the left-facing and airborne bits (`$03`). He
-returns on 16243. `TestSidekickCpuDespawnParity` also exercises the
-opposite unsigned X ordering, movement lock, spin dash and ground speed
-gates, loss of the ridden object and the ordinary follow path.
-
-These checks cover a CPU state transition and the observed approach
-on that recording. Other deaths, configurations and full campaigns
-retain their separate route obligations.
