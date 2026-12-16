@@ -769,7 +769,11 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
 
     protected static boolean isWithinBuildSpritesBounds(
             int x, int y, int actWidth, int heightExtent) {
-        return cameraBounds.containsRenderSpriteBounds(x, y, actWidth, heightExtent);
+        // A directed template is assembled at the source object's native
+        // position. Its parts move with the actor to the scene camera later.
+        // Keep normal BuildSprites culling outside the scoped draw capture.
+        return cameraBounds.containsRenderSpriteBounds(x, y, actWidth, heightExtent)
+                || com.openggf.level.render.ObjectSpriteCapture.isObserving();
     }
 
     protected static int cameraLeft() {
