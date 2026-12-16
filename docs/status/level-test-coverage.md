@@ -388,6 +388,11 @@ The S2 Death Egg Robot ($C7) has an
 and complete-emerald campaign replay coverage for the ordinary fight route
 (stock and KiS2). Mid-fight rewind and other teams remain open.
 
+The [Sky Chase object order checks](../architecture/validation/levels/s2-sky-chase-object-order.md)
+cover the jet, rider and both projectile lifetimes in Sonic 2 and
+lock-on. See the matrix for the remaining reverse-travel and visibility
+differences.
+
 S2 Sky Chase Nebula bombs have slot-order and fall coverage.
 The KiS2 restart and stock level-select replays compare the first eligible
 touch. Bomb rewind and additional player configurations remain open.

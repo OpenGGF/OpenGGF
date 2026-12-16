@@ -5,6 +5,7 @@ import com.openggf.camera.Camera;
 import com.openggf.level.objects.AbstractBadnikInstance;
 
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -206,7 +207,8 @@ public class NebulaBadnikInstance extends AbstractBadnikInstance implements Rewi
         // Obj98_Init can publish its collision flags in the same object pass.
         spawnChild(() -> {
             BadnikProjectileInstance bomb = new BadnikProjectileInstance(
-                    spawn,
+                    new ObjectSpawn(currentX, currentY + BOMB_Y_OFFSET, Sonic2ObjectIds.PROJECTILE,
+                            0x14, 0, false, 0),
                     BadnikProjectileInstance.ProjectileType.NEBULA_BOMB,
                     currentX,
                     currentY + BOMB_Y_OFFSET,
