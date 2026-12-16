@@ -33,6 +33,10 @@ Emerald Hill 1 through the first halfpipe, results and back to the level.
 It credits rings to test each gate one ring short and at the exact target.
 Only the win awards an emerald and advances the stage. The test starts at
 stage entry, leaving the star-post approach and later halfpipe losses open.
+For recorded runs, `TestTraceRunBoundaryComparator` checks the emerald
+count against the rings still needed when the finish flag first appears.
+That observation can fall on a lag frame after the logical finish.
+The live emerald count must also match the recorded return.
 
 For the REV01 check in BizHawk 2.11, play the first 3,795, 5,715 or
 7,315 input rows of `s2-ehz-halfpipe-roundtrip.bk2` from power on, then

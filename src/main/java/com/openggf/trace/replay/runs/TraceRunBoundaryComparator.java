@@ -239,6 +239,15 @@ public final class TraceRunBoundaryComparator {
             put(fields, PREFIX + "emeralds.recorded_chaos_carry", before, after);
             return;
         }
+        if (interior != null && "s2_special_stage".equals(interior.metadata().traceProfile())) {
+            var delta = interior.recordedEmeraldDelta();
+            if (delta.isEmpty()) {
+                put(fields, PREFIX + "emeralds.recorded_outcome_available", true, false);
+                return;
+            }
+            put(fields, PREFIX + "emeralds.recorded_progression", before + delta.getAsInt(), after);
+            return;
+        }
         if (interior != null && "s3k_special_stage".equals(interior.metadata().traceProfile())) {
             Integer routine = S3kRunEmeraldLedger.finalClearRoutine(interior.segmentDirectory());
             // sub_972E (sonic3k.asm:12124-12164) enters results on a red

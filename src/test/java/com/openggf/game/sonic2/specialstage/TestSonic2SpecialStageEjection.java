@@ -89,6 +89,10 @@ class TestSonic2SpecialStageEjection {
         // Both stage 1 markers wait for the first draw after Straight4.
         assertEquals(0x11, manager.getTrackAnimator().getNativeMappingFrame());
         assertEquals(0, manager.getDrawingIndex());
+        // Pickups still count during the rainbow. Wait for its last image
+        // (Obj5A_Rainbow_Frames, s2.asm:71806-71816) before setting the boundary total.
+        stepUntil(512, () -> checkpoint.getRainbowRings().getFirst().getMappingFrame() == 9,
+                "last rainbow image " + number);
         creditRingsTo(rings);
         stepUntil(512, checkpoint::isHandVisible, "hand " + number);
         assertEquals(rings, checkpoint.getRingsCollected());

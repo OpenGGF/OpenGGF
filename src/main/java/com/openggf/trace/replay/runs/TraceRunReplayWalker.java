@@ -23,6 +23,7 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 
@@ -1304,7 +1305,8 @@ public final class TraceRunReplayWalker {
                     segmentExecutionPolicy(
                             segment,
                             pairing.entryBoundaries()[segmentIndex],
-                            trace)));
+                            trace),
+                    specialStageRows == null ? OptionalInt.empty() : specialStageRows.recordedEmeraldDelta()));
         }
         dynamicArtValidator.finish();
         return List.copyOf(descriptors);
