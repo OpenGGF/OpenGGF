@@ -74,6 +74,7 @@ table and its references to the pinned ledger, see this file at `831ee6dc39`.
 | --- | --- | --- | --- |
 | `TestS3kSonicTailsCompleteEmeraldRunChain` | All 63 members passed, including Carnival Night, the Launch Base transition and the Sky Sanctuary interrupted passes. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| Tails in Mushroom Hill Act 2 | Held movement matched on both late lifts. Hit flash disarms both spikes. The next knockback depends on interrupt parity. | 2026-12-16 | [Lift and spike checks](../architecture/validation/levels/s3k-mhz-act2.md#pulley-grab-and-boss-damage-during-a-flash) |
 | `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |

@@ -5410,6 +5410,22 @@ explicitly and clone captured arrays. Reconstruction must not allocate children,
 run gameplay init or consume shared RNG. Snapshot the defeat explosion helper
 and rebind its RNG separately from its parent-child links.
 
+## A moving player can reach a handle after its parent runs
+
+A child with an apparent fixed offset can sample a later player position.
+Mushroom Hill's lift reserves the left and then the right handle at
+`loc_3E2B0` (sonic3k.asm:82400-82438). A failed allocation skips the remaining
+attempts. Each admitted handle runs `loc_3E472` (sonic3k.asm:82552-82580)
+in its own slot. Compare player words before the lift, after any wind and
+at each handle. Recreate the slot and its parent link together on rewind.
+`TestMhzPulleyLiftObjectInstance` checks all three allocation outcomes.
+
+Similarly a child can have a collision byte without a collision list entry.
+At `loc_76674` (sonic3k.asm:157511-157519) both boss spikes clear their
+collision bytes on a hit flash. The separate `loc_76698`
+(sonic3k.asm:157521-157534) branch selects one by V-int parity during a
+dash. A visible, listed spike can still be harmless.
+
 ## Route selection can retire a parent before its switch child dispatch
 
 MHZ2 `loc_6311A` allocates `ChildObjDat_665BC` and deletes the press actor for
