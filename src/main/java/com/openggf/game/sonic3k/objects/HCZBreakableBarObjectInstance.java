@@ -737,7 +737,6 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
     /** An independent later piece of the bar, with the bar's original priority. */
     public static class BreakableBarDebris extends AbstractObjectInstance
             implements SpawnTrailingZeroIntsRewindRecreatable {
-        private final int debrisFrame;
         private final SubpixelMotion.State motionState;
         private int frameDelay;
         private boolean firstTurn = true;
@@ -753,7 +752,6 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
 
         private BreakableBarDebris(ObjectSpawn spawn, int ignored) {
             super(spawn, "BreakableBarDebris");
-            debrisFrame = spawn.subtype() & 0xFF;
             motionState = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
         }
 
@@ -777,7 +775,7 @@ public class HCZBreakableBarObjectInstance extends AbstractObjectInstance implem
         public void appendRenderCommands(List<GLCommand> commands) {
             PatternSpriteRenderer renderer = getRenderer(ART_KEY);
             if (renderer != null) {
-                renderer.drawFrameIndex(debrisFrame, getX(), getY(), false, false);
+                renderer.drawFrameIndex(spawn.subtype() & 0xFF, getX(), getY(), false, false);
             }
         }
 
