@@ -580,6 +580,9 @@ These short witnesses do not certify cold routes, live rewind-floor recording
 or the broader configuration matrix; see the
 [shared design](../architecture/designs/2026-11-03-seamless-request-retargeting.md).
 
+The [MGZ1 lives counter](../architecture/validation/levels/s3k-mgz-act1.md#lives-counter-above-99)
+covers overflow patterns and snapshot restore on the 320-pixel No Save HUD.
+
 MGZ swinging-platform arithmetic (2026-11-03): the [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#swinging-platform-fractional-input--2026-11-03) records native fractional input ownership, spring timer/read and rewind bindings, and the unchanged wider route/configuration/presentation obligations.
 
 MGZ Lightning Shield attraction (2026-12-03): the [MGZ1 edge and replay checks](../architecture/validation/levels/s3k-mgz-act1.md#lightning-shield-attraction-across-coordinate-boundaries)

@@ -1899,12 +1899,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             if (warningCycle != null) {
                 HudProfileAccess.installWarningPolicy(hudRenderManager, warningCycle, this::getFrameCounter);
             }
-            var livesNumberPalette = gameModule.getGameService(
-                    com.openggf.game.internal.HudLivesNumberPaletteProvider.class);
-            if (livesNumberPalette != null) {
-                HudPaletteBridgeAccess.setLivesNumberPaletteLine(
-                        hudRenderManager, livesNumberPalette.paletteLine());
-            }
+            HudPaletteBridgeAccess.installLivesNumbers(hudRenderManager,
+                    gameModule.getGameService(com.openggf.game.internal.HudLivesNumberProvider.class));
             if (activeModZoneRuntimeContribution != null) {
                 activeCustomZonePaletteBridge = gameModule.createCustomZonePaletteBridge(
                         activeModZoneRuntimeContribution, level, provider);

@@ -63,9 +63,10 @@ and tests verify the terminal stop on the correct V-blank.
   results entry and leaves the saved life byte alone. OpenGGF captures the save
   after results and includes the live life count. Close this gap when active-slot
   tests verify both the write boundary and the untouched saved life byte.
-- The level HUD caps its display at 99 lives. `HUD_Lives` (sonic3k.asm:18185-18238)
-  uses the live byte for two tile lookups even in No Save. Test the ROM's
-  overflow tiles before closing this gap.
+- The level HUD now uses the live byte for both tile lookups, including
+  No Save. The [Marble Garden pixel check](../architecture/validation/levels/s3k-mgz-act1.md#lives-counter-above-99)
+  covers all sixteen overflow patterns read by `HUD_Lives`
+  (sonic3k.asm:18185-18238). Author-defined counters retain their own limits.
 - The rotating Slot Machine bonus stage's `loc_4BE10` (sonic3k.asm:99218-99225)
   awards a Continue upon reaching 50 rings. Java's separate bonus-stage ring
   path increments a deferred life instead. Close this gap when a native route
