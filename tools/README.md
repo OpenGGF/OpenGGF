@@ -46,6 +46,7 @@ a navigation index. Nothing in the list was dropped.
 - [Shared-checkout integration](git/INTEGRATION.md): `integrate.py`
   holds a machine-local checkout lease across fail-fast delivery and preserves
   conflicts/staged work through explicit recovery and handoff (issue #256).
+- [Validation input comparison](testing/check_validation_inputs.py) checks a frozen Maven run against an exact PR merge and compiled candidate before [manual evidence reuse](testing/README.md#checking-validation-inputs) (issue #235).
 - [Skill mirror sync](git/sync_skills.py) regenerates the Claude Code
   `.claude/skills/` copy from canonical `.agents/skills/`; `--check` reports drift
   without writing (2026-11-03, single-source agent guidance).
