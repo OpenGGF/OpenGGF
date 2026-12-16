@@ -1073,13 +1073,13 @@ boot driven by the same BK2. Paired by Level_frame_counter 1-300:
 - The AnPal_AIZ1 destination words are equal on 279. Frames 1-17 are the level fade,
   which native writes into `Normal_palette` and the engine presents separately.
 - On frames 35-38, native shows L4c12-14 at the base colours. AIZ1_Resize's camera-`$1308`
-  `LoadPalette_Immediate PalID_AIZ` reloaded them (sonic3k.asm:38959-38969).
+  palette reload reaches `loc_1C4A6` (sonic3k.asm:38933-38935) with `PalID_AIZ`.
 
 Fixed 2026-10-17 in `Sonic3kAIZEvents`:
 - The non-intro start keeps its `Pal_AIZ` preload but no longer marks routine 0's
   `$1308` reload done.
 - The reload adds the `Player_mode` 3 `word_4FAE4` colours at line 4 colours 8-11
-  (38928-38935).
+  at `loc_1C4A6` (sonic3k.asm:38936-38941).
 - Knuckles' AIZ1_ScreenInit colours (`Adjust_AIZ1Chunks2`, 104337-104338 and
   104498-104502) go to the Target palette and the level palette.
 - The engine-only routine-4 palette re-apply now runs only when the plane intro ran. ROM
@@ -1187,6 +1187,17 @@ There is no native pixel/audio-output, long-route, rewind, alternate viewport,
 donor/team or whole-boot parity certificate. The unrelated hub START-layout and
 capture-chord negatives remain unchanged. Root owns integration and broader checks.
 
+## Collapsing platform replay check
+
+The 16 December run used
+`-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace` for the
+armed start and the segment runner for the other five starts. All six
+passed. The sign and stub both left on 9,045 in the armed recording.
+The dedicated test also covers the final unpolled work that the
+segment runner leaves pending. See [Act 2](s3k-aiz2.md#first-falling-fragment-16-december-2026)
+for the first fragment's fall. These are replay and object checks at
+the recorded width. Wider viewport art and alternate routes remain open.
+
 ## Custom damage flash phase — 2026-11-02
 
 The custom palette owner now reads the 32-update hit counter before decrement,
@@ -1288,3 +1299,11 @@ boundary. The opening Sonic-and-Tails replay and the AIZ1 skip controls also
 pass. The full campaign and broader death-path presentation remain open.
 
 [Lane replay results](../../../status/trace-frontier-log.md#s3k-death-camera-dispatch--2026-12-02)
+
+## Release route checks (2026-12-16)
+
+The [local release pilot](../../../project/release-publishing.md#local-exact-candidate-rom-qualification)
+restores an independent native Sonic and Tails entry at 320. It checks
+the Act 2 reload, replays seven live rewind windows twice each and
+checks restoration across the outgoing boundary. The pilot ends here.
+Continuous play into Hydrocity and other teams need separate evidence.

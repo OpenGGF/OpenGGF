@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows the **0.7 development branch**; published 0.6 packages may
+This reference follows **0.8 on develop**. Published 0.7 packages may
 have fewer settings and different menus.
 
 Settings live in `config.yaml` in the working directory, and that file
@@ -20,6 +20,11 @@ the former default during the conversion; set `NONE` again afterwards if you wan
 it stays. On first run, a legacy `config.json` is migrated to `config.yaml` and backed up
 to `config.json.bak`. Keys are grouped into nested YAML sections rather than flat enum
 names.
+
+When the engine cannot read an existing configuration, it leaves the
+file in place and skips writes and legacy migration for that session.
+This includes the hub's last selection. Discord Rich Presence stays
+off until a later launch can read your preferences.
 
 For development configurations where keeping the complete editable setting list is more
 useful, set `config.preserveExplicitDefaults: true` before starting the engine. The
@@ -928,12 +933,19 @@ act from its start by default; change **Settings > Retry key** to use another ke
 `identity/`, the same locations as before the move.
 
 The menu's **Mode** row offers **Solo**, **Host LAN**, **Join LAN** and **Browse** (rooms on a
-master server). A room admits only players whose engine build and ROM for the room's game
-match the host's, so select the room's game before joining. Each round plays as its own run;
-the lobby returns when the run ends, and leaving the lobby closes the room connection (and,
-for a host, the room).
+master server). Select the room's game before joining. The host compares the reported
+engine version and ROM checksum for compatibility. Each round plays as its own run.
+The lobby returns when the run ends. Leaving the lobby closes the room connection
+and, for a host, the room.
 
-Room creation offers **Public** and **Private**. Public rooms stay in the browser.
+**Host LAN** tries to register a DIRECT room with your configured master.
+Choose **Off (LAN only)** for the master server to stop automatic registration.
+A public DIRECT room can appear in the browser when registration succeeds.
+Room members see one another's names and finish times, including in
+private rooms. **UNVERIFIED TIMES** refers to the accuracy of the results.
+A relay server can request a recording of your inputs for a spot check.
+
+Room creation offers **Public** and **Private**. Listed public rooms appear in the browser.
 Private rooms are unlisted and require the creation password on every new
 connection, including joins by invite and relay fallback. Passwords contain
 15–128 Unicode code points, at most 512 UTF-8 bytes, without trimming or
@@ -1009,6 +1021,8 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `adminPort` | `27901` | HTTP administration/readiness listener, bound to loopback. Do not publish it from a container. |
 | `adminToken` | required | Literal admin bearer token. Prefer `adminTokenFile` for deployment. |
 | `adminTokenFile` | unset | Read the admin token from a UTF-8 file instead of `adminToken`. Relative file paths resolve against the YAML directory. |
+| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. Plan for the [first host](docs/architecture/audits/2026-12-16-multiplayer-security-08.md#why-an-empty-server-stays-empty) on a fresh installation. |
+| `trustedAgeDays` / `trustedCleanRounds` | `14` / `50` | Both requirements apply to creating and joining verified rooms. Non-positive values for either tier's age or round count restore the corresponding default. |
 | `newIdentityCacheSize` | `10000` | Maximum entries in each of the anonymous identity-age cache and the creation-proof reconnect-stamp LRU cache. Stamp eviction requires another creation proof for identities without a durable row. |
 | `newIdentityCacheTtlMinutes` | `60` | Anonymous identity-age cache idle TTL and creation-proof reconnect-stamp lifetime from proof completion. Reconnects update stamp recency without extending its expiry. |
 | `verifierRegistrationToken` | disabled | Shared bootstrap token required by `openggf-verifier` workers. Keep it secret and rotate it if disclosed. |
@@ -1020,8 +1034,8 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `verifiedUploadDeadlineSeconds` | `15` | Verified-room upload deadline. |
 | `recordingRetentionDays` | `3` | Recording blob retention before scheduled deletion. |
 | `verdictGraceMillis` | `10000` | Extra verified-room result hold after the upload window. |
-| `spotCheckTopTimes` | `1` | Top unverified finish claims selected for spot-checking; claims are not published as shared standings. |
-| `cheatBanDays` | `0` | Failed-verification ban duration; `0` is permanent. |
+| `spotCheckTopTimes` | `1` | How many top casual relay claims to consider when a matching verifier is available. Non-positive values restore the default. A spot check can trigger an input upload and a sanction. Shared standings stay unverified. |
+| `cheatBanDays` | `0` | Ban after one accepted signed failure, including a casual spot check. A non-positive value means permanent. Missing uploads and infrastructure voids carry no ban. |
 | `verifierStaleSeconds` | `120` | Worker heartbeat/registration age after which it is unavailable; minimum 120 seconds leaves the 30-second worker heartbeat time to recover from one timed-out request. |
 | `verifierLeaseSeconds` | `300` | Job lease duration before requeue. |
 | `publicBaseUrl` | `""` | Absolute public HTTPS base for recording requests; blank sends a relative path that clients resolve against their master URL. |
@@ -1110,8 +1124,8 @@ Trace playback retains its configured checkpoint interval.
 **F4** switches between level editing and the [Stageplay workspace](docs/guide/creating/stageplay.md)
 in both editor frontends. Stageplay owns its input while active: Space plays/pauses,
 left/right steps frames, Shift steps 60 frames, K directs the selected actor, C
-toggles camera direction, R records a take and F1 opens its commands. In a Puppet
-take, A/D move, S brakes and W jumps; a Poser take moves with WASD; Space or Esc
+toggles camera direction, R records a take and F1 opens its commands. In a Live
+take, A/D move, S brakes and W jumps; a Posed take moves with WASD; Space or Esc
 stops recording. Stageplay settings live in the scene file, and these shortcuts are
 currently fixed. The [Stageplay reference](docs/guide/creating/stageplay-reference.md#in-engine-editor-commands-and-keys)
 lists every key for both editors.
@@ -1390,6 +1404,17 @@ A-operated alternative during WATCH, including for Genesis movie replay. Settled
 shots pass the turn automatically; completed turns cannot be rewound. Live shortcut input
 is suppressed while a movie owns the controller rows.
 
+### Post Two Ambush example
+
+The [Post Two Ambush example](examples/hardened-s3k/README.md) launches from an
+isolated configuration with solo Sonic, donor off, native 320px, `P` for host
+pause and Backspace for the ambush Start menu. Its module requires an explicit
+no-save session and rejects stock save-slot attachment before replacing the old
+session. These are example launch constraints, not new global YAML settings.
+Before physical Post Two contact its menu offers a full fresh attempt; afterward
+it offers native checkpoint retry. The ambush menu holds the world while ROM
+music/menu cues continue; host pause retains the engine's silent presentation.
+
 ### Debug Navigation
 
 | Key | YAML path | Default | Key Name | Description |
@@ -1449,6 +1474,15 @@ recovered automatically. Gameplay rewind
 restores the admitted scheduler and effects, while saved player preferences remain
 the latest successful publication. The development launcher uses
 `target/sonic3k-chaos-mode/player-settings`, or an explicit `--save-root`.
+
+## Three Openings prototype tool
+
+The standalone JVM [Three Openings host](examples/three-openings/README.md)
+takes ROM paths with `--s1`, `--s2` and `--s3k`. Optional `--program` and
+`--capture-dir` select a held-input program and evidence directory. The host
+has its own pause, restart and sound-focus commands. Each worker runs at
+320×224, NTSC60 with REALISTIC loading, the usual intros, a fixed roster and
+no donor. It keeps these settings in memory and leaves your bindings alone.
 
 ## Install location and bundled mods
 

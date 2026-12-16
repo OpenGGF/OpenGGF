@@ -53,6 +53,10 @@ public final class NativeGameStateOps {
         registry.register(state.scoreLifeRewindAdapter());
     }
 
+    public static void registerActCompletionSignalRewind(RewindRegistry registry, GameStateManager state) {
+        registry.register(state.actCompletionSignalRewindAdapter());
+    }
+
     /** Native awards increment the unsigned lives byte. */
     public static void awardByteLife(GameStateManager state) {
         state.restoreLives((state.getLives() + 1) & 0xFF);

@@ -39,6 +39,7 @@ public final class StageplayTimeline {
         List<ActorPose> actors = new ArrayList<>(document.actors().size());
         for (Actor actor : document.actors()) {
             List<ActorKey> keys = actor.keys();
+            PuppetTrack track = document.puppets().stream().filter(t -> t.actorId().equals(actor.id())).findFirst().orElse(null);
             int index = actorKeyAt(keys, frame);
             ActorKey key = keys.get(index);
             ActorKey next = keys.get(Math.min(index + 1, keys.size() - 1));
@@ -47,6 +48,9 @@ public final class StageplayTimeline {
             // A changed animation or explicit pose starts a new performance segment.
             int phaseStart = index;
             while (phaseStart > 0) {
+                // A switch between Live and Posed starts a new performance segment.
+                int startFrame = keys.get(phaseStart).frame();
+                if (track != null && track.modes().stream().anyMatch(m -> m.frame() == startFrame)) break;
                 ActorKey previous = keys.get(phaseStart - 1);
                 if (previous.frame() < sceneStart || previous.animation() != key.animation() || previous.pose() != key.pose()) break;
                 phaseStart--;
@@ -180,7 +184,9 @@ public final class StageplayTimeline {
     public record PuppetAccessory(int mappingFrame, boolean flipX, boolean flipY) { }
 
     @ModApi
-    public enum PuppetStatus { UNRESOLVED, INACTIVE, IDLE, MOVING, STOPPING, ARRIVED, BLOCKED, WAITING, SATISFIED, TIMED_OUT, TARGET_UNAVAILABLE, DEAD, PERFORMING }
+    public enum PuppetStatus { UNRESOLVED, INACTIVE, IDLE, MOVING, STOPPING, ARRIVED, BLOCKED, WAITING, SATISFIED, TIMED_OUT, TARGET_UNAVAILABLE, DEAD, PERFORMING,
+        /** A Live player inside a Posed interval: its keys, not native physics, place it. */
+        POSED }
 
     /** Native observations, sampled after the one shared world tick. No comparison data drives simulation. */
     @ModApi public record WorldSample(int levelFrame, int vIntRunCount, List<LiveActor> actors,

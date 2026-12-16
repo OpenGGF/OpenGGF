@@ -36,9 +36,44 @@ engine version. Clear any `candidateBranchAliases` and set
 `targetBranch=master` in the promotion. For the first immutable Mod API
 release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md).
 
+## Check the GitHub remote
+
+Use the same GitHub repository for the promotion base, tag check,
+publishing push and release verification. Some checkouts still call
+the Forgejo mirror `origin`. A mirror can have the same `master` tip
+and different development commits or tags.
+
+Run `git remote` and choose the name that points to
+[OpenGGF on GitHub](https://github.com/OpenGGF/OpenGGF). The examples
+use `github`. In a fresh GitHub clone this is usually `origin`.
+
+```bash
+release_remote=github
+git remote get-url --all "$release_remote"
+git remote get-url --push --all "$release_remote"
+```
+
+Check the fetch URL and **every** push URL. If they point to different
+repositories, choose the remote that fetches from and pushes only to
+`github.com/OpenGGF/OpenGGF`. Keep that choice in the same shell.
+Fetch the two tips before creating the promotion worktree.
+
+```bash
+git fetch --no-recurse-submodules --no-tags "${release_remote:?}" \
+  "refs/heads/master:refs/remotes/$release_remote/master" \
+  "refs/heads/develop:refs/remotes/$release_remote/develop" &&
+  git rev-parse "refs/remotes/$release_remote/master" "refs/remotes/$release_remote/develop"
+```
+
+Record both commit IDs. Check that the second matches the development
+commit selected for release. Use the first as the base for the separate
+`master` worktree. If either tip moves, review the difference before
+qualifying another candidate.
+
 ## Prepare and publish
 
-1. Prepare the versioned release in a separate `master` worktree, following
+1. [Check the GitHub remote](#check-the-github-remote). Prepare the
+   versioned release in a separate `master` worktree, following
    [release rollover](release-rollover.md). Read the version from that commit's
    `pom.xml`. [Rebuild, review and commit the project atlas](#refresh-the-project-atlas-for-a-release)
    before fixing the final candidate SHA and running its release qualification.
@@ -57,26 +92,37 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    Run the exact-candidate local route pilot below on the final committed
    candidate too. Qualification of a development ancestor does not qualify a
    later version bump, merge resolution or promotion commit.
-2. Check the remote `v<version>` tag before pushing. The workflow rejects an
-   existing tag rather than overwriting a published release. A later push
-   with the same POM version will build but fail the existing-tag check; use
-   a new release version when another release is intended. **Do not create
-   the tag yourself** or delete/move an existing tag as a routine retry.
-3. Once the reviewed release is ready and publication is authorized, push
-   from the `master` worktree:
+2. Set `version` to the release version from the candidate POM, without
+   the leading `v`. Check for that exact tag immediately before publishing.
 
    ```bash
-   git push origin master
+   git ls-remote --tags "${release_remote:?}" "refs/tags/v${version:?}"
+   ```
+
+   Continue only on successful exit with empty output. A failed lookup
+   leaves the tag status unknown. The workflow rejects an existing tag.
+   **Never create the tag first or move a published tag.**
+3. Once publication is authorized, set `reviewed_sha` to the full commit
+   ID from final qualification. In the separate `master` worktree, check
+   that the branch still points to that commit and publish it.
+
+   ```bash
+   test "$(git branch --show-current)" = master &&
+     test "$(git rev-parse HEAD)" = "${reviewed_sha:?}" &&
+     git push --no-follow-tags "${release_remote:?}" "$reviewed_sha:refs/heads/master"
    ```
 
    This is the publication trigger. It starts validation and builds, then
    creates a public, non-draft GitHub release. The workflow tags the exact
    pushed `github.sha`, not whichever commit a branch points to later.
-4. Find the push run and verify its commit and job results:
+4. Find the push run for the reviewed commit and set `run_id` to its
+   database ID. Check the commit, trigger and results.
 
    ```bash
-   gh run list --workflow release.yml --branch master --event push --limit 5
-   gh run view <run-id> --json headSha,event,status,conclusion,jobs,url
+   gh run list --repo github.com/OpenGGF/OpenGGF --workflow release.yml \
+     --branch master --event push --limit 5 --json databaseId,headSha,url
+   gh run view "${run_id:?}" --repo github.com/OpenGGF/OpenGGF \
+     --json headSha,event,status,conclusion,jobs,url
    ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
@@ -85,7 +131,8 @@ release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
-   gh release view v<version> --json tagName,isDraft,isPrerelease,url,assets
+   gh release view "v${version:?}" --repo github.com/OpenGGF/OpenGGF \
+     --json tagName,isDraft,isPrerelease,url,assets
    ```
 
    A push accepted by GitHub, a green build, and uploaded Actions artifacts
@@ -156,7 +203,8 @@ mutable development; only the strict `--run` invocation binds qualification.
 The strict mode reuses the committed
 `tools/testing/aiz-hcz-route-obligations.json` inventory: 26 meaningful native
 Sonic+Tails cases across six classes, covering independent AIZ1/HCZ1 routes,
-seven AIZ1 and ten HCZ1 rewind spots, five HCZ1 arena widths, and both outgoing
+seven AIZ1 and ten HCZ1 rewind spots, HCZ1 arena admission at all five menu widths
+(320, 352, 400, 528 and 800), and both outgoing
 reload boundaries. It does not permit a substituted inventory or old `--reports`.
 It enforces HEAD equality, a clean checkout (optional research submodules
 excluded), committed build/source contents, and no ignored extra source/fixture
@@ -186,11 +234,32 @@ coverage. Completion of these other gates, review of permitted skips and known
 trace failures, matching the eventual pushed SHA, and authorization to publish
 remain procedural: this local tool is not a GitHub status or publication gate.
 
+### Media on the private fixture runner
+
+Set repository variables to absolute paths on the runner. Both manual trace
+jobs use the same [media check](../../tools/testing/release_media.py).
+The three primary cartridges use `SONIC1_ROM_PATH`, `SONIC2_ROM_PATH` and
+`S3K_ROM_PATH`. Also provide `SONIC1_REV00_ROM_PATH`, `SONIC2_REV00_ROM_PATH`,
+`KIS2_ROM_PATH` and `SONICCD_DISC_PATH` (USA CHD v5). These seven files are
+required for the complete release selection. The local route pilot needs only
+the locked-on S3&K cartridge. Never upload game media as evidence.
+
+Run `python3 tools/testing/release_media.py` with those variables exported
+to verify the cartridge hashes and CHD header before dispatch. The disc
+reader verifies the full image when opened. The test runner uses
+surfaceless EGL. A missing graphics context is a failure. Regional disc
+layouts and external native recordings are separate optional inputs.
+Review the skip receipt and both trace receipts, including the actual
+first failures, before accepting the candidate. Check the
+[baseline migration](../architecture/validation/2026-12-16-release-trace-baseline.md)
+before updating the pin. Any change to the selected tests or trace payloads
+requires a fresh comparison and review.
+
 ## Bundled first-party mods
 
 JVM and native distributions carry the first-party mods listed in the `openggf.bundled.mods`
 property of `pom.xml` (comma-separated project directories in the `examples/` layout;
-currently `racing/time-attack` and `examples/mica-and-talon`). During `package`, `BundledModPackager` compiles each project against
+currently `racing/time-attack`, `bossrush/boss-rush` and `examples/mica-and-talon`). During `package`, `BundledModPackager` compiles each project against
 the engine build, packages it with the `ggfmod` validator, and rejects warnings except internal API
 references in examples on the supported-consumption migration list. It writes the jars to `target/bundled/`, and pins their id, version, file, size and
 SHA-256 in `META-INF/openggf/bundled-mods.json` inside the engine classes. The
@@ -201,9 +270,11 @@ executable (inside `Contents/MacOS` on macOS). The
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
 The release workflow also builds `OpenGGF-universal-all-mods.jar` with
-`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack and the top-level
+`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level
 projects under `examples/`. Add new top-level mods to its project list. Time Attack
-starts enabled, and the other mods are available to enable in the Mod Manager.
+and Boss Rush start enabled in both editions. The Mod Manager can enable the
+other mods. Each distribution must carry the shared first-party MIT text in
+`LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
 with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
@@ -267,12 +338,21 @@ reporting the macOS package published, then refresh the website cache if needed.
 
 ## When `release` is skipped
 
-Inspect the run's event, branch, commit, and required `build` and
-`universal-jar` job results. Manual-dispatch runs skip publication by design,
-and pull requests do not start the Release workflow at all. A failed or cancelled dependency can skip publication
-on a push run. Older commits may still contain the former manual-only gate;
-re-running an old run uses that old workflow definition. Deliver the current
-workflow to `master` to trigger automatic publishing.
+Check the event, ref, SHA and dependency results. Publication requires a
+non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
+and Linux) and `universal-jar` (both editions) jobs. The separate
+`build-macos` job may fail. Cancellation or a skipped build blocks release.
+A tag lookup must confirm absence with exit code 2. Investigate any transport
+failure and check for a partial release before retrying.
+
+The publisher checks the required archives, including the shared mod licence,
+before creating the tag. When the API is published it also checks that the
+creator kit carries this clean commit, engine and API versions, all required
+members and matching file digests. Confirm each download against the run,
+including the kit and any macOS package. Never delete or reuse a published tag.
+
+Manual dispatch skips publication. Pull requests do not start Release.
+Rerunning an older run uses its original workflow definition.
 
 A manual dispatch can opt into the additional `rom-validation`
 job with `validate_roms=true` and a configured `release-fixtures` runner.

@@ -25,6 +25,24 @@ public final class RoomAccessView {
     static final int MAX_PASSWORD_UTF8_BYTES = 512;
 
 
+    /** The connection the host chose, independent of password protection. */
+    public enum Route {
+        LAN_ONLY("LAN only. No master listing.", "Share a LAN invite to let people join"),
+        DIRECT("Guests can see your IP address.", "The master can list this room"),
+        RELAY("The server relays room traffic.", "Listed in the room browser");
+
+        final String summary;
+        final String publicAccess;
+
+        Route(String summary, String publicAccess) {
+            this.summary = summary;
+            this.publicAccess = publicAccess;
+        }
+    }
+
+    static final String SHARING = "Room members see names and times.";
+    static final String SPOT_CHECK = "The server may request recorded inputs.";
+
     private enum Focus { ACCESS, PASSWORD, INVITES, CREATE, BACK }
 
     /** What the form asks its owner to do. */
@@ -35,6 +53,7 @@ public final class RoomAccessView {
         void cancelled();
     }
 
+    private final Route route;
     private final Actions actions;
     private final Consumer<MenuCue> cues;
     private final TextEntry password = TextEntry.password("ROOM PASSWORD");
@@ -48,7 +67,8 @@ public final class RoomAccessView {
     private String notice = "";
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
 
-    public RoomAccessView(Actions actions, Consumer<MenuCue> cues) {
+    public RoomAccessView(Route route, Actions actions, Consumer<MenuCue> cues) {
+        this.route = Objects.requireNonNull(route, "route");
         this.actions = Objects.requireNonNull(actions, "actions");
         this.cues = Objects.requireNonNull(cues, "cues");
     }
@@ -189,10 +209,9 @@ public final class RoomAccessView {
         }
         if (reader.draw(canvas)) return;
         int width = canvas.width();
-        MenuPage.page(canvas, "CREATE ROOM", null, "Choose who can join before the room opens");
+        MenuPage.page(canvas, "CREATE ROOM", null, route.summary);
         int y = MenuPage.BODY_TOP - 2;
-        option(canvas, Focus.ACCESS, "Who can join", y, privateRoom ? "Hidden from the room browser; needs a password"
-                : "Listed in the room browser", MenuPage.DIM);
+        option(canvas, Focus.ACCESS, "Who can join", y, accessText(), MenuPage.DIM);
         MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1, "PUBLIC", "PRIVATE", privateRoom,
                 focus == Focus.ACCESS);
         y += OPTION_H;
@@ -223,10 +242,8 @@ public final class RoomAccessView {
         int half = (width - 2 * MenuPage.MARGIN - 6) / 2;
         MenuPage.button(canvas, MenuPage.MARGIN, y, half, "CREATE ROOM", focus == Focus.CREATE, true);
         MenuPage.button(canvas, MenuPage.MARGIN + half + 6, y, half, "BACK", focus == Focus.BACK, false);
-        if (!notice.isEmpty()) {
-            MenuPage.notice(canvas, MenuPage.Tone.WARNING, notice, MenuPage.MARGIN + 6, y + MenuPage.BUTTON_H + 6,
-                    width - 28);
-        }
+        MenuPage.notice(canvas, notice.isEmpty() ? MenuPage.Tone.INFO : MenuPage.Tone.WARNING,
+                notice.isEmpty() ? sharingText() : notice, MenuPage.MARGIN + 6, y + MenuPage.BUTTON_H + 6, width - 28);
         List<MenuPage.Hint> hints = new ArrayList<>();
         hints.add(MenuPage.hint(MenuPage.ARROWS_UD, "Choose"));
         switch (focus) {
@@ -237,6 +254,16 @@ public final class RoomAccessView {
         }
         hints.add(MenuPage.hint(keys.back(), "Back"));
         MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, hints);
+    }
+
+    private String accessText() {
+        if (!privateRoom) return route.publicAccess;
+        return route == Route.LAN_ONLY ? "Guests need a password"
+                : "Hidden from the room browser. Password required.";
+    }
+
+    private String sharingText() {
+        return route == Route.RELAY ? SHARING + "\n" + SPOT_CHECK : SHARING;
     }
 
     private static final int OPTION_H = 2 * NameFont.LINE_HEIGHT + 4;
@@ -253,8 +280,10 @@ public final class RoomAccessView {
     private FullTextReader.Text detailsText() {
         String problem = privateRoom ? passwordProblem() : null;
         return FullTextReader.Text.of("CREATE ROOM", "Choose who can join before the room opens")
-                .field("Who can join", privateRoom ? "Private. Hidden from the room browser; needs a password"
-                        : "Public. Listed in the room browser")
+                .field("Connection", route.summary)
+                .field("Who can join", (privateRoom ? "Private. " : "Public. ") + accessText())
+                .field("Results", SHARING)
+                .field("Checks", route == Route.RELAY ? SPOT_CHECK : "")
                 .field("Password", !privateRoom ? "Not needed for a public room"
                         : problem == null ? "Set. Choose to change it" : problem)
                 .field("Members can invite", membersCanInvite ? "On. Everyone in the room can share its code"

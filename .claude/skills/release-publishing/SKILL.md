@@ -29,10 +29,12 @@ promoting versions.
   candidate SHA, and leave tag creation to the authorized master-push workflow.
 - Local Linux release preparation runs `maven_queue.py --suite all --forks 2`
   (Main Suite, `-Pguards`, and `i18n` checks/gap warnings), canonical trace
-  verification via `maven_queue.py --suite trace --forks 2` (or full 442-fixture
-  / 3.31M-frame torture via `--suite trace-torture --forks 2` with
-  `tools/testing/summarize_trace_torture.py`), plus `classify_surefire_skips.py`
-  and `compare_release_traces.py`. Keep ROMs local/private, never
+  verification via `maven_queue.py --suite trace --forks 2`, and the full
+  replay sweep via `--suite trace-torture --forks 2 --fill-missing`. Check
+  all seven inputs with `tools/testing/release_media.py` on a private runner.
+  Run the [exact-candidate pilot](../../../docs/project/release-publishing.md#local-exact-candidate-rom-qualification)
+  on the reviewed commit. Inspect `classify_surefire_skips.py` and
+  `compare_release_traces.py` results, including permitted skips. Keep ROMs local/private, never
   upload/copy/symlink them. Hosted builds and automatic publication remain
   independent of private fixtures; preserve the manual-ROM opt-in. Record
   concise results, not pass receipts.
@@ -53,5 +55,7 @@ promoting versions.
   can be skipped independently.
 - Report the push-triggered run URL and distinguish queued/running builds
   from completed publication. Confirm the `release` job, release URL, tag,
-  and all four downloads before claiming the release is published. Inspect
-  partial publication before retrying a failed run.
+  and downloads before claiming the release is published. Windows, Linux
+  and both JVM editions are required. Include the creator kit for a published
+  API and verify macOS when built. Check policy, test and required build
+  results and inspect partial publication before retrying a failed run.

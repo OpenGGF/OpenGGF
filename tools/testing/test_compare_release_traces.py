@@ -85,10 +85,21 @@ class CompareReleaseTracesTest(unittest.TestCase):
 
     def test_log_requires_finished_run_and_consistent_exit(self):
         good = '[INFO] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0\n[INFO] BUILD FAILURE\n[INFO] Finished at: 2026-09-06T01:00:00Z\n'
-        self.assertEqual((2, 1, 0, 0), comparison.completed_summary(good, 1))
+        for level in ('INFO', 'ERROR'):
+            failed = good.replace('[INFO] BUILD', f'[{level}] BUILD')
+            self.assertEqual((2, 1, 0, 0), comparison.completed_summary(failed, 1))
         for log, code in [(good, 0), (good.replace('Finished at:', 'Still running:'), 1),
                           (good + 'The forked VM terminated without properly saying goodbye', 1),
-                          (good.replace('Errors: 0', 'Errors: 1'), 1)]:
+                          (good.replace('Errors: 0', 'Errors: 1'), 1),
+                          (good.replace('Failures: 1', 'Failures: 0'), 1),
+                          (good.replace('[INFO] BUILD', 'quoted [ERROR] BUILD'), 1),
+                          (good.replace('BUILD FAILURE', 'BUILD FAILURE in a message'), 1),
+                          (good.replace('[INFO] BUILD', '[WARNING] BUILD'), 1),
+                          (good + '[INFO] BUILD SUCCESS\n', 1),
+                          (good.replace('[INFO] BUILD FAILURE\n', '') + '[ERROR] BUILD FAILURE\n', 1),
+                          (good.replace('Skipped: 0', 'Skipped: 0, Time elapsed: 1 s -- in A'), 1),
+                          (good.replace('Failures: 1', 'Failures: 0').replace(
+                              '[INFO] BUILD FAILURE', '[ERROR] BUILD SUCCESS'), 0)]:
             with self.subTest(log=log, code=code):
                 with self.assertRaises(comparison.EvidenceError):
                     comparison.completed_summary(log, code)

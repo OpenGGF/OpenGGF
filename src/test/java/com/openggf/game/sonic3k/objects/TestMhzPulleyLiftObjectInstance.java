@@ -2,16 +2,22 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
-import com.openggf.game.GameStateManager;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GameServices;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
-import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.session.SessionManager;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
+import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -24,6 +30,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestMhzPulleyLiftObjectInstance {
     private static final int X = 0xC0, Y = 0x70;
     private static final int LEFT = X - 0x32, RIGHT = X + 0x32;
+
+    @BeforeEach
+    void openGameplaySession() {
+        // Restoring either rider also restores its session-owned speed shoes timer.
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+    }
+
+    @AfterEach
+    void closeGameplaySession() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
+        SessionManager.clear();
+        GameModuleRegistry.reset();
+    }
 
     @Test
     void holdingDownChangesThePoseOnlyAfterCaptureOnAnUnextendedHandle() {
@@ -131,7 +150,8 @@ class TestMhzPulleyLiftObjectInstance {
                 @Override public List<PlayableEntity> sidekicks() { return List.of(partner); }
                 @Override public ObjectPlayerQuery playerQuery() { return new ObjectPlayerQuery(() -> lead, this::sidekicks); }
             };
-            services.withCamera(camera).withGameState(new GameStateManager()).withGameModule(new Sonic3kGameModule());
+            services.withCamera(camera).withGameState(GameServices.gameState())
+                    .withGameModule(GameModuleRegistry.getCurrent());
             manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null, null, camera, services);
             services.withDirectObjectManager(manager);
             manager.reset(0);

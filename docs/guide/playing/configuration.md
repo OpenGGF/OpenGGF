@@ -10,6 +10,11 @@ questions. For the full reference of every key, see the
 Most answers name a menu first and then the equivalent `config.yaml` keys. Menu
 choices you save are written to `config.yaml`.
 
+If another program locks your settings at startup, the game keeps the
+original file and runs with temporary settings. Discord Rich Presence
+stays off during that session. Close the game, check that the file is
+accessible, then restart before saving any changes.
+
 - [How do I change the interface language?](#how-do-i-change-the-interface-language)
 - [How do I change the window size?](#how-do-i-change-the-window-size)
 - [How do I change fullscreen mode?](#how-do-i-change-fullscreen-mode)

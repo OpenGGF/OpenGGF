@@ -9,10 +9,17 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using OpenGGF.BizHawk.Headless;
 
-internal static class S3kRouteProbe
+internal sealed class S3kRouteProbe
 {
+    private readonly Action<IGpgxHost, string, int> observe;
+
+    internal S3kRouteProbe(Action<IGpgxHost, string, int> observe = null)
+    {
+        this.observe = observe;
+    }
+
     private const string Cartridge = "CFBF98C36C776677290A872547AC47C53D2761D6";
-    private const string Key = "LogKey:#P1 Up|P1 Down|P1 Left|P1 Right|P1 Start|P1 A|P1 B|P1 C|"
+    internal const string Key = "LogKey:#P1 Up|P1 Down|P1 Left|P1 Right|P1 Start|P1 A|P1 B|P1 C|"
                              + "#P2 Up|P2 Down|P2 Left|P2 Right|P2 Start|P2 A|P2 B|P2 C|";
     private static readonly string[] Buttons = { "Up", "Down", "Left", "Right", "Start", "A", "B", "C" };
     private const string Neutral = "........";
@@ -71,15 +78,16 @@ internal static class S3kRouteProbe
         return pad;
     }
 
-    private static void Step(IGpgxHost h, string pad)
+    private void Step(IGpgxHost h, string pad, int row = -1)
     {
         h.ClearButtons();
         for (int i = 0; i < Buttons.Length; ++i)
             if (pad[i] != '.') h.SetButton("P1 " + Buttons[i], true);
         h.Advance();
+        observe?.Invoke(h, pad, row);
     }
 
-    private static void Wait(IGpgxHost h, uint pc)
+    private void Wait(IGpgxHost h, uint pc)
     {
         bool seen = false;
         using (h.RegisterExecuteCallback(pc, () => seen = true))
@@ -89,12 +97,10 @@ internal static class S3kRouteProbe
         if (!seen) throw new InvalidOperationException("Missing menu or level boundary " + pc.ToString("X"));
     }
 
-    private static void Enter(GpgxHost h, int player, string start, int menuWait)
+    internal static byte LevelEntry(string start, out int zoneAct)
     {
-        Wait(h, 0x41D4);
         // Choose Data Select, the LS_Level_Order entry and Player_option.
         byte entry;
-        int zoneAct;
         switch (start)
         {
             case "cnz1": entry = 6; zoneAct = 0x0300; break;
@@ -103,6 +109,21 @@ internal static class S3kRouteProbe
             case "dez1": entry = 24; zoneAct = 0x0B00; break;
             default: throw new ArgumentException("Unknown start");
         }
+        return entry;
+    }
+
+    internal static void Select(GpgxHost h, byte entry, int player)
+    {
+        h.WriteMainRamByte(0xFF82, 0);
+        h.WriteMainRamByte(0xFF83, entry);
+        h.WriteMainRamByte(0xFF0A, 0);
+        h.WriteMainRamByte(0xFF0B, (byte)player);
+    }
+
+    private void Enter(GpgxHost h, int player, string start, int menuWait)
+    {
+        Wait(h, 0x41D4);
+        byte entry = LevelEntry(start, out int zoneAct);
         for (int n = 0; n < 120 && B(h, S3KRam.GameMode) != 0x28; n++)
         {
             if ((n & 1) == 0) h.WriteMainRamByte(0xFF86, 2);
@@ -111,10 +132,7 @@ internal static class S3kRouteProbe
         if (B(h, S3KRam.GameMode) != 0x28)
             throw new InvalidOperationException("Data Select was not reached");
         for (int n = 0; n < menuWait; n++) Step(h, Neutral);
-        h.WriteMainRamByte(0xFF82, 0);
-        h.WriteMainRamByte(0xFF83, entry);
-        h.WriteMainRamByte(0xFF0A, 0);
-        h.WriteMainRamByte(0xFF0B, (byte)player);
+        Select(h, entry, player);
         if (start == "cnz1") PositionAtThirdPost(h, player);
         else
         {
@@ -132,7 +150,7 @@ internal static class S3kRouteProbe
         h.WriteMainRamByte(address + 1, (byte)value);
     }
 
-    private static void PositionAtThirdPost(GpgxHost h, int player)
+    private void PositionAtThirdPost(GpgxHost h, int player)
     {
         bool placed = false;
         // Return from Get_LevelSizeStart. Knuckles' introductory run reads the
@@ -166,7 +184,7 @@ internal static class S3kRouteProbe
         if (player <= 1) h.WriteMainRamByte(0xF746, 1);
     }
 
-    private static void Emit(IGpgxHost h, int row, int lag, bool slots)
+    internal static string State(IGpgxHost h, int row, int lag)
     {
         var data = new List<long>(37) {
             row, lag, W(h, S3KRam.LevelFrameCounter), W(h, S3KRam.CameraX),
@@ -195,7 +213,12 @@ internal static class S3kRouteProbe
         data.Add(L(h, S3KRam.RngSeed));
         data.Add(B(h, S3KRam.PlayerBase + S3KRam.OffStatus));
         data.Add(B(h, S3KRam.PlayerBase + S3KRam.ObjectSlotSize + S3KRam.OffStatus));
-        Console.WriteLine("DATA " + string.Join(",", data));
+        return string.Join(",", data);
+    }
+
+    private static void Emit(IGpgxHost h, int row, int lag, bool slots)
+    {
+        Console.WriteLine("DATA " + State(h, row, lag));
         if (!slots) return;
         for (int slot = S3KRam.FirstDynamicSlot;
                 slot < S3KRam.FirstDynamicSlot + S3KRam.DynamicSlotCount; slot++)
@@ -214,20 +237,29 @@ internal static class S3kRouteProbe
         }
     }
 
-    private static int Main(string[] args)
+    private static int Main(string[] args) => new S3kRouteProbe().Run(args);
+
+    internal static void VerifyCartridge(string path)
+    {
+        using (var sha = SHA1.Create())
+        using (var file = File.OpenRead(path))
+            if (BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "") != Cartridge)
+                throw new InvalidDataException("Unexpected cartridge");
+    }
+
+    internal int Run(string[] args, bool includeLastUpdate = false)
     {
         if (args.Length != 7 && args.Length != 9)
             throw new ArgumentException("ROM SYNC_BK2 ROUTE PLAYER NEUTRAL_TAIL mhz1|cnz1|soz2|dez1 MENU_WAIT [FIRST_SLOT_ROW LAST_SLOT_ROW]");
-        using (var sha = SHA1.Create())
-        using (var file = File.OpenRead(args[0]))
-            if (BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "") != Cartridge)
-                throw new InvalidDataException("Unexpected cartridge");
+        VerifyCartridge(args[0]);
         var sync = Bk2Reader.Read(args[1]).SyncSettings;
         bool primeFirst = args[5] == "mhz1";
         if (!primeFirst && args[5] != "cnz1" && args[5] != "soz2" && args[5] != "dez1")
             throw new ArgumentException("Expected mhz1, cnz1, soz2 or dez1");
         int menuWait = int.Parse(args[6]);
-        var pad = primeFirst || args[5] == "soz2" ? ReadPad(args[2]) : ReadMasks(args[2]);
+        bool bk2 = primeFirst || args[5] == "soz2"
+                || (args[5] == "dez1" && Path.GetExtension(args[2]).Equals(".bk2", StringComparison.OrdinalIgnoreCase));
+        var pad = bk2 ? ReadPad(args[2]) : ReadMasks(args[2]);
         int player = int.Parse(args[3]), tail = int.Parse(args[4]);
         int first = args.Length == 9 ? int.Parse(args[7]) : 0;
         int last = args.Length == 9 ? int.Parse(args[8]) : -1;
@@ -247,7 +279,7 @@ internal static class S3kRouteProbe
             for (int row = primeFirst ? 1 : 0; row < pad.Count + tail; )
             {
                 int before = W(h, S3KRam.LagFrameCount);
-                Step(h, row < pad.Count ? pad[row] : Neutral);
+                Step(h, row < pad.Count ? pad[row] : Neutral, row);
                 if (W(h, S3KRam.LagFrameCount) == ((before + 1) & 0xFFFF))
                 {
                     if (++lag > 10000) throw new InvalidOperationException("Lag limit exceeded");
@@ -257,12 +289,16 @@ internal static class S3kRouteProbe
                 if (B(h, S3KRam.PlayerBase + S3KRam.OffRoutine) == S3KRam.RoutineDeath)
                 {
                     Console.WriteLine("DEATH row={0} lag={1}", row, lag);
+                    // CompleteRun samples before input exhaustion. One extra
+                    // neutral poll makes the state after the fatal input observable.
+                    if (includeLastUpdate) Step(h, Neutral);
                     return 2;
                 }
                 row++;
             }
             Console.WriteLine("END zoneAct={0:X4} levelFrame={1} lag={2}",
                 W(h, S3KRam.Zone), W(h, S3KRam.LevelFrameCounter), lag);
+            if (includeLastUpdate) Step(h, Neutral);
             return 0;
         }
     }

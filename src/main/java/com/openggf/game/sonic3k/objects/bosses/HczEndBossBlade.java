@@ -92,8 +92,6 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
     private static final int GRAVITY = 0x20;
     /** Floor Y boundary below which the blade self-destructs (pixels). */
     private static final int FLOOR_Y_LIMIT = 0x1000;
-    /** Off-screen margin for deletion while flying. */
-    private static final int OFFSCREEN_MARGIN = 32;
     /** Y radius for floor collision checks (ROM: move.b #8,y_radius(a0) in loc_6B5E6). */
     private static final int Y_RADIUS = 8;
 
@@ -443,12 +441,9 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
         currentY = yFixed >> 8;
         updateDynamicSpawn();
 
-        // Off-screen deletion
-        if (!isOnScreen(OFFSCREEN_MARGIN)) {
-            setDestroyed(true);
-            return;
-        }
-
+        // HCZEndBossBomb_Fall and HCZEndBossBomb_Sink test the floor
+        // even offscreen (sonic3k.asm:141541-141559). The impact still
+        // creates its water column and explosion beyond the camera edge.
         // ROM: ObjHitFloor_DoRoutine — check floor only when falling (yVel >= 0)
         if (yVel >= 0) {
             checkFloorAndSnap();
@@ -466,12 +461,8 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
         currentY = yFixed >> 8;
         updateDynamicSpawn();
 
-        // Off-screen / floor boundary safety net
+        // Keep the existing floor limit for a missing floor.
         if (currentY >= FLOOR_Y_LIMIT) {
-            setDestroyed(true);
-            return;
-        }
-        if (!isOnScreen(OFFSCREEN_MARGIN)) {
             setDestroyed(true);
             return;
         }

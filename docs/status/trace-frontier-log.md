@@ -101,6 +101,7 @@ water child closes both gaps. Absolute slots require the earlier act history.
 | Fresh Death Egg from the original movie | Sonic and Tails agree through 17,685 at 320. The campaign beam hits one step sooner on 17,686. | 2026-12-16 | [Cold route](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Recollected loose rings | In 95 pickups the slot now frees on update +25, up from +21. All 64 matching native lifetimes agree. The four checked controller streams retained player motion. | 2026-12-16 | [Sparkle and slot check](../../src/test/java/com/openggf/game/sonic3k/TestS3kLostRingSparkle.java) |
+| Fixed-input S3K captures | The final gameplay state survives both a death and input exhaustion on a fresh level start. | 2026-12-16 | [Capture checks](#fixed-input-cartridge-closure) |
 
 The [solo Mushroom Hill carrier](../architecture/validation/levels/s3k-mhz-act1.md#temporary-carrier-on-solo-entry-16-december-2026)
 now retains its cooldown on input 20, stops on input 54 and leaves the
@@ -109,6 +110,10 @@ at 320. It adds no assumptions about the installed run-chain entries.
 
 All three [fresh Death Egg starts](#16-december-2026--the-last-death-egg-update-before-respawn)
 agree through the fatal hit, including both players' contact status.
+
+The [placement checks](../architecture/validation/levels/s3k-lrz-act1.md#push-break-before-the-special-stage)
+and [IceCap activation checks](../architecture/validation/levels/s3k-icz-act1.md#freezer-activation-and-penguinator-contact-16-december-2026)
+track the 16 December object comparisons alongside the campaign results.
 
 ### Sonic CD
 
@@ -1236,6 +1241,32 @@ HCZ2 and the MHZ zone slice.
 The ordinary selection passes 407 of 427 cases, including the
 focused signpost tests and four S3K keep-green classes. 20 inherited
 strict replay assertions remain, with zero execution errors or skips.
+
+#### Hydrocity background reload follow-up, 16 December 2026
+
+`python3 tools/testing/maven_queue.py --suite segment --segment s3k/runs/s3-knux-multibonus-ss/hcz_2`
+and the `s3k/hcz_completerun` control pass on `13e2844a9b` with the
+carrier changes. The separate [slot check](../architecture/validation/levels/s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
+at the act change on row 4,156 removes 1,222 differences in bubble slots.
+On `40723bc89e` with the follow-up, [both sign slots](../architecture/validation/levels/s3k-hcz1-sonic.md#signpost-and-base-after-results-2026-12-16)
+survive the last draw on 4,848. [Jawz's impact](../architecture/validation/levels/s3k-hcz2.md#jawz-and-blade-impacts-2026-12-16)
+stays visible through 7,596. The ten segment checks, including five
+other Hydrocity segments and the Tails Sandopolis hold, pass alongside
+the AIZ inlet test. Seven sign and base pairs started in different
+slots at this point.
+
+#### Launch Base sign and collapse follow-up, 16 December 2026
+
+The four [Launch Base pairs](../architecture/validation/levels/s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
+now occupy their recorded slots. At 12,045 on the team run, 25 and 26
+became 29 and 30. The comparison on `a0f0bf370f` with the corrections
+matched all 490 eligible dumps in the selected windows. Other rows
+still differ. On `d9916c49f4` with the changes, `--suite segment`
+passed all 48 ordinary sign selections and
+`-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace`
+passed the armed start. The [sparkle check](../architecture/validation/levels/s3k-mhz-act1.md#sparkles-on-the-falling-sign-16-december-2026)
+covers the first move and the final deletion pass. The other three
+pairs belong to the platform, rock and IceCap checks.
 
 ### 2026-12-03 — MHZ cap phase and arena helper contact
 
@@ -3881,6 +3912,25 @@ including 5,369 presentation rows. The synthetic resize exercises an
 edge outside those ordinary recordings. The engine keeps its existing
 logical lower-bound arithmetic for the unbounded camera sentinel.
 
+### Fixed-input cartridge closure
+
+On 16 December the [local capture](../../tools/bizhawk/README.md#capture-the-last-playable-input)
+based on `312aa5a88d` omitted the last played input when the complete-run
+writer reached the end of the stream. Sandopolis team died on input
+15,103 with eight intervening holds. The last row now records that death
+at 15,111. All earlier rows are retained. A separate Sonic run from
+Mushroom Hill preserved the earlier segment byte for byte after
+decompression and added the final input to the Flying Battery segment.
+
+The Death Egg interval exported 39,979 polls from 39,984 movie inputs.
+The unpolled offsets were 16,449, 17,383, 18,671, 19,370 and 39,825.
+The exported controller log matched the independent transport. On
+re-entry with 81 menu waits the physics, auxiliary and work timing
+streams matched after decompression. The route needs the same menu
+selection host. The recorder rejects a positioned input and cannot
+supply a campaign's carried state. Keep these runs separate from the
+canonical sweep.
+
 ### December five-game sweep
 
 #### 15 December baseline before the recording changes
@@ -4099,6 +4149,15 @@ lists the file digests, control runs, earlier failures and verification.
   zero. Angel Island returned to the saved apparent act, restoring
   `x_sub` to `$4100` at row 105 in the multibonus movie and `x_speed`
   to `$021C` at row 1169 in the Knuckles Super movie.
+* On 16 December the platform, rock and IceCap changes on
+  `fdb640574c` passed twelve `--suite segment` starts plus
+  `-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace`.
+  The queued focused checks passed 1,781 cases without skips.
+  The combined object comparison on `455842c6b4` moved the first
+  [Angel Island sign slot](../architecture/validation/levels/s3k-aiz2.md#first-falling-fragment-16-december-2026)
+  at 4,033 from 15 to 14, Lava Reef at 2,407 from 13 to 15 and
+  IceCap at 12,039 from 17 to 19. All three match the cartridge.
+  Remaining animal slots are recorded with the IceCap checks above.
 * The CD stage and chain checks passed all 34 fixtures. The Quartz
   continuation kept the same ring placement indices after restore.
   All 6,758 fallback placement searches disappeared.

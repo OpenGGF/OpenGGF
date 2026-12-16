@@ -1263,6 +1263,15 @@ the uncounted assembly pass. The DEZ1 comparison is the segment
 named `ssz` in the Sonic+Tails complete-emerald fixture.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
 
+## Signpost over the opening floor (2026-12-16)
+
+`TestS3kSignpostRetirement#deathEggSignFallsWithTheOpeningFloorThenStopsAtTheNextSurface`
+checks the post-results floor probe, movement, gravity and landing
+from `Obj_EndSignAfter` (sonic3k.asm:176340-176357). See the
+[sign and base comparison](s3k-hcz1-sonic.md#signpost-and-base-after-results-2026-12-16)
+for the separate withdrawal check. This does not extend the route matrix
+to another character or starting state.
+
 ## Miniboss arm debris after root retirement
 
 The arm's `loc_7EC3C` (sonic3k.asm:169164-169168) releases its riders

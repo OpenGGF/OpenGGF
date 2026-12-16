@@ -70,7 +70,6 @@ public class SmallMetalPformObjectInstance extends AbstractObjectInstance implem
 
     public SmallMetalPformObjectInstance(ObjectSpawn spawn, String name) {
         super(spawn, name);
-        this.spawnTimer = INITIAL_SPAWN_DELAY;
     }
 
     @Override
@@ -86,7 +85,12 @@ public class SmallMetalPformObjectInstance extends AbstractObjectInstance implem
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+        // ObjBD_Init (s2.asm:80598-80601) returns before the first countdown.
+        // After dispatch begins the spawner reloads its timer on every expiry.
+        if (spawnTimer == 0) {
+            spawnTimer = INITIAL_SPAWN_DELAY;
+            return;
+        }
         // ROM: loc_3BC3C (routine 2)
         // subq.w #1,objoff_2A(a0)
         spawnTimer--;
@@ -349,22 +353,19 @@ public class SmallMetalPformObjectInstance extends AbstractObjectInstance implem
                 return;
             }
 
-            var batch = services().solidExecution().resolveSolidNowAll();
-            PlayerSolidContactResult result = batch.perPlayer().get(player);
-            int solidY = currentY;
-
-            // ROM: loc_3BCDE - ObjectMove + PlatformObject. The engine's manual
-            // checkpoint resolves contact before post-checkpoint carry, so keep
-            // the movement after the checkpoint and report geometry from the
-            // solid y_pos that the checkpoint used.
+            // loc_3BCDE (s2.asm:80685-80692) moves before PlatformObject.
+            // The rider and the drawn deck both use this turn's height.
             long yPos32 = ((long) currentY << 16) | (ySubpixel & 0xFFFF);
             yPos32 += ((long) yVelocity << 8);
             currentY = (int) (yPos32 >> 16);
             ySubpixel = (int) (yPos32 & 0xFFFF);
 
+            var batch = services().solidExecution().resolveSolidNowAll();
+            PlayerSolidContactResult result = batch.perPlayer().get(player);
+
             int maxTop = SOLID_HALF_HEIGHT_AIR + player.getYRadius();
             int relX = player.getCentreX() - currentX + SOLID_HALF_WIDTH;
-            int relY = player.getCentreY() - solidY + 4 + maxTop;
+            int relY = player.getCentreY() - currentY + 4 + maxTop;
             lastSolidGeometry = String.format("geom p=(%04X,%04X) r=(%d,%d) rel=(%d,%d) maxTop=%d",
                     player.getCentreX() & 0xFFFF,
                     player.getCentreY() & 0xFFFF,
@@ -429,6 +430,12 @@ public class SmallMetalPformObjectInstance extends AbstractObjectInstance implem
         public SolidObjectParams getSolidParams() {
             // ROM: move.w #$23,d1 / move.w #4,d2 / move.w #5,d3
             return SolidObjectParams.of(SOLID_HALF_WIDTH, SOLID_HALF_HEIGHT_AIR, SOLID_HALF_HEIGHT_GND);
+        }
+
+        @Override
+        public boolean usesInstanceSolidStateLatchKey() {
+            // The child's standing bits belong to its live slot across movement.
+            return true;
         }
 
         @Override

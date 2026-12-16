@@ -321,7 +321,7 @@ public final class ServerBrowserView {
     /** A Competition room without verification publishes unverified times (design D17). */
     private static String timesFact(ControlMessage.RoomSummary room) {
         if (room.verified()) return "VERIFIED TIMES";
-        return "COMPETITION".equals(room.mode()) ? "UNVERIFIED" : "NO SHARED TIMES";
+        return "COMPETITION".equals(room.mode()) ? "UNVERIFIED" : "UNVERIFIED TIMES";
     }
 
     private void rowAction(SceneCanvas canvas, int y, Focus item, String label) {
@@ -348,8 +348,12 @@ public final class ServerBrowserView {
                     .field("Players", room.playerCount() + " of " + room.maxPlayers())
                     .field("Routing", MenuPage.words(room.routing()))
                     .field("Chat", chatLabel(room.chatMode()))
-                    .field("Times", room.verified() ? "Verified" : "COMPETITION".equals(room.mode())
-                            ? "Unverified, published" : "No shared times");
+                    .field("Times", (room.verified() ? "Verified. " : "Unverified. ") + RoomAccessView.SHARING);
+            if ("RELAY".equals(room.routing())) {
+                text.field("Checks", RoomAccessView.SPOT_CHECK);
+            } else if ("DIRECT".equals(room.routing())) {
+                text.field("Address", "You can see the host's IP address when joining.");
+            }
         }
         return text.section("Actions")
                 .field("Create room", MenuPage.words(createRouting) + ", "

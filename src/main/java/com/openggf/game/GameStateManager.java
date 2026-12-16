@@ -199,7 +199,8 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * running past the signpost with no such clamp. This separate signal lets
      * game-agnostic consumers such as a run host observe act completion across all
      * three games without perturbing physics. Cleared on level load via
-     * {@link #resetForLevel()}.
+     * {@link #resetForLevel()} and captured/restored across rewind snapshots by
+     * the {@code act-completion-signal} adapter.
      */
     private boolean actCompletionSignalActive;
 
@@ -385,6 +386,17 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
             @Override public Integer capture() { return nextScoreLife; }
             @Override public void restore(Integer threshold) { nextScoreLife = threshold; }
             @Override public void resetForMissingSnapshot() { nextScoreLife = SCORE_LIFE_STEP; }
+        };
+    }
+
+    RewindSnapshottable<Boolean> actCompletionSignalRewindAdapter() {
+        return new RewindSnapshottable<>() {
+            @Override public String key() { return "act-completion-signal"; }
+            @Override public Boolean capture() { return actCompletionSignalActive; }
+            @Override public void restore(Boolean active) {
+                actCompletionSignalActive = java.util.Objects.requireNonNull(active, "active");
+            }
+            @Override public void resetForMissingSnapshot() { actCompletionSignalActive = false; }
         };
     }
 

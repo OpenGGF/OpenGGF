@@ -124,7 +124,7 @@ public final class StageplayGround {
         if (actor.isPresent()) {
             if (visual != null) throw new IllegalArgumentException("Player cast cannot use an object footprint");
             var track = scene.puppets().stream().filter(t -> t.actorId().equals(id)).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Poser cast has no native standing profile"));
+                    .orElseThrow(() -> new IllegalArgumentException("A Posed player has no native standing profile"));
             return new Player(actor.get().gameId(), actor.get().character(), track.collisionPath());
         }
         if (scene.objectActors().stream().noneMatch(a -> a.id().equals(id))) throw new IllegalArgumentException("Unknown cast: " + id);

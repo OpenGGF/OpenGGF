@@ -1717,6 +1717,21 @@ The continuous replay stopped before HCZ at the separate death/reload at BK2
 cursor 25811. The [November 29 comparison](../../../status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound)
 records the later glide correction and its remaining stop.
 
+## First falling fragment (16 December 2026)
+
+`TestS3kChildDispatch#abandonedPlatformFallsOnTheFirstPassAfterTheSolidCountdown`
+exercises the original solid fragment after the rider has left. It
+retains the last solid pass, applies the previous velocity and then
+gravity, and retires from the preceding render result before moving
+again. The old code left the first fragment waiting for a rider
+callback. It was still occupying a slot at the sign.
+
+On `455842c6b4` with the platform correction and slot observer, the
+Knuckles multibonus sign and stub at 4,033 moved from 15 and 16 to
+14 and 15. Both released at 5,169. The six Angel Island samples
+matched both child lifetimes. The [Act 1 check](s3k-aiz1-sonic.md#collapsing-platform-replay-check)
+describes the armed recording and the coverage limits.
+
 ## Standalone spike startup — 2026-12-01
 
 `loc_6468` (`sonic3k.asm:7880-7887`) loads placements and calls

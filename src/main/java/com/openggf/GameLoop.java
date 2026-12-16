@@ -53,7 +53,6 @@ import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.session.GameplayModeContext;
-import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.game.session.ScheduledPlaybackInputOps;
 import com.openggf.game.session.SessionManager;
 import com.openggf.integration.presence.DesktopPresence;
@@ -199,6 +198,7 @@ public class GameLoop {
     }
 
     private InputHandler inputHandler;
+    private ExclusiveLiveGameDriver exclusiveLiveDriver;
     private final GameLoopEditorController editorMode = new GameLoopEditorController();
     private Runnable applicationExitHandler = () -> {};
     private GameMode currentGameMode = GameMode.LEVEL;
@@ -294,7 +294,7 @@ public class GameLoop {
         this.userRecordingControls = new UserRecordingRuntimeControls(
                 new LiveUserRecordingRuntime(configService, userRecordingSessionLauncher, playbackDebugManager,
                         () -> currentGameMode,
-                        () -> TraceSessionLauncher.active() != null
+                        () -> ExternalFrameOrInputOwnership.active(this.engineServices)
                                 || com.openggf.game.session.WorldSessionPolicyAccess.hasPolicies(
                                         com.openggf.game.session.SessionManager.getCurrentWorldSession())
                                 || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
@@ -411,6 +411,7 @@ public class GameLoop {
     }
 
     public void setInputHandler(InputHandler inputHandler) {
+        ExclusiveLiveGameDriver.requireNoLiveOwner(engineServices);
         if (this.inputHandler != inputHandler) {
             com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(this.inputHandler);
         }
@@ -444,23 +445,13 @@ public class GameLoop {
     }
 
     public float liveRewindEffectIntensity() {
-        return Math.max(liveRewindManager.effectIntensity(), controlledRewindPresentation().intensity());
+        return Math.max(liveRewindManager.effectIntensity(), GameLoopWorldPolicyPresentation.controlledRewind(this).intensity());
     }
 
     public float liveRewindEffectSpeed() {
-        var controlled = controlledRewindPresentation();
+        var controlled = GameLoopWorldPolicyPresentation.controlledRewind(this);
         return controlled.intensity() > liveRewindManager.effectIntensity()
                 ? controlled.speed() : liveRewindManager.effectSpeed();
-    }
-
-    private com.openggf.game.presentation.RewindPresentation controlledRewindPresentation() {
-        if (currentGameMode != GameMode.LEVEL || isPaused()) {
-            return com.openggf.game.presentation.RewindPresentation.NONE;
-        }
-        var controller = com.openggf.game.mode.ControlledFrameRuntime.controller(resolveGameplayModeContext());
-        return controller == null ? com.openggf.game.presentation.RewindPresentation.NONE
-                : java.util.Objects.requireNonNullElse(controller.rewindPresentation(),
-                        com.openggf.game.presentation.RewindPresentation.NONE);
     }
 
     public void renderUserRecordingHud(PixelFontTextRenderer textRenderer) {
@@ -471,21 +462,7 @@ public class GameLoop {
 
     /** Draws the hosted run's screen-space overlay above the level and stock HUD. */
     public void renderHostedRunOverlay() {
-        var context = resolveGameplayModeContext();
-        var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
-        boolean drawPolicies = WorldSessionPolicyAccess.hasPolicies(world);
-        boolean drawHostedRun = hostedRuns.isActive() && camera != null;
-        if (!drawPolicies && !drawHostedRun) return;
-        var graphics = engineServices.graphics();
-        graphics.resetForFixedFunction();
-        // Native widescreen can draw a wider picture around the 320-pixel simulation camera.
-        var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
-                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
-        if (drawPolicies) WorldSessionPolicyAccess.drawOverlay(world, canvas);
-        if (drawHostedRun) hostedRuns.drawOverlay(canvas);
-        // PixelCanvas queues rectangles. Complete them in this post-fade pass,
-        // rather than letting the following frame draw them beneath its fade.
-        graphics.flushScreenSpace();
+        GameLoopWorldPolicyPresentation.renderOverlay(this, engineServices);
     }
 
     public boolean shouldSuppressUserRecordingSceneRendering() {
@@ -761,6 +738,7 @@ public class GameLoop {
      * Call this method at your target FPS (typically 60fps).
      */
     public void step() {
+        ExclusiveLiveGameDriver.requireNoLiveOwner(engineServices);
         try {
             TraceSessionLauncher traceSession = TraceSessionLauncher.active();
             int traceFastForwardSteps = traceSession == null
@@ -798,6 +776,7 @@ public class GameLoop {
 
     /** Interactive presentation with optional render-only observation of the native ticks. */
     public void stepPresentationFrameWithMotion(LevelMotionAccess.Paced motion) {
+        ExclusiveLiveGameDriver.requireNoLiveOwner(engineServices);
         // Physical UI edges are handled once per presentation frame, before input advancement
         // and independently of fast-forward pumps or zero-simulation-frame pacing.
         TraceSessionLauncher traceDetails = TraceSessionLauncher.active();
@@ -1122,6 +1101,34 @@ public class GameLoop {
         }
     }
 
+    EngineContext exclusiveLiveServices() { return engineServices; }
+
+    void installExclusiveLiveDriver(ExclusiveLiveGameDriver driver) {
+        exclusiveLiveDriver = driver;
+        if (driver != null) releaseGameplayAudioRate();
+    }
+
+    void validateExclusiveLiveAdmission() {
+        requireInputHandler();
+        if (protectedInputSession() || hostedRuns.isActive() || userRecordingControls.shouldPumpFastForward()
+                || liveRewindManager.isRewindingOrReleasing() || configService.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED)
+                || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) {
+            throw new IllegalStateException("Exclusive live drive cannot coexist with replay or debug ownership");
+        }
+        ExclusiveLiveGameDriver.validateGameplayContext(resolveGameplayModeContext());
+    }
+
+    void runExclusiveLiveIteration(ExclusiveLiveGameDriver driver) {
+        if (exclusiveLiveDriver != driver) throw new IllegalStateException("Wrong production iteration owner");
+        driver.runIteration(this::stepOwnedInputPass, this::runAfterStepMasterTitleLaunchCallbackIfPresent,
+                presenceManager::tick);
+    }
+
+    private void bindProductionFrame(PlcLifecycleFrame frame) {
+        if (exclusiveLiveDriver != null) exclusiveLiveDriver.bindFrame(activePlcLifecycleFrame, frame);
+        activePlcLifecycleFrame = frame;
+    }
+
     private void requireInputHandler() {
         if (inputHandler == null) {
             throw new IllegalStateException("InputHandler must be set before calling step()");
@@ -1177,6 +1184,7 @@ public class GameLoop {
     }
 
     private void updateInputPassUserPause(GameLoopPauseInput.Ownership ownership, boolean takeoverConsumedPausePress) {
+        if (exclusiveLiveDriver != null) return;
         boolean specialStageOwnsStart = !userPaused && inputHandler.logical().player1().startPressed()
                 && specialStageLifecycle.ownsStartInput();
         boolean nativeOwnsStart = specialStageOwnsStart || demoOwnsInput()
@@ -1238,7 +1246,7 @@ public class GameLoop {
         }
         Runnable productionIteration = () -> GameLoopPlcLifecycle.runProductionIteration(
                 lifecycleContext, levelManager, holdsSourceGameplayDuringFade(), continueScreen::updateFade,
-                frame -> activePlcLifecycleFrame = frame, this::stepInternalBody,
+                this::bindProductionFrame, this::stepInternalBody,
                 endingSession::serviceNativeEndingVBlank, this::completeNativeMenuFrame,
                 () -> inputHandler.update());
         TraceSessionLauncher.runProductionIterationIfActive(
@@ -2233,6 +2241,7 @@ public class GameLoop {
     }
 
     private void syncPlaybackInputBridge() {
+        if (exclusiveLiveDriver != null) return;
         playbackInputBridge.sync(playbackDebugManager, currentGameMode,
                 inputHandler, spriteManager);
     }
@@ -2320,7 +2329,7 @@ public class GameLoop {
     }
 
     private boolean debugShortcutsEnabled() {
-        return configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED)
+        return exclusiveLiveDriver == null && configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED)
                 && !inputHandler.isKeyboardTextCaptured();
     }
 
@@ -2586,6 +2595,7 @@ public class GameLoop {
     }
 
     public void restartFromRecordingLaunchContext(RecordingLaunchContext context) {
+        ExclusiveLiveGameDriver.requireNoLiveOwner(engineServices);
         gameplayTeamBootstrapContext.restartRecording(this, engineServices, context);
     }
 

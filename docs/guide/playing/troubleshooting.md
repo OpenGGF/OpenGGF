@@ -6,6 +6,7 @@ Find your symptom, then follow its section.
 |---|---|
 | Black screen, crash or no window at startup | [ROM identity, Java and OpenGL](#black-screen-or-crash-on-startup) |
 | The crash page with MICA appears | [Crash page and reports](#the-crash-page-appears) |
+| Data Select cannot load a save | [Slot availability](#data-select-cannot-load-a-save) |
 | No sound | [`audio.enabled` and the audio device](#no-sound) |
 | Game runs too fast or too slow | [Region and display pacing](#game-runs-too-fast-or-too-slow) |
 | Garbled graphics or wrong colours | [Driver, window size and ROM identity](#garbled-graphics-or-wrong-colors) |
@@ -66,6 +67,24 @@ A second fault while the page is open, or one while the engine is tearing the
 game down, still closes OpenGGF; the log keeps the full trace. Developers who
 want faults to end the process as before can run with
 `-Dopenggf.crash.rethrow=true`.
+
+## Data Select cannot load a save
+
+If **Unable to load selected save** appears, return to Data Select and
+check the slot again. A game can stop the launch if the save becomes
+unavailable, the selected team or destination changes or a slot that
+looked empty now holds a save. Check that
+the save folder is accessible and that another program has finished
+using it. Keep the original file and any `.corrupt` backups. **No Save**
+lets you play without writing to a slot.
+
+In Sonic 3 & Knuckles Competition, if saved records cannot be read
+or verified, you can play with the default records. New records from
+that visit will not replace your file. Reopen Competition after the
+file is available again.
+
+For [Sonic CD](game-status.md#sonic-cd-development-preview), the game
+stores campaign progress, records and unlocks in backup RAM.
 
 ## No sound
 

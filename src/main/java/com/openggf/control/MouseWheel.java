@@ -22,13 +22,14 @@ public final class MouseWheel {
 
     /** Records wheel movement ({@code yOffset} positive when scrolling away from the user); it counts as mouse input. */
     public void scroll(double yOffset) {
+        if (owner.exclusiveHeldInput != null) return;
         owner.noteMouseInput();
         accumulated += yOffset;
     }
 
     /** Whole notches scrolled this input pass (positive = away from the user). Reading does not consume them. */
     public int notches() {
-        return (int) accumulated;
+        return owner.exclusiveHeldInput == null ? (int) accumulated : 0;
     }
 
     /** Retires this pass's whole notches, keeping any fractional remainder from smooth-scrolling devices. */

@@ -140,8 +140,14 @@ enum ordinals. The mutable `0.7` signature pin (regenerated with
 it; descriptor candidate `0.7.0` and the empty published-baseline set are unchanged.
 
 Stageplay uses the engine's unpublished 0.7.0 candidate. Canonical documents
-(version seven) and screenplays (version six) accept only their current shape;
-there is no published Stageplay format to migrate. Every set uses the same native
+are version 10 and screenplays version 8. OpenGGF 0.7 wrote document version 9
+and screenplay version 7, so those still decode: a v9 document gains empty
+`puppets[].modes` (its Live players never switch to Posed) and a v7 screenplay
+cannot carry key `mode` fields. Older versions are rejected. `PlayerMode`,
+`PlayerModeKey`, the `PuppetTrack.modes` component, `PuppetStatus.POSED`,
+`playerModeAt` and `PREVIOUS_VERSION` are candidate additions; the four-argument
+`PuppetTrack` constructor and the serialized `FREE`/`PUPPET`/`POSE` and
+`puppets` names are kept, and the editor labels them Live, Held and Posed. Every set uses the same native
 world, camera, donor cast, activation and hand-back behavior. A terrain-only shot
 uses an ordinary `CLEAR_OBJECTS` command; rings retain their separate native owner.
 `WorldPolicy` contains only `LIVE`. The mutable candidate signature pin reflects
@@ -1085,6 +1091,43 @@ engine-internal pin adds that one type; platform allowlists stay unchanged.
 Music judgments follow consumed samples, input follows monotonic observed events,
 and the example alone owns curated charts, GH III reference rules and calibration.
 No diagnostic/trace rows become gameplay authority.
+
+### Bounded native placement plans
+
+The unpublished 0.7 candidate adds `ModContext.registerLevelPlacementPlan` and
+immutable `LevelPlacementPlan`/`Bounds`/`ObjectAddition`/`RingAddition` values. The registration
+publisher derives owner and base game from the frozen transaction. Its opaque
+`RegisteredLevelPlacements` service is engine-internal, has no public constructor,
+and is not recursively reachable from a creator signature. The level assembly
+boundary replaces only detached placement lists on the concrete decoded native
+level; it does not wrap native S3K levels or supersede prepared/deferred resources.
+Runtime validation executes in the registration owner's fault boundary and commits
+all active disjoint plans atomically. Added native-ring identities are engine-allocated
+above the original decoded identity range, never supplied by creators. The descriptor and runtime version remain
+candidate `0.7.0`; the mutable `0.7` pin is regenerated without published baselines.
+
+### Controlled course retries and entry art
+
+`CourseControl.restartFromCheckpoint()` runs the native checkpoint reload in
+a no-save course with an active checkpoint. It leaves life accounting to the
+controller. It rejects calls outside the frame and before checkpoint activation.
+The reload replaces the level visit. Resolve services again via
+`CourseControl.objectServices()` before requesting a new fade.
+
+`CourseControl.levelEntryArtReady()` reads the active gameplay context's
+coordinator during the controlled frame.
+
+`RuntimeArtCoordinator.levelEntryArtReady()` is an additive query with default
+`true`. A controlled entry may advance ordinary neutral rows, then release input
+only after its presentation and game-owned art producers have finished. The S3K
+implementation includes not-yet-submitted terrain, physical and prepared module
+work, direct work, unconsumed fresh handoffs, and deferred title/enemy producers.
+It submits or services no work and consumes no diagnostic or trace state. The
+native coordinator's provider reference is resolved lazily, preserving stock
+initialization. Other controlled modes retain their existing input defaults.
+This refreshes the mutable `0.7` signature pin and runtime description while the
+release descriptor continues to declare candidate `0.7.0`; no published baseline
+or version bump is introduced.
 
 ### Scene-owned direct peer messaging
 

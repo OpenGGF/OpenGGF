@@ -1,14 +1,20 @@
 package com.openggf.game.soniccd.backupram;
 
 import com.openggf.game.save.SaveManager;
+import com.openggf.game.save.SaveSlotState;
 import com.openggf.game.save.SaveSlotSummary;
+import com.openggf.util.QuarantineFiles;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * Host persistence, the third backup-RAM owner: it keeps the devices' bytes between runs of the program
@@ -20,7 +26,28 @@ public interface CdBackupRamHost {
     /** The devices' bytes; {@code cartridge} is null when no RAM cartridge is attached. */
     record Images(byte[] internal, byte[] cartridge) { }
 
+    /** Outcome of reading durable storage at startup: stored images, genuinely empty, or unavailable. */
+    sealed interface LoadResult {
+        record Loaded(Images images) implements LoadResult {
+            public Loaded { Objects.requireNonNull(images, "images"); }
+        }
+
+        record Empty() implements LoadResult {
+            public static final Empty INSTANCE = new Empty();
+        }
+
+        record Unavailable(String reason) implements LoadResult { }
+    }
+
     Optional<Images> load();
+
+    /**
+     * Reads durable storage while distinguishing a genuinely missing/empty slot from unavailable storage
+     * (host read errors or damaged files that could not be safely quarantined).
+     */
+    default LoadResult loadState() {
+        return load().<LoadResult>map(LoadResult.Loaded::new).orElse(LoadResult.Empty.INSTANCE);
+    }
 
     void commit(Images images);
 
@@ -53,22 +80,24 @@ public interface CdBackupRamHost {
     /**
      * Atomic durable commits through the engine's save owner: one {@link SaveManager} slot whose payload is
      * the raw device images (Base64). {@code writeSlotAsync} encodes on the calling frame and renames a
-     * finished temporary file into place on the save writer.
+     * finished temporary file into place on the save writer. Because the slot file path is unknown here, a
+     * structurally damaged CD image cannot be quarantined and leaves storage unavailable to preserve it.
      */
     static CdBackupRamHost durable(SaveManager saves) {
         return durable(saves, null);
     }
 
     /**
-     * {@link #durable(SaveManager)} on {@code <root>/soniccd/slot0.json}. A slot the save owner cannot read is
-     * quarantined by it; one it reads whose images are damaged is moved aside here ({@code .corrupt}), and
-     * the next commit writes a fresh slot.
+     * {@link #durable(SaveManager)} on {@code <root>/soniccd/slot0.json}. A slot the save owner cannot read
+     * due to a transient I/O error stays unavailable; one it reads whose images are damaged is moved aside
+     * here ({@code .corrupt} or a unique numbered sibling) before a fresh slot becomes writable, or stays
+     * unavailable if the file cannot be moved safely.
      */
-    static CdBackupRamHost durable(java.nio.file.Path root) {
+    static CdBackupRamHost durable(Path root) {
         return durable(new SaveManager(root), root.resolve(Durable.GAME).resolve("slot" + Durable.SLOT + ".json"));
     }
 
-    private static CdBackupRamHost durable(SaveManager saves, java.nio.file.Path slotFile) {
+    private static CdBackupRamHost durable(SaveManager saves, Path slotFile) {
         return new Durable(saves, slotFile);
     }
 
@@ -77,49 +106,77 @@ public interface CdBackupRamHost {
         private static final String GAME = "soniccd";
         private static final int SLOT = 0;
         private static final String FORMAT = "soniccd-backup-ram-1";
-        private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(Durable.class.getName());
+        private static final Logger LOG = Logger.getLogger(Durable.class.getName());
         private final SaveManager saves;
-        private final java.nio.file.Path slotFile;
+        private final Path slotFile;
 
-        private Durable(SaveManager saves, java.nio.file.Path slotFile) {
-            this.saves = java.util.Objects.requireNonNull(saves, "saves");
+        private Durable(SaveManager saves, Path slotFile) {
+            this.saves = Objects.requireNonNull(saves, "saves");
             this.slotFile = slotFile;
         }
 
         @Override public Optional<Images> load() {
+            return loadState() instanceof LoadResult.Loaded(Images images) ? Optional.of(images) : Optional.empty();
+        }
+
+        @Override public LoadResult loadState() {
             SaveSlotSummary summary;
             try {
                 summary = saves.readSlotSummary(GAME, SLOT);
             } catch (IOException failure) {
-                throw new UncheckedIOException(failure);
+                LOG.warning("Could not read Sonic CD backup RAM save; keeping storage unavailable: "
+                        + failure.getMessage());
+                return new LoadResult.Unavailable("save read failed: " + failure.getMessage());
             }
-            if (!summary.hasRecoverablePayload()) return Optional.empty();
-            if (!FORMAT.equals(summary.payload().get("format"))) {
-                reject("unknown format " + summary.payload().get("format"));
-                return Optional.empty();
+            if (summary.state() == SaveSlotState.UNAVAILABLE) {
+                LOG.warning("Sonic CD backup RAM save is unavailable; using temporary backup RAM for this session");
+                return new LoadResult.Unavailable("save slot is unavailable");
             }
-            Object internal = summary.payload().get("internal");
-            Object cartridge = summary.payload().get("cartridge");
+            if (summary.state() == SaveSlotState.EMPTY) {
+                if (slotFile != null && !Files.notExists(slotFile)) {
+                    LOG.warning("Sonic CD backup RAM slot reported empty while " + slotFile
+                            + " could not be confirmed absent; keeping storage unavailable");
+                    return new LoadResult.Unavailable("slot file still present after empty summary");
+                }
+                return LoadResult.Empty.INSTANCE;
+            }
+            if (!summary.hasRecoverablePayload() || summary.payload() == null) {
+                return new LoadResult.Unavailable("unexpected save slot state " + summary.state());
+            }
+            Map<String, Object> payload = summary.payload();
+            if (!FORMAT.equals(payload.get("format"))) {
+                return reject("unknown format " + payload.get("format"));
+            }
+            Object internal = payload.get("internal");
             if (!(internal instanceof String text)) {
-                reject("no internal backup RAM image");
-                return Optional.empty();
+                return reject("no internal backup RAM image");
             }
-            Images images;
+            byte[] internalBytes;
             try {
-                images = new Images(Base64.getDecoder().decode(text),
-                        cartridge instanceof String c ? Base64.getDecoder().decode(c) : null);
+                internalBytes = Base64.getDecoder().decode(text);
             } catch (IllegalArgumentException damaged) {
-                reject("the image is not Base64: " + damaged.getMessage());
-                return Optional.empty();
+                return reject("internal image is not Base64: " + damaged.getMessage());
             }
+            byte[] cartridgeBytes = null;
+            if (payload.containsKey("cartridge")) {
+                Object cartridge = payload.get("cartridge");
+                if (!(cartridge instanceof String cartridgeText)) {
+                    return reject("cartridge backup RAM image is malformed");
+                }
+                try {
+                    cartridgeBytes = Base64.getDecoder().decode(cartridgeText);
+                } catch (IllegalArgumentException damaged) {
+                    return reject("cartridge image is not Base64: " + damaged.getMessage());
+                }
+            }
+            Images images = new Images(internalBytes, cartridgeBytes);
             // A file BRAMINIT would stop on (unformatted, unreadable record) cannot come from this host's own
-            // commits: it is damage. Set it aside and start as a console with fresh backup RAM does.
+            // commits: it is damage. Set it aside before allowing a fresh writable slot.
             String damage = CdBackupRam.damage(images);
             if (damage != null) {
-                reject(damage);
-                return Optional.empty();
+                return reject(damage);
             }
-            return Optional.of(images);
+            return new LoadResult.Loaded(images);
         }
 
         @Override public void commit(Images images) {
@@ -146,19 +203,39 @@ public interface CdBackupRamHost {
             return payload;
         }
 
-        /** The stored file was unusable: keep it aside ({@code .corrupt}) rather than losing it. */
-        private void reject(String reason) {
-            LOG.warning("Sonic CD backup RAM save rejected (" + reason + "); starting from formatted backup RAM");
-            if (slotFile == null) return;
+        /**
+         * The stored file was structurally unusable: move it aside to a unique {@code .corrupt} backup before
+         * starting from formatted backup RAM. If the file path is unknown or moving fails, leave storage
+         * unavailable so the existing file is preserved safely.
+         */
+        private LoadResult reject(String reason) {
+            if (slotFile == null) {
+                LOG.warning("Sonic CD backup RAM save rejected (" + reason
+                        + "); slot path is unknown, keeping storage unavailable to preserve the file");
+                return new LoadResult.Unavailable(reason);
+            }
             saves.flushPendingWrites();
             try {
-                if (java.nio.file.Files.exists(slotFile)) {
-                    java.nio.file.Path aside = com.openggf.util.QuarantineFiles.uniqueCorruptSibling(slotFile);
-                    java.nio.file.Files.move(slotFile, aside);
-                    LOG.warning("Kept the rejected save as " + aside);
+                if (Files.notExists(slotFile)) {
+                    LOG.warning("Sonic CD backup RAM save rejected (" + reason
+                            + "); file is already absent, starting from formatted backup RAM");
+                    return LoadResult.Empty.INSTANCE;
                 }
-            } catch (IOException failure) {
-                LOG.warning("Could not move the rejected save aside: " + failure.getMessage());
+                if (!Files.exists(slotFile)) {
+                    LOG.warning("Sonic CD backup RAM save rejected (" + reason
+                            + "); could not confirm slot file state, keeping storage unavailable");
+                    return new LoadResult.Unavailable(reason);
+                }
+                Path aside = QuarantineFiles.uniqueCorruptSibling(slotFile);
+                Files.move(slotFile, aside);
+                LOG.warning("Sonic CD backup RAM save rejected (" + reason + "); kept as " + aside
+                        + " and starting from formatted backup RAM");
+                return LoadResult.Empty.INSTANCE;
+            } catch (IOException | IllegalStateException | SecurityException failure) {
+                LOG.warning("Sonic CD backup RAM save rejected (" + reason
+                        + ") and could not be moved aside (" + failure.getMessage()
+                        + "); keeping storage unavailable to preserve the file");
+                return new LoadResult.Unavailable(reason);
             }
         }
     }

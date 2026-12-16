@@ -91,7 +91,7 @@ public final class StageplayTool {
                         "screenplayVersion", StageplayScriptCompiler.VERSION, "stageplayVersion", StageplayDocument.VERSION,
                         "fps", 60, "indices", "Frames, zones and acts are zero-based; every shot uses local frames.",
                         "outputs", "JSON result on stdout; exit 0 success, 2 invalid input/failure. Outputs are never overwritten.",
-                        "resources", "catalog and simulate need supplied ROMs; simulate resolves native puppet physics without a window, graphics or audio playback. Render preflights resources and uses offline audio.");
+                        "resources", "catalog and simulate need supplied ROMs; simulate resolves native physics for Live players without a window, graphics or audio playback. Render preflights resources and uses offline audio.");
             }
             case "init" -> {
                 allow(flags, "out"); Path out = path(flags, "out");
@@ -302,9 +302,13 @@ public final class StageplayTool {
         result.put("frames", document.durationFrames()); result.put("seconds", document.durationFrames() / 60.0);
         result.put("width", document.width()); result.put("height", document.height());
         result.put("initialSet", document.set()); result.put("changes", document.sceneChanges());
-        result.put("cast", document.actors().stream().map(a -> Map.of("id", a.id(), "name", a.name(),
-                "gameId", a.gameId(), "character", a.character(), "keys", a.keys().size(),
-                "mode", document.puppets().stream().anyMatch(p -> p.actorId().equals(a.id())) ? "PUPPET" : "POSER")).toList());
+        // Live: the game drives the player; Posed: hand-keyed. modeSwitches lists Live/Posed changes at keys.
+        result.put("cast", document.actors().stream().map(a -> {
+            var track = document.puppets().stream().filter(p -> p.actorId().equals(a.id())).findFirst();
+            return Map.of("id", a.id(), "name", a.name(), "gameId", a.gameId(), "character", a.character(),
+                    "keys", a.keys().size(), "mode", track.isPresent() ? "LIVE" : "POSED",
+                    "modeSwitches", track.map(StageplayDocument.PuppetTrack::modes).orElse(List.of()));
+        }).toList());
         result.put("cameraKeys", document.camera().size()); result.put("cameraEffects", document.cameraEffects());
         result.put("captions", document.captions()); result.put("audio", document.audio());
         result.put("dialogueTypers", document.dialogueTypers()); result.put("dialogueSkins", document.dialogueSkins());

@@ -4,6 +4,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameplayObservation.Phase;
 import com.openggf.game.TitleCardProvider;
+import com.openggf.game.presentation.RewindPresentation;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSessionPolicyAccess;
@@ -15,6 +16,34 @@ final class GameLoopWorldPolicyPresentation {
     record Before(boolean setup, boolean paused, boolean held) { }
 
     private GameLoopWorldPolicyPresentation() { }
+
+    static void renderOverlay(GameLoop loop, EngineContext engineServices) {
+        var context = loop.resolveGameplayModeContext();
+        var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
+        boolean drawPolicies = WorldSessionPolicyAccess.hasPolicies(world);
+        boolean drawHostedRun = loop.hostedRuns.isActive() && loop.camera != null;
+        if (!drawPolicies && !drawHostedRun) return;
+        var graphics = engineServices.graphics();
+        graphics.resetForFixedFunction();
+        // Native widescreen can draw a wider picture around the 320-pixel simulation camera.
+        var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
+                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
+        if (drawPolicies) WorldSessionPolicyAccess.drawOverlay(world, canvas);
+        if (drawHostedRun) loop.hostedRuns.drawOverlay(canvas);
+        // PixelCanvas queues rectangles. Complete them in this post-fade pass,
+        // rather than letting the following frame draw them beneath its fade.
+        graphics.flushScreenSpace();
+    }
+
+    static RewindPresentation controlledRewind(GameLoop loop) {
+        if (loop.getCurrentGameMode() != GameMode.LEVEL || loop.isPaused()) {
+            return RewindPresentation.NONE;
+        }
+        var controller = com.openggf.game.mode.ControlledFrameRuntime.controller(loop.resolveGameplayModeContext());
+        return controller == null ? RewindPresentation.NONE
+                : java.util.Objects.requireNonNullElse(controller.rewindPresentation(),
+                        RewindPresentation.NONE);
+    }
 
     static Before capture(GameLoop loop, TitleCardProvider titleCard) {
         boolean setup = loop.getCurrentGameMode() != GameMode.LEVEL || loop.levelManager == null

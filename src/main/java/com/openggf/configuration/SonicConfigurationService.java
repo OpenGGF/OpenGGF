@@ -35,6 +35,12 @@ public class SonicConfigurationService {
 	private boolean loadedFromExistingFile;
 	private boolean migratedFromLegacyJson;
 	private boolean defaultInsertedSinceLastApply;
+	/**
+	 * True when startup could not safely inspect, read, or quarantine an existing
+	 * configuration file. While set, this session keeps Discord Rich Presence off,
+	 * skips legacy migration, and refuses to write {@code config.yaml}.
+	 */
+	private boolean configReadFailed;
 	/** Whether the loaded file already declared the sparse user-settings format. */
 	private boolean sparseFormatDeclared;
 	/** Original YAML with unrecognized fields, retained until a replacement is safely published. */
@@ -64,53 +70,22 @@ public class SonicConfigurationService {
 				? null
 				: configDirectoryOverride.toAbsolutePath();
 		this.yamlReader = yamlReader == null ? this::readYamlFlat : yamlReader;
-		if (System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
+		if (configDirectoryOverride == null && System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
 			// Native image: look for config.yaml next to the executable binary
 			File execConfig = findConfigNextToExecutable();
-			if (execConfig != null && execConfig.exists()) {
-				try {
-					config = this.yamlReader.read(execConfig);
-					loadedFromExistingFile = true;
-				} catch (JsonProcessingException e) {
-					LOGGER.log(Level.WARNING, "Failed to parse config.yaml from executable directory", e);
-					quarantineUnreadableConfig(execConfig);
-				} catch (IOException e) {
-					LOGGER.log(Level.WARNING,
-							"Transient I/O while loading config.yaml from executable directory; leaving it in place",
-							e);
-				}
+			if (execConfig != null) {
+				loadYamlConfig(execConfig, "executable directory");
+			} else {
+				loadYamlConfig(resolveRelativeFile("config.yaml"), "working directory");
 			}
 		} else {
 			// JAR mode: look for config.yaml in the working directory
-			File file = resolveRelativeFile("config.yaml");
-			if (file.exists()) {
-				try {
-					config = this.yamlReader.read(file);
-					loadedFromExistingFile = true;
-				} catch (JsonProcessingException e) {
-					LOGGER.log(Level.WARNING, "Failed to parse config.yaml from working directory", e);
-					quarantineUnreadableConfig(file);
-				} catch (IOException e) {
-					LOGGER.log(Level.WARNING,
-							"Transient I/O while loading config.yaml from working directory; leaving it in place",
-							e);
-				}
-			}
+			loadYamlConfig(resolveRelativeFile("config.yaml"), "working directory");
 		}
 
 		// Migrate a legacy flat config.json (keys are enum names) to config.yaml on first run.
-		if (config == null) {
-			File legacy = resolveRelativeFile("config.json");
-			if (legacy.exists()) {
-				try {
-					ObjectMapper jsonMapper = new ObjectMapper();
-					config = jsonMapper.readValue(legacy, MAP_TYPE);
-					loadedFromExistingFile = true;
-					migratedFromLegacyJson = true;
-				} catch (IOException e) {
-					LOGGER.log(Level.WARNING, "Failed to read legacy config.json for migration", e);
-				}
-			}
+		if (config == null && !configReadFailed) {
+			loadLegacyJsonConfig(resolveRelativeFile("config.json"));
 		}
 
 		boolean legacyMaterialisedFile = loadedFromExistingFile && !sparseFormatDeclared;
@@ -160,11 +135,11 @@ public class SonicConfigurationService {
 			configChanged = true;
 		}
 
-		if (configChanged || renamedKeys || migratedFromLegacyJson || legacyMaterialisedFile) {
+		if (!configReadFailed && (configChanged || renamedKeys || migratedFromLegacyJson || legacyMaterialisedFile)) {
 			boolean persisted = saveConfigInternal();
 			if (migratedFromLegacyJson && persisted) {
 				File legacy = resolveRelativeFile("config.json");
-				if (legacy.exists()) {
+				if (!Files.notExists(legacy.toPath())) {
 					try {
 						Path backup = moveToUniqueSibling(legacy.toPath(), ".bak");
 						LOGGER.info("Migrated legacy config.json to config.yaml (backup at "
@@ -177,6 +152,61 @@ public class SonicConfigurationService {
 			}
 		}
 		resolveDisplayAspect();
+	}
+
+	private void loadYamlConfig(File file, String locationDescription) {
+		Path path = file.toPath();
+		if (Files.notExists(path) && !Files.isSymbolicLink(path)) {
+			return;
+		}
+		if (!Files.exists(path)) {
+			LOGGER.warning("Could not determine whether config.yaml exists in " + locationDescription
+					+ "; leaving it in place");
+			configReadFailed = true;
+			return;
+		}
+		if (Files.isDirectory(path)) {
+			LOGGER.warning("config.yaml in " + locationDescription + " is a directory; skipping YAML load");
+			return;
+		}
+		try {
+			config = this.yamlReader.read(file);
+			loadedFromExistingFile = true;
+		} catch (JsonProcessingException e) {
+			LOGGER.log(Level.WARNING, "Failed to parse config.yaml from " + locationDescription, e);
+			if (!quarantineUnreadableConfig(file)) {
+				configReadFailed = true;
+			}
+		} catch (IOException e) {
+			LOGGER.log(Level.WARNING,
+					"Transient I/O while loading config.yaml from " + locationDescription + "; leaving it in place",
+					e);
+			configReadFailed = true;
+		}
+	}
+
+	private void loadLegacyJsonConfig(File legacy) {
+		Path path = legacy.toPath();
+		if (Files.notExists(path) && !Files.isSymbolicLink(path)) {
+			return;
+		}
+		if (!Files.exists(path)) {
+			LOGGER.warning("Could not determine whether legacy config.json exists; skipping migration");
+			configReadFailed = true;
+			return;
+		}
+		try {
+			ObjectMapper jsonMapper = new ObjectMapper();
+			config = jsonMapper.readValue(legacy, MAP_TYPE);
+			loadedFromExistingFile = true;
+			migratedFromLegacyJson = true;
+		} catch (JsonProcessingException e) {
+			LOGGER.log(Level.WARNING, "Failed to parse legacy config.json for migration", e);
+		} catch (IOException e) {
+			LOGGER.log(Level.WARNING,
+					"Transient I/O while reading legacy config.json for migration; leaving it in place", e);
+			configReadFailed = true;
+		}
 	}
 
 	public int getInt(SonicConfiguration sonicConfiguration) {
@@ -402,6 +432,9 @@ public class SonicConfigurationService {
 	}
 
 	public Object getConfigValue(SonicConfiguration sonicConfiguration) {
+		if (configReadFailed && sonicConfiguration == SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED) {
+			return Boolean.FALSE;
+		}
 		if (sessionOverrides.containsKey(sonicConfiguration.name())) {
 			return sessionOverrides.get(sonicConfiguration.name());
 		}
@@ -516,11 +549,18 @@ public class SonicConfigurationService {
 		for (SonicConfiguration key : ConfigCatalog.emitOrder()) {
 			values.put(key, config.getOrDefault(key.name(), defaults.get(key.name())));
 		}
+		if (configReadFailed) {
+			values.put(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, Boolean.FALSE);
+		}
 		return values;
 	}
 
 	/** Publish a validated settings patch before making it visible to readers. */
 	void applySettings(Map<SonicConfiguration, Object> changes) throws IOException {
+		if (configReadFailed) {
+			throw new IOException(
+					"Cannot persist settings after startup configuration read failure; original file left in place");
+		}
 		Map<String, Object> candidate = new HashMap<>(config);
 		changes.forEach((key, value) -> candidate.put(key.name(), value));
         // The scope selector replaces the old UI switch. Publish its legacy
@@ -580,6 +620,11 @@ public class SonicConfigurationService {
 	 * this boundary succeeds.
 	 */
 	private boolean saveConfigInternal() {
+		if (configReadFailed) {
+			LOGGER.warning(
+					"Skipping config.yaml save after startup configuration read failure; leaving existing file in place");
+			return false;
+		}
 		File target = resolveConfigFile();
 		try {
 			String yaml = new ConfigYamlWriter().write(config);
@@ -636,16 +681,18 @@ public class SonicConfigurationService {
 		}
 	}
 
-	private static void quarantineUnreadableConfig(File configFile) {
-		if (configFile == null || !configFile.exists()) {
-			return;
+	private static boolean quarantineUnreadableConfig(File configFile) {
+		if (configFile == null) {
+			return false;
 		}
 		try {
 			Path quarantined = moveToUniqueSibling(configFile.toPath(), ".corrupt");
 			LOGGER.warning("Unreadable config.yaml moved to " + quarantined.getFileName());
+			return true;
 		} catch (IOException moveFailure) {
 			LOGGER.log(Level.WARNING,
 					"Failed to quarantine unreadable config.yaml; leaving it in place", moveFailure);
+			return false;
 		}
 	}
 
@@ -661,17 +708,17 @@ public class SonicConfigurationService {
 		return target;
 	}
 
-	private static Path uniqueSibling(Path preferred) {
-		if (!Files.exists(preferred)) {
+	private static Path uniqueSibling(Path preferred) throws IOException {
+		if (Files.notExists(preferred) && !Files.isSymbolicLink(preferred)) {
 			return preferred;
 		}
 		for (int i = 1; i < 1000; i++) {
 			Path candidate = preferred.resolveSibling(preferred.getFileName().toString() + "." + i);
-			if (!Files.exists(candidate)) {
+			if (Files.notExists(candidate) && !Files.isSymbolicLink(candidate)) {
 				return candidate;
 			}
 		}
-		throw new IllegalStateException("Could not find unique backup name for " + preferred);
+		throw new IOException("Could not find unique backup name for " + preferred);
 	}
 
 	/** Whether configuration was read from an existing file when this service was created. */
@@ -680,8 +727,13 @@ public class SonicConfigurationService {
 	}
 
 	public void ensureConfigFileExists() {
-		File target = resolveConfigFile();
-		if (!target.exists()) {
+		if (configReadFailed) {
+			LOGGER.warning(
+					"Skipping config.yaml creation after startup configuration read failure; leaving existing configuration in place");
+			return;
+		}
+		Path target = resolveConfigFile().toPath();
+		if (Files.notExists(target) && !Files.isSymbolicLink(target)) {
 			saveConfig();
 		}
 	}
@@ -1124,7 +1176,7 @@ public class SonicConfigurationService {
 	}
 
 	private File resolveConfigFile() {
-		if (System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
+		if (configDirectoryOverride == null && System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
 			File execConfig = findConfigNextToExecutable();
 			return (execConfig != null) ? execConfig : resolveRelativeFile("config.yaml");
 		}

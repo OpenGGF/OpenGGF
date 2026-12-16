@@ -32,6 +32,18 @@ with short-code joining through the configured master. Room creation offers Publ
 password-protected Private access. Private rooms are unlisted, and an invite never
 bypasses their password. The [configuration guide](../CONFIGURATION.md#time-attack-bundled-mod)
 describes creation, invite sharing and offline manual joining.
+
+**Host LAN** tries to register with the configured master. Choose **Settings >
+Master server > Off (LAN only)** for manual LAN only. DIRECT joins share
+the host address with the joining player. For a public room without
+direct peer connections, choose RELAY in Browse.
+
+Room members see one another's names and finish times. **UNVERIFIED TIMES**
+means the server has not verified the standings.
+A relay with an available matching verifier can request an input recording
+for a spot check. See the [service assessment](../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
+for operator controls.
+
 **R** retries an act by default; **Settings > Retry key** captures another keyboard key.
 There are no lives: after a death the animation plays (press jump after half a second to skip
 the rest), the act reloads straight from its start without a title card, and once the level is
@@ -134,7 +146,7 @@ frame. Quick Chat wording is English for this MVP. Messages carry stable phrase
 IDs and host-supplied track context so a future community translation can render
 the recipient's language without changing the wire meaning.
 
-The racing wire protocol is version **9**. Upgrade clients, room hosts and the
+The racing wire protocol is version **10**. Upgrade clients, room hosts and the
 master together; older or incomplete message schemas are rejected.
 
 `settings.txt` keys for the look: `lookBase` is the base colour (three hex digits `BGR`, the
@@ -188,15 +200,16 @@ and restarts its act on completion; a death reloads at once at the fence spawn w
 counter, game over or countdown. A
 room's lobby that cannot load or faults falls back to the menu on its own for that room.
 
-The menu owns the controller while it is shown (`RunHandle.holdControls`). It is a set of cards
-in the multiplayer HUD's panel style (`RaceLobbyScreen`): a header with the room, the next track
-and whether shared times are available; the players with a ready box, HOST/NEW badge and character;
-the chat (or, in verified rooms between rounds, the track vote or last round's podium); and the menu, headed by the
-ready rule, with one sentence for who the round still waits on ("Waiting for Sid", "Waiting for 3
-players", "Everyone is ready", or "Ready is optional"; the ready boxes say which players) and any
-notice in the row face. Cards size to their content, so the level
-stays in view around them, and the menu covers the level (`RunHandle.setLevelCovered`): the stock
-HUD and ghost nameplates are not drawn under it (presentation only; the timer runs). Each
+The menu owns the controller while it is shown (`RunHandle.holdControls`).
+`RaceLobbyScreen` uses cards in the multiplayer HUD's panel style. The header
+shows the room, the next track and the timing label. Each player has a ready
+box, a HOST or NEW badge where applicable, and a character. Between rounds in
+verified rooms the track vote or last round's podium can replace chat. The menu
+shows the ready rule, a status such as "Waiting for 3 players", "Everyone is
+ready" or "Ready is optional", and any notices. Ready boxes identify the
+players still to respond. Cards size to their content so the level stays
+in view. While the menu covers the level (`RunHandle.setLevelCovered`), the
+stock HUD and ghost nameplates stay hidden and the timer keeps running. Each
 player's identity tag, which tells two players with one name apart, is on the chat and invite
 page. **Ready up** marks the player ready (`SetReady`; their ready box fills). Once ready, Start or Enter
 on the lobby's own page hides the menu and hands the controller to the character; pressing it
@@ -273,7 +286,7 @@ advertising those outcomes. The Mod API remains an unpublished candidate.
 ```bash
 python3 racing/server/build.py
 target/racing-server/racing-server master --config master.yaml
-target/racing-server/racing-server verifier --master https://host:27900 --registration-token <token> --rom s3k.gen --data ./verifier-data
+target/racing-server/racing-server verifier --master https://host:27900 --registration-token-file /path/to/verifier-token --rom s3k.gen --data ./verifier-data
 target/racing-server/racing-server load-test --n 256 --duration 30 --mix adversarial
 target/racing-server/racing-server socket-stress --transport relay --players 4 --duration 1 --mix mixed
 ```
