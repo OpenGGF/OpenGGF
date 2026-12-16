@@ -12,8 +12,8 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomWorldPositionedObject;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.logging.Logger;
@@ -23,10 +23,10 @@ import java.util.logging.Logger;
  *
  * <p>Simple child that follows the signpost with a Y offset of +0x18,
  * representing the post/pole beneath the spinning sign face.
- * Self-destroys when the parent signpost is destroyed.
+ * Stops drawing when the parent signals deletion and retires on its next dispatch.
  */
 public class S3kSignpostStubChild extends AbstractObjectInstance
-        implements RewindRecreatable, RomWorldPositionedObject {
+        implements RewindRecreatable, RomWorldPositionedObject, SpritePassSubmission {
 
     private static final Logger LOG = Logger.getLogger(S3kSignpostStubChild.class.getName());
 
@@ -35,6 +35,7 @@ public class S3kSignpostStubChild extends AbstractObjectInstance
     private final S3kSignpostInstance parent;
     private int currentX;
     private int currentY;
+    private boolean deletePending;
 
     public S3kSignpostStubChild(S3kSignpostInstance parent) {
         super(null, "S3kSignpostStub");
@@ -64,6 +65,11 @@ public class S3kSignpostStubChild extends AbstractObjectInstance
     }
 
     @Override
+    public void onCarriedAcrossSeamlessTransition(int offsetX, int offsetY) {
+        offsetNativePositionWordsPreserveSubpixel(offsetX, offsetY);
+    }
+
+    @Override
     public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
         currentX = (currentX + offsetX) & 0xFFFF;
         currentY = (currentY + offsetY) & 0xFFFF;
@@ -71,12 +77,20 @@ public class S3kSignpostStubChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (parent == null || parent.isDestroyed()) {
+        if (deletePending || parent == null || parent.isDestroyed()) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
+        // Obj_SignpostStubMain refreshes position before Child_Draw_Sprite
+        // sees the parent's status bit 7 and branches to Go_Delete_Sprite
+        // instead of drawing (sonic3k.asm:176430-176433,178137-178141).
         syncPosition();
+        deletePending = parent.deletePending();
+    }
+
+    @Override
+    public boolean submitsToSpritePass() {
+        return !deletePending && !isDestroyed();
     }
 
     private static S3kSignpostInstance activeSignpostForRewind(RewindRecreateContext ctx) {
@@ -104,6 +118,7 @@ public class S3kSignpostStubChild extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!submitsToSpritePass()) return;
         PatternSpriteRenderer renderer = getStubRenderer();
         if (renderer == null || !renderer.isReady()) {
             return;
