@@ -1,6 +1,7 @@
 package com.openggf.tests;
 import com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.smps.Sonic2SmpsLoader;
@@ -14,6 +15,7 @@ import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.game.sonic2.audio.smps.Sonic2SmpsData;
 import com.openggf.audio.synth.VirtualSynthesizer;
 
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,9 +23,18 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TestSmpsInstrumentParsing {
+
+    @Test
+    void aTruncatedDriverCannotProduceAStockLoaderWithoutEnvelopes() {
+        try (var rom = Rom.fromReader(RomByteReader.fromBytes(new byte[32]), "truncated driver")) {
+            var failure = assertThrows(UncheckedIOException.class, () -> new Sonic2SmpsLoader(rom));
+            assertTrue(failure.getCause().getMessage().contains("sound driver layout"));
+        }
+    }
 
     @Test
     @RequiresRom(SonicGame.SONIC_2)

@@ -157,7 +157,9 @@ Service zero has no song. Paired tick zero is service one.
 * The next discrepancy at 23065 came from reading tones 5 and 6 in
   storage order. Stock music and effects now follow `zPSG_EnvTbl`
   (s2.sounddriver.asm:3725-3764). I checked all 13 pointers against
-  the decoded drivers for REV01 and REV00.
+  the decoded drivers for REV01 and REV00. Failure to decode a stock
+  driver now stops loader creation. The original catch hid the failure
+  behind an empty envelope table.
 * In device-free playback of Emerald Hill followed by the 1-up, all
   210 jingle services now match the compared state. All 1,080 active
   FM and PSG observations also agree on fill and rest. All 209 write

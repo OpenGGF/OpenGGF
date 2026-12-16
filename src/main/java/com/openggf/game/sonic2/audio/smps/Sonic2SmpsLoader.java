@@ -13,6 +13,7 @@ import com.openggf.data.compression.DcmDecoder;
 import com.openggf.data.compression.SaxmanDecompressor;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -603,9 +604,8 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
         // in the decompressed driver. Tone 6 is stored before tone 5.
         try {
             return Sonic2PackageEnvelopes.extract(rom);
-        } catch (IOException | RuntimeException failure) {
-            LOGGER.log(Level.WARNING, "Could not decode Sonic 2 PSG envelopes", failure);
-            return Map.of();
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Could not decode Sonic 2 PSG envelopes", failure);
         }
     }
 
