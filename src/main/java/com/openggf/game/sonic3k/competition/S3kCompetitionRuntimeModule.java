@@ -67,6 +67,8 @@ public final class S3kCompetitionRuntimeModule extends DelegatingGameModule {
     @Override public TitleCardProvider getTitleCardProvider() { return null; }
 
     @Override public <T> T getGameService(Class<T> type) {
+        // Process_Sprites (sonic3k.asm:36009-36010) dispatches the full table in competition.
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) return null;
         // Obj_TitleCardInit exits for E..12 before any campaign title/Nemesis admission.
         // The native profile owns publication; unrelated base services still delegate.
         if (type == PlcLifecycleService.class || type == Sonic3kLevelTitlePlcService.class

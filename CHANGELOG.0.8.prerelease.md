@@ -460,6 +460,8 @@ under the matching area heading; see the
   live object identities to Tails' off-screen recovery check.
 - **Sonic 3 & Knuckles** lets the camera follow the player's final movement
   on the fatal hit. Scrolling locks when the dead player routine runs.
+  Lost rings and other moving objects hold their positions during the fall.
+  Drowning keeps them moving until the player enters the death routine.
 
 - **Death Egg act 1 and the Sonic 3 & Knuckles ending** keep the objects
   installed by the level loader through their first dispatch in standalone

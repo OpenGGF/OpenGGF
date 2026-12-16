@@ -794,8 +794,9 @@ The same matrix covers the [AIZ1 star-post death return](../architecture/validat
 
 The [Act 1 scroll-lock witness](../architecture/validation/levels/s3k-aiz1-sonic.md#scroll-lock-on-the-dead-player-dispatch)
 covers the fatal-hit camera pass and the first dead routine for all three
-S3K characters. The Knuckles campaign still stops at the fade-to-reload
-handoff after the spike death.
+S3K characters. The Knuckles campaign now crosses the reload. The
+[object pass after the fatal hit](../architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-and-rings-after-a-fatal-hit)
+also checks the 32 rings during the fall and fade.
 
 AIZ foreground plant visibility (2026-10-29): the [Act 1 maintenance matrix](../architecture/validation/levels/s3k-aiz1-sonic.md#foreground-plant-visibility-2026-10-29) adds projected whole-object culling, partial visibility and variant/viewport edges, with a reproduced baseline Sonic+Tails sprite dropout. The three culling cases and 192 feature/API cases pass with no skips; the corrected positioned capture restores the sprite with unchanged recorded state. Final focused/guard runs retain only the matched pre-existing HCZ fan-reference coverage failure described in the linked record. The optional shared scanline budget is a presentation preference; native pixel parity, broader routes/donors/teams and fresh whole-world rewind coverage remain open.
 
