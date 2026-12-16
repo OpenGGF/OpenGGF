@@ -88,8 +88,11 @@ discovery for that invocation.
   reports with `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestTraceBaselineRegression -Dtrace.baseline.enabled=true test`.
   Pass the same `-Dopenggf.trace.reports` value if the sweep used a custom path.
   For isolated diagnostics, `--suite segment` accepts a cartridge fixture,
-  a run directory, or `@path` with one fixture per line. Each starts fresh,
-  so a pass there does not establish continuity across transitions.
+  a run directory, or `@path` with one fixture per line. Each starts fresh.
+  A presentation bridge has no independent gameplay start. The localizer
+  fails that member and names its run, including when selected through a
+  list or run directory. Use `python3 tools/testing/maven_queue.py --suite trace`
+  to check release run chains, including the bridge's input, queues and art.
 - `tools/testing/validate-trace-reports.py`: validates V5 trace report JSON.
 - `tools/testing/checked_commit.py`: verifies staged scope, seven policy
   trailers, and `Co-authored-by` lines before running `git commit`.
