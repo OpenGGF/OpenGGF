@@ -928,12 +928,18 @@ act from its start by default; change **Settings > Retry key** to use another ke
 `identity/`, the same locations as before the move.
 
 The menu's **Mode** row offers **Solo**, **Host LAN**, **Join LAN** and **Browse** (rooms on a
-master server). A room admits only players whose engine build and ROM for the room's game
-match the host's, so select the room's game before joining. Each round plays as its own run;
-the lobby returns when the run ends, and leaving the lobby closes the room connection (and,
-for a host, the room).
+master server). Select the room's game before joining. The host compares the reported
+engine version and ROM checksum for compatibility. Each round plays as its own run.
+The lobby returns when the run ends. Leaving the lobby closes the room connection
+and, for a host, the room.
 
-Room creation offers **Public** and **Private**. Public rooms stay in the browser.
+**Host LAN** tries to register a DIRECT room with your configured master.
+Choose **Off (LAN only)** for the master server to stop automatic registration.
+A public DIRECT room can appear in the browser when registration succeeds.
+Room members can receive each other's unverified finish times even when
+the Time Attack menu says **NO SHARED TIMES**.
+
+Room creation offers **Public** and **Private**. Listed public rooms appear in the browser.
 Private rooms are unlisted and require the creation password on every new
 connection, including joins by invite and relay fallback. Passwords contain
 15–128 Unicode code points, at most 512 UTF-8 bytes, without trimming or
@@ -1009,6 +1015,8 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `adminPort` | `27901` | HTTP administration/readiness listener, bound to loopback. Do not publish it from a container. |
 | `adminToken` | required | Literal admin bearer token. Prefer `adminTokenFile` for deployment. |
 | `adminTokenFile` | unset | Read the admin token from a UTF-8 file instead of `adminToken`. Relative file paths resolve against the YAML directory. |
+| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. Plan for the [first host](docs/architecture/audits/2026-12-16-multiplayer-security-08.md#why-an-empty-server-stays-empty) on a fresh installation. |
+| `trustedAgeDays` / `trustedCleanRounds` | `14` / `50` | Both requirements apply to creating and joining verified rooms. Non-positive values for either tier's age or round count restore the corresponding default. |
 | `newIdentityCacheSize` | `10000` | Maximum entries in each of the anonymous identity-age cache and the creation-proof reconnect-stamp LRU cache. Stamp eviction requires another creation proof for identities without a durable row. |
 | `newIdentityCacheTtlMinutes` | `60` | Anonymous identity-age cache idle TTL and creation-proof reconnect-stamp lifetime from proof completion. Reconnects update stamp recency without extending its expiry. |
 | `verifierRegistrationToken` | disabled | Shared bootstrap token required by `openggf-verifier` workers. Keep it secret and rotate it if disclosed. |
@@ -1020,8 +1028,8 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `verifiedUploadDeadlineSeconds` | `15` | Verified-room upload deadline. |
 | `recordingRetentionDays` | `3` | Recording blob retention before scheduled deletion. |
 | `verdictGraceMillis` | `10000` | Extra verified-room result hold after the upload window. |
-| `spotCheckTopTimes` | `1` | Top unverified finish claims selected for spot-checking; claims are not published as shared standings. |
-| `cheatBanDays` | `0` | Failed-verification ban duration; `0` is permanent. |
+| `spotCheckTopTimes` | `1` | How many top casual relay claims to consider when a matching verifier is available. Non-positive values restore the default. A spot check can trigger an input upload and a sanction. Shared standings stay unverified. |
+| `cheatBanDays` | `0` | Ban after one accepted signed failure, including a casual spot check. A non-positive value means permanent. Missing uploads and infrastructure voids carry no ban. |
 | `verifierStaleSeconds` | `120` | Worker heartbeat/registration age after which it is unavailable; minimum 120 seconds leaves the 30-second worker heartbeat time to recover from one timed-out request. |
 | `verifierLeaseSeconds` | `300` | Job lease duration before requeue. |
 | `publicBaseUrl` | `""` | Absolute public HTTPS base for recording requests; blank sends a relative path that clients resolve against their master URL. |
