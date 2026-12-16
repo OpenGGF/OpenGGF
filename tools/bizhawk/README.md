@@ -112,6 +112,130 @@ children and release it before queued tests. Engine captures continue through
 GameplayCaptureTool. The Lua exporter host above remains available for its
 explicit isolated diagnostic workflow.
 
+### Fixed controller movement from a declared start
+
+[`S3kRouteProbe.cs`](S3kRouteProbe.cs) compares a controller route to
+the locked-on cartridge. Use the same roster and initial conditions
+for both runs. The sync BK2 supplies emulator settings only. The probe
+checks the ROM, selects an act and roster in the menu, then starts playback.
+It repeats the current input across lag. After the declared start there
+are no RAM writes, savestate loads or corrections from a replay.
+
+- `mhz1` uses the fresh level start. Row 0 in the
+  [controller BK2](../../src/test/resources/routes/s3k) primes the input.
+  Observation 0 is the initial state. Row 1 is the first live input.
+- `cnz1` uses a [positioned start](../../src/test/resources/inputs/s3k/cnz1-miniboss)
+  at the third post with a fresh camera, no checkpoint and no carried state.
+  It places the leader on the floor and bypasses the opening airlift for Sonic.
+  The second player keeps its own coordinates. This measures the approach
+  to the boss from this position only. Row −1 is the initial state and
+  row 0 follows the first live input. Text rows give a repeat count and
+  a hexadecimal mask with Up, Down, Left, Right and Jump in bits 0–4.
+
+Run this Bash block from the checkout under
+`agent-run --cores 5 --mem 536M --est 2m -- bash`. Export absolute
+`BIZHAWK_HOME` (2.11), `ROM` (S3K) and `TASK_DIR` (private scratch
+outside Git) paths. Use the initialized TraceChaser checkout or set
+`TRACECHASER_REPO` to another checkout containing the same pinned commit.
+
+```bash
+set -euo pipefail
+: "${BIZHAWK_HOME:?}" "${ROM:?}" "${TASK_DIR:?}"
+root=$(git rev-parse --show-toplevel)
+pin=$(git rev-parse HEAD:tools/tracechaser)
+source_repo=${TRACECHASER_REPO:-"$root/tools/tracechaser"}
+out="$TASK_DIR/routes"
+mkdir "$out"
+mkdir "$out/host" "$out/temp"
+export TMPDIR="$out/temp"
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
+git -C "$source_repo" archive "$pin" bizhawk bizhawk-headless dependencies docs |
+    tar -x -C "$out/host"
+cd "$out/host"
+export MONO_PATH="$BIZHAWK_HOME/dll" LD_LIBRARY_PATH="$BIZHAWK_HOME/dll"
+bash bizhawk/preflight_bizhawk_2_11.sh --bizhawk-home "$BIZHAWK_HOME"
+bash bizhawk-headless/build.sh
+bin="$PWD/bizhawk-headless/bin/Release"
+mono /usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe /nologo /deterministic+ \
+    /langversion:7.3 /reference:System.IO.Compression.dll /out:"$out/Observe.exe" \
+    /reference:"$bin/BizHawk.Headless.Gpgx.exe" \
+    /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Cores.dll" \
+    /reference:"$BIZHAWK_HOME/dll/BizHawk.Emulation.Common.dll" \
+    /reference:"$BIZHAWK_HOME/dll/Newtonsoft.Json.dll" \
+    /reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll \
+    "$root/tools/bizhawk/S3kRouteProbe.cs"
+export MONO_PATH="$bin:$MONO_PATH"
+sync_movie="$root/src/test/resources/traces/s3k/_movies/s3k-knuckles-complete-superemeralds.bk2"
+routes="$root/src/test/resources/routes/s3k"
+cnz="$root/src/test/resources/inputs/s3k/cnz1-miniboss"
+mono "$out/Observe.exe" "$ROM" "$sync_movie" "$routes/mhz1-sonic-fresh-320.bk2" \
+    1 0 mhz1 80 > "$out/mhz.log"
+mono "$out/Observe.exe" "$ROM" "$sync_movie" "$cnz/sonic-320.txt" \
+    1 0 cnz1 83 1559 1561 > "$out/cnz.log"
+tail -n 1 "$out/mhz.log" "$out/cnz.log"
+```
+
+The arguments after the three paths are player (0 for the team, 1 Sonic,
+2 Tails, 3 Knuckles), extra neutral inputs (0–600), start and menu wait.
+Keep the wait fixed when comparing clocks. An optional final pair requests
+dynamic `SLOT` observations over an inclusive input interval.
+An `END` line and exit 0 mean the input ran out. Confirm the actual act
+and player state before counting a clear. A `DEATH` line gives the first
+death row and exits 2.
+
+`DATA` gives the input index, accumulated lag, level clock, camera X and
+Y, rings, then two player slots in order. Each has centre X and Y, both
+fractions, signed X speed, Y speed and inertia, air, rolling, object
+control and angle. The suffix gives zone/act, game mode, host frame,
+vertical interrupt count, RNG and both status bytes. Check the second
+slot's role before comparing it. Solo Sonic's carrier is temporary.
+`SLOT` gives input, slot, code, routine, collision flags, X and Y, both
+fractions, X and Y speeds, status and collision property.
+
+#### Compare an exact movement window
+
+[`S3kMotionWindow`](../../src/test/java/com/openggf/tests/S3kMotionWindow.java) checks the
+sample count and a SHA-256 of ten big-endian words per actor. Object
+control, camera, rings and clock values are separate observations.
+For example, regenerate the Carnival Night solo prefix with the first
+index, length and number of slots below. It includes the carrier.
+
+```bash
+python3 - "$out/cnz.log" -1 3974 2 > "$out/native.txt" <<'PY'
+import hashlib, struct, sys
+
+path, first, length, players = sys.argv[1:]
+first, length, players = int(first), int(length), int(players)
+assert length > 0 and players in (1, 2)
+digest, count = hashlib.sha256(), 0
+with open(path) as stream:
+    for line in stream:
+        if not line.startswith("DATA "):
+            continue
+        row = list(map(int, line[5:].split(",")))
+        assert row[0] == first + count and len(row) == 35
+        buf = bytearray()
+        for start in (6, 17)[:players]:
+            fields = row[start:start + 9] + [row[start + 10]]
+            buf += struct.pack(">10H", *(v & 65535 for v in fields))
+        digest.update(buf)
+        print("MOTION", row[0], buf.hex())
+        count += 1
+        if count == length:
+            break
+assert count == length
+print(digest.hexdigest(), file=sys.stderr)
+PY
+```
+
+This produces `62041312c87f7a5ea96e1a3252fce2607f56dfca3de7aad4ccbacbaff7d7412a`.
+Enable `-Dopenggf.motion.show=cnz` in the corresponding queued Java route
+test, save its output in `$out/java.log` and run
+`diff -u "$out/native.txt" <(grep '^MOTION ' "$out/java.log")`.
+Use the route's declared name to inspect another window. Start at the
+first differing word, keeping both input indices fixed. A passing prefix
+says nothing about later samples.
+
 ### HCZ phase publication diagnostic
 
 [`S3kHczPhaseProbe.cs`](S3kHczPhaseProbe.cs) preserves the read-only original-E

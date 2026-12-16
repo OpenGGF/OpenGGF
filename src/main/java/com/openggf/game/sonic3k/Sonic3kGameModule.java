@@ -174,7 +174,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             new Sonic3kGlobalAnimationState();
     private final Sonic3kLevelEventManager levelEventManager = new Sonic3kLevelEventManager();
     private final com.openggf.game.internal.WallGrabSuppression wallGrabSuppression =
-            levelEventManager::isKnucklesBgRiseWallGrabSuppressed;
+            levelEventManager::isKnucklesWallGrabSuppressed;
     private final Sonic3kTitleCardManager titleCardManager = new Sonic3kTitleCardManager();
     private final Sonic3kZoneRegistry zoneRegistry = new Sonic3kZoneRegistry();
     private final Sonic3kTitleScreenManager titleScreenProvider = new Sonic3kTitleScreenManager();

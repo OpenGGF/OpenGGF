@@ -1845,6 +1845,19 @@ bits while an exclusive engine profile cleared them.
 
 ---
 
+### A continued ride uses a different boundary
+
+The Carnival Night miniboss top accepts a new side contact at the
+inclusive edge. A player already riding the top loses the ride at
+`x_pos = top_x + d1`. `SolidObjectFull_1P` branches on unsigned **below**
+for a continuing ride. `loc_1DC98` clears the player's ride **and**
+the slot's per-player bit (sonic3k.asm:41061-41080). Clearing only the
+player makes the next pass skip the side contact. Check the first two
+updates off the top for each rider in `TestS3kCnz1MinibossCompletionEdge`.
+Keep this decision on the solid that owns the bit.
+
+---
+
 ## P52 -- Do not carry S2's approximate render height into S3K
 
 **S3K-specific:**

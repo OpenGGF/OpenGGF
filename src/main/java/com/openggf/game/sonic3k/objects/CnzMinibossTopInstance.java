@@ -908,6 +908,14 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // SolidObjectFull_1P rejects the right edge at exactly +d1. loc_1DC98
+        // (sonic3k.asm:41061-41080) clears the top's own bit with the rider's.
+        // The next update can resolve a fresh side contact straight away.
+        return true;
+    }
+
+    @Override
     public boolean airborneStaleStandingBitReturnsNoContact(PlayableEntity player) {
         // SolidObjectFull_1P consumes this object's stale standing bit with
         // Status_InAir by clearing support and returning before SolidObject_cont
