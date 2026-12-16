@@ -22,7 +22,8 @@ import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * Records the ordinary first-boot Time Attack flow beside 255 local protocol peers.
- * Inputs: OUTPUT, repository/ROM root, player count (2..256), optional window seconds.
+ * Inputs: OUTPUT, repository/ROM root, player count (2..256), optional window seconds
+ * and a recorded route file or directory.
  * Uses the maintained GHZ1 controller movie; reads no trace state and never forces
  * gameplay completion. Origin: October 2026 full-capacity video request.
  */
@@ -70,27 +71,17 @@ public final class TimeAttackCapacityVideoTool {
         }
         if (routeFile == null) {
             routeFile = this.out.resolve("route.ghost");
-            Process routeProcess = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                    "--enable-native-access=ALL-UNNAMED", "-Xmx1g", "-Dopenggf.headless.gl=surfaceless-egl",
-                    "-cp", System.getProperty("java.class.path"), TimeAttackRouteTool.class.getName(),
-                    root.toString(), routeFile.toString()).redirectErrorStream(true)
-                    .redirectOutput(this.out.resolve("route-build.log").toFile()).start();
-            try {
-                if (!routeProcess.waitFor(120, TimeUnit.SECONDS)) {
-                    routeProcess.destroyForcibly(); routeProcess.waitFor(5, TimeUnit.SECONDS);
-                    throw new IOException("route preparation timeout");
-                }
-                if (routeProcess.exitValue() != 0) throw new IOException("route preparation failed");
-            } finally { if (routeProcess.isAlive()) { routeProcess.destroyForcibly(); routeProcess.waitFor(5, TimeUnit.SECONDS); } }
+            TimeAttackRouteTool.recordInChild(root, routeFile, root.resolve(TimeAttackRouteTool.DEFAULT_MOVIE),
+                    this.out.resolve("route-build.log"));
         }
         peers = new TimeAttackVideoPeers(this.out.resolve("server"), Path.of("identity"), fp, count,
-                TimeAttackRouteTool.read(routeFile));
+                TimeAttackRouteTool.readRoutes(routeFile));
         peers.fill();
         Path settings = this.out.resolve("profile/saves/mods/time-attack/settings.txt");
         Files.createDirectories(settings.getParent());
         Files.writeString(settings, "displayName=Capture Player\nmasterMode=custom\nmasterCustom=" + peers.endpoint()
                 + "\nmasterTrustInsecure=false\nminimap=true\n");
-        movie = new Bk2MovieLoader().load(root.resolve("src/test/resources/traces/s1/ghz1_fullrun/ghz1_fullrun.bk2"));
+        movie = new Bk2MovieLoader().load(root.resolve(TimeAttackRouteTool.DEFAULT_MOVIE));
         capture = new TimeAttackVideoCaptureTool(this.out, root, 320, 224);
         encoder = new ProcessBuilder("ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "rawvideo", "-pixel_format", "rgba", "-video_size", "320x224", "-framerate", "30",
@@ -129,8 +120,8 @@ public final class TimeAttackCapacityVideoTool {
             if (driving && !naturalFinish && capture.engine().getCurrentGameMode() == GameMode.LEVEL) {
                 Object coordinator = call(session, "coordinator");
                 if (coordinator != null && !(boolean) call(coordinator, "holdGameplay")) {
-                    Bk2FrameInput current = movieFrame + 840 < movie.getFrameCount()
-                            ? movie.getFrame(movieFrame + 840)
+                    Bk2FrameInput current = movieFrame + TimeAttackRouteTool.MOVIE_START < movie.getFrameCount()
+                            ? movie.getFrame(movieFrame + TimeAttackRouteTool.MOVIE_START)
                             : new Bk2FrameInput(0, 0, 0, false, 0, 0, false, "neutral");
                     capture.input().setLogicalOverride(RecordedInputSnapshots.fromBk2(current, previous));
                     previous = current;
@@ -167,7 +158,8 @@ public final class TimeAttackCapacityVideoTool {
                     @SuppressWarnings("unchecked")
                     var ghosts = (java.util.List<com.openggf.mods.run.GhostPose>) call(runtime, "ghosts");
                     for (var ghost : ghosts) {
-                        if (!ghost.slotId().startsWith("net:")) continue;
+                        // Retiring poses fade outside the eight live slots in TimeAttackRuntime.
+                        if (ghost.retiring() || !ghost.slotId().startsWith("net:")) continue;
                         active.add(ghost.slotId());
                         int x = ghost.pose().centreX(), y = ghost.pose().centreY();
                         if (x >= camera.getX() - 16 && x < camera.getX() + 336
@@ -225,14 +217,20 @@ public final class TimeAttackCapacityVideoTool {
 
     private void run(int window) throws Exception {
         capture.openTimeAttack();
-        Object ownedScene = field(field(capture.engine().getGameLoop(), "modSceneHost"), "scene");
-        Object scene = com.openggf.mods.code.OwnedSceneFactory.unwrap((com.openggf.mods.scene.ModScene) ownedScene);
+        Object scene = capture.openScene();
         session = field(scene, "session");
         chapter("Time Attack setup");
         capture.frames(90);
-        for (int i = 0; i < 3; i++) capture.tap(GLFW_KEY_DOWN);
+        Object menu = field(scene, "state");
+        for (int i = 0; i < 8 && !"s1".equals(call(menu, "currentGameId")); i++) capture.tap(GLFW_KEY_RIGHT);
+        if (!"s1".equals(call(menu, "currentGameId"))) throw new IllegalStateException("Sonic 1 unavailable");
+        // Both the track selector and room settings affect how many rows precede Browse.
+        int mode = ((List<?>) call(menu, "visibleRows")).stream().map(Object::toString).toList().indexOf("MODE");
+        if (mode < 0) throw new IllegalStateException("Time Attack mode row missing");
+        for (int i = 0; i < mode; i++) capture.tap(GLFW_KEY_DOWN);
         for (int i = 0; i < 3; i++) capture.tap(GLFW_KEY_RIGHT);
-        for (int i = 0; i < 4; i++) capture.tap(GLFW_KEY_DOWN); // past policy, window and vote pool
+        int rows = ((List<?>) call(menu, "visibleRows")).size();
+        for (int i = mode; i < rows; i++) capture.tap(GLFW_KEY_DOWN);
         capture.tap(GLFW_KEY_ENTER);
         await(() -> state().equals("BROWSING"), 1200, "server browser");
         chapter("Server browser");
@@ -262,15 +260,17 @@ public final class TimeAttackCapacityVideoTool {
         captureWindow.begin();
         await(() -> naturalFinish, 6000, "natural level completion");
         captureWindow.end(); captureWindow.commit();
-        await(() -> peers.sentFinishes() == peers.botCount(), 1500, "bot finishes");
+        await(() -> peers.sentFinishes() == peers.botCount(),
+                peers.multipleRoutes() ? peers.remainingFrames() : 1500, "bot finishes");
         capture.frames(60);
         peers.requestAllStandings();
         await(() -> peers.allStandingsReceived(), 1200, "all 256 accepted standings");
         if (!peers.livePlayerFinished()) throw new IllegalStateException("visible player's finish absent");
-        if (peers.botCount() >= 15 && (peers.liveRank() < (peers.botCount() + 1) * 3 / 8
+        // Only the original retimed pack is choreographed around the camera player.
+        if (!peers.multipleRoutes() && peers.botCount() >= 15 && (peers.liveRank() < (peers.botCount() + 1) * 3 / 8
                 || peers.liveRank() > (peers.botCount() + 1) * 5 / 8))
             throw new IllegalStateException("visible player did not finish mid-pack: " + peers.liveRank());
-        if (peers.botCount() >= 15 && (ghostEntries < 20 || ghostExits < 20 || visibleReturns < 5))
+        if (!peers.multipleRoutes() && peers.botCount() >= 15 && (ghostEntries < 20 || ghostExits < 20 || visibleReturns < 5))
             throw new IllegalStateException("insufficient real visibility churn: " + ghostEntries + "/" + ghostExits + "/" + visibleReturns);
         chapter("All finishes accepted");
         capture.frames(300);
@@ -342,7 +342,7 @@ public final class TimeAttackCapacityVideoTool {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 3 || args.length > 5)
-            throw new IllegalArgumentException("OUTPUT_DIR REPOSITORY_ROOT PLAYERS [WINDOW_SECONDS=180] [RECORDED_ROUTE]");
+            throw new IllegalArgumentException("OUTPUT_DIR REPOSITORY_ROOT PLAYERS [WINDOW_SECONDS=180] [RECORDED_ROUTE_OR_DIR]");
         TimeAttackCapacityVideoTool tool = new TimeAttackCapacityVideoTool(Path.of(args[0]),
                 Path.of(args[1]).toAbsolutePath(), Integer.parseInt(args[2]), args.length == 5 ? Path.of(args[4]) : null);
         try { tool.run(args.length >= 4 ? Integer.parseInt(args[3]) : 180); }

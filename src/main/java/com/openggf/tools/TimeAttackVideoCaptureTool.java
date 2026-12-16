@@ -85,6 +85,12 @@ public final class TimeAttackVideoCaptureTool implements AutoCloseable {
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, logicalWidth);
         config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, 224);
         config.setSessionOverride(SonicConfiguration.ROMS_DIRECTORY, romRoot.toAbsolutePath().normalize().toString());
+        // Match the capacity recorder's REV01 even when the root also contains REV00.
+        Path sonic1 = romRoot.resolve("Sonic The Hedgehog (W) (REV01) [!].gen");
+        if (Files.isRegularFile(sonic1)) {
+            config.setSessionOverride(SonicConfiguration.SONIC_1_ROM, sonic1.toAbsolutePath().toString());
+        }
+        config.setSessionOverride(SonicConfiguration.SETUP_GUIDE, com.openggf.game.SetupGuidePreset.SKIPPED);
         config.setSessionOverride(SonicConfiguration.TEST_MODE_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.MASTER_TITLE_SCREEN_ON_STARTUP, true);
         config.setSessionOverride(SonicConfiguration.SHOW_LEGAL_DISCLAIMER_ON_STARTUP, true);
