@@ -1006,6 +1006,10 @@ under the matching area heading; see the
   preserve live display slots through rewind, even when the object table fills
   or a display group retires early.
 
+- **IceCap’s breakable ice** hurts the player when the ice takes its turn.
+  Rings earlier in the object list finish moving towards the lightning shield
+  before the player loses it.
+
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
   The miniboss's rising orbs now follow the vertical interrupt count. Only
