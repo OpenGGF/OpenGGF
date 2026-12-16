@@ -953,8 +953,8 @@ final class HostedRunController {
             return movementAudio == null ? null : movementAudio.localSound();
         }
 
-        @Override public void playGhostMovementSound(GameSound sound) {
-            if (movementAudio != null) movementAudio.play(sound);
+        @Override public void playGhostMovementSound(String player, GameSound sound) {
+            if (movementAudio != null) movementAudio.play(player, sound);
         }
 
         private void closeMovementAudio() {

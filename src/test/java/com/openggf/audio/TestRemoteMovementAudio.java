@@ -18,13 +18,46 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestRemoteMovementAudio {
-    @Test void repeatsStepDownToTheFloorAndIdleRecoversGradually() {
-        var envelope = new MovementDucking();
-        for (int i = 0; i <= 20; i++) {
-            assertEquals(Math.max(-12, -2 * i), 20 * Math.log10(envelope.trigger(i * 4)), 0.001);
+    private static double db(MovementDucking ducking, String player, GameSound sound, long step) {
+        return 20 * Math.log10(ducking.trigger(player, sound, step));
+    }
+
+    @Test void spindashCountsChargeAndReleaseTogetherInARollingWindowThenRecovers() {
+        var ducking = new MovementDucking();
+        for (int i = 0; i < 7; i++) {
+            var cue = i % 2 == 0 ? GameSound.SPINDASH_CHARGE : GameSound.SPINDASH_RELEASE;
+            assertEquals(Math.clamp(-6 * (i - 2), -18, 0), db(ducking, "a", cue, i * 20), 0.001);
         }
-        assertEquals(-6, 20 * Math.log10(envelope.trigger(80 + 66)), 0.001);
-        assertEquals(1, envelope.trigger(80 + 66 + 126));
+        assertEquals(-9, db(ducking, "a", GameSound.SPINDASH_CHARGE, 120 + 270), 0.001);
+        assertEquals(0, db(ducking, "a", GameSound.SPINDASH_RELEASE, 120 + 360), 0.001);
+        for (int step : new int[]{0, 110, 170, 180}) {
+            assertEquals(0, db(ducking, "b", GameSound.SPINDASH_CHARGE, step), 0.001);
+        }
+        assertEquals(-6, db(ducking, "b", GameSound.SPINDASH_RELEASE, 200), 0.001);
+    }
+
+    @Test void jumpsFallGraduallyAndRecoverOverTwentySeconds() {
+        var ducking = new MovementDucking();
+        for (int i = 0; i <= 15; i++) {
+            assertEquals(Math.max(-12, -i), db(ducking, "a", GameSound.JUMP, i * 6), 0.001);
+        }
+        assertEquals(-6, db(ducking, "a", GameSound.JUMP, 90 + 606), 0.001);
+        assertEquals(0, db(ducking, "a", GameSound.JUMP, 90 + 606 + 1206), 0.001);
+    }
+
+    @Test void eachPlayerAndNoiseGroupHasItsOwnHistory() {
+        var ducking = new MovementDucking();
+        for (int i = 0; i <= 20; i++) {
+            assertEquals(Math.max(-12, -2 * i), db(ducking, "a", GameSound.SKID, i * 4), 0.001);
+        }
+        assertEquals(0, db(ducking, "b", GameSound.SKID, 80), 0.001);
+        assertEquals(0, db(ducking, "a", GameSound.ROLLING, 80), 0.001);
+        assertEquals(-2, db(ducking, "a", GameSound.ROLLING, 84), 0.001);
+        for (int i = 0; i < 6; i++) db(ducking, "a", GameSound.SPINDASH_CHARGE, 85 + i * 4);
+        assertEquals(0, db(ducking, "a", GameSound.JUMP, 110), 0.001);
+        assertEquals(0, db(ducking, "b", GameSound.SPINDASH_RELEASE, 110), 0.001);
+        assertEquals(-6, db(ducking, "a", GameSound.SKID, 80 + 66), 0.001);
+        assertEquals(0, db(ducking, "a", GameSound.SKID, 80 + 66 + 126), 0.001);
     }
 
     @Test void retiringTheProducerDetachesOnlyItsOwnMovementMix() {
@@ -65,13 +98,29 @@ class TestRemoteMovementAudio {
         }
     }
 
+    @Test void simultaneousJumpersKeepSeparateVoicesAndGains() {
+        try (var mix = new RemoteMovementAudio(this, Map.of(GameSound.JUMP,
+                new short[]{10000, 10000}), ignored -> {})) {
+            var pcm = new short[2];
+            mix.play("a", GameSound.JUMP);
+            mix.render(pcm, 1);
+            assertEquals(6500, pcm[0]);
+            for (int i = 0; i < 4; i++) mix.beginStep();
+            Arrays.fill(pcm, (short) 0);
+            mix.play("a", GameSound.JUMP);
+            mix.play("b", GameSound.JUMP);
+            mix.render(pcm, 1);
+            assertEquals(6500 + Math.round(6500 * Math.pow(10, -1.0 / 20)), pcm[0]);
+        }
+    }
+
     @Test void localPeaksLimitTheWholeRemoteBlockWithoutModulatingItsSamples() {
         short[] constant = new short[8];
         Arrays.fill(constant, (short) 10_000);
         try (var mix = new RemoteMovementAudio(this,
                 Map.of(GameSound.JUMP, constant, GameSound.SKID, constant), ignored -> {})) {
-            mix.play(GameSound.JUMP);
-            mix.play(GameSound.SKID);
+            mix.play("a", GameSound.JUMP);
+            mix.play("a", GameSound.SKID);
             short[] local = {30_000, 0, -30_000, 0, 0, 0, 0, 0};
             mix.render(local, 4);
             assertArrayEquals(new short[]{32767, 2767, -27233, 2767, 2767, 2767, 2767, 2767}, local);
@@ -124,26 +173,26 @@ class TestRemoteMovementAudio {
                 // Let the previous cue finish before testing an unsupported sound.
                 int second = audio.outputSampleRate() * 2;
                 short[] samples = new short[second * 4];
-                for (int peer = 0; peer < 20; peer++) mix.play(sound);
+                for (int copy = 0; copy < 20; copy++) mix.play("a", sound);
                 mix.render(samples, samples.length / 2);
                 boolean supported = sound != GameSound.RING && profile.getSoundMap().containsKey(sound);
                 assertEquals(supported, peak(samples) > 100, sound.name());
                 assertEquals(0, peak(Arrays.copyOfRange(samples, second * 3, samples.length)), sound.name());
             }
-            // Twenty peers on one tick share one attack. The next burst is exactly one step quieter.
+            // Duplicate samples from the same performer count once. The second jump is one dB quieter.
             var jump = new short[audio.outputSampleRate() * 2];
             for (int i = 0; i < 4; i++) mix.beginStep();
-            mix.play(GameSound.JUMP);
+            mix.play("a", GameSound.JUMP);
             mix.render(jump, jump.length / 2);
-            for (int i = 0; i < 126; i++) mix.beginStep();
+            for (int i = 0; i < 1206; i++) mix.beginStep();
             var recovered = new short[jump.length];
-            mix.play(GameSound.JUMP);
+            mix.play("a", GameSound.JUMP);
             mix.render(recovered, recovered.length / 2);
-            assertEquals(-2, 20 * Math.log10((double) peak(jump) / peak(recovered)), 0.02);
+            assertEquals(-1, 20 * Math.log10((double) peak(jump) / peak(recovered)), 0.02);
             for (int i = 0; i < 4; i++) mix.beginStep();
             var local = new short[1600];
             Arrays.fill(local, Short.MAX_VALUE);
-            mix.play(GameSound.JUMP);
+            mix.play("a", GameSound.JUMP);
             mix.render(local, 800);
             for (short sample : local) assertEquals(Short.MAX_VALUE, sample);
             mix.setVolume(0);

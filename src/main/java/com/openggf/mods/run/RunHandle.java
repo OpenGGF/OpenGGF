@@ -201,8 +201,8 @@ public interface RunHandle {
     /** The main player's movement cue this step, or null. Read from afterStep. */
     default GameSound localMovementSound() { return null; }
 
-    /** Play a remote jump, skid, roll or spindash cue on the independent, rate-limited mix. */
-    default void playGhostMovementSound(GameSound sound) { }
+    /** Play a movement cue for a stable remote player identity on the separate lobby mix. */
+    default void playGhostMovementSound(String player, GameSound sound) { }
 
     /** Ends the run and returns to the host. */
     void leave();

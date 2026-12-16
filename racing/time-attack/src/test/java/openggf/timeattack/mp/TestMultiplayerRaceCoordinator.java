@@ -346,7 +346,7 @@ class TestMultiplayerRaceCoordinator {
         var handle = org.mockito.Mockito.mock(RunHandle.class);
         for (int i = 0; i < 30; i++) coordinator.advanceLobbyGhosts(handle);
         var order = org.mockito.Mockito.inOrder(handle);
-        for (GameSound cue : cues) order.verify(handle).playGhostMovementSound(cue);
+        for (GameSound cue : cues) order.verify(handle).playGhostMovementSound("fp1", cue);
         org.mockito.Mockito.verifyNoMoreInteractions(handle);
         for (int i = 0; i < 16; i++) {
             if (i < 9 || i > 13) assertNull(LobbyMovement.decode(i));

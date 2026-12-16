@@ -3,6 +3,7 @@ package com.openggf.audio;
 import com.openggf.audio.presentation.AudioPresentationMixer;
 import com.openggf.audio.presentation.ScenePcmSource;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
@@ -14,7 +15,10 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
             GameSound.ROLLING, GameSound.SPINDASH_CHARGE, GameSound.SPINDASH_RELEASE);
 
     private final Object performer;
-    private final Map<GameSound, Voice> voices = new EnumMap<>(GameSound.class);
+    // The relay forwards up to eight nearby streams. Keep their simultaneous attacks separate.
+    private static final int VOICES_PER_CUE = 8;
+    private final MovementDucking ducking = new MovementDucking();
+    private final Map<GameSound, Voice[]> voices = new EnumMap<>(GameSound.class);
     private final Voice[] channels;
     private final float[] block = new float[2048 * 2];
     private final Consumer<RemoteMovementAudio> detach;
@@ -27,8 +31,12 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
                         Consumer<RemoteMovementAudio> detach) {
         this.performer = performer;
         this.detach = detach;
-        clips.forEach((sound, samples) -> voices.put(sound, new Voice(samples)));
-        channels = voices.values().toArray(Voice[]::new);
+        clips.forEach((sound, samples) -> {
+            Voice[] pool = new Voice[VOICES_PER_CUE];
+            Arrays.setAll(pool, ignored -> new Voice(samples));
+            voices.put(sound, pool);
+        });
+        channels = voices.values().stream().flatMap(Arrays::stream).toArray(Voice[]::new);
     }
 
     public void beginStep() {
@@ -44,9 +52,19 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
         return local;
     }
 
-    public void play(GameSound sound) {
-        Voice voice = voices.get(sound);
-        if (voice != null) voice.trigger(step);
+    public void play(String player, GameSound sound) {
+        Voice[] pool = voices.get(sound);
+        if (pool == null || player == null) return;
+        Voice selected = pool[0];
+        for (Voice voice : pool) {
+            if (player.equals(voice.player)) {
+                selected = voice;
+                break;
+            }
+            if (voice.next < selected.next) selected = voice;
+        }
+        if (step < selected.next) return;
+        selected.trigger(player, step, ducking.trigger(player, sound, step));
     }
 
     void setVolume(int gain) {
@@ -57,7 +75,7 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
     public void render(short[] target, int frames) {
         for (int offset = 0; offset < frames * 2; offset += block.length) {
             int count = Math.min(block.length, frames * 2 - offset);
-            java.util.Arrays.fill(block, 0, count, 0f);
+            Arrays.fill(block, 0, count, 0f);
             int used = 0;
             for (Voice voice : channels) used = Math.max(used, voice.mix(block, count));
             if (used == 0) continue;
@@ -88,12 +106,12 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
         closed = true;
     }
 
-    /** One retriggerable voice per cue. Coalesce simultaneous attacks and cap hostile traffic. */
+    /** Retriggers crossfade within one player's voice, with a short per-voice admission limit. */
     private static final class Voice {
         private static final int MIN_INTERVAL_STEPS = 3;
         private static final float REMOTE_GAIN = 0.65f;
         private static final int CROSSFADE_FRAMES = 96;
-        private final MovementDucking ducking = new MovementDucking();
+        private String player;
         private final short[] samples;
         private int cursor;
         private int previous;
@@ -106,12 +124,12 @@ public final class RemoteMovementAudio implements ScenePcmSource, AutoCloseable 
             cursor = samples.length;
         }
 
-        void trigger(long step) {
-            if (step < next) return;
+        void trigger(String player, long step, float attenuation) {
+            this.player = player;
             next = step + MIN_INTERVAL_STEPS;
             previous = cursor;
             previousGain = gain;
-            gain = REMOTE_GAIN * ducking.trigger(step);
+            gain = REMOTE_GAIN * attenuation;
             cursor = 0;
         }
 

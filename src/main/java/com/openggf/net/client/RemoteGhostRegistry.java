@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /** Per-slot remote playback routing with room roster metadata. */
 @com.openggf.game.ModApi
@@ -124,11 +124,11 @@ public final class RemoteGhostRegistry {
     }
 
     /** Delivers each real remote sample crossed by playback, never a projected or frozen pose. */
-    public List<RemoteGhost> advanceLobby(int excludeSlot, Consumer<GhostFrame> onSample) {
+    public List<RemoteGhost> advanceLobby(int excludeSlot, BiConsumer<String, GhostFrame> onSample) {
         return advanceAll(excludeSlot, false, onSample);
     }
 
-    private List<RemoteGhost> advanceAll(int excludeSlot, boolean omitStalled, Consumer<GhostFrame> onSample) {
+    private List<RemoteGhost> advanceAll(int excludeSlot, boolean omitStalled, BiConsumer<String, GhostFrame> onSample) {
         quietFrames.replaceAll((slot, age) -> age + 1);
         playbacks.entrySet().removeIf(entry -> quietFrames.getOrDefault(entry.getKey(), 0)
                 > STALE_PLAYBACK_FRAMES || attemptEnded(entry.getKey(), entry.getValue()));
@@ -138,10 +138,12 @@ public final class RemoteGhostRegistry {
             if (entry.getKey() == excludeSlot) {
                 continue;
             }
-            Optional<RemoteGhostPlayback.RenderState> state = entry.getValue().advance(onSample);
+            // The roster owns identity. A new occupant of a recycled slot starts fresh.
+            Roster info = roster.get(entry.getKey());
+            Optional<RemoteGhostPlayback.RenderState> state = entry.getValue().advance(onSample == null
+                    ? null : frame -> onSample.accept(info.fingerprint(), frame));
             if (state.isPresent() && (!omitStalled || !entry.getValue().isStalled()
                     || entry.getValue().hasPendingFrames())) {
-                Roster info = roster.getOrDefault(entry.getKey(), new Roster("", "?", "sonic"));
                 ghosts.add(new RemoteGhost(entry.getKey(), info.displayName(),
                         info.character(), state.get()));
             }
