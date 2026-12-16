@@ -235,7 +235,12 @@ outside Git.
 [`run_s2_fixed_tail_pressure.py`](run_s2_fixed_tail_pressure.py) builds the pinned
 TraceChaser host and [`S2FixedTailPressureProbe.cs`](S2FixedTailPressureProbe.cs)
 in an owned external directory. It uses the original S2 REV01 ROM and CPZ2 BK2,
-explicit-installation preflight, build leases and ordinary shared admission.
+explicit-installation preflight, build leases and shared `agent-run` admission.
+On Linux, launch each phase directly or inside an existing allocation that
+passes its `AGENT_RUN_LEASE_FD` descriptor. The launcher takes the worktree
+lock before requesting build or preflight resources. It releases the build
+leases after compiler cleanup and before requesting native execution. Each
+native batch runs its selected cases sequentially under one reservation.
 It never rebuilds the optional checkout or uses an unverified existing harness
 binary. Supply an absent external task root; later `run` reuses only that root's
 matching ownership marker and prepared source/binary fingerprints. Preparation

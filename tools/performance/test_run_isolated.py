@@ -1,5 +1,7 @@
 """Regression checks for the P5 measurement isolation/ownership hazard."""
 import importlib.util
+import json
+import os
 from pathlib import Path
 import signal
 import selectors
@@ -12,49 +14,10 @@ from unittest.mock import Mock, patch
 spec = importlib.util.spec_from_file_location('run_isolated', Path(__file__).with_name('run_isolated.py'))
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+import diagnostic_process as processes
 
 
 class TestMeasurementIsolation(unittest.TestCase):
-    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux OS lease regression')
-    def test_busy_own_tree_waits_outside_shared_queue(self):
-        from maven_queue import worktree_build_slot
-        with tempfile.TemporaryDirectory(prefix='ggf-isolation-own-') as temporary:
-            root = Path(temporary)
-            subprocess.run(['git', 'init', '-q', str(root)], check=True)
-            source = Path(__file__).with_name('run_isolated.py').resolve()
-            code = f"""
-import sys
-sys.path.insert(0, {str(source.parent)!r})
-import run_isolated as runner
-runner.interfering_processes = lambda: []
-sys.argv = ['run_isolated', '--worktree', {str(root)!r}, '--cwd', {str(root)!r},
-            '--audit-report', {str(root/'audit.json')!r}, '--', sys.executable, '-c', 'pass']
-raise SystemExit(runner.main())
-"""
-            process = None
-            try:
-                with worktree_build_slot(root):
-                    process = subprocess.Popen([sys.executable, '-u', '-c', code],
-                                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                               text=True)
-                    with selectors.DefaultSelector() as reader:
-                        reader.register(process.stdout, selectors.EVENT_READ)
-                        self.assertTrue(reader.select(timeout=5), 'Owned child did not reach lock wait')
-                        self.assertIn("Waiting for this worktree's build/test lock", process.stdout.readline())
-                    self.assertIsNone(process.poll())
-                    self.assertFalse((root/'.git/maven-waiters').exists())
-                output, _ = process.communicate(timeout=5)
-                self.assertEqual(0, process.returncode, output)
-            finally:
-                if process is not None:
-                    if process.poll() is None:
-                        process.terminate()
-                    try:
-                        process.communicate(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        process.kill()
-                        process.communicate(timeout=5)
-
     def test_benchmark_classpath_is_not_a_maven_launcher(self):
         self.assertFalse(module.interfering_command([
             '/usr/bin/java', '-cp', '/tmp/org.codehaus.plexus.classworlds.launcher.Launcher.jar',
@@ -98,67 +61,170 @@ raise SystemExit(runner.main())
             with self.subTest(command=command):
                 self.assertTrue(module.interfering_command(command))
 
+    @unittest.skipUnless(os.name == 'posix', 'POSIX process groups')
     def test_changed_session_identity_cannot_signal_a_foreign_group(self):
         process = Mock(pid=123)
         process.poll.return_value = None
-        with patch.object(module.os, 'getpgid', return_value=124), patch.object(module.os, 'killpg') as kill:
+        with patch.object(processes.os, 'getpgid', return_value=124), patch.object(processes.os, 'killpg') as kill:
             with self.assertRaisesRegex(RuntimeError, 'identity changed'):
-                module.stop_owned_group(process)
+                processes.stop_owned_group(process)
             kill.assert_not_called()
 
+    @unittest.skipUnless(os.name == 'posix', 'POSIX process groups')
     def test_unresponsive_owned_session_has_bounded_cleanup(self):
         process = Mock(pid=123)
         process.poll.return_value = None
         process.wait.side_effect = [subprocess.TimeoutExpired('owned', 10), 0]
-        with patch.object(module.os, 'getpgid', return_value=123), patch.object(module.os, 'killpg') as kill:
-            module.stop_owned_group(process)
+        with patch.object(processes.os, 'getpgid', return_value=123), patch.object(processes.os, 'killpg') as kill:
+            processes.stop_owned_group(process)
             self.assertEqual(kill.call_args_list[0].args, (123, signal.SIGTERM))
             self.assertEqual(kill.call_args_list[1].args, (123, signal.SIGKILL))
             process.wait.assert_any_call(timeout=10)
 
 
-    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux OS lease regression')
-    def test_measurement_runs_once_while_foreign_category_retains_idle_tree(self):
-        from maven_queue import worktree_build_slot
-        import json
-        with tempfile.TemporaryDirectory(prefix='ggf-isolation-') as temporary:
-            root = Path(temporary) / 'repo'
-            root.mkdir()
-            def git(*args):
-                subprocess.run(['git', *args], cwd=root, check=True,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-            git('init', '-b', 'main')
-            git('-c', 'user.name=OpenGGF test fixture', '-c', 'user.email=noreply@openai.com',
-                'commit', '--allow-empty', '-m', 'test: isolated lease fixture')
-            peer = root / '.worktrees' / 'peer'
-            git('worktree', 'add', '--detach', str(peer), 'HEAD')
-            audit = root / 'audit.json'
-            source = Path(__file__).with_name('run_isolated.py').resolve()
-            code = f"""
+    def test_windows_tree_cleanup_includes_descendants_and_falls_back_to_kill(self):
+        process = Mock(pid=123)
+        process.poll.return_value = None
+        with patch.object(processes.os, 'name', 'nt'), patch.object(subprocess, 'run', side_effect=OSError) as taskkill:
+            processes.stop_owned_group(process)
+        self.assertEqual(['taskkill', '/PID', '123', '/T', '/F'], taskkill.call_args.args[0])
+        process.kill.assert_called_once()
+        process.wait.assert_called_once()
+
+
+def controlled_measurement(root, *args):
+    """A private test worker replaces /proc only. Real jobs on the host must remain untouched."""
+    module.interfering_processes = lambda: [{'pid': 999}] if Path(root, 'interference').exists() else []
+    return module.measure(root, *args)
+
+
+@unittest.skipUnless(sys.platform.startswith('linux'), 'Linux OS lease regression')
+class ExclusiveRunner(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='ggf-isolation-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.git('init', '-b', 'main')
+        self.audit = self.root / 'audit.json'
+        # Only the scheduler is a stand-in. Use real tree/activity locks,
+        # subprocesses and lease inheritance, without reserving the host.
+        scheduler = self.root / 'agent-run'
+        scheduler.write_text(f'#!{sys.executable}\n' + """
+import fcntl, json, os, subprocess, sys
+from pathlib import Path
+boundary = sys.argv.index('--')
+options = sys.argv[1:boundary]
+assert '--exclusive' in options and '--java-cores' not in options
+for name, expected in [('--cores','2'), ('--mem','1G'), ('--est','2s')]:
+    assert options[options.index(name)+1] == expected
+with open('.git/maven-worktree.lock') as tree:
+    try: fcntl.flock(tree,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError: pass
+    else: raise AssertionError('no tree lock at queue boundary')
+with open('.git/maven-build-intent.lock', 'a+') as intent:
+    fcntl.flock(intent,fcntl.LOCK_EX|fcntl.LOCK_NB)
+with open('admission', 'a+') as lease:
+    fcntl.flock(lease,fcntl.LOCK_EX)
+    lease.write('queued\\n')
+    lease.flush()
+    os.environ['AGENT_RUN_LEASE_FD'] = str(lease.fileno())
+    raise SystemExit(subprocess.call(sys.argv[boundary+1:], pass_fds=(lease.fileno(),), start_new_session=True))
+""")
+        scheduler.chmod(0o700)
+        self.env = dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ['PATH'])
+        self.env.pop('AGENT_RUN_LEASE_FD', None)
+
+    def git(self, *args):
+        subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True)
+
+    def start(self, payload='pass'):
+        script = f"""
 import sys
-sys.path.insert(0, {str(source.parent)!r})
-import run_isolated as runner
-runner.interfering_processes = lambda: []
-sys.argv = ['run_isolated', '--worktree', {str(root)!r}, '--cwd', {str(root)!r},
-            '--audit-report', {str(audit)!r}, '--', sys.executable, '-c', 'pass']
-raise SystemExit(runner.main())
+sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
+from test_run_isolated import module, controlled_measurement
+module.measure = controlled_measurement
+raise SystemExit(module.main())
 """
-            with worktree_build_slot(peer):
-                for exit_code in (0, 7):
-                    with self.subTest(exit_code=exit_code):
-                        command = code.replace("'-c', 'pass'", f"'-c', 'raise SystemExit({exit_code})'")
-                        result = subprocess.run([sys.executable, '-u', '-c', command],
-                                                capture_output=True, text=True, timeout=10)
-                        self.assertEqual(exit_code, result.returncode, result.stdout + result.stderr)
-                        report = json.loads(audit.read_text())
-                        self.assertEqual(exit_code, report['exit_code'])
-                        self.assertTrue(report['exclusive_test_lease'])
-                        self.assertTrue(report['exclusive_build_activity_lease'])
-            records = [json.loads(line) for line in (root / '.git/maven-queue-log.jsonl').read_text().splitlines()]
-            self.assertEqual(2, len(records))
-            for record in records:
-                self.assertEqual('completed', record['outcome'])
-                self.assertGreater(record['holdSeconds'], 0)
+        proc = subprocess.Popen([sys.executable, '-Bu', '-c', script, '--audit-report', str(self.audit),
+                                 '--cores', '2', '--mem', '1G', '--estimate-seconds', '1.3',
+                                 '--', sys.executable, '-c', payload],
+                                cwd=self.root, env=self.env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(self.stop, proc)
+        return proc
+
+    @staticmethod
+    def stop(process):
+        if process.poll() is None:
+            process.terminate()
+            process.communicate(timeout=10)
+
+    def waiting(self, proc, reason):
+        with selectors.DefaultSelector() as reader:
+            reader.register(proc.stdout, selectors.EVENT_READ)
+            self.assertTrue(reader.select(timeout=5), 'Worker did not reach lock wait')
+            self.assertIn(reason, proc.stdout.readline())
+        self.assertIsNone(proc.poll())
+
+    def test_busy_own_tree_waits_outside_shared_queue(self):
+        from maven_queue import worktree_build_slot
+        with worktree_build_slot(self.root):
+            proc = self.start()
+            self.waiting(proc, 'Waiting for worktree build/test lock')
+            self.assertFalse((self.root / 'admission').exists())
+        output, _ = proc.communicate(timeout=10)
+        self.assertEqual(0, proc.returncode, output)
+
+    def test_active_build_drains_after_admission_and_idle_peer_does_not_block(self):
+        from maven_queue import worktree_build_slot
+        self.git('-c', 'user.name=OpenGGF test fixture', '-c', 'user.email=noreply@openai.com',
+                 'commit', '--allow-empty', '-m', 'test: isolated lease fixture')
+        peer = self.root / '.worktrees' / 'peer'
+        self.git('worktree', 'add', '--detach', str(peer), 'HEAD')
+        with worktree_build_slot(peer):
+            with module.build_activity_slot(peer):
+                proc = self.start("""
+import fcntl, os
+os.fstat(int(os.environ['AGENT_RUN_LEASE_FD']))
+for name in ('admission', '.git/maven-worktree.lock', '.git/maven-build-activity.lock'):
+    with open(name) as reader:
+        try: fcntl.flock(reader, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError: pass
+        else: raise AssertionError('lease not held exclusively: ' + name)
+raise SystemExit(7)
+""")
+                self.waiting(proc, 'Waiting for active builds to finish')
+                self.assertTrue((self.root / 'admission').exists())
+                self.assertFalse(self.audit.exists())
+            output, _ = proc.communicate(timeout=10)
+            self.assertEqual(7, proc.returncode, output)
+        report = json.loads(self.audit.read_text())
+        self.assertEqual(7, report['exit_code'])
+        self.assertTrue(report['exclusive_test_lease'])
+        self.assertTrue(report['exclusive_build_activity_lease'])
+        self.assertEqual(['queued'], (self.root / 'admission').read_text().splitlines())
+
+    def test_interference_rejects_batch_and_reaps_owned_leader(self):
+        proc = self.start("from pathlib import Path; import time; Path('interference').touch(); time.sleep(30)")
+        output, _ = proc.communicate(timeout=10)
+        self.assertNotEqual(0, proc.returncode)
+        self.assertIn('Rejected timing batch', output)
+        report = json.loads(self.audit.read_text())
+        self.assertEqual([{'pid': 999}], report['interference'])
+        self.assertFalse(Path('/proc', str(report['batch_pid'])).exists())
+
+    def test_missing_scheduler_and_nested_reservations_fail_closed(self):
+        args = ['--worktree', str(self.root), '--audit-report', str(self.audit), '--', 'never-executed']
+        with patch.dict(os.environ, self.env, clear=True), patch('maven_queue._default_agent_run_bin', return_value=None), \
+                patch('sys.stderr'):
+            with self.assertRaises(SystemExit):
+                module.main(args)
+            with (self.root / 'lease').open('w') as lease:
+                os.set_inheritable(lease.fileno(), True)
+                os.environ['AGENT_RUN_LEASE_FD'] = str(lease.fileno())
+                with self.assertRaises(SystemExit):
+                    module.main(args)
+        self.assertFalse(self.audit.exists())
 
 
 if __name__ == '__main__':
