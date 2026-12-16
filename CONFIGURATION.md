@@ -936,8 +936,9 @@ and, for a host, the room.
 **Host LAN** tries to register a DIRECT room with your configured master.
 Choose **Off (LAN only)** for the master server to stop automatic registration.
 A public DIRECT room can appear in the browser when registration succeeds.
-Room members can receive each other's unverified finish times even when
-the Time Attack menu says **NO SHARED TIMES**.
+Room members see one another's names and finish times, including in
+private rooms. **UNVERIFIED TIMES** refers to the accuracy of the results.
+A relay server can request a recording of your inputs for a spot check.
 
 Room creation offers **Public** and **Private**. Listed public rooms appear in the browser.
 Private rooms are unlisted and require the creation password on every new

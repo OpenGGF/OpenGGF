@@ -396,6 +396,9 @@ under the matching area heading; see the
   are unchanged.
   The Hidden Palace lobby keeps the player at the spawn while the menu
   holds the controls. The automatic run into the room stays in campaign play.
+  Hosts can see when a public room can appear in the browser.
+  The lobby and browser now explain that room members see names and
+  finish times, even when the results are unverified.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
