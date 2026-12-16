@@ -190,6 +190,11 @@ capsule checker rewind, landing lift and hit-flash collision restore. The
 records the remaining campaign comparisons. Continuous run-chain replay,
 whole-route rewind and additional viewport and team combinations remain open.
 
+S2 Emerald Hill Act 2 has separate Stageplay pose coverage.
+`TestStageplayObjectCastRom` captures all seven managed boss parts including
+the off-camera drill, checks the visual proxy and seeks away and back.
+`TestAbstractObjectInstanceRange` checks culling on both sides of capture.
+
 S2 Emerald Hill Act 2 defeat rendering uses the stock Sonic and Tails
 complete-emeralds recording. Trace row 2849 and the BizHawk 2.11 image at
 BK2 row 59,881 show the same sprite-table publication. The comparison covers

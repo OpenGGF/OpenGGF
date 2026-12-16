@@ -2490,6 +2490,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Stageplay keeps the Emerald Hill drill in a posed boss when its original
+  position falls outside the source camera.
+
 - Seamless reloads can opt into a clean entry that drops outgoing level objects
   and keeps player-owned power-up effects. In Sonic 2, a cross-zone clean entry
   also loads the destination zone's object art.
