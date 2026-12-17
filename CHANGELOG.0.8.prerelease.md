@@ -531,7 +531,8 @@ under the matching area heading; see the
 
 - **Death Egg's final arena** uses the cartridge's start positions while the
   floor supports initialize. The boss then places Sonic and Tails at the
-  entrance before their first forced step.
+  entrance before their first forced step. The last hit now starts a
+  separate burst of explosions that follows the sinking core.
 
 - **Standalone Sonic 3 & Knuckles replays** carry the prior level's Act 3
   rings when the recording observes the ring persistence flag. The destination
