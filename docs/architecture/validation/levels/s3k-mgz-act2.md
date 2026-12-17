@@ -286,7 +286,13 @@ finding. Route, team, viewport and full-act certification remain open.
 ## The floating capsule's release order
 
 `TestS3kFloatingCapsuleRelease` opens the inverted capsule through
-its underside button. The five fragments precede the nine animals.
+its underside button. The button and two propellers take the first
+three available slots after the parent. A gap in that sequence is
+valid if another object already owns the slot. When the player hits
+the button from below, the button signals its parent after checking
+contact. The parent opens on its next turn. A destructive restore
+before the press must preserve that order, the propeller animation
+and the original button slot. The five fragments precede the nine animals.
 Only the explosion controller consumes random numbers during that
 release. Its first turn is on the opening pass, followed by six more
 draws at three-update intervals when space permits. The test also

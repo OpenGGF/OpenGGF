@@ -1911,7 +1911,9 @@ under the matching area heading; see the
 - Animals released from the floating capsules in **Angel Island**,
   **Marble Garden**, **Launch Base** and **Lava Reef** wait on the
   moving capsule, circle the player and fly away after the results.
-  Releasing the animals no longer consumes extra random numbers.
+  The moving button and both propellers now follow the capsule on
+  their own turns. Releasing the animals no longer consumes extra
+  random numbers.
   In Marble Garden, the capsule drifts left as the results appear.
 
 - **Marble Garden Act 2 end sequence:** the drilling boss finishes its movement

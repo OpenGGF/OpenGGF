@@ -96,14 +96,6 @@ public class Aiz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
     }
 
     @Override
-    protected boolean defersButtonEligibilityCreatedByParentMotion() {
-        // The route-8 parent and button child are distinct native dispatches.
-        // Preserve that boundary when the parent's horizontal step is what
-        // first moves the button range over a player.
-        return true;
-    }
-
-    @Override
     protected boolean shouldStartResults(AbstractPlayableSprite player) {
         // sub_868F8 only rejects a dead/airborne/non-playable routine. It then
         // calls Set_PlayerEndingPose, which owns the velocity clears itself.

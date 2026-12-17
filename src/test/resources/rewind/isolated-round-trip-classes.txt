@@ -825,6 +825,8 @@ com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Controller
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Ring
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Spawner
+com.openggf.game.sonic3k.objects.S3kFloatingEggCapsuleButton
+com.openggf.game.sonic3k.objects.S3kFloatingEggCapsulePropeller
 com.openggf.game.sonic3k.objects.S3kFreshTitleCardElementObjectInstance
 com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance
 com.openggf.game.sonic3k.objects.S3kGameOverCardObjectInstance

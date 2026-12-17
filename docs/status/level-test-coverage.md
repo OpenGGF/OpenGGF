@@ -780,7 +780,8 @@ The [floating capsule release checks](../architecture/validation/levels/s3k-mgz-
 cover the shared opening in [Angel Island](../architecture/validation/levels/s3k-aiz2.md#floating-capsule-children),
 Marble Garden, [Launch Base](../architecture/validation/levels/s3k-lbz-act2.md#floating-capsule-children)
 and [Lava Reef](../architecture/validation/levels/s3k-lrz-act2.md#floating-capsule-children).
-They check the release order, slot pressure and random draws separately
+They check button contact, the propellers, the release order, slot
+pressure and random draws separately
 from the players' motion.
 
 The [MGZ2 floating capsule and results](../architecture/validation/levels/s3k-mgz-act2.md#floating-capsule-and-results-2026-12-02)

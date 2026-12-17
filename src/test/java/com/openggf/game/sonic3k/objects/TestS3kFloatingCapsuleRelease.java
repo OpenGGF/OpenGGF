@@ -16,8 +16,11 @@ import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.FbzEndEggCapsuleExplosionController.FbzEndEggCapsuleNormalExplosion;
 import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2EggCapsuleInstance;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
+import com.openggf.game.PlayableEntity;
+import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
@@ -102,6 +105,10 @@ class TestS3kFloatingCapsuleRelease {
         triggerUndersideButton(capsule);
         assertEquals(0, rng.getSeed(), "button trigger itself must not draw RNG");
         moveLeadClearOfCapsule(capsule);
+        var button = button();
+        assertEquals(0x11, button.getSlotIndex());
+        assertEquals(List.of(0x12, 0x13), propellers().stream()
+                .map(S3kFloatingEggCapsulePropeller::getSlotIndex).toList());
 
         var expected = new GameRng(GameRng.Flavour.S3K);
         int openX = 0;
@@ -114,14 +121,19 @@ class TestS3kFloatingCapsuleRelease {
             assertEquals(expected.getSeed(), rng.getSeed(), "opening + " + frame);
 
             if (frame == 0) {
-                openX = capsule.getX();
-                openY = capsule.getY();
+                // sub_865DE creates its children before loc_86698's swing step.
+                openX = openingController().getX();
+                openY = openingController().getY();
+                assertEquals(openX, capsule.getX());
+                // loc_867AA's child_dy change is first used by the next refresh.
+                assertEquals((capsule.getY() + 0x1C) & 0xFFFF, button.getY());
+                assertEquals(capsule.getX(), button.getX());
                 assertEquals(5, manager.activeObjectsOfType(FbzEndEggCapsuleFragmentInstance.class).size());
                 var fragments = manager.activeObjectsOfType(FbzEndEggCapsuleFragmentInstance.class).stream()
                         .sorted(Comparator.comparingInt(FbzEndEggCapsuleFragmentInstance::getSlotIndex)).toList();
                 int[] fragOffsets = {0, -0x10, 0x10, -0x18, 0x18};
                 for (int i = 0; i < fragOffsets.length; i++) {
-                    assertEquals(0x11 + i, fragments.get(i).getSlotIndex());
+                    assertEquals(0x14 + i, fragments.get(i).getSlotIndex());
                     assertEquals(i << 1, fragments.get(i).getSpawn().subtype());
                     assertEquals((openX + fragOffsets[i]) & 0xFFFF, fragments.get(i).getX());
                 }
@@ -132,13 +144,13 @@ class TestS3kFloatingCapsuleRelease {
                 assertEquals(animalOffsets.length, animals.size());
                 for (int i = 0; i < animalOffsets.length; i++) {
                     var animal = animals.get(i);
-                    assertEquals(0x16 + i, animal.getSlotIndex());
+                    assertEquals(0x19 + i, animal.getSlotIndex());
                     assertEquals(i << 1, animal.getSpawn().subtype());
                     assertEquals((openX + animalOffsets[i]) & 0xFFFF, animal.getX());
                     assertEquals(5, animal.getPriorityBucket());
                     assertTrue(animal.isHighPriority());
                 }
-                assertEquals(0x1F, manager.activeObjectsOfType(
+                assertEquals(0x22, manager.activeObjectsOfType(
                         FbzEndEggCapsuleExplosionController.class).getFirst().getSlotIndex());
             } else if (frame == 1) {
                 // loc_8689C Refresh_ChildPosition applies child_dy = -4 + 8 = +4.
@@ -179,7 +191,7 @@ class TestS3kFloatingCapsuleRelease {
                 .toList().get(4);
         assertEquals(8, animal4.getSpawn().subtype());
         assertEquals((capsule.getX() - 0x10) & 0xFFFF, animal4.getX());
-        assertEquals((capsule.getY() - 4) & 0xFFFF, animal4.getY());
+        assertEquals((openingController().getY() - 4) & 0xFFFF, animal4.getY());
         assertEquals(5, animal4.getPriorityBucket());
 
         // Opening + 1..+32: loc_8689C tracks parent with child_dy = +4 while $2E counts 31..0.
@@ -300,24 +312,186 @@ class TestS3kFloatingCapsuleRelease {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 4, 5, 13, 14, 15})
+    @ValueSource(ints = {1, 2, 3, 7, 8, 16, 17, 18})
     void exhaustionNeverWrapsOrDrawsForAnUnallocatedExplosion(int room) {
         var capsule = new Mgz2EndEggCapsuleInstance(X, Y);
         manager.addDynamicObjectAtSlot(capsule, manager.getLastDynamicSlotExclusive() - room - 1);
         triggerUndersideButton(capsule);
+        // loc_86592 stops ChildObjDat_86B6C at the first failed allocation.
+        assertEquals(Math.min(2, room - 1), propellers().size());
         moveLeadClearOfCapsule(capsule);
 
         step();
+        int openingRoom = Math.max(0, room - 3);
         assertEquals(1 + room, manager.getActiveObjects().size());
-        assertEquals(Math.min(5, room),
+        assertEquals(Math.min(5, openingRoom),
                 manager.activeObjectsOfType(FbzEndEggCapsuleFragmentInstance.class).size());
-        assertEquals(Math.min(9, Math.max(0, room - 5)),
+        assertEquals(Math.min(9, Math.max(0, openingRoom - 5)),
                 manager.activeObjectsOfType(Mgz2CapsuleAnimalInstance.class).size());
         assertEquals(0, rng.getSeed());
         for (int i = 0; i < 21; i++) {
             step();
         }
         assertEquals(0, rng.getSeed());
+    }
+
+    @Test
+    void capsuleWithoutAnAllocatedButtonNeverOpens() {
+        var capsule = new Mgz2EndEggCapsuleInstance(X, Y);
+        manager.addDynamicObjectAtSlot(capsule, manager.getLastDynamicSlotExclusive() - 1);
+        step();
+        assertEquals(1, manager.getActiveObjects().size(), "no slot after the capsule for any part");
+        for (int i = 0; i < 8; i++) {
+            lead.setCentreX((short) capsule.getX());
+            lead.setCentreY((short) (capsule.getY() + 0x24 + 0x1A));
+            lead.setAir(true);
+            lead.setYSpeed((short) -0x200);
+            lead.setAnimationId(Sonic3kAnimationIds.ROLL);
+            step();
+        }
+        assertEquals(0, capsule.traceDebugDetails().indexOf("cap=float"), capsule.traceDebugDetails());
+        assertTrue(manager.activeObjectsOfType(FbzEndEggCapsuleFragmentInstance.class).isEmpty());
+        assertEquals(0, rng.getSeed());
+    }
+
+    @Test
+    void routeEightInitCreatesButtonThenPropellersAfterTheCapsuleInNativeSlotOrder() {
+        // Team MGZ: capsule 8, button 9, slot 10 busy, propellers 11 and 12.
+        manager.addDynamicObjectAtSlot(new Blocker(), 0x12);
+        var capsule = Mgz2EndEggCapsuleInstance.createForCamera(CAM_X, CAM_Y);
+        manager.addDynamicObjectAtSlot(capsule, 0x10);
+        lead.setCentreX((short) (CAM_X + 0x40));
+        lead.setCentreY((short) (CAM_Y + 0xC0));
+
+        step(); // loc_86592 creation pass
+        var button = button();
+        var propellers = propellers();
+        assertEquals(0x11, button.getSlotIndex());
+        assertEquals(List.of(0x13, 0x14), propellers.stream()
+                .map(S3kFloatingEggCapsulePropeller::getSlotIndex).toList());
+        assertEquals(List.of(0, 2), propellers.stream().map(p -> p.getSpawn().subtype()).toList());
+        assertEquals(CAM_X + 0xA0, capsule.getX());
+        assertEquals(CAM_Y - 0x40, capsule.getY());
+        assertEquals(capsule.getX(), button.getX());
+        assertEquals(capsule.getY() + 0x24, button.getY());
+        // loc_86802 falls into loc_86810's first Animate_RawNoSST step.
+        assertEquals(7, propellers.get(0).mappingFrame());
+        assertEquals(7, propellers.get(1).mappingFrame());
+
+        int[] expectedFrames = {8, 9, 6, 7, 8, 9, 6};
+        for (int frame : expectedFrames) {
+            step();
+            // loc_8662A moved the parent earlier in the same object pass.
+            assertEquals(capsule.getX() - 0x14, propellers.get(0).getX());
+            assertEquals(capsule.getX() + 0x14, propellers.get(1).getX());
+            assertEquals(capsule.getY() - 0x24, propellers.get(0).getY());
+            assertEquals(capsule.getX(), button.getX());
+            assertEquals(capsule.getY() + 0x24, button.getY());
+            assertEquals(frame, propellers.get(0).mappingFrame());
+            assertEquals(frame, propellers.get(1).mappingFrame());
+        }
+        assertEquals(4, button.getPriorityBucket());
+        assertEquals(4, propellers.getFirst().getPriorityBucket());
+        assertFalse(button.isPressed());
+    }
+
+    @Test
+    void partsLeaveTheirSlotsWithTheCapsule() {
+        var capsule = new Mgz2EndEggCapsuleInstance(X, Y);
+        manager.addDynamicObjectAtSlot(capsule, 0x10);
+        step();
+        step();
+        assertEquals(4, manager.getActiveObjects().size());
+        // Child_Draw_Sprite tests the parent on each child entry.
+        com.openggf.level.objects.ObjectLifetimeOps.deleteNoRespawn(capsule);
+        step();
+        assertTrue(manager.getActiveObjects().isEmpty(), () -> manager.getActiveObjects().toString());
+    }
+
+    @Test
+    void buttonSolidRunsBeforeItsRangeTestAndStopsAnOverlappingRiser() {
+        var capsule = new Mgz2EndEggCapsuleInstance(X, Y);
+        manager.addDynamicObjectAtSlot(capsule, 0x10);
+        lead.setCentreX((short) (X + 0x60));
+        lead.setCentreY((short) (Y + 0x80));
+        step();
+        var button = button();
+        step();
+
+        // Rolling Sonic inside word_867C2's range, but already eight pixels into
+        // the button's air box: sub_86A54 resolves it before Check_PlayerInRange.
+        int nextButtonY = button.getY();
+        lead.setCentreX((short) capsule.getX());
+        lead.setCentreY((short) (nextButtonY + 5 + lead.getYRadius() - 8));
+        lead.setAir(true);
+        lead.setYSpeed((short) -0x200);
+        lead.setAnimationId(Sonic3kAnimationIds.ROLL);
+        int yBefore = lead.getCentreY();
+        step();
+        assertFalse(button.isPressed(), () -> "y " + yBefore + " -> " + lead.getCentreY()
+                + " button " + button.getY() + " ys " + lead.getYSpeed());
+        assertEquals(0, lead.getYSpeed(), "sub_86A54 resolves the underside contact");
+        assertTrue(lead.getCentreY() > yBefore, () -> "y " + yBefore + " -> " + lead.getCentreY()
+                + " button " + button.getY());
+        step();
+        assertEquals(0, capsule.traceDebugDetails().indexOf("cap=float"));
+    }
+
+    @Test
+    void destructiveRewindBeforeThePressReplaysTheButtonAndPropellerSlots() {
+        var rewind = new RewindRegistry();
+        rewind.register(manager.rewindSnapshottable());
+        rewind.register(rng);
+
+        var capsule = new Aiz2EndEggCapsuleInstance(X, Y);
+        manager.addDynamicObjectAtSlot(capsule, 0x10);
+        lead.setCentreX((short) (X + 0x60));
+        lead.setCentreY((short) (Y + 0x80));
+        step();
+        step();
+        int clockAtCapture = vIntClock;
+        var beforePress = rewind.capture();
+        var oldParts = List.<AbstractObjectInstance>of(button(), propellers().get(0), propellers().get(1));
+
+        Runnable replay = () -> {
+            pressFromBelow(capsule);
+            moveLeadClearOfCapsule(capsule);
+            for (int i = 0; i < 10; i++) {
+                step();
+            }
+        };
+        replay.run();
+        assertTrue(button().isPressed());
+        var expected = rewind.capture();
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        manager.getActiveObjects().stream().toList().forEach(manager::removeDynamicObject);
+        rewind.restore(beforePress);
+        vIntClock = clockAtCapture;
+        lead.setCentreX((short) (X + 0x60));
+        lead.setCentreY((short) (Y + 0x80));
+
+        var restoredCapsule = manager.activeObjectsOfType(Aiz2EndEggCapsuleInstance.class).getFirst();
+        assertNotSame(capsule, restoredCapsule);
+        assertEquals(1, manager.activeObjectsOfType(S3kFloatingEggCapsuleButton.class).size());
+        assertEquals(2, propellers().size());
+        assertFalse(oldParts.contains(button()));
+        assertEquals(0x11, button().getSlotIndex());
+        assertEquals(List.of(0x12, 0x13), propellers().stream()
+                .map(S3kFloatingEggCapsulePropeller::getSlotIndex).toList());
+
+        pressFromBelow(restoredCapsule);
+        moveLeadClearOfCapsule(restoredCapsule);
+        for (int i = 0; i < 10; i++) {
+            step();
+        }
+        assertTrue(button().isPressed(), "restored button must signal the restored capsule");
+        var replayed = rewind.capture();
+        assertEquals(expected.entries().keySet(), replayed.entries().keySet());
+        for (var key : expected.entries().keySet()) {
+            var diff = RewindSnapshotDiff.diffKey(key, expected.get(key), replayed.get(key));
+            assertTrue(diff.isEmpty(), diff::toString);
+        }
     }
 
     @Test
@@ -353,6 +527,8 @@ class TestS3kFloatingCapsuleRelease {
         var after = manager.activeObjectsOfType(Mgz2CapsuleAnimalInstance.class);
         assertEquals(9, after.size());
         assertTrue(after.stream().noneMatch(before::contains));
+        assertEquals(1, manager.activeObjectsOfType(S3kFloatingEggCapsuleButton.class).size());
+        assertEquals(2, propellers().size());
         for (int i = 0; i < 12; i++) {
             step();
         }
@@ -365,20 +541,55 @@ class TestS3kFloatingCapsuleRelease {
     }
 
     private void triggerUndersideButton(AbstractS3kFloatingEndEggCapsuleInstance capsule) {
+        if (manager.activeObjectsOfType(S3kFloatingEggCapsuleButton.class).isEmpty()) {
+            // Directly placed capsules allocate their parts on their first entry;
+            // the button's own first entry only installs loc_86770.
+            step();
+        }
+        var button = button();
+        pressFromBelow(capsule);
+        assertTrue(button.isPressed(),
+                () -> "Expected the button to press. " + capsule.traceDebugDetails()
+                        + " Player at " + lead.getCentreX() + ", " + lead.getCentreY()
+                        + ", y speed " + lead.getYSpeed() + ", animation " + lead.getAnimationId());
+        // The press entry refreshed before loc_867AA lowered child_dy.
+        assertEquals((capsule.getY() + 0x24) & 0xFFFF, button.getY());
+        assertTrue(manager.activeObjectsOfType(Mgz2CapsuleAnimalInstance.class).isEmpty());
+    }
+
+    private void pressFromBelow(AbstractS3kFloatingEndEggCapsuleInstance capsule) {
         lead.setCentreX((short) capsule.getX());
         // Approach from below inside loc_86770's 28-pixel trigger range.
         // Starting inside the solid button would cancel the upward speed at
-        // the collision checkpoint before the button tests it.
-        lead.setCentreY((short) (capsule.getPieceY(1) + 0x1A));
+        // sub_86A54 before the button tests it.
+        lead.setCentreY((short) (capsule.getY() + 0x24 + 0x1A));
         lead.setAir(true);
         lead.setYSpeed((short) -0x200);
         lead.setAnimationId(Sonic3kAnimationIds.ROLL);
         step();
-        assertEquals(capsule.getY() + 0x24 - 8, capsule.getPieceY(1),
-                () -> "Expected the button to recess. " + capsule.traceDebugDetails()
-                        + " Player at " + lead.getCentreX() + ", " + lead.getCentreY()
-                        + ", y speed " + lead.getYSpeed() + ", animation " + lead.getAnimationId());
-        assertTrue(manager.activeObjectsOfType(Mgz2CapsuleAnimalInstance.class).isEmpty());
+    }
+
+    private FbzEndEggCapsuleExplosionController openingController() {
+        return manager.activeObjectsOfType(FbzEndEggCapsuleExplosionController.class).getFirst();
+    }
+
+    private S3kFloatingEggCapsuleButton button() {
+        return manager.activeObjectsOfType(S3kFloatingEggCapsuleButton.class).getFirst();
+    }
+
+    private List<S3kFloatingEggCapsulePropeller> propellers() {
+        return manager.activeObjectsOfType(S3kFloatingEggCapsulePropeller.class).stream()
+                .sorted(Comparator.comparingInt(S3kFloatingEggCapsulePropeller::getSlotIndex)).toList();
+    }
+
+    private static final class Blocker extends AbstractObjectInstance {
+        Blocker() {
+            super(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), "slot-blocker");
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void update(int vIntRunCount, PlayableEntity player) { }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
     }
 
     private void moveLeadClearOfCapsule(AbstractS3kFloatingEndEggCapsuleInstance capsule) {
