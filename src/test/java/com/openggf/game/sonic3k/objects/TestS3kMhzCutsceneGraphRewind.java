@@ -74,6 +74,7 @@ class TestS3kMhzCutsceneGraphRewind {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_3K) // The switch submits its compressed art before the first leaf.
     void leafInAnEarlierSlotReadsTheCameraAndRandomWordOnItsTurnEvenAfterRestore() {
         pressAt(20);
         for (int pass = 0; pass < 180 && at(5) == null; pass++) step();
@@ -107,6 +108,7 @@ class TestS3kMhzCutsceneGraphRewind {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_3K) // The switch submits its compressed art before the first leaf.
     void pressUsesHeightFromTheLastSpritePassAndWithdrawsBeforeAllocatingAnotherLeaf() {
         var parent = pressAt(4);
         for (int pass = 0; pass < 450 && parent.getRoutineForTest() != 8; pass++) step();
@@ -187,8 +189,7 @@ class TestS3kMhzCutsceneGraphRewind {
         assertFalse(at(21).isDestroyed());
     }
 
-    @Test
-    void releasedParachuteWaitsForTheWholeCapToLeaveThePreviousSpritePass() {
+    private MhzMushroomParachuteObjectInstance catchParachute() {
         sonic.setCentreX((short) X);
         sonic.setCentreY((short) (Y + 0x25));
         sonic.setAir(true);
@@ -197,6 +198,70 @@ class TestS3kMhzCutsceneGraphRewind {
                 new ObjectSpawn(X, Y, Sonic3kObjectIds.MHZ_MUSHROOM_PARACHUTE, 0, 0, false, Y)), 20);
         step();
         assertTrue(sonic.isObjectControlled());
+        assertEquals(20, sonic.getInteractSlotIndex());
+        return cap;
+    }
+
+    @Test
+    void jumpingOffTheCapClearsItsContactAndKeepsTheJumpSpeed() {
+        var cap = catchParachute();
+        sonic.setJumpInputPressed(true, true);
+        cap.update(2, sonic);
+        assertEquals(-0x380, sonic.getYSpeed());
+        assertTrue(sonic.getRolling());
+        assertFalse(sonic.isObjectControlled());
+        assertEquals(0, sonic.getInteractSlotIndex());
+        assertNull(sonic.getLatchedSolidObjectInstance());
+    }
+
+    @Test
+    void damageDuringACarryKeepsTheKnockbackVelocity() {
+        var cap = catchParachute();
+        sonic.setRenderFlagOnScreen(true);
+        sonic.setHurt(true);
+        sonic.setYSpeed((short) -0x400);
+        cap.update(2, sonic);
+        assertEquals(-0x400, sonic.getYSpeed());
+        assertFalse(sonic.isObjectControlled());
+        assertEquals(0, sonic.getInteractSlotIndex());
+    }
+
+    @Test
+    void capLeavingThePreviousSpritePassClearsItsOwnContact() {
+        var cap = catchParachute();
+        setCamera(cap.getX() + 33, TOP);
+        objects.refreshPostCameraRenderState();
+        sonic.setRenderFlagOnScreen(true);
+        cap.update(2, sonic);
+        assertEquals(0x7F00, cap.getX());
+        assertFalse(sonic.isObjectControlled());
+        assertEquals(0, sonic.getInteractSlotIndex());
+    }
+
+    @Test
+    void landingDuringTheCarryClearsInteractOnTheNextParachuteTurn() {
+        var cap = catchParachute();
+        // MHZ2 Knuckles, rows 7184–7186. The landing replaces interact before
+        // the parachute sees that the player's velocity no longer matches.
+        var platform = objects.createDynamicObjectAtSlot(() -> new MhzMushroomPlatformObjectInstance(
+                new ObjectSpawn(X, Y + 0x60, Sonic3kObjectIds.MHZ_MUSHROOM_PLATFORM, 0, 0, false, Y)), 21);
+        sonic.setLatchedSolidObject(Sonic3kObjectIds.MHZ_MUSHROOM_PLATFORM, platform);
+        sonic.setOnObject(true);
+        sonic.setXSpeed((short) 0xC2);
+        sonic.setYSpeed((short) 0);
+        assertEquals(21, sonic.getInteractSlotIndex());
+
+        cap.update(2, sonic);
+        assertFalse(sonic.isObjectControlled());
+        assertEquals(-0x100, sonic.getYSpeed());
+        assertEquals(0, sonic.getInteractSlotIndex());
+        assertNull(sonic.getLatchedSolidObjectInstance());
+        assertTrue(sonic.isOnObject(), "the platform owns the standing bit");
+    }
+
+    @Test
+    void releasedParachuteWaitsForTheWholeCapToLeaveThePreviousSpritePass() {
+        var cap = catchParachute();
         cap.releasePlayersForVisualDirection();
         assertFalse(sonic.isObjectControlled());
         step();

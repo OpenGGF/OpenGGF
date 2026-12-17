@@ -2030,3 +2030,19 @@ differ. Flying Battery first appears on 30,064 in the original and
 30,086 in the engine. A ring count is outside the movement hash.
 The original has 51 rings at the end of Act 1 and 15 at the end of
 Act 2. The fresh engine has 48 and 16.
+
+## Releasing a parachute rider (2026-12-17)
+
+In Knuckles' `mhz_3` recording, the mushroom platform replaces the
+parachute in the player's contact word at 7,184. At 7,185 and 7,186
+the word is clear while the player is still standing. The parachute
+sees a velocity mismatch on its next turn. `loc_3F660` and `loc_3F666`
+(sonic3k.asm:84026-84034) set the upward speed to $100 and clear the
+contact without clearing the standing bit.
+
+A visible rider who takes damage follows a different path.
+`sub_3F5C2` (sonic3k.asm:83980-83999) branches past the velocity write.
+`TestS3kMhzCutsceneGraphRewind` checks a $400 upward knockback,
+a $380 jump, landing during a carry and the cap leaving the previous
+sprite pass. The landing fixture supplies the changed contact and
+velocity. The recording covers the actual platform approach.

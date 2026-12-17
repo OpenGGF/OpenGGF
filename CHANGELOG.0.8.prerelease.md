@@ -1678,7 +1678,9 @@ under the matching area heading; see the
   so the pollen cap and random draws follow the cartridge. Mushroom catapult
   caps now run in their own slots, so a drill can release Sonic before the
   side cap checks his footing. Jumping off a mushroom parachute preserves
-  Sonic’s position as the roll starts. A parachute with no remaining riders
+  Sonic’s position as the roll starts. A hit during the ride keeps its full
+  knockback. The parachute clears its contact on release, even when a
+  platform has already caught the rider. A parachute with no remaining riders
   drifts away without grabbing another player. Carrying parachutes now check
   terrain at the upper and lower corners of both sides. Spilled rings now wait
   for their owner slot to dispatch before claiming slots for the rest of the spill.

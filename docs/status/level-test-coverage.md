@@ -3672,6 +3672,10 @@ select ROM palette base 0 independently of the body sheet's base 1. See the
 [bounded matrix entry](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-flame-palette--2026-11-02)
 for checks and inherited gaps; this does not certify the whole encounter.
 
+The [parachute release checks](../architecture/validation/levels/s3k-mhz-act2.md#releasing-a-parachute-rider-2026-12-17)
+distinguish landing, knockback, jumping and an offscreen cap. They check
+the player's contact word separately from the standing bit.
+
 MHZ parachute landing correction (2026-11-02): the focused parachute test
 checks carried-player terrain dispatch and next-pass velocity-mismatch release.
 See the [MHZ1 matrix](../architecture/validation/levels/s3k-mhz-act1.md#mushroom-parachute-landing-correction--2026-11-02)
