@@ -163,23 +163,6 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
     /** Whether this dispatch ran {@code loc_901D0}, the only routine that lists the SST. */
     private boolean mainRoutineDispatched;
     private boolean hitCollisionDisabled;
-    private transient S3kBossExplosionController explosionController;
-    // Child6_CreateBossExplosion survives its parent's falling phase in the ROM.
-    // Preserve the helper's timer/pending children and rebind the shared RNG;
-    // omitting it silently stops explosions and changes later RNG/allocation order.
-    private final com.openggf.game.rewind.RewindStateful<S3kBossExplosionController.Snapshot> explosionRewind =
-            new com.openggf.game.rewind.RewindStateful<>() {
-                @Override
-                public S3kBossExplosionController.Snapshot captureRewindStateValue() {
-                    return explosionController == null ? null : explosionController.captureSnapshot();
-                }
-
-                @Override
-                public void restoreRewindStateValue(S3kBossExplosionController.Snapshot snapshot) {
-                    explosionController = snapshot == null ? null
-                            : S3kBossExplosionController.fromSnapshot(snapshot, services().rng());
-                }
-            };
 
     public LrzRockCrusherObjectInstance(ObjectSpawn spawn) {
         super(spawn, "LRZRockCrusher");
@@ -281,23 +264,24 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         // loc_90188 submits the crusher archive and explosion PLC before palette/children.
         art.submit(services());
         loadPalette();
-        // loc_90154 (sonic3k.asm:197125-197137) calls CreateChild6_Simple.
-        // That allocator starts after the crusher (177210-177220).
+        // loc_90154 (sonic3k.asm:197120-197134) puts the sprite mask after the crusher.
         final int maskX = subtype == 0 ? MASK_X_SUBTYPE_ZERO : MASK_X_OTHER;
         final int maskY = subtype == 0 ? MASK_Y_SUBTYPE_ZERO : MASK_Y_OTHER;
         spawnChild(() -> new SozSpriteMaskObjectInstance(
                 new ObjectSpawn(maskX, maskY, 0x8B, 0x8B, 0, false, 0)));
-        // CreateChild1_Normal returns the pieces already wired to their parent.
-        // ChildObjDat_90626: eight pieces, subtype = index * 2 (:197138, :197040-197054).
+        // loc_90188 (sonic3k.asm:197136-197145) creates the eight hit pieces.
+        // CreateChild1_Normal (sonic3k.asm:177015-177045) searches after the parent.
+        // A piece in an earlier hole would see the crusher's previous release flag.
         for (int i = 0; i < PIECE_OFFSETS.length; i++) {
             final int childSubtype = i * 2;
             final int dx = PIECE_OFFSETS[i][0];
             final int dy = PIECE_OFFSETS[i][1];
-            LrzRockCrusherPieceInstance piece = spawnFreeChild(
+            LrzRockCrusherPieceInstance piece = spawnChild(
                     () -> new LrzRockCrusherPieceInstance(childSubtype, dx, dy));
-            if (piece != null) {
-                piece.attachTo(this);
+            if (piece == null || piece.getSlotIndex() < 0) {
+                break;
             }
+            piece.attachTo(this);
         }
     }
 
@@ -395,7 +379,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         }
     }
 
-    /** {@code loc_902FE} / {@code loc_90310} (sonic3k.asm:197256-197272). */
+    /** {@code loc_902FE} / {@code loc_90310} (sonic3k.asm:197261-197276). */
     private void drop() {
         SubpixelMotion.moveSprite(motion, SubpixelMotion.S3K_GRAVITY);
         if ((motion.y & 0xFFFF) < dropTargetY) {
@@ -404,15 +388,15 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         routine = 8;
         motion.yVel = EXPLOSION_Y_VEL;
         timer = EXPLOSION_FRAMES;
-        // Child6_CreateBossExplosion (sonic3k.asm:197264-197265): a plain emitter the owner
-        // ticks, the same shape every other S3K boss uses.
-        explosionController = new S3kBossExplosionController(
-                motion.x & 0xFFFF, motion.y & 0xFFFF, 0, services().rng());
+        // loc_90310 (sonic3k.asm:197269-197276) spawns Child6_CreateBossExplosion
+        // (sonic3k.asm:176979-176982) via CreateChild6_Simple (sonic3k.asm:177210-177229)
+        // in the next free SST slot after this crusher at its drop-crossing position.
+        spawnAfterCurrentSibling(() -> new LrzRockCrusherExplosionController(
+                motion.x & 0xFFFF, motion.y & 0xFFFF));
     }
 
-    /** {@code loc_90338}, {@code loc_90352} and {@code loc_90368} (sonic3k.asm:197274-197296). */
+    /** {@code loc_90338}, {@code loc_90352} and {@code loc_90368} (sonic3k.asm:197279-197305). */
     private void explodeAndClean() {
-        tickExplosions();
         if (timer == FLICKER_AT) {
             flickering = true;
         }
@@ -430,20 +414,6 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
             return;
         }
         cleanUp();
-    }
-
-    private void tickExplosions() {
-        if (explosionController == null || explosionController.isFinished()) {
-            return;
-        }
-        explosionController.tick();
-        for (S3kBossExplosionController.PendingExplosion entry
-                : explosionController.drainPendingExplosions()) {
-            if (entry.playSfx()) {
-                playSfx(Sonic3kSfx.EXPLODE.id);
-            }
-            spawnFreeChild(() -> new S3kBossExplosionChild(entry.x(), entry.y()));
-        }
     }
 
     /** ROM {@code loc_90368} (sonic3k.asm:197296-197305). */
@@ -487,7 +457,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
                 S3kCameraGradualObjectInstance.INC_END_X};
     }
 
-    /** {@code lea Pal_LRZRockCrusher(pc),a1 / jsr PalLoad_Line1} (sonic3k.asm:197117-197118). */
+    /** {@code loc_90188} (sonic3k.asm:197136-197145) installs the crusher palette. */
     private void loadPalette() {
         if (paletteLoaded) {
             return;
@@ -496,7 +466,7 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         paletteLoaded = true;
     }
 
-    /** {@code lea (Pal_LRZ1).l,a1 / jsr PalLoad_Line1} (sonic3k.asm:197289-197290). */
+    /** {@code loc_90368} (sonic3k.asm:197296-197305) restores the level palette. */
     private void restorePalette() {
         applyPaletteLine(Sonic3kConstants.PAL_LRZ1_ADDR);
     }

@@ -705,6 +705,7 @@ com.openggf.game.sonic3k.objects.LrzLavaFallDropInstance
 com.openggf.game.sonic3k.objects.LrzLavaFallObjectInstance
 com.openggf.game.sonic3k.objects.LrzOrbitingSpikeBallObjectInstance
 com.openggf.game.sonic3k.objects.LrzPostDefeatCameraReleaseInstance
+com.openggf.game.sonic3k.objects.LrzRockCrusherExplosionController
 com.openggf.game.sonic3k.objects.LrzRockCrusherObjectInstance
 com.openggf.game.sonic3k.objects.LrzRockCrusherPieceInstance
 com.openggf.game.sonic3k.objects.LrzRockCrusherTimerChildInstance
