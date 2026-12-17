@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.ccz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
-import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
@@ -32,8 +31,6 @@ public final class CczAnimal extends CczObject
     private boolean drawThisFrame;
     private int projectorSlot = -1;
     private int projectorId;
-    private final CdAnimator.StageRewind rewindAnimation =
-            new CdAnimator.StageRewind(() -> provider().image(), () -> animator, restored -> animator = restored);
 
     private int baseX;               // oVar2A
     private int baseY;               // oVar2C

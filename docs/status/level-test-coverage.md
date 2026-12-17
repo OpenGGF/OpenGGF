@@ -444,6 +444,10 @@ smoke remains FAILED with input/skip gaps; end-to-end rewind and user acceptance
 remain pending. These
 checks do not advance the historical route totals.
 
+[Sonic CD moving supports and hazards](../architecture/validation/levels/scd-stages.md#rewinding-moving-supports-and-hazards)
+covers individual restores on six USA stage programs. Longer routes,
+other time periods and other viewport widths remain open.
+
 Palmtree Panic's vertical tunnel door ($35) uses the USA disc's two mappings
 and twelve patterns in all eight act 1 and 2 programs. The R11A constructed
 check covers the silent first trigger, the 32-update reset, side contact, and

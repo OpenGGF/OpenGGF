@@ -1,11 +1,12 @@
 package com.openggf.game.soniccd.objects.ppz;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
+import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 
 import java.util.List;
@@ -22,10 +23,14 @@ import java.util.function.ToIntFunction;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjTamabbohMissile extends CdObject implements TouchResponseProvider,
-        ObjectVisualFacing.NonDirectional {
+        ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private static final ToIntFunction<PpzObjectCatalogue.Entry> ANIMATIONS = e -> e.tamabbohMissileAnimations();
 
-    private final boolean flyLeft;
+    /**
+     * oVar3F, read by ObjTamabbohMissile_Init. Not final: a rewind recreates the missile through the
+     * {@code ObjectSpawn} constructor ({@link SpawnRewindRecreatable}) and restores the captured direction.
+     */
+    private boolean flyLeft;
     private int routine;
     private int xSub;
     private int ySub;
@@ -33,7 +38,9 @@ public final class ObjTamabbohMissile extends CdObject implements TouchResponseP
     private int yVelocity;
     private int gravity;
     private int colType;
-    private com.openggf.game.soniccd.objects.common.CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
     private boolean initialised;
 

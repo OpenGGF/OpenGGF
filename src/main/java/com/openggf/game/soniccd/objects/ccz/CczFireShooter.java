@@ -7,6 +7,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -19,7 +20,8 @@ import java.util.List;
  * object's own chunk test on the base X and {@code DespawnObjectR3} (:39-49, 112-122); the fireball through CheckObjectDespawn.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczFireShooter extends CczObject implements ObjectVisualFacing.NonDirectional {
+public final class CczFireShooter extends CczObject
+        implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private int baseX;               // oVar36
 
     public CczFireShooter(ObjectSpawn spawn) {
@@ -73,7 +75,7 @@ public final class CczFireShooter extends CczObject implements ObjectVisualFacin
      */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Flame extends CczObject implements ReevaluatingSolidObject,
-            ObjectVisualFacing.NonDirectional {
+            ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         private int baseX;           // oVar36
         private int baseY;           // oVar32
         private int timer;           // oVar3A (byte)
@@ -227,8 +229,8 @@ public final class CczFireShooter extends CczObject implements ObjectVisualFacin
      */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Fireball extends CczObject implements TouchResponseProvider,
-            ObjectVisualFacing.NonDirectional {
-        private final int direction;     // oVar3A (the word: the right fireball's byte is the high byte)
+            ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+        private int direction;           // oVar3A (the word: the right fireball's byte is the high byte)
         private int baseX;               // oVar36
         private int xVel;
         private int acceleration;        // oVar3E

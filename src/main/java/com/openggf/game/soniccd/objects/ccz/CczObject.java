@@ -25,7 +25,10 @@ public abstract class CczObject extends CdObject {
     protected int mapFrame;
     /** {@code oColType}. */
     protected int colType;
-    protected CdAnimator animator;
+    // CczObjectArt uses stage-backed scripts. Rebuild the cursor against the current image.
+    protected transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> provider().image(), () -> animator, restored -> animator = restored);
 
     protected CczObject(ObjectSpawn spawn, String name) {
         super(spawn, name);

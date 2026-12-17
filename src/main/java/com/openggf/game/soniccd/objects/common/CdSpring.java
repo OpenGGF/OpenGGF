@@ -1,12 +1,16 @@
 package com.openggf.game.soniccd.objects.common;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
@@ -27,7 +31,7 @@ import java.util.List;
  * no on-screen exception (Spring/Main.asm:158-166). The routines with a $FC animation then reset (Spring/Main.asm:281-293).
  */
 public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
-        ObjectVisualFacing.NonDirectional {
+        ObjectVisualFacing.NonDirectional, RewindRecreatable {
     private enum Kind { UP, SIDE, DOWN, DIAGONAL }
 
     /** ObjSpring_Speeds: $F000 red, $F600 yellow (Spring/Main.asm:243-244). */
@@ -38,9 +42,13 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
     private final int initialX;
     private boolean animating;
     private boolean resetPending;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    // The $FC at the end of the spring script controls when another contact can launch.
+    // Reopen the script from the spring provider, including in authored acts without a stage image.
+    private int[] animState = {-1, 0, 0, 0, 0};
     private int mapFrame;
-    private com.openggf.level.objects.AbstractObjectInstance parent;
+    private AbstractObjectInstance parent;
+    private boolean attached;
     private int parentXOffset;
     private int parentYOffset;
 
@@ -73,11 +81,38 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
      * hidden block, Level/Collision Chaos/Objects/Block/Main.asm:277-293): after its routine and DrawObject the spring takes its
      * parent's position plus the offsets (Object Spring follow, Spring/Main.asm:158-166 and the routine's tail).
      */
-    public CdSpring attach(com.openggf.level.objects.AbstractObjectInstance parent, int xOffset, int yOffset) {
+    public CdSpring attach(AbstractObjectInstance parent, int xOffset, int yOffset) {
         this.parent = parent;
+        this.attached = parent != null;
         this.parentXOffset = (byte) xOffset;
         this.parentYOffset = (byte) yOffset;
         return this;
+    }
+
+    /**
+     * Rebuilds a dynamic spring from its captured spawn. An attached spring (such as a hidden block's sideways spring,
+     * {@code oVar34}) resolves its captured construction parent here; phase 2 restores {@code attached},
+     * {@code parentXOffset}, and {@code parentYOffset}, and {@link #afterGenericRewindStateRestored} drops the parent
+     * link for unattached dynamic springs (such as sideways or diagonal springs spawned by moving springs or trap blocks).
+     */
+    @Override
+    public CdSpring recreateForRewind(RewindRecreateContext context) {
+        if (context == null || context.spawn() == null) {
+            return null;
+        }
+        CdSpring spring = new CdSpring(context.spawn());
+        spring.parent = context.capturedParent(AbstractObjectInstance.class);
+        return spring;
+    }
+
+    @Override
+    protected void afterGenericRewindStateRestored(RewindCaptureContext context) {
+        animator = null;
+        if (!attached) {
+            parent = null;
+        } else if (parent == null) {
+            attached = false;
+        }
     }
 
     @Override
@@ -103,7 +138,6 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
             resetPending = false;
             animating = false;
             mapFrame = 0;
-            if (animator != null) animator.restart();
             return;
         }
         if (animating) {
@@ -111,10 +145,12 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
             if (animator == null) {
                 var provider = services().gameModule().getGameService(CdObjectArtProvider.class);
                 if (provider != null) animator = provider.newSpringAnimator();
+                if (animator != null) animator.restoreScriptState(animState);
             }
             if (animator == null) return;
             if (animator.step() == 2) resetPending = true;
             else mapFrame = animator.mapFrame();
+            animState = animator.scriptState();
             return;
         }
         if (!(player instanceof AbstractPlayableSprite sprite)) return;
@@ -213,6 +249,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
 
     private void trigger() {
         animating = true;
+        animState[0] = -1;
         if (animator != null) animator.restart();
         services().playSfx(com.openggf.audio.GameSound.SPRING); // FM_SPRING, every launch (Spring/Main.asm:275, :341, :394, :464)
     }
