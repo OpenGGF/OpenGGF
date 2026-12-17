@@ -225,7 +225,7 @@ public final class RewindRoundTripHarness {
                     "TestS2BridgeSegmentGraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance",
-                    "TestS1BadnikChildGraphRewind"),
+                    "com.openggf.game.sonic1.objects.badniks.TestS1CaterkillerChainRewind"),
             Map.entry(
                     "com.openggf.game.sonic1.objects.badniks.Sonic1OrbinautBadnikInstance$OrbSpikeObjectInstance",
                     "TestS1BadnikChildGraphRewind"),
@@ -651,28 +651,28 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.TestLbzEndBossInstance"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggExplosionDebrisChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggMiniatureChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokeChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokePuffChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DebrisChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$EngineFlameChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionSequencerChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionShowerChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$GunPodChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),

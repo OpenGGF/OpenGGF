@@ -7,6 +7,7 @@ import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -298,9 +299,12 @@ public final class ObjectManagerInternalAccess {
     }
 
 
-    public static void resetPositionedEntry(ObjectManager manager, int cameraX,
-            PersistentRespawnState respawnState, boolean deferPlacement) {
-        manager.resetPositionedEntry(cameraX, respawnState, deferPlacement);
+    /** Rebuilds placement after camera relocation while retaining live carried player shields. */
+    public static void resetRelocatedPlacement(ObjectManager manager, int cameraX,
+            PersistentRespawnState respawnState, boolean positionedNativeStart, boolean deferPlacement,
+            Set<ObjectInstance> carriedPlayerShields) {
+        manager.resetRelocatedPlacement(cameraX, respawnState, positionedNativeStart, deferPlacement,
+                carriedPlayerShields);
     }
 
     /** Rebuilds the object window and collision responses after the host repositions a loaded viewport. */

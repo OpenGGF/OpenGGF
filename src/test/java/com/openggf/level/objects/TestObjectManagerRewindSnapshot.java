@@ -666,7 +666,7 @@ class TestObjectManagerRewindSnapshot {
     }
 
     @Test
-    void placedSolidRemovalExpiresBothPlayersObjectBitsWithoutReleasingTheirRide() {
+    void placedSolidRemovalExpiresObjectBitsAndRidesWithoutChangingPlayers() {
         ObjectSpawn spawn = spawn(100, 100);
         TrackingRegistry registry = new TrackingRegistry();
         ObjectManager manager = makeManager(List.of(spawn), registry);
@@ -692,7 +692,8 @@ class TestObjectManagerRewindSnapshot {
         assertTrue(state.standingBits().isEmpty());
         assertTrue(state.pushingBits().isEmpty());
         for (Sonic player : List.of(p1, p2)) {
-            assertSame(original, manager.getRidingObject(player), "object deletion does not release the player");
+            // Deletion writes no player state; the ride is a live reference to the instance.
+            assertNull(manager.getRidingObject(player), "a ride ends with its deleted instance");
             assertTrue(player.isOnObject());
             assertTrue(player.getPushing());
         }
@@ -703,6 +704,8 @@ class TestObjectManagerRewindSnapshot {
         assertFalse(manager.hasObjectStandingBit(p2, reloaded));
         assertFalse(manager.hasObjectPushingBit(p1));
         assertFalse(manager.hasObjectPushingBit(p2));
+        assertNull(manager.getRidingObject(p1), "a reloaded occupant cannot inherit the retired ride");
+        assertNull(manager.getRidingObject(p2));
     }
 
     @Test

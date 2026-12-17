@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
+import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -18,12 +19,14 @@ import java.util.List;
  * assembles this recovered copy, not Level/Collision Chaos/Objects/Amy Rose/Main.asm). She waits (routine 0) until the player
  * passes her X, then runs (routine 2) along the stage away from him at up to $200 (acceleration $20, facing him), standing
  * still on the left edge ($80) while he approaches from the right. From X $3C0 she calls Metal Sonic ({@code $31} at
- * ($500,$3E8), linked both ways); once he has arrived ({@link CczMetalSonic#arrived}) she plays sub-CPU command {@code $7D}
- * and is carried ({@code AmyRoseCaptured}, routine 4) beside him ({@code $8} ahead, $4 below). Every 32 frames she emits a
+ * ($500,$3E8), linked both ways by slot); once he has arrived ({@link CczMetalSonic#arrived}) she plays sub-CPU command
+ * {@code $7D} and is carried ({@code AmyRoseCaptured}, routine 4) beside him ({@code $8} ahead, $4 below) while his slot
+ * still holds object {@code $31}. Every 32 frames she emits a
  * heart ({@link Heart}) above her leading shoulder. She and the intro end when {@code amy_captured} is set or the player passes X $4C0.
  *
- * She records herself as the construction parent of Metal Sonic and of each heart, so a rewind restore rebuilds them
- * with her captured identity.
+ * <p>Like native {@code var_34}, her link to Metal Sonic is his slot, read afresh on each turn: he deletes himself
+ * ({@code MetalSonicCaptureAmy}) on his own turn, which can follow hers in the same pass, so she never holds his
+ * instance past his removal and a rewind capture between the two deletions records only the slot number.
  *
  * Time Attack takes the capture exit before the intro starts. The intro art is resident (see {@link CczObjectArt}).
  */
@@ -35,7 +38,8 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
     private int xVel;
     private int anim;
     private int heartAccumulator;    // var_3b
-    private CczMetalSonic metal;     // var_34
+    /** var_34: Metal Sonic's slot as she stored it ({@code move.w a1,obj.var_34(a0)}), or -1 while it is zero. */
+    private int metalSlot = -1;
     private transient CczMetalSonic.IntroAnimator introAnimator;
     private final CczMetalSonic.IntroAnimator.Rewind rewindIntroAnimation = new CczMetalSonic.IntroAnimator.Rewind(
             () -> provider().image(), () -> introAnimator, restored -> introAnimator = restored);
@@ -87,7 +91,7 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
 
     /** AmyRoseRun (:303-368). */
     private void run(PlayableEntity player) {
-        if (metal != null && !metal.isDestroyed() && metal.arrived()) {    // tst.b $3D(a2)
+        if (metal() instanceof CczMetalSonic metal && metal.arrived()) {    // movea.w obj.var_34(a0),a2; tst.b $3D(a2)
             routine = 4;
             services().playMusic(CAPTURE_COMMAND);
             animateAndHeart();
@@ -115,24 +119,35 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
             }
         }
         anim = 0;                                                          // .SpawnMetalSonic
-        if (metal == null) spawnMetalSonic();
+        if (metalSlot < 0) spawnMetalSonic();                              // tst.w obj.var_34(a0); bne
         animateAndHeart();
     }
 
-    /** :.SpawnMetalSonic (:337-346): SpawnObject, id $31 at ($500,$3E8), linked both ways. */
+    /**
+     * {@code .SpawnMetalSonic} (objects/r3/intro.asm:358-368) creates object $31 at ($500,$3E8)
+     * and links the two slots. If allocation fails, {@code var_34} stays zero and Amy tries again next turn.
+     */
     private void spawnMetalSonic() {
         if (services().objectManager() == null) return;
-        metal = spawnFreeChild(() -> {
-            var spawned = new CczMetalSonic(new ObjectSpawn(0x500, 0x3E8, 0x31, 0, 0, false, 0));
-            spawned.linkAmy(this);
-            return spawned;
+        CczMetalSonic spawned = spawnFreeChild(() -> {
+            var child = new CczMetalSonic(new ObjectSpawn(0x500, 0x3E8, 0x31, 0, 0, false, 0));
+            child.linkAmy(this);
+            return child;
         });
+        if (spawned != null && !spawned.isDestroyed() && spawned.getSlotIndex() >= 0) {
+            metalSlot = spawned.getSlotIndex();                            // move.w a1,obj.var_34(a0)
+        }
+    }
+
+    /** {@code movea.w obj.var_34(a0),a1}: the object now in Metal Sonic's stored slot. */
+    private ObjectInstance metal() {
+        return slotOccupant(metalSlot);
     }
 
     /** AmyRoseCaptured (:377-399). */
     private void captured() {
-        if (metal == null || metal.isDestroyed()) {                        // cmpi.b #$31,obj.id(a1); bne .Delete
-            setDestroyed(true);
+        if (!slotHoldsId(metalSlot, 0x31) || !(metal() instanceof CczMetalSonic metal)) {
+            setDestroyed(true);                                            // cmpi.b #$31,obj.id(a1); bne .Delete
             return;
         }
         int d0 = 8;

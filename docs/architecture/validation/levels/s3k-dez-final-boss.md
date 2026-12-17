@@ -931,3 +931,19 @@ The check covers the first two explosions, the core moving between
 them, removal when the core retires and a destructive rewind through
 that sequence. It uses a sinking boss and an exposed core. The approach
 to the arena, the hand fight and the ending still need route coverage.
+
+## Starting from level select
+
+`TestS3kLevelSelectTitleEntry` uses Down and Start in the locked-on menu
+to choose the final Death Egg boss (`$1700`). It checks that the title opens before
+the first object pass, that the pass has run by the time control returns,
+and that 120 further updates stay in the selected stage.
+
+Previously the first pass reached loc_7FD9E (sonic3k.asm:171030-171037)
+before the title had used the four art requests available to it. The
+fourth title request then overflowed the queue. The cartridge waits at
+loc_62CC (sonic3k.asm:7769-7780) before setting up the stage at
+loc_6310 (sonic3k.asm:7788-7796). The first stage object pass follows
+at loc_6468 (sonic3k.asm:7880-7885).
+The same test covers both Doomsday choices and Hydrocity Act 1.
+It stops before the fight ends and leaves the separate route checks in place.

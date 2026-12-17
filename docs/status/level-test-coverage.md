@@ -6,6 +6,9 @@ includes the two standalone stage recordings and the run checks.
 All 70 USA programs [repeat the opening jump after rewind](../architecture/validation/levels/scd-stages.md#stage-openings-at-five-widths)
 at five widths. The check ends 96 updates after the snapshot. Full routes and
 objects encountered later still need their own coverage.
+The [Collision Chaos chase](../architecture/validation/levels/scd-stages.md#last-turn-of-the-collision-chaos-chase)
+has a separate check for recording rewind history as Metal Sonic leaves.
+
 The cartridge checks cover [Sonic 2 level entry](../architecture/validation/levels/s2-cnz2-sonic-tails.md),
 [S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
 [Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)
@@ -17,6 +20,14 @@ barrier on both stock and lock-on routes. The [Angel Island pair](../architectur
 keeps its facing during an offscreen timeout. These observations add
 focused checks to the inventory. Full act matrices and unrecorded
 team and rewind combinations remain open.
+
+[Platform retirement tests](../guide/contributing/testing.md#object-population-and-contact-boundaries)
+check that an object taking a platform’s slot has no rider, including after
+rewind. The player keeps the last interaction slot and status. In Aquatic
+Ruin Act 2 with Knuckles and Tails, a bubble could otherwise inherit the
+ride from a swinging platform. The same check applies to Sonic CD springs
+and launchers. These cases cover slot reuse and leave later collisions
+to the individual route checks.
 
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain
@@ -88,6 +99,10 @@ exercise the escape with Right held through the last visible ship
 frame, centred Green Hill, Emerald Hill and Angel Island arenas,
 the final Angel Island destruction, three cartridge-specific underside
 contacts and the delayed reward on running and held approaches.
+The [Hydrocity](../architecture/validation/levels/s3k-hcz2.md#rewind-during-arena-entry)
+and [IceCap](../architecture/validation/levels/s3k-icz-act2.md#rewind-during-arena-entry)
+boss tests now also cover a rewind partway through the camera lock.
+
 The [wide arena checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#wide-boss-arenas)
 cover camera and player walls in ordinary Green Hill, Chemical Plant,
 Emerald Hill and IceCap fights and on the hosted routes.
@@ -275,6 +290,10 @@ The [Big Arm floor checks](../architecture/validation/levels/s3k-lbz-act2.md#big
 cover changing the camera limits with a full object table, the next
 explosion and rewinding while the limits are moving.
 
+The [Death Egg launch](../architecture/validation/levels/s3k-lbz-act2.md#rewinding-the-death-egg-launch)
+now has repeated restores while the engines fire, during the explosions,
+as the ship rises and after the boss disappears.
+
 The [Launch Base collapse and sign windows](../architecture/validation/levels/s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
 cover four entrances to the Act 1 fight with limited-space and rewind
 controls. [Mushroom Hill](../architecture/validation/levels/s3k-mhz-act1.md#sparkles-on-the-falling-sign-16-december-2026)
@@ -329,6 +348,19 @@ six-pattern VBlank against the existing animal and explosion mappings with EGL.
 The positioned propeller and early thruster are controlled witnesses. In both
 stock WFZ traces the thruster child arrives after its cue drains. The tests
 leave full-route pixel parity and other preloaded sprite sheets open.
+
+[Tails’ return to the screen](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuControllerRewindCapture.java)
+covers a Sonic 2 flight with two updates left on the off-screen timer.
+It checks the target, movement and timeout on both sides of a rewind.
+[The routine change after Sonic dies](../../src/test/java/com/openggf/sprites/playable/TestRespawnStrategies.java)
+keeps the timer too. In Chemical Plant Act 1 with Knuckles and Tails,
+rewinding one, six or 519 updates from the same point reproduced both
+players’ movements in reverse and on release.
+
+[Other team entries](../../src/test/java/com/openggf/sprites/playable/TestSidekickRespawnStrategyRewind.java)
+cover Sonic looking for a floor and jumping back in, and Knuckles
+gliding and dropping. These checks use the computer-controlled partner.
+Manual control during the approach and team switches remain open.
 
 In `TestCheckpointStarpostGraphRewind`, a player with 50 rings activates a
 Sonic 2 checkpoint. The test rebuilds both posts at the same coordinates,
@@ -499,7 +531,9 @@ also cover rewind across an animation change.
 
 [Wacky Workbench floor timing](../architecture/validation/levels/scd-stages.md#electric-floor-timing-after-rewind)
 checks the electric floor and a bounce platform after discarding
-two seconds of play. The Act 3 boss transition remains open.
+two seconds of play. The Act 3 checks rewind from the fight to the
+active floor in both futures. The full defeat palette transition
+remains open.
 
 Sonic CD donor hosting (2026-11-16): the existing [stage matrix](../architecture/validation/levels/scd-stages.md#cartridge-donor-hosting-2026-11-16)
 records six cartridge-character R11A movement combinations, a Sonic 1 peel-out
@@ -621,6 +655,14 @@ exercise initial dispatch, spike-chain hitbox sampling, the retained timer
 through weapon changes, and the killing-hit handoff to the defeat routine.
 Other routes, viewport and donor combinations, and rewind through an active
 hit countdown remain open.
+
+Sonic 2 and Knuckles in Sonic 2 share the Metropolis long platform ($65).
+`TestS2MtzLongPlatformCogGraphRewind` restores two cogs with the same
+mounting point while only one platform moves. The draw frames must
+follow each platform's own travel with and without placement reuse.
+A departed platform's cog must stay in its slot and read zero travel.
+The test covers the cog animation, leaving riding and platform timing
+to the separate movement checks.
 
 S2 Metropolis rotating platforms ($6E) have balance width coverage
 and a stopped rider comparison in the Metropolis Act 3 complete-emerald
@@ -810,6 +852,11 @@ and the other ten MHZ fronts remain separate. Initial-load, lock, copy/fraction,
 checkpoint/results and rewind checks are bounded component evidence; inherited
 route/configuration and native presentation obligations remain open.
 
+The two “The Doomsday” menu entries have a shared cold-start check for
+[the flight](../architecture/validation/levels/s3k-ddz.md#starting-from-level-select)
+and [the final boss](../architecture/validation/levels/s3k-dez-final-boss.md#starting-from-level-select).
+Hydrocity Act 1 checks the same load order on an ordinary stage.
+
 DDZ recorded entry (2026-11-04): the [DDZ matrix](../architecture/validation/levels/s3k-ddz.md)
 now records a green strict Sonic+Tails Zone0c replay from the native entry camera
 long. This closes that recorded oracle's bootstrap gap; seeded cold-route,
@@ -914,6 +961,9 @@ the Marble Garden to Carnival Night transition.
 The [Angel Island falling log check](../architecture/validation/levels/s3k-aiz2.md#falling-bridge-pieces-and-the-next-spill-2026-12-16)
 covers both types of bridge, the last visible movement and the ring spill after collapse.
 
+The [Angel Island Act 2 bridge](../architecture/validation/levels/s3k-aiz2.md#leaving-the-collapsing-log-bridge)
+has separate checks for the current ride and the slot Tails remembers.
+
 HCZ saved returns and the MGZ results-to-title transition (2026-12-01)
 have focused slot and lifetime checks in the
 [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#saved-return-object-order-2026-12-01)
@@ -994,6 +1044,15 @@ The [HCZ2 animation restarts](../architecture/validation/levels/s3k-hcz2.md#dyin
 cover the affected object and animation passes in the standalone movies.
 
 ## Shared act-reload shield ownership
+
+Camera placement after a level load (2026-12-17) has a separate check.
+`TestCarriedShieldCameraInitialization` follows a Fire Shield through a
+synchronous continuation, a Bubble Shield through deferred placement and a
+Lightning Shield through repositioning with the title card present. It
+checks the exact object and slot after placement. A full reset still clears
+the shield, and moving the camera never restores a removed or destroyed
+shield. These checks cover the shared load path. Each zone's entry script
+and rendered shield pixels still need their own checks.
 
 The 2026-11-02 shield continuity regression
 `TestS3kActTransitionShieldContinuity` covers AIZ, HCZ, MGZ, CNZ, FBZ,
@@ -1386,6 +1445,13 @@ records native component, allocation, animation, contact and recreation checks
 for GHZ3, MZ3, SYZ3, LZ3 and SLZ3, plus ROM explosion pixels. Continuous boss
 routes, FZ topology, SLZ escape timing and broader roster/presentation coverage
 remain open; these local mechanics do not certify any complete act.
+
+[Marble Zone 2 Caterkillers](../../src/test/java/com/openggf/game/sonic1/objects/badniks/TestS1CaterkillerChainRewind.java)
+have separate checks for a moving chain beside flying fragments, for
+fragments whose head has left the screen and for segments waiting to
+disappear after a hit. Repeated captures must preserve each segment’s
+place in the chain and the update when its slot becomes free. These
+checks leave a partially allocated chain on REV00 open.
 
 The [Marble Zone 2 handoff](../architecture/validation/levels/s1-mz-block-handoff.md)
 checks which block carries Sonic as he crosses from a moving block

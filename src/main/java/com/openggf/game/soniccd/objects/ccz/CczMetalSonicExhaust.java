@@ -15,24 +15,23 @@ import java.util.List;
  * parent $10 left of it ($10 right when the parent faces right) at its Y, animating
  * {@code MetalSonicExhaustAnims}, and deletes itself as soon as the parent's slot no longer holds object $31.
  * Width/height are never set (it has no touch or solidity); priority 3, tile $3D0, the parent's sprite sheet.
- * A rewind restore rebuilds it under its captured parent; without that parent it has nothing to follow and is not rebuilt.
+ * Its parent link is that slot, never an instance, so it can outlive the parent for the rest of a pass (a lower slot
+ * runs before the parent deletes itself) and a rewind restore always rebuilds it from its captured spawn and slot; its
+ * next turn then makes the same ID test.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczMetalSonicExhaust extends CczObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
-    private final CczMetalSonic parent;
-    /** The slot of {@code parent} the native child stores and tests each turn ({@code cmpi.b #$31,obj.id(a1)}). */
+    /** var_34: the parent's slot, which the native child stores and tests each turn ({@code cmpi.b #$31,obj.id(a1)}). */
     private int parentSlot = -1;
 
-    CczMetalSonicExhaust(ObjectSpawn spawn, CczMetalSonic parent) {
+    CczMetalSonicExhaust(ObjectSpawn spawn, int parentSlot) {
         super(spawn, "Metal Sonic exhaust");
-        this.parent = parent;
-        this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
+        this.parentSlot = parentSlot;
     }
 
     @Override
     public CczMetalSonicExhaust recreateForRewind(RewindRecreateContext context) {
-        CczMetalSonic metal = context.capturedParent(CczMetalSonic.class);
-        return metal == null ? null : new CczMetalSonicExhaust(context.spawn(), metal);
+        return new CczMetalSonicExhaust(context.spawn(), -1);              // var_34 restores with the captured fields
     }
 
     @Override
@@ -42,7 +41,8 @@ public final class CczMetalSonicExhaust extends CczObject implements ObjectVisua
             priority = 3;
             tileWord = CczObjectArt.METAL_SONIC_TILE;
         }
-        if (!slotHoldsId(parentSlot, 0x31)) {                      // cmpi.b #$31,obj.id(a1); bne .Delete
+        if (!slotHoldsId(parentSlot, 0x31)                         // cmpi.b #$31,obj.id(a1); bne .Delete
+                || !(slotOccupant(parentSlot) instanceof CczMetalSonic parent)) {
             setDestroyed(true);
             return;
         }

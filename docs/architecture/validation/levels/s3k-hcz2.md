@@ -1627,3 +1627,12 @@ the touch and boss dispatch. It checks each interval from the
 recording. The parts separate 64 updates after the hit, the flame
 appears 27 updates later and expires another 257 updates later.
 The controller stops drawing random numbers before expiry.
+
+## Rewind during arena entry
+
+`TestS3kEndBossCameraGateRewind` rebuilds the boss partway through
+the camera lock and again after the ship appears. It compares camera
+bounds, music, position, random state and the number of parts on each
+update. On the team route, restore at row 1445 of `hcz_4`. There should
+still be one ship at 1447 and Sonic's Y speed at 1650 should be +$108.
+The isolated test stops during descent.

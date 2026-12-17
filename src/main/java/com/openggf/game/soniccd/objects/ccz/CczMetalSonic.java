@@ -4,12 +4,11 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
+import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -20,7 +19,7 @@ import java.util.function.Supplier;
 /**
  * Metal Sonic in the Act 1 Present intro, object $31 ({@code MetalSonicObject}, objects/r3/intro.asm:13-210).
  * Amy Rose's lane spawns it and links itself through {@link #linkAmy}; it waits $3C frames, flies in from the right to
- * $20 right of Amy (or X $3E0 without her), hovers (bob around the base Y with a sine of {@code var_3a}),
+ * $20 right of the object in Amy's slot (or X $3E0 when unlinked), hovers (bob around the base Y with a sine of {@code var_3a}),
  * rises and falls once ({@code var_3b} frames of motion), watches the player, then flies off to the right. It
  * ends the scene ({@code MetalSonicCaptureAmy}: {@code amy_captured}, palette reload, delete) once the player
  * passes X $4C0 or it passes X $528. The exhaust child ($34) is spawned on arrival.
@@ -28,9 +27,8 @@ import java.util.function.Supplier;
  * <p>Its animation uses the intro's own animator, {@code IntroAnimateObject} (:431-476): word offsets, two-byte
  * (frame/flip, delay) records, restart on any negative record.
  *
- * <p>Amy records herself as its construction parent and it records itself as the exhaust's, so a rewind restore
- * rebuilds it from its captured spawn under the captured Amy (its {@code var_34} link and the rest of its state
- * restore onto that shell; without her it flies to X $3E0, as natively).
+ * <p>Either actor can leave before the other within one pass. The {@code var_34} links record slots so that
+ * a rewind capture at this boundary can rebuild each survivor independently.
  *
  * <p>{@code MetalSonicBob} (:121-131) writes the long Y as {@code (sin(var_3a) * 4) << 8} plus the long at
  * {@code var_32}, whose low word is {@code var_34}: Amy's slot address as she stored it, so her address supplies the
@@ -38,7 +36,7 @@ import java.util.function.Supplier;
  * the object pool base $D000 plus $40 per slot ({@code objects}, {@code oSize}: Level/_Definitions.inc:25,129).
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczMetalSonic extends CczObject implements ObjectVisualFacing.Source, RewindRecreatable {
+public final class CczMetalSonic extends CczObject implements ObjectVisualFacing.Source, SpawnRewindRecreatable {
     /** move.w #FM_CA,d0 (objects/r3/intro.asm:58). */
     public static final int ENTRY_SOUND = 0xCA;
 
@@ -51,28 +49,18 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
     private int yVel;
     private int anim;
     private boolean arrived;             // var_3d
-    private CczObject amy;               // var_34, Amy's slot
-    private int amyAddress;              // var_34 as a word: Amy's slot address, or 0 without her
+    private int amySlot = -1;            // var_34 as Amy's slot, or -1 while it is zero
     private transient IntroAnimator introAnimator;
     private final IntroAnimator.Rewind rewindIntroAnimation =
             new IntroAnimator.Rewind(() -> provider().image(), () -> introAnimator, restored -> introAnimator = restored);
-    private CczMetalSonicExhaust exhaust;
 
     public CczMetalSonic(ObjectSpawn spawn) {
         super(spawn, "Metal Sonic");
     }
 
-    @Override
-    public CczMetalSonic recreateForRewind(RewindRecreateContext context) {
-        var metal = new CczMetalSonic(context.spawn());
-        metal.linkAmy(context.capturedParent(CczAmyRose.class));
-        return metal;
-    }
-
     /** Amy's lane links its object here ({@code move.w a0,obj.var_34(a1)}). */
     public void linkAmy(CczObject amyObject) {
-        this.amy = amyObject;
-        this.amyAddress = amyObject == null ? 0 : slotAddress(amyObject.getSlotIndex());
+        this.amySlot = amyObject == null ? -1 : amyObject.getSlotIndex();
     }
 
     /** {@code objects} (Level/_Definitions.inc:129): the object pool's RAM word address. */
@@ -137,7 +125,7 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
         int v = (short) (acceleration + xVel);
         if (v <= -0x300) v = -0x300;                                       // cmpi.w #-$300,d0; bgt
         xVel = v;
-        int target = amy != null ? ((amy.xPosition() + 0x20) & 0xFFFF) : 0x3E0;
+        int target = amySlot >= 0 ? ((amyX() + 0x20) & 0xFFFF) : 0x3E0;     // tst var_34; movea.w d1,a2
         if ((x & 0xFFFF) <= target) {                                      // cmp.w obj.x(a0),d0; bcs .Animate: flying on while target < X
             xVel = 0;
             acceleration = 0;
@@ -216,15 +204,25 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
         introAnimate();
     }
 
-    /** MetalSonicSpawnExhaust (:174-183): SpawnObject, id $34, parent link. */
+    /**
+     * {@code move.w obj.x(a2),d0} with no ID test: the X of whatever holds Amy's slot now, or 0 once DeleteObject
+     * has cleared it (common/object.asm:177-187).
+     */
+    private int amyX() {
+        return slotOccupant(amySlot) instanceof CdObject occupant
+                ? occupant.getX() & 0xFFFF : 0;
+    }
+
+    /** MetalSonicSpawnExhaust (:174-183): SpawnObject, id $34, parent link ({@code move.w a0,obj.var_34(a1)}). */
     private void spawnExhaust() {
         if (services().objectManager() == null) return;
-        exhaust = spawnFreeChild(() -> new CczMetalSonicExhaust(new ObjectSpawn(x, y, 0x34, 0, 0, false, 0), this));
+        int slot = getSlotIndex();
+        spawnFreeChild(() -> new CczMetalSonicExhaust(new ObjectSpawn(x, y, 0x34, 0, 0, false, 0), slot));
     }
 
     /** MetalSonicBob (:121-131): y.l = ((sin(var_3a) * 4) ext.l asl.l #8) + var_32.l, a 4-pixel bob. */
     private void bob() {
-        setY(bobY(timer, baseY, amyAddress));
+        setY(bobY(timer, baseY, amySlot < 0 ? 0 : slotAddress(amySlot)));
     }
 
     static int bobY(int phase, int baseY, int amyAddress) {

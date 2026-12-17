@@ -1863,3 +1863,14 @@ the animals' initial motion and the explosion controller's use of
 the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
 for slot limits and rewind coverage. Approach routes, teams and
 viewport coverage remain as recorded above.
+
+### Leaving the collapsing log bridge
+
+`TestAizLogBridgeRetirement` checks Sonic and Tails on an actual bridge
+in the object manager. After the collapse, the active ride and the link to
+the log are gone. The last interacted slot remains available to the sidekick
+controller. The test checks that distinction on restore, after an ordinary
+dismount and when the bridge leaves the camera window. A newer platform
+keeps its rider. Removing an offscreen bridge alone leaves the sidekick's
+standing flag intact. These focused contacts do not cover every bridge
+subtype or approach to the crossing.

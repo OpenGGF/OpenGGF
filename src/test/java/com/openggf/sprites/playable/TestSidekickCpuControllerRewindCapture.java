@@ -2,6 +2,7 @@ package com.openggf.sprites.playable;
 
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -102,6 +103,64 @@ class TestSidekickCpuControllerRewindCapture {
 
         assertFalse((Boolean) readField(controller, "initialPresentationSuppressed"));
         assertFalse((Boolean) readField(controller, "initialPresentationWasHidden"));
+    }
+
+    @Test
+    void s2FlyingTimeoutResumesOnTheSameFrameAfterRewind() {
+        Sonic leader = new Sonic("sonic", (short) 0x0A00, (short) 0x0900);
+        leader.setGameRulesForTest(GameRules.SONIC_2);
+        Tails tails = new Tails("tails_p2", (short) 0x0900, (short) 0x0200);
+        tails.setGameRulesForTest(GameRules.SONIC_2);
+        tails.setCpuControlled(true);
+        SidekickCpuController controller = new SidekickCpuController(tails, leader);
+        controller.setInitialState(SidekickCpuController.State.SPAWNING);
+        tails.setObjectControlSuppressesMovement(false);
+        tails.setRenderFlagOnScreen(false);
+        controller.update(0);
+
+        // Keep the flight target moving until two updates before the $12C timeout.
+        for (int frame = 1; frame <= 298; frame++) {
+            advanceOffscreenFlight(controller, leader, tails, frame);
+        }
+        assertEquals(SidekickCpuController.State.APPROACHING, controller.getState());
+        assertEquals(298, controller.getDiagnosticRespawnCounter());
+        int targetX = controller.targetX();
+        int targetY = controller.targetY();
+        PerObjectRewindSnapshot snapshot = tails.captureRewindState();
+        assertTrue(controller.getRespawnStrategy().requiresPhysics());
+
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 1) {
+                tails.restoreRewindState(snapshot);
+                assertEquals(SidekickCpuController.State.APPROACHING, controller.getState());
+                assertEquals(298, controller.getDiagnosticRespawnCounter());
+                assertEquals(targetX, controller.targetX());
+                assertEquals(targetY, controller.targetY());
+                assertTrue(controller.getRespawnStrategy().requiresPhysics());
+            }
+            advanceOffscreenFlight(controller, leader, tails, 299);
+            assertEquals(SidekickCpuController.State.APPROACHING, controller.getState());
+            assertEquals(299, controller.getDiagnosticRespawnCounter());
+            assertNotEquals(0, tails.getCentreX());
+
+            advanceOffscreenFlight(controller, leader, tails, 300);
+            assertEquals(SidekickCpuController.State.SPAWNING, controller.getState());
+            assertEquals(0, tails.getCentreX());
+            assertEquals(0, tails.getCentreY());
+            assertEquals(0, controller.getDiagnosticRespawnCounter());
+            assertFalse(controller.getRespawnStrategy().requiresPhysics());
+        }
+    }
+
+    private static void advanceOffscreenFlight(SidekickCpuController controller, Sonic leader,
+                                               Tails tails, int frame) {
+        short x = (short) (0x0A00 + frame * 2);
+        short y = (short) (0x0900 + frame * 2);
+        leader.setCentreX(x);
+        leader.setCentreY(y);
+        leader.prefillPositionHistoryWithCentre(x, y);
+        tails.setRenderFlagOnScreen(false);
+        controller.update(frame);
     }
 
     private static Map<String, Object> scalarSentinels() {

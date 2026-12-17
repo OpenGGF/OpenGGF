@@ -278,16 +278,25 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
             }
             case STATE_FINAL -> {
                 for (int i = standingPlayers.size() - 1; i >= 0; i--) {
-                    knockOff(standingPlayers.get(i));
+                    PlayableEntity rider = standingPlayers.get(i);
+                    if (supersededByNewerRide(rider)) {
+                        standingPlayers.remove(i);
+                    } else {
+                        knockOff(rider);
+                    }
                 }
+                releaseRetiredContacts(playerEntity);
                 setDestroyed(true);
             }
         }
-        deleteSpriteIfNotInRange();
+        deleteSpriteIfNotInRange(playerEntity);
     }
 
     private List<PlayableEntity> participatingPlayers(PlayableEntity updatePlayer) {
-        List<PlayableEntity> participants = services().playerQuery().playersFor(PLAYER_PARTICIPATION);
+        var playerQuery = services().playerQuery();
+        List<PlayableEntity> participants = playerQuery != null
+                ? playerQuery.playersFor(PLAYER_PARTICIPATION)
+                : List.of();
         if (updatePlayer == null || participants.contains(updatePlayer)) {
             return participants;
         }
@@ -390,7 +399,7 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
         return ((objectXCoarse - cameraXPosCoarseBack) & 0xFFFF) > 0x280;
     }
 
-    private void deleteSpriteIfNotInRange() {
+    private void deleteSpriteIfNotInRange(PlayableEntity updatePlayer) {
         if (isDestroyed()) {
             return;
         }
@@ -398,11 +407,16 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
             // loc_2AE98/loc_2AF06/loc_2AF70 all tail-call
             // Delete_Sprite_If_Not_In_Range, which clears the respawn bit
             // before deleting so the layout entry can reload on camera return.
+            releaseRetiredContacts(updatePlayer);
             setDestroyedByOffscreen();
         }
     }
 
     private void checkPlayerKnockoff(PlayableEntity player) {
+        if (supersededByNewerRide(player)) {
+            standingPlayers.remove(player);
+            return;
+        }
         if (player.getAir()) {
             knockOff(player);
             return;
@@ -435,6 +449,20 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
         }
     }
 
+    private boolean supersededByNewerRide(PlayableEntity player) {
+        ObjectManager objectManager = services().objectManager();
+        if (objectManager == null || objectManager.hasObjectStandingBit(player, this)) {
+            return false;
+        }
+        ObjectInstance riding = objectManager.getRidingObject(player);
+        if (riding != null && riding != this) {
+            return true;
+        }
+        return player instanceof AbstractPlayableSprite sprite
+                && sprite.getLatchedSolidObjectInstance() != null
+                && sprite.getLatchedSolidObjectInstance() != this;
+    }
+
     private void knockOff(PlayableEntity player) {
         player.setOnObject(false);
         player.setPushing(false);
@@ -442,8 +470,32 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
         if (player instanceof AbstractPlayableSprite sprite) {
             publishKnockOffAnimationState(sprite);
         }
+        releaseOwnedContact(player);
         standingPlayers.remove(player);
         ejectedPlayers.add(player);
+    }
+
+    private void releaseOwnedContact(PlayableEntity player) {
+        // AIZCollapsingLogBridge_DropPlayer (sonic3k.asm:59476-59482) and
+        // loc_2B45E (sonic3k.asm:59816-59831) leave interact(a1) intact.
+        // The manager checks ownership before releasing the ride.
+        ObjectManager objectManager = services().objectManager();
+        if (objectManager != null) {
+            objectManager.releaseRidingObject(player, this);
+        }
+        // Offscreen deletion can leave OnObj set. Keep the synthetic
+        // binding if there is no slot from which to recover that contact.
+        if (player instanceof AbstractPlayableSprite sprite
+                && sprite.getLatchedSolidObjectInstance() == this
+                && (!sprite.isOnObject() || sprite.getInteractSlotIndex() >= 0)) {
+            sprite.setLatchedSolidObject(0, null);
+        }
+    }
+
+    private void releaseRetiredContacts(PlayableEntity updatePlayer) {
+        for (PlayableEntity player : participatingPlayers(updatePlayer)) {
+            releaseOwnedContact(player);
+        }
     }
 
     void publishKnockOffAnimationState(AbstractPlayableSprite player) {
