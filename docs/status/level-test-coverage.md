@@ -1513,6 +1513,11 @@ unrelated untracked S2 movie; proportionate validation covers this object's
 placement-only draw arguments, interaction states and recreation. No gameplay,
 shared renderer, art decoder or timing behavior changed. No visual capture run.
 
+The [Lava Reef flame check](../architecture/validation/levels/s3k-lrz-act1.md#fireworm-flame-release)
+covers the first random hold and the frame when the head, pieces and flames
+stop hurting the player. [Act 2](../architecture/validation/levels/s3k-lrz-act2.md#fireworm-flame-release)
+uses the same chain. Coverage includes rewind through the release.
+
 LRZ Fireworm follow-up (2026-09-29): the
 [Act 1](../architecture/validation/levels/s3k-lrz-act1.md#fireworm-defeat-and-palette-audit-2026-09-29)
 and [Act 2](../architecture/validation/levels/s3k-lrz-act2.md#fireworm-defeat-and-palette-audit-2026-09-29)

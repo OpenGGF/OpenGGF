@@ -2115,6 +2115,30 @@ tests the push bit in the same live object slot (sonic3k.asm:41557-41566).
 establishes a side push, then steps outside the contact width as the
 platform moves up another pixel.
 
+## Fireworm flame release
+
+`TestFirewormFlameRelease` starts a head in the normal object manager.
+The first segment waits for its `$B` timer to underflow. Its flame shows
+mapping frame 3 for one turn, then 4, 5 and 6 for four turns each.
+`loc_8F97C` and `loc_8F9A4` (sonic3k.asm:196506-196526) separate setup
+from the first random hold. The test checks both the timer and the shared
+seed. The display script is `byte_8FA56` (sonic3k.asm:196595-196596).
+
+When the head crosses the coarse camera boundary, `loc_8F7A4`
+(sonic3k.asm:196338-196355) retires it after movement. The four segments
+break away and all four flames lose contact on that turn. A flame due
+to start a hold still makes its draw before it checks its parent.
+The test recreates the chain at that point, returns the camera and checks
+that the head and flames release their slots while the pieces keep moving.
+It also removes a live head directly and checks for leftover hazards.
+
+In the Tails `lrz_3` recording from the full chain, the first flame
+in slot 41 appears at 4638 and the first draw follows at 4651. At 4807
+slots 36 and 41–44 switch to deletion and 37–40 switch to debris.
+The five deleting slots clear at 4808. This checks the release sequence.
+The full range of viewport widths, routes and simultaneous attacks remains
+open.
+
 ## Fireworm waiting sprite
 
 `Obj_WaitOffscreen` publishes a placeholder with 32-pixel half-extents.
