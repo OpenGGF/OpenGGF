@@ -36,9 +36,9 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
-import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchActorContextPolicy;
 import com.openggf.level.objects.TouchAttackBouncePolicy;
@@ -1146,17 +1146,26 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     }
 
     private int cameraX() {
-        var camera = services().camera();
+        return nativeCameraX(services());
+    }
+
+    private int cameraY() {
+        return nativeCameraY(services());
+    }
+
+    /** Camera_X_pos for the native arena within a wider viewport. */
+    private static int nativeCameraX(ObjectServices services) {
+        var camera = services.camera();
         if (camera == null) return 0;
-        if (services().zoneRuntimeState() instanceof LbzZoneRuntimeState state
+        if (services.zoneRuntimeState() instanceof LbzZoneRuntimeState state
                 && state.centerNativeArenaCamera()) {
             return com.openggf.camera.NativeViewportFraming.nativeLeft(camera.getX(), camera.getWidth()) & 0xFFFF;
         }
         return camera.getX() & 0xFFFF;
     }
 
-    private int cameraY() {
-        return services().camera() == null ? 0 : Short.toUnsignedInt(services().camera().getY());
+    private static int nativeCameraY(ObjectServices services) {
+        return services.camera() == null ? 0 : Short.toUnsignedInt(services.camera().getY());
     }
 
     private void moveSprite2() {
@@ -2383,9 +2392,24 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     }
 
-    private abstract static class LaunchForegroundChild extends AbstractObjectInstance implements RewindRecreatable {
-        @RewindTransient(reason = "Structural parent link; launch foreground graph is owned by the final boss.")
-        protected final LbzFinalBoss1Instance boss;
+    /**
+     * Launch foreground family, loc_72D24-loc_72FD8 (sonic3k.asm:152338-152565).
+     * The sequencer outlives the engine flame. The miniatures keep flying
+     * after the sequencer disappears and even after loc_72CDA deletes the
+     * boss during the fade (sonic3k.asm:152310-152317).
+     *
+     * The cartridge signals the launch through bits 0 and 1 of _unkFA88 at
+     * loc_72E36 (sonic3k.asm:152429-152435) and loc_72F2C (sonic3k.asm:152513-152518).
+     * Here the launching boss holds those flags. Record its identity so a
+     * restored child can signal that same boss while it lives and still
+     * finish normally when its slot is empty or reused.
+     */
+    private abstract static class LaunchForegroundChild extends AbstractObjectInstance
+            implements SpawnRewindRecreatable {
+        /** The launch can still be captured after loc_72CDA removes the boss. */
+        private ObjectRefId bossId;
+        @RewindTransient(reason = "Unmanaged-fixture link only; managed members resolve bossId by occurrence.")
+        private final LbzFinalBoss1Instance unmanagedBoss;
         protected int x;
         protected int y;
         protected int xSub;
@@ -2398,15 +2422,58 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         protected boolean visible = true;
 
         protected LaunchForegroundChild(LbzFinalBoss1Instance boss, String name, int x, int y, int subtype) {
+            this(name, x, y, subtype, occurrenceOf(boss), boss);
+        }
+
+        /** Same launching boss as the allocating member, which may outlive that boss. */
+        protected LaunchForegroundChild(LaunchForegroundChild allocator, String name, int x, int y, int subtype) {
+            this(name, x, y, subtype, allocator.bossId, allocator.unmanagedBoss);
+        }
+
+        private LaunchForegroundChild(String name, int x, int y, int subtype,
+                ObjectRefId bossId, LbzFinalBoss1Instance boss) {
             super(new ObjectSpawn(x, y, OBJECT_ID, subtype, 0, false, y), name);
-            this.boss = boss;
+            this.bossId = bossId;
+            this.unmanagedBoss = bossId == null ? boss : null;
             this.x = x & 0xFFFF;
             this.y = y & 0xFFFF;
         }
 
-        @Override
-        public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            return null;
+        /** Phase-one shell: no allocation, RNG, palette load or parent lookup. */
+        protected LaunchForegroundChild(ObjectSpawn spawn, String name) {
+            super(spawn, name);
+            this.unmanagedBoss = null;
+            this.x = spawn.x() & 0xFFFF;
+            this.y = spawn.y() & 0xFFFF;
+        }
+
+        private static ObjectRefId occurrenceOf(LbzFinalBoss1Instance boss) {
+            ObjectServices services = boss.tryServices();
+            var manager = services == null ? null : services.objectManager();
+            return manager == null ? null : manager.objectQuery().identityOf(boss).orElse(null);
+        }
+
+        /** The launching boss, or null once loc_72CDA has deleted it; never another final boss. */
+        protected LbzFinalBoss1Instance boss() {
+            if (bossId == null) {
+                return unmanagedBoss;
+            }
+            return familyServices().objectManager().objectQuery().resolve(bossId).orElse(null)
+                    instanceof LbzFinalBoss1Instance owner ? owner : null;
+        }
+
+        /** Members that run only before milestone B, while the boss is necessarily live. */
+        protected LbzFinalBoss1Instance requireBoss() {
+            LbzFinalBoss1Instance owner = boss();
+            if (owner == null) {
+                throw new IllegalStateException(getClass().getSimpleName() + " outlived its launching boss");
+            }
+            return owner;
+        }
+
+        protected ObjectServices familyServices() {
+            ObjectServices own = tryServices();
+            return own != null ? own : unmanagedBoss.services();
         }
 
         @Override
@@ -2432,17 +2499,17 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         /** See {@link BossChild#spawnCurrentChild(java.util.function.Supplier)}. */
         protected <T extends AbstractObjectInstance> T spawnCurrentChild(
                 java.util.function.Supplier<T> factory) {
-            return tryServices() == null ? boss.spawnChild(factory) : spawnChild(factory);
+            return tryServices() == null ? unmanagedBoss.spawnChild(factory) : spawnChild(factory);
         }
 
         protected boolean spriteCheckDeleteXYKeepsAlive() {
             int xAligned = getX() & 0xFF80;
-            int coarseBack = (boss.cameraX() - 0x80) & 0xFF80;
+            int coarseBack = (nativeCameraX(familyServices()) - 0x80) & 0xFF80;
             int xDistance = (xAligned - coarseBack) & 0xFFFF;
             if (xDistance > 0x280) {
                 return false;
             }
-            int yDistance = (getY() - boss.cameraY() + 0x80) & 0xFFFF;
+            int yDistance = (getY() - nativeCameraY(familyServices()) + 0x80) & 0xFFFF;
             return yDistance < 0x200;
         }
 
@@ -2487,8 +2554,13 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private int phase;
         private int timer = 0x41;
         private int emitTimer;
-        @RewindTransient(reason = "Constructor-derived flame subtype.")
+        @RewindTransient(reason = "Flame role; carried by the captured spawn subtype.")
         private final int subtype;
+
+        private EngineFlameChild(ObjectSpawn spawn) {
+            super(spawn, "LBZFinalBoss1EngineFlame");
+            this.subtype = spawn.subtype();
+        }
 
         private EngineFlameChild(LbzFinalBoss1Instance boss, int subtype) {
             super(boss, "LBZFinalBoss1EngineFlame", FLAME_X, FLAME_Y, subtype);
@@ -2506,11 +2578,11 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 S3kBossExplosionChild explosion = spawnCurrentChild(
                         () -> new S3kBossExplosionChild(x, y));
                 if (!explosion.isDestroyed()) {
-                    int random = boss.services().rng().nextRaw();
+                    int random = familyServices().rng().nextRaw();
                     int ox = (random & 0x1F) - 0x10;
                     int oy = ((random >>> 16) & 0x1F) - 0x10;
                     explosion.setSpawnPosition(x + ox, y + oy);
-                    boss.services().playSfx(Sonic3kSfx.EXPLODE.id);
+                    familyServices().playSfx(Sonic3kSfx.EXPLODE.id);
                 }
             }
             moveSprite2();
@@ -2531,7 +2603,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             spawnCurrentChild(
                     () -> new ExplosionShowerChild(EXPLOSION_X, EXPLOSION_Y, 0x0C));
             if (subtype == 0) {
-                boss.spawnFreeChild(() -> new ExplosionSequencerChild(boss));
+                LbzFinalBoss1Instance owner = requireBoss();
+                owner.spawnFreeChild(() -> new ExplosionSequencerChild(owner));
             }
             ObjectLifetimeOps.expireDynamic(this);
         }
@@ -2544,6 +2617,10 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private int count;
         private int milestoneWait = -1;
 
+        private ExplosionSequencerChild(ObjectSpawn spawn) {
+            super(spawn, "LBZFinalBoss1ExplosionSequencer");
+        }
+
         private ExplosionSequencerChild(LbzFinalBoss1Instance boss) {
             super(boss, "LBZFinalBoss1ExplosionSequencer",
                     boss.cameraX() + 0xD0, boss.cameraY() - 0x20, 0);
@@ -2554,8 +2631,9 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         public void update(int vIntRunCount, PlayableEntity player) {
             if (milestoneWait >= 0) {
                 if (milestoneWait-- <= 0) {
-                    boss.signalLaunchMilestoneA();
-                    boss.spawnDeathEggMiniatures(this);
+                    LbzFinalBoss1Instance owner = requireBoss();
+                    owner.signalLaunchMilestoneA();
+                    owner.spawnDeathEggMiniatures(this);
                     ObjectLifetimeOps.expireDynamic(this);
                 }
                 return;
@@ -2565,7 +2643,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             }
             count++;
             if (count == 8) {
-                boss.signalPadCollapseStart();
+                requireBoss().signalPadCollapseStart();
             }
             if (count >= 0x18) {
                 // loc_72E22 falls through loc_72E2E on this dispatch.
@@ -2579,7 +2657,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         /** ROM loc_72E54: a Map_LBZDeathEggSmall debris sprite, not a boss explosion. */
         private void spawnRandomExplosionDebris() {
-            boss.spawnFreeChild(() -> new DeathEggExplosionDebrisChild(boss));
+            LbzFinalBoss1Instance owner = requireBoss();
+            owner.spawnFreeChild(() -> new DeathEggExplosionDebrisChild(owner));
         }
     }
 
@@ -2587,6 +2666,10 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private static final class DeathEggExplosionDebrisChild extends LaunchForegroundChild {
         private boolean initialized;
         private boolean randomizeOnInit;
+
+        private DeathEggExplosionDebrisChild(ObjectSpawn spawn) {
+            super(spawn, "LBZFinalBoss1DeathEggExplosion");
+        }
 
         private DeathEggExplosionDebrisChild(LbzFinalBoss1Instance boss) {
             this(boss, 0, 0, 7);
@@ -2606,10 +2689,10 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 initialized = true;
                 if (randomizeOnInit) {
                     // Random_Number belongs to this object's init, after allocation.
-                    int random = boss.services().rng().nextRaw();
+                    int random = familyServices().rng().nextRaw();
                     mappingFrame = new int[] {7, 8, 9, 0xA, 0xB, 7, 8, 9}[random & 7];
-                    x = (boss.cameraX() + 0x20 + ((random >>> 16) & 0xFF)) & 0xFFFF;
-                    y = (boss.cameraY() - 0x20) & 0xFFFF;
+                    x = (nativeCameraX(familyServices()) + 0x20 + ((random >>> 16) & 0xFF)) & 0xFFFF;
+                    y = (nativeCameraY(familyServices()) - 0x20) & 0xFFFF;
                 }
                 return;
             }
@@ -2634,9 +2717,14 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 {0, 0}, {1, 0}, {1, 0}, {2, 0}, {2, 1}, {2, 2}, {2, 3}
         };
         private static final int[] Y_VELS = {0x40, 0x38, 0x3C, 0x40, 0x44, 0x48, 0x4C};
-        @RewindTransient(reason = "Constructor-derived miniature index.")
+        @RewindTransient(reason = "Miniature role; carried by the captured spawn subtype.")
         private final int index;
         private boolean initialized;
+
+        private DeathEggMiniatureChild(ObjectSpawn spawn) {
+            super(spawn, "LBZFinalBoss1DeathEggMiniature");
+            this.index = spawn.subtype();
+        }
 
         private DeathEggMiniatureChild(LbzFinalBoss1Instance boss, int baseX, int baseY, int index) {
             super(boss, "LBZFinalBoss1DeathEggMiniature",
@@ -2656,7 +2744,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             if (!initialized) {
                 initialized = true;
                 // loc_72E9E tails into PalLoad_Line1, without moving/drawing.
-                boss.loadEndingPalette();
+                requireBoss().loadEndingPalette();
                 return;
             }
             visible = true;
@@ -2667,20 +2755,25 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 }
                 // ROM loc_72F2C: milestone B once the cluster passes below
                 // camera.y + $80.
-                if (unsignedCompare16(boss.cameraY() + 0x80, getY()) < 0) {
-                    boss.signalLaunchMilestoneB();
+                // After loc_72CDA deletes the boss the global bit still sets,
+                // but nothing reads it before StartNewLevel; no boss receives it.
+                if (unsignedCompare16(nativeCameraY(familyServices()) + 0x80, getY()) < 0) {
+                    LbzFinalBoss1Instance owner = boss();
+                    if (owner != null) {
+                        owner.signalLaunchMilestoneB();
+                    }
                 }
             }
             moveSprite2();
         }
 
         private void spawnSmoke() {
-            int random = boss.services().rng().nextRaw();
+            int random = familyServices().rng().nextRaw();
             int smokeDx = (random & 0x1F) - 0x10;
             int smokeDy = ((random >>> 16) & 0x1F) - 0x10;
             int smokeX = (getX() + smokeDx) & 0xFFFF;
             int smokeY = (getY() + smokeDy) & 0xFFFF;
-            spawnCurrentChild(() -> new DeathEggSmokeChild(boss, smokeX, smokeY));
+            spawnCurrentChild(() -> new DeathEggSmokeChild(this, smokeX, smokeY));
         }
 
         private static int unsignedCompare16(int a, int b) {
@@ -2694,8 +2787,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private int rotateState;
         private boolean puffSpawned;
 
-        private DeathEggSmokeChild(LbzFinalBoss1Instance boss, int x, int y) {
-            super(boss, "LBZFinalBoss1DeathEggSmoke", x, y, 0);
+        private DeathEggSmokeChild(ObjectSpawn spawn) {
+            super(spawn, "LBZFinalBoss1DeathEggSmoke");
+        }
+
+        private DeathEggSmokeChild(LaunchForegroundChild allocator, int x, int y) {
+            super(allocator, "LBZFinalBoss1DeathEggSmoke", x, y, 0);
             this.mappingFrame = 3;
             this.yVel = -0x40;
         }
@@ -2706,7 +2803,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 puffSpawned = true;
                 int puffX = getX();
                 int puffY = getY();
-                spawnCurrentChild(() -> new DeathEggSmokePuffChild(boss, puffX, puffY));
+                spawnCurrentChild(() -> new DeathEggSmokePuffChild(this, puffX, puffY));
             }
             // ROM loc_72F7A: rotate the two low render-flag bits every 4 frames.
             if ((vIntRunCount & 3) == 0) {
@@ -2727,8 +2824,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private int animIndex;
         private int animTimer;
 
-        private DeathEggSmokePuffChild(LbzFinalBoss1Instance boss, int x, int y) {
-            super(boss, "LBZFinalBoss1DeathEggSmokePuff", x, y, 0);
+        private DeathEggSmokePuffChild(ObjectSpawn spawn) {
+            super(spawn, "LBZFinalBoss1DeathEggSmokePuff");
+        }
+
+        private DeathEggSmokePuffChild(LaunchForegroundChild allocator, int x, int y) {
+            super(allocator, "LBZFinalBoss1DeathEggSmokePuff", x, y, 0);
             this.mappingFrame = ANIM_FRAMES[0];
             this.yVel = 0x40;
         }

@@ -680,6 +680,9 @@ under the matching area heading; see the
 
 - Tails can fly back to Super Sonic when the native catch-up timer allows it.
 
+- Rewinding the Death Egg launch in Launch Base Act 2 keeps the engines
+  firing. The explosions, smoke and departing ship resume where they left off.
+
 - After Big Arm's floor lands in **Launch Base Act 2**, the camera
   limits change in their own object slots. This keeps the final
   explosions and the next random choices in time with the cartridge.

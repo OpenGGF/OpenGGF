@@ -274,6 +274,10 @@ The [Big Arm floor checks](../architecture/validation/levels/s3k-lbz-act2.md#big
 cover changing the camera limits with a full object table, the next
 explosion and rewinding while the limits are moving.
 
+The [Death Egg launch](../architecture/validation/levels/s3k-lbz-act2.md#rewinding-the-death-egg-launch)
+now has repeated restores while the engines fire, during the explosions,
+as the ship rises and after the boss disappears.
+
 The [Launch Base collapse and sign windows](../architecture/validation/levels/s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
 cover four entrances to the Act 1 fight with limited-space and rewind
 controls. [Mushroom Hill](../architecture/validation/levels/s3k-mhz-act1.md#sparkles-on-the-falling-sign-16-december-2026)
