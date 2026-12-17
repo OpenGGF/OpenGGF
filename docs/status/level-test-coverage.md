@@ -509,7 +509,9 @@ also cover rewind across an animation change.
 
 [Wacky Workbench floor timing](../architecture/validation/levels/scd-stages.md#electric-floor-timing-after-rewind)
 checks the electric floor and a bounce platform after discarding
-two seconds of play. The Act 3 boss transition remains open.
+two seconds of play. The Act 3 checks rewind from the fight to the
+active floor in both futures. The full defeat palette transition
+remains open.
 
 Sonic CD donor hosting (2026-11-16): the existing [stage matrix](../architecture/validation/levels/scd-stages.md#cartridge-donor-hosting-2026-11-16)
 records six cartridge-character R11A movement combinations, a Sonic 1 peel-out

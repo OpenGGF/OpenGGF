@@ -61,4 +61,19 @@ public interface WwzStageSignals {
     default boolean warpSpawn() {
         return false;
     }
+
+    /**
+     * Rewind capture of mutable stage-RAM state held by this signal owner, or {@code null} when cleared/stateless.
+     * Captured by {@link WwzPlayerProfile#captureSignals} for the loaded stage's lifetime.
+     */
+    default Object captureState() {
+        return null;
+    }
+
+    /**
+     * Restores a snapshot returned by {@link #captureState()}, or resets mutable stage-RAM state to the
+     * {@code InitStage}-cleared state when {@code snapshot} is {@code null} (captured before any owner bound).
+     */
+    default void restoreState(Object snapshot) {
+    }
 }
