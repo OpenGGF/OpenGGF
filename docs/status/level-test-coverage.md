@@ -820,6 +820,11 @@ control. The Sonic cases first differ during or after the reload.
 The [earlier five products](../architecture/validation/levels/s3k-cnz-act1.md#re-authored-miniboss-completion-inputs--2026-12-03)
 retain the previous inputs and results.
 
+The [miniboss hit checks](../architecture/validation/levels/s3k-cnz-act1.md#miniboss-hits-from-the-spinning-top-2026-12-17)
+cover the handoff from the top to the base, the defeat score and
+the release of the debris. The recorded end sign control rows identify
+the boss callback, separate from the sign's appearance.
+
 The [CNZ1 end-sign allocation check](../architecture/validation/levels/s3k-cnz-act1.md#end-sign-allocation-frame--2026-12-04)
 pins the post-boss refresh fall-through and the full landing countdown.
 The solo Tails CNZ segment's first mismatch moves from f13088 to f26317,

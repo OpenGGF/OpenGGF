@@ -169,14 +169,17 @@ class TestS3kCnz1MinibossCompletionEdge {
         // Four real hits ($45), each after an ordinary player hit opened the coil.
         assertEquals(4, route.hits.size(), route + ": four top-on-open-coil hits");
         if (row.aspect() == WidescreenAspect.NATIVE_4_3) {
-            List<Integer> nativeHits = switch (row.main()) {
+            // Slot 8 enters stun ($40) or defeat ($80) here. The later top slot
+            // made contact one pass earlier. CNZMiniboss_CheckTopHit
+            // (sonic3k.asm:145505-145536) decrements $45 on the base's own turn.
+            List<Integer> damageFrames = switch (row.main()) {
                 case "sonic" -> row.followers().isEmpty()
-                        ? List.of(1148, 1593, 1850, 1995) : List.of(1148, 1593, 1856, 1980);
-                case "tails" -> List.of(976, 1297, 1769, 2149);
-                case "knuckles" -> List.of(952, 1413, 1734, 2552);
+                        ? List.of(1149, 1594, 1851, 1996) : List.of(1149, 1594, 1857, 1981);
+                case "tails" -> List.of(977, 1298, 1770, 2150);
+                case "knuckles" -> List.of(953, 1414, 1735, 2553);
                 default -> throw new IllegalArgumentException(row.toString());
             };
-            assertEquals(nativeHits, route.hits, "cartridge coil hits from the positioned inlet");
+            assertEquals(damageFrames, route.hits, "cartridge damage frames from the positioned inlet");
         }
         int previous = route.release;
         for (int hit : route.hits) {
