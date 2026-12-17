@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RomWorldPositionedObject;
@@ -75,16 +76,17 @@ public class S3kBossExplosionChild extends AbstractObjectInstance
 
     @Override
     public boolean isPersistent() {
-        // Obj_BossExplosionOffsetAnim (sonic3k.asm:176950-176955) can move
-        // outside the streaming window on a level repeat. Draw_Sprite leaves
-        // retirement to the raw animation callback even when offscreen.
-        return nativeLevelRepeatOffset;
+        // Obj_BossExplosionAnim (sonic3k.asm:176930-176933) and
+        // Obj_BossExplosionOffsetAnim (sonic3k.asm:176950-176955) both draw
+        // without a range check. The raw callback owns the slot even after
+        // a ship or a level repeat takes the explosion offscreen.
+        return true;
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (pendingDelete) {
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
         if (nativeLevelRepeatOffset) {

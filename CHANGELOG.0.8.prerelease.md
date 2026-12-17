@@ -796,7 +796,8 @@ under the matching area heading; see the
   arena anchor and retains the logical pad on the first locked walkoff pass.
   The walkoff and ship also use the native helper that clears Tails’ logical pad.
   The chase redraw starts when the camera freezes. The ship's flame stays
-  with the ship when the camera moves ahead.
+  with the ship when the camera moves ahead. Boss explosions finish
+  their animations even after they move out of view.
   After the ship escapes, pushing against the capsule supplies a jump press
   while the walkoff script continues to hold Right.
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on

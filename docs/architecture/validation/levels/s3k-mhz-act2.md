@@ -1990,8 +1990,10 @@ The live route tests exercise the redraw, chase, capsule, pilot and
 carry into Flying Battery. `TestS3kMhzCutsceneGraphRewind` checks the
 press, leaf, bird and arrow across restoration.
 `TestMhzEndBossWeatherWorkers` and `TestMhzEndBossRobotnikShipFlame`
-cover release on separate turns, the last palette write, an explosion
-outside the streaming window and flame movement after a restore.
+cover release on separate turns, the last palette write, both kinds of
+explosion outside the streaming window and flame movement after a
+restore. Ordinary and scrolling explosions keep their slots through the
+last animation update and free them on the next object pass.
 These checks leave the other widths, Knuckles and a complete visual
 comparison open.
 

@@ -24,6 +24,8 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -184,10 +186,11 @@ class TestMhzEndBossWeatherWorkers {
         assertNull(NativeSstSlotAccess.currentOwner(objects, slot));
     }
 
-    @Test
-    void offsetExplosionCompletesItsRawAnimationOutsideTheUnloadWindow() {
-        var blast = objects.createDynamicObject(() -> new S3kBossExplosionChild(128, 80));
-        blast.setNativeLevelRepeatOffset(true);
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void explosionCompletesItsRawAnimationOutsideTheUnloadWindow(boolean followsLevelRepeat) {
+        var blast = objects.createDynamicObject(() -> S3kBossExplosionChild.createWithNativeInitSfx(128, 80));
+        blast.setNativeLevelRepeatOffset(followsLevelRepeat);
         int slot = blast.getSlotIndex();
         camera.setX((short) 0x500);
         // AniRaw_BossExplosion reaches its Go_Delete_Sprite callback at age 21.
