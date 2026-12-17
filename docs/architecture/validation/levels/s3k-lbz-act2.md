@@ -391,6 +391,24 @@ timer and keeps the cursor. `SuperHyper_PalCycle_FadeIn`
 movement. The standalone Sonic+Tails replay observes this release in Act 2
 after Sonic's earlier reversion in Act 1.
 
+## Passing above the launcher
+
+Knuckles can cross the launcher's X range above the arena.
+`Check_CameraInRange` (sonic3k.asm:180524-180554) skips the setup,
+collision and drawing on this path. `Delete_Sprite_If_Not_In_Range`
+(sonic3k.asm:37341-37356) still keeps the object while its X is in
+the coarse window. In the Knuckles Act 2 recording the launcher
+holds slot 6 while the lightning shield draws in rings.
+
+`TestOrdinaryBossCamera#launchBaseStaysDormantUntilItsCameraWindowAdmitsIt`
+loads the layout at camera X $3900. With the camera at Y $40C the boss
+leaves the palette alone. At Y $5A0 it sets up its cockpit and tower
+once. The test restores both states with fresh objects, then checks
+removal beyond the horizontal range. It covers this approach at
+320 pixels. The recording checks the upper bypass. The older test
+names in the next two entries describe the checks at the time of
+the original runs.
+
 ## Spike-ball launcher's first camera gate (2026-12-03)
 
 `TestLbzEndBossInstance#initialDispatchKeepsTheLiveCameraBoundsUntilTheGateRuns`
@@ -410,6 +428,19 @@ same `sub_1AAFC` sweep (sonic3k.asm:36024-36032) reaches its setup
 routine. Both the standalone and the slice record this order before
 the pan toward the launcher begins.
 
+## Rewinding the launcher countdown
+
+`TestOrdinaryBossCamera#launchBaseResumesCameraGateAndWaitAfterRewindRestore`
+rebuilds the placed launcher just after admission, with only Y locked and
+again after the runner appears. The test drives the camera to each bound
+and checks each update against uninterrupted play. The arena reaches both
+bounds by update 40 in this approach. The launcher still has to wait
+through update 120. `loc_85CA4` and `sub_85D6A` (sonic3k.asm:180575-180664)
+keep the timer alongside the lock. On update 121, `loc_73960`
+(sonic3k.asm:153462-153468) starts one runner and four platforms.
+The check covers the approach and the beginning of the fight. The routes
+above retain responsibility for the fight and launch.
+
 ## Spike-ball launcher platform release (2026-12-03)
 
 `TestLbzEndBossInstance#defeatedPlatformCarriesTailsBeforeReleasingAndReplacingItsSlot`
@@ -425,3 +456,38 @@ with the X from before movement. `loc_74098` and `loc_740AA`
 and call `Displace_PlayerOffObject` (sonic3k.asm:180142-180159)
 to release its riders. The Sonic+Tails segment observes this order
 when the launcher takes its last hit.
+
+## Floating capsule children
+
+`TestS3kFloatingCapsuleRelease` checks this capsule's opening order,
+the animals' initial motion and the explosion controller's use of
+the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
+for slot limits and rewind coverage. Approach routes, teams and
+viewport coverage remain as recorded above.
+
+## Restoring the laser and exhaust
+
+`TestLbzGateLaserObjectInstance` checks both halves of a falling laser
+through a restore, including the harmful half's touch and expiry.
+`TestAutomaticTunnelObjectInstance` checks the side exit's spray against
+an uninterrupted run and restores two ages of the continuous exhaust.
+These object tests do not drive a player through the full tunnel.
+
+## Big Arm's floor and camera limits
+
+When the floor settles, `loc_74DA4` (sonic3k.asm:155271-155284)
+allocates seven explosion parts, writes the camera targets and creates
+`Child1_Act2LevelSize` (sonic3k.asm:180699-180706). The three objects
+move the right, upper and lower boundaries in that order. Each starts
+later in the same pass. The lower limit has a strict overshoot test,
+so reaching it exactly leaves the object in its slot for one more turn.
+
+`TestS3kChild1Act2LevelSizeWorkers` checks the three boundaries,
+partial allocation and restoring the workers after they have gone.
+`TestS3kKnucklesLbz2BigArmTraceReplay` checks slots 20–22 at row 6000
+of the recorded Knuckles ending and the random state on rows 6040 and
+6041. With the slots occupied, only one explosion gets space on the
+latter update. Updating the camera outside the object table allowed
+three and left 248 random samples out of step while player motion
+still matched. This check covers the recorded ending at 320 pixels.
+It does not extend the entry or viewport matrix.

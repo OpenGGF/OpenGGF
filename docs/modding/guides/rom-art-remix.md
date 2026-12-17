@@ -10,14 +10,15 @@ launches.
 Build OpenGGF before the sample so both artifacts expected by the scripts exist:
 
 ```powershell
-mvn package
-src/test/resources/mods/sample-rom-art-remix-src/build.ps1 `
-  target/OpenGGF-0.9.prerelease.jar `
-  target/OpenGGF-0.9.prerelease-openggf-mod-sdk.jar `
-  target/sample-rom-art-remix-build
+python tools/testing/maven_queue.py -Dmse=off -DskipTests package
+$out = Join-Path $PWD ("target/sample-remix-" + [guid]::NewGuid())
+& .\src\test\resources\mods\sample-rom-art-remix-src\build.ps1 `
+  (Resolve-Path "target/OpenGGF-0.9.prerelease.jar") `
+  (Resolve-Path "target/OpenGGF-0.9.prerelease-openggf-mod-sdk.jar") `
+  $out
 ```
 
-The project targets the current Mod API candidate range `>=0.7.0 <0.8.0`, whose
+The project targets the Mod API range `>=0.7.0 <0.8.0`, whose
 surface includes ROM-art intake. Start from the checked-in source rather than copying a built jar;
 its registration, object, level source, build scripts, and package checks are all
 part of the maintained example.
@@ -131,7 +132,7 @@ outside this ordinary per-instance capture contract.
 After building, inspect the jar itself rather than trusting the source tree:
 
 ```powershell
-jar tf target/sample-rom-art-remix-build/target/sample-rom-art-remix-mod.jar
+jar tf (Join-Path $out "target/sample-rom-art-remix-mod.jar")
 ```
 
 The listing may contain the mod manifest, classes, and baked level binaries. It

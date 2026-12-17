@@ -39,8 +39,9 @@ direct lifetime call before its replacement by the standard helper.
 Run `TestHydrocityWaterObjects` and `TestHydrocityBadnikDispatch` for
 both players' flags, retained visibility, allocation limits and rewind.
 The [Act 2 continuation](s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
-has a separate slot discrepancy. These checks do not establish a Sonic
-route from entry, multiplayer coverage or a full-world rewind.
+now preserves these placements until each owner's range check runs.
+These checks leave the Sonic route from entry, multiplayer coverage and
+full-world rewind as separate obligations.
 
 ## Badnik score popup dispatch (2026-11-22)
 
@@ -681,6 +682,32 @@ These are local release/rewind obligations. The HCZ slice and sibling traces
 remain the route checks; inherited segment-start state differences, broader
 character/donor/viewport coverage and the matrix's other gaps remain open.
 
+## Signpost and base after results (2026-12-16)
+
+In `s3k/runs/s3-knux-multibonus-ss/hcz_2`, the sign in slot 15 still
+draws on row 4,848. Its base in 16 no longer draws. Both slots become
+free on 4,849. `Obj_EndSignAfter` (sonic3k.asm:176340-176375) schedules
+deletion before the grounded partner pose check. A withdrawn sign
+cannot reveal another monitor. `TestS3kSignpostRetirement` checks both
+pose paths, the last draw, restore, the world offset applied to both
+objects and the falling floor in Death Egg.
+
+On `67b53048a6` with the same Hydrocity handoff on both sides, 49
+recorded exits across 11 zones had 42,804 sign position observations.
+Before the change 3,159 were absent and 2,875 others had the wrong
+coordinates. All positions and all 49 final sign and base dispatches now
+match. For solo Tails in Sandopolis, 18,109 is a held row between
+withdrawal on 18,108 and retirement on 18,110. The pair started in
+the recorded slots in 42 exits on both builds. The seven inherited
+allocation differences cover Angel Island, IceCap, four Launch Base
+exits and one Lava Reef exit. They are outside this retirement check.
+
+The two segment sweeps each compared 1,227,583 of 1,235,623 planned
+rows. Each standalone AIZ-to-HCZ check stopped at the same pending
+submission assertion on 20,792. Use `TestS3kAizTraceReplay#replayMatchesTrace`
+for that inlet and its four pending submissions. It passes on the
+combined follow-up. Other viewport and roster gaps remain open.
+
 ## Water-wall lifetime and spray admission
 
 `TestHCZWaterWallObjectInstance` dispatches both Hydrocity wall subtypes
@@ -779,3 +806,51 @@ checks both travel directions inside the camera bounds. The
 checks the later landing and results timing. Sonic+Tails HCZ2 retains
 its existing complete gate. Wider route, donor, roster, viewport and
 rewind-configuration obligations remain open.
+
+## Release route checks (2026-12-16)
+
+The [local release pilot](../../../project/release-publishing.md#local-exact-candidate-rom-qualification)
+starts native Sonic and Tails in Act 1. It checks ten live rewind
+windows, outgoing reload and arena admission at the five menu widths
+320, 352, 400, 528 and 800. The opening recording gives way to live
+controller inputs. At 528 and 800 a ringless approach can meet a Blastoid
+shot earlier on the lower bridge. The controller jumps over it. The game
+receives the usual directional and jump buttons. The check at each width
+ends at arena admission. Only the 320 route continues to the reload.
+Borrowed characters and continuous Angel Island entry remain separate.
+
+At `3cb4bec48b`, ten checks stopped during the ascent. On the 320-wide
+route Sonic jumped as soon as he caught the upper belt, fell below the
+spring ledge and drowned. A direct retry that steered back towards the
+lower spring left him jumping between belts.
+
+The rightward belt ends at its second subtype `$0E` placement.
+HCZConveyor_BoundsData (sonic3k.asm:66332-66348) gives the same
+right edge. Holding Right carries Sonic along it.
+HCZConveyorBelt_ApplyMovement (sonic3k.asm:66455-66470) checks
+for a fresh jump press before moving Sonic along the belt.
+The controller now rides to the last tile before pressing Jump.
+I checked the Act 2 handoff at 320 and the arena lock at 800 with
+ordinary inputs. This changes only the test controller. The rewind
+windows, width list and reload checks are unchanged.
+
+## Rocket slots at defeat (2026-12-17)
+
+`HCZMinibossLoop_Init` (sonic3k.asm:139384-139398) creates the four rockets
+and engine in `Child1_HCZMiniboss_RocketsEngine` order
+(sonic3k.asm:140715-140726). Each rocket then creates its own exhaust.
+In the team `hcz_2` recording the rockets occupy slots 11–14, the engine
+15 and the exhausts 16–19. At 5,614 the rockets become moving debris
+while the other five parts select deletion. Those five slots are free at
+5,615. The rockets still occupy their slots at 5,678 when the music fade
+and results controller take 16 and 17. The controller needs room after
+its own slot for the carriers and transition bubbles.
+
+`TestHczMinibossPartSlots` checks the order with a real object manager,
+stops at the first failed allocation, checks the lower pair's initial
+wait, and rewinds through firing. The engine's fire-shield contact and
+the four exhaust entries use the low bit of the interrupt count.
+With the S3K ROM, two additional cases follow the debris, explosion
+controller and sign through destructive rewind. The miniature arena
+checks relative slots. The recording remains the reference for the
+actual slot numbers and downstream bubble draws.

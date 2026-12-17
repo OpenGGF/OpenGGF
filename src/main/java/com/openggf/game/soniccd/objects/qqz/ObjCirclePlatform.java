@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 
 /**
@@ -20,12 +21,13 @@ import com.openggf.physics.TrigLookupTable;
  * is gone. The initialisation frame returns without drawing (:65-69). Shipped {@code FixBugs = 0}.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjCirclePlatform extends QqzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjCirclePlatform extends QqzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** CirclePtfmProperties (objects/r5/circle_platform.asm:159-162): speed by time zone (the adjacent count is 2-1 in each row). */
     private static final int[] SPEEDS = {0x80, 0xC0, 0x100};
 
-    private ObjCirclePlatform parent;   // circle_ptfm.parent
-    /** The slot of {@code parent} the native child stores and tests each turn ({@code cmpi.b #$27,obj.id(a1)}). */
+    // circle_ptfm.parent is the head's slot. Only the head has no link.
+    // A lower-slot companion still runs once before the head ranges out.
     private int parentSlot = -1;
     private int originXLong;            // circle_ptfm.x, 16.16
     private int originYLong;            // circle_ptfm.y, 16.16
@@ -39,7 +41,7 @@ public final class ObjCirclePlatform extends QqzObject implements ReevaluatingSo
 
     @Override public ObjectVisualFacing.Basis nativeFacing() { return ObjectVisualFacing.Basis.NON_DIRECTIONAL; }
 
-    @Override protected boolean despawnsByCheckObjDespawn() { return parent == null; }
+    @Override protected boolean despawnsByCheckObjDespawn() { return parentSlot < 0; }
 
     @Override protected int despawnX() { return originXLong >> 16; }
 
@@ -59,7 +61,7 @@ public final class ObjCirclePlatform extends QqzObject implements ReevaluatingSo
             skipDespawnThisFrame = true;                           // .End: rts, no DrawObject this frame
             return;
         }
-        if (parent != null && !slotHoldsId(parentSlot, 0x27)) {        // cmpi.b #$27,obj.id(a1); jmp DeleteObject
+        if (parentSlot >= 0 && !slotHoldsId(parentSlot, 0x27)) {        // cmpi.b #$27,obj.id(a1); jmp DeleteObject
             deleteObject();
             drawThisFrame = false;
             return;
@@ -74,8 +76,7 @@ public final class ObjCirclePlatform extends QqzObject implements ReevaluatingSo
         int turning = spawn.subtype() == 0 ? SPEEDS[tz] : -SPEEDS[tz];   // neg.w d1 for a reverse platform
         speed = turning;
         initPlatform(0, this, turning);
-        var objects = services().objectManager();
-        if (objects == null) return;
+        if (services().objectManager() == null) return;
         int angleBase = 0;                                   // d4: the quadrant
         boolean first = true;                                // the first platform is this object
         for (int quadrant = 0; quadrant < 4; quadrant++) {
@@ -87,10 +88,13 @@ public final class ObjCirclePlatform extends QqzObject implements ReevaluatingSo
                     continue;
                 }
                 ObjectSpawn childSpawn = new ObjectSpawn(x, y, 0x27, spawn.subtype(), spriteFlip, false, 0);
-                ObjCirclePlatform child = new ObjCirclePlatform(childSpawn);
-                child.initPlatform(pairAngle & 0xFFFF, this, turning);
-                objects.addDynamicObject(child);             // jsr SpawnObject
-                if (child.isDestroyed()) return;             // bne.s .End
+                int childAngle = pairAngle & 0xFFFF;
+                ObjCirclePlatform child = spawnFreeChild(() -> {  // jsr SpawnObject, owned by the first platform
+                    ObjCirclePlatform made = new ObjCirclePlatform(childSpawn);
+                    made.initPlatform(childAngle, this, turning);
+                    return made;
+                });
+                if (child == null || child.isDestroyed()) return;   // bne.s .End
             }
             angleBase = (angleBase + 0x4000) & 0xFFFF;
         }
@@ -104,8 +108,7 @@ public final class ObjCirclePlatform extends QqzObject implements ReevaluatingSo
         width = 8;
         yRadius = 8;
         tileWord = QqzObjectArt.CIRCLE_PLATFORM_TILE;
-        parent = head == this ? null : head;
-        parentSlot = parent == null ? -1 : parent.getSlotIndex();                 // clr.w circle_ptfm.parent(a0) for the first
+        parentSlot = head == this ? -1 : head.getSlotIndex();
         originXLong = head.xLong();
         originYLong = head.yLong();
         angle = startAngle;

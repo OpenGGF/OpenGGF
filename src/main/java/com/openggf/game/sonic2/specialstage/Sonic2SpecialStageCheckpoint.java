@@ -18,10 +18,8 @@ import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Ki
  * 3. Winged hand + "COOL!" message displays if rings >= requirement
  * 4. "NOT ENOUGH RINGS..." displays if rings < requirement, stage fails
  *
- * At the final checkpoint (checkpoint 3), the stage ends and the emerald is awarded
- * if the player met all ring requirements.
- *
- * Based on Obj5A implementation in s2.asm (lines 70839-71689).
+ * The final gate uses Obj59 ($FD). It shares Obj5A's failure text but owns
+ * its own exit timer (loc_36160, s2.asm:72576-72580).
  */
 public class Sonic2SpecialStageCheckpoint {
     private static final Logger LOGGER = Logger.getLogger(Sonic2SpecialStageCheckpoint.class.getName());
@@ -730,12 +728,11 @@ public class Sonic2SpecialStageCheckpoint {
     private void executeNativeHand() {
         if (nativeHandRoutine == 0xC) {
             if (--nativeHandTimer == 0) {
-                // Obj5A_RingCheckTrigger -> SSClearObjs (s2.asm:72615-72622,
-                // 72619-72650) clears fixed owners and persistent hidden UI too.
+                // Obj5A_RingCheckTrigger (s2.asm:71986-71993) clears the slots now.
+                // SpecialStage (s2.asm:6720-6725) reads SS_Check_Rings_flag after RunObjects.
+                // Keep FADE_OUT active until update() reports the failure on this pass.
                 nativeSlotPool.clear();
                 nativeHandCompleted = true;
-                phase = MessagePhase.COMPLETE;
-                showCheckpointHand = false;
             }
             return;
         }

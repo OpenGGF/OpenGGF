@@ -367,6 +367,12 @@ public final class ObjectManagerInternalAccess {
         return manager.solidContacts().pushLatch(player, instance);
     }
 
+    /** A support with a custom contact window can call StandOnObject after aligning the player. */
+    public static void standOnReevaluatingSolid(ObjectManager manager, com.openggf.game.PlayableEntity player,
+                                                ObjectInstance instance) {
+        if (manager != null) manager.solidContacts().reevaluatingStandOnObject(player, instance);
+    }
+
     /** An object's own {@code jsr GetOffObject} in the re-evaluating solid family. */
     public static void releaseFromReevaluatingSolid(ObjectManager manager, com.openggf.game.PlayableEntity player,
                                                     ObjectInstance instance) {

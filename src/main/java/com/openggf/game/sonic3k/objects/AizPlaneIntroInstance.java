@@ -244,19 +244,14 @@ public class AizPlaneIntroInstance extends AbstractObjectInstance implements Rew
 
     /** Current intro scroll offset for SwScrlAiz BG parallax. */
     private static int introScrollOffset = 0;
-    /** Set once intro transitions to the post-$1400 main-level phase. */
-    private static boolean mainLevelPhaseActive = false;
     private static AizPlaneIntroInstance activeIntroInstance;
 
     /** Returns the current Events_fg_1 accumulator value for BG parallax. */
     public static int getIntroScrollOffset() { return introScrollOffset; }
-    public static boolean isMainLevelPhaseActive() { return mainLevelPhaseActive; }
-    public static void setMainLevelPhaseActive(boolean active) { mainLevelPhaseActive = active; }
     public static AizPlaneIntroInstance getActiveIntroInstance() { return activeIntroInstance; }
     public static void adoptActiveIntroInstance(AizPlaneIntroInstance instance) { activeIntroInstance = instance; }
     public static void resetIntroPhaseState() {
         introScrollOffset = 0;
-        mainLevelPhaseActive = false;
         activeIntroInstance = null;
     }
 
@@ -357,12 +352,6 @@ public class AizPlaneIntroInstance extends AbstractObjectInstance implements Rew
         // S3K Go_Delete_Sprite returns via rts — scrollVelocity still executes
         // on the explosion frame with scrollSpeed intact, adding 16px to player X.
         scrollVelocity(trackedPlayer);
-
-        // ROM: main-level phase transition is managed by the FG/BG event
-        // handlers (Sonic3kAIZEvents), not by Obj_intPlane. Do NOT call
-        // maybeActivateMainLevelPhase() here — it would double-decrement
-        // the decompression countdown since events already call
-        // updateMainLevelPhaseForCameraX() once per frame.
     }
 
     /**

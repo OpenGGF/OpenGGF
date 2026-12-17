@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.objects.common;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
+import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -26,6 +27,10 @@ import java.util.List;
  * clears the collision, shows frame 7, sets {@code goodFuture}, adds 1500 points, runs SolidObject and,
  * on a top or bottom contact, GetOffObject; then 21 explosions follow the schedule (FindObjSlot, $18
  * with routine2 1) and, 8 frames after the last, the generator returns to its base Y in routine 2.
+ *
+ * <p>{@code goodFuture} is the campaign byte ({@code rs.b 1}, Main CPU Variables.inc:119), read and written
+ * through its owner {@link CdTimeTravel} so the hit survives a death, a warp and the act change; the
+ * stage's {@link CdLevelFlags#goodFuture} mirror is updated with it for the stage's other readers.
  *
  * <p>The draw is unconditional; CheckObjDespawn runs only in routines 0 and 2 (Main.asm:30-33).
  * The schedule ObjRobotGenerator_ExplosionLocs (scddisasm/src/Level/_Objects/Robot Generator/Main.asm:206-229) is read from the stage file.
@@ -86,7 +91,7 @@ public final class CdRobotGenerator extends CdObject implements ReevaluatingSoli
         baseY = y;
         timer = 4;
         floatStep = 1;
-        boolean goodFuture = flags().goodFuture;
+        boolean goodFuture = goodFuture();
         mapFrame = (goodFuture ? 0 : 2) + (timeZone() == 0 ? 1 : 0);
         if (goodFuture || timeZone() != 0) return;
         collisionFlags = zone() == CdZone.METALLIC_MADNESS.ordinal() ? MMZ_COLLISION_FLAGS : COLLISION_FLAGS;
@@ -95,7 +100,7 @@ public final class CdRobotGenerator extends CdObject implements ReevaluatingSoli
 
     /** ObjRobotGenerator_ActivePast (Robot Generator/Main.asm:90-125). */
     private void activePast(PlayableEntity player) {
-        if (flags().goodFuture || timeZone() != 0) return;
+        if (goodFuture() || timeZone() != 0) return;
         floatStep();
         if (touched) {
             touched = false;
@@ -103,7 +108,7 @@ public final class CdRobotGenerator extends CdObject implements ReevaluatingSoli
             timer = 0;
             mapFrame = 7;
             routine = 4;
-            flags().goodFuture = true;
+            setGoodFuture();                                 // move.b #1,goodFuture
             var game = services().gameState();
             if (game != null) game.addScore(HIT_SCORE);
             if (solidObject(Entry.SOLID) && player != null) {
@@ -117,6 +122,19 @@ public final class CdRobotGenerator extends CdObject implements ReevaluatingSoli
             animator.step();
             mapFrame = animator.mapFrame();
         }
+    }
+
+    /** {@code tst.b goodFuture} (Robot Generator/Main.asm:69, 80, 91). */
+    private boolean goodFuture() {
+        CdTimeTravel time = CdTimeTravel.of(services().gameModule());
+        return time != null ? time.goodFuture() : flags().goodFuture;
+    }
+
+    /** {@code move.b #1,goodFuture} (Robot Generator/Main.asm:102): the owner, then the stage's mirror. */
+    private void setGoodFuture() {
+        CdTimeTravel time = CdTimeTravel.of(services().gameModule());
+        if (time != null) time.destroyGenerator();
+        flags().goodFuture = true;
     }
 
     /** ObjRobotGenerator_Float (Robot Generator/Main.asm:181-197). */

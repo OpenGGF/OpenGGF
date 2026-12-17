@@ -156,7 +156,7 @@ public final class StageplayObjectCoverageTool {
                         : "REGISTRATION_ONLY",
                 catalogs.size(), Math.multiplyExact((long) catalogs.size(), 256), reasons, List.of(
                         "NEEDS_PREFLIGHT and UNAVAILABLE report registration metadata; actual captures require sample evidence.",
-                        "Registered factories with unobserved visual graphs need preflight, not exclusion: capture a constructor-ready visual, or initialize Free in its native set before capturing the complete appearance. Puppet/Pose never execute those routines.",
+                        "Registered factories with unobserved visual graphs need preflight, not exclusion: capture a constructor-ready visual, or initialize Live in its native set before capturing the complete appearance. Held/Posed never execute those routines.",
                         "All byte IDs 0..255 are included per source context. Dynamic/event-only routines are not falsely declared absent from the ROM.",
                         "Native released-animal factories are separate auxiliary entries, never invented layout IDs. Their native-zone/art-variant tables list provider choices, not proof that all variants are loaded in the selected source.",
                         "Logical source zones/acts follow each native module's existing zone registry. This does not certify that every source context loads.",
@@ -206,14 +206,14 @@ public final class StageplayObjectCoverageTool {
                     .append(context.act()).append(": ").append(escape(context.name())).append('\n');
             for (var auxiliary : group.auxiliaryEntries()) {
                 text.append("\nAuxiliary native routine `").append(auxiliary.key()).append("` (no layout ID): ")
-                        .append(capability(auxiliary.free())).append(" Free; ").append(capability(auxiliary.puppet()))
-                        .append(" Puppet; ").append(capability(auxiliary.pose())).append(" Pose. ")
+                        .append(capability(auxiliary.free())).append(" Live; ").append(capability(auxiliary.puppet()))
+                        .append(" Held; ").append(capability(auxiliary.pose())).append(" Posed. ")
                         .append(escape(String.join("; ", auxiliary.routineCitations()))).append(".\n\n")
                         .append("| Native zone | Art variant | Provider animal type |\n| --- | --- | --- |\n");
                 for (var variant : auxiliary.animalVariants()) text.append('|').append(variant.nativeZone()).append('|')
                         .append(variant.artVariant()).append('|').append(variant.type()).append("|\n");
             }
-            text.append("\n| ID | Native name | Pointer table / factory | Free | Puppet | Pose | Art / animation / citations |\n")
+            text.append("\n| ID | Native name | Pointer table / factory | Live | Held | Posed | Art / animation / citations |\n")
                     .append("| --- | --- | --- | --- | --- | --- | --- |\n");
             for (var entry : group.entries()) {
                 text.append('|').append(String.format("%02X", entry.objectId())).append('|').append(escape(entry.name()))

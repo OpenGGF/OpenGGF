@@ -13,6 +13,7 @@ import com.openggf.level.animation.AnimatedPaletteManager;
 import com.openggf.level.animation.AnimatedPaletteProvider;
 import com.openggf.level.animation.AnimatedPatternManager;
 import com.openggf.level.animation.AnimatedPatternProvider;
+import com.openggf.level.animation.StageRingAnimationFrameProvider;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.sprites.art.SpriteArtSet;
 
@@ -103,6 +104,9 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
             zoneTiles = com.openggf.game.soniccd.zones.CdZones.fragment(stage.payload().stage().zone())
                     .createAnimatedTiles(stage.payload(), level, currentImage);
         }
+        // A zone that already supplies the ring clock must remain the registered
+        // manager so objects can read its timers and rewind can capture them.
+        if (zoneTiles instanceof StageRingAnimationFrameProvider) return zoneTiles;
         return new com.openggf.game.soniccd.objects.common.CdGlobalAnimations(zoneTiles);
     }
 

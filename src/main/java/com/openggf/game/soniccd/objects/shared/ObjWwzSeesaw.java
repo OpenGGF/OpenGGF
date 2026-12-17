@@ -7,6 +7,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.ObjectTerrainUtils;
 
 import java.util.List;
@@ -21,11 +22,10 @@ import java.util.List;
  * for the second pad, then for the first; a rider on the first starts routine 4 (:99-104, :167-185), which lifts the second pad $18 and the body
  * $C a frame for four frames and then swaps the pads' roles ({@code SeesawReset}, :187-203).
  *
- * <p>The pads' solid calls run in the body's turn, in the ROM with the pad as the object; here the body is the solid object
- * and borrows the pad's position, width and radius for each call. The engine keeps one standing latch per object, the ROM one
- * per pad (bit 3 of {@code oFlags}), so a call for the pad the player does not stand on would release them: the pad the
- * player stood on at the previous call goes first and, if it still holds them, the other pad is not asked (the pads are
- * disjoint in X: $28 apart, 16 wide, so the other pad's call would be a release of a latch it never held).
+ * <p>The pads' solid calls run in the body's turn with the pad as the object ({@code movea.w obj.var_2c(a0),a0} /
+ * {@code jsr TopSolidObject}, :77-87): the body hands each pad to the solid routine as the receiver, so each pad keeps its own
+ * standing latch (bit 3 of its {@code oFlags}) and a rider's contact belongs to the pad it stands on. The body itself makes
+ * no solid call; it stays a {@link ReevaluatingSolidObject} because only such a routine may hand a receiver over.
  */
 public final class ObjWwzSeesaw extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     private static final int ROUTINE_MAIN = 2;
@@ -39,13 +39,12 @@ public final class ObjWwzSeesaw extends CdObject implements ReevaluatingSolidObj
     /** {@code obj.var_2a} and {@code obj.var_2c}. */
     private Pad padA;
     private Pad padB;
-    /** The pad the player stood on at the last call that held them, or null. */
-    private Pad standingPad;
-    private Pad activePad;
     private int spriteFlip;
     private int mapFrame;
     private int animId;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private boolean initialised;
 
     public ObjWwzSeesaw(ObjectSpawn spawn) {
@@ -87,18 +86,8 @@ public final class ObjWwzSeesaw extends CdObject implements ReevaluatingSolidObj
         } else {
             applyTiltMotion();
         }
-        boolean stoodOnA = false;
-        Pad first = standingPad;
-        if (first == padA) {
-            stoodOnA = topSolid(padA);
-            if (!stoodOnA) topSolid(padB);
-        } else if (first == padB) {
-            if (!topSolid(padB)) stoodOnA = topSolid(padA);
-        } else {
-            if (!topSolid(padB)) {                                      // TopSolidObject for var_2c, then var_2a (:73-90)
-                stoodOnA = topSolid(padA);                              // sne obj.var_3f(a0)
-            }
-        }
+        padB.topSolid();                                                // TopSolidObject with a0 = var_2c (:77-81)
+        boolean stoodOnA = padA.topSolid();                             // then a0 = var_2a; sne obj.var_3f(a0) (:84-89)
         if (stoodOnA) {                                                 // SeesawStartReset (:99-104)
             routine = ROUTINE_PUSH_UP;
             time = 3;
@@ -181,34 +170,6 @@ public final class ObjWwzSeesaw extends CdObject implements ReevaluatingSolidObj
 
     private int scriptFlip;
 
-    /** {@code TopSolidObject} with the pad as the object; the result is d0 (a top contact). */
-    private boolean topSolid(Pad pad) {
-        int savedX = x, savedY = y, savedWidth = width, savedRadius = yRadius;
-        x = pad.posX();
-        y = pad.posY();
-        width = pad.halfWidth();
-        yRadius = pad.radiusY();
-        activePad = pad;
-        try {
-            boolean contact = solidObject(ReevaluatingSolidObject.Entry.TOP);
-            if (contact) standingPad = pad;
-            else if (standingPad == pad) standingPad = null;
-            return contact;
-        } finally {
-            x = savedX;
-            y = savedY;
-            width = savedWidth;
-            yRadius = savedRadius;
-            activePad = null;
-        }
-    }
-
-    /** {@code tst.b obj.sprite_flags(a0)}: the pad's, while a pad is the object of the call. */
-    @Override
-    public boolean solidRenderedOnScreen() {
-        return activePad != null ? activePad.onScreen() : super.solidRenderedOnScreen();
-    }
-
     /** SeesawObject's CheckObjectDespawn (:10-11). */
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }
 
@@ -222,27 +183,37 @@ public final class ObjWwzSeesaw extends CdObject implements ReevaluatingSolidObj
     private int priorityOf() { return priority; }
     private int tileWordOf() { return tileWord; }
 
-    /** The pads (SeesawInitializeChild, :51-66): idle, they follow the body's writes and go when it does (:205-213). */
-    public static final class Pad extends CdObject implements ObjectVisualFacing.NonDirectional {
-        private final ObjWwzSeesaw body;
-    /** The slot of {@code body} the native child stores and tests each turn ({@code cmpi.b #$2C,obj.id(a1)}). */
-    private int bodySlot = -1;
+    /**
+     * The pads (SeesawInitializeChild, :51-66): idle, they follow the body's writes and go when it does (:205-213). The body
+     * calls {@code TopSolidObject} with a pad as the object, so a pad is the solid receiver and the rider's standing owner.
+     * A pad holds only its body's slot word ({@code obj.var_2a}), so a rewind rebuilds it from its captured spawn (subtype
+     * $FF, the flip in its render flags) and restores its own fields.
+     */
+    public static final class Pad extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+            SpawnRewindRecreatable {
+        /** {@code move.w a0,obj.var_2a(a1)}: the body's slot, tested each turn ({@code cmpi.b #$2C,obj.id(a1)}). */
+        private int bodySlot = -1;
         private final int flip;
 
+        private Pad(ObjectSpawn spawn) {
+            super(spawn, "Seesaw pad");
+            this.flip = spawn.renderFlags() & 3;
+        }
+
         Pad(ObjWwzSeesaw body, int x, int y, int flip) {
-            super(new ObjectSpawn(x, y, 0x2C, 0xFF, flip, false, 0), "Seesaw pad");
-            this.body = body;
-        this.bodySlot = body == null ? -1 : body.getSlotIndex();
-            this.flip = flip;
+            this(new ObjectSpawn(x, y, 0x2C, 0xFF, flip, false, 0));
+            this.bodySlot = body.getSlotIndex();
             this.x = x;
             this.y = y;
             this.priority = body.priorityOf();
             this.tileWord = body.tileWordOf();
-            this.width = 0x10;
-            this.yRadius = 8;
+            this.width = 0x10;                                          // obj.width and obj.width_2 (:60-61)
+            this.yRadius = 8;                                           // move.b #8,obj.height(a1) (:62)
         }
 
-        boolean onScreen() { return renderFlagOnScreen(); }
+        /** {@code TopSolidObject} in the body's turn with this pad in a0; the result is d0 (a top contact). */
+        private boolean topSolid() { return solidObject(Entry.TOP); }
+
         int posX() { return x; }
         int posY() { return y; }
         int halfWidth() { return width; }

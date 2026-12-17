@@ -12,7 +12,16 @@ public record ResolvedSmpsSfxSource(
         int trackCount,
         int maxStereoFrames,
         int resolvedSoundId,
-        boolean specialSfx) {
+        boolean specialSfx,
+        int headerTranspose) {
+
+    public ResolvedSmpsSfxSource(
+            long standaloneVoiceId, SmpsAssetKey assetKey, long dependencyGeneration,
+            int pitchQ16, int priority, int continuousSfxId, int trackCount,
+            int maxStereoFrames, int resolvedSoundId, boolean specialSfx) {
+        this(standaloneVoiceId, assetKey, dependencyGeneration, pitchQ16, priority,
+                continuousSfxId, trackCount, maxStereoFrames, resolvedSoundId, specialSfx, 0);
+    }
 
     public ResolvedSmpsSfxSource(
             long standaloneVoiceId,

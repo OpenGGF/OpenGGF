@@ -206,6 +206,7 @@ public final class AudioPresentationCommandResolver {
     private ResolutionBatch activeResolutionBatch;
 
     final class ResolutionBatch {
+        private final int sfxHeaderTranspose;
         private final long voiceCursorBefore = nextVoiceId;
         private final long batchOrdinalBefore = nextBatchOrdinal;
         private final AudioPresentationSourceFactory.ResolutionMutation
@@ -222,7 +223,8 @@ public final class AudioPresentationCommandResolver {
         private boolean prepared;
         private boolean closed;
 
-        private ResolutionBatch() {
+        private ResolutionBatch(int sfxHeaderTranspose) {
+            this.sfxHeaderTranspose = sfxHeaderTranspose;
         }
 
         ResolutionResult resolve(AudioCommand command) {
@@ -362,11 +364,15 @@ public final class AudioPresentationCommandResolver {
     }
 
     ResolutionBatch beginResolutionBatch() {
+        return beginResolutionBatch(0);
+    }
+
+    ResolutionBatch beginResolutionBatch(int sfxHeaderTranspose) {
         if (activeResolutionBatch != null) {
             throw new IllegalStateException(
                     "a resolution batch is already active");
         }
-        ResolutionBatch batch = new ResolutionBatch();
+        ResolutionBatch batch = new ResolutionBatch(sfxHeaderTranspose);
         activeResolutionBatch = batch;
         return batch;
     }
@@ -761,7 +767,9 @@ public final class AudioPresentationCommandResolver {
                 priority,
                 continuousId,
                 entry.trackCount(),
-                sources.maxStereoFrames()));
+                sources.maxStereoFrames(),
+                activeResolutionBatch != null && key.route() == SmpsAssetKey.Route.BASE_ID
+                        ? activeResolutionBatch.sfxHeaderTranspose : 0));
     }
 
     @FunctionalInterface

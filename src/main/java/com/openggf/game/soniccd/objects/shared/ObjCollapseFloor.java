@@ -140,22 +140,27 @@ public final class ObjCollapseFloor extends CdObject implements ReevaluatingSoli
     public int columns() { return columns; }
 
     /** A falling piece: {@code oSubtype2} non-zero (objects/r5/collapse_floor.asm:128-177). */
-    static final class Piece extends CdObject implements ObjectVisualFacing.NonDirectional {
+    static final class Piece extends CdObject implements ObjectVisualFacing.NonDirectional,
+            com.openggf.level.objects.SpawnRewindRecreatable {
         /** addi.l #$4000; cmpi.l #$160000; ble.s (objects/r5/collapse_floor.asm:163-167). */
         private static final int GRAVITY = 0x4000, MAX_SPEED = 0x160000;
-        private final int mapFrame;
+        private int mapFrame;
         private int routine;
         private int timer;
         private int speed;
         private long yFixed;
 
         Piece(int x, int y, int timer, int mapFrame, int tileWord, ObjectSpawn parent) {
-            super(new ObjectSpawn(x, y, parent.objectId(), 0, parent.renderFlags(), false, 0),
-                    "Collapse floor piece");
+            this(new ObjectSpawn(x, y, parent.objectId(), 0, parent.renderFlags(), false, 0));
             this.timer = timer;                            // move.w #4,obj.var_2a(a1) for the upper piece only
             this.mapFrame = mapFrame;
             this.tileWord = tileWord;
-            this.yFixed = (long) y << 16;
+        }
+
+        /** The piece's own spawn; a rewind restore rebuilds it here and the field restore puts its state back. */
+        private Piece(ObjectSpawn spawn) {
+            super(spawn, "Collapse floor piece");
+            this.yFixed = (long) spawn.y() << 16;
         }
 
         @Override

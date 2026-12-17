@@ -596,6 +596,19 @@ Sonic transitioning to Spindash during overlap.)
 
 ---
 
+### Polling a spike after an attack
+
+Preserve the child’s collision writes between the player and object passes.
+`Touch_Enemy` (sonic3k.asm:20945-20958) clears the flags and decrements
+the property on a live Chainspike tip. Recomputing them from the phase
+alone allows false rebounds. A real second hit is possible on the next
+pass when `loc_91E40` (sonic3k.asm:199442-199450) restores the flags.
+Check which direction is outward on the flipped child, and take the
+terrain branch first. The Act 1 and 2 controls in `TestChainspikeContact`
+distinguish the two directions.
+
+---
+
 ## P15 -- Object update() resolves solid contacts BEFORE refreshing slope / collision state
 
 **Symptom.** A sloped solid (seesaw, bridge, tilting platform, flipping

@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.events.Sonic3kZoneEvents;
@@ -99,6 +100,11 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         return true;
     }
 
+    // ObjSlot_CutsceneKnux (sonic3k.asm:134852-134858) supplies these
+    // extents directly to Render_Sprites (sonic3k.asm:36383-36404).
+    @Override public int getOnScreenHalfWidth() { return 0x1C; }
+    @Override public int getOnScreenHalfHeight() { return 0x18; }
+
     @Override
     public boolean isHighPriority() {
         return true;
@@ -115,6 +121,7 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
             case WAIT_BEFORE_COLLAPSE -> routineWaitBeforeCollapse(vIntRunCount);
             case COLLAPSE_WAIT -> routineCollapseWait(vIntRunCount);
             case EXIT_RIGHT -> routineExitRight();
+            case DELETE -> ObjectLifetimeOps.deleteNoRespawn(this);
         }
     }
 
@@ -139,6 +146,10 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
     }
 
+    boolean deletePending() {
+        return routine == Routine.DELETE;
+    }
+
     void signalHelperCapture() {
         helperSignal = true;
     }
@@ -152,7 +163,7 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
             case WAIT_AFTER_BOMB -> 0x08;
             case WAIT_BEFORE_COLLAPSE -> 0x0A;
             case COLLAPSE_WAIT -> 0x0C;
-            case EXIT_RIGHT -> 0x0E;
+            case EXIT_RIGHT, DELETE -> 0x0E;
         };
     }
 
@@ -176,7 +187,6 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         }
         AizIntroArtLoader.loadCutsceneKnucklesArt(services());
         AizIntroArtLoader.applyKnucklesPalette(services());
-        ensureBossExplosionArtReady();
         mappingFrame = INITIAL_MAPPING_FRAME;
         services().camera().setMinY((short) CAMERA_MIN_Y);
         spawnRangeHelperOnce();
@@ -203,8 +213,12 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
 
     private void routineThrowAnimation() {
         if (advanceThrowAnimation()) {
+            // loc_626F4 (sonic3k.asm:129493-129502) plays the cue
+            // even if no later slot is available for the thrown sprite.
             timer = WAIT_AFTER_BOMB;
+            services().playSfx(Sonic3kSfx.MISSILE_THROW.id);
             spawnThrownBombOnce();
+            ensureBossExplosionArtReady();
             routine = Routine.WAIT_AFTER_BOMB;
         }
     }
@@ -240,40 +254,39 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         }
         animationIndex = 0;
         animationTimer = 0;
-        mappingFrame = RUN_FRAMES[0];
+        // loc_62760 (sonic3k.asm:129521-129526) resets both cursors.
+        // Animate_Raw reads the next entry on the first running turn.
         routine = Routine.EXIT_RIGHT;
     }
 
     private void routineExitRight() {
-        // loc_62778 reads render_flags.on_screen before moving Knuckles.  The
-        // flag comes from the prior Render_Sprites pass rather than the wider
-        // placement lifetime margin used by ordinary tracked objects.
-        if (isPreUpdateWithinRenderSpriteBounds(0x0E, 0)) {
+        // loc_62778 (sonic3k.asm:129529-129547) reads the previous
+        // Render_Sprites flag. Release control now and free the slot on
+        // the dispatch installed by Go_Delete_Sprite.
+        if (isWithinSolidContactBounds()) {
             currentX += EXIT_SPEED;
             animateRun();
             return;
         }
         releasePlayersAndCamera();
-        ObjectLifetimeOps.deleteNoRespawn(this);
+        routine = Routine.DELETE;
     }
 
     private void startThrowAnimation() {
+        // loc_626D6 (sonic3k.asm:129482-129490) installs byte_666C3
+        // (sonic3k.asm:135185-135193). Animate_RawMultiDelay advances by
+        // two bytes before the first read (sonic3k.asm:177654-177681).
         animationIndex = 0;
         animationTimer = 0;
-        mappingFrame = THROW_FRAMES[0][0];
     }
 
     private boolean advanceThrowAnimation() {
-        if (animationIndex >= THROW_FRAMES.length) {
-            return true;
-        }
-        if (animationTimer <= 0) {
-            mappingFrame = THROW_FRAMES[animationIndex][0];
-            animationTimer = THROW_FRAMES[animationIndex][1];
-            animationIndex++;
-            return animationIndex >= THROW_FRAMES.length && animationTimer == 0;
-        }
-        animationTimer--;
+        if (--animationTimer >= 0) return false;
+        // The final zero-delay frame still draws. The following $F4
+        // invokes the throw routine on the next animation dispatch.
+        if (++animationIndex == THROW_FRAMES.length) return true;
+        mappingFrame = THROW_FRAMES[animationIndex][0];
+        animationTimer = THROW_FRAMES[animationIndex][1];
         return false;
     }
 
@@ -282,8 +295,8 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         if (animationTimer >= 0) {
             return;
         }
-        mappingFrame = RUN_FRAMES[animationIndex];
         animationIndex = (animationIndex + 1) % RUN_FRAMES.length;
+        mappingFrame = RUN_FRAMES[animationIndex];
         animationTimer = RUN_DELAY;
     }
 
@@ -402,6 +415,7 @@ public final class CutsceneKnucklesLbz1Instance extends AbstractObjectInstance
         WAIT_AFTER_BOMB,
         WAIT_BEFORE_COLLAPSE,
         COLLAPSE_WAIT,
-        EXIT_RIGHT
+        EXIT_RIGHT,
+        DELETE
     }
 }

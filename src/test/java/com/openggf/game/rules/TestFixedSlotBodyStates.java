@@ -55,12 +55,16 @@ class TestFixedSlotBodyStates {
     void oneSlotFollowsTheLeaderAndRewindAdoptsTheRestoredOwners() {
         var bodies = new FixedSlotBodyStates(1);
         Counter p1 = new Counter(10);
-        bodies.follow(List.of(sonic), List.of(tails), p1);
-        bodies.follow(List.of(tails), List.of(sonic), p1);
+        java.util.function.Supplier<List<?>> noRoster = () -> {
+            throw new AssertionError("a stable slot has no need for a follower roster");
+        };
+        bodies.follow(List.of(sonic), noRoster, p1);
+        bodies.follow(List.of(sonic), noRoster, p1);
+        bodies.follow(List.of(tails), () -> List.of(sonic), p1);
         assertEquals(-1, p1.value, "the new leader starts its own countdown");
         p1.value = 33;
         bodies.forget();
-        bodies.follow(List.of(sonic), List.of(tails), p1);
+        bodies.follow(List.of(sonic), noRoster, p1);
         assertEquals(33, p1.value, "after a restore the slot's state is authoritative");
     }
 }

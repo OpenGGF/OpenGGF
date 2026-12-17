@@ -1,18 +1,23 @@
 package com.openggf.game.soniccd.zones.ccz;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.objects.ccz.CczAnimationTimer;
+import com.openggf.game.soniccd.objects.common.CdGlobalAnimations;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AnimatedPatternManager;
+import com.openggf.level.animation.StageRingAnimationFrameProvider;
 
 /**
  * Collision Chaos act 2 animated tiles through the shared pattern owner (R32A Present, R32C Good Future,
  * R32D Bad Future; R32B has none).
  *
- * <p>Source (docs/scddisasm pin 1ecc5f3a): {@code src/Level/Collision Chaos/Animated Tiles Update (Act 2).asm}.
+ * <p>Source (docs/scddisasm pin ca890322): {@code src/Level/Collision Chaos/Animated Tiles Update (Act 2).asm}.
  * Acts 1 and 3 and the Past stage assemble the one-instruction {@code UpdateAnimTiles: jmp
  * CCAnimTilesLoadArt} ((Act 1 Present).asm:17-18; (Act 2).asm:49-50 for {@code CC_ANIM_TILES_VARIANT=1}), so
  * they have no animated terrain tiles: their {@code LoadPowerupArt} call is object art, not this lane's.
@@ -33,7 +38,8 @@ import com.openggf.level.animation.AnimatedPatternManager;
  * the V-INT is {@code VInt_Level} (Level/Main.asm:821-847). The calls that precede the engine's first frame are
  * the level load's ({@code CdFirstMainLoopIteration}).
  */
-final class CczAnimatedTiles implements AnimatedPatternManager {
+final class CczAnimatedTiles implements AnimatedPatternManager, StageRingAnimationFrameProvider, CczAnimationTimer,
+        RewindSnapshottable<PatternAnimatorSnapshot> {
     private static final int TIMER_RELOAD = 10;                // move.b #10,aniArtTimers (:55)
     private static final int FRAMES = 2;                       // cmpi.b #2,d0 (:59)
 
@@ -77,15 +83,47 @@ final class CczAnimatedTiles implements AnimatedPatternManager {
     }
 
     @Override
-    public void update() {
-        call();
+    public int stageRingAnimationFrame() {
+        return CdGlobalAnimations.currentRingFrame();
+    }
+
+    // ObjDrumPlatform_SolidCycle (Level/Collision Chaos/Objects/Drum Platform/Main.asm:140-154)
+    // reads this byte before VInt_Level updates it. All drums see the same zero.
+    @Override
+    public int aniArtTimer() {
+        return timer;
+    }
+
+    @Override
+    public String key() {
+        return "pattern-animator";
+    }
+
+    @Override
+    public PatternAnimatorSnapshot capture() {
+        return new PatternAnimatorSnapshot(new PatternAnimatorSnapshot.ScriptCounter[0],
+                new PatternAnimatorSnapshot.HandlerCounter[]{
+                        new PatternAnimatorSnapshot.HandlerCounter(timer, frame, 0)}, null);
+    }
+
+    @Override
+    public void restore(PatternAnimatorSnapshot state) {
+        var counters = state.handlerCounters()[0];
+        timer = counters.slot0();
+        frame = counters.slot1();
+        publishFrame();
     }
 
     /** One UpdateAnimTiles call. */
-    private void call() {
+    @Override
+    public void update() {
         if (--timer >= 0) return;                              // subq.b #1,aniArtTimers ; bpl.w (:53-54)
         timer = TIMER_RELOAD;                                  // move.b #10 (:55)
         frame = frame + 1 >= FRAMES ? 0 : frame + 1;           // addq.b #1 ; cmpi.b #2 ; bcs ; moveq #0 (:56-64)
+        publishFrame();
+    }
+
+    private void publishFrame() {
         GraphicsManager graphics = GameServices.graphics();
         boolean textures = graphics.isGlInitialized();
         for (Window window : windows[frame]) {

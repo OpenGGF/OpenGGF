@@ -8,6 +8,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.events.S3kCnzEventWriteSupport;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -152,6 +153,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     private int diagnosticCurrentVIntRunCount;
 
     // ---- Arena collision seam preserved from Task 7 scaffold ----
+    private boolean pendingDelete;
     private boolean arenaCollisionPending;
     private int pendingChunkWorldX;
     private int pendingChunkWorldY;
@@ -255,6 +257,10 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         diagnosticCurrentVIntRunCount = vIntRunCount;
         resetTraceFrameFlags();
         // Arena collision seam is still driven by forceArenaCollisionForTest —
@@ -564,9 +570,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
         // when the parent has entered CNZMiniboss_BossDefeated
         // (sonic3k.asm:145118-145122, 145255-145264).
         diagnosticLastMainBranch = "parent_destroyed";
-        CnzMinibossBlockExplosionControllerChild controller = spawnChild(
-                () -> new CnzMinibossBlockExplosionControllerChild(motion.x, motion.y));
-        controller.dispatchCreation();
+        spawnChild(() -> new CnzMinibossBlockExplosionControllerChild(motion.x, motion.y));
         // loc_6DDD2 clears collision_flags, calls Displace_PlayerOffObject
         // ($8594E), then Go_Delete_Sprite. Each native standing bit releases
         // its player without changing position or velocity. Apply the same
@@ -581,7 +585,9 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
                 rider.setAir(true);
             }
         }
-        setDestroyed(true);
+        // loc_6DDD2 (sonic3k.asm:145263-145269) ends contact now.
+        // Go_Delete_Sprite (sonic3k.asm:179227-179230) frees the slot on its next turn.
+        pendingDelete = true;
         recordTraceBranchIfNotable();
     }
 
@@ -809,9 +815,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
         diagnosticArenaImpactThisFrame = true;
         diagnosticArenaImpactX = worldX;
         diagnosticArenaImpactY = worldY;
-        CnzMinibossBlockExplosionControllerChild controller =
-                spawnChild(() -> new CnzMinibossBlockExplosionControllerChild(worldX, worldY));
-        controller.dispatchCreation();
+        spawnChild(() -> new CnzMinibossBlockExplosionControllerChild(worldX, worldY));
         S3kCnzEventWriteSupport.queueArenaChunkDestruction(
                 services(), worldX, worldY);
     }
@@ -860,7 +864,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        return isDestroyed() ? 0 : TOP_COLLISION_FLAGS;
+        return pendingDelete || isDestroyed() ? 0 : TOP_COLLISION_FLAGS;
     }
 
     @Override
@@ -896,7 +900,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return routine == ROUTINE_MAIN && !isDestroyed();
+        return routine == ROUTINE_MAIN && !pendingDelete && !isDestroyed();
     }
 
     @Override
@@ -986,6 +990,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (pendingDelete) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.CNZ_MINIBOSS);
         if (renderer == null) {
             return;

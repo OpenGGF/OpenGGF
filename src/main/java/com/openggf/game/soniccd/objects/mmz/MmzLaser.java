@@ -6,6 +6,7 @@ import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -17,7 +18,7 @@ import java.util.List;
  * toggles {@code miniSonic}: a subtype-0 laser only catches a full-size player, any other subtype only a mini one.
  * The sounds are FM $C5 (subtype 0) and $BC.
  */
-public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonDirectional {
+public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** byte_20B6DE (objects/r8/laser.asm:243-250): the beam's lower reach by animation frame. */
     private static final int[] REACH = {-12, -28, -44, -60, -76, -92, -108, -124};
 
@@ -26,8 +27,11 @@ public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonD
     private int anim;
     private int mapFrame;
     private int collisionHeight;
-    private CdAnimator animator;
-    private MmzLaser child;                      // oVar2C: the splash
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
+    /** oVar2C: the floor splash's slot, signalled via {@code move.b #1,$2A(a1)} on retract (laser.asm:109, 137-138). */
+    private int childSlot = -1;
     private boolean split;                       // oVar2A of the splash set by its beam
     private int subtype;
     private boolean sheetTwo;
@@ -97,8 +101,8 @@ public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonD
             if (objects != null) {
                 MmzLaser cap = new MmzLaser(new ObjectSpawn(x, y, spawn.objectId(), subtype, 0, false, 0), this, 8);
                 cap.anim = 8;
-                child = cap;
                 objects.addDynamicObjectAfterCurrent(cap);
+                childSlot = cap.isDestroyed() ? -1 : cap.getSlotIndex();
             }
         }
         hit(player);
@@ -111,7 +115,9 @@ public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonD
             d0 = (d0 - 0x10) & 0xFFFF;
             anim--;
             if (anim < 0) {
-                if (child != null) child.split = true;                // move.b #1,$2A(a1)
+                if (slotOccupant(childSlot) instanceof MmzLaser cap && cap.routine == 8) {
+                    cap.split = true;                // move.b #1,$2A(a1)
+                }
                 setDestroyed(true);
                 return;
             }
@@ -187,6 +193,12 @@ public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonD
         signals.flipShrunk();
         if (signals.shrunk()) sprite.applyCustomRadii(5, 0xA); else sprite.applyCustomRadii(9, 0x13);
     }
+
+    int routine() { return routine; }
+    int anim() { return anim; }
+    int mapFrame() { return mapFrame; }
+    int childSlot() { return childSlot; }
+    boolean split() { return split; }
 
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }
 

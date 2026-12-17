@@ -24,7 +24,8 @@ import java.util.List;
  * more than $280 from the camera's. While stopped the platform runs only its top-solid check.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class PpzPlatform extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class PpzPlatform extends CdObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SharedAttachedSpring.Carrier {
     private int routine;
     private int xSub;
     private int ySub;
@@ -82,7 +83,7 @@ public final class PpzPlatform extends CdObject implements ReevaluatingSolidObje
                 // .MakeSpring (Main.asm:64-77): ID $A, X offset subtype2 & $F8, Y 16 above, colour from bit 1.
                 ObjectSpawn spring = new ObjectSpawn(x + (subtype2 & 0xF8), y - 0x10, 0x0A, subtype2 & 2, 0, false, 0);
                 SharedAttachedSpring child = new SharedAttachedSpring(spring, this, subtype2 & 0xF8, -0x10);
-                objects.addDynamicObject(child);
+                spawnDynamicObjectLowestFreeSlot(child);
                 if (child.isDestroyed()) {                    // FindObjSlot failed: ObjPlatform_Destroy
                     destroyRespawnable();
                     return;

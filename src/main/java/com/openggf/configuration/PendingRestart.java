@@ -70,8 +70,8 @@ public final class PendingRestart {
         return changed;
     }
 
-    /** Test seam: forget the running session. */
-    static void clearForTest() {
+    /** End the live session so later settings saves cannot update a retired engine's restart hints. */
+    public static void clearAtShutdown() {
         session = null;
     }
 }

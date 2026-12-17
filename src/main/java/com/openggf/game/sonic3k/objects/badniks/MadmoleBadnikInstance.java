@@ -6,7 +6,6 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -14,6 +13,7 @@ import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SubpixelMotion;
@@ -326,7 +326,8 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
         }
 
         // parent3. The central "parent" object-field policy keeps it transient;
-        // recreateForRewind relinks it to the live cap at the same position.
+        // recreateForRewind relinks it via exact capturedParent when the
+        // construction family is known (and keeps null when the cap is absent).
         private final MadmoleBadnikInstance parent;
         private BodyState state = BodyState.RISING;
         private boolean initialized;
@@ -349,34 +350,24 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
             this.mappingFrame = 0;
         }
 
-        @Override
-        public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            MadmoleBadnikInstance liveParent = findLiveParentForRewind(ctx);
-            return liveParent == null ? null
-                    : new MadmoleBodyChild(liveParent, ctx.spawn().x(), ctx.spawn().y());
+        private MadmoleBodyChild(ObjectSpawn spawn) {
+            this(null, spawn.x(), spawn.y());
         }
 
-        private static MadmoleBadnikInstance findLiveParentForRewind(RewindRecreateContext ctx) {
-            if (ctx == null || ctx.spawn() == null || ctx.objectServices() == null
-                    || ctx.objectServices().objectManager() == null) {
+        @Override
+        public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
+            if (ctx == null || ctx.spawn() == null) {
                 return null;
             }
-            MadmoleBadnikInstance best = null;
-            long bestDistance = Long.MAX_VALUE;
-            for (ObjectInstance instance : ctx.objectServices().objectManager().getActiveObjects()) {
-                if (!(instance instanceof MadmoleBadnikInstance cap) || cap.isDestroyed()) {
-                    continue;
-                }
-                // The body never moves horizontally, so x_pos identifies its cap.
-                long dx = (long) cap.getX() - ctx.spawn().x();
-                long dy = (long) cap.getY() - ctx.spawn().y();
-                long distance = dx * dx + dy * dy;
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = cap;
-                }
-            }
-            return best;
+            // Only legacy snapshots lack a recorded family. Never let a nearby cap
+            // inherit the body of a recorded owner that left the scene.
+            MadmoleBadnikInstance liveParent = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(MadmoleBadnikInstance.class)
+                    : RewindRecreateObjectLinks.nearestObject(ctx, MadmoleBadnikInstance.class, false)
+                            .orElse(null);
+            // Retain the body slot through Go_Delete_Sprite / Delete_Current_Sprite
+            // even after its cap has already unloaded.
+            return new MadmoleBodyChild(liveParent, ctx.spawn().x(), ctx.spawn().y());
         }
 
         @Override
@@ -392,9 +383,10 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
                 case SINKING -> updateSinking();
             }
             // Child_DrawTouch_Sprite (sonic3k.asm:178144-178149) runs after the
-            // routine: if parent3's status bit 7 is set, Go_Delete_Sprite skips
-            // both the touch list and Draw_Sprite for this pass.
-            if (parent.romStatusDeleted()) {
+            // routine: if parent3's status bit 7 is set (or the cap was already
+            // absent on restore), Go_Delete_Sprite skips both the touch list
+            // and Draw_Sprite for this pass.
+            if (parent == null || parent.romStatusDeleted()) {
                 drawTouchThisFrame = false;
                 deletePending = true;
             } else {
@@ -487,7 +479,9 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
             // still drawn and added to the touch list by Child_DrawTouch_Sprite
             // this pass; Delete_Current_Sprite frees the slot next pass. The cap
             // runs earlier in slot order, so it observes the clear next frame.
-            parent.clearBodyBusy();
+            if (parent != null) {
+                parent.clearBodyBusy();
+            }
             deletePending = true;
         }
 
@@ -503,6 +497,11 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
         @Override
         public int getCollisionFlags() {
             return drawTouchThisFrame ? BODY_CHILD_COLLISION_SIZE_INDEX : 0;
+        }
+
+        @Override
+        public boolean publishesTouchResponseListEntryThisFrame() {
+            return drawTouchThisFrame;
         }
 
         @Override

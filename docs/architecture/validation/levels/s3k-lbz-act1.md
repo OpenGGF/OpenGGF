@@ -259,3 +259,63 @@ through `loc_72902` (sonic3k.asm:151938-151941), and the next touch
 scan reads the same coordinates at `Touch_Width` and `Touch_Height`
 (sonic3k.asm:20710-20740). The zone slice checks that the outer arm
 hits Tails on the native frame and knocks him away from the arm.
+
+## Collapse and signpost allocation (16 December 2026)
+
+The carried box opens its ten panels in later slots. Their animations
+can outlive the original box. The boss, arm panels and explosion
+controller own independent turns. On defeat the sign controller keeps
+the boss slot. Both the sign and the base search **after** their parent.
+`TestLbzSignpostAllocation` exercises the carried box and the two
+Knuckles boxes, including table exhaustion, the wall anchor and a
+restore that recreates the children.
+
+A second issue preceded the fight. The thrown bomb's animation changes
+command on the cartridge's forward read. The seven extra updates in
+the old implementation changed where the first blast columns appeared.
+The controller now sets up before moving. Each column moves before the
+next request. The previous visible bounds control when the bomb gives
+way to the columns. A sign bump also gets a 100-point label where there
+is room. The award itself survives a full table.
+
+The table gives the sign and base slots together. The diagnostic used
+`a0f0bf370f` with the Launch Base and sign changes. The four native
+recordings are `lbz_completerun` and the team, Tails and Knuckles
+campaigns' `lbz` segments. These are local row numbers.
+
+| Recording | Collapse starts | Sign appears | Previous pair | Recorded and corrected pair | Eligible dumps near sign |
+| --- | ---: | ---: | --- | --- | ---: |
+| Standalone | 18,656 | 21,508 | 24, 25 | 29, 30 | 77 |
+| Team | 9,865 | 12,045 | 25, 26 | 29, 30 | 108 |
+| Tails | 15,414 | 17,680 | 23, 24 | 29, 30 | 84 |
+| Knuckles | Separate path | 14,919 | 8, 9 | 14, 15 | 116 |
+
+Use `OGGF_SLOT_PROBE=1` and `OGGF_SLOT_PROBE_FULL=1` with
+`-Ptrace-segment -Dtest=TestTraceSegmentLocalizer` and the four
+segments supplied through `-Dtrace.segment=@<list>`. Each comparison
+starts 500 rows before the sign and ends 699 rows after its arrival.
+Slots 4 through 92 agree on occupancy on all 385 eligible dumps.
+The team score label had been absent on nine dumps beginning at 12,123.
+The first 241 rows from each of the three collapse starts supply 35
+more dumps apiece. Those 105 also agree.
+
+The four whole recordings cover 146,228 physical rows. The strict
+replay compared 145,582. The diagnostic compared 10,213 eligible slot
+dumps across the full recordings and found 2,474 with differences
+outside the selected windows. Occupancy cannot establish every object's
+identity, exact animation, position or visibility between dumps.
+
+The rewind scan now distinguishes a holder from the objects declared
+inside it. The box rig holds piece state while the nested panel is an
+object. Both the panel and the other new owners have to pass the
+destructive round trip. The check ran 1,114 isolated cases and counted
+263 separately declared object graphs without missing prerequisites.
+
+## Tunnel exhaust after rewind
+
+`TestAutomaticTunnelObjectInstance` takes a snapshot with the first
+two puffs in flight. It compares the controller, smoke frames and
+velocity against the uninterrupted side exit until the controller
+expires. This check uses the same exit speed in both acts. The
+[Act 2 check](s3k-lbz-act2.md#restoring-the-laser-and-exhaust)
+covers the water spray.

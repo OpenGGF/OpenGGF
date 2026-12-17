@@ -108,12 +108,30 @@ public final class StageplayStore {
             if (version == null || !version.isIntegralNumber() || !version.canConvertToInt())
                 throw new IOException("Stageplay version must be an integer");
             int sourceVersion = version.intValue();
-            if (sourceVersion != StageplayDocument.VERSION)
+            if (sourceVersion == StageplayDocument.PREVIOUS_VERSION) upgradePrevious(object);
+            else if (sourceVersion != StageplayDocument.VERSION)
                 throw new IOException("Unsupported Stageplay version: " + sourceVersion);
             return JSON.treeToValue(object, StageplayDocument.class);
         } catch (IllegalArgumentException error) {
             throw new IOException("Invalid Stageplay document", error);
         }
+    }
+
+    /**
+     * v9 shipped in 0.7. v10 adds only {@code puppets[].modes}; a v9 Live player never switches
+     * mode, so its empty list reproduces the v9 meaning exactly. Every other field is unchanged
+     * and still read strictly. Writes always use the current version.
+     */
+    private static void upgradePrevious(ObjectNode document) throws IOException {
+        var puppets = document.get("puppets");
+        if (puppets != null && puppets.isArray()) {
+            for (var puppet : puppets) {
+                if (!(puppet instanceof ObjectNode track)) continue; // strict binding reports the shape
+                if (track.has("modes")) throw new IOException("Stageplay v9 puppets have no modes");
+                track.putArray("modes");
+            }
+        }
+        document.put("version", StageplayDocument.VERSION);
     }
 
     private static ObjectMapper createMapper() {

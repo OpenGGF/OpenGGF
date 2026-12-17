@@ -7,6 +7,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -141,22 +142,25 @@ public final class MmzCollapseFloor extends MmzObject implements ReevaluatingSol
 
     /** A falling piece: {@code oSubtype2} non-zero (objects/r8/collapse_floor.asm:152-201). */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-    static final class Piece extends MmzObject implements ObjectVisualFacing.NonDirectional {
+    static final class Piece extends MmzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         /** addi.l #$4000; cmpi.l #$160000; ble.s (objects/r8/collapse_floor.asm:187-191). */
         private static final int GRAVITY = 0x4000, MAX_SPEED = 0x160000;
-        private final int mapFrame;
+        private int mapFrame;
         private int routine;
         private int timer;
         private int speed;
         private long yFixed;
 
         Piece(int x, int y, int timer, int mapFrame, int tileWord, ObjectSpawn parent) {
-            super(new ObjectSpawn(x, y, parent.objectId(), 0, parent.renderFlags(), false, 0),
-                    "Collapse floor piece");
+            this(new ObjectSpawn(x, y, parent.objectId(), 0, parent.renderFlags(), false, 0));
             this.timer = timer;                            // move.w #4,obj.var_2a(a1) for the upper piece only
             this.mapFrame = mapFrame;
             this.tileWord = tileWord;
-            this.yFixed = (long) y << 16;
+        }
+
+        private Piece(ObjectSpawn spawn) {
+            super(spawn, "Collapse floor piece");
+            this.yFixed = (long) spawn.y() << 16;
         }
 
         @Override
@@ -182,6 +186,12 @@ public final class MmzCollapseFloor extends MmzObject implements ReevaluatingSol
                 }
             }
         }
+
+        int mapFrame() { return mapFrame; }
+        int routine() { return routine; }
+        int timer() { return timer; }
+        int speed() { return speed; }
+        long yFixed() { return yFixed; }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {

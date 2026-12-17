@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -170,15 +171,20 @@ public final class ObjFallingBlock extends CdObject implements ReevaluatingSolid
     int routine() { return routine; }
 
     /** A broken piece ({@code BlockPieceObject}, objects/r5/block.asm:171-197): subtype -1 of the block's ID. */
-    static final class Piece extends CdObject implements ObjectVisualFacing.NonDirectional {
+    static final class Piece extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         private long xFixed;
         private long yFixed;
-        private final int xSpeed;
+        // All four pieces have subtype $FF. Keep the per-piece velocity and frame in the snapshot.
+        private int xSpeed;
         private int ySpeed;
-        private final int mapFrame;
+        private int mapFrame;
+
+        private Piece(ObjectSpawn spawn) {
+            super(spawn, "Falling block piece");
+        }
 
         Piece(int x, int y, int xSpeed, int ySpeed, int mapFrame, int tileWord, ObjectSpawn parent) {
-            super(new ObjectSpawn(x, y, parent.objectId(), 0xFF, parent.renderFlags(), false, 0), "Falling block piece");
+            this(new ObjectSpawn(x, y, parent.objectId(), 0xFF, parent.renderFlags(), false, 0));
             this.xFixed = (long) x << 16;
             this.yFixed = (long) y << 16;
             this.xSpeed = xSpeed;

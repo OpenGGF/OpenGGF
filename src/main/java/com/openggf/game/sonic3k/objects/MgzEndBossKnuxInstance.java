@@ -93,6 +93,8 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             {-0x400, 0}, {-0x400, 0x400}, {0, 0x400}, {0x400, 0x400},
             {0x400, 0}, {0x400, -0x400}, {0, -0x400}, {-0x400, 0}
     };
+    /** ROM: byte_6D598 (sonic3k.asm:144430-144431), written to $3A(a0) by loc_6D51A. */
+    private static final int[] LOWER_DRILL_POSES = {0, 8, 0, 8, 0, 2, 0, 2};
 
     public MgzEndBossKnuxInstance(ObjectSpawn spawn) {
         this(spawn, false);
@@ -290,9 +292,10 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             MotionSeed seed = queuedSeed;
             int offsetIndex = Math.floorMod(seed.tableOffset() >> 1, DROP_OFFSETS.length);
             int velocityIndex = Math.floorMod(seed.angle() >> 1, FULL_VELOCITIES.length);
-            // loc_6D51A halves the selector again for byte_6D5A0 (sonic3k.asm:144385-144433).
+            // loc_6D51A writes byte_6D598 to $3A(a0) and halves the selector again
+            // for byte_6D5A0 (sonic3k.asm:144385-144433).
             boolean flip = (offsetIndex >> 1) == 1 || (offsetIndex >> 1) == 2;
-            setDrillPose(seed.angle(), flip);
+            setDrillPose(seed.angle(), flip, LOWER_DRILL_POSES[offsetIndex]);
             state.x = seed.baseX() + DROP_OFFSETS[offsetIndex][0];
             state.y = seed.baseY() + DROP_OFFSETS[offsetIndex][1];
             state.xFixed = state.x << 16; state.yFixed = state.y << 16;
@@ -393,6 +396,13 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         services().playSfx(Sonic3kSfx.BOSS_HIT.id);
     }
 
+    @Override
+    boolean isEndBossDefeatFadeStarted() {
+        // loc_6C890 sets $38 bit 4 (sonic3k.asm:143224-143228), releasing
+        // Obj_RobotnikShipWait, loc_6CC58, and both loc_6CEF0 lower drill parts.
+        return defeatLocEntered;
+    }
+
     private void updateDefeat() {
         // Wait_FadeToLevelMusic reloads the timer and jumps directly to
         // loc_6C890. Obj_Wait then owns the full 120 passes before loc_6C8B4
@@ -402,11 +412,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             defeatLocEntered = true;
             spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(Sonic3kMusic.MGZ2.id));
             defeatTimer = (2 * 60) - 1;
-            for (int i = 0; i < 3; i++) {
-                int debrisIndex = i;
-                spawnChild(() -> new MgzEndBossKnuxDefeatPart(new ObjectSpawn(
-                        state.x, state.y, 0, debrisIndex << 1, 0, false, 0)));
-            }
+            spawnEndBossDefeatDebris();
             return;
         }
         if (!capsuleSpawned) {

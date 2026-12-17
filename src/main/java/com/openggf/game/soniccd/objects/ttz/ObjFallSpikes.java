@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -33,6 +34,7 @@ public final class ObjFallSpikes extends TtzObject implements ReevaluatingSolidO
     private int gravity;
     private int counter;
     private int yVel;
+    @RewindCapturedReference(reason = "The falling spikes move and delete their tip after restore")
     private ObjFallSpikesTip tip;
 
     public ObjFallSpikes(ObjectSpawn spawn) {
@@ -66,8 +68,12 @@ public final class ObjFallSpikes extends TtzObject implements ReevaluatingSolidO
         yRadius = 0x40;
         tileWord = TtzObjectArt.FALL_SPIKES_TILE;
         gravity = y <= staticWaterY() ? 0x3000 : 0x1000;         // cmp.w static_water_y,d1; ble
-        tip = new ObjFallSpikesTip(this);
-        spawnChildAfter(tip);                                    // bne.s locret_20EA22
+        ObjFallSpikesTip spawned = spawnChild(() -> new ObjFallSpikesTip(this));
+        tip = spawned.getSlotIndex() >= 0 && !spawned.isDestroyed() ? spawned : null;   // bne.s locret_20EA22
+    }
+
+    void tipUnloaded(ObjFallSpikesTip part) {
+        if (tip == part) tip = null;
     }
 
     /** FallSpikesObject_0_Routine2 and sub_20EA2E (objects/r4/fall_spikes.asm:81-111). */

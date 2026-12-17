@@ -4,12 +4,10 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.FixedRuntimeObjectInstance;
-import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.RewindRecreateContext;
-import com.openggf.trace.TraceCharacterState;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.ZeroScalarArgsRewindRecreatable;
+import com.openggf.trace.TraceCharacterState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -29,7 +27,7 @@ import java.util.List;
  * Powerup/Main.asm:157-188); {@link CommonObjectArt#TIME_STARS} is that sheet.
  */
 public final class CdTimeStars extends CdObject implements FixedRuntimeObjectInstance,
-        ObjectVisualFacing.NonDirectional, RewindRecreatable {
+        ObjectVisualFacing.NonDirectional, ZeroScalarArgsRewindRecreatable {
     /** {@code cmpi.b #$18,d1}: the trail phase steps 4 bytes up to $14 (Powerup/Main.asm:118-126). */
     private static final int PHASE_WRAP = 0x18;
     /** {@code cmpi.b #6,zone}: Metallic Madness chooses the tile priority by layer (Powerup/Main.asm:96-101). */
@@ -40,12 +38,9 @@ public final class CdTimeStars extends CdObject implements FixedRuntimeObjectIns
     private int phase;
     private int spriteFlip;
     private int mapFrame;
-    private CdAnimator animator;
-    /** The animator's script bytes, kept as scalars so a rewind restore rebuilds it exactly. */
-    private int prevAnim = -1;
-    private int animFrame;
-    private int animTime;
-    private int animFlip;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
 
     public CdTimeStars(int animation) {
         super(new ObjectSpawn(0, 0, 0x03, 0, 0, false, 0), "Time stars");
@@ -55,11 +50,6 @@ public final class CdTimeStars extends CdObject implements FixedRuntimeObjectIns
     public int animation() { return animation; }
 
     public int mappingFrame() { return mapFrame; }
-
-    @Override
-    public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        return new CdTimeStars(animation);
-    }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
@@ -101,9 +91,6 @@ public final class CdTimeStars extends CdObject implements FixedRuntimeObjectIns
         int status = TraceCharacterState.statusByteFromSprite(player);
         if (animator == null) {
             animator = animator(e -> e.offset("powerupAnimations"), animation);
-            if (animator != null && prevAnim >= 0) {                  // after a rewind restore
-                animator.restoreScriptState(new int[] {prevAnim, animFrame, animTime, mapFrame, animFlip});
-            }
         }
         if (animator != null) {
             animator.step();
@@ -111,11 +98,6 @@ public final class CdTimeStars extends CdObject implements FixedRuntimeObjectIns
             // Animations 5 to 8 all have speed 0 (Animations.asm: byte_23EDE2, byte_23EDEE, byte_23EE28,
             // byte_23EE62), so every call shows a frame and rewrites the flip bits (Object Animate.asm:25-41).
             spriteFlip = (status ^ animator.flipBits()) & 3;
-            int[] state = animator.scriptState();
-            prevAnim = state[0];
-            animFrame = state[1];
-            animTime = state[2];
-            animFlip = state[4];
         }
     }
 

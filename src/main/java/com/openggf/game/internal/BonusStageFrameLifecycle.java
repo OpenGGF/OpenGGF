@@ -45,9 +45,12 @@ public final class BonusStageFrameLifecycle {
         if (provider instanceof BonusStageDebugControls controls) controls.cycleObjectSourceFilter();
     }
 
-    public static void beforeReplayFrame(GameplayModeContext context) {
-        if (activeProvider(context) != null) updateOverlay(context.getWorldSession().getGameModule().getTitleCardProvider(),
-                context.getWorldSession());
+    /** Returns true when the bonus stage owns this row's title overlay. */
+    public static boolean beforeReplayFrame(GameplayModeContext context) {
+        if (activeProvider(context) == null) return false;
+        var world = context.getWorldSession();
+        updateOverlay(world.getGameModule().getTitleCardProvider(), world);
+        return true;
     }
 
     public static void afterReplayFrame(GameplayModeContext context) {

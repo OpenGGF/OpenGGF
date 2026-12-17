@@ -23,9 +23,13 @@ import java.util.List;
  * read through {@link PpzRampPlayer}. Shipped {@code FixBugs = 0}: {@code FindObjSlot}'s result is not tested
  * (Main.asm:44,67), so a full object pool would write past it; a full pool simply skips the plant here
  * (bounded admission, no RAM model).
+ *
+ * <p>A rewind restore rebuilds a {@code FindObjSlot} plant from its captured spawn in its captured slot; the
+ * generic field restore then puts back its routine, subtype, oVar2A/oVar2C, position, frame and sizes.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class Obj3DPlant extends CdObject implements ObjectVisualFacing.NonDirectional {
+public final class Obj3DPlant extends CdObject implements ObjectVisualFacing.NonDirectional,
+        com.openggf.level.objects.SpawnRewindRecreatable {
     /** Obj3DPlant_Offsets1 and _Offsets2 (3D Ramp/Main.asm:89-90). */
     private static final int[] ROW_OFFSETS = {0x40, 0x80, 0xFFC0, 0xFF80};
     private static final int[] FRONT_OFFSETS = {0, 0x60, 0xFFA0};

@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.objects.ssz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 
 /**
@@ -20,12 +21,14 @@ import com.openggf.level.objects.TouchResponseProvider;
  * over its starting value, then deletes. It is drawn every frame and never range-checked.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjJumpSpikeBall extends SszObject implements ObjectVisualFacing.NonDirectional, TouchResponseProvider {
+public final class ObjJumpSpikeBall extends SszObject
+        implements ObjectVisualFacing.NonDirectional, TouchResponseProvider, SpawnRewindRecreatable {
     /** oColType of the ball (:58): category $80 (hurt), size $35. */
     private static final int BALL_COLLISION = 0xB5;
     private static final int LAUNCH_PERIOD = 0x96;
 
-    private final boolean ball;
+    /** {@code obj.subtype_2 != 0}: mutable so rewind capture restores ball vs launcher identity. */
+    private boolean ball;
     private int timer;
     /** oVar30 and oVar34: the ball's axis velocity and acceleration, 16.16. */
     private int velocity;

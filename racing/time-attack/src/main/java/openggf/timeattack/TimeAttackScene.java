@@ -272,8 +272,8 @@ public final class TimeAttackScene implements ModScene {
         void create(RoomAccessPolicy policy, RoomPassword password);
     }
 
-    private void openAccess(CreateRoom create) {
-        accessView = new RoomAccessView(new RoomAccessView.Actions() {
+    private void openAccess(RoomAccessView.Route route, CreateRoom create) {
+        accessView = new RoomAccessView(route, new RoomAccessView.Actions() {
             @Override public void create(boolean privateRoom, boolean membersCanInvite, String password) {
                 accessView.close();
                 accessView = null;
@@ -439,7 +439,9 @@ public final class TimeAttackScene implements ModScene {
                 request.act(), request.character(), state.characterPolicy(), state.lockedCharacter(),
                 state.windowSeconds(), votePool, request.kind(), state.competitionSettings());
         switch (mode) {
-            case HOST_LAN -> openAccess((policy, password) -> session.hostLan(setup, fingerprint.get(), policy, password));
+            case HOST_LAN -> openAccess(settings.masterAddress().isPresent()
+                            ? RoomAccessView.Route.DIRECT : RoomAccessView.Route.LAN_ONLY,
+                    (policy, password) -> session.hostLan(setup, fingerprint.get(), policy, password));
             case JOIN_LAN -> {
                 session.joinLan(joinInvite, request.character(), fingerprint.get());
                 joinInvite = "";
@@ -469,7 +471,8 @@ public final class TimeAttackScene implements ModScene {
                     new ServerBrowserView.Actions() {
                         @Override public void join(ControlMessage.RoomSummary room) { session.joinMasterRoom(room); }
                         @Override public void create(String routing) {
-                            openAccess((policy, password) -> session.createMasterRoom(routing, policy, password));
+                            openAccess(RoomAccessView.Route.valueOf(routing),
+                                    (policy, password) -> session.createMasterRoom(routing, policy, password));
                         }
                         @Override public void joinCode() {
                             codeEditor = new TextEntry("JOIN BY CODE", "", 32, " -").masked()
@@ -805,7 +808,8 @@ public final class TimeAttackScene implements ModScene {
     private String subtitle() {
         return switch (state.mode()) {
             case SOLO -> "Race the route against your best ghost";
-            case HOST_LAN -> "Open a room for players on your network";
+            case HOST_LAN -> settings.masterAddress().isPresent()
+                    ? "The master can list a public room" : "Open a room for players on your network";
             case JOIN_LAN -> "Join a room with the host's LAN invite";
             case BROWSE -> "Find rooms on the master server";
         };

@@ -118,7 +118,6 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     private boolean initialized;
     private boolean liftChildrenSpawned;
     private boolean pressPresentationStarted;
-    private boolean wasOnScreen;
     private byte[] savedPaletteLine2;
     private boolean switchChildSpawned;
     private boolean deleteOnNextDispatch;
@@ -185,14 +184,20 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             case ROUTINE_LAUNCH_PLAYERS -> routineLaunchPlayers();
             default -> routine = ROUTINE_CAMERA_LOCK;
         }
-        // ROM BuildSprites sets render_flags bit 7 after object execution. Keep
-        // that previous-pass visibility even in headless/rewind runs. ObjSlot
-        // uses width $18; the default BuildSprites Y extent is $20.
-        Camera camera = services().camera();
-        wasOnScreen = camera == null || (getX() + 0x18 >= camera.getX()
-                && getX() - 0x18 < camera.getX() + camera.getWidth()
-                && getY() + 0x20 >= camera.getY()
-                && getY() - 0x20 < camera.getY() + camera.getHeight());
+    }
+
+    // ObjSlot_CutsceneKnux_MHZ2 (sonic3k.asm:134859-134865) stores
+    // width then height per SetUp_ObjAttributesSlotted (sonic3k.asm:178974-178981).
+    // Render_Sprites tests both extents against
+    // the copied camera after object execution (sonic3k.asm:36376-36410).
+    @Override
+    public int getOnScreenHalfWidth() {
+        return 0x1C;
+    }
+
+    @Override
+    public int getOnScreenHalfHeight() {
+        return 0x18;
     }
 
     private void routineInit() {
@@ -379,25 +384,9 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             return;
         }
         leafSpawnTimer = leafSpawnPeriod;
-        spawnFreeChild(() -> new Mhz2KnucklesLeafParticle(buildLeafParticleSpec()));
-    }
-
-    private LeafParticleSpec buildLeafParticleSpec() {
-        Camera camera = services().camera();
-        // loc_63324 uses Camera_X_pos_copy plus one folded random word in
-        // the native 320px span. Center that same span in widescreen instead of
-        // shifting every leaf to the left margin; do not add particles/RNG calls.
-        int cameraX = camera != null ? nativeCameraX(camera) : 0;
-        int cameraY = camera != null ? camera.getY() & 0xFFFF : 0;
-        int randomX = services().rng() != null ? services().rng().nextWord() & 0x01FF : 0;
-        if (randomX >= 0x0140) {
-            randomX = (randomX & 0x003F) << 2;
-        }
-        return new LeafParticleSpec(
-                cameraX + randomX,
-                cameraY + LEAF_CAMERA_Y_OFFSET,
-                -((leafStrength & 0xFF) << 1)
-        );
+        // sub_65EB4 (sonic3k.asm:134259-134269) only installs the
+        // callback and parent. An earlier slot waits for the next pass.
+        spawnFreeChild(() -> new Mhz2KnucklesLeafParticle(this));
     }
 
     private int animateRawNoSstMultiDelay() {
@@ -436,7 +425,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
         // loc_632AE -> loc_62422 retires the press actor once its previous
         // render_flags bit 7 clears. The independent carriers keep lifting P1/P2;
         // only those carriers continue the blower sound (loc_633D6).
-        if (!wasOnScreen) {
+        if (!isWithinSolidContactBounds()) {
             restorePaletteLine2Snapshot();
             // The ROM reloads PLC_Monitors over shared VRAM here. Our monitor
             // renderer owns a separate ROM-backed sheet, unaffected by press DPLC.
@@ -591,29 +580,35 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
         renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
     }
 
-    private record LeafParticleSpec(int x, int y, int yVelocity) {
-    }
-
     private static final class Mhz2KnucklesLeafParticle extends AbstractObjectInstance
             implements SpawnRewindRecreatable {
         private int x;
         private int y;
         private int yVelocity;
 
-        private Mhz2KnucklesLeafParticle(LeafParticleSpec spec) {
-            super(new ObjectSpawn(spec.x(), spec.y(), Sonic3kObjectIds.CUTSCENE_KNUCKLES, 0x20, 0,
-                    false, spec.yVelocity()),
-                    "MHZ2KnucklesLeaf");
-            this.x = spec.x();
-            this.y = spec.y();
-            this.yVelocity = spec.yVelocity();
+        private CutsceneKnucklesMhz2Instance parent;
+
+        private Mhz2KnucklesLeafParticle(CutsceneKnucklesMhz2Instance parent) {
+            this(new ObjectSpawn(0, 0, Sonic3kObjectIds.CUTSCENE_KNUCKLES, 0x20, 0, false, 0));
+            this.parent = parent;
         }
 
         private Mhz2KnucklesLeafParticle(ObjectSpawn spawn) {
             super(spawn, "MHZ2KnucklesLeaf");
-            this.x = spawn.x();
-            this.y = spawn.y();
-            this.yVelocity = (short) spawn.rawYWord();
+        }
+
+        // loc_63324 (sonic3k.asm:130530-130554) reads the current strength
+        // after the press animation and consumes one random word on the
+        // leaf's own turn. Widescreen keeps the native 320-pixel span.
+        private void initialize(Camera camera) {
+            int offset = services().rng().nextWord() & 0x01FF;
+            if (offset >= 0x0140) {
+                offset = (offset & 0x003F) << 2;
+            }
+            x = NativeViewportFraming.nativeLeft(camera.getXCopy(), camera.getWidth()) + offset;
+            y = (camera.getYCopy() & 0xFFFF) + LEAF_CAMERA_Y_OFFSET;
+            yVelocity = -(parent.leafStrength << 1);
+            parent = null;
         }
 
         @Override
@@ -638,9 +633,14 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            y += yVelocity;
             Camera camera = services().camera();
-            int deleteY = (camera != null ? camera.getY() : 0) + LEAF_DELETE_CAMERA_Y_OFFSET;
+            if (parent != null) {
+                initialize(camera);
+            }
+            // loc_63372 (sonic3k.asm:130556-130564) compares unsigned
+            // words against the live camera, including on the first move.
+            y = (y + yVelocity) & 0xFFFF;
+            int deleteY = (camera.getY() + LEAF_DELETE_CAMERA_Y_OFFSET) & 0xFFFF;
             if (y <= deleteY) {
                 setDestroyed(true);
             }
@@ -663,6 +663,9 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (parent != null) {
+                return;
+            }
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_LEAVES);
             if (renderer == null || !renderer.isReady()) {
                 return;

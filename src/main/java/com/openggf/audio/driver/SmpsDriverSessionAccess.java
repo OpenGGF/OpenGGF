@@ -2,6 +2,7 @@ package com.openggf.audio.driver;
 
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
 import com.openggf.audio.smps.SmpsLogicalWriteTarget;
+import com.openggf.audio.smps.SmpsSequencerHost.RestoreFadeRules;
 
 /**
  * Restricted logical-write boundary supplied by the session composition root.
@@ -16,8 +17,8 @@ public interface SmpsDriverSessionAccess extends SmpsLogicalWriteTarget {
 
     boolean fadeOutCompletesWithGlobalStop();
 
-    default boolean checksRestoreFadeDelayFirst(SmpsSourceDescriptor source) {
-        return false;
+    default RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
+        return RestoreFadeRules.DEFAULT;
     }
 
     default boolean requestInServiceRestore(SmpsSourceDescriptor source) {

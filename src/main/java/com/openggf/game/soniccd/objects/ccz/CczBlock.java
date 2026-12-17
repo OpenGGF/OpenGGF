@@ -21,7 +21,8 @@ import java.util.List;
  * test on the base X with no on-screen exemption, then {@code DespawnObjectR3} (:36-50).
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczBlock extends CczObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class CczBlock extends CczObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SharedAttachedSpring.Carrier {
     static final int TILE = 0x433E;
 
     private int baseX;               // oVar32
@@ -58,7 +59,7 @@ public final class CczBlock extends CczObject implements ReevaluatingSolidObject
         if (objects == null) return true;
         ObjectSpawn spring = new ObjectSpawn(x, y, 0x0A, ((spawn.subtype() & 1) << 1), 0, false, 0);
         SharedAttachedSpring child = new SharedAttachedSpring(spring, this, 0, (byte) 0xEA);   // oVar39 = $EA
-        objects.addDynamicObjectAfterCurrent(child);                  // jsr SpawnObjectAfter (legacy)
+        spawnDynamicObject(child);                                    // jsr SpawnObjectAfter (legacy)
         if (child.isDestroyed()) {                                    // bne: jmp DeleteObject
             setDestroyed(true);
             return false;

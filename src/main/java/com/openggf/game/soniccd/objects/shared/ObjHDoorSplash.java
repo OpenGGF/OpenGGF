@@ -6,6 +6,7 @@ import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -14,9 +15,12 @@ import java.util.List;
  * {@code subtype} of {@code SplashAnims}, played once; sound $A2 for subtypes 0-1 and $A1 from 2 up.
  * The tile is {@code SetObjectSpriteTile} index $D.
  */
-public final class ObjHDoorSplash extends CdObject implements ObjectVisualFacing.NonDirectional {
+public final class ObjHDoorSplash extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private int routine;
-    private CdAnimator animator;
+    /** A restore rebuilds the splash from its spawn; the script cursor returns through {@link #rewindAnimation}. */
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
     private boolean initialised;
 

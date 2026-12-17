@@ -1,10 +1,11 @@
 package com.openggf.game.soniccd.objects.wwz;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -17,6 +18,9 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * allocates a spikes object (secondary subtype 1, collision $B5) that lives until the animation loops to
  * index 1. Init allocates the silk (secondary subtype -1) and deletes the badnik if there is no slot.
  * Act 3's index leaves $33 to {@code NullObject}.
+ *
+ * <p>A part holds only the badnik's slot word ({@code move.w a0,oMinoParent(a1)}, :86, :223), so a rewind rebuilds it
+ * from its captured spawn and restores its slot, role and body art; the badnik's animation cursor returns with it.
  */
 public final class ObjMinomusi extends WwzBadnik {
     private static final int SET_WAIT = 2, WAIT_PLAYER = 4, START_DROP = 6, DROP = 8, START_RETRACT = 0xA,
@@ -30,7 +34,9 @@ public final class ObjMinomusi extends WwzBadnik {
     private int yVel;
     private int startY;
     private int dropY;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     /** {@code oAnimFrame}: the script index after the last {@code AnimateObject}. */
     private int animFrame;
     private boolean initialised;
@@ -44,19 +50,34 @@ public final class ObjMinomusi extends WwzBadnik {
     protected void run(PlayableEntity player) {
         AbstractPlayableSprite sprite = sprite(player);
         switch (routine) {
-            case 0 -> {
-                init();
-                if (isDestroyed()) return;
-                setWait();
+            // Each setup enters the next routine on the same turn. See MinomusiObject_0_Routine2
+            // (objects/r6/minomusi.asm:77-96) and MinomusiObject_0_Routine6 (objects/r6/minomusi.asm:117-179).
+            case 0, SET_WAIT, WAIT_PLAYER -> {
+                if (routine == 0) {
+                    init();
+                    if (isDestroyed()) return;
+                }
+                if (routine == SET_WAIT) setWait();
+                waitPlayer(sprite);
             }
-            case SET_WAIT -> setWait();
-            case WAIT_PLAYER -> waitPlayer(sprite);
-            case START_DROP -> { routine += 2; yVel = 0x80000; }
-            case DROP -> drop();
-            case START_RETRACT -> { routine += 2; yVel = damaged ? 0x20000 : 0x70000; }
-            case RETRACT -> retract();
-            case START_ATTACK -> startAttack();
-            case ATTACK -> attack();
+            case START_DROP, DROP -> {
+                if (routine == START_DROP) {
+                    routine = DROP;
+                    yVel = 0x80000;
+                }
+                drop();
+            }
+            case START_RETRACT, RETRACT -> {
+                if (routine == START_RETRACT) {
+                    routine = RETRACT;
+                    yVel = damaged ? 0x20000 : 0x70000;
+                }
+                retract();
+            }
+            case START_ATTACK, ATTACK -> {
+                if (routine == START_ATTACK) startAttack();
+                attack();
+            }
             default -> { }
         }
     }
@@ -74,10 +95,9 @@ public final class ObjMinomusi extends WwzBadnik {
         startY = y;
         dropY = (y + 95) & 0xFFFF;
         initialised = true;
-        var objects = services().objectManager();
-        if (objects == null) return;
-        // jsr FindNextObjSlot: beq.s .SpawnSilk, else jmp DeleteObject (the badnik is gone without drawing).
-        objects.addDynamicObjectAfterCurrent(new ObjMinomusiPart(this, ObjMinomusiPart.Role.SILK));
+        // MinomusiSpawnChildSetup (objects/r6/minomusi.asm:56-75) requires a later silk slot.
+        var silk = spawnChild(() -> new ObjMinomusiPart(this, ObjMinomusiPart.Role.SILK));
+        if (silk.getSlotIndex() < 0) ObjectLifetimeOps.deleteNoRespawn(this);
     }
 
     /** ObjMinomusi_SetWait (:90-93). */
@@ -135,26 +155,14 @@ public final class ObjMinomusi extends WwzBadnik {
         time = (time - 1) & 0xFFFF;
         if (time == 0) routine = START_RETRACT;
         if (animator == null) return;
-        stepAnimation();
-        if (damaged || animFrame != 0x1E) return;
-        var objects = services().objectManager();
-        if (objects != null) objects.addDynamicObjectAfterCurrent(new ObjMinomusiPart(this, ObjMinomusiPart.Role.SPIKES));
-        if (renderFlagOnScreen()) services().playSfx(WwzSounds.B7);   // tst.b oSprFlags(a0) / FM_B7
-    }
-
-    /**
-     * {@code AnimateObject} over Ani_Minomusi, also keeping {@code oAnimFrame}: the script index
-     * advances once a step, shows script value {@code oAnimFrame}, and a $FF loops to index 1.
-     */
-    private void stepAnimation() {
-        int before = animator.anim;
         animator.step();
         mapFrame = animator.mapFrame();
-        var provider = artProvider();
-        int table = WwzObjectCatalogue.offset(provider.payload(), "minoAnimations");
-        int script = table + (short) provider.image().u16(table + before * 2);
-        if (provider.image().u8(script + 1 + animFrame) == 0xFF) animFrame = 0;
-        animFrame++;
+        animFrame = animator.scriptState()[1];
+        if (damaged || animFrame != 0x1E) return;
+        // MinomusiAnimate (objects/r6/minomusi.asm:177-205) only sounds a successful spawn.
+        var spike = spawnChild(() -> new ObjMinomusiPart(this, ObjMinomusiPart.Role.SPIKES));
+        if (spike.getSlotIndex() < 0) return;
+        if (renderFlagOnScreen()) services().playSfx(WwzSounds.B7);   // tst.b oSprFlags(a0) / FM_B7
     }
 
     int startY() { return startY; }
@@ -170,17 +178,22 @@ public final class ObjMinomusi extends WwzBadnik {
 
     /** The silk and the spikes: copies of the badnik's slot that follow it (:236-271). */
     static final class ObjMinomusiPart extends WwzObject
-            implements TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+            implements TouchResponseProvider, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         enum Role { SILK, SPIKES }
 
         /** obj.var_38: the badnik's slot, which each part tests ({@code movea.w obj.var_38(a0),a1}, :211, :226). */
-        private final int parentSlot;
-        private final boolean damagedBody;
-        private final Role role;
+        private int parentSlot = -1;
+        private boolean damagedBody;
+        /** {@code oSubtype2}: -1 the silk, 1 the spikes (:75, :212); the part's {@code oSubtype} stays clear. */
+        private Role role = Role.SILK;
+
+        /** A part's shell: its slot, role and art come from the badnik or a rewind. */
+        private ObjMinomusiPart(ObjectSpawn spawn) {
+            super(spawn, "MinomusiPart");
+        }
 
         ObjMinomusiPart(ObjMinomusi parent, Role role) {
-            super(new ObjectSpawn(parent.x, role == Role.SILK ? parent.y : parent.y + 4, 0x33, 0, 0, false, 0),
-                    role == Role.SILK ? "MinomusiSilk" : "MinomusiSpikes");
+            this(new ObjectSpawn(parent.x, role == Role.SILK ? parent.y : parent.y + 4, 0x33, 0, 0, false, 0));
             this.parentSlot = parent.getSlotIndex();
             this.damagedBody = parent.damaged();
             this.role = role;

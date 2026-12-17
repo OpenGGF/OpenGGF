@@ -9,6 +9,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -32,7 +33,7 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjCollapsePlatform extends CdObject implements ReevaluatingSolidObject,
-        ObjectVisualFacing.NonDirectional {
+        ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** {@code ObjCollapsePlatform_Index} (scddisasm/src/Level/Palmtree Panic/Objects/Collapsing Platform/Main.asm:24-28). */
     private static final int INIT = 0, MAIN = 2, DELAY = 4, FALL = 6;
     /** Obj tile word for platform and pieces (ObjCollapsePlatform_Init, Main.asm:35; the piece loops 182 and 279). */
@@ -45,7 +46,11 @@ public final class ObjCollapsePlatform extends CdObject implements ReevaluatingS
     private static final int DELETE_BELOW_PLAYER = 0x200;
 
     private int routine = INIT;
-    private final boolean piece;
+    /**
+     * A piece from BreakUp rather than a layout entry. Not final: a rewind recreates a dynamic piece through the
+     * {@code ObjectSpawn} constructor ({@link SpawnRewindRecreatable}) and the captured field makes it a piece again.
+     */
+    private boolean piece;
     private int subtype;
     private boolean flipX;
     private boolean singleRowTables;

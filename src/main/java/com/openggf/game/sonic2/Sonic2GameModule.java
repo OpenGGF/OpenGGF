@@ -24,7 +24,6 @@ import com.openggf.game.sonic2.debug.Sonic2LevelDebugPlacement;
 import com.openggf.game.sonic2.levelselect.Sonic2LevelSelect;
 import com.openggf.game.sonic2.objects.BlueBallsObjectInstance;
 import com.openggf.game.sonic2.objects.BonusBlockObjectInstance;
-import com.openggf.game.sonic2.objects.LauncherBallObjectInstance;
 import com.openggf.game.sonic2.objects.MTZLongPlatformObjectInstance;
 import com.openggf.game.sonic2.objects.SmashableGroundObjectInstance;
 import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
@@ -554,13 +553,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     }
 
     // Resolve each reset owner when the module is built. On a cartridge
-    // change the previous game must keep its oscillators and captures
+    // change the previous game must keep its oscillators and counters
     // until the frame thread actually publishes this world.
     private final List<Runnable> levelResets = List.of(
             OscillationManager::reset,
             BlueBallsObjectInstance::resetGlobalState,
             BonusBlockObjectInstance::resetGroupCounters,
-            LauncherBallObjectInstance::clearActiveCaptures,
             ButtonVineTriggerManager::reset,
             // Level RAM clearing includes Chain_Bonus_counter (s2.asm:4807-4811).
             badnikChain::reset,

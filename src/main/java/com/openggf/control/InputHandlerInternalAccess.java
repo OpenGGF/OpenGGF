@@ -11,6 +11,7 @@ public final class InputHandlerInternalAccess {
     }
 
     private InputHandlerInternalAccess() { }
+
     public static long acknowledgedFrames(InputHandler input) { return input.menuFrame; }
 
     public static void backPointerPress(InputHandler input) { input.latchPointerPress(WindowInputCodes.MOUSE_BUTTON_RIGHT); }
@@ -30,6 +31,16 @@ public final class InputHandlerInternalAccess {
         if (label.equals(MenuInput.detailsLabel(input))) return "F1";
         if (label.equals(MenuInput.horizontalLabel(input))) return "←→";
         return label.equals("D-Pad U/D") ? "↑↓" : label;
+    }
+
+    /** Worker Start is a native pad edge. It never owns a host pause shortcut. */
+    public static boolean exclusiveStartPressed(InputHandler input) {
+        return input.exclusiveHeldInput != null && input.logical().player1().startPressed();
+    }
+
+    /** A DMA-only service retained the controller byte from the previous poll. */
+    public static void retainExclusivePoll(InputHandler input) {
+        if (input.exclusiveHeldInput != null) input.exclusiveHeldInput.retainUnpolledState();
     }
 
     /**

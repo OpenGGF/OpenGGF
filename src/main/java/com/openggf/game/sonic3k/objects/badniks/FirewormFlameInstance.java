@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -31,16 +32,16 @@ import java.util.List;
  *
  * <p>{@code loc_8F95C} runs {@code Refresh_ChildPositionAdjusted} first, so the flame is pinned to
  * its segment every frame, flips included, and never moves on its own. Its init
- * ({@code loc_8F97C}, :196502-196509) takes {@code word_8FA08} -- {@code priority $180}, an
+ * ({@code loc_8F97C}, :196506-196512) takes {@code word_8FA08} -- {@code priority $180}, an
  * {@code 8 x 8} box, {@code mapping_frame} 3, {@code collision_flags $98} -- through
  * {@code SetUp_ObjAttributes3}, which does <b>not</b> write mappings or {@code art_tile}: the flame
  * keeps the {@code Map_FirewormSegments} sheet {@code CreateChild1_Normal} copied from the segment.
  * It also sets {@code shield_reaction} bit 4, so this is fire and a fire shield ignores it.
  *
  * <p>The flicker is two states. Routine 2 animates {@code byte_8FA56} through {@code Animate_Raw};
- * the script's {@code $F4} runs {@code loc_8F9A4} (:196511-196519), which parks
+ * the script's {@code $F4} runs {@code loc_8F9A4} (:196519-196526), which parks
  * {@code mapping_frame} on 7 and waits a {@code Random_Number & $3F} number of frames in
- * {@code $2E(a0)}. {@code loc_8F9CE} (:196530-196533) then puts routine 2 back. The wait is the
+ * {@code $2E(a0)}. {@code loc_8F9CE} (:196533-196536) then puts routine 2 back. The wait is the
  * only randomness in the object, which is why every flame in a chain flickers out of step.
  */
 public final class FirewormFlameInstance extends AbstractObjectInstance
@@ -80,9 +81,10 @@ public final class FirewormFlameInstance extends AbstractObjectInstance
     static final int CHILD_DX = 0;
     static final int CHILD_DY = -0x0E;
 
-    private enum Phase { FLICKER, HOLD }
+    private enum Phase { INIT, FLICKER, HOLD, DELETE }
 
-    private Phase phase = Phase.FLICKER;
+    private Phase phase = Phase.INIT;
+    private boolean segmentRetiring;
     /** ROM {@code $2E(a0)} during the hold. */
     private int holdTimer;
     private final S3kRawAnimation.State anim = new S3kRawAnimation.State();
@@ -120,9 +122,45 @@ public final class FirewormFlameInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // The segment owns the flame until Child_DrawTouch_Sprite sees its status bit.
+        return true;
+    }
+
+    void retireAfterThisTurn() {
+        segmentRetiring = true;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !segmentRetiring;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        S3kRawAnimation loaded = scripts();
+        if (phase == Phase.DELETE) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
+        // loc_8F95C (sonic3k.asm:196492-196498) runs the routine before testing the
+        // parent. An animation callback on this turn can still consume a shared draw.
+        advanceFlame();
+        if (segmentRetiring) {
+            // Child_DrawTouch_Sprite (sonic3k.asm:178144-178149) installs the delete
+            // routine through Go_Delete_Sprite (sonic3k.asm:179227-179231).
+            phase = Phase.DELETE;
+        }
+    }
+
+    private void advanceFlame() {
+        // loc_8F97C (sonic3k.asm:196506-196512) installs the script and returns.
+        // The flame draws mapping frame 3 on that turn. Animation begins next turn.
+        if (phase == Phase.INIT) {
+            phase = Phase.FLICKER;
+            return;
+        }
         if (phase == Phase.FLICKER) {
+            S3kRawAnimation loaded = scripts();
             if (loaded != null) {
                 loaded.animateNoSst(anim, anim.script, this::beginHold);
             }
@@ -139,15 +177,7 @@ public final class FirewormFlameInstance extends AbstractObjectInstance
     private void beginHold() {
         phase = Phase.HOLD;
         anim.mappingFrame = HOLD_MAPPING_FRAME;
-        holdTimer = randomWord() & HOLD_MASK;
-    }
-
-    private int randomWord() {
-        try {
-            return services().rng().nextRaw() & 0xFFFF;
-        } catch (Exception e) {
-            return 0;
-        }
+        holdTimer = services().rng().nextRaw() & HOLD_MASK;
     }
 
     private S3kRawAnimation scripts() {
@@ -230,6 +260,9 @@ public final class FirewormFlameInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (segmentRetiring) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.FIREWORM_SEGMENTS);
         if (renderer == null) {
             return;

@@ -99,9 +99,8 @@ segment payload while a run is preparing or driving that segment. This phase is
 an ownership-only migration: it removes whole-run reachability without changing
 the row representation or generalising any trace consumer.
 
-Planning continues to scan and validate each segment in manifest order. It
-publishes the phase-one `TraceRunSegmentDescriptor` shape, extending it only
-with the exact existing coordinator scalar `levelLoopRowCount`:
+Planning scans and validates each segment in manifest order. In August
+the planner retained the following fields in `TraceRunSegmentDescriptor`.
 
 - manifest segment, directory, metadata, row count, and opening physics row;
 - local-row-to-raw-frame mapping and a lag bit set indexed by local row;
@@ -115,6 +114,15 @@ The descriptor gains no per-row phase vector, bootstrap projection, auxiliary
 event, special-stage row, parser, reader, or generic replay-data surface. Its
 component types remain guarded by an exact whitelist and a transitive
 reachability test.
+
+On 17 December 2026 the descriptor gained one comparison value,
+`recordedEmeraldDelta` (`OptionalInt`). While scanning an S2 halfpipe,
+the planner reads the ring shortfall when the finish flag first appears,
+including on a lag row. It keeps zero for a loss and one for a win. A
+missing finish leaves the value empty and fails the return comparison.
+The comparator can check the recorded award after the segment closes
+without retaining the row or reopening the recording. Gameplay and
+timing never read this value.
 
 Replay owns a public final, run-specific `ActiveSegmentPayload` whose
 construction remains confined to the run walker/factory. This narrow visibility
@@ -217,6 +225,7 @@ authority-bearing forward-window interface.
 | Run plan, manifest, hardware timing, playback coordinator | Existing descriptor components only | Whole run |
 | Ordinary comparator/bootstrap/policy/dynamic-art consumers | Existing eager `TraceData` API | Active ordinary segment only |
 | Special-stage driver | Composite shared `TraceData` plus game-owned special-stage rows | Active special-stage segment only |
+| S2 return comparator | Recorded emerald delta, if observed | Whole run descriptor |
 | Visual run/audio `frameView` | Segment row range plus lag bit indexed by local row | Whole run descriptor |
 | Trace catalog | Metadata and row counts | Whole run descriptor |
 

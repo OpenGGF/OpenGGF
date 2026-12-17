@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.objects.ssz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -25,7 +26,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * the ROM would write through the failed search's pointer.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjBooster extends SszObject implements ObjectVisualFacing.NonDirectional {
+public final class ObjBooster extends SszObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** {@code move.w #$CE,d0; jsr PlayFmSound} (:1053-1054). */
     private static final int FM_CE = 0xCE;
     /** {@code d2}, {@code d3} of sub_20C33A (:1030-1031). */

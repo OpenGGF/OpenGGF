@@ -309,10 +309,28 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
         }
         int fixedSlot = fixedPowerUpSlotIndex(object);
         if (fixedSlot >= 0) {
+            detachDestroyedFixedSlotPredecessors(fixedSlot);
             ObjectLifetimeOps.addDynamicAtReservedSlot(objectManager, object, fixedSlot);
             return;
         }
         objectManager.addDynamicObject(object);
+    }
+
+    /**
+     * Pow_ChkShield (_incObj/26, 2E Monitors and Power-Ups.asm:315-321) overwrites
+     * the same slot on every pickup. Only the successor can run in that slot.
+     * Let the slotless pass retire its destroyed predecessor so a rewind snapshot
+     * cannot retain it as the player's shield or free the successor's slot.
+     */
+    private void detachDestroyedFixedSlotPredecessors(int slot) {
+        for (ObjectInstance instance : objectManager.getActiveObjects()) {
+            if (instance instanceof PowerUpObject
+                    && instance instanceof AbstractObjectInstance aoi
+                    && instance.isDestroyed()
+                    && aoi.getSlotIndex() == slot) {
+                ObjectLifetimeOps.detachSlotForTransfer(aoi);
+            }
+        }
     }
 
     private boolean usesAuxiliaryDynamicObjectSpace(ObjectInstance object) {

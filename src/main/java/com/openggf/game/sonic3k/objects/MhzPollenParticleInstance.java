@@ -69,8 +69,20 @@ public class MhzPollenParticleInstance extends AbstractObjectInstance implements
             int angle,
             ArtMode artMode,
             boolean preserveInitialAngleOnFloat) {
+        this(x, y);
+        initializeMotion(xVelocity, yVelocity, gravityStep, angle, artMode, preserveInitialAngleOnFloat);
+    }
+
+    MhzPollenParticleInstance(int x, int y) {
         super(new ObjectSpawn(x, y, 0, 0, 0, false, 0), "MHZ Pollen");
-        this.motion = new SubpixelMotion.State(x, y, 0, 0, xVelocity, yVelocity);
+        this.motion = new SubpixelMotion.State(x, y, 0, 0, 0, 0);
+    }
+
+    /** Only admitted particles can advance the seasonal sequence or consume a burst draw. */
+    void initializeMotion(int xVelocity, int yVelocity, int gravityStep, int angle,
+                          ArtMode artMode, boolean preserveInitialAngleOnFloat) {
+        motion.xVel = xVelocity;
+        motion.yVel = yVelocity;
         this.gravityStep = gravityStep;
         this.angle = angle & 0xFF;
         this.artMode = artMode;

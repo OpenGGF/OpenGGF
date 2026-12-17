@@ -13,11 +13,17 @@ import sys
 import tempfile
 import time
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/testing"))
 import compare_release_traces as crt  # noqa: E402
+
+CD_CONTROLS = ("replayMatchesTrace", "changedCompletedSampleFailsJUnitAndPublishesPhysicalRow",
+               "rejectsWrongMovieAndDiscBeforePreparingAnyRow")
+CD_REASON = ("org.opentest4j.TestAbortedException: Assumption failed: Set soniccd.native.root "
+             "(or soniccd.media.root) for native fixture rehost-fixtures/R52B/trace/metadata.json")
 
 MAVEN_LOG = """[INFO] Running com.openggf.tests.trace.TestFakeTraceReplay
 [INFO] Tests run: {tests}, Failures: {failures}, Errors: {errors}, Skipped: {skips}, Time elapsed: 1.0 s -- in com.openggf.tests.trace.TestFakeTraceReplay
@@ -86,6 +92,19 @@ class Fixture:
 
     def collect(self):
         return crt.collect(self.tree.resolve(), self.start, self.log, self.exit_code)
+
+    def write_cd_run(self):
+        self.write_run(cases=(("canonicalStage(CdStagePayload)[1]", "passed"),
+                              ("canonicalStage(CdStagePayload)[2]", "passed"),
+                              *((method, "skipped") for method in CD_CONTROLS)))
+        old = "com.openggf.tests.trace.TestFakeTraceReplay"
+        report = (self.reports / f"TEST-{old}.xml").rename(self.reports / f"TEST-{crt.CD_STAGE}.xml")
+        report.write_text(report.read_text().replace(old, crt.CD_STAGE).replace(
+            '<skipped message="no rom"/>',
+            f'<skipped type="org.opentest4j.TestAbortedException"><![CDATA[{CD_REASON}\n'
+            '\tat com.openggf.game.soniccd.CdTestMedia.nativeFile(CdTestMedia.java:101)]]></skipped>'))
+        self.log.write_text(self.log.read_text().replace(old, crt.CD_STAGE))
+        return report
 
 
 class BeginTests(unittest.TestCase):
@@ -262,6 +281,75 @@ class CollectTests(unittest.TestCase):
         self.fx.write_run(cases=(("replayGhz1", "passed"), ("replayMz1", "skipped")))
         with self.assertRaisesRegex(crt.EvidenceError, "required replay skipped"):
             self.fx.collect()
+
+    def test_only_missing_native_root_can_skip_the_three_cd_controls(self):
+        report = self.fx.write_cd_run()
+        evidence = self.fx.collect()
+        self.assertEqual([5, 0, 0, 3], evidence["summary"])
+        for method in CD_CONTROLS:
+            self.assertEqual(evidence["tests"][f"{crt.CD_STAGE}#{method}"], {
+                "status": "skipped", "type": "org.opentest4j.TestAbortedException",
+                "message": CD_REASON, "occurrences": 1})
+        original = report.read_text()
+        for before, after in [
+                ("replayMatchesTrace", "anotherControl"),
+                ("replayMatchesTrace", "canonicalStage(CdStagePayload)[1]"),
+                ("canonicalStage(CdStagePayload)[2]", "missingStage"),
+                ("R52B", "R52A"),
+                (CD_REASON, "Assumption failed: Set soniccd.disc.path"),
+                ('type="org.opentest4j.TestAbortedException"', 'type="other"'),
+                ("<testcase ", '<properties><property name="soniccd.native.root" value="/configured"/>'
+                               '</properties><testcase ')]:
+            with self.subTest(after=after):
+                report.write_text(original.replace(before, after, 1))
+                with self.assertRaisesRegex(crt.EvidenceError, "required replay skipped|missing canonical"):
+                    self.fx.collect()
+
+    def test_unexpected_nonreplay_skip_is_not_an_opt_in(self):
+        root = ET.fromstring(
+            '<testsuite name="com.openggf.tests.trace.runs.TestTraceRunActivePayloadPerformance">'
+            '<testcase classname="com.openggf.tests.trace.runs.TestTraceRunActivePayloadPerformance" '
+            'name="installedRootModelIncludesTheRealPreparedLaunchGraph">'
+            '<skipped message="System property [openggf.trace.activePayloadBenchmark] does not exist"/>'
+            '</testcase></testsuite>')
+        crt.validate_trace_skips(root)
+        root.find("testcase/skipped").set("message", "missing required data")
+        with self.assertRaises(crt.EvidenceError):
+            crt.validate_trace_skips(root)
+
+    def test_trace_skip_identities_agree_with_release_policy(self):
+        policy = json.loads((ROOT / "tools/testing/release-skip-policy.json").read_text())
+        optional = {rule["match"] for rule in policy["rules"]
+                    if (rule["match"].startswith("com.openggf.tests.trace.")
+                        and rule["category"] in ("opt-in-gate", "opt-in-benchmark"))
+                    or (rule["match"].startswith(crt.CD_STAGE + "#")
+                        and rule["allowed_when_absent"] == "soniccd_native")}
+        self.assertEqual(set(crt.OPTIONAL_ASSUMPTIONS) | set(crt.OPTIONAL_PROPERTIES), optional)
+
+    def test_coverage_checks_class_tags_cd_controls_and_executed_counts(self):
+        cd = self.fx.write_cd_run()
+        self.fx.write_run(cases=(("replay", "passed"),))
+        (self.fx.reports / "com.openggf.tests.trace.TestFakeTraceReplay.txt").write_text(
+            "Tests run: 1, Failures: 0, Errors: 0, Skipped: 0\n")
+        (self.fx.reports / f"TEST-{crt.CD_CHAIN}.xml").write_text(
+            f'<testsuite name="{crt.CD_CHAIN}" tests="1"><testcase classname="{crt.CD_CHAIN}" '
+            'name="chain"/></testsuite>')
+        source = self.fx.tree / "src/test/java/com/openggf/tests/trace/TestTorture.java"
+        source.write_text('/** This class runs separately. */\n@Tag("trace-torture")\npublic class TestTorture {}')
+
+        def coverage():
+            return subprocess.run([sys.executable, str(ROOT / "tools/testing/assert_release_trace_coverage.py")],
+                                  cwd=self.fx.tree, text=True, capture_output=True)
+
+        result = coverage()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("executed=3 total=6 skipped=3 ", result.stdout)
+        original = cd.read_text()
+        cd.write_text(original.replace("R52B", "R52A"))
+        self.assertNotEqual(coverage().returncode, 0)
+        cd.write_text(original)
+        source.write_text('/** @Tag("trace-torture") */\nclass TestTorture { @Tag("trace-torture") void test() {} }')
+        self.assertIn("TestTorture.xml", coverage().stderr)
 
     def test_owner_mismatch_orphan_and_invalid_owner_are_rejected(self):
         self.fx.write_run()

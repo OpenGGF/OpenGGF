@@ -36,12 +36,13 @@ Read only what the question needs:
    for zones, start positions, music and character abilities, `level` for
    placement identities, and `ground` for floors (batch many columns in one
    query file and one JVM; never sweep per-Y JVMs).
-4. Write a version-7 screenplay (it compiles to a version-8 scene). Only the
-   current versions exist; there is no migration. Compile beside any relative
+4. Write a version-8 screenplay (it compiles to a version-10 scene). The 0.7
+   formats (screenplay 7, scene 9) still load unchanged and save as current;
+   older versions are rejected. Compile beside any relative
    assets, with a new output name for each take.
 5. `simulate` with explicit ROM flags before rendering. Read actual centres,
    statuses (`ARRIVED`, `BLOCKED`), grounded state and `sample.world` events.
-   `timeline` shows authored state only (Puppets are `UNRESOLVED`).
+   `timeline` shows authored state only (Live players are `UNRESOLVED`).
 6. `render` with explicit ROM flags. Keep films, JSONL and stills in an external
    task directory, never in the repository. Commit only screenplays, canonical
    scenes, drivers and concise provenance.
@@ -57,26 +58,37 @@ hand-edit generated IDs or split intervals across shots.
 
 ## Directing rules
 
-- Players are Puppets by default: drive them with actions (`MOVE_TO` with
+- Vocabulary: every actor is Live (the game drives it) or Posed (hand-keyed);
+  objects can also be Held (frozen and moved). Saved names are unchanged:
+  `"puppet": true`/`puppets` = Live player, object `FREE`/`PUPPET`/`POSE` =
+  Live/Held/Posed.
+- Players are Live by default: drive them with actions (`MOVE_TO` with
   urgency, `STOP`, `JUMP` with a hold, `WAIT` with a finite timeout, abilities
   where the character's game has them). Never key a parabola, force a velocity
-  or teleport to fit a beat; a destination is an attempt. Interior Puppet keys
-  may change visibility only. Use Posers for deliberate hand choreography.
+  or teleport to fit a beat; a destination is an attempt. Interior Live keys
+  may change visibility only. Use Posed actors for deliberate hand choreography.
+- A Live player switches with `"mode": "POSED"` on a key and returns with
+  `"mode": "LIVE"` on a later key. Posed keys are free-form; the hand-back
+  restarts physics at that key's position with zero speed and the game's own
+  floor check decides landing or falling. No actions, held buttons or frozen
+  input tracks inside a Posed interval.
 - Use `route` (the editors' **Plan route**) for paths. Only `VERIFIED` is
   certified, and only for that exact input; search failures are not proof of
   impossibility. A verified player route is saved as a frozen input track: the
   exact controller rows from the shot's first frame, replayed as recorded. A
-  failed Walk is not retried at Run; plan again with `--travel RUN` or a larger
-  `--frames` when the diagnosis points there. The editors' side panel shows a
-  one-line result; F1 holds the full diagnosis.
-  Player routes start at a shot's first frame.
+  stopped search adds advice from one bounded Run rehearsal (*terrain near
+  x=N: needs Run[ and more Attempt frames]*); it is never applied, so plan again
+  with `--travel RUN` or a larger `--frames` when the diagnosis points there.
+  The editors' side panel shows a one-line result; F1 holds the full diagnosis.
+  Player routes start at a shot's first frame or a hand-back to Live, and end
+  before the next switch to Posed.
 - Floors from `ground`, **Place on floor** and the picker are terrain only:
   apply, then confirm the landing in simulation. `INCOMPLETE` or truncated
   answers prove nothing.
-- Objects: Free runs the object's own behaviour; Puppet and Pose suspend the
+- Objects: Live runs the object's own behaviour; Held and Posed suspend the
   whole object, children and contacts included. Some bosses keep their arena
-  position when Free; never invent per-object position adapters. Give objects
-  whose picture needs their behaviour a short Free lead-in. Clears remove
+  position when Live; never invent per-object position adapters. Give objects
+  whose picture needs their behaviour a short Live lead-in. Clears remove
   objects, never rings or players. Check `object-coverage` for what each
   object supports.
 - Facing is logical Left/Right in screen terms. Never write `flipX`.

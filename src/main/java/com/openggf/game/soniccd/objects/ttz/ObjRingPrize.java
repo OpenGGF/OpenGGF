@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
@@ -20,7 +21,8 @@ import java.util.List;
  * {@code CollectRing} and the sparkle animation). It deletes itself after $FF frames or below the bottom boundary.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjRingPrize extends TtzObject implements TouchResponseProvider, TouchResponseListener, ObjectVisualFacing.NonDirectional {
+public final class ObjRingPrize extends TtzObject implements TouchResponseProvider, TouchResponseListener, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     static final int TILE = 0xA7AE;
     private int routine;
     private int colType;
@@ -31,7 +33,9 @@ public final class ObjRingPrize extends TtzObject implements TouchResponseProvid
     private int life;                  // obj.var_3a
     private int wait;                  // obj.var_3b
     private int mapFrame;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private boolean touched;
 
     public ObjRingPrize(ObjectSpawn spawn) {

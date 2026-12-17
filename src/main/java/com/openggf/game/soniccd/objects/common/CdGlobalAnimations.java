@@ -34,6 +34,11 @@ public final class CdGlobalAnimations implements AnimatedPatternManager, StageRi
 
     @Override
     public int stageRingAnimationFrame() {
+        return currentRingFrame();
+    }
+
+    /** Also used by tile managers that expose their own gameplay clocks to the level. */
+    public static int currentRingFrame() {
         var level = GameServices.levelOrNull();
         var objects = level != null ? level.getObjectManager() : null;
         return ringAnimFrame(objects != null ? objects.getFrameCounter() : 1);

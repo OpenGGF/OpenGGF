@@ -25,7 +25,7 @@ icons, and tilling stays the farmer's spin dash.
 
 ## Requirements
 
-- The OpenGGF JVM build from this line (Mod API 0.7 candidate). Native builds cannot load code mods.
+- The OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
 - **Sonic 3 & Knuckles** (locked-on) **and Sonic 1**, both set up as for the stock games. Without
   Sonic 1 the mod explains what is missing. **Sonic 2** is optional: when supplied, more tracks join
   the jukebox.

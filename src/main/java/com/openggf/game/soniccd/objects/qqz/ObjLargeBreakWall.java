@@ -16,7 +16,7 @@ import com.openggf.level.objects.ObjectSpawn;
  * Shipped {@code FixBugs = 0}.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjLargeBreakWall extends QqzBreakable {
+public final class ObjLargeBreakWall extends QqzBreakable implements com.openggf.level.objects.RewindRecreatable {
     /** unk_20EBA2 (objects/r5/large_break_wall.asm:116-124). */
     private static final int[] FRAMES = {2, 5, 3, 5, 4, 5, 7, 5};
     /** word_20EBAA (objects/r5/large_break_wall.asm:126-134): X and Y offsets per piece. */
@@ -37,6 +37,17 @@ public final class ObjLargeBreakWall extends QqzBreakable {
         xRadius = 0x10;
         yRadius = 0xC;
         initPiece(tile, frame, flip, x, y, xv, yv);
+    }
+
+    /**
+     * Only the pieces are dynamic ({@code SpawnObject} in loc_20EA98); the layout wall is placed. A rewind restore
+     * rebuilds a piece in its captured slot and the field restore puts back its frame, 16.16 position and velocity.
+     */
+    @Override
+    public com.openggf.level.objects.AbstractObjectInstance recreateForRewind(
+            com.openggf.level.objects.RewindRecreateContext ctx) {
+        ObjectSpawn spawn = ctx.spawn();
+        return new ObjLargeBreakWall(spawn, 0, 0, spawn.renderFlags() & 3, spawn.x(), spawn.y(), 0, 0);
     }
 
     @Override protected String sheetKind() { return QqzObjectArt.LARGE_BREAK_WALL; }

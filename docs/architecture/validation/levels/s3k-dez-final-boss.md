@@ -917,3 +917,17 @@ The [query/allocation audit](../../audits/performance/2026-10-22-native-object-q
 and its companion implementation records own exact tested states, commands and
 remaining delivery checks. These local checks do not close inherited viewport,
 donor/team, full-route, load/respawn, audiovisual or whole-world rewind products.
+
+## The core's final hit
+
+[The burst test](../../../../src/test/java/com/openggf/game/sonic3k/objects/TestDezCoreExplosions.java)
+isolates the explosion sequence which the final core starts on its
+last hit. Two other controllers follow the body. They cannot stand in
+for the core's controller because it runs from another slot and follows
+a different centre. The core's controller calls the shared generator
+only after it has a slot for an explosion.
+
+The check covers the first two explosions, the core moving between
+them, removal when the core retires and a destructive rewind through
+that sequence. It uses a sinking boss and an exposed core. The approach
+to the arena, the hand fight and the ending still need route coverage.

@@ -11,6 +11,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.BonusStagePlayerPriorityPolicy;
 import com.openggf.game.BonusStageType;
+import com.openggf.game.TitleCardProvider;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.graphics.RenderPriority;
@@ -124,6 +125,9 @@ class TestLiveRewindStepperPlcLifecycle {
             return null;
         }).when(provider).onFrameUpdate();
         GameModule module = mock(GameModule.class);
+        TitleCardProvider title = mock(TitleCardProvider.class);
+        when(module.getTitleCardProvider()).thenReturn(title);
+        when(title.isOverlayActive()).thenReturn(true);
         WorldSession world = mock(WorldSession.class);
         when(world.getGameModule()).thenReturn(module);
         GameplayModeContext mode = mock(GameplayModeContext.class);
@@ -147,6 +151,8 @@ class TestLiveRewindStepperPlcLifecycle {
         }
         org.junit.jupiter.api.Assertions.assertTrue(events.indexOf("physics-cleared-priority")
                 < events.indexOf("provider-after-priority"));
+        // The bonus prelude owns the overlay. Ordinary level replay must not tick it again.
+        org.mockito.Mockito.verify(title).update();
         assertEquals(type != BonusStageType.SLOT_MACHINE, player.isHighPriority());
         assertEquals(type != BonusStageType.SLOT_MACHINE, follower.isHighPriority());
         assertEquals(false, objectOwned.isHighPriority());

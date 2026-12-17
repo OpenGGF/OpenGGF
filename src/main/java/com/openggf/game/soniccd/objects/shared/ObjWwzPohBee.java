@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.shared;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -17,6 +18,12 @@ public final class ObjWwzPohBee extends SharedBadnik {
     private int timer;                       // obj.var_2a
     private int returnDelay;                 // obj.var_32
     private boolean smallSprite;
+    /**
+     * AnimateObject's bytes ({@code oAnim}, then {@link CdAnimator#scriptState()}) after the last call: the rewind
+     * captures these and rebuilds the stage-backed animator from them, so a restored dive keeps its script cursor.
+     */
+    private int animationId;
+    private int[] animationState;
 
     public ObjWwzPohBee(ObjectSpawn spawn) {
         super(spawn, "Poh-Bee");
@@ -41,6 +48,23 @@ public final class ObjWwzPohBee extends SharedBadnik {
         }
         // PohBeeObject: AnimateObject with the bee's own table (objects/r6/poh_bee.asm:3-14)
         animate();
+        if (animator != null) {
+            animationId = animator.anim;
+            animationState = animator.scriptState();
+        }
+    }
+
+    private CdAnimator newAnimator(int anim) {
+        return new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(cdLevel().payload(), "wwzPohBeeAnims"), anim);
+    }
+
+    @Override
+    protected void afterGenericRewindStateRestored(RewindCaptureContext context) {
+        animator = null;
+        if (animationState != null && ready()) {
+            animator = newAnimator(animationId);
+            animator.restoreScriptState(animationState);
+        }
     }
 
     /** PohBeeObject_1_Routine0 (:33-52). */
@@ -55,7 +79,7 @@ public final class ObjWwzPohBee extends SharedBadnik {
         diveOffset = -8;
         smallSprite = getSpawn().subtype() != 0;                       // lea PohBeeSprites2 / move.l #-$8000
         patrolSpeed = smallSprite ? -0x8000 : -0x10000;
-        animator = new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(payload, "wwzPohBeeAnims"), 0);
+        animator = newAnimator(0);
         initialised = true;
     }
 

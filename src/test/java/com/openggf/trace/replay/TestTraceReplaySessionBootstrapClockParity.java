@@ -5,6 +5,7 @@ import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceFixtures;
@@ -55,6 +56,33 @@ class TestTraceReplaySessionBootstrapClockParity {
         assertEquals(lowWord - 1, TraceReplaySessionBootstrap.vblankCounterBeforeRowZero(trace));
         if (segment.equals("mhz_6")) {
             assertEquals(0x000400AE, expectedBeforeRowZero + 1 + 185);
+        }
+    }
+
+    @Test
+    void recordedLoadKeepsTheFreshLevelClockButAnOrdinaryStartSeedsThePreviousFrame() {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        try {
+            var metadata = TraceFixtures.metadata("s3k", 0, 1);
+            var preLevel = TraceFixtures.frameWithCounters(0, 150);
+            var firstStep = TraceFixtures.frameWithCounters(1, 151);
+            var recordedLoad = TraceFixtures.trace(metadata, List.of(preLevel, firstStep),
+                    Map.of(0, List.of(new TraceEvent.ZoneActState(0, null, null, null, 4)),
+                           1, List.of(new TraceEvent.ZoneActState(1, null, null, null, 12))));
+            var level = GameServices.level();
+            level.setFrameCounter(0);
+            var start = TraceReplayBootstrap.ReplayStartState.DEFAULT;
+            TraceReplaySessionBootstrap.alignFrameCountersForReplayStart(recordedLoad, start, null, preLevel);
+            level.advanceLevelFrameCounter();
+            assertEquals(1, level.getFrameCounter(), "first object pass after the recorded load");
+
+            var inLevel = TraceFixtures.frameWithCounters(37, 150);
+            var cold = TraceFixtures.trace(metadata, List.of(inLevel));
+            TraceReplaySessionBootstrap.alignFrameCountersForReplayStart(cold, start, null, inLevel);
+            level.advanceLevelFrameCounter();
+            assertEquals(37, level.getFrameCounter(), "a recording that starts in gameplay");
+        } finally {
+            TestEnvironment.resetAll();
         }
     }
 

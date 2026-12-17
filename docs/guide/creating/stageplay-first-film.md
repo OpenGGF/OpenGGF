@@ -59,7 +59,7 @@ explains every field.
 ### 3. Cast Sonic
 
 1. On the **Cast** page, choose **Add actor**.
-2. Leave **Name** and **Character** as Sonic and **Mode** as **Puppet**.
+2. Leave **Name** and **Character** as Sonic and **Mode** as **LIVE**.
 3. Select **Position** and press **Enter**. The form steps aside and a yellow
    crosshair appears over the level.
 4. Move the crosshair with the arrow keys to the left edge of the picture,
@@ -67,13 +67,15 @@ explains every field.
    floor Sonic will stand on. Floor snap starts on; **S** turns it off and on.
 5. Press **Enter** to use the point, then choose **Apply actor**.
 
-![The Add actor form with Name Sonic, Character Sonic, Mode Puppet and a Position.](images/stageplay/add-actor.png)
+![The Add actor form with Name Sonic, Character Sonic, the Live mode (labelled Puppet in this screenshot) and a Position.](images/stageplay/add-actor.png)
 
 ![The position picker: a yellow crosshair over the level with a coordinate tag and a yellow floor line.](images/stageplay/position-picker.png)
 
-A **Puppet** moves with the game's physics: you tell it what to do and the game
-decides how it looks doing it. A **Poser** is placed by hand at every key. Most
-of the time you want Puppets.
+A **Live** actor moves with the game's physics: you tell it what to do and the
+game decides how it looks doing it. A **Posed** actor is placed by hand at every
+key. Most of the time you want Live players, and a Live player can still be
+posed by hand for a moment (see
+[switching between Live and Posed](stageplay-directing.md#switch-between-live-and-posed)).
 
 ### 4. Cast Tails
 
@@ -196,7 +198,7 @@ whole film from Part 1. It is also in the repository as
 
 ```json
 {
-  "version": 7,
+  "version": 8,
   "name": "First take",
   "width": 400,
   "height": 224,
@@ -241,7 +243,7 @@ Reading it from the top:
 
 - **`cast`** lists the players. `gameId` is the game each one comes from, so
   Tails is Sonic 2's Tails even though the set is Sonic 1. Cast members are
-  Puppets unless you add `"puppet": false`.
+  Live unless you add `"puppet": false`, which makes them Posed throughout.
 - **`shots`** holds one shot of 600 frames in Sonic 1 (`s1`), zone 0, act 0:
   Green Hill Act 1. Zone and act numbers start at zero.
 - **`camera`** keys give the top-left corner of the view in level pixels.

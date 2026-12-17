@@ -20,7 +20,7 @@ final class ControlledLevelIteration {
     record HostPause(int pauseKey, int frameStepKey, BooleanSupplier paused,
             BooleanSupplier userPaused, BooleanSupplier consumePlaybackPause, Runnable toggleUserPause) {
         boolean frameStep(InputHandler input, boolean overlayOwnsPause) {
-            if (!consumePlaybackPause.getAsBoolean() && !overlayOwnsPause && input.isKeyPressed(pauseKey)) {
+            if (!overlayOwnsPause && !consumePlaybackPause.getAsBoolean() && input.isKeyPressed(pauseKey)) {
                 toggleUserPause.run();
                 // The callback retires the paused physical interval. Remap its
                 // cached prefix before the resumed controller/native row reads it.

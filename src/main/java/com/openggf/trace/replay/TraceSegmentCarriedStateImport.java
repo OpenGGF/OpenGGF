@@ -1537,10 +1537,11 @@ public final class TraceSegmentCarriedStateImport {
         }
 
         private static int destroyedObjectId(int before, int after) {
-            // AIZLRZEMZRock_PushBreakMain (sonic3k.asm:44167-44194) replaces
-            // itself on a push break (sonic3k.asm:44278-44321) with the same
-            // AIZLRZEMZRock_DebrisMain used by a top break (sonic3k.asm:44062-44096).
-            if (before == 0x1FD08 && after == 0x1FC24) return Sonic3kObjectIds.AIZLRZ_ROCK;
+            // AIZLRZEMZRock_SpawnPushDebris (sonic3k.asm:44305-44321) replaces
+            // PushBreakMain with LRZDebrisMain in Lava Reef or, via DebrisInit,
+            // DebrisMain elsewhere. AIZLRZEMZRock_SpawnLRZDebrisPieces
+            // (sonic3k.asm:44632-44650) reuses the placement slot for piece zero.
+            if (before == 0x1FD08 && (after == 0x1FC24 || after == 0x1FC66)) return Sonic3kObjectIds.AIZLRZ_ROCK;
             // loc_21568 (sonic3k.asm:45696-45715) installs loc_21692
             // before creating the other pieces (sonic3k.asm:45793-45809).
             if (before == 0x21568 && after == 0x21692) return Sonic3kObjectIds.BREAKABLE_WALL;
@@ -1970,7 +1971,10 @@ public final class TraceSegmentCarriedStateImport {
             S3kZoneSet owner = switch (placement.objectId()) {
                 case Sonic3kObjectIds.CLUCKOID, Sonic3kObjectIds.SPARKLE,
                         Sonic3kObjectIds.SSZ_EGG_ROBO -> S3kZoneSet.SKL;
-                case Sonic3kObjectIds.AIZLRZ_ROCK, Sonic3kObjectIds.BREAKABLE_WALL,
+                // Both Sprite_Listing3 and Sprite_ListingK (sonic3k.asm:200435-200436)
+                // point ID $05 at Obj_AIZLRZEMZRock.
+                case Sonic3kObjectIds.AIZLRZ_ROCK -> table;
+                case Sonic3kObjectIds.BREAKABLE_WALL,
                         Sonic3kObjectIds.CORK_FLOOR, Sonic3kObjectIds.SPIKER -> S3kZoneSet.S3KL;
                 default -> null;
             };

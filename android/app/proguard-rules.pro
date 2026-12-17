@@ -22,6 +22,11 @@
 # Dead engine code can still be removed, while live frames preserve their declaring class.
 -keep,allowshrinking class com.openggf.** { <methods>; }
 
+# The registration publisher resolves this private constructor by its engine types.
+-keepclassmembers class com.openggf.level.RegisteredLevelPlacements {
+    private <init>(java.lang.String, java.lang.String, java.util.Map, java.util.function.Consumer, com.openggf.level.RegisteredLevelPlacements, com.openggf.level.objects.ObjectPlacementEncoding);
+}
+
 # Rewind reads native object fields and invokes recreation constructors reflectively.
 -keepclassmembers class * extends com.openggf.level.objects.AbstractObjectInstance {
     <fields>;

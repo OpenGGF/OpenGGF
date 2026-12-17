@@ -64,7 +64,7 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
     private int rawAnimTimer;
     private boolean openCoilTouchPublished;
 
-    private enum Phase { OPEN_COIL_SETUP, OPEN_COIL, TIMED_SETUP, TIMED_WAIT, TIMED_ACTIVE, TIMED_RETIRE }
+    private enum Phase { OPEN_COIL_SETUP, OPEN_COIL, TIMED_SETUP, TIMED_WAIT, TIMED_ACTIVE, TIMED_RETIRE, OPEN_COIL_RETIRE }
 
     private Phase phase;
     private int timedWait;
@@ -124,7 +124,7 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
                     phase = Phase.TIMED_RETIRE;
                 }
             }
-            case TIMED_RETIRE -> {
+            case TIMED_RETIRE, OPEN_COIL_RETIRE -> {
                 timedTouchPublished = false;
                 ObjectLifetimeOps.deleteNoRespawn(this);
             }
@@ -132,8 +132,17 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
     }
 
     private void updateOpenCoil() {
-        if (boss != null && (boss.isDefeatedForChild() || !boss.isOpenForTopHit())) {
+        // Obj_CNZMinibossSparksMain (sonic3k.asm:145410-145416) deletes
+        // immediately when the coil closes. A defeated, still-open base
+        // reaches Child_DrawTouch_Sprite (sonic3k.asm:178144-178149).
+        if (boss != null && !boss.isOpenForTopHit()) {
+            openCoilTouchPublished = false;
             ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
+        if (boss != null && boss.isDefeatedForChild()) {
+            openCoilTouchPublished = false;
+            phase = Phase.OPEN_COIL_RETIRE;
             return;
         }
         refreshChildPosition();
@@ -164,7 +173,8 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
     @Override
     public int getCollisionFlags() {
         // ObjDat3_CNZMinibossSpark collision byte is $92 (sonic3k.asm:145730-145733).
-        return isDestroyed() || phase == Phase.TIMED_SETUP || phase == Phase.OPEN_COIL_SETUP ? 0 : COLLISION_FLAGS;
+        return isDestroyed() || phase == Phase.OPEN_COIL_RETIRE
+                || phase == Phase.TIMED_SETUP || phase == Phase.OPEN_COIL_SETUP ? 0 : COLLISION_FLAGS;
     }
 
     @Override

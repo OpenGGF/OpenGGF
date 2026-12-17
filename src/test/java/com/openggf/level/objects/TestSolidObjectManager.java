@@ -41,6 +41,7 @@ import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
+import com.openggf.game.sonic3k.objects.IczPathFollowPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.LbzSpinLauncherObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
@@ -433,6 +434,67 @@ public class TestSolidObjectManager {
                 "S3K SolidObjectFull gates offscreen Player_2 before the standing bounds branch");
         assertFalse(sidekick.getAir(),
                 "Skipping the offscreen Player_2 pass preserves the existing ROM standing state");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, false, 4", "0, true, 2", "6, true, 16"})
+    void iceCapPlatformReadsItsOwnStandingBitsBeforeCheckingTheRiders(
+            int subtype, boolean sidekickRides, int triggeredRoutine) {
+        var main = new TestPlayableSprite((short) 0, (short) 0);
+        var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        main.useGameRules(GameRules.SONIC_3K);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(true);
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        camera.setFocusedSprite(main);
+        var partners = List.of(sidekick);
+        var services = new TestObjectServices().withGameModule(new Sonic3kGameModule())
+                .withCamera(camera).withSidekicks(partners)
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry());
+        var platform = new IczPathFollowPlatformObjectInstance(new ObjectSpawn(
+                128, 96, Sonic3kObjectIds.ICZ_PATH_FOLLOW_PLATFORM, subtype, 0, false, 96));
+        var manager = buildManager(platform, services);
+        services.withDirectObjectManager(manager);
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            platform.refreshPostCameraRenderState();
+            manager.update(0, main, partners, 0, false, true, false);
+            var rider = sidekickRides ? sidekick : main;
+            rider.setWidth(20);
+            rider.setHeight(38);
+            rider.setCentreX((short) platform.getX());
+            rider.setCentreY((short) (platform.getY() - platform.getSolidParams().groundHalfHeight()
+                    - rider.getYRadius()));
+            rider.setYSpeed((short) 0x100);
+            rider.setAir(true);
+            manager.update(0, main, partners, 1, false, true, false);
+            assertTrue(manager.hasObjectStandingBit(rider, platform));
+            int seatedY = rider.getCentreY();
+
+            // The first variant tests only P1. The sinking variant tests both
+            // bits even when the P2 solid pass returns without a new contact.
+            sidekick.setRenderFlagOnScreen(false);
+            manager.update(0, main, partners, 2, false, true, false);
+            assertEquals(triggeredRoutine, platform.getRoutineByteForTesting());
+            if (subtype == 6) {
+                manager.update(0, main, partners, 3, false, true, false);
+                assertEquals(97, platform.getY());
+                assertEquals(seatedY, rider.getCentreY(), "no carry during the skipped P2 pass");
+                assertTrue(manager.hasObjectStandingBit(rider, platform));
+
+                sidekick.setRenderFlagOnScreen(true);
+                sidekick.setCentreX((short) 220);
+                manager.update(0, main, partners, 4, false, true, false);
+                assertEquals(98, platform.getY(), "the move precedes the contact check");
+                assertFalse(manager.hasObjectStandingBit(rider, platform));
+                manager.update(0, main, partners, 5, false, true, false);
+                assertEquals(0x12, platform.getRoutineByteForTesting());
+                assertEquals(98, platform.getY());
+            }
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
     }
 
     @Test

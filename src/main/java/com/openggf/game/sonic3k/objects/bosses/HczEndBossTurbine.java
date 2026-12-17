@@ -9,7 +9,6 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.graphics.RenderPriority;
-import com.openggf.level.objects.boss.AbstractBossChild;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -22,7 +21,7 @@ import java.util.logging.Logger;
  * {@code propellerActive}, the turbine spins up, becomes a collision hazard
  * (collision_flags = 0xA6), and keeps the continuous sfx_FanBig alive while spinning.
  * When {@code propellerActive} is cleared it winds down, losing collision.
- * When {@code defeatSignal} is set the turbine destroys itself.
+ * The fatal hit makes it harmless. It keeps spinning until the escape.
  *
  * <p>Spawned by the boss as:
  * {@code spawnChild(() -> new HczEndBossTurbine(this, 0, 0x24))}
@@ -39,7 +38,7 @@ import java.util.logging.Logger;
  * <p>Animation frames (Map_HCZEndBoss indices 2–5): fast spin cycles frames 2,3,4,5
  * at increasing speeds as the routine changes.
  */
-public class HczEndBossTurbine extends AbstractBossChild implements TouchResponseProvider, RewindRecreatable {
+public class HczEndBossTurbine extends HczEndBossBreakawayPart implements TouchResponseProvider, RewindRecreatable {
     private static final Logger LOG = Logger.getLogger(HczEndBossTurbine.class.getName());
 
     // =========================================================================
@@ -112,8 +111,8 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
      */
     public HczEndBossTurbine(HczEndBossInstance boss, int xOffset, int yOffset) {
         // HCZEndBossFan_ObjData priority $200 (sonic3k.asm:142223-142224), applied by
-        // HCZEndBossFan_Init's SetUp_ObjAttributes3 (sonic3k.asm:141095-141097).
-        super(boss, "HCZEndBossTurbine", RenderPriority.fromS3kWord(0x200), 0);
+        // HCZEndBossFan_Init (sonic3k.asm:141095-141097).
+        super(boss, "HCZEndBossTurbine", RenderPriority.fromS3kWord(0x200));
         this.boss = boss;
         this.xOffset = xOffset;
         this.yOffset = yOffset;
@@ -150,7 +149,7 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (!beginUpdate(vIntRunCount)) {
+        if (!beginUpdate(vIntRunCount) || updateIfDetached()) {
             return;
         }
 
@@ -159,13 +158,6 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
         currentY = boss.getState().y + yOffset;
         updateDynamicSpawn();
 
-        // Self-destruct on defeat
-        if (boss.isDefeatSignal()) {
-            collisionFlags = 0;
-            setDestroyed(true);
-            return;
-        }
-
         switch (routine) {
             case ROUTINE_INIT -> updateInit();
             case ROUTINE_WAIT -> updateWait();
@@ -173,6 +165,16 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
             case ROUTINE_WIND_DOWN -> updateWindDown(vIntRunCount);
             case ROUTINE_STOPPING -> updateStopping();
             default -> { }
+        }
+
+        // HCZEndBossFan_Main (sonic3k.asm:141078-141085) runs the routine
+        // before Child_DrawTouch_Sprite2_FlickerMove (sonic3k.asm:178235-178247).
+        // A final spin-up may still allocate the platform after the last hit.
+        if (boss.isDefeatSignal()) collisionFlags = 0;
+        if (boss.partsReleased()) {
+            // HCZEndBoss_MainChildren (sonic3k.asm:142263-142274) gives
+            // the unflipped fan subtype 8, the fifth velocity pair.
+            detach(-0x300);
         }
     }
 
@@ -369,7 +371,7 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        if (!visibleThisPass()) {
             return;
         }
 

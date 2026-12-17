@@ -20,6 +20,8 @@ public final class CdBackupRam {
         READY,
         /** {@code BuRAMFull} (Initialization/Main.asm:146-161): no room; the message waits for a button, then saving is disabled. */
         FULL,
+        /** Host storage could not be read or safely preserved; this visit uses temporary progress and writes nothing. */
+        HOST_UNAVAILABLE,
         /** {@code BuRAMCorrupted} (Initialization/Main.asm:119-125): the message, then {@code ErrorLoop} forever. */
         CORRUPTED,
         /** {@code InternalUnformatted} (Initialization/Main.asm:128-134), then {@code ErrorLoop}. */
@@ -28,13 +30,15 @@ public final class CdBackupRam {
         CART_UNFORMATTED;
 
         /** The native program never returns from these. */
-        public boolean fatal() { return this != READY && this != FULL; }
+        public boolean fatal() { return this != READY && this != FULL && this != HOST_UNAVAILABLE; }
     }
 
     private final CdBackupRamVolume internal;
     private final CdBackupRamVolume cartridge;
     private final byte[] initialRecord;
     private final CdBackupRamHost host;
+    /** Host storage was unavailable at startup: keep durable storage unwritable for the entire visit. */
+    private final boolean hostUnavailable;
     /** {@code saveDisabled} bit 0 (Main CPU Variables.inc:37). */
     private boolean saveDisabled;
     /** {@code SaveDataTemp} (System.inc:372): the save while backup RAM is disabled. */
@@ -43,11 +47,17 @@ public final class CdBackupRam {
     private byte[] committedCartridge;
     private int commits;
 
-    private CdBackupRam(CdBackupRamVolume internal, CdBackupRamVolume cartridge, byte[] initialRecord, CdBackupRamHost host) {
+    private CdBackupRam(CdBackupRamVolume internal, CdBackupRamVolume cartridge, byte[] initialRecord,
+                        CdBackupRamHost host, boolean hostUnavailable) {
         this.internal = internal;
         this.cartridge = cartridge;
         this.initialRecord = initialRecord.clone();
         this.host = host;
+        this.hostUnavailable = hostUnavailable;
+        this.saveDisabled = hostUnavailable;
+        if (hostUnavailable) {
+            System.arraycopy(this.initialRecord, 0, temp, 0, temp.length);
+        }
         committedInternal = internal.image();
         committedCartridge = cartridge == null ? null : cartridge.image();
     }
@@ -55,18 +65,22 @@ public final class CdBackupRam {
     /**
      * The session's devices: the host's stored images, else a freshly formatted 8 KiB internal device
      * (and a formatted cartridge of {@code cartridgeBytes} when one is attached, 0 for none).
+     * When host storage is unavailable, the session keeps temporary progress and never writes back.
      *
      * @param initialRecord {@link CdBackupRamAssets#initialRecord}, the {@code InitSaveData} bytes from the disc
      */
     public static CdBackupRam open(byte[] initialRecord, CdBackupRamHost host, int cartridgeBytes) {
         Objects.requireNonNull(host, "host");
-        Optional<CdBackupRamHost.Images> stored = host.load();
-        CdBackupRamVolume internal = stored.map(i -> CdBackupRamVolume.of(i.internal()))
-                .orElseGet(() -> CdBackupRamVolume.formatted(CdBackupRamVolume.INTERNAL_BYTES));
+        CdBackupRamHost.LoadResult loaded = host.loadState();
+        boolean hostUnavailable = loaded instanceof CdBackupRamHost.LoadResult.Unavailable;
+        CdBackupRamHost.Images stored = loaded instanceof CdBackupRamHost.LoadResult.Loaded(var images) ? images : null;
+        CdBackupRamVolume internal = stored != null
+                ? CdBackupRamVolume.of(stored.internal())
+                : CdBackupRamVolume.formatted(CdBackupRamVolume.INTERNAL_BYTES);
         CdBackupRamVolume cartridge = null;
-        if (stored.isPresent() && stored.get().cartridge() != null) cartridge = CdBackupRamVolume.of(stored.get().cartridge());
+        if (stored != null && stored.cartridge() != null) cartridge = CdBackupRamVolume.of(stored.cartridge());
         else if (cartridgeBytes > 0) cartridge = CdBackupRamVolume.formatted(cartridgeBytes);
-        return new CdBackupRam(internal, cartridge, initialRecord, host);
+        return new CdBackupRam(internal, cartridge, initialRecord, host, hostUnavailable);
     }
 
     /**
@@ -110,6 +124,11 @@ public final class CdBackupRam {
      * then search, read or create {@code SONICCD____}. IPX sets {@code saveDisabled} when it does not return 0.
      */
     public Init initialize() {
+        if (hostUnavailable) {
+            saveDisabled = true;
+            System.arraycopy(initialRecord, 0, temp, 0, temp.length);
+            return Init.HOST_UNAVAILABLE;
+        }
         // InitBuRAM (Main CPU Functions.asm:307-361): a found but unformatted cartridge is -2; then internal.
         if (cartridge != null && !cartridge.isFormatted()) return Init.CART_UNFORMATTED;
         if (!internal.isFormatted()) return Init.INTERNAL_UNFORMATTED;
@@ -144,7 +163,7 @@ public final class CdBackupRam {
      * SPX.asm:668-685, BRMREAD into Word RAM) or {@code SCMD_RDTEMPSAVE} when saving is disabled.
      */
     public CdSaveRecord readSave() {
-        if (saveDisabled) return CdSaveRecord.decode(temp);
+        if (hostUnavailable || saveDisabled) return CdSaveRecord.decode(temp);
         Optional<byte[]> read = internal.read(CdSaveRecord.FILE_NAME);
         // .ReadData: bcs .ReadData -- native retries a failed read forever; it never returns.
         if (read.isEmpty()) throw new IllegalStateException("SONICCD____ is missing: SPCmd_ReadSaveData retries BRMREAD forever (SPX.asm:675-683)");
@@ -157,7 +176,7 @@ public final class CdBackupRam {
      */
     public void writeSave(CdSaveRecord record) {
         byte[] bytes = record.encode();
-        if (saveDisabled) {
+        if (hostUnavailable || saveDisabled) {
             System.arraycopy(bytes, 0, temp, 0, temp.length);
             return;
         }
@@ -170,7 +189,7 @@ public final class CdBackupRam {
 
     /** Restore this game's record to disc defaults, preserving other files and the RAM cartridge. */
     void resetGameSave() {
-        if (saveDisabled) {
+        if (hostUnavailable || saveDisabled) {
             System.arraycopy(initialRecord, 0, temp, 0, temp.length);
             return;
         }
@@ -202,6 +221,7 @@ public final class CdBackupRam {
     public void deviceChanged() { commitIfChanged(); }
 
     private void commitIfChanged() {
+        if (hostUnavailable) return;
         byte[] now = internal.image();
         byte[] cart = cartridge == null ? null : cartridge.image();
         if (Arrays.equals(now, committedInternal) && Arrays.equals(cart, committedCartridge)) return;
@@ -241,7 +261,7 @@ public final class CdBackupRam {
             @Override public void restore(Snapshot s) {
                 internal.restore(s.internal());
                 if (cartridge != null && s.cartridge() != null) cartridge.restore(s.cartridge());
-                saveDisabled = s.saveDisabled();
+                saveDisabled = hostUnavailable || s.saveDisabled();
                 System.arraycopy(s.temp(), 0, temp, 0, temp.length);
                 committedInternal = internal.image();
                 committedCartridge = cartridge == null ? null : cartridge.image();

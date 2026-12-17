@@ -7,7 +7,6 @@ import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
-import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 
 /**
@@ -76,16 +75,19 @@ public class Mgz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
     }
 
     @Override
-    protected boolean shouldLockPlayersForResults() {
-        return false;
+    protected boolean applyPostOpenRouteMovement() {
+        // loc_869AA (sonic3k.asm:182055-182063) sets x_vel to -$100 before
+        // allocating results. Both loc_866DA and the following loc_866CC
+        // move the capsule on that same swing step (sonic3k.asm:181766-181776).
+        if (hasStartedResults()) {
+            setCapsuleX(capsuleX() - 1);
+        }
+        return true;
     }
 
     @Override
-    protected boolean defersCollapsedButtonPastLaterSupportOwner() {
-        // loc_86770 is a later button-child SST. If the triggering player is
-        // supported by an owner after the capsule, that support dispatch must
-        // publish before the button can observe it (sonic3k.asm:181830-181891).
-        return true;
+    protected boolean shouldLockPlayersForResults() {
+        return false;
     }
 
     @Override
@@ -100,11 +102,6 @@ public class Mgz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
         // free SST slot rather than the slot after the capsule. Keep the
         // delayed child dispatch owned by Mgz2ResultsScreenObjectInstance.
         spawnFreeChild(this::createResultsScreen);
-    }
-
-    @Override
-    protected AbstractObjectInstance createCapsuleAnimal(ObjectSpawn spawn, int delay, int artVariant, int index) {
-        return new Mgz2CapsuleAnimalInstance(spawn, delay, artVariant, index);
     }
 
     @Override

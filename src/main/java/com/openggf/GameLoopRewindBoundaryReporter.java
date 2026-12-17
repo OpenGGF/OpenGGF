@@ -28,6 +28,31 @@ final class GameLoopRewindBoundaryReporter {
         if (context != installedContext || override != null) install(context);
     }
 
+    /** Retire outgoing history before binding and reporting entry to the new mode. */
+    void modeChanged(GameplayModeContext context, GameMode oldMode, GameMode newMode,
+                     BooleanSupplier specialStageRewindable, boolean specialStageRewindBoundaryThisFrame) {
+        if (context == null) {
+            return;
+        }
+        if (oldMode == GameMode.LEVEL && newMode != GameMode.LEVEL) {
+            context.markRewindBoundary(RewindBoundary.MODE_EXIT_TO_NON_REWINDABLE);
+        }
+        if (oldMode == GameMode.SPECIAL_STAGE && specialStageRewindable.getAsBoolean()) {
+            context.deregisterSpecialStageAdapter();
+            if (!specialStageRewindBoundaryThisFrame) {
+                context.markRewindBoundary(RewindBoundary.MODE_EXIT_TO_NON_REWINDABLE);
+            }
+        }
+        rewind.bindOwner(liveRuntime.getAsBoolean() ? context : null, false, newMode);
+        install(context);
+        if (newMode == GameMode.SPECIAL_STAGE && specialStageRewindable.getAsBoolean()) {
+            context.markRewindBoundary(RewindBoundary.MODE_ENTER_REWINDABLE);
+        }
+        if (oldMode != GameMode.LEVEL && newMode == GameMode.LEVEL) {
+            context.markRewindBoundary(RewindBoundary.MODE_ENTER_REWINDABLE);
+        }
+    }
+
     void initialAssemblyCompleted(GameplayModeContext assembled, GameplayModeContext current, GameMode mode) {
         if (assembled == null || assembled != current || !liveRuntime.getAsBoolean()) return;
         // Pending fresh assembly blocks engagement and retires its old reporter.

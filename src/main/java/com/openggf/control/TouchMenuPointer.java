@@ -23,7 +23,10 @@ public final class TouchMenuPointer {
 
     public void touch(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y,
                       double windowPixelsPerGamePixel, java.util.function.BooleanSupplier tap) {
-        if (action == HostWindow.TouchAction.CANCEL) { cancel(); return; }
+        if (input.exclusiveHeldInput != null || action == HostWindow.TouchAction.CANCEL) {
+            cancel();
+            return;
+        }
         if (action == HostWindow.TouchAction.DOWN && owner == null) {
             owner = pointer;
             startX = x;

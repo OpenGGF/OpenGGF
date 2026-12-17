@@ -5,8 +5,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SpawnRewindRecreatable;
-import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
+import com.openggf.level.objects.SpawnDefaultArgsRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 
@@ -23,9 +22,13 @@ import java.util.List;
  * {@code Obj_TunnelExSmoke} and puffs {@code Obj_FireShield_Dissipate} smoke out
  * of the tube exit, act 2 runs {@code Obj_TunnelExhaustControlMain} and sprays
  * the directional water exhaust.
+ *
+ * <p>Rewind recreates the controller and its exhaust directly from the captured
+ * spawn with zero constructor placeholders; the scalar pass then restores the
+ * angle, timers, act latch and particle motion.
  */
 final class TunnelExhaustControlObjectInstance extends AbstractObjectInstance
-        implements SpawnTrailingZeroIntsRewindRecreatable {
+        implements SpawnDefaultArgsRewindRecreatable {
     private static final int EMIT_PERIOD = 4;
     private static final int LIFETIME = 60;
     private static final int OFFSCREEN_X = 0x7FF0;
@@ -182,15 +185,15 @@ final class TunnelExhaustControlObjectInstance extends AbstractObjectInstance
     private record ExhaustSpec(int xVel, int yVel, int renderFlags, int mappingFrame, boolean horizontal) {}
 }
 
-final class TunnelExhaustParticleInstance extends AbstractObjectInstance implements SpawnRewindRecreatable {
+final class TunnelExhaustParticleInstance extends AbstractObjectInstance implements SpawnDefaultArgsRewindRecreatable {
     private static final int PRIORITY_BUCKET = 7; // ROM priority $380.
     private static final int ON_SCREEN_HALF_SIZE = 0x10;
     private static final int TIMED_LIFETIME = 0x0C;
     private static final int FALL_GRAVITY = 0x38;
 
     private final SubpixelMotion.State motion;
-    private final boolean timed;
-    private final boolean horizontal;
+    private boolean timed;
+    private boolean horizontal;
     private int timer;
     private int mappingFrame = 1;
     private int renderFlags = 0x84;

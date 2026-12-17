@@ -7,6 +7,7 @@ import com.openggf.tests.trace.s1.AbstractS1SpecialStageTraceReplayTest;
 import com.openggf.tests.trace.s2.AbstractS2SpecialStageTraceReplayTest;
 import com.openggf.tests.trace.s3k.AbstractS3kBonusStageTraceReplayTest;
 import com.openggf.tests.trace.s3k.AbstractS3kSpecialStageTraceReplayTest;
+import com.openggf.tests.trace.s3k.TestS3kAizTraceReplay;
 import com.openggf.trace.TraceMetadata;
 
 import java.nio.file.Path;
@@ -46,7 +47,7 @@ final class CartridgeTraceReplay {
         }
     }
 
-    private static AbstractTraceReplayTest ordinaryReplay(
+    static AbstractTraceReplayTest ordinaryReplay(
             Path directory, TraceMetadata metadata, SonicGame cartridge) {
         TracePlaybackProfile profile = cartridge == SonicGame.SONIC_1
                 ? TracePlaybackProfile.SONIC_1 : TracePlaybackProfile.DISABLED;
@@ -61,6 +62,20 @@ final class CartridgeTraceReplay {
                 @Override protected int zone() { return level.zone(); }
                 @Override protected int act() { return level.act(); }
             };
+        }
+        // The dedicated test verifies the exact work still in flight at its
+        // endpoint. Reuse that test only for its own recording, including
+        // under a candidate fixture root. Independent starts elsewhere must
+        // still finish with no pending submissions.
+        if (cartridge == SonicGame.SONIC_3K) {
+            AbstractTraceReplayTest handoff = new TestS3kAizTraceReplay();
+            if (TraceFixtureRoot.resolve(handoff.traceDirectory()).toAbsolutePath().normalize()
+                    .equals(TraceFixtureRoot.resolve(directory).toAbsolutePath().normalize())) {
+                if (level.zone() != handoff.zone() || level.act() != handoff.act()) {
+                    throw new IllegalArgumentException("Recording changed its starting level in " + directory);
+                }
+                return handoff;
+            }
         }
         return new AbstractTraceReplayTest() {
             @Override protected Path traceDirectory() { return directory; }

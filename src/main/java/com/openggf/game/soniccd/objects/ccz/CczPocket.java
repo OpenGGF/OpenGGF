@@ -6,6 +6,8 @@ import com.openggf.game.soniccd.objects.common.CdPoints;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -31,7 +33,8 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
     public static final int CAPTURE_SOUND = 0xD7, RELEASE_SOUND = 0x9F;
 
     private int timer;               // oVar2A
-    private Child child;             // oVar2C
+    private transient Child child;   // unslotted fallback only; live slot link is childSlot
+    private int childSlot = -1;      // oVar2C
     private int prizes;              // oVar30
     private boolean caught;          // oVar3E
 
@@ -113,8 +116,14 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
             setDestroyed(true);
             return;
         }
-        child = new Child(new ObjectSpawn(x, y, 0x2F, 0, 0, false, 0), this);
-        objects.addDynamicObject(child);
+        child = spawnFreeChild(() -> new Child(new ObjectSpawn(x, y, 0x2F, 0, 0, false, 0), this));
+        if (child.isDestroyed()) {
+            child = null;
+            childSlot = -1;
+            setDestroyed(true);
+            return;
+        }
+        childSlot = child.getSlotIndex();
         if (player instanceof AbstractPlayableSprite sprite) sprite.setHidden(true);   // bset #6,oPlayerCtrl(a6)
     }
 
@@ -152,7 +161,9 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
         routine += 2;
         mapFrame = 0;
         timer = 0x78;
-        if (child != null) child.finish();                                 // move.b #4,oRoutine(a1)
+        Child activeChild = childSlot >= 0 && slotOccupant(childSlot) instanceof Child c ? c : child;
+        if (activeChild != null) activeChild.finish();                     // move.b #4,oRoutine(a1)
+        child = null;
         if (!caught) return;
         caught = false;
         if (player instanceof AbstractPlayableSprite sprite) {
@@ -201,12 +212,23 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
      * by its routine 4, which the machine writes when it finishes.
      */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-    public static final class Child extends CczObject implements ObjectVisualFacing.NonDirectional {
+    public static final class Child extends CczObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
         private final CczPocket parent;
+        private int parentSlot;
+
+        private Child(ObjectSpawn spawn) {
+            this(spawn, null);
+        }
 
         Child(ObjectSpawn spawn, CczPocket parent) {
             super(spawn, "Pocket front");
             this.parent = parent;
+            this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
+        }
+
+        @Override
+        public Child recreateForRewind(RewindRecreateContext context) {
+            return new Child(context.spawn(), context.capturedParent(CczPocket.class));
         }
 
         /**
@@ -226,7 +248,9 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
                 yRadius = 8;
                 tileWord = CczObjectArt.POCKET_CHILD_TILE;
             }
-            if (routine == 4 || parent == null || parent.isDestroyed()) {
+            boolean parentAlive = parentSlot >= 0 ? slotHoldsId(parentSlot, 0x2F)
+                    : (parent != null && !parent.isDestroyed());
+            if (routine == 4 || !parentAlive) {
                 setDestroyed(true);
                 return;
             }

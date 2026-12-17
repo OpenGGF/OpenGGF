@@ -64,9 +64,10 @@ public class CheckpointStarInstance extends AbstractObjectInstance
             TouchAttackBouncePolicy.STANDARD_ENEMY_KILL,
             TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY,
             TouchOverlapStopPolicy.STOP_AFTER_FIRST_OVERLAP_FOR_ALL_ACTORS);
-    @RewindTransient(reason = "Structural parent link; relinked to the live S2 checkpoint "
-            + "with matching captured center on rewind recreate. Scalar star state is "
-            + "reapplied by the generic field capturer.")
+    @RewindTransient(reason = "Engine-only owner of the used-for-special-stage mark; relinked "
+            + "on rewind recreate by captured construction identity only, never by position "
+            + "(the star's dynamic spawn follows its orbit). Null when the post is absent. "
+            + "Scalar star state is reapplied by the generic field capturer.")
     private final CheckpointObjectInstance parentCheckpoint; // Reference to parent for marking as used
     private int centerX; // objoff_30
     private int centerY; // objoff_32
@@ -81,10 +82,23 @@ public class CheckpointStarInstance extends AbstractObjectInstance
     private int collisionProperty;
 
     public CheckpointStarInstance(CheckpointObjectInstance parent, int angleOffset) {
-        super(createDummySpawn(parent), "CheckpointStar");
+        this(createDummySpawn(parent), parent, parent.getCenterX(), parent.getCenterY() - 0x30, angleOffset);
+    }
+
+    /**
+     * Rewind recreation. The captured scalar orbit state (objoff_30/32/34/36, frame,
+     * collision byte) is reapplied by the generic field capturer afterwards.
+     */
+    private CheckpointStarInstance(ObjectSpawn spawn, CheckpointObjectInstance parent) {
+        this(spawn, parent, spawn.x(), spawn.y(), 0);
+    }
+
+    private CheckpointStarInstance(ObjectSpawn spawn, CheckpointObjectInstance parent,
+            int centerX, int centerY, int angleOffset) {
+        super(spawn, "CheckpointStar");
         this.parentCheckpoint = parent;
-        this.centerX = parent.getCenterX();
-        this.centerY = parent.getCenterY() - 0x30; // Y offset from ROM
+        this.centerX = centerX;
+        this.centerY = centerY; // parent Y - $30 (Obj79_MakeSpecialStars, s2.asm:44854-44857)
         this.angle = angleOffset; // Starts at 0, 0x40, 0x80, or 0xC0
         this.lifetime = 0;
         this.animFrame = 0;
@@ -106,12 +120,16 @@ public class CheckpointStarInstance extends AbstractObjectInstance
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        if (ctx == null || ctx.spawn() == null || ctx.objectServices() == null) {
+        if (ctx == null || ctx.spawn() == null) {
             return null;
         }
-        CheckpointObjectInstance liveParent =
-                CheckpointDongleInstance.findLiveParentForRewind(ctx.objectServices().objectManager(), ctx.spawn());
-        return liveParent == null ? null : new CheckpointStarInstance(liveParent, 0);
+        // Obj79_Star keeps no parent pointer: its orbit centre (objoff_30/32), angle and
+        // lifetime are its own SST words (Obj79_MakeSpecialStars / Obj79_Star,
+        // docs/s2disasm/s2.asm:44842-44947), so a star outlives an unloaded post and
+        // must always be restored. Its dynamic spawn follows the orbit, so the captured
+        // x/y never identifies a post; relink the engine-side owner by captured
+        // construction identity only. Absent or unknown owners stay null.
+        return new CheckpointStarInstance(ctx.spawn(), ctx.capturedParent(CheckpointObjectInstance.class));
     }
 
     @Override
@@ -138,7 +156,13 @@ public class CheckpointStarInstance extends AbstractObjectInstance
             long permit = com.openggf.game.mutators.LevelMutatorPolicyAccess.admit(services(), com.openggf.game.mutators.StageEntryKind.SPECIAL);
             if (permit != 0) com.openggf.game.mutators.LevelMutatorPolicyAccess.publish(services(),
                     com.openggf.game.mutators.StageEntryKind.SPECIAL, permit, () -> {
-                if (parentCheckpoint != null) parentCheckpoint.markUsedForSpecialStage();
+                if (parentCheckpoint != null) {
+                    parentCheckpoint.markUsedForSpecialStage();
+                } else if (services().checkpointState() instanceof CheckpointState cs) {
+                    // Restored star whose post is absent: Obj79_Star enters the stage
+                    // without consulting a post, so record the same mark directly.
+                    cs.markUsedForSpecialStage();
+                }
                 services().requestSpecialStageEntry();
             });
         }

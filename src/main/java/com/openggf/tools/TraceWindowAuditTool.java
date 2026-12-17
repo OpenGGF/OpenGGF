@@ -6,6 +6,7 @@ import com.openggf.game.sonic1.credits.Sonic1CreditsDemoData;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceData;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
+import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
@@ -187,25 +188,10 @@ public final class TraceWindowAuditTool {
             var trace = TraceData.load(dir);
             checkLength(dir, raw, trace.frameCount());
             boolean bonus = "s3k_bonus_stage".equals(profile);
-            int count = 0;
-            Integer departure = null;
-            for (int i = 0; i < raw; i++) {
-                var frame = trace.getFrame(i);
-                if (bonus) {
-                    for (var event : trace.getEventsForFrame(frame.frame())) {
-                        if (event instanceof TraceEvent.ZoneActState state && !Integer.valueOf(12).equals(state.gameMode())) {
-                            if (departure != null) throw new IOException("Ambiguous bonus departure in " + dir);
-                            departure = count;
-                        }
-                    }
-                }
-                var phase = TraceReplayBootstrap.phaseForReplay(trace, i == 0 ? null : trace.getFrame(i - 1), frame);
-                if (TraceReplayBootstrap.shouldCompareGameplayStateForReplay(phase)) count++;
-            }
-            if (bonus && departure == null) throw new IOException("Missing bonus departure in " + dir);
+            Window window = gameplayWindow(dir, trace, bonus);
             excluded.merge(meta.game() + (bonus ? " bonus" : " level") + " rows without gameplay",
-                    (long) raw - count, Long::sum);
-            return new Window(count, departure == null ? count : departure);
+                    (long) raw - window.full(), Long::sum);
+            return window;
         }
         // The other profiles cover every physical row, including presentation
         // input and art, except when a credits demo's timer expires first.
@@ -220,6 +206,36 @@ public final class TraceWindowAuditTool {
             return new Window(count);
         }
         return new Window(raw);
+    }
+
+    static Window gameplayWindow(Path dir, TraceData trace, boolean bonus) throws IOException {
+        int count = 0;
+        Integer departure = null;
+        for (int i = 0; i < trace.frameCount(); i++) {
+            var previous = i == 0 ? null : trace.getFrame(i - 1);
+            var frame = trace.getFrame(i);
+            var phase = TraceReplayBootstrap.phaseForReplay(trace, previous, frame);
+            if (bonus) {
+                for (var event : trace.getEventsForFrame(frame.frame())) {
+                    if (!(event instanceof TraceEvent.ZoneActState state)
+                            || Integer.valueOf(12).equals(state.gameMode())) continue;
+                    if (departure != null) throw new IOException("Ambiguous bonus departure in " + dir);
+                    // LevelLoop (sonic3k.asm:7916-7928) runs the objects before Level
+                    // (sonic3k.asm:7536-7537) sets the reload bit. Count that last update
+                    // only when the two adjacent samples prove it ran, never the load hold.
+                    boolean exitTick = Integer.valueOf(0x8C).equals(state.gameMode())
+                            && i + 1 == TraceReplayBootstrap.levelLoopRowCount(trace)
+                            && phase == TraceExecutionPhase.FULL_LEVEL_FRAME
+                            && previous != null && frame.frame() == previous.frame() + 1
+                            && previous.gameplayFrameCounter() >= 0
+                            && frame.gameplayFrameCounter() == ((previous.gameplayFrameCounter() + 1) & 0xFFFF);
+                    departure = exitTick ? count + 1 : count;
+                }
+            }
+            if (TraceReplayBootstrap.shouldCompareGameplayStateForReplay(phase)) count++;
+        }
+        if (bonus && departure == null) throw new IOException("Missing bonus departure in " + dir);
+        return new Window(count, departure == null ? count : departure);
     }
 
     private static void checkLength(Path dir, int expected, long actual) throws IOException {

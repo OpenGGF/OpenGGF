@@ -9,6 +9,33 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Rewinding the intro terrain swap
+
+On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) queues
+the main blocks and art at camera X `$1400`. `AIZ1BGE_Intro`
+(sonic3k.asm:104621-104636) waits for the blocks. The separate tile
+upload can still be pending when the background switches.
+
+[`TestS3kAiz1IntroArtRewind.runningRightAfterRewindReloadsMainTerrain`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails in Act 1 (zone 0, act 0) with the locked-on ROM
+and a 320-pixel view. It lets the plane intro finish without input, then
+holds Right. The first run must change tile `$BE`. After the art lands,
+the test uses the live rewind key to return before the trigger, to the
+queue request, to the block handoff and finally before the trigger again.
+The rewind effect and coasting are off so the comparison uses the same
+gameplay frames. Each pass checks all resident tiles, the rendered
+foreground and background, and the rewind registry against the first run.
+
+On `076e786e83`, the first restored picture already differed at tile
+`$BE` and crossing `$1400` again missed the refresh. Restoring the phase
+and tiles fixed the pictures. The title card still lost seven updates
+during replay, changing when enemy art entered the queue. Advancing the
+overlay before the level events also restored the original job order.
+
+This covers the first terrain change with native characters and no donor.
+Other teams, wider views, later transitions and comparison with native
+video remain open.
+
 ## Background interpolation maintenance (2026-11-16)
 
 `TestLevelMotionPixels.aizBackgroundContinuityProbe` checks 180 positioned 320px
@@ -1073,13 +1100,13 @@ boot driven by the same BK2. Paired by Level_frame_counter 1-300:
 - The AnPal_AIZ1 destination words are equal on 279. Frames 1-17 are the level fade,
   which native writes into `Normal_palette` and the engine presents separately.
 - On frames 35-38, native shows L4c12-14 at the base colours. AIZ1_Resize's camera-`$1308`
-  `LoadPalette_Immediate PalID_AIZ` reloaded them (sonic3k.asm:38959-38969).
+  palette reload reaches `loc_1C4A6` (sonic3k.asm:38933-38935) with `PalID_AIZ`.
 
 Fixed 2026-10-17 in `Sonic3kAIZEvents`:
 - The non-intro start keeps its `Pal_AIZ` preload but no longer marks routine 0's
   `$1308` reload done.
 - The reload adds the `Player_mode` 3 `word_4FAE4` colours at line 4 colours 8-11
-  (38928-38935).
+  at `loc_1C4A6` (sonic3k.asm:38936-38941).
 - Knuckles' AIZ1_ScreenInit colours (`Adjust_AIZ1Chunks2`, 104337-104338 and
   104498-104502) go to the Target palette and the level palette.
 - The engine-only routine-4 palette re-apply now runs only when the plane intro ran. ROM
@@ -1187,6 +1214,17 @@ There is no native pixel/audio-output, long-route, rewind, alternate viewport,
 donor/team or whole-boot parity certificate. The unrelated hub START-layout and
 capture-chord negatives remain unchanged. Root owns integration and broader checks.
 
+## Collapsing platform replay check
+
+The 16 December run used
+`-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace` for the
+armed start and the segment runner for the other five starts. All six
+passed. The sign and stub both left on 9,045 in the armed recording.
+The dedicated test also covers the final unpolled work that the
+segment runner leaves pending. See [Act 2](s3k-aiz2.md#first-falling-fragment-16-december-2026)
+for the first fragment's fall. These are replay and object checks at
+the recorded width. Wider viewport art and alternate routes remain open.
+
 ## Custom damage flash phase — 2026-11-02
 
 The custom palette owner now reads the 32-update hit counter before decrement,
@@ -1288,3 +1326,21 @@ boundary. The opening Sonic-and-Tails replay and the AIZ1 skip controls also
 pass. The full campaign and broader death-path presentation remain open.
 
 [Lane replay results](../../../status/trace-frontier-log.md#s3k-death-camera-dispatch--2026-12-02)
+
+## Release route checks (2026-12-16)
+
+The [local release pilot](../../../project/release-publishing.md#local-exact-candidate-rom-qualification)
+restores an independent native Sonic and Tails entry at 320. It checks
+the Act 2 reload, replays seven live rewind windows twice each and
+checks restoration across the outgoing boundary. The pilot ends here.
+Continuous play into Hydrocity and other teams need separate evidence.
+
+## First level update in a replay with a recorded load (2026-12-17)
+
+The bridge test in `TestS3kAizTraceReplay` compares the level counter
+on full updates from the recorded load through the normal bridge. It
+keeps the existing checks on the player, the bridge and the contact slot.
+`TestTraceReplaySessionBootstrapClockParity` also checks the opposite
+case where the first row already belongs to gameplay. These cases
+exercise the level counter. They do not check the interrupt count during
+the preceding load.

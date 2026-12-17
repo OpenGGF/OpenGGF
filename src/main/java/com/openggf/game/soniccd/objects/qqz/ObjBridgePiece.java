@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.objects.qqz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 /**
  * One log of the bridge, object $2F routine 4 (BridgePiece, objects/r5/bridge.asm:99-110; made by
@@ -11,14 +12,23 @@ import com.openggf.level.objects.ObjectVisualFacing;
  * despawn check.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjBridgePiece extends QqzObject implements ObjectVisualFacing.NonDirectional {
-    /** bridge.parent: the hub's slot ({@code move.w a0,bridge.parent(a1)}, objects/r5/bridge.asm:73). */
-    private final int hubSlot;
-    private final int originY;      // bridge.y
+public final class ObjBridgePiece extends QqzObject
+        implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+    /**
+     * bridge.parent: the hub's slot ({@code move.w a0,bridge.parent(a1)}, objects/r5/bridge.asm:73). Not final:
+     * a rewind recreates the piece from its spawn and restores the captured slot.
+     */
+    private int hubSlot = -1;
+    private final int originY;      // bridge.y (the hub's Y, which is the piece's spawn Y)
 
-    ObjBridgePiece(ObjectSpawn spawn, ObjBridge hub, int pieceId) {
+    ObjBridgePiece(ObjectSpawn spawn, int hubSlot) {
+        this(spawn);
+        this.hubSlot = hubSlot;
+    }
+
+    /** Rewind recreation; the captured fields then restore {@link #hubSlot} and the bent Y. */
+    public ObjBridgePiece(ObjectSpawn spawn) {
         super(spawn, "Bridge piece");
-        this.hubSlot = hub.getSlotIndex();
         this.originY = spawn.y();
         this.routine = 4;
         this.priority = 3;

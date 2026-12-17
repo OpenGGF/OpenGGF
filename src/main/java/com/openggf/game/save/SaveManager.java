@@ -13,8 +13,11 @@ import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -197,8 +200,19 @@ public final class SaveManager {
     private SaveSlotSummary readSlotSummaryNow(String game, int slot, DataSelectGameProfile profile)
             throws IOException {
         Path file = slotPath(game, slot);
-        if (!Files.exists(file)) {
+        try {
+            // Only a confirmed absence is an empty slot. Files.exists also answers
+            // false when existence cannot be determined, and a menu that offered
+            // such a slot as empty would let a new game replace the save.
+            // Check the slot entry itself. A link to an offline save still occupies
+            // its slot. Opening it below can then report the temporary read error.
+            Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+        } catch (NoSuchFileException absent) {
             return SaveSlotSummary.empty(slot);
+        } catch (IOException ex) {
+            LOG.warning("Cannot determine whether save " + file + " exists; leaving the slot unavailable: "
+                    + ex.getMessage());
+            return SaveSlotSummary.unavailable(slot);
         }
         try {
             Map<String, Object> raw = reader.read(file);
@@ -235,7 +249,10 @@ public final class SaveManager {
         try {
             quarantine(file, reason);
         } catch (IOException qe) {
+            // The file is still in the slot. Calling it empty would let a new
+            // game write over it, so report the slot as unavailable instead.
             LOG.warning("Failed to quarantine " + file + "; leaving it in place: " + qe.getMessage());
+            return SaveSlotSummary.unavailable(slot);
         }
         return SaveSlotSummary.empty(slot);
     }

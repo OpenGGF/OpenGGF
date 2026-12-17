@@ -57,6 +57,12 @@ matching area heading; see the
 
 ## Modding and tools
 
+- Three Openings uses the desktop host for controller input and its window
+  icon. Each game receives only the shared pad, including when touch controls
+  are enabled. The selected game's audio uses the shared speaker queue.
+  Scripted runs capture the last displayed frame and close cleanly even
+  when that frame arrives late.
+
 ## Maintenance and release preparation
 
 - The shared renderer uses the OpenGL 4.1 core and OpenGL ES 3.0 feature
@@ -66,11 +72,13 @@ matching area heading; see the
 - Prepared the shared boot, menu, level-load, rewind and save paths for Android
   by isolating desktop runtime services and using the engine PNG codec. The
   Android package backports newer Java calls for Android 10. Each APK build
-  compiles the engine afresh to exclude stale desktop classes.
+  compiles the engine afresh to exclude stale desktop classes. The engine can
+  register level placements without requiring a newer Android lookup API.
 - Run the live engine through a platform host for windowing, input, storage,
   ROM file selection, lifecycle and PCM output. GLFW and OpenAL remain the
   desktop implementations. The Android app runs the cartridge hub and games
   with OpenGL ES, deduplicated Android file picking (including `.chd` disc
   images), touch/gamepad/keyboard controls, AudioTrack recovery and noisy-route
   handling, zero-CPU background suspend parking, and a shrunk `release` build
-  variant.
+  variant. Closing the engine also clears its pending restart notices so
+  later settings changes in the same process cannot revive them.

@@ -204,7 +204,7 @@ public final class RaceLobbyScreen {
         int inner = width - 2 * MARGIN;
         // A Competition room publishes unverified times, labelled so (design D17); the view names them.
         String times = !model.timesLabel().isEmpty() ? model.timesLabel()
-                : model.verified() ? "VERIFIED TIMES" : "NO SHARED TIMES";
+                : model.verified() ? "VERIFIED TIMES" : "UNVERIFIED TIMES";
         List<Row> headerRows = List.of(new Note(model.track() + "   " + times, HudTextLayout.MUTED, false));
         Card header = new Card(MARGIN, MARGIN, inner, HEADER_HEIGHT, "", "", false, headerRows);
 

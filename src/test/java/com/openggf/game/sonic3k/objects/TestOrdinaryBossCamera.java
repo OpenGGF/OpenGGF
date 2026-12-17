@@ -5,10 +5,14 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.events.S3kFbzEventWriteSupport;
 import com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance;
+import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.NativePositionOps;
@@ -22,7 +26,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -118,6 +124,217 @@ class TestOrdinaryBossCamera {
             assertEquals(0x3A20 - 2 * i, NativeViewportFraming.nativeX(camera), "pan step " + i);
             assertEquals(i < 24, boss.isScrollLockActiveForTests());
         }
+    }
+
+    // Obj_LBZEndBoss runs Check_CameraInRange before loc_73906
+    // (sonic3k.asm:153420-153456, 180524-180554). Outside the camera window it
+    // only applies Delete_Sprite_If_Not_In_Range's coarse X test (37341-37356).
+    @Test void launchBaseStaysDormantUntilItsCameraWindowAdmitsIt() {
+        start(6, 1, 0x3000, 0x4A0, 320);
+        camera.setMinX((short) 0);
+        camera.setMaxX((short) 0x6000);
+        camera.setX((short) 0x3900);
+        camera.setY((short) 0x40C);
+        var palette = GameServices.paletteOwnershipRegistry();
+        palette.beginFrame();
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        objects.reset(camera.getX());
+        var boss = launchBase();
+        int slot = boss.getSlotIndex();
+        assertTrue(slot >= 0);
+        S3kPaletteWriteSupport.resolvePendingWritesNow(
+                palette, GameServices.level().getCurrentLevel(), GameServices.graphics());
+        assertEquals("none", palette.ownerAt(PaletteSurface.NORMAL, 1, 0), "palette at placement");
+        int tick = 0;
+        for (; tick < 8; tick++) {
+            assertEquals("none", dispatchLaunchBase(tick), "palette before admission");
+        }
+        assertDormantLaunchBase(boss);
+        var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var dormant = rewind.capture();
+
+        // A later valid entry from the same X window initializes loc_73906 once.
+        camera.setY((short) 0x5A0);
+        assertEquals("s3k.lbz.endBoss", dispatchLaunchBase(tick++));
+        assertAdmittedLaunchBase(boss);
+        for (int i = 0; i < 30; i++) dispatchLaunchBase(tick++);
+        assertAdmittedLaunchBase(boss);
+        var admitted = rewind.capture();
+
+        rewind.restore(dormant);
+        var restored = launchBase();
+        assertNotSame(boss, restored);
+        assertEquals(slot, restored.getSlotIndex());
+        assertDormantLaunchBase(restored);
+        rewind.restore(admitted);
+        var active = launchBase();
+        assertNotSame(restored, active);
+        assertEquals(slot, active.getSlotIndex());
+        assertAdmittedLaunchBase(active);
+        rewind.restore(dormant);
+        restored = launchBase();
+        camera.setY((short) 0x5A0);
+        dispatchLaunchBase(tick++);
+        assertAdmittedLaunchBase(restored);
+
+        // A dormant launcher goes away once its X leaves the coarse window.
+        rewind.restore(dormant);
+        restored = launchBase();
+        camera.setY((short) 0x40C);
+        camera.setX((short) 0x3000);
+        dispatchLaunchBase(tick);
+        assertTrue(restored.isDestroyed());
+    }
+
+    // Obj_LBZEndBoss enters loc_7395A -> loc_85CA4 after loc_73906 / sub_85D6A
+    // (sonic3k.asm:153440-153468, 180575-180664). Destructive rewind restore in
+    // ROUTINE_GATE must keep S3kSharedBossCameraGate bounds, axis locks, and the
+    // 120-tick music wait instead of completing on the first resumed dispatch.
+    @Test void launchBaseResumesCameraGateAndWaitAfterRewindRestore() {
+        start(6, 1, 0x3000, 0x4A0, 320);
+        camera.setMinX((short) 0);
+        camera.setMaxX((short) 0x6000);
+        camera.setMinY((short) 0);
+        camera.setMaxYTarget((short) 0x0800);
+        camera.setMaxY((short) 0x0800);
+        camera.setX((short) 0x3960);
+        camera.setY((short) 0x040C);
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        objects.reset(camera.getX());
+        var boss = launchBase();
+        int slot = boss.getSlotIndex();
+        assertTrue(slot >= 0);
+        assertDormantLaunchBase(boss);
+
+        var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        GateTick[] expected = new GateTick[126];
+        camera.setY((short) 0x0580);
+        expected[0] = stepAndRecordGateTick(0);
+        var afterAdmission = rewind.capture();
+        for (int tick = 1; tick <= 10; tick++) {
+            expected[tick] = stepAndRecordGateTick(tick);
+        }
+        var partialGate = rewind.capture();
+        for (int tick = 11; tick <= 121; tick++) {
+            expected[tick] = stepAndRecordGateTick(tick);
+        }
+        var completedGate = rewind.capture();
+        for (int tick = 122; tick < expected.length; tick++) {
+            expected[tick] = stepAndRecordGateTick(tick);
+        }
+
+        for (int tick = 0; tick < 121; tick++) {
+            assertFalse(expected[tick].runner(), "early loc_73960 at tick " + tick);
+        }
+        assertEquals(new GateTick(0, 0x6000, 0, 0x0800, false, false, 0, 2, 1, 1, 0), expected[0]);
+        assertEquals(new GateTick(0x39B0, 0x6000, 0x05A0, 0x05A0, false, false, 0, 2, 1, 1, 0), expected[10]);
+        assertEquals(new GateTick(0x3A20, 0x3A20, 0x05A0, 0x05A0, false, false, 0, 2, 1, 1, 0), expected[40]);
+        assertEquals(new GateTick(0x3A20, 0x3A20, 0x05A0, 0x05A0, false, false, 0, 2, 1, 1, 0), expected[120]);
+        assertEquals(new GateTick(0x3A20, 0x3A20, 0x05A0, 0x05A0, true, true, 4, 7, 1, 1, 4), expected[121]);
+
+        // Check admission, a partial lock and the completed introduction.
+        // Restore back to admission again before rebuilding the completed fight.
+        var snapshots = Map.of(0, afterAdmission, 10, partialGate, 121, completedGate);
+        for (int from : List.of(0, 10, 121)) {
+            if (from == 121) {
+                rewind.restore(afterAdmission);
+            }
+            var previous = launchBase();
+            rewind.restore(snapshots.get(from));
+            var restored = launchBase();
+            assertNotSame(previous, restored);
+            assertEquals(slot, restored.getSlotIndex());
+            if (from < 121) {
+                assertAdmittedLaunchBase(restored);
+            }
+            assertEquals(expected[from], recordGateTick());
+            for (int tick = from + 1; tick < expected.length; tick++) {
+                assertEquals(expected[tick], stepAndRecordGateTick(tick),
+                        "restore at tick " + from + ", replay at " + tick);
+            }
+        }
+    }
+
+    private record GateTick(int minX, int maxX, int minY, int maxYTarget,
+                            boolean persistent, boolean runner, int platforms, int owned,
+                            long liveCockpits, long liveTowers, long livePlatforms) {}
+
+    private void applyLaunchBaseApproachCamera(int tick) {
+        if (tick == 10) {
+            camera.setX((short) 0x39B0);
+            camera.setY((short) 0x05A0);
+        } else if (tick == 40) {
+            camera.setX((short) 0x3A20);
+        }
+    }
+
+    private GateTick stepAndRecordGateTick(int tick) {
+        applyLaunchBaseApproachCamera(tick);
+        dispatchLaunchBase(tick);
+        return recordGateTick();
+    }
+
+    private GateTick recordGateTick() {
+        var current = launchBase();
+        var owned = current.getOwnedChildrenForTests();
+        assertTrue(objects.getActiveObjects().containsAll(owned), "owned children must be active");
+        return new GateTick(
+                camera.getMinX() & 0xFFFF,
+                camera.getMaxX() & 0xFFFF,
+                camera.getMinY() & 0xFFFF,
+                camera.getMaxYTarget() & 0xFFFF,
+                current.isPersistent(),
+                current.hasRunnerForTests(),
+                current.getPlatformChildrenForTests().size(),
+                owned.size(),
+                liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossCockpitChild.class),
+                liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossTowerChild.class),
+                liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossPlatformChild.class));
+    }
+
+    private String dispatchLaunchBase(int tick) {
+        var palette = GameServices.paletteOwnershipRegistry();
+        palette.beginFrame();
+        objects.update(camera.getX(), fixture.sprite(), List.of(), tick, false);
+        S3kPaletteWriteSupport.resolvePendingWritesNow(
+                palette, GameServices.level().getCurrentLevel(), GameServices.graphics());
+        return palette.ownerAt(PaletteSurface.NORMAL, 1, 0);
+    }
+
+    private LbzEndBossInstance launchBase() {
+        var bosses = objects.getActiveObjects().stream()
+                .filter(LbzEndBossInstance.class::isInstance).map(LbzEndBossInstance.class::cast).toList();
+        assertEquals(1, bosses.size());
+        return bosses.get(0);
+    }
+
+    private long liveLaunchBaseParts(Class<?> type) {
+        return objects.getActiveObjects().stream().filter(type::isInstance).count();
+    }
+
+    private void assertDormantLaunchBase(LbzEndBossInstance boss) {
+        assertFalse(boss.isDestroyed(), "dormant launcher keeps its slot");
+        assertEquals(0, boss.getCollisionFlags());
+        assertTrue(boss.getOwnedChildrenForTests().isEmpty());
+        assertEquals(0, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossCockpitChild.class));
+        assertEquals(0, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossTowerChild.class));
+        assertEquals(-1, boss.getRequestedPlcIdForTests());
+        assertFalse(boss.isLbzEndBossPaletteLine1RequestedForTests());
+        List<GLCommand> commands = new ArrayList<>();
+        boss.appendRenderCommands(commands);
+        assertTrue(commands.isEmpty());
+    }
+
+    private void assertAdmittedLaunchBase(LbzEndBossInstance boss) {
+        assertFalse(boss.isDestroyed());
+        assertEquals(0x18, boss.getCollisionFlags());
+        assertEquals(0x77, boss.getRequestedPlcIdForTests());
+        assertTrue(boss.isLbzEndBossPaletteLine1RequestedForTests());
+        assertEquals(1, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossCockpitChild.class));
+        assertEquals(1, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossTowerChild.class));
+        var owned = boss.getOwnedChildrenForTests();
+        assertEquals(2, owned.size());
+        assertTrue(objects.getActiveObjects().containsAll(owned));
     }
 
     // A 336px room has eight pixels of native travel on either side

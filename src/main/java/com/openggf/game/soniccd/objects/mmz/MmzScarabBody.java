@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.physics.Direction;
@@ -24,13 +25,13 @@ import java.util.List;
  * {@code oVar2C} bit 0 the Revolve Door also uses).
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzScarabBody extends MmzBadnik implements TouchResponseListener {
-    private final MmzScarab spawner;             // oVar2A
-    /** The slot of {@code spawner} the native child stores and tests each turn ({@code cmpi.b #$2F,obj.id(a1)}). */
+public final class MmzScarabBody extends MmzBadnik implements TouchResponseListener, SpawnRewindRecreatable {
+    /** oVar2A: the spawner's slot, which the beetle tests each turn ({@code cmpi.b #$2F,obj.id(a1)}). */
     private int spawnerSlot = -1;
-    private final int dir;                       // oSubtype2: 0, or $FF for a beetle that faces and throws right
+    private int dir;                             // oSubtype2: 0, or $FF for a beetle that faces and throws right
     private final int kind;                      // oSubtype
-    private MmzScarabShell shell;                // oVar3C
+    /** oVar3C: the shell's slot ({@code move.w a1,obj.var_3c(a0)}, objects/r8/scarab.asm:251). */
+    private int shellSlot = -1;
     private int anchorX;                         // oVar2C
     private int speed;                           // oVar2E, 16.16
     private int pause;                           // oVar34
@@ -41,11 +42,24 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
     private boolean killed;
 
     MmzScarabBody(ObjectSpawn spawn, MmzScarab spawner, int dir) {
-        super(spawn, "ScarabBody");
-        this.spawner = spawner;
+        this(spawn);
         this.spawnerSlot = spawner == null ? -1 : spawner.getSlotIndex();
         this.dir = dir;
+    }
+
+    private MmzScarabBody(ObjectSpawn spawn) {
+        super(spawn, "ScarabBody");
         this.kind = spawn.subtype() & 1;
+    }
+
+    /** {@code movea.w obj.var_2a(a0),a1}: the spawner in the stored slot. */
+    private MmzScarab spawner() {
+        return slotOccupant(spawnerSlot) instanceof MmzScarab spawner ? spawner : null;
+    }
+
+    /** {@code movea.w obj.var_3c(a0),a1}: the shell in the stored slot. */
+    private MmzScarabShell shell() {
+        return slotOccupant(shellSlot) instanceof MmzScarabShell shell ? shell : null;
     }
 
     @Override
@@ -73,8 +87,9 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
         var objects = services().objectManager();
         if (objects != null) {
             ObjectSpawn s = new ObjectSpawn(x, y, spawn.objectId(), 0, 0, false, 0);
-            shell = new MmzScarabShell(s, this, dir != 0 ? 1 : 0);
+            MmzScarabShell shell = new MmzScarabShell(s, this, dir != 0 ? 1 : 0);
             objects.addDynamicObjectAfterCurrent(shell);              // jsr SpawnObjectAfter
+            shellSlot = shell.getSlotIndex();
         }
         if (dir != 0) {                                              // bset #0,oSprFlags and oFlags on both
             statusFlip |= 1;
@@ -101,7 +116,8 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
         }
         int d6 = (short) (oldX - x);                                 // loc_20DFCE
         int d5 = (short) (oldY - y);
-        MmzScarabItem item = spawner.item();
+        MmzScarab spawner = spawner();
+        MmzScarabItem item = spawner == null ? null : spawner.item();
         if (item != null) item.carry(-d6, -d5);                      // sub.w d6,oX(a1); sub.w d5,oY(a1); oXVel = -d6 << 8
         if (grabbed && player instanceof AbstractPlayableSprite sprite) {
             NativePositionOps.addXPosPreserveSubpixel(sprite, -d6);  // sub.w d6,oX; sub.w d5,oY of the player
@@ -113,6 +129,7 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
             case 4 -> resting();
             default -> { }
         }
+        MmzScarabShell shell = shell();
         if (shell != null) shell.follow(x, y, mapFrame);             // move.w oX/oY, oMapFrame + 3 to the shell
     }
 
@@ -127,7 +144,7 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
         if (collideStatus != 0) {
             AbstractPlayableSprite sprite = player instanceof AbstractPlayableSprite p ? p : null;
             boolean refuse = sprite == null || sprite.isHurt() || sprite.getDead() || sprite.getInvulnerableFrames() > 0
-                    || spawner.item() != null;                       // routine 4/6, oVar30 of the player, oVar30 of the spawner
+                    || spawnerHoldsItem();                           // routine 4/6, oVar30 of the player, oVar30 of the spawner
             if (!refuse) {
                 grab(sprite);
                 return;
@@ -202,6 +219,11 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
         sprite.setPushing(false);                                    // bclr #5,oFlags(a1)
     }
 
+    private boolean spawnerHoldsItem() {
+        MmzScarab spawner = spawner();
+        return spawner != null && spawner.hasItem();
+    }
+
     /** ScarabObject_2_Routine4 (objects/r8/scarab.asm:461-473). */
     private void resting() {
         holdTimer--;
@@ -254,6 +276,13 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
     public void onUnload() {
         super.onUnload();
         despawned = true;
+    }
+
+    /** The spawner keeps only what this beetle's slot shows it next turn, never the removed instance. */
+    @Override
+    protected void onRemovedFromObjectManager() {
+        MmzScarab spawner = spawner();
+        if (spawner != null) spawner.bodyRemoved(this);
     }
 
     /** loc_20DE3E (scddisasm/src/objects/r8/scarab.asm:175-177). */
