@@ -1,10 +1,8 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.EggPrisonAnimalInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
-import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 import com.openggf.game.PlayableEntity;
@@ -51,11 +49,6 @@ public class Aiz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
 
     public static Aiz2EndEggCapsuleInstance createForCamera(int cameraX, int cameraY) {
         return new Aiz2EndEggCapsuleInstance(cameraX + X_OFFSET, cameraY + Y_START_OFFSET, true);
-    }
-
-    @Override
-    protected AbstractObjectInstance createCapsuleAnimal(ObjectSpawn spawn, int delay, int artVariant, int index) {
-        return new HighPriorityAnimal(spawn, delay, artVariant);
     }
 
     @Override
@@ -353,21 +346,6 @@ public class Aiz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
         }
 
         private record Snapshot(boolean applied) {
-        }
-    }
-
-    private static final class HighPriorityAnimal extends EggPrisonAnimalInstance {
-        HighPriorityAnimal(ObjectSpawn spawn, int delay, int artVariant) {
-            super(spawn, delay, artVariant);
-        }
-
-        private HighPriorityAnimal(ObjectSpawn spawn) {
-            this(spawn, 0, 0);
-        }
-
-        @Override
-        public boolean isHighPriority() {
-            return true;
         }
     }
 

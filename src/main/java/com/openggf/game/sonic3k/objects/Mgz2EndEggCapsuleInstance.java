@@ -7,7 +7,6 @@ import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
-import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 
 /**
@@ -100,11 +99,6 @@ public class Mgz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
         // free SST slot rather than the slot after the capsule. Keep the
         // delayed child dispatch owned by Mgz2ResultsScreenObjectInstance.
         spawnFreeChild(this::createResultsScreen);
-    }
-
-    @Override
-    protected AbstractObjectInstance createCapsuleAnimal(ObjectSpawn spawn, int delay, int artVariant, int index) {
-        return new Mgz2CapsuleAnimalInstance(spawn, delay, artVariant, index);
     }
 
     @Override

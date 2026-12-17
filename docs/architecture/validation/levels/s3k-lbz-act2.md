@@ -425,3 +425,11 @@ with the X from before movement. `loc_74098` and `loc_740AA`
 and call `Displace_PlayerOffObject` (sonic3k.asm:180142-180159)
 to release its riders. The Sonic+Tails segment observes this order
 when the launcher takes its last hit.
+
+## Floating capsule children
+
+`TestS3kFloatingCapsuleRelease` checks this capsule's opening order,
+the animals' initial motion and the explosion controller's use of
+the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
+for slot limits and rewind coverage. Approach routes, teams and
+viewport coverage remain as recorded above.

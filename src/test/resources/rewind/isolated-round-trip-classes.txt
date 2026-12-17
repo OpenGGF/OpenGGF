@@ -317,7 +317,6 @@ com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceController
 com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceController$PostResultsGradualMaxX
 com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance
 com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance$Aiz2ResultsScreenObjectInstance
-com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance$HighPriorityAnimal
 com.openggf.game.sonic3k.objects.AizAct2CameraResizeController
 com.openggf.game.sonic3k.objects.AizBattleshipInstance
 com.openggf.game.sonic3k.objects.AizBattleshipPropellerInstance

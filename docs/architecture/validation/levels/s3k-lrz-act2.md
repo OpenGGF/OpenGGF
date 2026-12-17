@@ -2078,3 +2078,11 @@ movie input 54,223 the engine stars occupy slots 10, 13, 18 and 22,
 against 13, 18, 22 and 23 on the cartridge. The second child's position
 matches the preceding native row. The touched star and player movement
 agreed. This check leaves that allocation order open.
+
+## Floating capsule children
+
+`TestS3kFloatingCapsuleRelease` checks this capsule's opening order,
+the animals' initial motion and the explosion controller's use of
+the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
+for slot limits and rewind coverage. Approach routes, teams and
+viewport coverage remain as recorded above.

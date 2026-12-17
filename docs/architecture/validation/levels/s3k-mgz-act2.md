@@ -272,11 +272,29 @@ open.
 
 ## Floating capsule and results (2026-12-02)
 
-`TestMgzDrillingRobotnikInstance` covers the lethal-hit dispatch, the capsule's
-first live-camera initialization, its button latch with and without a later
-support owner, and the results object's first dispatch during Tails carry.
+In the December 2 run, `TestMgzDrillingRobotnikInstance` covered the
+lethal hit, the capsule's first position relative to the camera, its
+button with and without a later support, and the first results update
+during Tails carry. The suite removed that class in `60fa8b63b3`.
+The release checks below cover a subset of the original assertions.
 The two maintained replays cover the complete results-art submission window.
 The Sonic+Tails standalone route compares the button contact that first
 diverged at f29755. The continuous campaign retains its masked V-int timing
 finding. Route, team, viewport and full-act certification remain open.
 [Checks and coverage](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-boss-capsule-and-results-dispatch).
+
+## The floating capsule's release order
+
+`TestS3kFloatingCapsuleRelease` opens the inverted capsule through
+its underside button. The five fragments precede the nine animals.
+Only the explosion controller consumes random numbers during that
+release. Its first turn is on the opening pass, followed by six more
+draws at three-update intervals when space permits. The test also
+fills the later object slots to check partial allocation and the
+absence of random draws for an explosion that could not be created.
+
+The test follows a waiting child as the parent moves and through a
+destructive rewind. It checks the delay, the first movement towards
+the player and the exit to the left after results. It exercises the
+shared release in Angel Island, Marble Garden, Launch Base and Lava
+Reef. It does not certify the approach to the boss or every viewport.

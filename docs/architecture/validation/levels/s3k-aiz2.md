@@ -1855,3 +1855,11 @@ runs once from the initial state and again after restoring the player,
 CPU and camera. These are isolated boundary checks. They do not place
 the player on the ship. The recorded Angel Island runs exercise the
 ordinary load, ship and transition where present.
+
+## Floating capsule children
+
+`TestS3kFloatingCapsuleRelease` checks this capsule's opening order,
+the animals' initial motion and the explosion controller's use of
+the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
+for slot limits and rewind coverage. Approach routes, teams and
+viewport coverage remain as recorded above.

@@ -7,11 +7,10 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
-import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.EggPrisonAnimalInstance;
 import com.openggf.level.objects.MultiPieceSolidProvider;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -31,15 +30,14 @@ import java.util.List;
  * The capsule floats upside-down, pans with the camera, opens from an
  * underside button hit, then runs the explosion, animal, and results flow.
  */
-public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractObjectInstance
+public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstance
         implements MultiPieceSolidProvider {
-    private static final int OBJECT_ID = 0x81;
+    private static final int OBJECT_ID = Sonic3kObjectIds.EGG_CAPSULE;
     protected static final int X_OFFSET = 0xA0;
     protected static final int Y_START_OFFSET = -0x40;
     private static final int Y_TARGET_OFFSET = 0x40;
     private static final int LEFT_BOUND_OFFSET = 0x30;
     private static final int RIGHT_BOUND_OFFSET = 0x110;
-    private static final int PRIORITY = 5;
 
     private static final int SOLID_HALF_WIDTH = 0x2B;
     private static final int SOLID_HALF_HEIGHT = 0x18;
@@ -53,8 +51,6 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
     private static final int TRIGGER_X_RIGHT = -0x1A + 0x34;
     private static final int TRIGGER_Y_TOP = -0x1C;
     private static final int TRIGGER_Y_BOTTOM = -0x1C + 0x38;
-    private static final int POST_OPEN_DELAY = 0x40;
-    private static final int ANIMAL_COUNT = 9;
     private static final int SWING_MAX_SPEED = 0xC0;
     private static final int SWING_ACCELERATION = 0x10;
 
@@ -65,14 +61,11 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
     private int yVelocity = SWING_MAX_SPEED;
     private boolean swingDescending;
     private int xDirection = 1;
-    private int mappingFrame;
-    private boolean opened;
     private boolean buttonTriggered;
 
     protected final PlayerControlOwners resultControlOwners = new PlayerControlOwners();
     private boolean resultsStarted;
     private boolean releaseTriggered;
-    private int postOpenTimer;
     private int buttonRecess;
     private int buttonTriggerSource;
     private int buttonTriggerVIntRunCount = -1;
@@ -80,18 +73,6 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
     private boolean laterSupportOwnerEligibilityDeferred;
     private boolean parentMotionEligibilityDeferred;
     private boolean routeInitPending;
-    private S3kBossExplosionController explosionController;
-    // Match the upright capsule: restore the optional emitter and rebind the shared RNG owner.
-    private final com.openggf.game.rewind.RewindStateful<S3kBossExplosionController.Snapshot> explosionRewind =
-            new com.openggf.game.rewind.RewindStateful<>() {
-                @Override public S3kBossExplosionController.Snapshot captureRewindStateValue() {
-                    return explosionController == null ? null : explosionController.captureSnapshot();
-                }
-                @Override public void restoreRewindStateValue(S3kBossExplosionController.Snapshot snapshot) {
-                    explosionController = snapshot == null ? null
-                            : S3kBossExplosionController.fromSnapshot(snapshot, services().rng());
-                }
-            };
 
     @Override
     public void releasePlayersForVisualDirection() {
@@ -128,16 +109,6 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
 
     @Override
     public boolean isPersistent() {
-        return true;
-    }
-
-    @Override
-    public int getPriorityBucket() {
-        return RenderPriority.clamp(PRIORITY);
-    }
-
-    @Override
-    public boolean isHighPriority() {
         return true;
     }
 
@@ -237,11 +208,6 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
                 checkpointAll();
             }
         } else if (!resultsStarted) {
-            if (explosionController != null && !explosionController.isFinished()) {
-                explosionController.tick();
-                spawnPendingExplosions();
-            }
-
             // Both sub_868F8 and sub_86984 pre-decrement the $40 word and
             // branch while the signed result remains non-negative.
             postOpenTimer--;
@@ -441,9 +407,9 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
 
     private boolean shouldTriggerButtonAtX(AbstractPlayableSprite player, boolean nativeP1,
             int buttonX) {
-        // ROM loc_86770 refreshes the button child from parent x/y, runs
-        // sub_86A54, then calls Check_PlayerInRange before the parent routine's
-        // Swing_UpAndDown render motion (sonic3k.asm:181830-181858,181695-181738).
+        // The parent finishes loc_86698 (sonic3k.asm:181727-181729) first.
+        // On the button's turn loc_86770 (sonic3k.asm:181835-181858) refreshes
+        // its position before the solid and player-range checks.
         int buttonY = currentY + BUTTON_Y_OFFSET;
         int dx = player.getCentreX() - buttonX;
         int dy = player.getCentreY() - buttonY;
@@ -479,20 +445,10 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
         if (opened) {
             return;
         }
-        opened = true;
+        initializeCapsuleOpening();
         openFrame = buttonTriggerVIntRunCount + 1;
-        mappingFrame = 1;
         buttonRecess = BUTTON_RECESS;
-        // ROM sub_865DE stores $2E=$40. Both results routines pre-decrement
-        // and wait for signed underflow (sonic3k.asm:181647-181661,
-        // 181900-181918,182027-182046).
-        postOpenTimer = POST_OPEN_DELAY;
-
-        // sub_865DE selects subtype $08 (sonic3k.asm:181665-181667).
-        // CreateBossExp08 (sonic3k.asm:176802) makes seven normal explosions;
-        // each child owns sfx_Break.
-        explosionController = new S3kBossExplosionController(currentX, currentY, 8, services().rng());
-        spawnAnimals();
+        spawnOpeningChildren();
         onParentOpen();
     }
 
@@ -500,35 +456,24 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractO
         // Zone-specific sub_865DE side effects.
     }
 
-    private void spawnPendingExplosions() {
-        if (explosionController == null) {
-            return;
-        }
-        var pending = explosionController.drainPendingExplosions();
-        for (var entry : pending) {
-            spawnChild(() -> new FbzEndEggCapsuleExplosionController.FbzEndEggCapsuleNormalExplosion(
-                    new ObjectSpawn(entry.x(), entry.y(), 0, 0, 0, false, 0), services()));
-        }
+    @Override
+    protected final boolean locksNativeP2CpuOnOpen() {
+        // sub_865DE excludes MGZ (sonic3k.asm:181652-181657). The other
+        // routes retain their existing boss or onParentOpen lock ownership.
+        return false;
     }
 
-    private void spawnAnimals() {
-        for (int i = 0; i < getAnimalCount(); i++) {
-            int animalX = currentX + (i % 2 == 0 ? -(8 + i * 4) : (8 + i * 4));
-            int animalY = currentY - 8;
-            int delay = i * 4;
-            ObjectSpawn spawn = new ObjectSpawn(animalX, animalY, 0x28, 0, 0, false, 0);
-            int artVariant = services().rng().nextBits(1);
-            int index = i;
-            spawnChild(() -> createCapsuleAnimal(spawn, delay, artVariant, index));
+    @Override
+    protected final AbstractObjectInstance createCapsuleAnimal(ObjectSpawn spawn) {
+        return new Mgz2CapsuleAnimalInstance(spawn, this);
+    }
+
+    boolean isResultsWindowCleared() {
+        if (!resultsStarted) {
+            return false;
         }
-    }
-
-    protected int getAnimalCount() {
-        return ANIMAL_COUNT;
-    }
-
-    protected AbstractObjectInstance createCapsuleAnimal(ObjectSpawn spawn, int delay, int artVariant, int index) {
-        return new EggPrisonAnimalInstance(spawn, delay, artVariant);
+        var gameState = services().gameState();
+        return gameState != null && !gameState.isEndOfLevelActive();
     }
 
     protected boolean shouldStartResults(AbstractPlayableSprite player) {
