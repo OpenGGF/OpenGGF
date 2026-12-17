@@ -433,3 +433,22 @@ the animals' initial motion and the explosion controller's use of
 the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
 for slot limits and rewind coverage. Approach routes, teams and
 viewport coverage remain as recorded above.
+
+## Big Arm's floor and camera limits
+
+When the floor settles, `loc_74DA4` (sonic3k.asm:155271-155284)
+allocates seven explosion parts, writes the camera targets and creates
+`Child1_Act2LevelSize` (sonic3k.asm:180699-180706). The three objects
+move the right, upper and lower boundaries in that order. Each starts
+later in the same pass. The lower limit has a strict overshoot test,
+so reaching it exactly leaves the object in its slot for one more turn.
+
+`TestS3kChild1Act2LevelSizeWorkers` checks the three boundaries,
+partial allocation and restoring the workers after they have gone.
+`TestS3kKnucklesLbz2BigArmTraceReplay` checks slots 20–22 at row 6000
+of the recorded Knuckles ending and the random state on rows 6040 and
+6041. With the slots occupied, only one explosion gets space on the
+latter update. Updating the camera outside the object table allowed
+three and left 248 random samples out of step while player motion
+still matched. This check covers the recorded ending at 320 pixels.
+It does not extend the entry or viewport matrix.

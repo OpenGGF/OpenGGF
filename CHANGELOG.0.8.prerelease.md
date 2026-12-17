@@ -671,6 +671,10 @@ under the matching area heading; see the
 
 - Tails can fly back to Super Sonic when the native catch-up timer allows it.
 
+- After Big Arm's floor lands in **Launch Base Act 2**, the camera
+  limits change in their own object slots. This keeps the final
+  explosions and the next random choices in time with the cartridge.
+
 - Launch Base Act 2's linked boss platforms carry riders as they swing.
   On the launcher's defeat, they carry riders through the last swing step
   before letting them fall and turning into debris.
