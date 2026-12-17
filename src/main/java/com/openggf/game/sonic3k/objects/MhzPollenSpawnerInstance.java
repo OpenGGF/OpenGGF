@@ -136,50 +136,35 @@ public class MhzPollenSpawnerInstance extends AbstractObjectInstance implements 
 
         int yVelocity = -(((absXVelocity - NORMAL_SPAWN_MIN_X_SPEED) >> 4) + 0x0200);
         int gravityStep = ((spawnGateRandom >>> 16) & 3) + 2;
-        MhzPollenParticleInstance particle = spawnChild(() -> new MhzPollenParticleInstance(
-                player.getCentreX() & 0xFFFF,
-                (player.getCentreY() + 0x10) & 0xFFFF,
-                0,
-                yVelocity,
-                gravityStep,
-                0,
-                selectArtMode(state)));
-        reserveSuccessfulParticle(particle, state);
+        // loc_3DA60 (sonic3k.asm:81696-81719) reuses the gate draw.
+        var particle = allocateParticle(player, 0x10);
+        if (particle == null) return;
+        particle.initializeMotion(0, yVelocity, gravityStep, 0, selectArtMode(state), false);
+        state.reservePollenParticleAfterSpawnerGate();
     }
 
     private void spawnLandingBurst(AbstractPlayableSprite player, MhzZoneRuntimeState state) {
-        for (int[] baseVelocity : BURST_VELOCITY_TABLE) {
+        // loc_3DAD6 (sonic3k.asm:81735-81766) allocates before sub_3DB68
+        // and Random_Number. A failed search leaves the leaf sequence and seed alone.
+        int pair = 0;
+        for (int attempt = 0; attempt < BURST_VELOCITY_TABLE.length; attempt++) {
+            var particle = allocateParticle(player, 0x18);
+            if (particle == null) continue;
+            int[] baseVelocity = BURST_VELOCITY_TABLE[pair++];
+            var artMode = selectArtMode(state);
             int raw = services().rng().nextRaw();
             int xVelocity = ((raw & 0x01FF) - 0x0100) + baseVelocity[0];
             int yVelocity = -((((raw >>> 16) & 0x00FF) + 0x0100) - baseVelocity[1]);
-            int gravityStep = (xVelocity & 3) + 2;
-            // ROM loc_3DAD6 writes the full word `move.w d0,angle(a1)` before
-            // masking d0 for x_vel/y_vel; the object's byte-sized angle field
-            // is the first (high) byte of that big-endian word write, so the
-            // seed angle is the high byte of the low word, not the low byte
-            // (docs/skdisasm/sonic3k.asm ~81706).
-            int angle = (raw >>> 8) & 0xFF;
-            MhzPollenParticleInstance particle = spawnChild(() -> new MhzPollenParticleInstance(
-                    player.getCentreX() & 0xFFFF,
-                    (player.getCentreY() + 0x18) & 0xFFFF,
-                    xVelocity,
-                    yVelocity,
-                    gravityStep,
-                    angle,
-                    selectArtMode(state),
-                    true));
-            reserveSuccessfulParticle(particle, state);
+            // The angle byte is the high byte of the word written at angle(a1).
+            particle.initializeMotion(xVelocity, yVelocity, (xVelocity & 3) + 2, raw >>> 8, artMode, true);
+            state.reservePollenParticleAfterSpawnerGate();
         }
     }
 
-    private void reserveSuccessfulParticle(
-            MhzPollenParticleInstance particle, MhzZoneRuntimeState state) {
-        // loc_3DA60/loc_3DAD6 increment MHZ_pollen_counter only after
-        // AllocateObjectAfterCurrent succeeds. Failed SST allocations must not
-        // leave phantom reservations that suppress later Random_Number calls.
-        if (particle != null && particle.getSlotIndex() >= 0 && !particle.isDestroyed()) {
-            state.reservePollenParticleAfterSpawnerGate();
-        }
+    private MhzPollenParticleInstance allocateParticle(AbstractPlayableSprite player, int offsetY) {
+        var particle = spawnChild(() -> new MhzPollenParticleInstance(
+                player.getCentreX() & 0xFFFF, (player.getCentreY() + offsetY) & 0xFFFF));
+        return particle.getSlotIndex() < 0 || particle.isDestroyed() ? null : particle;
     }
 
     private MhzPollenParticleInstance.ArtMode selectArtMode(MhzZoneRuntimeState state) {
