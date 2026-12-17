@@ -130,7 +130,7 @@ public class HczEndBossRobotnikShip extends AbstractObjectInstance implements Re
     }
 
     private void updateWaitDefeat() {
-        if (requireBoss().getState().routine >= 16) { // Existing HCZ flee / $38.bit4 inlet.
+        if (requireBoss().partsReleased()) {
             shipFrame = SHIP_FRAME_ESCAPE;
             xVel = 0;
             yVel = READY_RISE_VEL;

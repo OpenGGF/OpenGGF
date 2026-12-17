@@ -1602,3 +1602,28 @@ constructed directly by the restored mod still faults against that mod.
 
 The fixture positions Sonic and builds the fans through the live registry.
 It does not enable the unpublished Typing course or certify its full route.
+
+### Last hit during a turbine spin
+
+`TestHczEndBossLastSpin` puts the final hit on either side of the point
+where the fan has time to raise a column. It checks the contact flag,
+water particles and shared random state through the end of the spin.
+It also checks the first movement of the body, housing and fan, their
+separate lifetimes and the music change after a destructive rewind.
+The two cases start at the boss. Earlier platform contact and the
+approach still require the route recordings.
+
+### Escape after a moving hit
+
+The hit in `hcz_completerun` moves the boss from Y 1,927 to 1,926
+and the ship from 1,939 to 1,938. `HCZEndBoss_Main`
+(sonic3k.asm:140878-140884) finishes the routine before checking
+for defeat. The first wait decrement comes one pass later.
+
+`TestHczEndBossLastSpin` checks that velocity and fractional position
+advance on that turn. With the S3K ROM, `TestHczEndBossFatalHitPass`
+compares the movement against an unhit turn, then restores between
+the touch and boss dispatch. It checks each interval from the
+recording. The parts separate 64 updates after the hit, the flame
+appears 27 updates later and expires another 257 updates later.
+The controller stops drawing random numbers before expiry.

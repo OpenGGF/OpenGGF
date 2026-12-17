@@ -106,6 +106,11 @@ cover the opening and slide passages in the Mega and Knuckles Super Emerald
 routes. Full campaign playback, native pixels and other team configurations
 remain open.
 
+The [Hydrocity 2 boss check](../architecture/validation/levels/s3k-hcz2.md#last-hit-during-a-turbine-spin)
+covers a final hit during spin-up and replays the fan and housing after rewind.
+The [ship check](../architecture/validation/levels/s3k-hcz2.md#escape-after-a-moving-hit)
+replays the killing pass and the following 348 updates.
+
 The [Hydrocity 2 fan check](../architecture/validation/levels/s3k-hcz2.md#fan-platforms-during-creator-callbacks-2026-12-16)
 covers the player’s standing reference, stock bubbles and mod ownership
 through a forced reconstruction. The full creator course is still untested.
