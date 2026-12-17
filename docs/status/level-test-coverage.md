@@ -385,6 +385,10 @@ without destruction may also leave extending claws whose behavior changes after
 rewind; the destroyed-parent witness does not establish that inherited case.
 The Clamer constructor probe still requires a live Clamer before its hook can run.
 
+The [Sonic CD results tally](../architecture/validation/levels/scd-stages.md#rewinding-the-results-tally) has a signpost restore check
+in Stardust Speedway and a live rewind through to Palmtree Panic act 2.
+The flower capsule still needs a corresponding transition check.
+
 Sonic CD donor hosting (2026-11-16): the existing [stage matrix](../architecture/validation/levels/scd-stages.md#cartridge-donor-hosting-2026-11-16)
 records six cartridge-character R11A movement combinations, a Sonic 1 peel-out
 witness and reverse-direction boot coverage for the three cartridge games.

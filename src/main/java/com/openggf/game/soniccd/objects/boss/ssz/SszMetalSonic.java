@@ -463,6 +463,9 @@ public final class SszMetalSonic extends SszBossPiece {
         }
         if (timer == 0xF0) {
             skipDraw = true;
+            // Eggman's var_2e keeps naming this freed slot, but its only read is the intro's (loc_20C688,
+            // objects/r7/boss.asm:936-937), long past; Eggman lives on, so his link ends with this slot.
+            if (eggmanLink != null && eggmanLink.metalLink == this) eggmanLink.metalLink = null;
             deleteObject();
             return true;
         }

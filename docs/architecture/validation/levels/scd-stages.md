@@ -520,6 +520,29 @@ capture before it can close.
   two divergences through the exit.
   [`TestTtzBossNative`](../../../../src/test/java/com/openggf/game/soniccd/TestTtzBossNative.java#L39-L84).
 
+## Rewinding the results tally
+
+On the USA disc, `TestCdResultsRewind` reaches the R71A signpost with
+37 rings. It compares the three lines, bonuses, score and level-clear
+flag after a restore during the delay, graphics load, slide, tally,
+countdown and completed tally. The flag must rise once per continuation
+and stay set when resuming after the clear.
+
+`TestCdStageLoadRewind` in the exhaustive audit starts a new game,
+approaches the R11A signpost at 400 pixels wide and holds the rewind
+key during the tally. All three lines must survive and the stage host
+must load R12A. The test also checks that holding rewind at the start
+of the new act stays there. Its separate warp case exercises R11D.
+Other results callers, particularly the flower capsule, still need
+live transitions from a restored tally.
+
+The last hit in Collision Chaos can leave the machine or Eggman
+alive after the other is gone. In Stardust Speedway, Metal Sonic
+leaves at the door while Eggman is still present. `TestCczBossRewindLinks`
+and `TestSszBossRewindLinks` capture and rebuild these remaining actors.
+They cover the boss links at retirement. They do not certify the
+whole fight under continuous rewind.
+
 ## Metallic Madness act-end routes (2026-11-21)
 
 Cold BizHawk 2.11 replays used the USA disc and controller-only movies from

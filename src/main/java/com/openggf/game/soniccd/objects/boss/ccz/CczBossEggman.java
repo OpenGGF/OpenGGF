@@ -112,6 +112,10 @@ final class CczBossEggman extends CczBossPiece {
 
     /** The machine's writes for the last hit (BossMachine_HitPhase_Defeated, objects/r3/boss.asm:436-443). */
     void startEscape(int machineY) {
+        // Only Eggman_FollowBoss (objects/r3/boss.asm:754-756) and Eggman_ReboundToBoss
+        // (objects/r3/boss.asm:761-766) read eggman.parent_link. The machine can disappear
+        // while the escape routines are still flying right.
+        machine = null;
         routine = 6;
         target = (short) (machineY - 0x40);
         tileWord = CczBossArt.ESCAPE_TILE;
