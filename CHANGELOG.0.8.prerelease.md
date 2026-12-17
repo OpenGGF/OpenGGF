@@ -830,6 +830,10 @@ under the matching area heading; see the
   camera bounds as Knuckles leaves, and its camera workers survive rewind.
   Cutscene buttons release their object slots at the native range boundary,
   preserving the allocation order for later objects and spilled rings.
+  In Act 2 the escape ship starts rising when the boss breaks apart. It no
+  longer leaves an extra two seconds of explosions that change later random events.
+  Rewinding during the escape restores the ship’s active explosions and the
+  camera controller’s original position.
   Trace replay now compares complete gameplay rows where a Tails animation
   restart publishes the same sprite mapping twice.
   Cylinders preserve their last native rider update when they leave the

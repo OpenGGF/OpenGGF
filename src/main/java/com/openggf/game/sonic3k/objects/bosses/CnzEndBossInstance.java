@@ -885,10 +885,6 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         return hitInvulnerabilityTimer > 0;
     }
 
-    boolean shipEscapeSignalled() {
-        return defeatHandoffComplete;
-    }
-
     void clearBossFlagFromEscapingShip() {
         S3kCnzEventWriteSupport.setBossFlag(services(), false);
         if (services().gameState() != null) {
