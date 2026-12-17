@@ -7,7 +7,6 @@ import com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile;
 import com.openggf.game.soniccd.zones.wwz.WwzStageSignals;
 import com.openggf.game.soniccd.zones.wwz.WwzStageState;
 import com.openggf.level.LevelManager;
-import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 
 /**
@@ -26,8 +25,9 @@ import com.openggf.level.objects.ObjectSpawn;
  * </ul>
  * One instance per stage load (the art provider's per-load state, cleared by the load). It answers the zone player's
  * {@link WwzStageSignals} once a boss object binds it to the stage's {@link WwzPlayerProfile}; the floor flash and spark
- * tile signals stay the presentation's. Every write is copied into each live boss object's scalar mirror, so the
- * generic rewind capture of any of them restores it ({@link WwzBossPiece}).
+ * tile signals stay the presentation's. {@link WwzPlayerProfile#captureSignals} / {@link WwzPlayerProfile#restoreSignals}
+ * capture and restore this stage-load RAM through {@link #captureState()} / {@link #restoreState(Object)}, resetting it
+ * to the {@code InitStage}-cleared state when restoring a snapshot taken before any boss object bound it.
  */
 public final class WwzBossRam implements WwzStageSignals {
     private int bossFlags;
@@ -66,46 +66,64 @@ public final class WwzBossRam implements WwzStageSignals {
 
     boolean playerKilled() { return playerKilled; }
 
-    void setFlags(ObjectManager objects, int value) {
+    void setFlags(int value) {
         bossFlags = value & 0xFF;
-        publish(objects);
     }
 
-    void setFight(ObjectManager objects, int value) {
+    void setFight(int value) {
         bossFight = value & 0xFF;
-        publish(objects);
     }
 
-    void setMusic(ObjectManager objects) {
+    void setMusic() {
         bossMusic = true;
-        publish(objects);
     }
 
-    void setPlayerKilled(ObjectManager objects) {
+    void setPlayerKilled() {
         playerKilled = true;
-        publish(objects);
     }
 
     /** {@code bset}/{@code bclr} on {@code boss_flags}; returns the old bit. */
-    boolean flagBit(ObjectManager objects, int bit, boolean set) {
+    boolean flagBit(int bit, boolean set) {
         boolean was = (bossFlags & (1 << bit)) != 0;
-        setFlags(objects, set ? bossFlags | (1 << bit) : bossFlags & ~(1 << bit));
+        setFlags(set ? bossFlags | (1 << bit) : bossFlags & ~(1 << bit));
         return was;
     }
 
-    private void publish(ObjectManager objects) {
-        if (objects == null) return;
-        for (var object : objects.getActiveObjects()) {
-            if (object instanceof WwzBossPiece piece) piece.mirror(this);
+    /** Immutable rewind copy of this stage load's boss RAM. */
+    record RewindState(int bossFlags, int bossFight, boolean bossMusic, boolean playerKilled,
+                       ObjectSpawn paletteWaitOwner, int tilesWriteFrame, int flagsBeforeTilesWrite) { }
+
+    @Override
+    public Object captureState() {
+        if (bossFlags == 0 && bossFight == 0 && !bossMusic && !playerKilled
+                && paletteWaitOwner == null && tilesWriteFrame == -1 && flagsBeforeTilesWrite == 0) {
+            return null;
         }
+        return new RewindState(bossFlags, bossFight, bossMusic, playerKilled,
+                paletteWaitOwner, tilesWriteFrame, flagsBeforeTilesWrite);
     }
 
-    /** A restored boss object's mirror (the generic rewind capture). */
-    void restore(int flags, int fight, boolean music, boolean killed) {
-        bossFlags = flags & 0xFF;
-        bossFight = fight & 0xFF;
-        bossMusic = music;
-        playerKilled = killed;
+    @Override
+    public void restoreState(Object snapshot) {
+        if (snapshot == null) {
+            bossFlags = 0;
+            bossFight = 0;
+            bossMusic = false;
+            playerKilled = false;
+            paletteWaitOwner = null;
+            tilesWriteFrame = -1;
+            flagsBeforeTilesWrite = 0;
+            return;
+        }
+        if (snapshot instanceof RewindState state) {
+            bossFlags = state.bossFlags() & 0xFF;
+            bossFight = state.bossFight() & 0xFF;
+            bossMusic = state.bossMusic();
+            playerKilled = state.playerKilled();
+            paletteWaitOwner = state.paletteWaitOwner();
+            tilesWriteFrame = state.tilesWriteFrame();
+            flagsBeforeTilesWrite = state.flagsBeforeTilesWrite() & 0xFF;
+        }
     }
 
     /** Binds this RAM to the stage's player profile ({@link WwzPlayerProfile#setSignals}); idempotent. */
@@ -126,7 +144,7 @@ public final class WwzBossRam implements WwzStageSignals {
     @Override public void setBossFlags(int value) {
         tilesWriteFrame = levels == null ? -1 : levels.getFrameCounter();
         flagsBeforeTilesWrite = bossFlags;
-        setFlags(levels == null ? null : levels.getObjectManager(), value);
+        setFlags(value);
     }
 
     private int tilesWriteFrame = -1;

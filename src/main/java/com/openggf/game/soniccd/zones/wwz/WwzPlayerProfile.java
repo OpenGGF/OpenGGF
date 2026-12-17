@@ -248,22 +248,29 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
 
     // ---- CdZonePlayerProfile -----------------------------------------------------------
 
+    /** Rewind copy of Wacky Workbench's stage-RAM signals: palette cycle clocks and bound act 3 boss RAM. */
+    private record SignalsState(WwzPaletteCycle.RewindState paletteCycle, Object bossRam) { }
+
     /**
      * Captures the stage's {@code palCycleTimers} and {@code palCycleSteps}
      * ({@code Level/_Definitions.inc:319-320}) owned by {@link WwzPaletteCycle}, which drive
-     * {@code ObjBouncePlatform} and {@link #checkBouncyFloor}.
+     * {@code ObjBouncePlatform} and {@link #checkBouncyFloor}, together with any bound act 3 boss RAM
+     * ({@code boss_flags}, {@code boss_started}, {@code boss_music}) owned by {@link #signals}.
      */
     @Override
     public Object captureSignals(CdLevel level) {
         WwzPaletteCycle cycle = paletteCycle(level);
-        return cycle == null ? null : cycle.captureState();
+        return new SignalsState(cycle == null ? null : cycle.captureState(), signals.captureState());
     }
 
     @Override
     public void restoreSignals(CdLevel level, Object snapshot) {
-        if (!(snapshot instanceof WwzPaletteCycle.RewindState state)) return;
-        WwzPaletteCycle cycle = paletteCycle(level);
-        if (cycle != null) cycle.restoreState(state);
+        if (!(snapshot instanceof SignalsState state)) return;
+        if (state.paletteCycle() != null) {
+            WwzPaletteCycle cycle = paletteCycle(level);
+            if (cycle != null) cycle.restoreState(state.paletteCycle());
+        }
+        signals.restoreState(state.bossRam());
     }
 
     private static WwzPaletteCycle paletteCycle(CdLevel level) {
