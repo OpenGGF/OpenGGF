@@ -2,10 +2,11 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
-import com.openggf.game.GameStateManager;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
-import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.NativeSstSlotAccess;
@@ -15,7 +16,9 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,14 +30,18 @@ import static org.mockito.Mockito.*;
 
 class TestMhzStickyVine {
     private static final int X = 0xC0, Y = 0x70;
-    private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
-    private final TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+    private Camera camera;
+    private TestablePlayableSprite player;
     private final RewindRegistry rewind = new RewindRegistry();
     private final PatternSpriteRenderer renderer = mock(PatternSpriteRenderer.class);
     private ObjectManager manager;
 
     @BeforeEach
     void setUp() {
+        // Restoring the player also restores the session's speed shoes timer.
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        camera = new Camera(SonicConfigurationService.createStandalone());
+        player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
         camera.setFocusedSprite(player);
         var render = mock(ObjectRenderManager.class);
         when(render.getRenderer(Sonic3kObjectArtKeys.MHZ_STICKY_VINE)).thenReturn(renderer);
@@ -43,7 +50,8 @@ class TestMhzStickyVine {
             @Override public ObjectRenderManager renderManager() { return render; }
             @Override public ObjectPlayerQuery playerQuery() { return new ObjectPlayerQuery(() -> player, List::of); }
         };
-        services.withCamera(camera).withGameState(new GameStateManager()).withGameModule(new Sonic3kGameModule());
+        services.withCamera(camera).withGameState(GameServices.gameState())
+                .withGameModule(GameModuleRegistry.getCurrent());
         manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null, null, camera, services);
         services.withDirectObjectManager(manager);
         manager.reset(0);
@@ -56,6 +64,8 @@ class TestMhzStickyVine {
     @AfterEach
     void tearDown() {
         AbstractObjectInstance.resetCameraBoundsForTests();
+        SessionManager.clear();
+        GameModuleRegistry.reset();
     }
 
     @Test
