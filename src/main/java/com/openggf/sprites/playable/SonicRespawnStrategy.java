@@ -287,6 +287,34 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
         jumpInPhase = JumpInPhase.NONE;
     }
 
+    /**
+     * Mutable entry state for rewind. The strategy object is structural
+     * controller wiring, so its attempt count and scripted arc travel in the
+     * sidekick's engine rewind payload.
+     */
+    record RewindState(int failedFloorProbes, JumpInPhase jumpInPhase, int jumpInX, int jumpInY,
+                       int jumpInYSpeed, int jumpInRiseFramesLeft)
+            implements PlayableEngineRewindExtra.RespawnEntryState {}
+
+    /** Null while the strategy holds its initial state. */
+    RewindState captureEntryRewindState() {
+        if (failedFloorProbes == 0 && jumpInPhase == JumpInPhase.NONE) {
+            return null;
+        }
+        return new RewindState(failedFloorProbes, jumpInPhase, jumpInX, jumpInY,
+                jumpInYSpeed, jumpInRiseFramesLeft);
+    }
+
+    /** Null restores the initial state. */
+    void restoreEntryRewindState(RewindState state) {
+        failedFloorProbes = state != null ? state.failedFloorProbes() : 0;
+        jumpInPhase = state != null ? state.jumpInPhase() : JumpInPhase.NONE;
+        jumpInX = state != null ? state.jumpInX() : 0;
+        jumpInY = state != null ? state.jumpInY() : 0;
+        jumpInYSpeed = state != null ? state.jumpInYSpeed() : 0;
+        jumpInRiseFramesLeft = state != null ? state.jumpInRiseFramesLeft() : 0;
+    }
+
     private SpawnPlacement findClearFloorPlacement(AbstractPlayableSprite sidekick, int edgeX,
                                                    int probeY, int searchDirection) {
         for (int offset = 0; offset <= SPAWN_CLEARANCE_SEARCH_WIDTH; offset += SPAWN_CLEARANCE_STEP) {

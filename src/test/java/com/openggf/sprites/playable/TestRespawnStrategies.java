@@ -738,7 +738,7 @@ class TestRespawnStrategies {
         main.setDead(true);
 
         SidekickCpuController ctrl = new SidekickCpuController(sk, main);
-        ctrl.hydrateFromRomCpuState(0x06, 0, 0, 0, true, 0, 0);
+        ctrl.hydrateFromRomCpuState(0x06, 0, 299, 0, true, 0x123, 0x234);
         ctrl.forceStateForTest(SidekickCpuController.State.NORMAL, 0);
         short preEntryX = sk.getCentreX();
         short preEntryY = sk.getCentreY();
@@ -761,7 +761,17 @@ class TestRespawnStrategies {
         assertTrue(sk.isObjectControlSuppressesMovement());
         assertEquals(1, ctrl.getDiagnosticJumpingFlag(),
                 "S2 TailsCPU_Normal's dead-Sonic branch writes routine 4 and flight state "
-                        + "without clearing Tails_CPU_jumping (s2.asm:39254-39264)");
+                        + "without clearing Tails_CPU_jumping (s2.asm:39261-39270)");
+        assertEquals(299, ctrl.getDiagnosticRespawnCounter());
+        assertEquals(0x123, ctrl.targetX());
+        assertEquals(0x234, ctrl.targetY());
+
+        // The first off-screen flying update is also the 300th off-screen update.
+        sk.setRenderFlagOnScreen(false);
+        ctrl.update(1);
+        assertEquals(SidekickCpuController.State.SPAWNING, ctrl.getState());
+        assertEquals(0, sk.getCentreX());
+        assertEquals(0, sk.getCentreY());
     }
 
     @Test
