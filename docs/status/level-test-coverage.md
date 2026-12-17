@@ -225,6 +225,10 @@ Knuckles traces advance. Their later combat and entry mismatches remain open.
 Launch Base Act 2 has focused checks for [linked boss platform carry](../architecture/validation/levels/s3k-lbz-act2.md#bobbing-boss-platform-carry-2026-12-01)
 and [spike-ball launch and finale rewind](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launch-and-finale-rewind-2026-12-01).
 
+The [Launch Base launcher check](../architecture/validation/levels/s3k-lbz-act2.md#passing-above-the-launcher)
+covers the upper bypass and a later camera entry into the arena,
+including rewind on either side of setup.
+
 The [Flying Battery pair](../architecture/validation/levels/s3k-fbz-act1.md#sonic-and-tails-through-the-act-transition-16-december-2026)
 now has fresh Act 1 input replays through the boss, signpost, results
 and Act 2 control at 320, 352, 400, 528 and 800 pixels. The 800-pixel

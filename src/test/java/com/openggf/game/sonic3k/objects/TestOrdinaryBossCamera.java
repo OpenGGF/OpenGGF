@@ -5,10 +5,14 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.events.S3kFbzEventWriteSupport;
 import com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance;
+import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.NativePositionOps;
@@ -22,6 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -118,6 +123,111 @@ class TestOrdinaryBossCamera {
             assertEquals(0x3A20 - 2 * i, NativeViewportFraming.nativeX(camera), "pan step " + i);
             assertEquals(i < 24, boss.isScrollLockActiveForTests());
         }
+    }
+
+    // Obj_LBZEndBoss runs Check_CameraInRange before loc_73906
+    // (sonic3k.asm:153420-153456, 180524-180554). Outside the camera window it
+    // only applies Delete_Sprite_If_Not_In_Range's coarse X test (37341-37356).
+    @Test void launchBaseStaysDormantUntilItsCameraWindowAdmitsIt() {
+        start(6, 1, 0x3000, 0x4A0, 320);
+        camera.setMinX((short) 0);
+        camera.setMaxX((short) 0x6000);
+        camera.setX((short) 0x3900);
+        camera.setY((short) 0x40C);
+        var palette = GameServices.paletteOwnershipRegistry();
+        palette.beginFrame();
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        objects.reset(camera.getX());
+        var boss = launchBase();
+        int slot = boss.getSlotIndex();
+        assertTrue(slot >= 0);
+        S3kPaletteWriteSupport.resolvePendingWritesNow(
+                palette, GameServices.level().getCurrentLevel(), GameServices.graphics());
+        assertEquals("none", palette.ownerAt(PaletteSurface.NORMAL, 1, 0), "palette at placement");
+        int tick = 0;
+        for (; tick < 8; tick++) {
+            assertEquals("none", dispatchLaunchBase(tick), "palette before admission");
+        }
+        assertDormantLaunchBase(boss);
+        var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var dormant = rewind.capture();
+
+        // A later valid entry from the same X window initializes loc_73906 once.
+        camera.setY((short) 0x5A0);
+        assertEquals("s3k.lbz.endBoss", dispatchLaunchBase(tick++));
+        assertAdmittedLaunchBase(boss);
+        for (int i = 0; i < 30; i++) dispatchLaunchBase(tick++);
+        assertAdmittedLaunchBase(boss);
+        var admitted = rewind.capture();
+
+        rewind.restore(dormant);
+        var restored = launchBase();
+        assertNotSame(boss, restored);
+        assertEquals(slot, restored.getSlotIndex());
+        assertDormantLaunchBase(restored);
+        rewind.restore(admitted);
+        var active = launchBase();
+        assertNotSame(restored, active);
+        assertEquals(slot, active.getSlotIndex());
+        assertAdmittedLaunchBase(active);
+        rewind.restore(dormant);
+        restored = launchBase();
+        camera.setY((short) 0x5A0);
+        dispatchLaunchBase(tick++);
+        assertAdmittedLaunchBase(restored);
+
+        // A dormant launcher goes away once its X leaves the coarse window.
+        rewind.restore(dormant);
+        restored = launchBase();
+        camera.setY((short) 0x40C);
+        camera.setX((short) 0x3000);
+        dispatchLaunchBase(tick);
+        assertTrue(restored.isDestroyed());
+    }
+
+    private String dispatchLaunchBase(int tick) {
+        var palette = GameServices.paletteOwnershipRegistry();
+        palette.beginFrame();
+        objects.update(camera.getX(), fixture.sprite(), List.of(), tick, false);
+        S3kPaletteWriteSupport.resolvePendingWritesNow(
+                palette, GameServices.level().getCurrentLevel(), GameServices.graphics());
+        return palette.ownerAt(PaletteSurface.NORMAL, 1, 0);
+    }
+
+    private LbzEndBossInstance launchBase() {
+        var bosses = objects.getActiveObjects().stream()
+                .filter(LbzEndBossInstance.class::isInstance).map(LbzEndBossInstance.class::cast).toList();
+        assertEquals(1, bosses.size());
+        return bosses.get(0);
+    }
+
+    private long liveLaunchBaseParts(Class<?> type) {
+        return objects.getActiveObjects().stream().filter(type::isInstance).count();
+    }
+
+    private void assertDormantLaunchBase(LbzEndBossInstance boss) {
+        assertFalse(boss.isDestroyed(), "dormant launcher keeps its slot");
+        assertEquals(0, boss.getCollisionFlags());
+        assertTrue(boss.getOwnedChildrenForTests().isEmpty());
+        assertEquals(0, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossCockpitChild.class));
+        assertEquals(0, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossTowerChild.class));
+        assertEquals(-1, boss.getRequestedPlcIdForTests());
+        assertFalse(boss.isLbzEndBossPaletteLine1RequestedForTests());
+        List<GLCommand> commands = new ArrayList<>();
+        boss.appendRenderCommands(commands);
+        assertTrue(commands.isEmpty());
+    }
+
+    private void assertAdmittedLaunchBase(LbzEndBossInstance boss) {
+        assertFalse(boss.isDestroyed());
+        assertEquals(0x18, boss.getCollisionFlags());
+        assertEquals(0x77, boss.getRequestedPlcIdForTests());
+        assertTrue(boss.isLbzEndBossPaletteLine1RequestedForTests());
+        assertEquals(1, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossCockpitChild.class));
+        assertEquals(1, liveLaunchBaseParts(LbzEndBossInstance.LbzEndBossTowerChild.class));
+        var owned = boss.getOwnedChildrenForTests();
+        assertEquals(2, owned.size());
+        assertTrue(objects.getActiveObjects().containsAll(owned));
     }
 
     // A 336px room has eight pixels of native travel on either side
