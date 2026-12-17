@@ -251,6 +251,12 @@ position before contact. It completes MGZ and admits Carnival Night,
 with later MGZ comparator differences and the full route still open.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-clears-switches-at-the-act-2-reload).
 
+## Spiral contact (2026-12-17)
+
+The [shared loop check](s3k-mgz-act1.md#spiral-contact-2026-12-17)
+covers capture and release. The Act 2 recordings also check the approach
+to the spirals at (8,832, 672) and (9,344, 1,600).
+
 ## Adjacent trigger-platform contact order (2026-12-02)
 
 `TestS3kMgzTriggerPlatformObject` runs both orders through live object
