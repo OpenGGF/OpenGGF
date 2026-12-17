@@ -12,6 +12,7 @@ import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.ccz.CczFlipperLaunch;
 import com.openggf.game.soniccd.objects.ccz.CczFlipperObject;
 import com.openggf.game.soniccd.objects.ccz.CczGlassShatter;
+import com.openggf.game.soniccd.objects.ccz.CczIntroState;
 import com.openggf.game.soniccd.player.CdPlayerStageTables;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
 import com.openggf.level.LevelManager;
@@ -63,6 +64,19 @@ public final class CczPlayerProfile implements CdZonePlayerProfile {
         int list = timeZone == 2 && period == CdPeriod.GOOD_FUTURE ? 3 : timeZone;
         this.blocks = CdPlayerStageTables.playerBlocks(payload, image, list);
         this.chunksOffset = image.offsetOf(image.u32(CdStageCatalogue.entry(payload).levelDataIndex() + 8));
+    }
+
+    /** Only Act 1 Present runs the opening chase (objects/r3/intro.asm:204-209). */
+    @Override
+    public Object captureSignals(CdLevel level) {
+        return payload == CdStagePayload.R31A ? CczIntroState.of(level).amyCaptured() : null;
+    }
+
+    @Override
+    public void restoreSignals(CdLevel level, Object snapshot) {
+        if (payload == CdStagePayload.R31A && snapshot instanceof Boolean captured) {
+            CczIntroState.of(level).restoreAmyCaptured(captured);
+        }
     }
 
     @Override
