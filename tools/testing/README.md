@@ -113,6 +113,10 @@ discovery for that invocation.
   Pass the same `-Dopenggf.trace.reports` value if the sweep used a custom path.
   For isolated diagnostics, `--suite segment` accepts a cartridge fixture,
   a run directory, or `@path` with one fixture per line. Each starts fresh.
+  The original Angel Island to Hydrocity recording ends during a load.
+  The localizer runs its dedicated test, which checks all recorded
+  completions and the exact four pending jobs at the handoff. A copy
+  outside the selected fixture root still needs an empty queue.
   A presentation bridge has no independent gameplay start. The localizer
   fails that member and names its run, including when selected through a
   list or run directory. Use `python3 tools/testing/maven_queue.py --suite trace`
