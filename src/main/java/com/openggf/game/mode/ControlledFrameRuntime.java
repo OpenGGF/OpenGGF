@@ -63,7 +63,11 @@ public final class ControlledFrameRuntime {
             var disposition = java.util.Objects.requireNonNull(controller.beforeFrame(course, snapshot), "gameplay frame disposition");
             boolean advance = disposition != GameplayFrameDisposition.HOLD;
             var presentation = context.controlledPresentation();
-            if (!presentation.hasPendingWork(context)) serviceTitleCardOverlay(context);
+            // A creator HOLD freezes world physics, but the released title still owns its exit tail.
+            if (!presentation.hasPendingWork(context)) {
+                NativeTitleCardIteration.updateLevelOverlay(context,
+                        context.getWorldSession().getGameModule().getTitleCardProvider());
+            }
             boolean transition = serviceLevelTransition(context);
             boolean presenting = !transition && presentation.service(context);
             if (transition || presenting) advance = false;
@@ -130,24 +134,6 @@ public final class ControlledFrameRuntime {
                 LevelFrameStep.dispatchGameVBlank(LevelFrameContext.from(context), frame);
         }, fade::update, frame -> null);
         return true;
-    }
-
-    /** A creator HOLD freezes world physics, but the released native title still owns its exit tail. */
-    private static void serviceTitleCardOverlay(GameplayModeContext context) {
-        var provider = context.getWorldSession().getGameModule().getTitleCardProvider();
-        java.util.function.Consumer<Boolean> controlLock = locked -> {
-            for (var sprite : context.getSpriteManager().getAllSprites()) {
-                if (sprite instanceof com.openggf.sprites.playable.AbstractPlayableSprite playable) {
-                    playable.setControlLocked(locked);
-                }
-            }
-        };
-        com.openggf.trace.replay.TraceSuppressedRowClosure.executeUnownedTitleCardWork(
-                false, false, provider,
-                () -> com.openggf.game.InLevelTitleCardCoordinator.startIfRequested(
-                        context.getLevelManager(), provider,
-                        context.getGameStateManager().isEndOfLevelActive(), controlLock),
-                controlLock, context.getWorldSession());
     }
 
     /**

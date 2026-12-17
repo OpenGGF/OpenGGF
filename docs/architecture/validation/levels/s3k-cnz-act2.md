@@ -635,3 +635,23 @@ SpawnPlayers +4, so the first tail row read four pixels low. The start step
 now writes `$1E0` and the ordinary +4 covers ICZ1.
 `TestSonic3kLevelStartCamera#freshIcz1TailsStartLeavesSpawnPlayersFourForLater`
 fails on the parent source.
+
+## Escape after the last hit (2026-12-17)
+
+`TestCnzShipEscape` starts at the externally owned final hit and checks the
+scatter signal, a ship already above the target, the later capsule handoff,
+and the last two object passes across destructive rewind. It also places
+the controller at the last available slot. A failed spawn must consume
+no randomness. The ship and its children occupy their own slots while
+the capsule is available.
+
+`TestS3kCnzEndBossGraphRewind` also exercises the full group of children
+during charge, defeat and escape. It removes the old objects and checks
+the rebuilt slots, positions, touch regions, camera bounds and random
+state before and after playing the same updates. It enters at the boss
+initialisation and charge routines. The approach, camera gate, magnet
+drop and end cannon remain outside this check.
+
+Replay the team and solo Tails complete-emerald routes, `s3k/cnz` and
+`s3k/cnz_completerun` to check player motion and random draws through
+the exit. This does not extend the reload or bonus-stage matrix.

@@ -11,24 +11,23 @@ import com.openggf.level.objects.ReevaluatingSolidObject;
 import java.util.List;
 
 /**
- * Drum platform, object $28 ({@code ObjDrumPlatform}, Level/Collision Chaos/Objects/Drum Platform/Main.asm:25-237, legacy
- * ABI: {@code CC_LEGACY_DRUM_PLATFORM_ABI} is 1 in every Collision Chaos stage). A $18 wide top-solid platform that
- * bounces through an 18-step cycle ({@code ObjDrumPlatform_MotionData}, :208-227): steps 0-1 non-solid,
- * 2-5 solid, 6-17 non-solid. Each step lasts four eligible frames; a frame is eligible when the time zone is not the past and
- * {@code aniArtTimers} is zero (:158-163). The subtype is the starting step. It is solid only once drawn
- * ({@code btst #7,oSprFlags}, :65-67), with a past-only radius override by mapping frame (:68-91).
- *
- * <p>The despawn is the object's own chunk test on the base X with no on-screen exemption (:35-49).
+ * Drum platform ($28). The shipped stages use the legacy branch of
+ * ObjDrumPlatform (Level/Collision Chaos/Objects/Drum Platform/Main.asm:19-45),
+ * which checks the base X against the camera chunk even when the drum is on screen.
+ * The subtype selects the starting step in ObjDrumPlatform_MotionData (:221-240).
+ * Only steps 2–5 are solid. Each step lasts four calls with {@code aniArtTimers}
+ * at zero outside the past. CheckTopSolid (:57-85) requires the last draw's
+ * on-screen flag and chooses its past-only radius by mapping frame.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczDrumPlatform extends CczObject implements ReevaluatingSolidObject,
         ObjectVisualFacing.NonDirectional {
-    /** ObjDrumPlatform_MotionData: velocity (whole pixels), Y radius, mapping frame (:208-227). */
+    /** ObjDrumPlatform_MotionData: velocity (whole pixels), Y radius, mapping frame (:221-240). */
     private static final int[][] MOTION = {
             {1, 8, 0}, {5, 8, 1}, {6, 0xC, 2}, {8, 0xB, 3}, {8, 0xB, 4}, {8, 0xB, 5}, {6, 0xB, 6}, {5, 8, 7},
             {1, 8, 8}, {0xFF, 4, 9}, {0xFB, 4, 0xA}, {0xFA, 8, 0xA}, {0xF8, 8, 0xA}, {0xF8, 8, 0xA},
             {0xF8, 8, 0xA}, {0xFA, 8, 0xA}, {0xFB, 8, 0xA}, {0xFF, 4, 0xB}};
-    /** ObjDrumPlatform_Priorities (:251-259). */
+    /** ObjDrumPlatform_Priorities (:251-253). */
     private static final int[] PRIORITIES = {5, 4, 3, 2, 2, 2, 3, 4, 5, 6, 6, 6};
 
     private int baseX;               // oVar32
@@ -51,7 +50,7 @@ public final class CczDrumPlatform extends CczObject implements ReevaluatingSoli
         }
     }
 
-    /** ObjDrumPlatform_Init (:100-126): ends with an rts, so the first cycle runs next frame. */
+    /** ObjDrumPlatform_Init (:89-108): ends with an rts, so the first cycle runs next frame. */
     private void init() {
         tileWord = CczObjectArt.DRUM_PLATFORM_TILE;
         priority = 3;
@@ -76,7 +75,7 @@ public final class CczDrumPlatform extends CczObject implements ReevaluatingSoli
         return manager instanceof CczAnimationTimer timer ? timer.aniArtTimer() & 0xFF : 0;
     }
 
-    /** ObjDrumPlatform_EarlyNonSolidCycle (:130-153). */
+    /** ObjDrumPlatform_EarlyNonSolidCycle (:112-136). */
     private void early(PlayableEntity player) {
         while (true) {
             if (stepTimer == 0) {
@@ -96,7 +95,7 @@ public final class CczDrumPlatform extends CczObject implements ReevaluatingSoli
         }
     }
 
-    /** ObjDrumPlatform_SolidCycle (:158-181). */
+    /** ObjDrumPlatform_SolidCycle (:140-163). */
     private void solidCycle() {
         while (true) {
             checkTopSolid();
@@ -116,7 +115,7 @@ public final class CczDrumPlatform extends CczObject implements ReevaluatingSoli
         }
     }
 
-    /** ObjDrumPlatform_LateNonSolidCycle (:186-210). */
+    /** ObjDrumPlatform_LateNonSolidCycle (:167-193). */
     private void late(PlayableEntity player) {
         while (true) {
             if (stepTimer == 0) {
@@ -143,7 +142,7 @@ public final class CczDrumPlatform extends CczObject implements ReevaluatingSoli
         if (objects != null && player != null) ObjectManagerInternalAccess.releaseFromReevaluatingSolid(objects, player, this);
     }
 
-    /** ObjDrumPlatform_CheckTopSolid (:62-96). */
+    /** ObjDrumPlatform_CheckTopSolid (:57-85). */
     private void checkTopSolid() {
         if (!renderFlagOnScreen()) return;                                 // btst #7,oSprFlags; beq .End
         if (timeZone() == 0) {
@@ -155,13 +154,13 @@ public final class CczDrumPlatform extends CczObject implements ReevaluatingSoli
         solidObject(Entry.TOP);
     }
 
-    /** ObjDrumPlatform_ApplyVelocity (:226-233). */
+    /** ObjDrumPlatform_ApplyVelocity (:197-203). */
     private void applyVelocity() {
         yVel = (short) (velocity << 8);
         addToY(yVel << 8);
     }
 
-    /** ObjDrumPlatform_LoadMotionStep and _SetPriority (:238-249, 256-262). */
+    /** ObjDrumPlatform_LoadMotionStep and _SetPriority (:207-217, 245-249). */
     private void loadMotionStep() {
         int[] record = MOTION[Math.min(step, MOTION.length - 1)];
         velocity = (byte) record[0];

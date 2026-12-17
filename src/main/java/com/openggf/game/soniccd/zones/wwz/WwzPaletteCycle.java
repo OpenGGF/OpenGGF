@@ -11,6 +11,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.animation.AnimatedPaletteManager;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -37,8 +38,8 @@ import java.util.function.BooleanSupplier;
  * variables), so every cycle fires on the first frame and shows its frame 1 first;
  * {@code subq.b #1,timer; bpl} makes a reload value of N a period of N+1 frames (palette_cycle_b.asm:21-22,
  * 39). The electric-floor flash is the fourth script (palette index $31, a $5B-frame or $3D-frame
- * pattern); it is driven by this routine, not by an object. Rewind of the timers is not registered yet,
- * matching the other Sonic CD palette cyclers.
+ * pattern). {@link WwzPlayerProfile#captureSignals} captures the timers and steps. The palette
+ * adapters retain the colors and ownership.
  */
 final class WwzPaletteCycle implements AnimatedPaletteManager {
     private static final String OWNER = "scd.wwz.paletteCycle";
@@ -90,6 +91,50 @@ final class WwzPaletteCycle implements AnimatedPaletteManager {
     /** {@code palCycleTimers+slot}. */
     int timer(int slot) {
         return timers[slot] & 0xFF;
+    }
+
+    /** Immutable copy of {@code palCycleTimers} and {@code palCycleSteps} ({@code Level/_Definitions.inc:319-320}). */
+    record RewindState(byte[] timers, byte[] steps) {
+        RewindState {
+            timers = timers.clone();
+            steps = steps.clone();
+        }
+
+        @Override
+        public byte[] timers() {
+            return timers.clone();
+        }
+
+        @Override
+        public byte[] steps() {
+            return steps.clone();
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof RewindState state
+                    && Arrays.equals(timers, state.timers) && Arrays.equals(steps, state.steps);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Arrays.hashCode(timers) + Arrays.hashCode(steps);
+        }
+    }
+
+    /** Captures {@code palCycleTimers} and {@code palCycleSteps}. The palette adapter saves colors. */
+    RewindState captureState() {
+        return new RewindState(timers, steps);
+    }
+
+    /** Restores {@code palCycleTimers} and {@code palCycleSteps} without overwriting live palette colors or owners. */
+    void restoreState(RewindState state) {
+        System.arraycopy(state.timers, 0, timers, 0, timers.length);
+        System.arraycopy(state.steps, 0, steps, 0, steps.length);
+    }
+
+    boolean ownsLevel(Level candidate) {
+        return level == candidate;
     }
 
     static boolean hasCycle(CdStagePayload payload) {

@@ -4,6 +4,8 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -156,7 +158,8 @@ public final class CczGa extends CczBadnik {
     public int verticalVelocity() { return vVel; }
 
     /** Ga's dust trail ({@code ObjGa_Dust}, :235-242): a ring-sheet sparkle that falls one pixel a frame for $B4 frames. */
-    public static final class Dust extends CczObject implements com.openggf.level.objects.ObjectVisualFacing.NonDirectional {
+    public static final class Dust extends CczObject implements ObjectVisualFacing.NonDirectional,
+            SpawnRewindRecreatable {
         private int timer;
 
         public Dust(ObjectSpawn spawn) {

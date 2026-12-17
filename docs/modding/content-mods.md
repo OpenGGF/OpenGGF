@@ -4,7 +4,7 @@ This page is the detailed additive-content reference. New creators should start 
 the [handbook index](index.md), which orders the six quickstarts by effort and links
 the format, trust, identity, troubleshooting, and sample references.
 
-OpenGGF Mod API 0.7 supports title-loaded music packs, code-backed objects,
+The OpenGGF Mod API supports title-loaded music packs, code-backed objects,
 baked art, flat Sonic 1 levels, Sonic 2 and bounded Sonic 3&K zones, playable characters, and no-ROM
 standalone games. Mods are discovered from the
 process `mods/` directory at boot and when Apply is chosen at the title; executable mods must be enabled and granted
@@ -28,10 +28,10 @@ guide for the contribution you are building:
   (`ModContext.registerStartupScene`): a full-screen menu, minigame or whole game drawn by
   the mod with the player's ROM art, starting from `examples/hello-scene`.
 - [Native-Tails Flappy](guides/native-tails-flappy.md) — a maintained S3K patch
-  combining the 0.7 fresh-game, team, input, and HUD policies with a fixed-camera
+  combining the fresh-game, team, input, and HUD policies with a fixed-camera
   dynamic-object minigame.
 
-A creator build needs matching candidate artifacts from one commit; follow
+Use matching artifacts from one commit. Follow
 [setup](getting-started.md). It needs both jars:
 
 - the engine jar, which contains the public API and runtime dependencies; and
@@ -42,6 +42,61 @@ Use `docs/modding/ggfmod.ps1` on Windows or `docs/modding/ggfmod` on macOS/Linux
 Pass the engine jar and SDK jar first, followed by the command. The examples below
 abbreviate that launcher as `ggfmod`.
 
+## Bounded native placements
+
+A trusted S2 or S3K patch may register a small authored encounter on an existing
+ROM level without replacing the concrete native level or its terrain, events,
+PLCs or art owners. `ModContext.registerLevelPlacementPlan(levelIndex, plan)`
+freezes the plan with this manifest's base game and trusted registration owner.
+The plan is effective only when that content patch is active in the resolved
+session. Registration is restart-loaded; it is not a live-world editing API.
+
+```java
+context.registerObject("sentry", spawn -> new Sentry(spawn));
+context.registerLevelPlacementPlan(nativeLevelIndex, new LevelPlacementPlan(
+        new LevelPlacementPlan.Bounds(0x1D00, 0x0100, 0x1F00, 0x0280),
+        List.of(new RingSpawn(safeX, safeY, nativePlacementId)),
+        List.of(new LevelPlacementPlan.ObjectAddition("sentry", sentryX, sentryY, 0, 0)),
+        List.of(new LevelPlacementPlan.RingAddition(recoveryX, recoveryY))));
+```
+
+Import `com.openggf.level.LevelPlacementPlan` and
+`com.openggf.level.rings.RingSpawn`. The coordinates and placement id in the
+retention list must match an actual decoded native ring inside the bounds;
+obtain them from a ROM survey, then maintain them as authored data. Retention
+keeps every outside ring and only the listed inside rings. An empty retention
+list intentionally removes all rings inside the rectangle. It never rewrites
+ring awards, damage, spill/recollection, shields or checkpoint state. Added rings
+use the native ring art, RingManager collection/spill behavior and rewind. Their
+placement ids are assigned by the engine above every original native identity,
+including removed rings; authors supply only bounded positions. Ring additions
+cannot overlap any original ring or another addition. All native
+objects retain their original identities and order. Added objects name a local
+factory registered in the same transaction; the engine supplies their trusted
+owner and namespaced key and appends distinct layout identities.
+
+Bounds are inclusive native centre coordinates and may span at most 1024 pixels
+on either axis. A plan holds at most 64 retained rings, 32 object additions and eight ring additions; an owner
+may register at most eight native level plans, one per level index (0–255).
+Foreign keys such as `other:sentry`, missing factories, duplicate plans, negative
+coordinates, out-of-bounds additions, duplicate ring identities and anonymous
+rings (`placementId == -1`) reject the entire registration. An absent native ring
+identity, overlapping active plans, an incorrect base game or a level override
+aborts under the registering owner's fault boundary before publishing placements.
+
+Admission runs exactly once on each actual decoded level installation, including
+normal/death/return loads and prepared/deferred seamless installation. Preparation
+itself does not admit the plan. Editor swaps and snapshot restores do not admit it
+again. A fresh decoded death load gets the same immutable authored plan; object
+and ring managers still own runtime activation, collection and rewind. Added
+objects remain responsible for recreation and captured gameplay state.
+
+This seam currently supports stock S2/S3K separately decoded ring lists. S1's
+ring-object coupling, additive/overridden levels, stock object replacement/removal,
+terrain changes and nonresident S3K art intake are outside its support. Survey
+geometry and resident art before authoring an encounter; registration alone does
+not certify that a route is safe or completable.
+
 ## Start a project
 
 ```text
@@ -49,7 +104,7 @@ ggfmod init my-mod --id my-mod --package example.mymod
 ```
 
 The generated Maven project is a working reference mod, not pseudocode. It contains
-a strict Mod API 0.7 manifest, a namespaced patrol badnik, a character stub, an
+a strict Mod API manifest, a namespaced patrol badnik, a character stub, an
 8-by-8 Genesis sheet source, and a minimal full-level editor export. The character
 stub deliberately has no playable art or terrain sensors; use the
 [character guide](characters.md) and checked-in acceptance sample before enabling it
@@ -322,7 +377,7 @@ shipping a lightly edited stock level may distribute copyrighted level data.
 
 ## Add a Sonic 3&K zone
 
-Mod API 0.7 includes an S3K host adapter for additive zones. Use level format v2 and
+The Mod API includes an S3K host adapter for additive zones. Use level format v2 and
 declare `baseGame: s3k`; the v1 Sonic 2 and standalone paths above are unchanged.
 Format v2 keeps the bounded pattern, chunk, block, map, solid, and collision files,
 but removes `palettes.bin`. Its `hostMetadata.s3k.objectZoneSet` value is `S3KL` or
@@ -357,7 +412,7 @@ The maintained [Native-Tails Flappy guide](guides/native-tails-flappy.md) exerci
 this complete policy set against a real S3K launch and shows how the policies stay
 destination-scoped while the gameplay controller remains ordinary mod object code.
 
-Mod API 0.7 lets a complete-zone patch mark one owned zone as a fresh-game start and
+The Mod API lets a complete-zone patch mark one owned zone as a fresh-game start and
 attach launch-only policies to that tagged destination. Set the `gameStart`
 argument of `ModZoneContribution.singleAct(...)` or `multiAct(...)` to `true`;
 pass `false` for an ordinary contributed zone. A mod using these contracts should declare `>=0.7.0 <0.8.0`:
@@ -417,7 +472,7 @@ a partial launch. With no matching contribution—or after session teardown—th
 defaults are the selected team, `GameplayInputFilter.IDENTITY`, and
 `HudProfile.stock()`.
 
-Mod API 0.7 intentionally publishes no fixed-forward-movement controller, forced-camera or
+The Mod API intentionally publishes no fixed-forward-movement controller, forced-camera or
 scroll policy, world wrapping/rebasing runtime, or flight-fatigue rule. Fixed-camera
 minigames should keep the player stationary, move and recycle their own obstacles,
 filter unwanted directions, and use already-published character ability state.
@@ -492,8 +547,7 @@ configured rewind key/primary-pad bumper for the current live row, independent
 of the developer rewind enabled setting; the controller owns its press latch.
 It is false while a logical movie override is active. Supply an A-operated menu
 command for Genesis movie replay, whose controller rows cannot encode that key
-or bumper. This accessor is part of the unpublished 0.7 candidate surface; its
-normalized pin is regenerated without changing the policy/version descriptor.
+or bumper.
 
 A controller whose player types returns true from `capturesKeyboardText()`. While it
 does, host shortcuts and keyboard bindings read printable and editing keys as up (so

@@ -7,6 +7,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -24,13 +25,14 @@ import java.util.List;
  * </ul>
  * The caps and the leaf delete themselves when the placed object is gone (:5-11, :109-113).
  */
-public final class ObjMmzTubeDoor extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjMmzTubeDoor extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     private enum Role { PLACED, CAP, LEAF }
 
-    private final Role role;
-    private final ObjMmzTubeDoor parent;
+    /** Which part this is; a cap or the leaf made by TubeDoorObject_1_Routine4 is rebuilt from its spawn, then restored. */
+    private Role role;
     /** obj.var_3e of a cap or the leaf: the placed object's slot ({@code move.w a0,obj.var_3e(a1)}, :64, :83). */
-    private final int parentSlot;
+    private int parentSlot;
     private final int leafSubtype;
     private int routine;
     private int originX;                 // obj.var_2a of the placed object: its initial x
@@ -42,7 +44,6 @@ public final class ObjMmzTubeDoor extends CdObject implements ReevaluatingSolidO
     public ObjMmzTubeDoor(ObjectSpawn spawn) {
         super(spawn, "Tube door");
         this.role = Role.PLACED;
-        this.parent = null;
         this.parentSlot = -1;
         this.leafSubtype = spawn.subtype();
         this.originX = spawn.x();
@@ -52,7 +53,6 @@ public final class ObjMmzTubeDoor extends CdObject implements ReevaluatingSolidO
     private ObjMmzTubeDoor(ObjectSpawn spawn, Role role, ObjMmzTubeDoor parent, boolean mirrored) {
         super(spawn, "Tube door");
         this.role = role;
-        this.parent = parent;
         this.parentSlot = parent.getSlotIndex();
         this.leafSubtype = spawn.subtype();
         this.mirrored = mirrored;

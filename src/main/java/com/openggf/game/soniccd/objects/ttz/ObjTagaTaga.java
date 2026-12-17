@@ -5,6 +5,8 @@ import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -66,18 +68,27 @@ public final class ObjTagaTaga extends TtzBadnik {
             leg = 0x190;
             return;
         }
-        missiles = new Missile[3];
+        Missile[] spawned = new Missile[3];
         for (int i = 0; i < 3; i++) {
-            missiles[i] = new Missile(this, x, y);
-            if (!spawnChild(missiles[i])) {                                   // bne.w loc_20DE8A: DeleteObject
+            Missile missile = spawnFreeChild(() -> new Missile(this, x, y));
+            if (missile.getSlotIndex() < 0 || missile.isDestroyed()) {         // bne.w loc_20DE8A: DeleteObject
                 setDestroyed(true);
                 return;
             }
+            spawned[i] = missile;
         }
+        missiles = spawned;
         // sub_20DBB8 positions each missile on the badnik; then the offsets (:73-90).
         missiles[0].place(x + 2, y - 0xA);
         missiles[1].place(x - 3, y - 0xA);
         missiles[2].place(x - 7, y - 9);
+    }
+
+    void missileUnloaded(Missile missile) {
+        if (missiles == null) return;
+        for (int i = 0; i < missiles.length; i++) {
+            if (missiles[i] == missile) missiles[i] = null;
+        }
     }
 
     /** TagaTagaObject_0_Routine2 (objects/r4/taga_taga.asm:112-178). */
@@ -88,23 +99,29 @@ public final class ObjTagaTaga extends TtzBadnik {
             return;
         }
         addToX(velocity);
-        if (missiles != null) for (Missile m : missiles) m.addToX(velocity);
+        if (missiles != null) {
+            for (Missile m : missiles) {
+                if (m != null) m.addToX(velocity);
+            }
+        }
         timer = (timer - 1) & 0xFFFF;                                         // addi.w #-1,obj.var_2a(a0); bpl.w
         if ((short) timer < 0) {
             timer = leg;
             velocity = -velocity;
             flipHorizontally();                                              // bchg #0 on oSprFlags and oFlags
             if (missiles != null) {
-                for (Missile m : missiles) m.placeX(x);
+                for (Missile m : missiles) {
+                    if (m != null) m.placeX(x);
+                }
                 int d1 = -2, d2 = 3, d3 = 7;
                 if ((spriteFlip & 1) != 0) {
                     d1 = -d1 - 3;
                     d2 = -d2 - 3;
                     d3 = -d3 - 3;
                 }
-                missiles[0].placeX(missiles[0].getX() + d1);
-                missiles[1].placeX(missiles[1].getX() + d2);
-                missiles[2].placeX(missiles[2].getX() + d3);
+                if (missiles[0] != null) missiles[0].placeX(missiles[0].getX() + d1);
+                if (missiles[1] != null) missiles[1].placeX(missiles[1].getX() + d2);
+                if (missiles[2] != null) missiles[2].placeX(missiles[2].getX() + d3);
             }
         }
         animate();                                                            // loc_20DC98
@@ -131,10 +148,13 @@ public final class ObjTagaTaga extends TtzBadnik {
         if (renderFlagOnScreen()) services().playSfx(SFX_WIND_UP);
         timer = 0x3C;
         routine = 6;
-        if (small) return;
+        if (small || missiles == null) return;
         // The missiles go up and apart: x speeds -$20000, +$10000, +$20000, y speed -$30000, gravity $2000.
         int[] sideways = {-0x20000, 0x10000, 0x20000};
-        for (int i = 0; i < 3; i++) missiles[i].launch(sideways[i]);
+        for (int i = 0; i < missiles.length; i++) {
+            if (missiles[i] != null) missiles[i].launch(sideways[i]);
+        }
+        missiles = null;
     }
 
     /** TagaTagaObject_0_Routine6 (:248-262). */
@@ -165,9 +185,10 @@ public final class ObjTagaTaga extends TtzBadnik {
 
     /** A missile uses the body's object ID with subtype $FF. */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-    public static final class Missile extends TtzObject implements ObjectVisualFacing.NonDirectional {
-        private final int parentSlot;         // oVar3E
-        private final int parentStateId;      // oVar3D
+    public static final class Missile extends TtzObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
+        private final ObjTagaTaga parent;
+        private int parentSlot;         // oVar3E
+        private int parentStateId;      // oVar3D
         private int routine;
         private int xFixed;
         private int yFixed;
@@ -176,17 +197,39 @@ public final class ObjTagaTaga extends TtzBadnik {
         /** oVar32 = 0 and oVar36 = $2000 (Routine4, :222-224). */
         private static final int X_ACCEL = 0, Y_ACCEL = 0x2000;
 
-        Missile(ObjTagaTaga parent, int x, int y) {
-            super(childSpawn(x, y, 0x2D, 0xFF, 0), "TagaMissile");
-            // loc_20DB16 (objects/r4/taga_taga.asm:52-72) copies the state ID and slot to each missile.
-            this.parentSlot = parent.getSlotIndex();
-            this.parentStateId = parent.stateId();
+        private Missile(ObjectSpawn spawn) {
+            this(spawn, null, -1, 0);
+        }
+
+        private Missile(ObjectSpawn spawn, ObjTagaTaga parent, int parentSlot, int parentStateId) {
+            super(spawn, "TagaMissile");
+            this.parent = parent;
+            this.parentSlot = parentSlot;
+            this.parentStateId = parentStateId;
             this.xFixed = x << 16;
             this.yFixed = y << 16;
             this.priority = 3;
             this.width = 2;
             this.yRadius = 2;
             this.tileWord = TtzObjectArt.TAGA_TILE;
+        }
+
+        Missile(ObjTagaTaga parent, int x, int y) {
+            // loc_20DB16 (objects/r4/taga_taga.asm:52-72) copies the state ID and slot to each missile.
+            this(childSpawn(x, y, 0x2D, 0xFF, 0), parent, parent.getSlotIndex(), parent.stateId());
+        }
+
+        @Override
+        public Missile recreateForRewind(RewindRecreateContext context) {
+            ObjTagaTaga owner = context.hasKnownConstructionFamily()
+                    ? context.capturedParent(ObjTagaTaga.class) : null;
+            return new Missile(context.spawn(), owner, -1, 0);
+        }
+
+        @Override
+        public void onUnload() {
+            super.onUnload();
+            if (parent != null) parent.missileUnloaded(this);
         }
 
         void place(int px, int py) {

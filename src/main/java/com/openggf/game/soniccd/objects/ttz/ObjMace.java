@@ -23,7 +23,7 @@ public final class ObjMace extends TtzObject implements ObjectVisualFacing.NonDi
     /** oVar2A: the angle word; oVar2C its step (MaceObject_0_Routine0, objects/r4/mace.asm:26-38). */
     private int angle;
     private int step;
-    private final ObjMacePart[] parts = new ObjMacePart[6];
+    private ObjMacePart[] parts;
 
     public ObjMace(ObjectSpawn spawn) {
         super(spawn, "Mace");
@@ -40,10 +40,14 @@ public final class ObjMace extends TtzObject implements ObjectVisualFacing.NonDi
             yRadius = 8;
             tileWord = TtzObjectArt.MACE_TILE;
             step = spawn.subtype() == 0 ? 0x100 : -0x100;
+            ObjMacePart[] spawned = new ObjMacePart[6];
             for (int i = 0; i < 6; i++) {
-                parts[i] = new ObjMacePart(this, i == 5);       // subtype $FF for 0-4, $FE for the ball
-                if (!spawnChild(parts[i])) { setDestroyed(true); return; }   // jmp DeleteObject
+                boolean ball = i == 5;
+                ObjMacePart part = spawnFreeChild(() -> new ObjMacePart(this, ball));   // subtype $FF for 0-4, $FE for the ball
+                if (part.getSlotIndex() < 0 || part.isDestroyed()) { setDestroyed(true); return; }   // jmp DeleteObject
+                spawned[i] = part;
             }
+            parts = spawned;
         }
         angle = (angle + step) & 0xFFFF;                         // add.w d0,obj.var_2a(a0)
         int a = (angle >> 8) & 0xFF;                             // lsr.w #8,d0
@@ -54,12 +58,23 @@ public final class ObjMace extends TtzObject implements ObjectVisualFacing.NonDi
         int r32s = r64s >> 1, r32c = r64c >> 1;
         int r16s = r32s >> 1, r16c = r32c >> 1;
         int hubX = x << 16, hubY = y << 16;
-        parts[0].place(hubX + r16c, hubY + r16s);
-        parts[1].place(hubX + r32c, hubY + r32s);
-        parts[2].place(hubX + r16c + r32c, hubY + r16s + r32s);
-        parts[3].place(hubX + r64c, hubY + r64s);
-        parts[4].place(hubX + r16c + r64c, hubY + r16s + r64s);
-        parts[5].place(hubX + r32c + r64c, hubY + r32s + r64s);
+        placePart(0, hubX + r16c, hubY + r16s);
+        placePart(1, hubX + r32c, hubY + r32s);
+        placePart(2, hubX + r16c + r32c, hubY + r16s + r32s);
+        placePart(3, hubX + r64c, hubY + r64s);
+        placePart(4, hubX + r16c + r64c, hubY + r16s + r64s);
+        placePart(5, hubX + r32c + r64c, hubY + r32s + r64s);
+    }
+
+    private void placePart(int index, int x16, int y16) {
+        if (parts != null && parts[index] != null) parts[index].place(x16, y16);
+    }
+
+    void partUnloaded(ObjMacePart part) {
+        if (parts == null) return;
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i] == part) parts[i] = null;
+        }
     }
 
     @Override

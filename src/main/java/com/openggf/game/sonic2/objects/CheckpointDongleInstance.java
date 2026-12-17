@@ -32,9 +32,9 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
     private static final int ANGLE_DECREMENT = 0x10;
     private static final int SWING_RADIUS = 0x0C00;
     private static final int DONGLE_FRAME = 2; // Mapping frame for dongle
-    @RewindTransient(reason = "Structural parent link; relinked to the live S2 checkpoint "
-            + "with matching captured center on rewind recreate. Scalar orbit state is "
-            + "reapplied by the generic field capturer.")
+    @RewindTransient(reason = "Structural parent link (ROM parent(a0)); relinked on rewind "
+            + "recreate by captured construction identity, null when the post is absent. "
+            + "Scalar orbit state is reapplied by the generic field capturer.")
     private final CheckpointObjectInstance parent;
     private int centerX;
     private int centerY;
@@ -44,10 +44,15 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
     private int currentY;
 
     public CheckpointDongleInstance(CheckpointObjectInstance parent) {
-        super(createDummySpawn(parent), "CheckpointDongle");
+        this(createDummySpawn(parent), parent);
+    }
+
+    /** The spawn carries the post centre; captured scalar state is reapplied after recreate. */
+    private CheckpointDongleInstance(ObjectSpawn spawn, CheckpointObjectInstance parent) {
+        super(spawn, "CheckpointDongle");
         this.parent = parent;
-        this.centerX = parent.getCenterX();
-        this.centerY = parent.getCenterY() - 0x14; // Y offset from ROM
+        this.centerX = spawn.x();
+        this.centerY = spawn.y() - 0x14; // Y offset from ROM
         this.lifetime = INITIAL_LIFETIME;
         this.angle = 0;
         // Obj79_CheckActivation seeds objoff_30/32 but leaves child x_pos/y_pos
@@ -62,29 +67,39 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        if (ctx == null || ctx.spawn() == null || ctx.objectServices() == null) {
+        if (ctx == null || ctx.spawn() == null) {
             return null;
         }
-        CheckpointObjectInstance liveParent =
-                findLiveParentForRewind(ctx.objectServices().objectManager(), ctx.spawn());
-        return liveParent == null ? null : new CheckpointDongleInstance(liveParent);
+        // Obj79_Dongle holds parent(a0) only to retarget the post's anim on expiry, and
+        // skips that when the slot no longer holds an Obj79 (s2.asm:44704-44713), so the
+        // dongle outlives an unloaded post. A known family relinks only its captured
+        // post; legacy families keep the centre lookup, refusing an ambiguous match.
+        CheckpointObjectInstance liveParent = ctx.hasKnownConstructionFamily()
+                ? ctx.capturedParent(CheckpointObjectInstance.class)
+                : findUniqueLiveParentForRewind(ctx.objectServices() == null ? ctx.objectManager()
+                        : ctx.objectServices().objectManager(), ctx.spawn());
+        return new CheckpointDongleInstance(ctx.spawn(), liveParent);
     }
 
-    static CheckpointObjectInstance findLiveParentForRewind(
+    private static CheckpointObjectInstance findUniqueLiveParentForRewind(
             ObjectManager objectManager,
             ObjectSpawn childSpawn) {
-        if (objectManager == null || childSpawn == null) {
+        if (objectManager == null) {
             return null;
         }
+        CheckpointObjectInstance match = null;
         for (ObjectInstance instance : objectManager.getActiveObjects()) {
             if (instance instanceof CheckpointObjectInstance checkpoint
                     && !checkpoint.isDestroyed()
                     && checkpoint.getCenterX() == childSpawn.x()
                     && checkpoint.getCenterY() == childSpawn.y()) {
-                return checkpoint;
+                if (match != null) {
+                    return null;
+                }
+                match = checkpoint;
             }
         }
-        return null;
+        return match;
     }
 
     @Override
@@ -118,8 +133,11 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
         currentY = centerY + yOffset;
 
         if (lifetime <= 0) {
-            // Notify parent to switch to finished animation
-            parent.onDongleComplete();
+            // Notify parent to switch to finished animation; an absent post is skipped
+            // like the ROM's id check on parent(a0) (s2.asm:44707-44711).
+            if (parent != null) {
+                parent.onDongleComplete();
+            }
             setDestroyed(true);
         }
     }

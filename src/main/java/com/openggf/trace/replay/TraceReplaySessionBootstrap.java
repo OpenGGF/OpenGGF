@@ -688,11 +688,10 @@ public final class TraceReplaySessionBootstrap {
 
     /**
      * Mirrors native post-row effects for an S3K complete-run handoff row that
-     * replay skips for gameplay comparison. ROM still ran LevelLoop on that
-     * row: {@code Level_frame_counter} increments before {@code Process_Sprites}
-     * and {@code Animate_Tiles} runs after it (sonic3k.asm:7921-7938). This
-     * advances only live timing systems; it never copies frame data from the
-     * trace into engine state.
+     * replay skips for gameplay comparison. LevelLoop (sonic3k.asm:7916-7938)
+     * increments {@code Level_frame_counter} before {@code Process_Sprites}
+     * and calls {@code Animate_Tiles} after it. Only live timing systems
+     * advance. No trace state is copied into the engine.
      */
     public static boolean applyS3kCompleteRunHandoffNativePostRowEffects(TraceData trace) {
         if (!TraceReplayBootstrap.isS3kCompleteRunHandoffCounterTickRow(trace)) {
@@ -1232,6 +1231,13 @@ public final class TraceReplaySessionBootstrap {
             GameServices.levelOrNull().initRingFloorCheckCounterPhase(
                     ringFloorCheckRuntimeOffset(
                             trace.metadata().ringFloorCheckCounterPhase(), liveRingFloorCheckPhase()));
+        }
+        // A recorded prefix starts before the level loads. Its first row
+        // belongs to the previous mode, so it cannot seed the loaded level.
+        // loc_6000 (sonic3k.asm:7563-7570) clears Level_frame_counter and
+        // LevelLoop (sonic3k.asm:7916-7926) increments it before object work.
+        if (previousDriveFrame == null && TraceReplayBootstrap.requiresFreshLevelLoadForTraceReplay(trace)) {
+            return;
         }
         int completeRunSeed = s3kCompleteRunFrameCounterSeedForReplayStart(trace, replayStart);
         if (completeRunSeed >= 0) {

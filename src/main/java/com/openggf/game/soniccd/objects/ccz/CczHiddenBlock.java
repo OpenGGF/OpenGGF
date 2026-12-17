@@ -48,16 +48,17 @@ public final class CczHiddenBlock extends CczObject implements ReevaluatingSolid
         baseY = y;
         int low = spawn.subtype() & 3;
         if (low == 0) return;
-        var objects = services().objectManager();
-        if (objects == null) return;
+        if (services().objectManager() == null) return;
+        // BlockSpawnNext is FindNextObjSlot (Block/Main.asm:21-26): the owned after-slot helper records this block as
+        // the child's construction parent, which a rewind restore needs to rebuild either carried child under it.
         if (low != 1) {
             // ID $A, X offset $18, subtype bit 2 (sideways) plus bit 1 for the colour from subtype bit 0 (Block/Main.asm:286-293).
             ObjectSpawn side = new ObjectSpawn(x, y, 0x0A, ((spawn.subtype() & 1) << 1) | 4, 0, false, 0);
-            objects.addDynamicObjectAfterCurrent(new com.openggf.game.soniccd.objects.common.CdSpring(side).attach(this, 0x18, 0));
+            spawnChild(() -> new com.openggf.game.soniccd.objects.common.CdSpring(side).attach(this, 0x18, 0));
             return;
         }
         ObjectSpawn spikes = new ObjectSpawn(x, y, 0x20, 2, 0, false, 0);
-        objects.addDynamicObjectAfterCurrent(new CczSpikes(spikes, this, 0x20, 0));   // oVar38 = $20; subtype 2
+        spawnChild(() -> new CczSpikes(spikes, this));                // oVar34 = a0; oVar38 = $20; subtype 2
     }
 
     /** ObjHiddenBlock_Move (:314-347). */

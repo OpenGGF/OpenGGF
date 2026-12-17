@@ -1,5 +1,7 @@
 package com.openggf;
 
+import com.openggf.configuration.EngineSettingsDraft;
+import com.openggf.configuration.PendingRestart;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameMode;
@@ -23,12 +25,19 @@ class TestEnginePlatformHost {
     @TempDir Path data;
 
     @Test
-    void liveEntryPresentsAndSuspendsOnCallerThreadThenReleasesHost() {
+    void liveEntryPresentsAndSuspendsOnCallerThreadThenReleasesHost() throws Exception {
         var host = runHost(false);
         assertEquals(2, host.window.presented);
         assertEquals(2, host.window.parks);
         assertEquals(1, host.device.pauses);
         assertEquals(1, host.device.resumes);
+
+        // The settings screen can run again in this JVM before another engine starts.
+        var config = SonicConfigurationService.createStandalone(data);
+        var draft = new EngineSettingsDraft(config);
+        draft.set(SonicConfiguration.SCREEN_WIDTH, Integer.toString(config.getInt(SonicConfiguration.SCREEN_WIDTH) + 1));
+        draft.apply();
+        assertTrue(PendingRestart.current(config).isEmpty(), "a stopped host cannot request a restart");
     }
 
     @Test

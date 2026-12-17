@@ -11,16 +11,17 @@ import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.bosses.S3kBossFlickerMove;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
-import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnCoordinateZeroScalarArgsRewindRecreatable;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -50,7 +51,7 @@ import java.util.logging.Logger;
  * Hydrocity Act 1 miniboss (object 0x99).
  *
  * <p>The implementation keeps the encounter self-contained: ROM trigger bounds,
- * camera lock, PLC-loaded art, multi-region hurt boxes, a drop/rise/dive attack
+ * camera lock, PLC-loaded art, separate rocket and engine contacts, a drop/rise/dive attack
  * loop with orbiting rockets, the suction phase, custom palette flashing, and
  * a signpost-style defeat handoff.
  */
@@ -88,6 +89,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private static final int CORE_COLLISION_FLAGS = COLLISION_SIZE;
     private static final int ENGINE_COLLISION_FLAGS = 0x92;
     private static final int ROCKET_COLLISION_FLAGS = 0x8B;
+    /** shield_reaction bit 4 set by the exhaust and engine Init routines. */
+    private static final int SHIELD_REACTION_FIRE = 1 << 4;
     private static final int INVULN_TIME = 0x20;
     private static final TouchResponseProfile SINGLE_REGION_TOUCH_PROFILE =
             TouchResponseProfile.standardEnemy();
@@ -163,15 +166,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private static final int VORTEX_APPROACH_Y = 0x108;
     private static final int CONTINUOUS_SFX_INTERVAL = 16;
     /**
-     * ROM {@code BossDefeated}: {@code move.w #$3F,$2E(a0)}
-     * (docs/skdisasm/sonic3k.asm:180912), reached from {@code loc_6ACA6}'s tail-jump through
-     * {@code BossDefeated_StopTimer} (:140659-140664).
-     *
-     * <p>This was {@code REOPEN_TIME + 1}. Both halves of that were wrong and they cancelled:
-     * the {@code +1} compensated for the defeated arm being dispatched on the install frame,
-     * and {@code REOPEN_TIME} is the miniboss's <em>reopen</em> delay - an unrelated ROM
-     * quantity that merely happens to share {@code $3F}, so the value looked sourced when it
-     * was fitted.
+     * loc_6ACA6 (sonic3k.asm:140659-140664) ends in BossDefeated_StopTimer
+     * (sonic3k.asm:180905-180918), which loads the $3F wait in $2E.
      */
     private static final int BOSS_DEFEATED_WAIT = 0x3F;
 
@@ -247,8 +243,19 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private static final int[] FLASH_DARK = {0x0004, 0x0000, 0x000C, 0x0008, 0x0020, 0x0826, 0x0624};
     private static final int[] FLASH_BRIGHT = {0x0AAA, 0x0AAA, 0x0888, 0x0AAA, 0x0EEE, 0x0888, 0x0AAA};
 
-    private RocketState[] rockets;
-    private RocketTouchChild[] rocketTouchChildren;
+    /**
+     * Obj_HCZ_MinibossLoop {@code $38} bits read by its parts. Bit 3 releases and
+     * recalls the rockets (HCZMiniboss_Rockets_WaitForParentActive / _CheckParentInactive,
+     * sonic3k.asm:139658-139676,139746-139750); bit 6 hides the engine
+     * (HCZMiniboss_RocketTouch_DrawOrDelete, sonic3k.asm:139792-139804).
+     */
+    static final int FLAG38_ROCKETS_ACTIVE = 1 << 3;
+    static final int FLAG38_BODY_CLOSED = 1 << 6;
+    private static final int FLAG38_OFFSET = 0x38;
+
+    /** Child1_HCZMiniboss_RocketsEngine signed byte offsets (sonic3k.asm:140715-140726). */
+    private static final int[] ROCKET_CHILD_OFFSETS = {0x18, 0x18, -0x18, -0x18, -0x18, 0x18, 0x18, -0x18};
+    private static final int ENGINE_CHILD_SUBTYPE = 8;
 
     private int anchorY;
     private int waterLevelY;
@@ -259,7 +266,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private int attackPatternIndex;
     private int storedHorizontalVelocity;
     private int passCounter;
-    private boolean closedBody;
     private boolean arenaYLocked;
     private boolean arenaXLocked;
     private boolean customFlashDirty;
@@ -323,92 +329,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         SELECT_ATTACK_PATTERN
     }
 
-    private enum RocketSpeedCallback {
-        NONE,
-        WIND_UP_TO_ROUTINE_8,
-        WIND_UP_ARM_SPEED_2,
-        WIND_UP_TO_FULL_SPEED,
-        WIND_DOWN_HOLD_SPEED_2,
-        WIND_DOWN_TO_SPEED_1,
-        WIND_DOWN_RETURN_TO_INIT
-    }
-
-    private static final class RocketState implements com.openggf.game.rewind.RewindStateful<RocketState.RewindState> {
-        private int subtype;
-        private int phaseX;
-        private int phaseY;
-        private int x;
-        private int y;
-        private int frame;
-        private boolean front;
-        private boolean hFlip;
-        private boolean collisionArmed;
-        private boolean exhaustActive;
-        private boolean debris;
-        private boolean debrisDestroyed;
-        private boolean debrisVisible;
-        private boolean debrisFlickerBit;
-        private int debrisXFixed;
-        private int debrisYFixed;
-        private int debrisXVel;
-        private int debrisYVel;
-        private int routine;
-        private int speed;
-        private int timer;
-        private RocketSpeedCallback callback = RocketSpeedCallback.NONE;
-
-        private record RewindState(int subtype, boolean exhaustActive,
-                                   int phaseX, int phaseY, int x, int y, int frame,
-                                   boolean front, boolean hFlip, boolean collisionArmed,
-                                   int routine, int speed, int timer, RocketSpeedCallback callback,
-                                   boolean debris, boolean debrisDestroyed, boolean debrisVisible,
-                                   boolean debrisFlickerBit, int debrisXFixed, int debrisYFixed,
-                                   int debrisXVel, int debrisYVel) {}
-
-        /** Rewind codec construction path; captured fields are restored immediately. */
-        private RocketState() {
-        }
-
-        private RocketState(int subtype) {
-            this.subtype = subtype;
-            this.hFlip = subtype >= 4;
-            this.frame = 1;
-        }
-
-        @Override
-        public RewindState captureRewindStateValue() {
-            return new RewindState(subtype, exhaustActive, phaseX, phaseY, x, y, frame, front, hFlip, collisionArmed,
-                    routine, speed, timer, callback, debris, debrisDestroyed, debrisVisible,
-                    debrisFlickerBit, debrisXFixed, debrisYFixed, debrisXVel, debrisYVel);
-        }
-
-        @Override
-        public void restoreRewindStateValue(RewindState state) {
-            subtype = state.subtype();
-            exhaustActive = state.exhaustActive();
-            phaseX = state.phaseX();
-            phaseY = state.phaseY();
-            x = state.x();
-            y = state.y();
-            frame = state.frame();
-            front = state.front();
-            hFlip = state.hFlip();
-            collisionArmed = state.collisionArmed();
-            routine = state.routine();
-            speed = state.speed();
-            timer = state.timer();
-            callback = state.callback();
-            debris = state.debris();
-            debrisDestroyed = state.debrisDestroyed();
-            debrisVisible = state.debrisVisible();
-            debrisFlickerBit = state.debrisFlickerBit();
-            debrisXFixed = state.debrisXFixed();
-            debrisYFixed = state.debrisYFixed();
-            debrisXVel = state.debrisXVel();
-            debrisYVel = state.debrisYVel();
-        }
-    }
-
     private boolean counterCadence;
 
     public HczMinibossInstance(ObjectSpawn spawn) {
@@ -423,7 +343,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
 
     @Override
     protected void initializeBossState() {
-        ensureRocketState();
         anchorY = spawn.y();
         waterLevelY = anchorY + 0x100;
         state.routine = ROUTINE_INIT;
@@ -432,7 +351,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         attackPatternIndex = 0;
         storedHorizontalVelocity = 0;
         passCounter = 0;
-        closedBody = false;
+        setCustomFlag(FLAG38_OFFSET, 0);
         waitTimer = -1;
         waitCallback = WaitCallback.NONE;
         ascendTargetY = anchorY;
@@ -457,8 +376,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         lastHitWaterEffectRoutine = -1;
         lastHitSource = "none";
         vortexBubbles = new ArrayList<>();
-        rocketTouchChildren = null;
-        resetRocketPhases();
     }
 
     @Override
@@ -502,17 +419,13 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             return null;
         }
 
-        List<TouchResponseProvider.TouchRegion> regions = new ArrayList<>(2);
+        // The engine is its own Obj_HCZMiniboss_Engine SST and touch-list entry,
+        // after the four rockets (sonic3k.asm:140715-140726,139807-139817).
         int coreFlags = getCoreCollisionFlags();
-        if (coreFlags != 0) {
-            regions.add(new TouchResponseProvider.TouchRegion(state.x, state.y, coreFlags));
-        }
-
-        if (isBodyEngineVisible()) {
-            regions.add(new TouchResponseProvider.TouchRegion(
-                    state.x, state.y + ENGINE_OFFSET_Y, ENGINE_COLLISION_FLAGS));
-        }
-        return regions.toArray(new TouchResponseProvider.TouchRegion[0]);
+        return coreFlags != 0
+                ? new TouchResponseProvider.TouchRegion[] {
+                        new TouchResponseProvider.TouchRegion(state.x, state.y, coreFlags)}
+                : new TouchResponseProvider.TouchRegion[0];
     }
 
     @Override
@@ -563,15 +476,10 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         waterEffectRoutine = WATER_EFFECT_ROUTINE_DEFEATED;
         waterEffectAnimFrame = 0;
         waterEffectAnimTimer = 0;
-        // Touch_Enemy sets the defeated status after Obj_HCZ_MinibossLoop has
-        // already run. On the following object pass sub_6AC48 installs
-        // Wait_FadeToLevelMusic, which counts the retained $3F wait before
-        // loc_6A22A calls Obj_EndSignControl (sonic3k.asm:140639-140659,
-        // 179651-179669,180372-180379). The explosion controller is a separate
-        // child and must not gate this parent handoff.
-        // Touch_Enemy runs from Draw_And_Touch_Sprite after the boss routine
-        // dispatch, so Wait_FadeToLevelMusic's first decrement is necessarily
-        // on the following object pass (sonic3k.asm:139307-139314,20936-20961).
+        // Obj_HCZ_MinibossLoop (sonic3k.asm:139361-139367) checks for defeat after
+        // the routine. The first Wait_FadeToLevelMusic decrement comes on the
+        // following pass (sonic3k.asm:179747-179759). The explosion child runs
+        // independently of the handoff at loc_6A22A (sonic3k.asm:139588-139597).
         defeatHandoffTimer = BOSS_DEFEATED_WAIT;
         defeatHandoffStarted = false;
         pendingDefeatDispatch = true;
@@ -613,7 +521,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             }
         }
 
-        updateRocketOrbit();
         ensureWaterEffectPalette();
         updateWaterEffect();
         vortexBubbles.removeIf(AbstractObjectInstance::isDestroyed);
@@ -664,6 +571,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         }
 
         state.routine = ROUTINE_WAIT_FADE;
+        // HCZMiniboss_StartIntroFade sets bit 3 before the loop exists (sonic3k.asm:139338-139348).
+        setFlag38(FLAG38_ROCKETS_ACTIVE, true);
         services().fadeOutMusic();
         loadBossPalette();
         setWait(FADE_OUT_TIME, WaitCallback.START_FIGHT);
@@ -671,7 +580,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
 
     /**
      * HCZMiniboss_StartFight installs Obj_HCZ_MinibossLoop and starts the boss
-     * music; the loop's Init runs on the next dispatch (sonic3k.asm:139291-139299).
+     * music. The loop starts on the next dispatch (sonic3k.asm:139351-139367).
      */
     private void startFight() {
         services().gameState().setCurrentBossId(0x99);
@@ -680,18 +589,50 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     }
 
     /**
-     * HCZMinibossLoop_Init: attributes, y_vel=$100, $2E=$DF and the rockets/engine
+     * HCZMinibossLoop_Init: attributes, bit 3, y_vel=$100, $2E=$DF and the rockets/engine
      * children, without MoveSprite2; the first descent move is the following
-     * dispatch (sonic3k.asm:139324-139339).
+     * dispatch (sonic3k.asm:139384-139394).
      */
     private void updateLoopInit() {
-        resetRocketPhases();
-        beginRocketWindUp();
+        setFlag38(FLAG38_ROCKETS_ACTIVE, true);
         state.routine = ROUTINE_DESCEND;
         state.yVel = DESCEND_VEL;
         crossedWaterThisPass = false;
-        spawnRocketTouchChildren();
         setWait(DESCEND_TIME, WaitCallback.FINISH_DESCENT);
+        createRocketsAndEngine();
+    }
+
+    /**
+     * CreateChild1_Normal with Child1_HCZMiniboss_RocketsEngine: four
+     * Obj_HCZMiniboss_Rockets then Obj_HCZMiniboss_Engine, each from
+     * AllocateObjectAfterCurrent. The first failed allocation ends the list
+     * (sonic3k.asm:177015-177044,140715-140726). Each rocket allocates its own
+     * HCZMiniboss_RocketTouch child on its first dispatch.
+     */
+    private void createRocketsAndEngine() {
+        int parentSlot = getSlotIndex();
+        for (int subtype = 0; subtype < ROCKET_CHILD_OFFSETS.length; subtype += 2) {
+            int rocketSubtype = subtype;
+            int x = state.x + ROCKET_CHILD_OFFSETS[subtype];
+            int y = state.y + ROCKET_CHILD_OFFSETS[subtype + 1];
+            if (!allocated(spawnChild(() -> new RocketChild(parentSlot, rocketSubtype, x, y)))) {
+                return;
+            }
+        }
+        spawnChild(() -> new EngineChild(parentSlot, state.x, state.y + ENGINE_OFFSET_Y));
+    }
+
+    private static boolean allocated(AbstractObjectInstance child) {
+        return child != null && child.getSlotIndex() >= 0 && !child.isDestroyed();
+    }
+
+    private void setFlag38(int bit, boolean set) {
+        int flags = getCustomFlag(FLAG38_OFFSET);
+        setCustomFlag(FLAG38_OFFSET, set ? flags | bit : flags & ~bit);
+    }
+
+    private boolean bodyClosed() {
+        return (getCustomFlag(FLAG38_OFFSET) & FLAG38_BODY_CLOSED) != 0;
     }
 
     private void finishDescent() {
@@ -742,7 +683,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         state.routine = ROUTINE_DIVE;
         state.xVel = 0;
         state.yVel = DIVE_VEL;
-        closedBody = true;
+        // HCZMinibossLoop_StartRollDive: bset #6,$38(a0) (sonic3k.asm:139432-139441).
+        setFlag38(FLAG38_BODY_CLOSED, true);
         crossedWaterThisPass = false;
         services().playSfx(Sonic3kSfx.ROLL.id);
     }
@@ -803,7 +745,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         state.routine = ROUTINE_WAIT;
         state.xVel = 0;
         state.yVel = 0;
-        beginRocketWindDown();
+        // HCZMinibossLoop_StartDoorCloseWait: bclr #3,$38(a0) (sonic3k.asm:139530-139538).
+        setFlag38(FLAG38_ROCKETS_ACTIVE, false);
         services().playSfx(Sonic3kSfx.DOOR_CLOSE.id);
         setWait(0x9F, WaitCallback.BEGIN_VORTEX_SEQUENCE);
     }
@@ -861,7 +804,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         state.routine = ROUTINE_WAIT;
         state.xVel = 0;
         state.yVel = 0;
-        beginRocketWindUp();
+        // HCZMinibossLoop_StartFlag3Wait: bset #3,$38(a0) (sonic3k.asm:139555-139560).
+        setFlag38(FLAG38_ROCKETS_ACTIVE, true);
         setWait(REOPEN_TIME, WaitCallback.START_SLOW_RISE_FROM_VORTEX);
     }
 
@@ -876,7 +820,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
      * loc_4804A: Final ascend to anchor after vortex. Clears closed body, plays sfx.
      */
     private void startAscendToAnchor() {
-        closedBody = false;
+        // HCZMinibossLoop_StartExitRise: bclr #6,$38(a0) (sonic3k.asm:139571-139577).
+        setFlag38(FLAG38_BODY_CLOSED, false);
         services().playSfx(Sonic3kSfx.LAVA_BALL.id);
         startAscend(anchorY, AscendCallback.SELECT_ATTACK_PATTERN);
     }
@@ -1306,26 +1251,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
 
     @Override
     public String traceDebugDetails() {
-        StringBuilder rocketSummary = new StringBuilder();
-        if (rockets != null) {
-            int count = Math.min(rockets.length, 4);
-            for (int i = 0; i < count; i++) {
-                RocketState rocket = rockets[i];
-                if (rocket == null) {
-                    continue;
-                }
-                if (!rocketSummary.isEmpty()) {
-                    rocketSummary.append(',');
-                }
-                rocketSummary.append(i)
-                        .append(':')
-                        .append(rocket.routine & 0xFF)
-                        .append('/')
-                        .append(rocket.speed);
-            }
-        }
         return String.format(
-                "r=%02X hits=%d def=%s inv=%s/%d lastHit=%d/%s hr=%02X hw=%d hwr=%02X xV=%04X yV=%04X wait=%d cb=%s pass=%d closed=%s vortex=%s waterR=%02X water=%04X,%04X wf=%d wa=%02X/%02X rockets=%s",
+                "r=%02X hits=%d def=%s inv=%s/%d lastHit=%d/%s hr=%02X hw=%d hwr=%02X xV=%04X yV=%04X wait=%d cb=%s pass=%d closed=%s vortex=%s waterR=%02X water=%04X,%04X wf=%d wa=%02X/%02X",
                 state.routine & 0xFF,
                 state.hitCount,
                 state.defeated,
@@ -1341,15 +1268,14 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
                 waitTimer,
                 waitCallback,
                 passCounter,
-                closedBody,
+                bodyClosed(),
                 vortexActive,
                 waterEffectRoutine & 0xFF,
                 getWaterEffectX() & 0xFFFF,
                 getWaterEffectY() & 0xFFFF,
                 waterEffectFrame,
                 waterEffectAnimFrame & 0xFF,
-                waterEffectAnimTimer & 0xFF,
-                rocketSummary.isEmpty() ? "none" : rocketSummary.toString());
+                waterEffectAnimTimer & 0xFF);
     }
 
     private String describeHitSource(PlayableEntity playerEntity, TouchResponseResult result) {
@@ -1376,238 +1302,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             return;
         }
         setBossPosition(state.x, state.y + floor.distance());
-    }
-
-    /**
-     * Rocket wind-down sequence: matches the disasm's rocket routine $C → 8 chain.
-     * Rockets orbit to subtype-specific home phases at full speed, then each child
-     * runs its own speed 2 → 1 → routine 2 wait chain.
-     * Called when the boss closes for the vortex (bit 3 cleared / startVortexWindup).
-     */
-    private void beginRocketWindDown() {
-        for (RocketState rocket : rockets()) {
-            if (rocket.routine == 10) {
-                rocket.routine = 12;
-                rocket.speed = ROCKET_PHASE_STEP;
-            }
-        }
-    }
-
-    /**
-     * Rocket wind-up sequence: matches the disasm's rocket routine 2 → 4 → 8 → $A chain.
-     * Rockets start at ROM phases from word_6A344. Subtypes 0/2 advance during the
-     * first wait; subtypes 4/6 hold in routine 6 before joining routine 8.
-     * Called when the boss reopens after the vortex (bit 3 set / startPostVortexPause).
-     */
-    private void beginRocketWindUp() {
-        for (RocketState rocket : rockets()) {
-            initializeRocketWindUp(rocket);
-        }
-    }
-
-    private void initializeRocketWindUp(RocketState rocket) {
-        int initialPhase = switch (rocket.subtype) {
-            case 0 -> 0x0000;
-            case 2 -> 0x8080;
-            case 4 -> 0x8000;
-            case 6 -> 0x0080;
-            default -> 0x0000;
-        };
-        rocket.phaseX = (initialPhase >> 8) & 0xFF;
-        rocket.phaseY = initialPhase & 0xFF;
-        rocket.routine = rocket.subtype >= 4 ? 6 : 4;
-        rocket.speed = 1;
-        rocket.timer = 0x3F;
-        rocket.callback = RocketSpeedCallback.WIND_UP_TO_ROUTINE_8;
-        rocket.collisionArmed = false;
-        rocket.exhaustActive = false;
-        refreshRocketPosition(rocket);
-    }
-
-    private void tickRocketWait(RocketState rocket) {
-        if (rocket.timer < 0) {
-            return;
-        }
-        rocket.timer--;
-        if (rocket.timer >= 0) {
-            return;
-        }
-        RocketSpeedCallback callback = rocket.callback;
-        rocket.callback = RocketSpeedCallback.NONE;
-        rocket.timer = -1;
-        runRocketCallback(rocket, callback);
-    }
-
-    private void runRocketCallback(RocketState rocket, RocketSpeedCallback callback) {
-        switch (callback) {
-            case WIND_UP_TO_ROUTINE_8 -> {
-                rocket.routine = 8;
-                rocket.timer = 0x3F;
-                rocket.callback = RocketSpeedCallback.WIND_UP_ARM_SPEED_2;
-            }
-            case WIND_UP_ARM_SPEED_2 -> {
-                rocket.speed = 2;
-                rocket.collisionArmed = true;
-                rocket.timer = 0x1F;
-                rocket.callback = RocketSpeedCallback.WIND_UP_TO_FULL_SPEED;
-            }
-            case WIND_UP_TO_FULL_SPEED -> {
-                rocket.routine = 10;
-                rocket.speed = ROCKET_PHASE_STEP;
-                rocket.collisionArmed = true;
-                rocket.exhaustActive = true;
-            }
-            // loc_6A436 -> loc_6A3C4 -> loc_6A3DA: two separate $1F waits at speed 2.
-            case WIND_DOWN_HOLD_SPEED_2 -> {
-                rocket.speed = 2;
-                rocket.timer = 0x1F;
-                rocket.callback = RocketSpeedCallback.WIND_DOWN_TO_SPEED_1;
-            }
-            case WIND_DOWN_TO_SPEED_1 -> {
-                rocket.routine = rocket.subtype >= 4 ? 4 : 6;
-                rocket.speed = 1;
-                rocket.timer = 0x3F;
-                rocket.callback = RocketSpeedCallback.WIND_DOWN_RETURN_TO_INIT;
-            }
-            case WIND_DOWN_RETURN_TO_INIT -> {
-                rocket.routine = 2;
-                rocket.collisionArmed = false;
-            }
-            case NONE -> {
-            }
-        }
-    }
-
-    /**
-     * sub_4895E: Update rocket orbit using HCZMiniboss_RocketTwistLookup.
-     * Both X and Y offsets use the SAME fold+lookup function (sub_489BA),
-     * applied to phaseX and phaseY respectively. This creates the distinctive
-     * "figure-8 twist" orbit where rockets cross in front of the boss.
-     */
-    private void updateRocketOrbit() {
-        int engineIndex = 0;
-        RocketState[] rocketStates = rockets();
-        for (int i = 0; i < rocketStates.length; i++) {
-            RocketState rocket = rocketStates[i];
-            updateRocketState(rocket);
-            if (i == 0) {
-                engineIndex = (rocket.phaseY >> 3) & 0x0F;
-            }
-        }
-        state.routineSecondary = engineIndex;
-    }
-
-    private void updateRocketState(RocketState rocket) {
-        if (rocket.debris) {
-            updateRocketDebris(rocket);
-            return;
-        }
-        switch (rocket.routine) {
-            case 4, 8 -> {
-                advanceRocket(rocket, rocket.speed);
-                tickRocketWait(rocket);
-            }
-            case 6 -> tickRocketWait(rocket);
-            case 10 -> advanceRocket(rocket, rocket.speed);
-            case 12 -> {
-                advanceRocket(rocket, rocket.speed);
-                if (rocket.phaseX == rocketWindDownTarget(rocket)) {
-                    rocket.routine = 8;
-                    rocket.collisionArmed = false;
-                    rocket.exhaustActive = false;
-                    rocket.speed = 2;
-                    rocket.timer = 0x1F;
-                    rocket.callback = RocketSpeedCallback.WIND_DOWN_HOLD_SPEED_2;
-                }
-            }
-            default -> refreshRocketPosition(rocket);
-        }
-        if (state.defeated) {
-            // Child_DrawTouch_Sprite_FlickerMove -> loc_849D8: finish this
-            // orbit dispatch, install indexed velocity, then draw without moving.
-            rocket.debris = true;
-            rocket.debrisVisible = true;
-            rocket.debrisFlickerBit = !rocket.exhaustActive;
-            rocket.exhaustActive = false;
-            rocket.collisionArmed = false;
-            rocket.debrisXFixed = rocket.x << 16;
-            rocket.debrisYFixed = rocket.y << 16;
-            int velocity = switch (rocket.subtype) {
-                case 0 -> -0x400;
-                case 2 -> 0x400;
-                case 4 -> 0x300;
-                case 6 -> -0x400;
-                default -> throw new IllegalStateException("Invalid HCZ rocket subtype");
-            };
-            // Set_IndexedVelocity at byte offset $20 + 2*subtype, then render H-flip.
-            rocket.debrisXVel = rocket.hFlip ? -velocity : velocity;
-            rocket.debrisYVel = -0x300;
-        }
-    }
-
-    private void updateRocketDebris(RocketState rocket) {
-        if (rocket.debrisDestroyed) return;
-        // Obj_FlickerMove -> MoveSprite: move with old velocity, then apply $38 gravity.
-        rocket.debrisXFixed += rocket.debrisXVel << 8;
-        rocket.debrisYFixed += rocket.debrisYVel << 8;
-        rocket.debrisYVel = (short) (rocket.debrisYVel + 0x38);
-        rocket.x = rocket.debrisXFixed >> 16;
-        rocket.y = rocket.debrisYFixed >> 16;
-        int cameraX = services().camera().getX();
-        int cameraY = services().camera().getY();
-        int dx = ((rocket.x & 0xFF80) - ((cameraX - 0x80) & 0xFF80)) & 0xFFFF;
-        int dy = (rocket.y - cameraY + 0x80) & 0xFFFF;
-        if (dx > 0x80 + viewportWidth() + 0xC0 || dy > 0x200) {
-            rocket.debrisDestroyed = true;
-            rocket.debrisVisible = false;
-            return;
-        }
-        rocket.debrisVisible = rocket.debrisFlickerBit;
-        rocket.debrisFlickerBit = !rocket.debrisFlickerBit;
-    }
-
-    private void advanceRocketOrbit(int phaseStep) {
-        int engineIndex = 0;
-        RocketState[] rocketStates = rockets();
-        for (int i = 0; i < rocketStates.length; i++) {
-            RocketState rocket = rocketStates[i];
-            advanceRocket(rocket, phaseStep);
-            if (i == 0) {
-                engineIndex = (rocket.phaseY >> 3) & 0x0F;
-            }
-        }
-        state.routineSecondary = engineIndex;
-    }
-
-    private void advanceRocket(RocketState rocket, int phaseStep) {
-        rocket.phaseX = (rocket.phaseX + phaseStep) & 0xFF;
-        rocket.phaseY = (rocket.phaseY + phaseStep) & 0xFF;
-        refreshRocketPosition(rocket);
-    }
-
-    private void refreshRocketPosition(RocketState rocket) {
-        int offsetX = rocketTwistOffset(rocket.phaseX);
-        int offsetY = rocketTwistOffset(rocket.phaseY);
-        rocket.x = state.x + offsetX;
-        rocket.y = state.y + offsetY;
-        int frameIndex = (rocket.phaseY >> 4) & 0x0F;
-        rocket.frame = ROCKET_FRAMES[frameIndex];
-        // Render_Sprites consumes lower buckets first: $200 is in front of $280.
-        rocket.front = frameIndex < 8;
-    }
-
-    private int rocketWindDownTarget(RocketState rocket) {
-        return switch (rocket.subtype) {
-            case 0 -> 0x80;
-            case 2 -> 0x00;
-            case 4 -> 0xC0;
-            case 6 -> 0x40;
-            default -> 0x80;
-        };
-    }
-
-    private void refreshRocketOrbitPositions() {
-        advanceRocketOrbit(0);
     }
 
     private void updateWaterEffect() {
@@ -1880,164 +1574,460 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
 
     }
 
-    private void spawnRocketTouchChildren() {
-        if (rocketTouchChildren != null) {
-            return;
-        }
-        // ROM allocates four Obj_HCZMiniboss_Rockets child slots via
-        // CreateChild1_Normal; each child adds itself to Collision_response_list.
-        RocketState[] rocketStates = rockets();
-        rocketTouchChildren = new RocketTouchChild[rocketStates.length];
-        for (int i = 0; i < rocketStates.length; i++) {
-            final int childIndex = i;
-            rocketTouchChildren[i] = spawnChild(() -> new RocketTouchChild(
-                    childIndex, spawn.objectId(), spawn.layoutIndex()));
-        }
+
+    private enum RocketCallback {
+        NONE,
+        SET_PRE_FIRE_DELAY,
+        ARM_COLLISION,
+        FIRE,
+        SET_REARM_WAIT,
+        COOLDOWN,
+        RETURN_TO_ORBIT,
+        RESET_TO_PARENT_WAIT
     }
 
-    private final class RocketTouchChild extends AbstractObjectInstance
-            implements TouchResponseProvider, RewindRecreatable {
-        // Non-final so the generic rewind field capturer can reapply the captured
-        // spawn-derived values after the recreate hook rebuilds this child.
-        private int rocketIndex;
-        private int objectId;
-        private int layoutIndex;
+    /**
+     * Obj_HCZMiniboss_Rockets (sonic3k.asm:139632-139778): one orbiting rocket in
+     * its own SST. It polls the boss's {@code $38} bit 3 through parent3, then
+     * Child_DrawTouch_Sprite_FlickerMove draws and lists it every pass. Once the
+     * boss's status bit 7 is set, loc_849D8 turns the same SST into
+     * Obj_FlickerMove debris until it leaves the range window
+     * (sonic3k.asm:178212-178232,179086-179100).
+     */
+    static final class RocketChild extends AbstractObjectInstance
+            implements TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.Source {
+        /** HCZMiniboss_Rockets_InitialAngleData (sonic3k.asm:139678-139679). */
+        private static final int[] INITIAL_ANGLES = {0x0000, 0x8080, 0x8000, 0x0080};
+        /** HCZMiniboss_Rockets_RearmAngleTargets (sonic3k.asm:139777-139778). */
+        private static final int[] REARM_ANGLE_TARGETS = {0x80, 0x00, 0xC0, 0x40};
+        /** Obj_VelocityIndex entries $20-$2E reached by moveq #$20,d0 (sonic3k.asm:179280-179283). */
+        private static final int[] DEBRIS_X_VELOCITIES = {-0x400, 0x400, 0x300, -0x400};
+        private static final int DEBRIS_Y_VELOCITY = -0x300;
 
-        private RocketTouchChild() {
-            super(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), "HCZMinibossRocketTouch");
+        private int parentSlot = -1;
+        private int routine;
+        private int x;
+        private int y;
+        private int phaseX;
+        private int phaseY;
+        private int speed;
+        private int timer;
+        private RocketCallback callback = RocketCallback.NONE;
+        private int collisionFlags;
+        private int mappingFrame;
+        private int priority = 0x200;
+        private int renderFlags;
+        /** {@code $38} bit 6: exhaust hidden while orbiting, the flicker phase as debris. */
+        private boolean bit6;
+        /** status bit 7 with Obj_FlickerMove installed by loc_849D8. */
+        private boolean flickerMove;
+        private boolean deletePending;
+        private boolean drawn;
+        private boolean touchListed;
+        private int xFixed;
+        private int yFixed;
+        private int xVel;
+        private int yVel;
+
+        RocketChild(ObjectSpawn spawn) {
+            super(spawn, "HCZMinibossRocket");
+            x = spawn.x();
+            y = spawn.y();
         }
 
-        private RocketTouchChild(int rocketIndex, int objectId, int layoutIndex) {
-            super(new ObjectSpawn(
-                    rockets()[rocketIndex].x,
-                    rockets()[rocketIndex].y,
-                    objectId,
-                    rocketIndex * 2,
-                    0,
-                    false,
-                    0),
-                    "HCZMinibossRocketTouch");
-            this.rocketIndex = rocketIndex;
-            this.objectId = objectId;
-            this.layoutIndex = layoutIndex;
+        RocketChild(int parentSlot, int subtype, int x, int y) {
+            this(new ObjectSpawn(x, y, Sonic3kObjectIds.HCZ_MINIBOSS, subtype, 0, false, 0));
+            this.parentSlot = parentSlot;
         }
+
+        int parentSlot() { return parentSlot; }
+        int subtype() { return spawn.subtype(); }
+        int phaseY() { return phaseY; }
+        int renderFlags() { return renderFlags; }
+        boolean exhaustHidden() { return bit6; }
+        /** status bit 7, read by this rocket's HCZMiniboss_RocketTouch child. */
+        boolean statusBit7() { return flickerMove; }
 
         @Override
-        public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            if (ctx == null || ctx.objectServices() == null || ctx.objectServices().objectManager() == null
-                    || ctx.spawn() == null) {
-                return null;
+        public void update(int vIntRunCount, PlayableEntity player) {
+            drawn = false;
+            touchListed = false;
+            if (deletePending) {
+                // Delete_Current_Sprite after Go_Delete_Sprite_3 (sonic3k.asm:179245-179249).
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
             }
-            HczMinibossInstance parent = null;
-            for (var object : ctx.objectServices().objectManager().getActiveObjects()) {
-                if (object instanceof HczMinibossInstance candidate) {
-                    parent = candidate;
-                    break;
+            if (flickerMove) {
+                updateFlickerMove();
+                updateDynamicSpawn(x, y);
+                return;
+            }
+            S3kChildDrawParentHeader parent = S3kChildDrawParentHeader.read(services().objectManager(), parentSlot);
+            switch (routine) {
+                case 0 -> init();
+                case 2 -> waitForParentActive(parent);
+                case 4, 8 -> {
+                    orbit(parent);
+                    objWait();
                 }
+                case 6 -> objWait();
+                case 0xA -> {
+                    // HCZMiniboss_Rockets_CheckParentInactive falls into _SetRearmWait.
+                    orbit(parent);
+                    if ((parent.flags38() & FLAG38_ROCKETS_ACTIVE) == 0) {
+                        routine = 0xC;
+                    }
+                }
+                case 0xC -> waitAngleForRearm(parent);
+                default -> throw new IllegalStateException("Invalid HCZ rocket routine " + routine);
             }
-            if (parent == null) {
-                return null;
+            // Child_DrawTouch_Sprite_FlickerMove reads parent status bit 7 after the routine.
+            if (parent.defeated()) {
+                flickerMove = true;
+                collisionFlags = 0;
+                int velocity = DEBRIS_X_VELOCITIES[subtype() >> 1];
+                xVel = (renderFlags & 1) != 0 ? -velocity : velocity;
+                yVel = DEBRIS_Y_VELOCITY;
+                xFixed = x << 16;
+                yFixed = y << 16;
+            } else {
+                touchListed = true;
             }
+            drawn = true;
+            updateDynamicSpawn(x, y);
+        }
 
-            ObjectSpawn capturedSpawn = ctx.spawn();
-            int capturedRocketIndex = capturedSpawn.subtype() / 2;
-            RocketState[] parentRockets = parent.rockets();
-            if (capturedRocketIndex < 0 || capturedRocketIndex >= parentRockets.length) {
-                return null;
+        private void init() {
+            // HCZMiniboss_Rockets_Init (sonic3k.asm:139650-139655) with ObjDat_HCZMiniboss_Rockets (sonic3k.asm:140679-140683).
+            priority = 0x200;
+            mappingFrame = 1;
+            collisionFlags = ROCKET_COLLISION_FLAGS;
+            routine = 2;
+            bit6 = true;
+            int rocketSlot = getSlotIndex();
+            int childX = x;
+            int childY = y;
+            spawnChild(() -> new RocketTouchChild(rocketSlot, childX, childY));
+        }
+
+        private void waitForParentActive(S3kChildDrawParentHeader parent) {
+            collisionFlags = 0;
+            if ((parent.flags38() & FLAG38_ROCKETS_ACTIVE) == 0) {
+                return;
             }
-
-            RocketTouchChild child = parent.new RocketTouchChild(
-                    capturedRocketIndex,
-                    capturedSpawn.objectId(),
-                    capturedSpawn.layoutIndex());
-            if (parent.rocketTouchChildren == null
-                    || parent.rocketTouchChildren.length != parentRockets.length) {
-                parent.rocketTouchChildren = new RocketTouchChild[parentRockets.length];
+            routine = 4;
+            speed = 1;
+            timer = 0x3F;
+            callback = RocketCallback.SET_PRE_FIRE_DELAY;
+            int angles = INITIAL_ANGLES[subtype() >> 1];
+            phaseX = (angles >> 8) & 0xFF;
+            phaseY = angles & 0xFF;
+            if (subtype() >= 4) {
+                renderFlags |= 1;
+                routine = 6;
             }
-            parent.rocketTouchChildren[capturedRocketIndex] = child;
-            return child;
         }
 
-        @Override
-        public int getX() {
-            return rockets()[rocketIndex].x;
+        private void waitAngleForRearm(S3kChildDrawParentHeader parent) {
+            orbit(parent);
+            if (REARM_ANGLE_TARGETS[subtype() >> 1] != phaseX) {
+                return;
+            }
+            // HCZMiniboss_Rockets_Rearm.
+            routine = 8;
+            collisionFlags = 0;
+            speed = 2;
+            timer = 0x1F;
+            callback = RocketCallback.COOLDOWN;
+            bit6 = true;
         }
 
-        @Override
-        public int getY() {
-            return rockets()[rocketIndex].y;
+        /** sub_6AB1A (sonic3k.asm:140459-140477). */
+        private void orbit(S3kChildDrawParentHeader parent) {
+            phaseX = (phaseX + speed) & 0xFF;
+            x = parent.x() + rocketTwistOffset(phaseX);
+            phaseY = (phaseY + speed) & 0xFF;
+            y = parent.y() + rocketTwistOffset(phaseY);
+            int index = phaseY >> 4;
+            mappingFrame = ROCKET_FRAMES[index];
+            priority = index < 8 ? 0x200 : 0x280;
         }
 
-        @Override
-        public ObjectSpawn getSpawn() {
-            return new ObjectSpawn(
-                    getX(),
-                    getY(),
-                    objectId,
-                    rocketIndex * 2,
-                    0,
-                    false,
-                    0,
-                    layoutIndex);
+        /** Obj_Wait: the {@code $34} callback runs whenever the word counter is negative. */
+        private void objWait() {
+            timer = (short) (timer - 1);
+            if (timer >= 0) {
+                return;
+            }
+            switch (callback) {
+                case SET_PRE_FIRE_DELAY -> {
+                    routine = 8;
+                    timer = 0x3F;
+                    callback = RocketCallback.ARM_COLLISION;
+                }
+                case ARM_COLLISION -> {
+                    speed = 2;
+                    collisionFlags = ROCKET_COLLISION_FLAGS;
+                    timer = 0x1F;
+                    callback = RocketCallback.FIRE;
+                }
+                case FIRE -> {
+                    routine = 0xA;
+                    speed = ROCKET_PHASE_STEP;
+                    callback = RocketCallback.SET_REARM_WAIT;
+                    bit6 = false;
+                    services().playSfx(Sonic3kSfx.LEVEL_PROJECTILE.id);
+                }
+                case SET_REARM_WAIT -> routine = 0xC;
+                case COOLDOWN -> {
+                    speed = 2;
+                    timer = 0x1F;
+                    callback = RocketCallback.RETURN_TO_ORBIT;
+                }
+                case RETURN_TO_ORBIT -> {
+                    routine = subtype() < 4 ? 6 : 4;
+                    speed = 1;
+                    timer = 0x3F;
+                    callback = RocketCallback.RESET_TO_PARENT_WAIT;
+                }
+                case RESET_TO_PARENT_WAIT -> routine = 2;
+                case NONE -> throw new IllegalStateException("HCZ rocket wait has no callback");
+            }
         }
 
-        @Override
-        public int getCollisionFlags() {
-            return getRocketCollisionFlags(rocketIndex);
+        /** Obj_FlickerMove (sonic3k.asm:179086-179100). */
+        private void updateFlickerMove() {
+            xFixed += xVel << 8;
+            yFixed += yVel << 8;
+            yVel = (short) (yVel + 0x38);
+            x = xFixed >> 16;
+            y = yFixed >> 16;
+            var camera = services().camera();
+            if (S3kBossFlickerMove.isOutsideNativeBounds(x, y, camera.getX(), camera.getY())) {
+                // Go_Delete_Sprite_3 keeps the SST until its next dispatch.
+                deletePending = true;
+                return;
+            }
+            boolean wasSet = bit6;
+            bit6 = !bit6;
+            drawn = wasSet;
         }
 
-        @Override
-        public int getCollisionProperty() {
-            return 0;
+        @Override public ObjectVisualFacing.Basis nativeFacing() {
+            return (renderFlags & 1) != 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
         }
+        @Override public int getX() { return x; }
+        @Override public int getY() { return y; }
+        @Override public int getCollisionFlags() { return collisionFlags; }
+        @Override public int getCollisionProperty() { return 0; }
+        @Override public TouchResponseProfile getTouchResponseProfile() { return TouchResponseProfile.standardEnemy(); }
+        @Override public boolean publishesTouchResponseListEntryThisFrame() { return touchListed; }
+        @Override public boolean isPersistent() { return true; }
+        @Override public boolean isHighPriority() { return true; }
+        @Override public int getPriorityBucket() { return priority / 0x80; }
 
         @Override
-        public TouchResponseProfile getTouchResponseProfile() {
-            return TouchResponseProfile.standardEnemy();
-        }
-
-        @Override
-        public boolean isPersistent() {
-            return HczMinibossInstance.this.isPersistent();
-        }
-
-        @Override
-        public boolean isDestroyed() {
-            return HczMinibossInstance.this.isDestroyed() || defeatRenderComplete;
+        protected void afterRewindRestoreSettled() {
+            super.afterRewindRestoreSettled();
+            updateDynamicSpawn(x, y);
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            // The parent compositor draws rockets in its front/back priority passes.
+            if (!drawn || isDestroyed()) {
+                return;
+            }
+            PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HCZ_MINIBOSS);
+            if (renderer != null) {
+                renderer.drawFrameIndex(mappingFrame, x, y, (renderFlags & 1) != 0, false);
+            }
         }
     }
 
-    private void resetRocketPhases() {
-        for (RocketState rocket : rockets()) {
-            initializeRocketWindUp(rocket);
-            rocket.routine = 2;
-            rocket.timer = -1;
-            rocket.callback = RocketSpeedCallback.NONE;
-            rocket.collisionArmed = false;
+    /**
+     * HCZMiniboss_RocketTouch (sonic3k.asm:139781-139804): a rocket's exhaust,
+     * allocated by that rocket's Init. sub_6ABA8 places it from the rocket's
+     * {@code $3D}; it is drawn and listed only while the rocket's bit 6 is clear
+     * on even V_int_run_count passes, and deleted once the rocket's status bit 7 is set.
+     */
+    static final class RocketTouchChild extends AbstractObjectInstance
+            implements TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.Source {
+        private int parentSlot = -1;
+        private boolean initialized;
+        private int x;
+        private int y;
+        private int mappingFrame = ENGINE_FRAME;
+        private int priority = 0x280;
+        private int renderFlags;
+        private boolean deletePending;
+        private boolean drawn;
+
+        RocketTouchChild(ObjectSpawn spawn) {
+            super(spawn, "HCZMinibossRocketTouch");
+            x = spawn.x();
+            y = spawn.y();
         }
-        refreshRocketOrbitPositions();
+
+        RocketTouchChild(int rocketSlot, int x, int y) {
+            this(new ObjectSpawn(x, y, Sonic3kObjectIds.HCZ_MINIBOSS, 0, 0, false, 0));
+            this.parentSlot = rocketSlot;
+        }
+
+        int parentSlot() { return parentSlot; }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            drawn = false;
+            if (deletePending) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            if (!initialized) {
+                // HCZMiniboss_RocketTouch_Init installs _Main and returns (word_6AD08: frame $15, no collision).
+                initialized = true;
+                return;
+            }
+            RocketChild rocket = parentRocket();
+            // sub_6ABA8 (sonic3k.asm:140548-140574).
+            int index = (rocket.phaseY() >> 3) & 0x1E;
+            priority = ENGINE_CHILD_PRIORITIES[index >> 1];
+            int dx = ENGINE_CHILD_OFFSETS[index];
+            if ((rocket.renderFlags() & 1) != 0) {
+                dx = -dx;
+                renderFlags |= 1;
+            }
+            x = rocket.getX() + dx;
+            y = rocket.getY() + ENGINE_CHILD_OFFSETS[index + 1];
+            mappingFrame = ENGINE_FRAMES[index >> 1];
+            updateDynamicSpawn(x, y);
+            // HCZMiniboss_RocketTouch_DrawOrDelete (sonic3k.asm:139792-139804).
+            if (rocket.statusBit7()) {
+                deletePending = true;
+                return;
+            }
+            drawn = !rocket.exhaustHidden() && (vIntRunCount & 1) == 0;
+        }
+
+        private RocketChild parentRocket() {
+            var owner = NativeSstSlotAccess.currentOwner(services().objectManager(), parentSlot);
+            if (owner instanceof RocketChild rocket) {
+                return rocket;
+            }
+            // The rocket outlives this child: loc_849D8 sets its status bit 7 one
+            // pass before Obj_FlickerMove can retire it.
+            throw new IllegalStateException("HCZ rocket exhaust parent3 SST" + parentSlot
+                    + " is not a rocket: " + owner);
+        }
+
+        @Override public ObjectVisualFacing.Basis nativeFacing() {
+            return (renderFlags & 1) != 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
+        }
+        @Override public int getX() { return x; }
+        @Override public int getY() { return y; }
+        /** word_6AD08 leaves collision_flags clear; only the list entry is published. */
+        @Override public int getCollisionFlags() { return 0; }
+        @Override public int getCollisionProperty() { return 0; }
+        @Override public int getShieldReactionFlags() { return SHIELD_REACTION_FIRE; }
+        @Override public boolean publishesTouchResponseListEntryThisFrame() { return drawn; }
+        @Override public boolean isPersistent() { return true; }
+        @Override public boolean isHighPriority() { return true; }
+        @Override public int getPriorityBucket() { return priority / 0x80; }
+
+        @Override
+        protected void afterRewindRestoreSettled() {
+            super.afterRewindRestoreSettled();
+            updateDynamicSpawn(x, y);
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            if (!drawn || isDestroyed()) {
+                return;
+            }
+            PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HCZ_MINIBOSS);
+            if (renderer != null) {
+                renderer.drawFrameIndex(mappingFrame, x, y, (renderFlags & 1) != 0, false, 0);
+            }
+        }
     }
 
-    private RocketState[] rockets() {
-        ensureRocketState();
-        return rockets;
-    }
+    /**
+     * Obj_HCZMiniboss_Engine (sonic3k.asm:139807-139817): the hurtful engine flame
+     * below the body. Refresh_ChildPosition follows the boss each pass; it shares
+     * the RocketTouch draw/delete tail with parent3 = the boss.
+     */
+    static final class EngineChild extends AbstractObjectInstance
+            implements TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private int parentSlot = -1;
+        private boolean initialized;
+        private int x;
+        private int y;
+        private boolean deletePending;
+        private boolean drawn;
 
-    private void ensureRocketState() {
-        if (rockets != null) {
-            return;
+        EngineChild(ObjectSpawn spawn) {
+            super(spawn, "HCZMinibossEngine");
+            x = spawn.x();
+            y = spawn.y();
         }
-        rockets = new RocketState[] {
-                new RocketState(0),
-                new RocketState(2),
-                new RocketState(4),
-                new RocketState(6)
-        };
+
+        EngineChild(int parentSlot, int x, int y) {
+            this(new ObjectSpawn(x, y, Sonic3kObjectIds.HCZ_MINIBOSS, ENGINE_CHILD_SUBTYPE, 0, false, 0));
+            this.parentSlot = parentSlot;
+        }
+
+        int parentSlot() { return parentSlot; }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            drawn = false;
+            if (deletePending) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            if (!initialized) {
+                // Obj_HCZMiniboss_Engine installs _Main and returns (ObjDat2_HCZMiniboss_Engine).
+                initialized = true;
+                return;
+            }
+            S3kChildDrawParentHeader parent = S3kChildDrawParentHeader.read(services().objectManager(), parentSlot);
+            x = parent.x();
+            y = parent.y() + ENGINE_OFFSET_Y;
+            updateDynamicSpawn(x, y);
+            if (parent.defeated()) {
+                deletePending = true;
+                return;
+            }
+            drawn = (parent.flags38() & FLAG38_BODY_CLOSED) == 0 && (vIntRunCount & 1) == 0;
+        }
+
+        @Override public int getX() { return x; }
+        @Override public int getY() { return y; }
+        /** collision_flags stays $92; only the touch-list publication flickers. */
+        @Override public int getCollisionFlags() { return drawn ? ENGINE_COLLISION_FLAGS : 0; }
+        @Override public int getCollisionProperty() { return 0; }
+        @Override public int getShieldReactionFlags() { return SHIELD_REACTION_FIRE; }
+        @Override public boolean publishesTouchResponseListEntryThisFrame() { return drawn; }
+        @Override public boolean isPersistent() { return true; }
+        @Override public boolean isHighPriority() { return true; }
+        @Override public int getPriorityBucket() { return 5; }
+
+        @Override
+        protected void afterRewindRestoreSettled() {
+            super.afterRewindRestoreSettled();
+            updateDynamicSpawn(x, y);
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            if (!drawn || isDestroyed()) {
+                return;
+            }
+            PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.HCZ_MINIBOSS);
+            if (renderer != null) {
+                renderer.drawFrameIndex(ENGINE_FRAME, x, y, false, false, 0);
+            }
+        }
     }
 
     private int getCoreCollisionFlags() {
@@ -2045,13 +2035,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             return 0;
         }
         return CORE_COLLISION_FLAGS;
-    }
-
-    private int getRocketCollisionFlags(int rocketIndex) {
-        if (!isFightVisible() || state.defeated || !rockets()[rocketIndex].collisionArmed) {
-            return 0;
-        }
-        return ROCKET_COLLISION_FLAGS;
     }
 
     private boolean isFightVisible() {
@@ -2194,21 +2177,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         return copy;
     }
 
-    private int getEngineChildFrame(RocketState rocket) {
-        return ENGINE_FRAMES[(rocket.phaseY >> 4) & 0x0F];
-    }
-
-    private int getEngineChildOffsetX(RocketState rocket) {
-        int index = (rocket.phaseY >> 3) & 0x1E;
-        int offset = ENGINE_CHILD_OFFSETS[index];
-        return rocket.hFlip ? -offset : offset;
-    }
-
-    private int getEngineChildOffsetY(RocketState rocket) {
-        int index = (rocket.phaseY >> 3) & 0x1E;
-        return ENGINE_CHILD_OFFSETS[index + 1];
-    }
-
     private int getWaterEffectX() {
         return spawn.x();
     }
@@ -2223,60 +2191,14 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         if (renderer == null) {
             return;
         }
-
-        var graphics = services().graphicsManager();
-        try {
-            // Render_Sprites emits ascending buckets and ascending slots into the SAT;
-            // painter rendering reverses both. Exhaust slots follow all rocket/engine slots.
-            for (int bucket = 5; bucket >= 3; bucket--) {
-                if (graphics != null) graphics.setCurrentSpriteSatBucket(bucket);
-                if (isFightVisible() || (state.defeated && !defeatRenderComplete)) {
-                    for (int i = rockets().length - 1; i >= 0; i--) {
-                        RocketState rocket = rockets()[i];
-                        int phaseIndex = (rocket.phaseY >>> 4) & 0xF;
-                        if (isRocketExhaustVisible(rocket)
-                                && ENGINE_CHILD_PRIORITIES[phaseIndex] / 0x80 == bucket) {
-                            renderer.drawFrameIndex(getEngineChildFrame(rocket),
-                                    rocket.x + getEngineChildOffsetX(rocket),
-                                    rocket.y + getEngineChildOffsetY(rocket), rocket.hFlip, false, 0);
-                        }
-                    }
-                    if (bucket == 5 && isBodyEngineVisible()) {
-                        renderer.drawFrameIndex(ENGINE_FRAME, state.x, state.y + ENGINE_OFFSET_Y,
-                                false, false, 0);
-                    }
-                    for (int i = rockets().length - 1; i >= 0; i--) {
-                        RocketState rocket = rockets()[i];
-                        if ((rocket.front ? 4 : 5) == bucket && !rocket.debrisDestroyed
-                                && (!rocket.debris || rocket.debrisVisible)) {
-                            renderer.drawFrameIndex(rocket.frame, rocket.x, rocket.y, rocket.hFlip, false);
-                        }
-                    }
-                }
-                if (bucket == 5) {
-                    if (isWaterEffectVisible()) {
-                        renderer.drawFrameIndex(waterEffectFrame, getWaterEffectX(), getWaterEffectY(), false, false);
-                    }
-                    if (isFightVisible()) {
-                        renderer.drawFrameIndex(0, state.x, state.y, false, false);
-                    }
-                }
-            }
-        } finally {
-            if (graphics != null) graphics.setCurrentSpriteSatBucket(getPriorityBucket());
+        // Rockets, exhausts and the engine draw from their own SSTs. The water
+        // effect is drawn here behind the body, matching its slot order.
+        if (isWaterEffectVisible()) {
+            renderer.drawFrameIndex(waterEffectFrame, getWaterEffectX(), getWaterEffectY(), false, false);
         }
-    }
-
-    private boolean isRocketExhaustVisible(RocketState rocket) {
-        // loc_6A3A0 clears this rocket's bit 6 only at full speed. Collision is
-        // armed 32 frames earlier; another rocket's state must never expose this exhaust.
-        return !state.defeated && rocket.exhaustActive && (lastVIntRunCount & 1) == 0;
-    }
-
-    private boolean isBodyEngineVisible() {
-        // loc_6A4C0 -> loc_6A47C gates BOTH Draw_And_Touch_Sprite and art
-        // on parent bit 6 and the even V_int_run_count half of the flicker.
-        return !state.defeated && !closedBody && (lastVIntRunCount & 1) == 0;
+        if (isFightVisible()) {
+            renderer.drawFrameIndex(0, state.x, state.y, false, false);
+        }
     }
 
     @Override

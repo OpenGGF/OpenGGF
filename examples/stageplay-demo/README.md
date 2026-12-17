@@ -19,8 +19,9 @@ scene**, and open the `.stageplay` file above. **Export film** renders a new MKV
 with synchronized music and effects. The command-line equivalent is:
 
 ```sh
+version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").findtext("{*}version"))')
 java --enable-native-access=ALL-UNNAMED \
-  -cp target/OpenGGF-0.9.prerelease-jar-with-dependencies.jar \
+  -cp "target/OpenGGF-$version-jar-with-dependencies.jar" \
   com.openggf.tools.StageplayCaptureTool \
   --scene examples/stageplay-demo/src/main/resources/scenes/opening.stageplay \
   --game s2 --out /absolute/output/opening.mkv
@@ -31,7 +32,7 @@ unset `DISPLAY` and `WAYLAND_DISPLAY` and add
 `-Dopenggf.headless.gl=surfaceless-egl` before `-cp`. Film synthesis uses the
 no-device audio backend; it does not play through desktop speakers.
 
-Use matching engine/SDK artifacts from the same unpublished 0.7 candidate commit.
+Use the engine and SDK from one creator kit or the same source commit.
 See the [Stageplay guide](../../docs/guide/creating/stageplay.md) for audio assets,
 native player binding and trigger-based playback. The example cannot be combined
 with another controller that already owns native frame admission.
@@ -61,7 +62,7 @@ scene**, and select `wait-for-me.stageplay`; the same file opens in OpenGGF Edit
 Stageplay workspace. The original S2 opening remains the mod's registered scene.
 This tutorial sample is opened explicitly.
 
-1. **Set and cast:** Death Egg act 2, `LIVE`, Sonic and Tails in Puppet mode. The
+1. **Set and cast:** Death Egg act 2, `LIVE`, Sonic and Tails as Live players. The
    moving lifts come from the ROM's level data. Initial floor snapping is disabled
    for their short drop onto the starting lift; native contact controls the ride.
 2. **Movement:** Sonic's first `MOVE_TO` starts at frame 240, aims at placement
@@ -102,7 +103,7 @@ in the tutorial are annotations, not editor UI.
 The 51-second [screenplay](src/main/resources/scenes/location-remote.screenplay.json)
 and [compiled scene](src/main/resources/scenes/location-remote.stageplay) tell a
 short story about Tails' unreliable location remote. They demonstrate a three-role
-cast in Puppet mode, visible tail accessories, native jumps and landings, stable
+cast of Live players, visible tail accessories, native jumps and landings, stable
 pans, earthquake effects, and wipes/fades
 between locations, acts and games. Supply S1, S2 and S3&K ROMs for this scene. The
 original S2-only opening remains the mod's default registration.
@@ -131,16 +132,17 @@ python3 tools/stageplay/stageplay.py render \
 ```
 
 Build the current engine first (`--build help`), choose a new output for each take,
-and keep media outside the checkout. Every bundled screenplay is version seven;
-canonical scenes are version eight and open directly in the current engine.
+and keep media outside the checkout. Every bundled screenplay is version seven and
+every canonical scene is version nine, the formats OpenGGF 0.7 wrote; both load
+unchanged in the current engine, which saves screenplay eight and scene ten.
 Inspect the simulated native positions, velocities and goal statuses before
-rendering: the authored timeline alone cannot resolve Puppet movement.
+rendering: the authored timeline alone cannot resolve Live movement.
 
 This performance uses the shared native world with a frame-zero `CLEAR_OBJECTS`
 command in every shot. Object roots and their graphs are cleared; rings and native
 zone/events remain active under their own owners. The helper does not add automatic
 obstacle navigation. Each shot starts a new performance, so the scene changes
-are authored cuts rather than native gameplay transitions. Poser mode remains
+are authored cuts rather than native gameplay transitions. Posed actors remain
 available for manual positioning, animation and mapping frames.
 
 ## Live-world demonstrations
@@ -212,10 +214,10 @@ unnecessary objects or split the shot if that budget is exhausted.
 ## Unified native world sample
 
 [Screenplay](unified-world.script.json) and [canonical scene](unified-world.stageplay)
-show the current version-eight canonical model (screenplay seven): S1 Sonic, S2 Tails and S3K Knuckles perform
+show the 0.7 canonical model (scene nine, screenplay seven): S1 Sonic, S2 Tails and S3K Knuckles perform
 native movement together, beside a posed actor. The 384×216 film holds fractional
 zoom 1.2 in both a populated world and the same world after `CLEAR_OBJECTS`.
 Rings remain separately owned. Supply all three ROMs to simulate or render it
 with the Stageplay CLI. All examples use `LIVE`; there are no format migrations
-or legacy world modes. The original opening deliberately uses manual Poser keys;
-physical examples use native Puppets.
+or legacy world modes. The original opening deliberately uses manual Posed keys;
+physical examples use native Live players.

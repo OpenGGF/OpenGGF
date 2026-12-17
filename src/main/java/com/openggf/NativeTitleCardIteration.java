@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.InLevelTitleCardCoordinator;
 import com.openggf.game.TitleCardProvider;
 import com.openggf.game.LevelInitProfile;
 import com.openggf.game.OscillationManager;
@@ -16,7 +17,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/** Engine-internal native locked-title iteration shared by ordinary and controlled hosts.
+/** Engine-internal title iterations shared by ordinary and controlled hosts.
  * The host retains entry/release lifetime and input policy; this operation owns no state. */
 public final class NativeTitleCardIteration {
     private NativeTitleCardIteration() { }
@@ -25,6 +26,16 @@ public final class NativeTitleCardIteration {
         for (var sprite : sprites.getAllSprites()) {
             if (sprite instanceof AbstractPlayableSprite playable) playable.setControlLocked(locked);
         }
+    }
+
+    /** Run the same overlay and pending requests as GameLoop.updateLevelMode. */
+    public static void updateLevelOverlay(GameplayModeContext context, TitleCardProvider title) {
+        Consumer<Boolean> controlLock = locked -> lockPlayers(context.getSpriteManager(), locked);
+        com.openggf.trace.replay.TraceSuppressedRowClosure.executeUnownedTitleCardWork(
+                false, false, title,
+                () -> InLevelTitleCardCoordinator.startIfRequested(context.getLevelManager(), title,
+                        context.getGameStateManager().isEndOfLevelActive(), controlLock),
+                controlLock, context.getWorldSession());
     }
 
     public static boolean run(TitleCardProvider titleCard, PlcLifecycleFrame frame,

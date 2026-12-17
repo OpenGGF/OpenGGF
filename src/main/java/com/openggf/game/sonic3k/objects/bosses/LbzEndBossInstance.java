@@ -99,7 +99,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
     // byte_73F3A: raw ROM subtype written to each launched ball ($39 counter & 7).
     private static final int[] LAUNCH_SUBTYPE_TABLE = {0, 2, 1, 2, 0, 1, 2, 1};
 
-    private transient S3kSharedBossCameraGate cameraGate;
+    private final S3kSharedBossCameraGate cameraGate = new S3kSharedBossCameraGate();
     private boolean cameraGateStarted;
     private boolean cameraRangeLatched;
     private boolean introStarted;
@@ -164,6 +164,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
 
     public LbzEndBossInstance(ObjectSpawn spawn) {
         super(spawn, "LBZEndBoss");
+        // initializeBossState runs in super, before the gate exists.
+        cameraGate.reset();
     }
 
     @Override
@@ -183,10 +185,10 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         state.routine = ROUTINE_GATE;
         state.routineSecondary = 0;
         state.routineTertiary = 0;
-        collisionFlags = COLLISION_INIT;
-        collisionBackup = COLLISION_INIT;
-        cameraGate = new S3kSharedBossCameraGate();
-        cameraGate.reset();
+        // ObjPosLoad only places the object; collision, children, PLC $77 and
+        // Pal_LBZEndBoss belong to loc_73906 after Check_CameraInRange admits it.
+        collisionFlags = 0;
+        collisionBackup = 0;
         cameraGateStarted = false;
         cameraRangeLatched = false;
         introStarted = false;
@@ -213,10 +215,16 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         runnerChild = null;
         platformRecreateIndex = 0;
         tubeRecreateIndex = 0;
-        requestStartupAssets();
         if (isCameraInRange()) {
             queueBossArtDuringConstruction();
         }
+    }
+
+    @Override
+    protected void recreateConstructionChildrenForRewind() {
+        // loc_73906 creates ChildObjDat_7414C on the admitted dispatch. Offer the
+        // cockpit/tower pair so an admitted capture adopts its exact identities;
+        // a dormant capture has no such entries and drops both candidates.
         spawnInitialVisuals();
     }
 
@@ -230,6 +238,19 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         if (bossArtOrdinal >= 0 || cameraRangeLatched || isCameraInRange()) {
             serviceBossArtQueue();
         }
+        // Check_CameraInRange (sonic3k.asm:180524-180554) runs once: a passing
+        // check rewrites the object code pointer past the lea/jsr
+        // (move.l (sp),(a0)). A failing check calls Delete_Sprite_If_Not_In_Range
+        // (sonic3k.asm:37341-37356), whose only test is the coarse X window, then
+        // addq.w #4,sp skips the routine, sub_73FE2 and Draw_And_Touch_Sprite.
+        // The launcher therefore keeps its slot without touch, art or draw.
+        if (!cameraRangeLatched) {
+            if (!isCameraInRange()) {
+                coarseXCullViewport(state.x);
+                return;
+            }
+            cameraRangeLatched = true;
+        }
         if (paletteRuntimeIntegrationPending) {
             requestStartupAssets();
         }
@@ -242,19 +263,6 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             }
             updateDefeat();
             return;
-        }
-        // Check_CameraInRange runs once: a passing check rewrites the object code
-        // pointer past the lea/jsr (move.l (sp),(a0)); failing out-of-range frames
-        // only delete the object when it is also coarse-offscreen.
-        if (!cameraRangeLatched) {
-            if (isCameraInRange()) {
-                cameraRangeLatched = true;
-            } else {
-                if (!isOnScreen(0x80)) {
-                    setDestroyedByOffscreen();
-                }
-                return;
-            }
         }
         switch (state.routine) {
             case ROUTINE_GATE -> updateCameraGate();
@@ -363,7 +371,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        // Draw_And_Touch_Sprite is unreachable until Check_CameraInRange admits.
+        if (isDestroyed() || !cameraRangeLatched) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.LBZ_END_BOSS);
@@ -666,6 +675,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         Camera camera = svc != null ? svc.camera() : null;
         if (!cameraGateStarted) {
             cameraGateStarted = true;
+            // loc_73906: SetUp_ObjAttributes installs ObjDat_LBZEndBoss's $18.
+            collisionFlags = COLLISION_INIT;
+            collisionBackup = COLLISION_INIT;
             if (svc != null) {
                 // sub_85D6A: Boss_flag is set immediately in routine 0, before the
                 // 120-frame music fade completes.
@@ -677,6 +689,11 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             cameraGate.beginArena(camera,
                     new S3kSharedBossCameraGate.LockBounds(ARENA_Y, ARENA_Y, ARENA_X, ARENA_X),
                     120);
+            // CreateChild1_Normal(ChildObjDat_7414C), Load_PLC $77 and
+            // PalLoad_Line1(Pal_LBZEndBoss) follow sub_85D6A. Queue_Kos_Module
+            // was submitted by the admitted dispatch's art service above.
+            spawnInitialVisuals();
+            requestStartupAssets();
             // loc_73906 (sonic3k.asm:153440-153456) initializes the gate.
             // The next dispatch reaches loc_7395A (sonic3k.asm:153459-153460)
             // and performs its first boundary writes and music countdown.
@@ -1000,6 +1017,12 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         private LbzEndBossInstance boss() {
             return (LbzEndBossInstance) parent;
         }
+
+        @Override
+        protected void onDroppedAsUnmatchedRewindReconstructionChild() {
+            super.onDroppedAsUnmatchedRewindReconstructionChild();
+            boss().ownedChildren.remove(this);
+        }
     }
 
     /**
@@ -1075,6 +1098,12 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
 
         private LbzEndBossInstance boss() {
             return (LbzEndBossInstance) parent;
+        }
+
+        @Override
+        protected void onDroppedAsUnmatchedRewindReconstructionChild() {
+            super.onDroppedAsUnmatchedRewindReconstructionChild();
+            boss().ownedChildren.remove(this);
         }
     }
 

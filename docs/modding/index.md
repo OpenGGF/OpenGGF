@@ -1,13 +1,13 @@
 # OpenGGF mod creator handbook
 
 Start with [setup and your first project](getting-started.md). Recipients use
-[installing, updating and removing mods](installing-mods.md). The API is the
-mutable, unpublished 0.7.0 candidate; use matching artifacts from one commit.
+[installing, updating and removing mods](installing-mods.md). Use one kit for the engine,
+SDK and testkit. Its `creator-kit.json` identifies the API version and status.
 
 OpenGGF's mod workflow is source-first and reproducible: author files, convert them
 with `ggfmod`, validate/package a jar, then enable it in the Mod Manager and choose Apply.
 Choose the smallest quickstart that matches your goal; they are ordered by typical
-effort. Mod API 0.7 includes exclusive fresh-game insertion plus destination-scoped,
+effort. The Mod API includes exclusive fresh-game insertion plus destination-scoped,
 launch-only teams, deterministic input filters, and row-only HUD profiles; the
 [content-mod reference](content-mods.md#choose-a-fresh-game-destination-and-presentation)
 defines their ordering, replay, persistence, width, stock-default, and owner-fault
@@ -114,6 +114,13 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
 
 ## Experimental projects
 
+- [Post Two Ambush](../../examples/hardened-s3k/README.md) — a bounded native
+  Mushroom Hill encounter with a telegraphed ROM-art sentry, one safe recovery
+  ring, the physical checkpoint, retry and title flow. The
+  [authoring walkthrough](quickstarts/hardened-s3k.md) explains transactional
+  placement, session launch and rewind. Supports solo Sonic, donor off, 320px
+  and no-save; later Hardened stages remain future work.
+
 - [Mutator Lab](../../examples/example-mutators/README.md) — an eleven-effect
   catalogue for Sonic 1, Sonic 2 and Sonic 3 & Knuckles, with common widgets,
   explicit live/load scopes and rewind-separated preferences. See the
@@ -138,6 +145,10 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
   walked through `SceneRomArt.levelKit`, heroes in each game's own art, Dual and Triple
   Techs, multi-part ROM bosses and Sonic 1/2 zone themes through `ctx.music()`.
 
+- [Three Openings](../../examples/three-openings/README.md) runs three opening
+  acts in separate JVMs with a shared controller, linked pause and selectable
+  sound. See the [host walkthrough](guides/three-openings.md).
+
 - [Robotnik Tower Defence](../../examples/robotnik-tower-defense/README.md) —
   Industrial Action: defend Robotnik's base door from 15 waves of unionised
   Flickies with six ROM-drawn badnik defenses, upgrades, repair and an emergency
@@ -151,7 +162,7 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
 - [Typing of the Hedgehog](../../examples/typing-of-the-hedgehog/README.md) — a Typing of the Dead-style mod over any supplied Sonic 1/2/3&K ROMs: four courses retain continuous stock-world rails, while 27 use short selected terrain sections or flight encounters with the stock world held. ROM badniks and bosses carry words, with a Story chapter map, Arcade, Boss Rush, Endless, Tails' Typing School and a generated voice cast. A `baseGame: any` jar using frame controllers, course checkpoints, typed text and stock-act hand-offs.
 - [Infinite Sonic](../../examples/infinite-sonic/README.md) — a separate endless Sonic 1 project with terrain-aware ground/flying encounters using ROM-derived sections, seeded world recycling and the existing code-patch API. Not part of the nine maintained gallery samples.
 
-- [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) — Sonic 2 Mini Golf using ROM-backed Emerald Hill courses, timed charges, independent alternating golfers, and host-authoritative direct TCP play. An external candidate-API project, not one of the nine maintained gallery samples.
+- [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) — Sonic 2 Mini Golf using ROM-backed Emerald Hill courses, timed charges, independent alternating golfers, and host-authoritative direct TCP play. This external Mod API project sits outside the maintained sample gallery.
 - [Sitar Hero](../../examples/sitar-hero/README.md) — full-song ROM rhythm with career, four difficulties, practice, local and direct-connect multiplayer, and native instrument-playing performers on real ROM stages. Demonstrates mixed-ROM startup scenes, timestamped player controls, consumed-sample music timing, cancellable preparation, owner-scoped peer transport and running-game menu audio; its README is a reading-order tour of the source with recipes.
 
 ## Reference
@@ -164,7 +175,7 @@ See the detailed guides for narrower contracts; roadmap entries do not imply imp
 - [Baked art containers](formats/baked-containers.md)
 - [Level editor projects](../guide/creating/level-editor.md) — create, save, reopen, playtest, and export for all three hosts
 - [`ModLevelDefinition` formats v1 and v2](formats/level-definition.md)
-- [Content mods and Mod API 0.7](content-mods.md)
+- [Content mods and the Mod API](content-mods.md)
 - [Audio manifest v1](formats/audio-manifest.md)
 - [Character archetypes](concepts/character-archetypes.md)
 - [Executable-code trust](concepts/trust.md)

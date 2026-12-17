@@ -1,21 +1,35 @@
 # `ggfmod` creator CLI
 
-The creator CLI is packaged separately from the engine APIs. The mutable 0.7 candidate
-is unpublished; use matching engine and SDK artifacts from the same commit, as described
-in [getting started](getting-started.md). Put both artifacts on
-the classpath: the `OpenGGF-0.9.prerelease-jar-with-dependencies.jar` supplies the public mod API
-and runtime dependencies; `OpenGGF-0.9.prerelease-openggf-mod-sdk.jar` supplies only
-the CLI, converters, packager, and project templates. The SDK classifier is not a
-standalone jar.
+The creator CLI needs both jars from the same build. The engine provides the
+public API and runtime dependencies. The SDK supplies the CLI, converters,
+packager and project templates. See [getting started](getting-started.md).
 
-Run `docs/modding/ggfmod.ps1` on Windows or `docs/modding/ggfmod` on macOS/Linux,
-passing the two jar paths followed by a command. For example:
+**From an extracted creator kit**, the launchers beside `engine.jar` and
+`sdk.jar` find both jars automatically. In PowerShell, run the following
+from the kit root.
 
-```text
-ggfmod.ps1 OpenGGF-0.9.prerelease-jar-with-dependencies.jar OpenGGF-0.9.prerelease-openggf-mod-sdk.jar init my-mod --id my-mod --package example.mymod
+```powershell
+.\ggfmod.ps1 init my-mod --id my-mod --package example.mymod
 ```
 
-The generated project targets Mod API 0.7 and contains a canonical manifest, a
+On macOS or Linux, run `sh ggfmod` with the same arguments.
+
+**From a source checkout**, build the universal jar and SDK as described in
+setup. The wrappers in `docs/modding` take both jar paths before the command.
+Run this from the checkout root in PowerShell.
+
+```powershell
+[xml]$pom = Get-Content -Raw -LiteralPath .\pom.xml
+$version = $pom.project.version
+.\docs\modding\ggfmod.ps1 `
+  "target/OpenGGF-$version-jar-with-dependencies.jar" `
+  "target/OpenGGF-$version-openggf-mod-sdk.jar" `
+  init my-mod --id my-mod --package example.mymod
+```
+
+On macOS or Linux, use `sh docs/modding/ggfmod` with the same two jar paths.
+
+The generated project targets the kit's Mod API version and contains a canonical manifest, a
 compilable namespaced sample badnik, an inactive character source stub, a Genesis-exact sample
 sheet, and a minimal level source in the editor's exact JSON/binary export format.
 The character stub is deliberately not registered and has no
@@ -125,7 +139,7 @@ donor and custom art do not receive guessed head masks. All displayed pixels com
 the supplied ROM. The tool rejects opaque-pixel cropping rather than silently producing
 an incomplete authoring reference.
 
-For complete Mod API 0.7 examples, see [Content mods](content-mods.md),
+For complete Mod API examples, see [Content mods](content-mods.md),
 [Playable characters](characters.md), and [Standalone games](standalone-games.md).
 
 
@@ -133,8 +147,8 @@ For complete Mod API 0.7 examples, see [Content mods](content-mods.md),
 
 `baseGame: scd` selects the supplied USA disc. `any` content and explicit `scd`
 patches also participate in CD sessions through the same owned `ModContext`
-transaction and callback fault boundaries. The engine remains on the unpublished
-candidate API `0.7.0`; rebuild the engine, SDK and testkit together.
+transaction and callback fault boundaries. Rebuild the engine, SDK and testkit
+together when you change source commits.
 
 Data reskins may target the common CD provider keys (`cd.monitor`, `cd.ring`,
 `cd.monitor.item`, `cd.spring.up`, `cd.spring.side`, `cd.explosion`, `cd.points`,

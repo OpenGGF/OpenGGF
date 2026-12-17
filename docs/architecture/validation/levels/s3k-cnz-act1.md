@@ -469,10 +469,12 @@ uses the locked-on cartridge and the same controller masks as
 `TestS3kCnz1MinibossCompletionEdge`. Use `cnz1`, 83 menu waits and zero
 tail. The fresh inlet bypasses the airlift, places P1 at the third post
 and clears checkpoint ownership. There is no preceding level history.
-Observation −1 precedes input. All hit and movement indices here start
-at zero. Subtract one from the older BizHawk hit ticks above.
+Observation −1 precedes input. Both contact and movement indices start
+at zero. The previous table labelled the top's contacts as damage.
+The base applies each hit on the following update. The slot records
+below establish the damage frames directly.
 
-| Roster | Input file | Four coil hits | Exact consecutive observations | First movement difference |
+| Roster | Input file | Top contacts | Exact consecutive observations | First movement difference |
 | --- | --- | --- | ---: | --- |
 | Sonic | `sonic-320.txt` | 1148, 1593, 1850, 1995 | 3,974, both slots | 3973 in Act 2 |
 | Sonic with Tails | `sonic-320.txt` | 1148, 1593, 1856, 1980 | 2,858, both slots | 2857 at rebase |
@@ -577,8 +579,56 @@ truncated approach and the original Knuckles fall are the negative
 controls. The restore windows stay on one side of the level replacement.
 
 Only solo Sonic at 800 uses `sonic-wide-finish.txt`. The 320 input
-lost him at 2982 after two hits. Both finishes share hits 1148 and 1593.
-The new finish earns hits 2004 and 2243. The other widths retain their
+lost him at 2982 after two hits. Both finishes share contacts 1148 and 1593.
+The new finish makes contact at 2004 and 2243. The other widths retain their
 ordinary stream. Playing the old 800 inputs on the 320 cartridge also
 reproduced the engine's deaths or unfinished attempt at that width.
 A wide clear establishes playability for those inputs only.
+
+## Miniboss hits from the spinning top (2026-12-17)
+
+The top writes the contact flag. On its next turn the base runs its
+current routine, then applies the damage. For a nonfatal hit, the base
+starts closing one turn later. In `s3k/cnz` the second hit sets the stun
+at row 14,978. Closing starts at 14,979. Movement resumes at 15,004 and
+the stun clears at 15,009. Delaying the closing animation to compensate
+for an early hit preserved the movement on row 15,004 but shortened
+the contact window.
+
+In the positioned runs, check slot 8 in `aux_state.jsonl.gz`. The
+first three damage frames enter hit stun (status bit 6). The last
+enters `Wait_FadeToLevelMusic` with bit 7 set. The base still has its
+previous status on each of the contact frames listed above.
+
+| 320 pixel roster | Damage frames from input zero |
+| --- | --- |
+| Sonic | 1149, 1594, 1851, 1996 |
+| Sonic with Tails | 1149, 1594, 1857, 1981 |
+| Tails | 977, 1298, 1770, 2150 |
+| Knuckles | 953, 1414, 1735, 2553 |
+| Knuckles, original fall | 953, 1414, then death |
+
+The fourth hit stops the timer and awards 1,000 points. The top and
+open sparks give up contact immediately but keep their slots until
+their next turn. The coil frees its slot immediately. Two separate
+objects control the explosions. Only a successful allocation consumes a
+random value. The body remains visible until the fade callback releases
+the debris. The following rows are from the native object records.
+
+| Recording | Defeat | Debris | End sign control |
+| --- | ---: | ---: | ---: |
+| `s3k/cnz` | 15,627 | 15,691 | 15,811 |
+| `s3k/cnz_completerun` | 13,099 | 13,163 | 13,283 |
+| Sonic and Tails, `cnz` | 13,007 | 13,071 | 13,191 |
+| Tails, `cnz` | 9,709 | 9,773 | 9,893 |
+| Knuckles with Super Emeralds, `cnz_2` | 3,292 | 3,356 | 3,476 |
+
+At `4a6ca7f965`, the first random state difference in each recording
+occurred one row before defeat. The engine took one draw on that row
+and another on defeat. The cartridge took both on defeat.
+
+`TestCnzMinibossHitOrder` exercises an impact by the moving top,
+rewind with the hit pending, the closing animation, both types of
+explosion, a full slot table and a second rewind during the fade.
+`TestS3kCnz1MinibossCompletionEdge` covers the separate route into
+Act 2. Neither checks the rendered palette during the fade.

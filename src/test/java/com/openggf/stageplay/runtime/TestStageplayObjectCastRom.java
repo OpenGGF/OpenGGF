@@ -6,12 +6,12 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.mods.scene.host.SceneRomLibrary;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayTimeline;
+import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +28,7 @@ class TestStageplayObjectCastRom {
     }
 
     @Test void poseIncludesTheDrillEvenWhenTheSourceBossIsOutsideTheCamera() throws Exception {
-        try (var library = SceneRomLibrary.open(Map.of("s2", Path.of(System.getProperty("sonic2.rom.path"))));
+        try (var library = SceneRomLibrary.open(Map.of("s2", RomTestUtils.ensureSonic2RomAvailable().toPath()));
              var world = world(library)) {
             var boss = new ObjectActor("boss", "Boss", "s2", 0, 1, Sonic2ObjectIds.EHZ_BOSS, 0, -1, List.of(
                     new ObjectKey(0, 100, 600, 0, -1, Facing.LEFT, true, Interpolation.HOLD, ObjectMode.POSE)), List.of());

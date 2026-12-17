@@ -7,7 +7,6 @@ import com.openggf.game.animation.AnimatedTileChannelGraph;
 import com.openggf.game.animation.ChannelContext;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
-import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HczZoneRuntimeState;
@@ -735,16 +734,18 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
     }
 
     private void updateAiz1() {
-        if (isAizBossActive()) {
+        AizZoneRuntimeState state = currentAizState();
+        if (state != null && state.isBossFlagActive()) {
             return;
         }
-        if (isSkipIntro || AizPlaneIntroInstance.isMainLevelPhaseActive()) {
+        if (isSkipIntro || (state != null && state.isMainLevelPhaseActive())) {
             runAllScripts();
         }
     }
 
     private void updateAiz2() {
-        if (isAizBossActive()) {
+        AizZoneRuntimeState state = currentAizState();
+        if (state != null && state.isBossFlagActive()) {
             return;
         }
 
@@ -774,16 +775,9 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
         }
     }
 
-    private boolean isAizBossActive() {
-        try {
-            AizZoneRuntimeState aizState = GameServices.hasRuntime()
-                    ? S3kRuntimeStates.currentAiz(GameServices.zoneRuntimeRegistry()).orElse(null)
-                    : null;
-            return aizState != null && aizState.isBossFlagActive();
-        } catch (Exception e) {
-            LOG.fine(() -> "Sonic3kPatternAnimator.isAizBossActive: " + e.getMessage());
-        }
-        return false;
+    private AizZoneRuntimeState currentAizState() {
+        var registry = GameServices.zoneRuntimeRegistryOrNull();
+        return registry == null ? null : S3kRuntimeStates.currentAiz(registry).orElse(null);
     }
 
     private boolean isGenericBossActive() {

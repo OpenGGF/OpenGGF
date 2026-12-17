@@ -106,7 +106,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     /** PalPointers index for Pal_AIZBoss (boss-area palette, 3 lines → palette 1-3). */
     private static final int PAL_AIZ_BOSS_INDEX = 0x30;
 
-    /** Camera X threshold for terrain swap (routine 2). Already handled by AizPlaneIntroInstance. */
+    /** loc_1C4D0 (sonic3k.asm:38951-38968) queues the main blocks and art together. */
     private static final int TERRAIN_SWAP_X = 0x1400;
 
     // --- ROM: loc_1A9EC palette[2][15] per-frame mutation (s3.asm:32226-32250) ---
@@ -251,6 +251,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private boolean introSidekickMarkerReleased;
     /** True while the intro->main-level refresh is holding raw Events_fg_5 high. */
     private boolean introNormalRefreshPending;
+    /**
+     * AIZ1BGE_Intro (sonic3k.asm:104621-104636) switches when the direct queue drains.
+     * This phase outlives the plane object and can precede the final pattern upload.
+     */
+    private boolean mainLevelPhaseActive;
     private boolean paletteSwapped;
     private boolean boundariesUnlocked;
     private boolean fireMinXLockReached;
@@ -623,6 +628,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         introMinXLocked = false;
         introSidekickMarkerReleased = false;
         introNormalRefreshPending = false;
+        mainLevelPhaseActive = false;
         paletteSwapped = false;
         boundariesUnlocked = false;
         fireMinXLockReached = false;
@@ -724,7 +730,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // Target_palette_line_4+$10 (104498-104502), which the level fade reaches.
             // The chunk edits in the same routine are a separate owner.
             applyKnucklesAiz1Line4TargetPatch();
-            AizPlaneIntroInstance.setMainLevelPhaseActive(true);
+            mainLevelPhaseActive = true;
         }
     }
 
@@ -749,7 +755,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (act == 0) {
             updateAct1(frameCounter);
             if (!waveOriginSet && !isFireTransitionScrollActive()
-                    && (camera().isLevelStarted() || AizPlaneIntroInstance.isMainLevelPhaseActive())) {
+                    && (camera().isLevelStarted() || mainLevelPhaseActive)) {
                 waveOriginFrame = levelManager().getFrameCounter();
                 waveOriginSet = true;
             }
@@ -871,10 +877,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
 
         // --- Routine 0: Palette swap at camera X >= $1308 ---
-        // ROM runs Do_ResizeEvents after MoveCameraX has committed the frame's
-        // camera position. The engine event step runs before the camera step, so
-        // use the predicted end-of-frame X for this threshold just like the
-        // later AIZ1 resize and terrain-swap thresholds below.
         if (!paletteSwapped && frameEndCameraX >= PALETTE_SWAP_X) {
             // loc_1C4A6 (sonic3k.asm:38933-38941): load AIZ's palette, then
             // apply the Knuckles-only line-four colours for Player_mode 3.
@@ -889,11 +891,8 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
 
         // --- Routine 2: Terrain swap at camera X >= $1400 ---
-        // For skip-intro bootstrap, camera starts past this point and still requires
-        // the same main-level overlay activation before tree reveal chunk staging.
-        // The trace recorder samples checkpoints from end-of-frame state after the
-        // camera step, so use the current frame's predicted camera X for these
-        // threshold-triggered intro transition checks.
+        // A skipped intro already has the main terrain. A running transition
+        // still services its pending art even after the blocks have landed.
         serviceAiz1MainLevelArt(frameEndCameraX);
         updateIntroNormalRefreshFlag(frameEndCameraX);
         if (frameEndCameraX >= FIRE_OVERLAY_STAGE_X) {
@@ -909,10 +908,10 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         // writes directly to GPU line 3, bypassing level.setPalette(), which
         // overwrites the Pal_AIZ loaded at $1308. Re-applying at $1400
         // ensures lines 1-3 are correct for the main level.
-        if (AizPlaneIntroInstance.isMainLevelPhaseActive() && !boundariesUnlocked) {
+        if (mainLevelPhaseActive && !boundariesUnlocked) {
             // Skip palette reload if the fire transition is already active — the fire
             // palette takes precedence.  In skip-intro or teleport scenarios, the
-            // simulated decompression countdown may expire after the fire has started.
+            // block queue may drain after the fire has started.
             // Engine-only: ROM routines 2/4 (loc_1C4D0/loc_1C550) load no palette. The
             // re-apply clears the plane intro's emerald residue, so a start without the
             // intro keeps its own palette (Knuckles' Adjust_AIZ1Chunks2 colours included).
@@ -929,12 +928,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // AFTER MoveCameraX/MoveCameraY have committed the new Camera_X_pos. So the
             // resize threshold scan sees the same Camera_X_pos that Process_Sprites will
             // observe on the *next* main-loop iteration.
-            //
-            // Our LevelFrameStep runs events (step 4) BEFORE the camera step (step 5),
-            // so camera().getX() here is the previous frame's value. Use the predicted
-            // end-of-frame camera X so resize thresholds fire on the same trace frame
-            // ROM does — otherwise Camera_max_Y_pos lags by one frame, which delays the
-            // sidekick kill-plane fire by one frame at AIZ1 cam_x crossing $2D80.
             resizeMaxYFromX(frameEndCameraX);
             applyResizeMinYFromX(frameEndCameraX);
             applyResizePaletteMutation(frameEndCameraX);
@@ -1036,7 +1029,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             return;
         }
         try {
-            if (!AizPlaneIntroInstance.isMainLevelPhaseActive()
+            if (!mainLevelPhaseActive
                     && mainLevelBlockHandle == null
                     && mainLevelArtHandle == null
                     && mainLevelBlockOrdinal < 0
@@ -1078,7 +1071,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                 mainLevelBlockHandle = null;
                 mainLevelBlockOrdinal = -1;
                 mainLevelBlockKosQueue = null;
-                AizPlaneIntroInstance.setMainLevelPhaseActive(true);
+                mainLevelPhaseActive = true;
                 LOG.info("AIZ1: main-level block overlay published after direct FIFO retirement");
             }
 
@@ -1498,14 +1491,14 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (!shouldSpawnIntro(0) || fireSequencePhase != FireSequencePhase.INACTIVE) {
             return;
         }
-        if (!AizPlaneIntroInstance.isMainLevelPhaseActive()) {
+        if (!mainLevelPhaseActive) {
             // By the time the act 1 fake-out fire trigger can be raised, the ROM
             // is already in post-intro gameplay. Some tests and replay/bootstrap
             // paths do not advance the singleton camera to that late-camera state
             // before signaling the fire, so promote using at least the $1400
             // terrain-swap threshold instead of requiring the camera singleton to
             // already be there.
-            AizPlaneIntroInstance.setMainLevelPhaseActive(true);
+            mainLevelPhaseActive = true;
             LOG.info("AIZ1: promoted intro state to main-level phase for explicit fire signal");
         }
         introNormalRefreshPending = false;
@@ -2812,13 +2805,13 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (!shouldSpawnIntro(0)) {
             return;
         }
-        if (!introNormalRefreshPending && !AizPlaneIntroInstance.isMainLevelPhaseActive() && cameraX >= TERRAIN_SWAP_X) {
+        if (!introNormalRefreshPending && !mainLevelPhaseActive && cameraX >= TERRAIN_SWAP_X) {
             eventsFg5 = true;
             introNormalRefreshPending = true;
             LOG.info("AIZ1 intro: Events_fg_5 set for main-level refresh at cameraX=0x"
                     + Integer.toHexString(cameraX));
         }
-        if (introNormalRefreshPending && AizPlaneIntroInstance.isMainLevelPhaseActive()) {
+        if (introNormalRefreshPending && mainLevelPhaseActive) {
             eventsFg5 = false;
             introNormalRefreshPending = false;
             LOG.info("AIZ1 intro: Events_fg_5 cleared after main-level refresh");
@@ -3367,6 +3360,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     public void    setIntroSidekickMarkerReleased(boolean v){ introSidekickMarkerReleased = v; }
     public boolean isIntroNormalRefreshPending()             { return introNormalRefreshPending; }
     public void    setIntroNormalRefreshPending(boolean v)  { introNormalRefreshPending = v; }
+    public boolean isMainLevelPhaseActive()                 { return mainLevelPhaseActive; }
     public boolean isPaletteSwapped()                       { return paletteSwapped; }
     public void    setPaletteSwapped(boolean v)             { paletteSwapped = v; }
     public boolean isBoundariesUnlocked()                   { return boundariesUnlocked; }

@@ -4,8 +4,8 @@ Robotnik's workforce has unionised. The Flickies are marching on the base door,
 and his response is predictably mechanical: build badnik defenses, upgrade
 them, and survive a 15-wave general strike.
 
-This is an experimental S3K **mod scene** for OpenGGF's JVM build on the
-development line (Mod API 0.7 candidate). It owns its screen and rules without
+This is an experimental S3K **mod scene** for OpenGGF's JVM build.
+It owns its screen and rules without
 changing the stock game's physics. Its Flickies, badniks, Robotnik, Launch Base
 background, music and sounds come from your **locked-on Sonic 3 & Knuckles ROM**
 at runtime. The packaged jar contains code and the original text font only.
@@ -117,7 +117,7 @@ contains decisions, verification scope and evidence.
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py robotnik-tower-defense --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s3k /absolute/own-s3k.gen

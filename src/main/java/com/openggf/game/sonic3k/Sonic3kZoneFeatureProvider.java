@@ -124,8 +124,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
 
     @Override
     public void initializeLevelStartCamera(Camera camera, AbstractPlayableSprite player,
-                                           int zone, int act, boolean checkpoint) {
-        if (!checkpoint && zone == Sonic3kZoneIds.ZONE_ICZ && act == 0
+                                           int zone, int act, boolean retainedPlayerStart) {
+        if (!retainedPlayerStart && zone == Sonic3kZoneIds.ZONE_ICZ && act == 0
                 && com.openggf.game.CharacterKey.TAILS.equals(player.characterKey())) {
             // loc_1BEC6 (sonic3k.asm:38228-38251) writes the alternate start,
             // y_pos=$1E0 (38243-38244). SpawnPlayers' loc_6B42 (8415-8422)
@@ -138,14 +138,14 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         boolean standaloneSk = Sonic3kCartridgePolicy.isStandaloneSk();
         boolean knuckles = com.openggf.game.CharacterKey.KNUCKLES.equals(player.characterKey());
         Sonic3kLevelStartCamera.initialize(camera, player.getCentreX(), player.getCentreY(),
-                knuckles, zone, act, checkpoint, standaloneSk);
+                knuckles, zone, act, retainedPlayerStart, standaloneSk);
         if (standaloneSk && zone == Sonic3kZoneIds.ZONE_MHZ && act == 0) {
             // MHZ1_ScreenInit / loc_54AE0 (sonic3k.asm:112215-112249).
             // This precedes initial placement, so the native Knuckles intro is
             // admitted in its real camera window rather than a locked-on window.
             camera.setMinX((short) 0x680);
             camera.setMinXTarget((short) 0x680);
-            if (!checkpoint) {
+            if (!retainedPlayerStart) {
                 if (!knuckles) {
                     com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player, 0x718);
                     com.openggf.sprites.NativePositionOps.writeYPosPreserveSubpixel(player, 0x62D);
@@ -1506,7 +1506,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (zoneIndex != 0 || actIndex != 0) {
             return false;
         }
-        if (AizPlaneIntroInstance.isMainLevelPhaseActive()) {
+        AizZoneRuntimeState state = getAizState();
+        if (state != null && state.isMainLevelPhaseActive()) {
             return false;
         }
         return !GameServices.camera().isLevelStarted();

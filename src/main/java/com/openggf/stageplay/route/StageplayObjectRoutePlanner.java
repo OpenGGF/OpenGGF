@@ -93,7 +93,7 @@ public final class StageplayObjectRoutePlanner {
                             .filter(a -> a.id().equals(request.actorId()))
                             .findFirst()
                             .orElseThrow(
-                                    () -> new Stop(UNSUPPORTED, "Select a Puppet object actor"));
+                                    () -> new Stop(UNSUPPORTED, "Select a Held object actor"));
             if (request.startFrame() >= document.durationFrames())
                 throw new Stop(UNSUPPORTED, "Route starts outside the scene");
             int shotStart = 0, shotEnd = document.durationFrames();
@@ -119,7 +119,7 @@ public final class StageplayObjectRoutePlanner {
             }
             if (!active.visible() || active.mode() != ObjectMode.PUPPET)
                 throw new Stop(
-                        UNSUPPORTED, "Route starts on a continuously visible Puppet object key");
+                        UNSUPPORTED, "Route starts on a continuously visible Held object key");
             for (var command : document.worldCommands())
                 if (command.frame() >= shotStart && command.frame() <= request.startFrame()
                         // beforeTick applies an entry clear before the role's first admission.

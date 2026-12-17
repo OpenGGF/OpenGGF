@@ -134,6 +134,11 @@ jobs:
       SONIC1_ROM_PATH: ${{ vars.SONIC1_ROM_PATH }}
       SONIC2_ROM_PATH: ${{ vars.SONIC2_ROM_PATH }}
       S3K_ROM_PATH: ${{ vars.S3K_ROM_PATH }}
+      SONIC1_REV00_ROM_PATH: ${{ vars.SONIC1_REV00_ROM_PATH }}
+      SONIC2_REV00_ROM_PATH: ${{ vars.SONIC2_REV00_ROM_PATH }}
+      KIS2_ROM_PATH: ${{ vars.KIS2_ROM_PATH }}
+      SONICCD_DISC_PATH: ${{ vars.SONICCD_DISC_PATH }}
+      PYTHONDONTWRITEBYTECODE: "1"
       LUA_BIN: lua5.4
     steps:
       - name: Checkout code
@@ -158,26 +163,10 @@ jobs:
           command -v "$LUA_BIN"
           "$LUA_BIN" -e 'assert(_VERSION == "Lua 5.4")'
 
-      - name: Verify trace replay ROM paths
+      - name: Check release tools and media
         shell: bash
         run: |
-          missing=0
-          for var in SONIC1_ROM_PATH SONIC2_ROM_PATH S3K_ROM_PATH; do
-            value="${!var:-}"
-            if [ -z "$value" ]; then
-              echo "::error ::$var must point to a release-validation ROM fixture."
-              missing=1
-            elif [ ! -f "$value" ]; then
-              echo "::error ::$var points to '$value', but that file does not exist."
-              missing=1
-            fi
-          done
-          exit "$missing"
-
-      - name: Verify release gate tools and graphics capability
-        shell: bash
-        run: |
-          test -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}"
+          python3 tools/testing/release_media.py
           mkdir -p target/release-evidence
           python3 -m unittest discover -s tools/testing -p 'test_*release*.py'
           python3 -m unittest discover -s tools/testing -p 'test_classify_surefire_skips.py'
@@ -185,21 +174,18 @@ jobs:
       - name: Run tests with ROM fixtures
         shell: bash
         run: |
-          mvn -Dmse=off -Pfull-suite test -B \
-            -Dopenggf.test.gl.native=true \
-            -Dsonic1.rom.path="${SONIC1_ROM_PATH}" \
-            -Dsonic2.rom.path="${SONIC2_ROM_PATH}" \
-            -Ds3k.rom.path="${S3K_ROM_PATH}"
+          env -u DISPLAY -u WAYLAND_DISPLAY python3 tools/testing/release_media.py mvn \
+            -Dmse=off -Dopenggf.headless.gl=surfaceless-egl -Pfull-suite test -B
 
       - name: Assert default test skip classification
         shell: bash
         run: |
-          # The release runner has the three cartridge ROMs and no CD media.
+          # All six cartridges and the USA disc are required. External recordings remain optional.
           python3 tools/testing/classify_surefire_skips.py --reports target/surefire-reports \
             --policy tools/testing/release-skip-policy.json \
-            --capabilities gl=true,s2_bk2=false,s3k_observations=false,s1_bizhawk_reference=false,audio_reference_files=false,soniccd_media=false,soniccd_disc=false,soniccd_native=false \
+            --capabilities gl=true,s2_bk2=false,s3k_observations=false,s1_bizhawk_reference=false,audio_reference_files=false,soniccd_media=false,soniccd_disc=true,soniccd_native=false \
             --check-evidence --root . --json target/release-evidence/default-skips.json
-          cp -R target/surefire-reports target/release-evidence/default-reports
+          mv target/surefire-reports target/release-evidence/default-reports
 
       - name: Run structural guards in a fresh JVM
         shell: bash
@@ -210,30 +196,33 @@ jobs:
         run: |
           baseline_sha=$(cat tools/testing/release-trace-baseline.txt)
           [[ "$baseline_sha" =~ ^[0-9a-f]{40}$ ]]
+          test "$baseline_sha" != "$(git rev-parse HEAD)"
           git merge-base --is-ancestor "$baseline_sha" HEAD
           baseline_tree="$RUNNER_TEMP/openggf-release-baseline-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git worktree add --detach "$baseline_tree" "$baseline_sha"
           echo "RELEASE_BASELINE_TREE=$baseline_tree" >> "$GITHUB_ENV"
           echo "RELEASE_BASELINE_SHA=$baseline_sha" >> "$GITHUB_ENV"
-          cp -R target/surefire-reports target/release-evidence/guard-reports
-          rm -rf target/surefire-reports target/trace-reports
+          mv target/surefire-reports target/release-evidence/guard-reports
+          if [[ -d target/trace-reports ]]; then
+            mv target/trace-reports target/release-evidence/pre-profile-trace-reports
+          fi
 
       - name: Run trace replay policy tests
         shell: bash
         run: |
           helper="$PWD/tools/testing/compare_release_traces.py"
+          media="$PWD/tools/testing/release_media.py"
+          unset DISPLAY WAYLAND_DISPLAY
           candidate_tree="$PWD"
           for tree in "$RELEASE_BASELINE_TREE" "$candidate_tree"; do
             cd "$tree"
+            mkdir -p target/maven-tmp
             python3 "$helper" begin --tree "$tree" --output target/release-evidence/trace-start.json
             # Assertion exit 1 is evidence. Collection rejects errors/crashes and
             # incomplete runs; comparison decides whether known debt is unchanged.
             set +e
-            mvn -Dmse=off test -Ptrace-replay -B \
-              -Dopenggf.headless.gl=surfaceless-egl \
-              -Dsonic1.rom.path="${SONIC1_ROM_PATH}" \
-              -Dsonic2.rom.path="${SONIC2_ROM_PATH}" \
-              -Ds3k.rom.path="${S3K_ROM_PATH}" > target/release-evidence/trace.log 2>&1
+            python3 "$media" mvn -Dmse=off test -Ptrace-replay -B \
+              -Dopenggf.headless.gl=surfaceless-egl > target/release-evidence/trace.log 2>&1
             trace_exit=$?
             set -e
             echo "$trace_exit" > target/release-evidence/trace-exit.txt
@@ -246,7 +235,9 @@ jobs:
       - name: Assert trace replay coverage and unchanged known debt
         shell: bash
         run: |
-          python3 tools/testing/assert_release_trace_coverage.py
+          validator="$PWD/tools/testing/assert_release_trace_coverage.py"
+          (cd "$RELEASE_BASELINE_TREE" && python3 "$validator")
+          python3 "$validator"
           python3 tools/testing/compare_release_traces.py compare \
             --baseline "$RELEASE_BASELINE_TREE/target/release-evidence/trace.json" \
             --candidate target/release-evidence/trace.json \
@@ -285,13 +276,9 @@ jobs:
             platform: windows
           - os: ubuntu-latest
             platform: linux
-          - os: macos-15
-            platform: macos
 
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.platform == 'macos' }}
-
-    steps:
+    steps: &native_package_steps
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -350,7 +337,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path "$env:DISTRIBUTION_ROOT/OpenGGF"
           Copy-Item "$env:BUILD_ROOT/OpenGGF.exe" "$env:DISTRIBUTION_ROOT/OpenGGF/"
-          Copy-Item "$env:BUILD_ROOT/config.yaml" "$env:DISTRIBUTION_ROOT/OpenGGF/"
+          # Reference template only: an archive config.yaml would replace a player's settings on upgrade.
+          Copy-Item src/main/resources/config.yaml "$env:DISTRIBUTION_ROOT/OpenGGF/config.yaml.example"
           Copy-Item "$env:BUILD_ROOT/*.dll" "$env:DISTRIBUTION_ROOT/OpenGGF/"
           Copy-Item LICENSE, NOTICE.md, CREDITS.md "$env:DISTRIBUTION_ROOT/OpenGGF/"
           Copy-Item -Recurse LICENSES "$env:DISTRIBUTION_ROOT/OpenGGF/LICENSES"
@@ -370,7 +358,10 @@ jobs:
           cp LICENSE NOTICE.md CREDITS.md "$DISTRIBUTION_ROOT/"
           cp -R LICENSES "$DISTRIBUTION_ROOT/LICENSES"
           cd "$DISTRIBUTION_ROOT"
-          zip -r OpenGGF-macos.zip OpenGGF.app config.yaml LICENSE LICENSES NOTICE.md CREDITS.md
+          # zip -r adds to an existing archive; never carry entries over from an earlier build.
+          rm -f OpenGGF-macos.zip
+          # config.yaml.example is the pristine template; config.yaml beside the app is the player's.
+          zip -r OpenGGF-macos.zip OpenGGF.app config.yaml.example LICENSE LICENSES NOTICE.md CREDITS.md
           rm -rf OpenGGF.app LICENSES
 
       - name: Package (Linux)
@@ -383,7 +374,8 @@ jobs:
         run: |
           mkdir -p "$DISTRIBUTION_ROOT/OpenGGF"
           cp "$BUILD_ROOT/OpenGGF" "$DISTRIBUTION_ROOT/OpenGGF/"
-          cp "$BUILD_ROOT/config.yaml" "$DISTRIBUTION_ROOT/OpenGGF/"
+          # Reference template only: an archive config.yaml would replace a player's settings on upgrade.
+          cp src/main/resources/config.yaml "$DISTRIBUTION_ROOT/OpenGGF/config.yaml.example"
           cp "$BUILD_ROOT"/*.so "$DISTRIBUTION_ROOT/OpenGGF/"
           cp LICENSE NOTICE.md CREDITS.md "$DISTRIBUTION_ROOT/OpenGGF/"
           cp -R LICENSES "$DISTRIBUTION_ROOT/OpenGGF/LICENSES"
@@ -435,6 +427,22 @@ jobs:
               if missing:
                   fail(f"{archive_path} is missing native mod/runtime inputs: {', '.join(missing)}")
 
+          # Upgrades extract over an existing install. Ship only the pristine bundled
+          # template, never a file the engine reads as (or migrates into) player settings.
+          CONFIG_TEMPLATE = Path("src/main/resources/config.yaml").read_bytes()
+          SETTINGS_NAME = re.compile(r"config\.(?:ya?ml|json)(?:\..*)?", re.IGNORECASE)
+
+          def require_reference_config(archive_path, names, prefix, read):
+              example = prefix + "config.yaml.example"
+              extra = sorted(name for name in names if name != example
+                             and SETTINGS_NAME.fullmatch(name.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]))
+              if extra:
+                  fail(f"{archive_path} would overwrite player settings: {', '.join(extra)}")
+              if example not in names:
+                  fail(f"{archive_path} is missing the reference {example}")
+              if read(example) != CONFIG_TEMPLATE:
+                  fail(f"{archive_path} {example} is not the bundled src/main/resources/config.yaml")
+
           pom = Path("pom.xml").read_text(encoding="utf-8")
           match = re.search(r"<version>([^<]+)</version>", pom)
           if not match:
@@ -448,7 +456,7 @@ jobs:
               part or "0" for part in macos_version_match.groups())
 
           # NOTICE.md: the GPL-3 / LGPL-2.1 texts and notices accompany every copy.
-          LICENCE_FILES = {"LICENSE", "LICENSES/LGPL-2.1.txt", "LICENSES/OpenGGF-Mod-Exception.txt", "NOTICE.md", "CREDITS.md"}
+          LICENCE_FILES = {"LICENSE", "LICENSES/LGPL-2.1.txt", "LICENSES/OpenGGF-Mod-Exception.txt", "LICENSES/OpenGGF-Mods-MIT.txt", "NOTICE.md", "CREDITS.md"}
           LICENCE_FILES_IN_JAR = {f"META-INF/openggf/{name}" for name in LICENCE_FILES}
 
           jar = artifact_root / f"OpenGGF-{version}-jar-with-dependencies.jar"
@@ -477,7 +485,8 @@ jobs:
                   fail(f"Missing Windows archive: {archive_path}")
               with zipfile.ZipFile(archive_path) as archive:
                   names = set(archive.namelist())
-              required = {"OpenGGF/OpenGGF.exe", "OpenGGF/config.yaml"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
+                  require_reference_config(archive_path, names, "OpenGGF/", archive.read)
+              required = {"OpenGGF/OpenGGF.exe"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
               missing = sorted(required - names)
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
@@ -494,8 +503,8 @@ jobs:
                       "OpenGGF.app/Contents/Info.plist",
                       "OpenGGF.app/Contents/MacOS/OpenGGF",
                       "OpenGGF.app/Contents/MacOS/OpenGGF.bin",
-                      "config.yaml",
                   } | LICENCE_FILES
+                  require_reference_config(archive_path, names, "", archive.read)
                   missing = sorted(required - names)
                   if missing:
                       fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
@@ -517,7 +526,14 @@ jobs:
                   fail(f"Missing Linux archive: {archive_path}")
               with tarfile.open(archive_path, "r:gz") as archive:
                   members = {member.name: member for member in archive.getmembers()}
-              required = {"OpenGGF/OpenGGF", "OpenGGF/config.yaml"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
+
+                  def read_regular(name):
+                      if not members[name].isfile():
+                          fail(f"{archive_path} {name} is not a regular file")
+                      return archive.extractfile(members[name]).read()
+
+                  require_reference_config(archive_path, members, "OpenGGF/", read_regular)
+              required = {"OpenGGF/OpenGGF"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
               missing = sorted(required - set(members))
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
@@ -536,11 +552,25 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: openggf-${{ matrix.platform }}
+          if-no-files-found: error
           path: |
             target/OpenGGF-windows.zip
             target/OpenGGF-macos.zip
             target/OpenGGF-linux.tar.gz
           retention-days: 30
+
+  # Keep a tolerated Apple Silicon failure separate from the two required
+  # native builds. All platforms share the same packaging and smoke steps.
+  build-macos:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - os: macos-15
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    steps: *native_package_steps
 
   universal-jar:
     needs: test
@@ -636,7 +666,7 @@ jobs:
                   fail(f"{jar} is missing META-INF/MANIFEST.MF")
           if "Main-Class: com.openggf.Engine" not in manifest:
               fail(f"{jar} manifest does not bootstrap com.openggf.Engine")
-          licence_files = {"LICENSE", "LICENSES/LGPL-2.1.txt", "LICENSES/OpenGGF-Mod-Exception.txt", "NOTICE.md", "CREDITS.md"}
+          licence_files = {"LICENSE", "LICENSES/LGPL-2.1.txt", "LICENSES/OpenGGF-Mod-Exception.txt", "LICENSES/OpenGGF-Mods-MIT.txt", "NOTICE.md", "CREDITS.md"}
           missing_notices = sorted(f"META-INF/openggf/{name}" for name in licence_files
                                    if f"META-INF/openggf/{name}" not in names)
           if missing_notices:
@@ -713,10 +743,9 @@ jobs:
           retention-days: 30
 
   release:
-    needs: [build, universal-jar]
-    # !cancelled(): run even though the tolerated macOS leg failed. The Windows and Linux
-    # downloads below still fail the job, before publication, if their packages are missing.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.universal-jar.result == 'success'
+    needs: [policy, test, build, build-macos, universal-jar]
+    # Only the macOS leg can fail. An earlier artifact never excuses a failed job.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && (needs.build-macos.result == 'success' || needs.build-macos.result == 'failure') && needs.universal-jar.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -732,11 +761,20 @@ jobs:
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Check release tag does not already exist
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null 2>&1; then
-            echo "::error ::Release tag v${VERSION} already exists. Bump pom.xml or delete the stale tag before publishing."
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null; then
+            echo "::error ::Release tag v${VERSION} already exists. Check the previous release and choose a new version."
             exit 1
+          else
+            status=$?
+            if [[ "$status" != 2 ]]; then
+              echo "::error ::Could not verify release tag availability (git exit $status)."
+              exit "$status"
+            fi
           fi
 
       - name: Download Windows distribution
@@ -790,29 +828,12 @@ jobs:
       - name: Display artifacts
         run: ls -R artifacts
 
-      - name: Select release files
+      - name: Validate and select release files
         id: files
-        shell: bash
         env:
-          PUBLISHED_MOD_API: ${{ steps.mod-api.outputs.published }}
-        run: |
-          macos=artifacts/openggf-macos/OpenGGF-macos.zip
-          if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
-            echo "::warning ::No macOS native package built; publishing without OpenGGF-macos.zip."
-            macos=
-          fi
-          {
-            echo 'list<<EOF'
-            echo artifacts/openggf-windows/OpenGGF-windows.zip
-            [[ -n "$macos" ]] && echo "$macos"
-            echo artifacts/openggf-linux/OpenGGF-linux.tar.gz
-            echo artifacts/openggf-universal-jar/OpenGGF-universal.jar
-            echo artifacts/openggf-universal-jar-all-mods/OpenGGF-universal-all-mods.jar
-            if [[ "$PUBLISHED_MOD_API" == true ]]; then
-              echo artifacts/openggf-creator-kit/OpenGGF-creator-kit.zip
-            fi
-            echo EOF
-          } >> "$GITHUB_OUTPUT"
+          MACOS_OUTCOME: ${{ steps.macos.outcome }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python3 tools/testing/release_artifacts.py
 
       - name: Create Release
         uses: softprops/action-gh-release@v3

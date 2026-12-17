@@ -7,6 +7,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -23,9 +24,14 @@ import java.util.List;
  *
  * <p>The next-level routine reports the cleared act to the program flow
  * ({@link com.openggf.game.soniccd.program.CdStageExit#actCleared}).
+ *
+ * <p>{@code timeBonus.w}, {@code ringBonus.w} and {@code levelRestart} are globals in the ROM, so the three lines
+ * read one {@link Bonuses}: the first line's. The two added lines reach it through their captured {@link #lead} link, so
+ * after a rewind restore, which rebuilds every line from its spawn with its own copy, all three still read the copy that
+ * tallies.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.SCREEN_POSITION)
-public final class CdResults extends CdObject implements ObjectVisualFacing.NonDirectional {
+public final class CdResults extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** USA: move.w #480,oResultsTimer (Results/Main.asm:96-98, 107-109). */
     private static final int LINE_TIMER = 480;
     /** USA: cmpi.w #472,oResultsTimer; bcc .End (Results/Main.asm:171-176). */
@@ -37,7 +43,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
     private static final int FM_TALLY = 0xBD;
     private static final int FM_SSWARP = 0xC8;
 
-    /** {@code timeBonus.w} and {@code ringBonus.w}, shared by every line. */
+    /** {@code timeBonus.w}, {@code ringBonus.w} and the next-level latch, shared by every line. */
     static final class Bonuses implements com.openggf.game.rewind.RewindStateful<Bonuses.State> {
         int time;
         int ring;
@@ -53,7 +59,11 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         }
     }
 
+    /** The first line's globals; read them through {@link #bonuses()}, which an added line takes from its lead. */
     private final Bonuses bonuses;
+    /** The first line, for the two lines ResultsFindObjSlot adds; null on the first line. */
+    @com.openggf.game.rewind.RewindCapturedReference(reason = "The added lines share the first line's bonus globals")
+    private CdResults lead;
     private int routine;
     private int timer;
     private int screenY;
@@ -88,6 +98,13 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         this.routine = routine;
     }
 
+    /** A line added by {@code .Loop: jsr ResultsFindObjSlot} (Results/Main.asm:103-104). */
+    private CdResults(CdResults lead) {
+        this(lead.bonuses, 4);
+        this.lead = lead;
+    }
+
+    /** The stage registry's $3A and the rewind recreate path; a restore then puts back the captured fields. */
     public CdResults(ObjectSpawn spawn) {
         this(new Bonuses(), 0);
     }
@@ -109,6 +126,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
             case 6 -> bonus();
             default -> {
                 // ObjResults_NextLevel (Results/Main.asm:277-345): levelRestart 2, read once by LevelStart.
+                Bonuses bonuses = bonuses();
                 if (bonuses.nextLevel) return;
                 bonuses.nextLevel = true;
                 com.openggf.game.soniccd.program.CdStageExit.actCleared(services());
@@ -138,7 +156,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         if (data < 0) return;
         var objects = services().objectManager();
         for (int line = 0; line < LINES; line++) {
-            CdResults target = line == 0 ? this : new CdResults(bonuses, 4);
+            CdResults target = line == 0 ? this : new CdResults(this);
             int at = data + line * 8;
             target.timer = LINE_TIMER;
             target.routine = 4;
@@ -164,6 +182,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
 
     /** ObjResults_Bonus (Results/Main.asm:193-276). */
     private void bonus() {
+        Bonuses bonuses = bonuses();
         int points = 0;
         if (bonuses.time != 0) {
             points += 10;                                    // .TimeBonus
@@ -199,7 +218,8 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
     int lineFrame() { return frame; }
     int timer() { return timer; }
     int screenY() { return screenY; }
-    Bonuses bonuses() { return bonuses; }
+    /** {@code timeBonus.w}, {@code ringBonus.w} and the latch: the first line's, whichever line asks. */
+    Bonuses bonuses() { return lead != null ? lead.bonuses : bonuses; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
@@ -225,6 +245,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         var provider = artProvider();
         if (provider == null) return;
         int score = services().gameState() == null ? 0 : services().gameState().getScore();
+        Bonuses bonuses = bonuses();
         if (score == drawnScore && bonuses.time == drawnTime && bonuses.ring == drawnRings) return;
         int base = tileWord & 0x7FF;
         for (String key : ssz3 ? new String[]{CommonObjectArt.RESULTS_BAD_SSZ3, CommonObjectArt.RESULTS_GOOD_SSZ3}

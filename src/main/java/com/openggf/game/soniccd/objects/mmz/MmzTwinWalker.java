@@ -6,6 +6,7 @@ import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 
 import java.util.List;
@@ -20,16 +21,19 @@ import java.util.List;
  * {@code oVar2B} the number of steps left ($C) and {@code oVar2C} the rope angle.
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     private enum Role { MAIN, RIGHT, LINK }
 
-    private final Role role;
-    private final MmzTwinWalker main;           // oVar2E of a part (the controller itself for the controller)
+    /** Which part this is; links and the right platform spawned by Routine0 are rebuilt from their spawn, then restored. */
+    private Role role;
     /** The controller's slot, as native keeps it in oVar2E: a part tests the ID byte there each turn. */
-    private final int mainSlot;
+    private int mainSlot = -1;
     // Controller state.
-    private MmzTwinWalker right;                // oVar3E
-    private final MmzTwinWalker[] links = new MmzTwinWalker[7];   // oVar30-oVar3C
+    /** oVar3E: the right platform's slot. */
+    private int rightSlot = -1;
+    /** oVar30-oVar3C: the seven rope links' slots. */
+    private final int[] linkSlots = {-1, -1, -1, -1, -1, -1, -1};
     private int phase;                          // oVar2A
     private int steps;                          // oVar2B
     private int angle;                          // oVar2C
@@ -42,15 +46,29 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
     public MmzTwinWalker(ObjectSpawn spawn) {
         super(spawn, "TwinWalker");
         this.role = spawn.subtype() == 0 ? Role.MAIN : Role.LINK;
-        this.main = this;
         this.mainSlot = -1;
     }
 
     private MmzTwinWalker(ObjectSpawn spawn, Role role, MmzTwinWalker main) {
         super(spawn, "TwinWalker");
         this.role = role;
-        this.main = main;
         this.mainSlot = main.getSlotIndex();
+    }
+
+    /** {@code movea.w obj.var_2e(a0),a1}: the controller in the stored slot. */
+    private MmzTwinWalker mainController() {
+        if (role == Role.MAIN) return this;
+        return slotOccupant(mainSlot) instanceof MmzTwinWalker m ? m : null;
+    }
+
+    /** {@code movea.w obj.var_3e(a0),a1}: the right platform in the stored slot. */
+    private MmzTwinWalker right() {
+        return slotOccupant(rightSlot) instanceof MmzTwinWalker r ? r : null;
+    }
+
+    /** {@code obj.var_30..obj.var_3c}: one of the seven rope links in its stored slot. */
+    private MmzTwinWalker linkAt(int index) {
+        return slotOccupant(linkSlots[index]) instanceof MmzTwinWalker l ? l : null;
     }
 
     @Override
@@ -66,11 +84,13 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
         if (phase == 4) phase = 6;                                   // Routine4: oVar2A = 6, then Routine6
         if (phase == 8) phase = 2;                                   // Routine8: oVar2A = 2, then Routine2
         if (phase == 2) {                                            // Routine2 (:60-66): the right one pivots
-            drive(right);
+            MmzTwinWalker right = right();
+            if (right != null) drive(right);
             platform(this);
         } else if (phase == 6) {                                     // Routine6 (:98-106): the left one pivots
             drive(this);
-            platform(right);
+            MmzTwinWalker right = right();
+            if (right != null) platform(right);
         }
     }
 
@@ -83,6 +103,7 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
     private void init() {
         var objects = services().objectManager();
         if (objects == null) return;
+        mainSlot = getSlotIndex();
         int x0 = x;
         MmzTwinWalker last = null;
         for (int i = 0; i < 8; i++) {                                // d6 = 8 and dbf: eight SpawnObject calls
@@ -95,11 +116,11 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
             part.width = 4;
             part.yRadius = 4;
             objects.addDynamicObject(part);                          // jsr SpawnObject (loc_20E1F0)
-            if (i < 7) links[i] = part;
+            if (i < 7) linkSlots[i] = part.getSlotIndex();
+            else rightSlot = part.getSlotIndex();
             last = part;
         }
-        right = last;
-        shapePlatform(right);                                        // bsr.w sub_20E2F8 (:114-122)
+        if (last != null) shapePlatform(last);                       // bsr.w sub_20E2F8 (:114-122)
         shapePlatform(this);
         initialised = true;
         tileWord = MmzObjectArt.TWIN_WALKER_TILE;
@@ -142,17 +163,21 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
         int dy = (sin << 16) >> 5;
         int x32 = ((pivot.x & 0xFFFF) << 16) | pivot.xSub;
         int y32 = ((pivot.y & 0xFFFF) << 16) | pivot.ySub;
-        for (MmzTwinWalker link : links) {                           // loc_20E37A
+        for (int i = 0; i < linkSlots.length; i++) {                 // loc_20E37A
             x32 += dx;
             y32 += dy;
-            link.setPosition32(x32, y32);
+            MmzTwinWalker link = linkAt(i);
+            if (link != null) link.setPosition32(x32, y32);
         }
+        MmzTwinWalker right = right();
         MmzTwinWalker target = pivot == right ? this : right;        // tst.b oSubtype(a0): the right one swings the left
-        int before = ((target.x & 0xFFFF) << 16) | target.xSub;
-        x32 += dx;
-        y32 += dy;
-        target.setPosition32(x32, y32);
-        target.xSpeed = (short) ((x32 - before) >> 8);               // sub.l d3,d5; asr.l #8,d5; move.w d5,oXVel
+        if (target != null) {
+            int before = ((target.x & 0xFFFF) << 16) | target.xSub;
+            x32 += dx;
+            y32 += dy;
+            target.setPosition32(x32, y32);
+            target.xSpeed = (short) ((x32 - before) >> 8);           // sub.l d3,d5; asr.l #8,d5; move.w d5,oXVel
+        }
         pivot.topSolid();
     }
 
@@ -172,7 +197,8 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
             if (platform.topSolid() && steps != 0) {
                 steps--;
                 platformRoutineBump(this);
-                platformRoutineBump(right);
+                MmzTwinWalker right = right();
+                if (right != null) platformRoutineBump(right);
             }
         } else if (platform.platformRoutine == 2) {
             platform.swinging();
@@ -186,6 +212,8 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
     /** TwinWalkerObject_2_Routine2 (objects/r8/twin_walker.asm:224-252). */
     private void swinging() {
         carriedTopSolid();                                           // bsr.w sub_20E454
+        MmzTwinWalker main = mainController();
+        if (main == null) return;
         int turned = (main.angle + 0x4000) & 0xFFFF;                 // addi.w #$4000,d0; bmi
         if ((turned & 0x8000) != 0) return;
         int d1 = floorDistanceAt(y, yRadius);
@@ -194,9 +222,12 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
         main.phase += 2;
         main.angle = (main.angle - 0x8000) & 0xFFFF;
         main.platformRoutine = 0;
-        main.right.platformRoutine = 0;
         main.xSpeed = 0;
-        main.right.xSpeed = 0;
+        MmzTwinWalker right = main.right();
+        if (right != null) {
+            right.platformRoutine = 0;
+            right.xSpeed = 0;
+        }
     }
 
     /**
@@ -227,8 +258,8 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
     public int phase() { return phase; }
     public int steps() { return steps; }
     public int angle() { return angle; }
-    public MmzTwinWalker rightPlatform() { return right; }
-    public MmzTwinWalker link(int index) { return links[index]; }
+    public MmzTwinWalker rightPlatform() { return right(); }
+    public MmzTwinWalker link(int index) { return linkAt(index); }
     public int platformRoutine() { return platformRoutine; }
 
     @Override

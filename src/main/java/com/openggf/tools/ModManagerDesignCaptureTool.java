@@ -107,7 +107,7 @@ public final class ModManagerDesignCaptureTool {
     private static ModDescriptor descriptor(String id, String name, boolean code,
                                              List<ModDependency> dependencies, List<ModFinding> findings) {
         var manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.0"), List.of("Example creator"),
-                "A new adventure with custom art and music.", VersionRange.parse(">=0.7.0 <0.8.0"),
+                "A new adventure with custom art and music.", VersionRange.parse(ModApiVersion.CURRENT.toString()),
                 ModType.PATCH, "s2", code ? "example.Moonlight" : null, dependencies, Map.of(), Map.of(),
                 null, OptionalInt.empty());
         return new ModDescriptor(Path.of(id + ".jar"), manifest, "a".repeat(64), code, findings);

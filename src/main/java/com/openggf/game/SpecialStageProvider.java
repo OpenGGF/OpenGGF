@@ -51,9 +51,9 @@ public interface SpecialStageProvider extends MiniGameProvider {
     }
 
     /**
-     * Selects the special-stage index for a new entry and advances any
-     * game-owned cursor state. The default matches the S1/S2 sequential
-     * cursor; games with different ROM selection policy override here.
+     * Selects the special-stage index for a new entry. The default advances
+     * the cursor on entry. Games that advance on success or search for an
+     * uncollected emerald override this policy.
      */
     default int consumeStageIndexForEntry(GameStateManager gameState) {
         return gameState.consumeCurrentSpecialStageIndexAndAdvance();

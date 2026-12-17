@@ -44,7 +44,7 @@ public final class LbzMinibossBoxInstance extends AbstractObjectInstance impleme
     private static final int MINIBOSS_MUSIC_FADE_FRAMES = 90;
     private static final int BOX_PALETTE_LINE = 2;
 
-    private enum Phase { INIT, WAIT_PLAYER, ACTIVATE_WAIT, DONE }
+    private enum Phase { INIT, INACTIVE, WAIT_PLAYER, ACTIVATE_WAIT, DONE }
 
     private Phase phase = Phase.INIT;
     private int activateTimer;
@@ -52,6 +52,7 @@ public final class LbzMinibossBoxInstance extends AbstractObjectInstance impleme
 
     public LbzMinibossBoxInstance(ObjectSpawn spawn) {
         super(spawn, "LBZMinibossBox");
+        setRomWorldPositioned(false);
     }
 
     @Override
@@ -69,6 +70,7 @@ public final class LbzMinibossBoxInstance extends AbstractObjectInstance impleme
         }
         switch (phase) {
             case INIT -> initialize();
+            case INACTIVE -> coarseXCullViewport(getX());
             case WAIT_PLAYER -> updateWaitPlayer(playerEntity);
             case ACTIVATE_WAIT -> updateActivateWait();
             case DONE -> {
@@ -79,18 +81,29 @@ public final class LbzMinibossBoxInstance extends AbstractObjectInstance impleme
         }
     }
 
+    boolean opened() {
+        return phase == Phase.DONE;
+    }
+
     private void initialize() {
-        // ROM Obj_LBZMinibossBox: Knuckles and the Robotnik-intro path
-        // (_unkFAAB set) both delete the standalone box immediately.
+        // loc_8CDEA installs the ordinary coarse range check even though the box
+        // will never open (sonic3k.asm:192461-192477,37341-37347).
         if (isPlayerKnuckles() || isRobotnikIntroActive()) {
-            ObjectLifetimeOps.deleteNoRespawn(this);
+            phase = Phase.INACTIVE;
             return;
         }
         ensureArtLoaded();
         services().camera().setMaxX((short) CAMERA_MAX_X);
         services().camera().setMinX((short) CAMERA_MIN_X);
         NativeViewportFraming.frameArena(services().camera());
-        boxRig.value = new LbzMinibossBoxRig(getX(), getY());
+        if (getSlotIndex() < 0) {
+            boxRig.value = new LbzMinibossBoxRig(getX(), getY());
+        } else {
+            for (int i = 0; i < LbzMinibossBoxRig.PANEL_COUNT; i++) {
+                int index = i;
+                if (spawnChild(() -> new LbzMinibossBoxRig.Panel(this, index)).getSlotIndex() < 0) break;
+            }
+        }
         // ROM: sub_8D116 fades to the miniboss music as soon as the box stages.
         spawnFreeChild(() -> new SongFadeTransitionInstance(
                 MINIBOSS_MUSIC_FADE_FRAMES, Sonic3kMusic.MINIBOSS_S3.id));
@@ -133,10 +146,9 @@ public final class LbzMinibossBoxInstance extends AbstractObjectInstance impleme
         phase = Phase.DONE;
     }
 
-    // Obj_LBZMinibossBox never draws itself; its ChildObjDat_8D25C pieces take ObjDat3_8D23C
-    // priority $100 at loc_8CE64 (sonic3k.asm:192888) and each drifting piece rewrites $380 at
-    // loc_8CF10 (sonic3k.asm:192603). The rig tracks the per-piece word and this owner draws
-    // each piece in that piece's bucket.
+    // Only detached rigs draw here. In the level loc_8CE64 (sonic3k.asm:192526-192529)
+    // applies ObjDat3_8D23C (sonic3k.asm:192885-192889) at priority $100.
+    // Drifting pieces reach $380 at loc_8CF10 (sonic3k.asm:192601-192604).
     private static final int PRIORITY_BUCKET = LbzMinibossBoxRig.PIECE_PRIORITY_BUCKET;
 
     @Override

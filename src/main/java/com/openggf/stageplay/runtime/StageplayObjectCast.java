@@ -183,7 +183,7 @@ final class StageplayObjectCast implements AutoCloseable {
                 direction.remove(identity);
             }
             if (role.template == null) throw new IllegalArgumentException("No prepared native visual for " + role.actor.id()
-                    + "; start as Free in its native set, then switch once appearance initializes");
+                    + "; start as Live in its native set, then switch once appearance initializes");
             role.root = direction.installVisual(role.actor.id(), role.template, visual(role, key, key.frame()));
             role.synthetic = true;
         }
@@ -212,7 +212,7 @@ final class StageplayObjectCast implements AutoCloseable {
         }
         catch (RuntimeException failure) {
             throw new IllegalArgumentException("Cannot direct " + role.actor.id() + ": " + failure.getMessage()
-                    + "; start as Free in its native set, then switch once appearance initializes", failure);
+                    + "; start as Live in its native set, then switch once appearance initializes", failure);
         }
     }
 
@@ -296,7 +296,7 @@ final class StageplayObjectCast implements AutoCloseable {
         return roles.stream().map(role -> {
             if (role.template == null)
                 return new StageplayObjectInspection(role.actor.id(), role.actor.name(), List.of(),
-                        List.of("Native Free graph has no cached visual template; switch after its appearance initializes to inspect its directed parts"));
+                        List.of("Native Live graph has no cached visual template; switch after its appearance initializes to inspect its directed parts"));
             var parts = role.template.parts().stream().map(part -> new StageplayObjectInspection.Part(
                     part.partId(), part.defaultPose(), part.poses().stream().map(VisualPose::pose).toList(),
                     part.animations().stream().map(VisualAnimation::id).toList())).toList();
@@ -340,9 +340,9 @@ final class StageplayObjectCast implements AutoCloseable {
                                 double x, double y, ObjectCommand goal, VisualTemplate template) { }
 
     static void requireNativeContext(ObjectActor actor, SetSource source) {
-        if (!sameSource(actor, source)) throw new IllegalArgumentException("Free object " + actor.id()
+        if (!sameSource(actor, source)) throw new IllegalArgumentException("Live object " + actor.id()
                 + " requires its native source set " + actor.gameId() + "/" + actor.zone() + "/" + actor.act()
-                + "; choose that set or a prepared Puppet/Pose visual");
+                + "; choose that set or a prepared Held/Posed visual");
     }
     private static boolean sameSource(ObjectActor actor, SetSource source) {
         return actor.gameId().equals(source.gameId()) && actor.zone() == source.zone() && actor.act() == source.act();

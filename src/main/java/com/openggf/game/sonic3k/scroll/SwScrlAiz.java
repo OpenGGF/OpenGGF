@@ -164,19 +164,7 @@ public class SwScrlAiz extends AbstractZoneScrollHandler
         boolean fireTransition = aizState != null && aizState.isFireTransitionScrollActive();
         int bgSourceX = fireTransition ? aizState.getFireTransitionBgX() : cameraX;
 
-        // ROM mode gate: only AIZ1 dispatches AIZ1_IntroDeform before the $1400
-        // transition. A direct AIZ2 load also keeps Level_started_flag clear
-        // during its title card, but AIZ2_BackgroundInit dispatches AIZ2_Deform.
-        boolean introMode = false;
-        try {
-            introMode = !detachedPresentation && actId == 0
-                    && !GameServices.camera().isLevelStarted()
-                    && !AizPlaneIntroInstance.isMainLevelPhaseActive();
-        } catch (Exception e) {
-            LOG.fine(() -> "SwScrlAiz.update: " + e.getMessage());
-        }
-
-        if (introMode) {
+        if (usesIntroDeformation(actId, aizState)) {
             // AIZ1_IntroDeform:
             // d0 = Events_fg_1; if non-negative, use Camera_X_pos_copy.
             int introOffset = AizPlaneIntroInstance.getIntroScrollOffset();
@@ -511,6 +499,16 @@ public class SwScrlAiz extends AbstractZoneScrollHandler
         return VISIBLE_LINES; // no water → all heat haze
     }
 
+    private boolean usesIntroDeformation(int act, AizZoneRuntimeState state) {
+        // A direct AIZ2 load also keeps Level_started_flag clear during its
+        // title card, but AIZ2_BackgroundInit dispatches AIZ2_Deform.
+        if (detachedPresentation || act != 0 || (state != null && state.isMainLevelPhaseActive())) {
+            return false;
+        }
+        var camera = GameServices.cameraOrNull();
+        return camera != null && !camera.isLevelStarted();
+    }
+
     private AizZoneRuntimeState resolveAizState() {
         if (detachedPresentation) return null;
         try {
@@ -542,14 +540,8 @@ public class SwScrlAiz extends AbstractZoneScrollHandler
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
         AizZoneRuntimeState state = resolveAizState();
-        boolean intro = false;
-        int introOffset = 0;
-        if (!detachedPresentation && context.act() == 0 && GameServices.hasRuntime()) {
-            intro =
-                    !GameServices.camera().isLevelStarted()
-                            && !AizPlaneIntroInstance.isMainLevelPhaseActive();
-            if (intro) introOffset = AizPlaneIntroInstance.getIntroScrollOffset();
-        }
+        boolean intro = usesIntroDeformation(context.act(), state);
+        int introOffset = intro ? AizPlaneIntroInstance.getIntroScrollOffset() : 0;
         boolean fire = state != null && state.isFireTransitionScrollActive();
         boolean haze =
                 !fire

@@ -16,8 +16,7 @@ You start with nothing and build a playable MICA in part 2. The later parts walk
 through the finished example. By the end you can make your own character in one game,
 and you know how to take it to every screen of all three.
 
-The example is a framework demonstration on the unpublished Mod API 0.7 candidate,
-not a released mod. All its art is original. It never ships a pixel taken from a ROM.
+The example demonstrates the Mod API. All its art is original. It never ships a pixel taken from a ROM.
 
 ## What you need
 

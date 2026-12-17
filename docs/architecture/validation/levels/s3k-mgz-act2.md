@@ -251,6 +251,12 @@ position before contact. It completes MGZ and admits Carnival Night,
 with later MGZ comparator differences and the full route still open.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-clears-switches-at-the-act-2-reload).
 
+## Spiral contact (2026-12-17)
+
+The [shared loop check](s3k-mgz-act1.md#spiral-contact-2026-12-17)
+covers capture and release. The Act 2 recordings also check the approach
+to the spirals at (8,832, 672) and (9,344, 1,600).
+
 ## Adjacent trigger-platform contact order (2026-12-02)
 
 `TestS3kMgzTriggerPlatformObject` runs both orders through live object
@@ -270,13 +276,63 @@ campaign timing and the wider route, team and viewport obligations remain
 open.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).
 
+## Escape ship and drill debris (2026-12-17)
+
+`TestMgzEndBossSlotRetirement` follows the parts through the last hit,
+the escape and the capsule. It exercises a low and an already raised
+cockpit, Knuckles' live drill trail, a full object table, the separate
+drilling encounter and a destructive rewind during the escape.
+A failed explosion allocation must leave the random state alone.
+The two arenas use the same three fragments. Their update order still
+depends on which slots are free.
+
+These tests start at the boss. Use the recorded team, solo Tails and
+Knuckles routes as well. The wider approaches and other rosters remain
+outside this check.
+
 ## Floating capsule and results (2026-12-02)
 
-`TestMgzDrillingRobotnikInstance` covers the lethal-hit dispatch, the capsule's
-first live-camera initialization, its button latch with and without a later
-support owner, and the results object's first dispatch during Tails carry.
+In the December 2 run, `TestMgzDrillingRobotnikInstance` covered the
+lethal hit, the capsule's first position relative to the camera, its
+button with and without a later support, and the first results update
+during Tails carry. The suite removed that class in `60fa8b63b3`.
+The release checks below cover a subset of the original assertions.
 The two maintained replays cover the complete results-art submission window.
 The Sonic+Tails standalone route compares the button contact that first
 diverged at f29755. The continuous campaign retains its masked V-int timing
 finding. Route, team, viewport and full-act certification remain open.
 [Checks and coverage](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-boss-capsule-and-results-dispatch).
+
+## The floating capsule's release order
+
+`TestS3kFloatingCapsuleRelease` opens the inverted capsule through
+its underside button. The button and two propellers take the first
+three available slots after the parent. A gap in that sequence is
+valid if another object already owns the slot. When the player hits
+the button from below, the button signals its parent after checking
+contact. The parent opens on its next turn. A destructive restore
+before the press must preserve that order, the propeller animation
+and the original button slot. The five fragments precede the nine animals.
+Only the explosion controller consumes random numbers during that
+release. Its first turn is on the opening pass, followed by six more
+draws at three-update intervals when space permits. The test also
+fills the later object slots to check partial allocation and the
+absence of random draws for an explosion that could not be created.
+
+The test follows a waiting child as the parent moves and through a
+destructive rewind. It checks the delay, the first movement towards
+the player and the exit to the left after results. In Marble Garden,
+the capsule starts moving left by one pixel on the results update.
+The last animal follows that movement before starting its own flight.
+The test exercises the shared release in Angel Island, Marble Garden,
+Launch Base and Lava Reef. It does not certify the approach to the
+boss or every viewport.
+
+When a waiting or departing animal leaves the horizontal range,
+`Sprite_CheckDelete` (sonic3k.asm:179030-179048) stops drawing it.
+`Delete_Current_Sprite` (sonic3k.asm:36148-36165) frees the slot
+on its next turn, even if the camera has moved back into range.
+The release test checks drawing and allocation on both sides of
+that boundary. It also removes the capsule after the animals start
+their flight, validates rewind references and rebuilds the animals
+twice from the last occupied turn.

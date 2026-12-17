@@ -88,16 +88,88 @@ def completed_summary(log, exit_code):
                  'OutOfMemoryError', 'Java heap space', 'COMPILATION ERROR',
                  'No tests were executed', 'No tests matching pattern')
     require(not any(item in log for item in forbidden), 'Maven compilation/fork/selection failure')
-    require('[INFO] Finished at:' in log, 'Maven run did not finish')
-    matches = re.findall(r'Tests run: ([\d,]+), Failures: ([\d,]+), Errors: ([\d,]+), Skipped: ([\d,]+)', log)
-    require(bool(matches), 'Maven produced no final test summary')
-    summary = tuple(int(value.replace(',', '')) for value in matches[-1])
+    finished = list(re.finditer(r'^\[INFO\] Finished at:[ \t]+\S.*$', log, re.MULTILINE))
+    require(len(finished) == 1, 'Maven run did not finish exactly once')
+    matches = list(re.finditer(
+        r'^\[(?:INFO|WARNING|ERROR)\] Tests run: ([\d,]+), Failures: ([\d,]+), '
+        r'Errors: ([\d,]+), Skipped: ([\d,]+)[ \t]*$', log, re.MULTILINE))
+    require(len(matches) == 1, 'Maven produced no unique final test summary')
+    summary = tuple(int(value.replace(',', '')) for value in matches[0].groups())
     tests, failures, errors, skips = summary
-    require(tests > skips and errors == 0, f'invalid release trace summary: {summary}')
+    require(tests > skips and failures <= tests - skips and errors == 0,
+            f'invalid release trace summary: {summary}')
     require(exit_code == (1 if failures else 0), 'Maven exit disagrees with assertion failures')
-    require(('[INFO] BUILD FAILURE' if exit_code else '[INFO] BUILD SUCCESS') in log,
+    # Maven 3.10 logs the failure banner at ERROR. A suite line, embedded
+    # message or banner from another invocation cannot supply the verdict.
+    banners = list(re.finditer(r'^\[(\w+)\] BUILD (FAILURE|SUCCESS)[ \t]*$', log, re.MULTILINE))
+    expected = {('INFO', 'FAILURE'), ('ERROR', 'FAILURE')} if exit_code else {('INFO', 'SUCCESS')}
+    require(len(banners) == 1 and banners[0].groups() in expected
+            and matches[0].end() < banners[0].start() < finished[0].start(),
             'Maven build conclusion disagrees with exit')
     return summary
+
+
+CD_STAGE = 'com.openggf.game.soniccd.TestSonicCdStageTraceReplay'
+CD_CHAIN = 'com.openggf.game.soniccd.TestSonicCdRunChain'
+CD_NATIVE_CONTROLS = {
+    f'{CD_STAGE}#{method}' for method in (
+        'replayMatchesTrace', 'changedCompletedSampleFailsJUnitAndPublishesPhysicalRow',
+        'rejectsWrongMovieAndDiscBeforePreparingAnyRow')
+}
+ABORTED = 'org.opentest4j.TestAbortedException'
+MISSING_NATIVE_ROOT = ('Set soniccd.native.root (or soniccd.media.root) for native fixture '
+                       'rehost-fixtures/R52B/trace/metadata.json')
+# The canonical trace profile also selects five opt-in cases. Match the
+# actual JUnit assumption or property condition as well as the policy ID.
+OPTIONAL_ASSUMPTIONS = {
+    **dict.fromkeys(CD_NATIVE_CONTROLS, MISSING_NATIVE_ROOT),
+    'com.openggf.tests.trace.TestTraceBaselineRegression#knownRedTraceFrontiersDoNotRegress':
+        'Report-backed trace baseline audit is opt-in; run the trace sweep first, then set -Dtrace.baseline.enabled=true',
+    'com.openggf.tests.trace.TestTraceDataAuxSchemaPerformance#measuresPostLoadMissingSchemaQueriesOnLargestFixture':
+        'opt in with -Dopenggf.trace.auxSchemaBenchmark=true',
+}
+OPTIONAL_PROPERTIES = {
+    'com.openggf.tests.trace.runs.TestTraceRunActivePayloadPerformance#allSegmentsStayWithinFixedDescriptorAndInstalledCaps':
+        'openggf.trace.activePayloadBenchmark',
+    'com.openggf.tests.trace.runs.TestTraceRunActivePayloadPerformance#installedRootModelIncludesTheRealPreparedLaunchGraph':
+        'openggf.trace.activePayloadBenchmark',
+    'com.openggf.tests.trace.runs.TestTraceRunDescriptorPlanningPerformance#compactDescriptorsRetainLessHeapWithoutOwningEagerPayloads':
+        'openggf.trace.segmentDescriptorBenchmark',
+}
+
+
+def validate_trace_skips(root):
+    """Validate individual skips before either coverage or evidence collection."""
+    suite = root.get('name', '')
+    cases = list(root.iter('testcase'))
+    skipped = [case for case in cases if case.find('skipped') is not None]
+    require(int(root.get('skipped', len(skipped))) == len(skipped), f'XML skipped counter disagrees: {suite}')
+    for case in skipped:
+        identity = f"{case.get('classname')}#{case.get('name')}"
+        entry = case.find('skipped')
+        allowed = False
+        if identity in OPTIONAL_ASSUMPTIONS:
+            reason = 'Assumption failed: ' + OPTIONAL_ASSUMPTIONS[identity]
+            # Surefire puts aborted assumptions in a CDATA stack trace.
+            detail = (entry.text or '').split('\n', 1)[0]
+            allowed = (entry.get('type') == ABORTED and detail == f'{ABORTED}: {reason}'
+                       and entry.get('message', reason) == reason)
+            if identity in CD_NATIVE_CONTROLS:
+                allowed = allowed and not any(
+                    prop.get('value', '').strip() for prop in root.findall('properties/property')
+                    if prop.get('name') in ('soniccd.native.root', 'soniccd.media.root'))
+        elif identity in OPTIONAL_PROPERTIES:
+            prop = OPTIONAL_PROPERTIES[identity]
+            allowed = (entry.get('message') == f'System property [{prop}] does not exist'
+                       and not entry.get('type') and not entry.text)
+        require(allowed and case.get('classname') == suite and len(case.findall('skipped')) == 1
+                and case.find('failure') is None and case.find('error') is None,
+                f'required replay skipped: {identity}')
+    if suite == CD_STAGE:
+        names = {case.get('name') for case in cases if case.get('classname') == CD_STAGE}
+        require({'canonicalStage(CdStagePayload)[1]', 'canonicalStage(CdStagePayload)[2]'} <= names,
+                'missing canonical Sonic CD stage replay')
+    return len(skipped)
 
 
 def normalize(value, tree):
@@ -141,6 +213,7 @@ def collect(tree, start, log_path, exit_code):
             root = ET.parse(path).getroot()
         except ET.ParseError as error:
             raise EvidenceError(f'malformed XML {path}: {error}') from error
+        validate_trace_skips(root)
         cases = list(root.iter('testcase'))
         suite_name = root.get('name', '')
         declared = int(root.get('tests', '-1'))
@@ -183,8 +256,7 @@ def collect(tree, start, log_path, exit_code):
                     break
             require(outcome['status'] != 'error', f'test error: {identity}')
             replay = classname.split('$')[0].endswith(('TraceReplay', 'RunChain'))
-            if replay:
-                require(outcome['status'] != 'skipped', f'required replay skipped: {identity}')
+            if replay and outcome['status'] != 'skipped':
                 executed_replays += 1
             if identity in tests:
                 previous = dict(tests[identity])

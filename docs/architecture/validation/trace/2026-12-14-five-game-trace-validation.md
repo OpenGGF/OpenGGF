@@ -140,9 +140,9 @@ rows without a gameplay step. Movie consumption still covers those rows.
 
 Four bonus recordings had both chain and standalone results in the
 full sweep. Running every cartridge entry separately extended that
-check to all 33 bonus stages. Each standalone bonus replay ends on
-the last row before departure from game mode 12. The continuous run
-compares three more rows per stage, including the departure.
+check to all 33 bonus stages. At the time, each standalone bonus replay
+ended on the last row before departure from game mode 12. The continuous
+run compared three more rows per stage, including the departure.
 
 The fresh starts compared 1,864,297 rows in total. The other 230 entries
 matched the lengths of their continuous comparisons exactly. We joined
@@ -151,6 +151,28 @@ again with both sets of attempts.
 The continuous runs covered the 99 departure rows. Each had a lead
 observation. Three also had a partner, giving 102 actor comparisons. The extra
 replays add no rows to the fleet total.
+
+### Bonus exit review, 17 December 2026
+
+The original standalone totals above predate #849. The recorder can
+observe the reload bit on the final playable update. `LevelLoop`
+(sonic3k.asm:7916-7928) increments the level counter and processes the
+objects before checking for a restart. `Level` (sonic3k.asm:7536-7537)
+then sets bit 7 of the game mode.
+
+On all 33 installed bonus exits, the raw frame and 16-bit level counter
+each advanced by one on the transition to `0x8C`. The next observation
+held the level counter. The standalone checks compared 62,461 rows.
+Continuous play compared 62,527, including two more updates per exit.
+The fleet still counts each recording once.
+
+The old window audit stopped before the final update. On Gumball it
+expected 1,277 rows from a replay that compared 1,278. The audit now
+counts the departure only for a contiguous, full level update at the
+reload boundary with a single counter step. It rejects both a missing
+update and an extra one. The tests also cover counter wrap, a hold, a
+counter jump, a missing physical row and a change of mode without a
+reload.
 
 ## Native evidence
 

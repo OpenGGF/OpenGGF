@@ -126,7 +126,6 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
     private int angle;
     private int waitTimer;
     private int pushCounter;
-    private boolean standingThisFrame;
     private boolean p1Standing;
     private boolean waitingForOnscreen = true;
     private boolean placeholderRenderedOnscreen;
@@ -171,6 +170,13 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // loc_1DC98 (sonic3k.asm:41075-41080) clears this rider's bit on
+        // an active miss. A skipped P2 pass never reaches this branch.
+        return true;
+    }
+
+    @Override
     public boolean usesInstanceSolidStateLatchKey() {
         // Dynamic spawn coordinates follow the moving platform, but native
         // standing/pushing bits remain owned by this one SST instance.
@@ -198,9 +204,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        boolean standing = standingThisFrame;
         boolean pushing = pushingThisFrame;
-        standingThisFrame = false;
         p1Standing = false;
         pushingThisFrame = false;
 
@@ -217,7 +221,8 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
         switch (phase) {
             case WAIT_STANDING -> {
-                if (standing) {
+                // loc_89FB6 (sonic3k.asm:187506-187515) tests only p1_standing_bit.
+                if (hasStandingRider(ObjectPlayerParticipationPolicy.MAIN_ONLY_NATIVE)) {
                     phase = Phase.JITTER_WAIT;
                     waitTimer = JITTER_TIMER;
                 }
@@ -227,12 +232,12 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
             case FOLLOW_FLOOR -> updateFollowFloor(playerEntity);
             case FALLING -> updateFalling();
             case WAIT_STANDING_SINK -> {
-                if (standing) {
+                if (hasStandingRider(ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
                     phase = Phase.SINKING;
                 }
             }
             case SINKING -> {
-                if (standing) {
+                if (hasStandingRider(ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
                     y++;
                 } else {
                     phase = Phase.REBOUNDING;
@@ -253,6 +258,23 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         if (camera != null) {
             CameraMotionInternalAccess.clearFastVerticalScrollRequest(camera);
         }
+    }
+
+    // loc_8A178 and loc_8A192 (sonic3k.asm:187693-187717) read standing_mask
+    // before SolidObjectFull (sonic3k.asm:41045-41054). The offscreen P2 path
+    // keeps the bit without carrying the rider or sending another contact.
+    private boolean hasStandingRider(ObjectPlayerParticipationPolicy policy) {
+        var services = tryServices();
+        if (services == null || services.objectManager() == null) {
+            return false;
+        }
+        var objects = services.objectManager();
+        for (var player : services.playerQuery().playersFor(policy)) {
+            if (objects.hasObjectStandingBit(player, this)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Phase initialPhase(int subtype) {
@@ -532,7 +554,6 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
         if (contact.standing()) {
-            standingThisFrame = true;
             if (player != null && player == services().playerQuery().mainPlayerOrNull()) {
                 p1Standing = true;
             }
@@ -599,7 +620,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
                 angle & 0xFF,
                 waitTimer & 0xFF,
                 pushCounter & 0xFF,
-                standingThisFrame,
+                hasStandingRider(ObjectPlayerParticipationPolicy.NATIVE_P1_P2),
                 pushingThisFrame);
     }
 

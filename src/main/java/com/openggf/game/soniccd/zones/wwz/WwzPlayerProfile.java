@@ -248,6 +248,32 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
 
     // ---- CdZonePlayerProfile -----------------------------------------------------------
 
+    /**
+     * Captures the stage's {@code palCycleTimers} and {@code palCycleSteps}
+     * ({@code Level/_Definitions.inc:319-320}) owned by {@link WwzPaletteCycle}, which drive
+     * {@code ObjBouncePlatform} and {@link #checkBouncyFloor}.
+     */
+    @Override
+    public Object captureSignals(CdLevel level) {
+        WwzPaletteCycle cycle = paletteCycle(level);
+        return cycle == null ? null : cycle.captureState();
+    }
+
+    @Override
+    public void restoreSignals(CdLevel level, Object snapshot) {
+        if (!(snapshot instanceof WwzPaletteCycle.RewindState state)) return;
+        WwzPaletteCycle cycle = paletteCycle(level);
+        if (cycle != null) cycle.restoreState(state);
+    }
+
+    private static WwzPaletteCycle paletteCycle(CdLevel level) {
+        LevelManager levels = com.openggf.game.GameServices.levelOrNull();
+        return levels != null && levels.getCurrentLevel() == level
+                && levels.getAnimatedPaletteManager() instanceof WwzPaletteCycle cycle
+                && cycle.ownsLevel(level)
+                ? cycle : null;
+    }
+
     @Override
     public boolean extendedCamera() {
         return false;

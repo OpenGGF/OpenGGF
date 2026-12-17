@@ -5,7 +5,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -66,6 +66,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
     private boolean waitingForOnscreen = true;
     private boolean placeholderRenderedOnscreen;
     private boolean initialized;
+    private boolean deletionScheduled;
 
     public DragonflyBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Dragonfly", Sonic3kObjectArtKeys.DRAGONFLY,
@@ -74,32 +75,62 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        if (isDestroyed()) {
+        if (deletionScheduled) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             return;
         }
         if (waitingForOnscreen) {
-            if (!placeholderRenderedOnscreen) {
-                updateDynamicSpawn(currentX, currentY);
-                return;
+            if (placeholderRenderedOnscreen) {
+                waitingForOnscreen = false;
+                placeholderRenderedOnscreen = false;
+            } else if (releaseIfOutOfRange()) {
+                // Obj_WaitOffscreen goes straight to Delete_Current_Sprite
+                // on a miss (sonic3k.asm:180362-180388).
+                ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             }
-            waitingForOnscreen = false;
-            placeholderRenderedOnscreen = false;
-            updateDynamicSpawn(currentX, currentY);
             return;
         }
         if (!initialized) {
             initialized = true;
             initializeRomSetupState();
             spawnInitialChildren();
-            updateDynamicSpawn(currentX, currentY);
-            return;
+        } else {
+            switch (state) {
+                case PATROLLING -> updatePatrol();
+                case WAITING -> updateWait();
+            }
         }
+        // Obj_Dragonfly ends in Sprite_CheckDeleteTouch after movement.
+        // loc_85088 releases the placement and sets status bit 7 now, but
+        // the slot executes Delete_Current_Sprite on its next dispatch
+        // (sonic3k.asm:193839-193845,179103-179110,179039-179048).
+        deletionScheduled = releaseIfOutOfRange();
+    }
 
-        switch (state) {
-            case PATROLLING -> updatePatrol();
-            case WAITING -> updateWait();
+    private boolean releaseIfOutOfRange() {
+        if (tryServices() == null || services().camera() == null || isInRangeAt(currentX)) {
+            return false;
         }
-        updateDynamicSpawn(currentX, currentY);
+        ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+        return true;
+    }
+
+    @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+    @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
+
+    @Override protected void onRemovedFromObjectManager() {
+        // Explicit unload also retires the chain, in each child's own turn.
+        deletionScheduled = true;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (!deletionScheduled) super.appendRenderCommands(commands);
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return initialized && !deletionScheduled && !isDestroyed();
     }
 
     @Override
@@ -121,7 +152,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
 
     @Override
     public int getCollisionFlags() {
-        return waitingForOnscreen || !initialized ? 0 : super.getCollisionFlags();
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
     }
 
     private void updatePatrol() {
@@ -264,16 +295,13 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
         return state == State.WAITING;
     }
 
-    private static DragonflyBadnikInstance findLiveDragonflyParent(RewindRecreateContext ctx) {
-        if (ctx == null || ctx.objectServices() == null || ctx.objectServices().objectManager() == null) {
-            return null;
-        }
-        for (ObjectInstance instance : ctx.objectServices().objectManager().getActiveObjects()) {
-            if (instance instanceof DragonflyBadnikInstance dragonfly && !dragonfly.isDestroyed()) {
-                return dragonfly;
-            }
-        }
-        return null;
+    // Child_Draw_Sprite and Child_DrawTouch_Sprite check parent3 status bit 7
+    // after dispatch. Go_Delete_Sprite sets the same bit on this child before
+    // the next link runs (sonic3k.asm:178137-178149,179227-179230).
+    private static boolean anchorRetired(AbstractObjectInstance anchor) {
+        return anchor == null || anchor.isDestroyed()
+                || anchor instanceof DragonflyBadnikInstance body && body.deletionScheduled
+                || anchor instanceof LinkedBodyChild link && link.deletionScheduled;
     }
 
     public static final class WingChild extends AbstractObjectInstance implements RewindRecreatable {
@@ -283,47 +311,45 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
         private DragonflyBadnikInstance parent;
         private int animationIndex;
         private boolean setupFrame = true;
+        private boolean deletionScheduled;
 
         WingChild(DragonflyBadnikInstance parent) {
-            super(new ObjectSpawn(parent.getX(), parent.getY(), 0, 0, 0, false, 0),
-                    "DragonflyWingChild");
+            this(new ObjectSpawn(parent.getX(), parent.getY(), 0, 0, 0, false, 0));
             this.parent = parent;
+        }
+
+        private WingChild(ObjectSpawn spawn) {
+            super(spawn, "DragonflyWingChild");
         }
 
         @Override
         public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            DragonflyBadnikInstance liveParent = findLiveDragonflyParent(ctx);
-            return liveParent == null ? null : new WingChild(liveParent);
+            // Restore resolves the captured reference. A retiring wing has no parent.
+            return new WingChild(ctx.spawn());
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (parent.isDestroyed()) {
-                setDestroyed(true);
+            if (deletionScheduled) {
+                ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
+            // loc_8DF52 refreshes position before Child_Draw_Sprite
+            // (sonic3k.asm:194024-194035).
             if (setupFrame) {
                 setupFrame = false;
-            } else {
+            } else if (parent != null) {
+                updateDynamicSpawn(parent.getX(), parent.getY());
                 animationIndex = (animationIndex + 1) & 0x03;
             }
-            updateDynamicSpawn(getX(), getY());
+            if (anchorRetired(parent)) {
+                deletionScheduled = true;
+                parent = null;
+            }
         }
 
-        @Override
-        public int getX() {
-            return parent.getX();
-        }
-
-        @Override
-        public int getY() {
-            return parent.getY();
-        }
-
-        @Override
-        public int getOutOfRangeReferenceX() {
-            return parent.getX();
-        }
+        @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+        @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
 
         @Override
         public int getPriorityBucket() {
@@ -342,7 +368,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) {
+            if (deletionScheduled || isDestroyed()) {
                 return;
             }
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.DRAGONFLY);
@@ -391,6 +417,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
         // (SlotAllocator.allocateAfter), so no explicit visibility delay is
         // modelled here.
         private boolean returnGateBit;
+        private boolean deletionScheduled;
 
         private LinkedBodyChild() {
             this(new DragonflyBadnikInstance(new ObjectSpawn(0, 0, 0, 0, 0, false, 0)), 0, 0);
@@ -402,8 +429,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
 
         LinkedBodyChild(DragonflyBadnikInstance parent, AbstractObjectInstance followAnchor,
                         int subtype, int segmentIndex) {
-            super(new ObjectSpawn(parent.getX(), parent.getY(), 0, subtype, 0, false, 0),
-                    "DragonflyLinkedBodyChild");
+            this(new ObjectSpawn(parent.getX(), parent.getY(), 0, subtype, 0, false, 0));
             this.parent = parent;
             this.followAnchor = followAnchor;
             this.subtype = subtype;
@@ -414,33 +440,42 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
             this.countdown = subtype;
         }
 
+        private LinkedBodyChild(ObjectSpawn spawn) {
+            super(spawn, "DragonflyLinkedBodyChild");
+        }
+
         @Override
         public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            DragonflyBadnikInstance liveParent = findLiveDragonflyParent(ctx);
-            if (liveParent == null) {
-                return null;
-            }
-            ObjectSpawn spawn = ctx.spawn();
-            int restoredSubtype = spawn != null ? spawn.subtype() : 0;
-            int restoredSegmentIndex = restoredSubtype >> 1;
-            return new LinkedBodyChild(liveParent, liveParent, restoredSubtype, restoredSegmentIndex);
+            return new LinkedBodyChild(ctx.spawn());
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (parent.isDestroyed()) {
-                setDestroyed(true);
+            if (deletionScheduled) {
+                ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
+            // loc_8DE26 runs the segment routine even on the final turn
+            // (sonic3k.asm:193914-193919).
+            if (followAnchor != null) {
+                advanceSegment();
+                updateDynamicSpawn(childX, childY);
+            }
+            if (anchorRetired(followAnchor)) {
+                deletionScheduled = true;
+                parent = null;
+                followAnchor = null;
+            }
+        }
+
+        private void advanceSegment() {
             if (setupFrame) {
                 setupFrame = false;
-                updateDynamicSpawn(childX, childY);
                 return;
             }
             if (countdown >= 0) {
                 updateParentRelativeY();
                 countdown--;
-                updateDynamicSpawn(childX, childY);
                 return;
             }
             if (verticalPhase == PHASE_FOLLOW_PARENT_OFFSET) {
@@ -449,8 +484,14 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
             updateHorizontalSwing();
             moveHorizontally();
             updateVerticalPhase();
-            updateDynamicSpawn(getX(), getY());
         }
+
+        @Override protected void onRemovedFromObjectManager() {
+            deletionScheduled = true;
+        }
+
+        @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+        @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
 
         @Override
         public int getX() {
@@ -464,7 +505,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public int getOutOfRangeReferenceX() {
-            return parent.getX();
+            return parent == null ? childX : parent.getX();
         }
 
         boolean isReturningToParentY() {
@@ -477,7 +518,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
         }
 
         private void updateParentRelativeY() {
-            childY = followAnchor.getY() + childDy;
+            childY = (followAnchor.getY() + childDy) & 0xFFFF;
         }
 
         private void updateHorizontalSwing() {
@@ -508,20 +549,19 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
         }
 
         private void moveTowardParentY() {
-            int parentY = followAnchor.getY();
-            int nextY = childY + childDx;
-            if ((childDx > 0 && nextY >= parentY) || (childDx < 0 && nextY <= parentY)) {
-                childY = parentY;
+            // loc_8DEB6 waits for word equality, even if the anchor crosses
+            // this link. loc_8DEF4 instead compares unsigned offset words
+            // (sonic3k.asm:193973-194020,194052-194059).
+            childY = (childY + childDx) & 0xFFFF;
+            if (childY == (followAnchor.getY() & 0xFFFF)) {
                 verticalPhase = PHASE_WAIT_FOR_PARENT_TO_REACH_OPPOSITE_OFFSET;
                 childDx = -childDx;
                 childDy = -childDy;
-                return;
             }
-            childY = nextY;
         }
 
         private void waitForParentOppositeOffset() {
-            int targetY = followAnchor.getY() + childDy;
+            int targetY = (followAnchor.getY() + childDy) & 0xFFFF;
             if ((childDy >= 0 && targetY > childY) || (childDy < 0 && targetY < childY)) {
                 return;
             }
@@ -538,7 +578,12 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public int getCollisionFlags() {
-            return COLLISION_FLAGS;
+            return publishesTouchResponseListEntryThisFrame() ? COLLISION_FLAGS : 0;
+        }
+
+        @Override
+        public boolean publishesTouchResponseListEntryThisFrame() {
+            return !deletionScheduled && !isDestroyed();
         }
 
         @Override
@@ -558,7 +603,7 @@ public final class DragonflyBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) {
+            if (deletionScheduled || isDestroyed()) {
                 return;
             }
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.DRAGONFLY);

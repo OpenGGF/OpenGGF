@@ -177,7 +177,7 @@ public final class StageplayRouteProtocol {
                     source.puppets().stream()
                             .filter(p -> p.actorId().equals(request.actorId()))
                             .findFirst()
-                            .orElseThrow(() -> new IOException("Route performer is not a Puppet"));
+                            .orElseThrow(() -> new IOException("Route performer is not a Live player"));
             var changed =
                     stripped.puppets().stream()
                             .filter(p -> p.actorId().equals(request.actorId()))
@@ -201,12 +201,7 @@ public final class StageplayRouteProtocol {
             if (!expectedTracks.equals(stripped.inputTracks()))
                 throw new IOException("Route changed unrelated frozen input tracks");
             stripped = stripped.withInputTracks(source.inputTracks());
-            var restored =
-                    new StageplayDocument.PuppetTrack(
-                            changed.actorId(),
-                            changed.snapToFloor(),
-                            changed.collisionPath(),
-                            original.commands());
+            var restored = changed.withCommands(original.commands());
             stripped =
                     stripped.withPuppets(
                             stripped.puppets().stream()

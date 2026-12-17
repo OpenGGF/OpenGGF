@@ -26,7 +26,7 @@ When this guide and their source differ, the source is authoritative. Build and 
 from a checkout with `python3 examples/build_example.py <name> --run` (Java 25 and Maven, and
 your ROM set up as for the engine).
 
-Scenes are part of the Mod API 0.7 candidate and need the JVM build. Their types live in two
+Scenes use the Mod API and need the JVM build. Their types live in two
 packages: `com.openggf.mods.code` (`GgfMod`, `ModContext`) to register, and
 `com.openggf.mods.scene` (`ModScene`, `SceneContext`, `SceneCanvas` and the rest) to run.
 
@@ -439,8 +439,7 @@ The shared racing `ClientRaceSession` accepts preference snapshots and owns its
 bounded, cached player-message history. Room hosts enforce Full Chat, Quick Chat
 or Off independently of those personal display choices. Full Chat includes Quick
 Chat; quick requests transmit semantic phrase IDs and hosts attach the current
-track context. The unpublished 0.7 candidate includes these additions with racing
-protocol 8, which also includes broker-bound listed joins, explicit listener
+track context. Racing protocol 8 supports these features along with broker-bound listed joins, explicit listener
 admission, complete `DirectRoomRegistration` ownership, owner-acknowledged route
 retirement and host-frozen round launches. Start a listed listener with
 `JdkRaceHostServer.startTlsBrokerPending`, then await
@@ -452,9 +451,8 @@ connects through the local listener even when the published address is remote.
 When a hosted level loads, submit its `TrackValidationProfile` with
 `JdkRaceHostServer.applyTrackValidationProfile`. The host coalesces updates on
 a reserved room control slot, so a full data mailbox cannot discard the bounds.
-Rebuild
-client mods against its regenerated candidate signature pin; older peers reject
-the protocol version during admission.
+Rebuild client mods with the matching SDK. Older peers reject the protocol
+version during admission.
 
 ## 3. Drawing
 

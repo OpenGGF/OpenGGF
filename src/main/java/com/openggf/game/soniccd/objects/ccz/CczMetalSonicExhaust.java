@@ -5,6 +5,8 @@ import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 
 import java.util.List;
 
@@ -13,9 +15,10 @@ import java.util.List;
  * parent $10 left of it ($10 right when the parent faces right) at its Y, animating
  * {@code MetalSonicExhaustAnims}, and deletes itself as soon as the parent's slot no longer holds object $31.
  * Width/height are never set (it has no touch or solidity); priority 3, tile $3D0, the parent's sprite sheet.
+ * A rewind restore rebuilds it under its captured parent; without that parent it has nothing to follow and is not rebuilt.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczMetalSonicExhaust extends CczObject implements ObjectVisualFacing.NonDirectional {
+public final class CczMetalSonicExhaust extends CczObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
     private final CczMetalSonic parent;
     /** The slot of {@code parent} the native child stores and tests each turn ({@code cmpi.b #$31,obj.id(a1)}). */
     private int parentSlot = -1;
@@ -24,6 +27,12 @@ public final class CczMetalSonicExhaust extends CczObject implements ObjectVisua
         super(spawn, "Metal Sonic exhaust");
         this.parent = parent;
         this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
+    }
+
+    @Override
+    public CczMetalSonicExhaust recreateForRewind(RewindRecreateContext context) {
+        CczMetalSonic metal = context.capturedParent(CczMetalSonic.class);
+        return metal == null ? null : new CczMetalSonicExhaust(context.spawn(), metal);
     }
 
     @Override
@@ -38,7 +47,7 @@ public final class CczMetalSonicExhaust extends CczObject implements ObjectVisua
             return;
         }
         int d0 = parent.xPosition() - 0x10;
-        if ((parent.spriteFlip() & 1) != 0) d0 += 0x20;                    // btst #0,obj.flags(a1)
+        if (parent.statusFacingRight()) d0 += 0x20;                    // btst #0,obj.flags(a1)
         x = d0 & 0xFFFF;
         y = parent.yPosition();
         if (animator == null) animator = CczObjectArt.animator(provider(), "metalSonicExhaustAnimations", 0);

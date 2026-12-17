@@ -47,7 +47,18 @@ public final class CczFlipperLaunch {
     public static boolean launch(AbstractPlayableSprite player, ObjectServices services) {
         if (!player.isOnObject()) return false;                           // btst #3,oFlags(a0)
         ObjectInstance standing = CczFlipperObject.standingOn(player);
-        if (standing == null) standing = player.getLatchedSolidObjectInstance();
+        if (standing == null && !player.isLatchedSolidObjectReleased()) {
+            ObjectInstance latched = player.getLatchedSolidObjectInstance();
+            if (latched != null && !(latched instanceof CczFlipperObject) && !latched.isDestroyed()) {
+                var objects = services != null ? services.objectManager()
+                        : player.currentLevelManagerIfAvailable() != null
+                                ? player.currentLevelManagerIfAvailable().getObjectManager() : null;
+                ObjectInstance riding = objects == null ? null : objects.getRidingObject(player);
+                if (riding == null || riding == latched) {
+                    standing = latched;
+                }
+            }
+        }
         if (!(standing instanceof CczFlipper flipper)) return false;      // cmpi.b #$1E,oID(a1)
         if (services != null) services.playSfx(SPRING_SOUND);
         flipper.flipperSwing();

@@ -3,8 +3,10 @@ package com.openggf.game.soniccd.objects.mmz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 
 import java.util.List;
@@ -21,7 +23,9 @@ public final class MmzPropeller extends MmzObject implements ObjectVisualFacing.
     private int timer;                           // oVar2A
     private int speed = 0x10000;                 // oVar2C
     private boolean initialised;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
 
     public MmzPropeller(ObjectSpawn spawn) {
@@ -90,6 +94,8 @@ public final class MmzPropeller extends MmzObject implements ObjectVisualFacing.
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }
     @Override protected int despawnX() { return initialX; }
 
+    int mapFrame() { return mapFrame; }
+
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (!initialised) return;
@@ -98,26 +104,31 @@ public final class MmzPropeller extends MmzObject implements ObjectVisualFacing.
 
     /** A blade ({@code PropellerObject} with a nonzero subtype, objects/r8/propeller.asm:124-246). */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-    static final class Blade extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional {
-        private final MmzPropeller base;
-        /** oVar3E: the base's slot, which the blade tests each turn (objects/r8/propeller.asm:125-126). */
-        private final int baseSlot;
-        private final int offsetY;               // oVar3C
-        private final boolean flipped;
+    static final class Blade extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
+            SpawnRewindRecreatable {
+        /** oVar3E: the base's slot, which the blade tests and reads each turn (objects/r8/propeller.asm:125-141). */
+        private int baseSlot = -1;
+        private int offsetY;                     // oVar3C
+        private boolean flipped;
         private int routine;
         private int timer;                       // oVar2A
         private int collision;
         private int mapFrame;
         private int anim;
-        private CdAnimator animator;
+        private transient CdAnimator animator;
+        private final CdAnimator.StageRewind rewindAnimation =
+                new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
         private boolean initialised;
 
         Blade(ObjectSpawn spawn, MmzPropeller base, int offsetY, boolean flipped) {
-            super(spawn, "PropellerBlade");
-            this.base = base;
-            this.baseSlot = base.getSlotIndex();
+            this(spawn);
+            this.baseSlot = base == null ? -1 : base.getSlotIndex();
             this.offsetY = offsetY;
             this.flipped = flipped;
+        }
+
+        private Blade(ObjectSpawn spawn) {
+            super(spawn, "PropellerBlade");
             this.priority = 3;
             this.tileWord = MmzObjectArt.PROPELLER_TILE;
             this.width = 0x20;
@@ -127,7 +138,8 @@ public final class MmzPropeller extends MmzObject implements ObjectVisualFacing.
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            if (!slotHoldsId(baseSlot, 0x28)) {             // cmpi.b #$28,oID(a1); beq / jmp DeleteObject
+            ObjectInstance base = slotHoldsId(baseSlot, 0x28) ? slotOccupant(baseSlot) : null;
+            if (base == null) {                              // cmpi.b #$28,oID(a1); beq / jmp DeleteObject
                 setDestroyed(true);
                 return;
             }
@@ -186,6 +198,13 @@ public final class MmzPropeller extends MmzObject implements ObjectVisualFacing.
             animator.step();
             mapFrame = animator.mapFrame();
         }
+
+        int baseSlot() { return baseSlot; }
+        int offsetY() { return offsetY; }
+        boolean flipped() { return flipped; }
+        int routine() { return routine; }
+        int timer() { return timer; }
+        int mapFrame() { return mapFrame; }
 
         @Override public int getCollisionFlags() { return collision; }
         @Override public int getCollisionProperty() { return 0; }

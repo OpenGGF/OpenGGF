@@ -90,16 +90,16 @@ public final class HpzCraneEmeraldDebrisObjectInstance extends AbstractHpzCutsce
     }
 
     private void updateSparkle() {
-        int subtype = spawn.subtype() & 0xFF;
+        if (phase == PHASE_INIT) {
+            // loc_6518A falls through to loc_651AC (sonic3k.asm:133041-133059).
+            // Subtype zero takes the first random offset on this same turn.
+            anim.mappingFrame = 0x12;
+            highPriority = true;
+            y = (y + 0x30) & 0xFFFF;
+            timer = (spawn.subtype() & 0xFF) * 2;
+            phase = PHASE_WAIT;
+        }
         switch (phase) {
-            case PHASE_INIT -> {
-                // loc_6518A: ObjDat3_66512 frame $12, y += $30, $2E = subtype*2.
-                anim.mappingFrame = 0x12;
-                highPriority = true;
-                y = (y + 0x30) & 0xFFFF;
-                timer = subtype * 2;
-                phase = PHASE_WAIT;
-            }
             case PHASE_WAIT -> {
                 timer = (short) (timer - 1);
                 if (timer >= 0) {

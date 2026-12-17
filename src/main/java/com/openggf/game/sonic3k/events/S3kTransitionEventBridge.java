@@ -21,10 +21,6 @@ public interface S3kTransitionEventBridge {
     default void preparePreloadedActTitleCardCompletion() {
     }
 
-    /** Delegates Big Arm's falling-floor handoff to LBZ2's retained workers. */
-    default void prepareLbzBigArmFloorTransition() {
-    }
-
     /** Loads the native LBZ post-Big-Arm PLC before the replacement head. */
     default void loadLbzBigArmPostGatePlc() {
     }

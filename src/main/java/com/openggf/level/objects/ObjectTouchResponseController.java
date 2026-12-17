@@ -1695,7 +1695,12 @@ final class ObjectTouchResponseController {
                 // Requires the concrete playable type, but still goes through ObjectServices.
                 if (player instanceof AbstractPlayableSprite aps) {
                     var level = objectManager.services().levelManager();
+                    // HurtPlayer takes one slot during the player's scan. Deferring the entire spill
+                    // would miss its turn in this pass (Level/Palmtree Panic/Player Object Collision.asm:229-238).
+                    var module = objectManager.services().gameModule();
                     boolean admitOwner = ObjectManagerInternalAccess.dispatchesPlainSpillOwner(objectManager)
+                            || (module != null && module.getGameService(
+                                    com.openggf.game.internal.LostRingSpillAtOwnerTurn.class) != null)
                             || (objectManager.touchUsesPreviousCollisionResponseList()
                                 && objectManager.lostRingRemainderAllocatesAfterOwnerSlot());
                     if (level != null && admitOwner) {

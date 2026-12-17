@@ -22,7 +22,7 @@ import java.util.List;
  * <p>Not modelled: {@code time_stop} (the object stops moving while it is nonzero, :81-83), which no
  * other hosted object models either.
  */
-public final class ObjMovingSpring extends CdObject implements ObjectVisualFacing.NonDirectional {
+public final class ObjMovingSpring extends CdObject implements ObjectVisualFacing.NonDirectional, SharedAttachedSpring.Carrier {
     private boolean initialised;
     private int routine;
     private int originX;                         // obj.var_36
@@ -64,7 +64,7 @@ public final class ObjMovingSpring extends CdObject implements ObjectVisualFacin
         int subtype = getSpawn().subtype() & 0xFF;
         ObjectSpawn topSpawn = new ObjectSpawn(x, y - 0x10, 0x0A, subtype, 0, false, 0);
         if ((subtype & 0xC) == 0) {
-            objects.addDynamicObject(new SharedAttachedSpring(topSpawn, this, 0, -0x10));   // jsr SpawnObject; id $A (:46-60)
+            spawnDynamicObjectLowestFreeSlot(new SharedAttachedSpring(topSpawn, this, 0, -0x10));   // jsr SpawnObject; id $A (:46-60)
         } else {
             objects.addDynamicObject(new CdSpring(topSpawn));
         }

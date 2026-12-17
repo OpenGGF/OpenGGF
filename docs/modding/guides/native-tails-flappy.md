@@ -5,7 +5,7 @@
 where the native road ends; the tutorial's scene road builds the polished
 [Flappy Tails](../../../examples/flappy-tails/README.md).*
 
-This guide tours the maintained `sample-flappy` source: a Mod API 0.7 Sonic 3 &
+This guide tours the maintained `sample-flappy` source: a Sonic 3 &
 Knuckles patch that starts a fresh game in a short custom sky level, launches native
 Tails, and turns his normal flight into a fixed-position obstacle game. The mod does
 not hide or replace the player, borrow ROM art into an object, force-scroll a camera,
@@ -22,22 +22,24 @@ classes and generated sky/pipe assets.
 
 ## 1. Project and manifest
 
-Creator builds use both release artifacts: the thin engine jar provides the public
+Creator builds use both release artifacts: the engine jar provides the public
 API and the `openggf-mod-sdk` classifier provides `ggfmod`, converters, and project
 templates. Build the engine first, then run the sample wrapper:
 
 ```powershell
-mvn package
-$out = Join-Path $env:TEMP ("sample-flappy-" + [guid]::NewGuid())
-& src/test/resources/mods/sample-flappy-src/build.ps1 `
-  -EngineJar (Resolve-Path target/OpenGGF-0.9.prerelease.jar) `
-  -SdkJar (Resolve-Path target/OpenGGF-0.9.prerelease-openggf-mod-sdk.jar) `
+python tools/testing/maven_queue.py -Dmse=off -DskipTests package
+[xml]$pom = Get-Content -Raw -LiteralPath .\pom.xml
+$version = $pom.project.version
+$out = Join-Path $PWD ("target/sample-flappy-" + [guid]::NewGuid())
+& .\src\test\resources\mods\sample-flappy-src\build.ps1 `
+  -EngineJar (Resolve-Path "target/OpenGGF-$version.jar") `
+  -SdkJar (Resolve-Path "target/OpenGGF-$version-openggf-mod-sdk.jar") `
   -OutputDirectory $out
 ```
 
 The result is `<output>/target/sample-flappy-mod.jar`. Copy that jar—not the SDK—
 to the engine's `mods/` directory. The manifest declares `type: patch`,
-`baseGame: s3k`, and `engineApiRange: ">=0.7.0 <0.8.0"`; the 0.7 contract includes
+`baseGame: s3k`, and `engineApiRange: ">=0.7.0 <0.8.0"`; the API includes
 the fresh-game destination, launch-team, input-filter, and HUD-policy contributions.
 
 ## 2. Anchorless game-start and scoped policies

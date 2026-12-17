@@ -343,6 +343,10 @@ public class MGZTwistingLoopObjectInstance extends AbstractObjectInstance implem
         player.setObjectMappingFrameControl(true);
         player.setOnObject(true);
         player.setAir(false);
+        // loc_33CE6 (sonic3k.asm:70284-70313) calls sub_33C34
+        // (sonic3k.asm:70207-70227) to replace the previous interaction.
+        // loc_33E88 (sonic3k.asm:70419-70429) leaves the slot on release.
+        player.setLatchedSolidObject(getSpawn().objectId(), this);
         player.setPushing(false);
         player.setAnimationId(CAPTURE_ANIMATION);
         player.setHighPriority(false);

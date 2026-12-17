@@ -1,10 +1,12 @@
 package com.openggf.game.soniccd.player;
 
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.game.GameServices;
 import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.soniccd.SonicCdGame;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.objects.common.CdLevelFlags;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.game.soniccd.objects.common.CdTimePost;
 import com.openggf.game.soniccd.zones.CdZones;
@@ -423,8 +425,17 @@ public final class CdPlayerStage implements PlayerStageRoutines {
         if (level != null) profile(level).restoreMiniPlayer(mini);
     }
 
-    /** A zone's stage signals captured with the stage they belong to, {@code savedMiniSonic} and {@code boredTimer}. */
-    public record SignalsSnapshot(CdLevel level, Object signals, boolean savedMiniPlayer, int boredTimer) { }
+    /**
+     * A title card or signpost can change ctrlLocked before applyControlLock runs.
+     * Save the stage's ownership separately so the next update releases only its own lock.
+     */
+    public record SignalsSnapshot(CdLevel level, Object signals, boolean savedMiniPlayer, int boredTimer,
+                                  CdLevelFlags.StageState flags, boolean holdsPlayer) { }
+
+    private static AbstractPlayableSprite mainPlayer() {
+        var sprites = GameServices.spritesOrNull();
+        return sprites != null && sprites.getMainPlayable() instanceof AbstractPlayableSprite main ? main : null;
+    }
 
     /**
      * Rewind for the zone's stage signals ({@code MmzStageSignals}, {@code SszStageLayer}): captured with their
@@ -442,7 +453,8 @@ public final class CdPlayerStage implements PlayerStageRoutines {
                 SonicCdGame current = game.get();
                 CdLevel level = current == null ? null : current.currentLevel();
                 return new SignalsSnapshot(level, level == null ? null : profile(level).captureSignals(level),
-                        savedMiniPlayer, boredom.timer());
+                        savedMiniPlayer, boredom.timer(), level == null ? null : level.flags().captureStageState(),
+                        lockedPlayer != null && lockedPlayer == mainPlayer());
             }
 
             @Override
@@ -451,7 +463,10 @@ public final class CdPlayerStage implements PlayerStageRoutines {
                 CdLevel level = current == null ? null : current.currentLevel();
                 savedMiniPlayer = snapshot.savedMiniPlayer();
                 boredom.restore(snapshot.boredTimer());
-                if (level != null && level == snapshot.level() && snapshot.signals() != null) {
+                if (level == null || level != snapshot.level()) return;
+                level.flags().restoreStageState(snapshot.flags());
+                lockedPlayer = snapshot.holdsPlayer() ? mainPlayer() : null;
+                if (snapshot.signals() != null) {
                     profile(level).restoreSignals(level, snapshot.signals());
                 }
             }

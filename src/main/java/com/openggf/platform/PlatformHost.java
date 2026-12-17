@@ -19,6 +19,8 @@ public interface PlatformHost {
     default RuntimeMemory runtimeMemory() { return new RuntimeMemory() { }; }
     default String executableCommand() { return ""; }
     default long processId() { return -1; }
+    /** Decorate an existing tool window when the host supports native window icons. */
+    default void applyWindowIcon(long window) { }
     default boolean writeLegacyClipboard(long window, String text) { return false; }
     default VorbisDecoder vorbisDecoder() {
         throw new UnsupportedOperationException("No host Vorbis decoder is installed");

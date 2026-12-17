@@ -6,6 +6,7 @@ import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
@@ -18,8 +19,13 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * and then flashes it for 120 frames, setting {@code wwzBeamMode} to the colour plus one for the player's
  * beam check; the colour then advances (blue, pink, yellow). Palette entries are written as the routines do
  * ({@code palette+$64}..., :176-203, :214-264, :307-320): a beam entry per colour, and one background entry.
+ *
+ * <p>The handler is told apart only by its subtype ({@code tst.b oSubtype(a0)}, :48) and holds no link to the
+ * beam that allocated it, so a rewind rebuilds it from its captured spawn and restores its timers, mode and flash
+ * cursors.
  */
-public final class ObjElectricBeams extends WwzObject implements ObjectVisualFacing.NonDirectional {
+public final class ObjElectricBeams extends WwzObject implements ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     private static final int MAIN = 2, FLASH = 4;
     private static final String PALETTE_OWNER = "scd.wwz.beams";
     private static final int PALETTE_PRIORITY = 110;

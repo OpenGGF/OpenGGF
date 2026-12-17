@@ -14,6 +14,10 @@ public final class DesktopHost implements PlatformHost {
     private final boolean mouseTouch = Boolean.getBoolean("openggf.touch.mouse");
     private final StorageLocations storage = StorageLocations.desktopPaths();
 
+    @Override public void applyWindowIcon(long window) {
+        WindowIconLoader.apply(window);
+    }
+
     @Override public boolean writeLegacyClipboard(long window, String text) {
         return GlfwHostWindow.writeClipboard(window, text);
     }

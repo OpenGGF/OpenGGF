@@ -484,6 +484,10 @@ class TestTraceSegmentCarriedStateResolution {
     void aKeptTableRequiresTheOriginalSlotThroughTheBreakOrFlight() throws Exception {
         assertTrue(resolve(TAILS, "aiz_2").destroyedPlacements().contains(
                 new TraceSegmentCarriedState.DestroyedPlacement("aiz", 0x05, 0x1D00, 0x04A9, 920, 1255)));
+        var lavaReefRock = new TraceSegmentCarriedState.DestroyedPlacement(
+                "lrz_2", 0x05, 0x29B0, 0x0696, 8778, 8946);
+        assertFalse(resolve(TAILS, "lrz_2").destroyedPlacements().contains(lavaReefRock));
+        assertTrue(resolve(TAILS, "lrz_3").destroyedPlacements().contains(lavaReefRock));
         var garden = resolve(TAILS, "mgz_2").destroyedPlacements();
         assertTrue(garden.contains(
                 new TraceSegmentCarriedState.DestroyedPlacement("mgz", 0x0D, 0x0DE0, 0x0CA8, 1999, 2210)));
@@ -511,6 +515,23 @@ class TestTraceSegmentCarriedStateResolution {
                 """);
         assertEquals(List.of(new TraceSegmentCarriedState.DestroyedPlacement("seg", 0x05, 150, 200, 1, 2)),
                 TraceSegmentCarriedStateImport.recordedPlacementDestructions(dir, "seg"));
+    }
+
+    @Test
+    void lavaReefNeedsTheOriginalRockAndItsOwnFragmentRemoval(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("aux_state.jsonl"), """
+                {"frame":1,"event":"object_appeared","slot":4,"object_type":"0x1FD08","x":100,"y":200}
+                {"frame":1,"event":"object_appeared","slot":5,"object_type":"0x21568","x":150,"y":200}
+                {"frame":1,"event":"object_appeared","slot":6,"object_type":"0x1FD08","x":200,"y":200}
+                {"frame":2,"event":"object_appeared","slot":4,"object_type":"0x1FC66","x":97,"y":213}
+                {"frame":2,"event":"object_appeared","slot":5,"object_type":"0x1FC66","x":147,"y":213}
+                {"frame":2,"event":"object_appeared","slot":6,"object_type":"0x1FC66","x":197,"y":213}
+                {"frame":2,"event":"object_appeared","slot":7,"object_type":"0x1FC66","x":106,"y":213}
+                {"frame":3,"event":"object_removed","slot":5,"object_type":"0x1FC66"}
+                {"frame":3,"event":"object_removed","slot":6,"object_type":"0x1FC24"}
+                {"frame":3,"event":"object_removed","slot":7,"object_type":"0x1FC66"}
+                """);
+        assertTrue(TraceSegmentCarriedStateImport.recordedPlacementDestructions(dir, "seg").isEmpty());
     }
 
     @Test

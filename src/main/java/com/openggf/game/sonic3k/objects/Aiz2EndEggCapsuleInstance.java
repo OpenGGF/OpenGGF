@@ -1,10 +1,8 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.EggPrisonAnimalInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
-import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 import com.openggf.game.PlayableEntity;
@@ -54,11 +52,6 @@ public class Aiz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
     }
 
     @Override
-    protected AbstractObjectInstance createCapsuleAnimal(ObjectSpawn spawn, int delay, int artVariant, int index) {
-        return new HighPriorityAnimal(spawn, delay, artVariant);
-    }
-
-    @Override
     protected void onParentOpen() {
         // sub_865DE runs from the parent slot after the current player/CPU
         // dispatch. Publish its signed Ctrl_2 lock on the next capsule entry.
@@ -100,14 +93,6 @@ public class Aiz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
         // results start; Player_2 is handled later by Check_TailsEndPose after
         // its own eligibility gate (sonic3k.asm:181991-182030).
         return ObjectPlayerParticipationPolicy.MAIN_ONLY_NATIVE;
-    }
-
-    @Override
-    protected boolean defersButtonEligibilityCreatedByParentMotion() {
-        // The route-8 parent and button child are distinct native dispatches.
-        // Preserve that boundary when the parent's horizontal step is what
-        // first moves the button range over a player.
-        return true;
     }
 
     @Override
@@ -353,21 +338,6 @@ public class Aiz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
         }
 
         private record Snapshot(boolean applied) {
-        }
-    }
-
-    private static final class HighPriorityAnimal extends EggPrisonAnimalInstance {
-        HighPriorityAnimal(ObjectSpawn spawn, int delay, int artVariant) {
-            super(spawn, delay, artVariant);
-        }
-
-        private HighPriorityAnimal(ObjectSpawn spawn) {
-            this(spawn, 0, 0);
-        }
-
-        @Override
-        public boolean isHighPriority() {
-            return true;
         }
     }
 

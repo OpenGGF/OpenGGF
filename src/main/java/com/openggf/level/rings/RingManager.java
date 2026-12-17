@@ -1243,6 +1243,16 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
     void spillFromPendingOwner(LostRingObjectInstance owner, AbstractPlayableSprite player, int ringCount,
                                int frameCounter, int x, int y) {
+        // ObjLostRing_Init (Level/_Objects/Ring/Main.asm:332-345) reads the bank now. A pickup
+        // can run between HurtPlayer and this slot. A configured Ringfall keeps its resolved limit.
+        if (lostRings.spillAtOwnerTurn && player.getRingCount() > 0) {
+            var source = com.openggf.game.session.WorldSessionPolicyAccess.getService(mutatorWorld,
+                    com.openggf.game.mutators.GameplayMutatorPolicySource.class);
+            var policy = source == null ? com.openggf.game.mutators.GameplayMutatorPolicy.STOCK : source.policy();
+            if (!policy.ringfallFullInventory() && policy.ringfallPercent() == 100 && policy.ringfallCap() == 0) {
+                ringCount = player.getRingCount();
+            }
+        }
         lostRings.spawnLostRings(player, ringCount, frameCounter, x, y, new int[0], false, false, false,
                 false, owner, owner.touchLayer());
     }
@@ -2567,7 +2577,13 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             boolean directAfterOwnerSpill = allocateRemainderAfterOwner && existingOwner == null
                     && preallocatedSlots.length == 0
                     && com.openggf.level.objects.ObjectManagerInternalAccess.isDispatchingObjectSlots(objectManager);
-            if ((directAfterOwnerSpill || (spillAtOwnerTurn && ownerWaitsForNextPass))
+            // HurtPlayer stamps one owner (Level/Palmtree Panic/Player Object Collision.asm:229-238).
+            // This includes touches during the player's turn before the object pass starts. Earlier objects
+            // may free slots before ObjLostRing_Init takes the rest (Level/_Objects/Ring/Main.asm:332-405).
+            // An explicit reservation keeps its existing dispatch contract.
+            boolean ownerTurnSpill = spillAtOwnerTurn && existingOwner == null && objectManager != null
+                    && (ownerWaitsForNextPass || preallocatedSlots.length == 0);
+            if ((directAfterOwnerSpill || ownerTurnSpill)
                     && !beyondNativeLimit && !applyInitialObjectStep && !forceDeferredOwnerRingClear) {
                 if (firstReservedSlot >= 0) {
                     LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn, 0);

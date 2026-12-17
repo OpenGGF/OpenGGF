@@ -97,7 +97,10 @@ final class DezFinalCore extends DezFinalBossSprite
     }
     private void defeat() {
         routine=5;
-        spawnChild(()->new DezMinibossExplosionController(getX(),getY(),4));
+        // loc_81206 (sonic3k.asm:173006-173016) creates subtype 4 from the
+        // core. Obj_WaitForParent (sonic3k.asm:176817-176825) follows that
+        // slot independently of the two bursts attached to the sinking root.
+        spawnChild(() -> new DezMinibossExplosionController(this, 4));
         parent.status|=0x80;
         // BossDefeated_StopTimer falls through BossDefeated ($3F wait, 1000 points).
         timer=0x3F; services().levelGamestate().pauseTimer(); services().gameState().addScore(1000);

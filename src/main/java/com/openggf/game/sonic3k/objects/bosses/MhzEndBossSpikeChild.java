@@ -5,6 +5,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -39,6 +40,7 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
     private int y;
     private int collisionFlags;
     private boolean submitted;
+    private boolean pendingDelete;
 
     private MhzEndBossSpikeChild() {
         this(new ObjectSpawn(0, 0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
@@ -76,16 +78,21 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         submitted = false;
-        if (parent == null) {
-            return; // An unhydrated recreation shell cannot consume owner state.
-        }
-        // loc_76674 consumes the same native parent status bit7 as the hit
-        // proxy; loc_76164 retires these children while the body stays live.
-        if (parent.hasRetiredTouchChildren() || parent.isDestroyed()) {
-            setDestroyed(true);
+        if (pendingDelete || (parent != null && parent.isDestroyed())) {
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
+        if (parent == null) {
+            return; // An unhydrated recreation shell has no native authority yet.
+        }
         refreshFromParent();
+        updateDynamicSpawn(x, y);
+        // loc_76674 (sonic3k.asm:157511-157515) branches to loc_766C4
+        // after the position refresh, before listing or drawing this spike.
+        if (parent.hasRetiredTouchChildren()) {
+            pendingDelete = true;
+            return;
+        }
         // loc_76674 (sonic3k.asm:157511-157519) checks the parent's status
         // bit 6, set and cleared by the hit flash, on BOTH spike slots.
         collisionFlags = parent.getState().invulnerable ? 0 : ACTIVE_COLLISION_FLAGS;
@@ -94,7 +101,6 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
         boolean oddFrame = (vIntRunCount & 1) != 0;
         submitted = (parent.getCustomFlag(DASH_PHASE_FLAG_OFFSET) & DASH_PHASE_FLAG) != 0
                 && (subtype == 0 ? !oddFrame : oddFrame);
-        updateDynamicSpawn(x, y);
     }
 
     private void refreshFromParent() {
@@ -129,7 +135,7 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        return parent == null ? 0 : collisionFlags;
+        return parent == null || pendingDelete || isDestroyed() ? 0 : collisionFlags;
     }
 
     @Override

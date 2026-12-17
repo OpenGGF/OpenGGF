@@ -30,7 +30,12 @@ class LinuxPackageTests(unittest.TestCase):
             payload = b"#!/bin/sh\nexit 0\n"
             executable.write_bytes(payload)
             executable.chmod(0o755)
-            (build / "config.yaml").write_text("{}\n", encoding="utf-8")
+            # Native boot checks may leave real settings beside the executable.
+            (build / "config.yaml").write_text("discord:\n  enabled: true\n", encoding="utf-8")
+            example = (ROOT / "src/main/resources/config.yaml").read_bytes()
+            (build / "config.yaml.example").write_bytes(example)
+            (project / "src/main/resources").mkdir(parents=True)
+            (project / "src/main/resources/config.yaml").write_bytes(example)
             (build / "native-libs/liblwjgl.so").write_bytes(b"native fixture")
             (build / "liblwjgl.so").write_bytes(b"native fixture")
             (build / "libjvm.so").write_bytes(b"runtime-loading support fixture")
@@ -54,8 +59,17 @@ class LinuxPackageTests(unittest.TestCase):
             self.assertTrue(os.access(executable, os.X_OK))
             # This is the location consumed by both artifact validation and upload.
             with tarfile.open(project / "target/OpenGGF-linux.tar.gz", "r:gz") as archive:
+                settings = project / "existing install/OpenGGF/config.yaml"
+                settings.parent.mkdir(parents=True)
+                preferences = b"discord:\n  enabled: false\n"
+                settings.write_bytes(preferences)
+                archive.extractall(settings.parent.parent, filter="data")
+                self.assertEqual(settings.read_bytes(), preferences)
+                self.assertNotIn("OpenGGF/config.yaml", archive.getnames())
+                self.assertEqual(settings.with_name("config.yaml.example").read_bytes(), example)
+
                 required = {
-                    "OpenGGF/OpenGGF", "OpenGGF/config.yaml", "OpenGGF/liblwjgl.so",
+                    "OpenGGF/OpenGGF", "OpenGGF/liblwjgl.so",
                     "OpenGGF/LICENSE", "OpenGGF/NOTICE.md", "OpenGGF/CREDITS.md",
                     "OpenGGF/LICENSES/LGPL-2.1.txt",
                     "OpenGGF/libjvm.so", "OpenGGF/bundled/time-attack-1.0.0.jar",

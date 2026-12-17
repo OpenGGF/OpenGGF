@@ -18,8 +18,7 @@ generated voice cast: a B-movie announcer, Robotnik and Tails.
 
 ## Requirements
 
-- Java 25 and the OpenGGF JVM build (code mods don't load in native builds) from the `develop` line,
-  which carries the Mod API 0.7 candidate.
+- Java 25 and the OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
 - Any of your **Sonic 1**, **Sonic 2** or **Sonic 3 & Knuckles** ROMs, set up as for the
   stock games. Each game you own adds its chapter; the others stay locked.
 

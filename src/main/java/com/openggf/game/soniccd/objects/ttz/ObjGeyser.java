@@ -6,6 +6,8 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 
 import java.util.List;
 
@@ -30,7 +32,9 @@ public final class ObjGeyser extends TtzObject implements ReevaluatingSolidObjec
     private int routine;
     private int timer;        // oVar3B
     private int kind;         // oVar3A
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
 
     public ObjGeyser(ObjectSpawn spawn) {
@@ -72,13 +76,15 @@ public final class ObjGeyser extends TtzObject implements ReevaluatingSolidObjec
 
     /** A thrown drop (loc_20D290 and GeyserObject_0_Routine4, objects/r4/geyser.asm:94-127): a free-flying frame-5 sprite. */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-    static final class Drop extends TtzObject implements ObjectVisualFacing.NonDirectional {
+    static final class Drop extends TtzObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
         private int xFixed;
         private int yFixed;
         private int xVel;
         private int yVel;
         private int counter;
-        private CdAnimator animator;
+        private transient CdAnimator animator;
+        private final CdAnimator.StageRewind rewindAnimation =
+                new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
         private int mapFrame = 5;
 
         Drop(int x, int y, int xVel, int yVel, int kind) {
@@ -91,6 +97,16 @@ public final class ObjGeyser extends TtzObject implements ReevaluatingSolidObjec
             this.width = 0x10;
             this.yRadius = 0x10;
             this.tileWord = TtzObjectArt.GEYSER_TILE;
+        }
+
+        /** A restore rebuilds the drop alone: it reads nothing of the geyser after loc_20D290 sets it up. */
+        private Drop(ObjectSpawn spawn) {
+            this(spawn.x(), spawn.y(), 0, 0, 0);
+        }
+
+        @Override
+        public Drop recreateForRewind(RewindRecreateContext ctx) {
+            return new Drop(ctx.spawn());
         }
 
         @Override protected boolean despawnsByCheckObjDespawn() { return true; }

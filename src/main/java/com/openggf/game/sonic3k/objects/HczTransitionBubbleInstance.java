@@ -45,6 +45,7 @@ public final class HczTransitionBubbleInstance extends AbstractObjectInstance
     private boolean targetSide;
     private boolean hidden;
     private boolean initialized;
+    private boolean pendingWaterline;
 
     /**
      * @param x initial ROM {@code x_pos}
@@ -56,6 +57,31 @@ public final class HczTransitionBubbleInstance extends AbstractObjectInstance
     public HczTransitionBubbleInstance(
             int x, int y, int targetX, int mappingFrame, boolean secondAnimationStep) {
         super(new ObjectSpawn(x, y, OBJECT_ID, 0, 0, false, 0), "HCZTransitionBubble");
+        initialize(x, y, targetX, mappingFrame, secondAnimationStep);
+    }
+
+    /** A normal child consumes Random_Number only when its own slot runs. */
+    HczTransitionBubbleInstance() {
+        super(new ObjectSpawn(0, 0, OBJECT_ID, 0, 0, false, 0), "HCZTransitionBubble");
+        pendingWaterline = true;
+    }
+
+    public static HczTransitionBubbleInstance atWaterline(int random, int cameraX, int waterY) {
+        var bubble = new HczTransitionBubbleInstance();
+        bubble.placeAtWaterline(random, cameraX, waterY);
+        return bubble;
+    }
+
+    private void placeAtWaterline(int random, int cameraX, int waterY) {
+        // loc_6A710 (sonic3k.asm:140015-140051) uses both halves of one draw.
+        int axis = (cameraX & 0xFFFF) + 0xA0;
+        int high = random >>> 16;
+        initialize(axis + (byte) random, waterY + 8 + (high & 0x1F), axis, high & 3, (random & 1) != 0);
+        updateDynamicSpawn(x, y);
+        pendingWaterline = false;
+    }
+
+    private void initialize(int x, int y, int targetX, int mappingFrame, boolean secondAnimationStep) {
         this.x = x;
         this.y = y;
         this.targetX = targetX;
@@ -77,13 +103,17 @@ public final class HczTransitionBubbleInstance extends AbstractObjectInstance
         // same RunObjects pass. loc_6A710 initializes and draws, but does not
         // enter loc_6A79C movement until the child's following dispatch.
         if (!initialized) {
+            if (pendingWaterline) {
+                placeAtWaterline(services().rng().nextRaw(), services().camera().getX(),
+                        services().waterSystem().getWaterLevelY(services().romZoneId(), services().currentAct()));
+            }
             initialized = true;
             return;
         }
 
         // loc_6A79C consumes the render_flags bit produced by the preceding
         // Render_Sprites pass before it performs movement.
-        if (!isWithinRenderSpriteBounds(RENDER_HALF_SIZE, RENDER_HALF_SIZE)) {
+        if (lifetime < 0 || !isWithinSolidContactBounds()) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
@@ -108,10 +138,10 @@ public final class HczTransitionBubbleInstance extends AbstractObjectInstance
             hidden = false;
         }
 
+        // Obj_Wait (sonic3k.asm:178040-178049) calls the $34 callback.
+        // Go_Delete_Sprite (sonic3k.asm:179227-179230) changes the routine,
+        // so this pass still draws and the next dispatch releases the slot.
         lifetime--;
-        if (lifetime < 0) {
-            ObjectLifetimeOps.expireDynamic(this);
-        }
     }
 
     private void updateHorizontalVelocity() {

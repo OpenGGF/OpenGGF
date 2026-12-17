@@ -279,10 +279,28 @@ match.
 
 Native observations are diagnostic. They are not engine implementation authority.
 
+#### Window and audio observations
+
+Use Xlib's `KeyRelease` class. A `KeyPress(type=KeyRelease)` still serialized
+type 2 in the Three Openings UI probe, leaving keys held. Check type 3, the
+owned window's PID, visibility and dimensions, and the captured frames.
+
+Measure variation in each audio channel separately. Constant samples of +400
+on the left and -400 on the right give pooled RMS 400 with no audible change.
+After fades and menu cues, compare the selected worker's PCM with the host
+mix and the loopback recording.
+
 #### RGB pixel evidence
 
 A luminance conversion can drop a channel-only difference: `(0, 0, 1)` has
 luminance zero. Do not call that path exact pixel evidence.
+
+#### Retained engine clocks
+
+When a fixture reset replaces the engine root, a custom gameplay context can
+still own the previous root's object clock. Rebind the owning engine context,
+check that the native object clock is bound and compare the complete registry
+over two restores. The Post Two Ambush tests exposed this mismatch.
 
 #### Graphics-backend ownership
 

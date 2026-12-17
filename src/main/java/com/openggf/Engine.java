@@ -770,6 +770,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			init();
 			loop();
 		} finally {
+			com.openggf.configuration.PendingRestart.clearAtShutdown();
 			cleanup();
 		}
 	}

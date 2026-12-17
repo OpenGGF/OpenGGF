@@ -9,6 +9,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 
 import java.util.List;
 
@@ -23,10 +24,13 @@ import java.util.List;
  * the same SST window as the ROM.
  */
 public final class HCZWaterSkimSlotObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements RewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
 
     private static final ObjectSpawn SLOT_SPAWN =
             new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
+
+    private int worldX;
+    private int worldY;
 
     public HCZWaterSkimSlotObjectInstance() {
         this(SLOT_SPAWN);
@@ -41,6 +45,15 @@ public final class HCZWaterSkimSlotObjectInstance extends AbstractObjectInstance
         return new HCZWaterSkimSlotObjectInstance(ctx.spawn());
     }
 
+    @Override public int getX() { return worldX; }
+    @Override public int getY() { return worldY; }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        worldX = (worldX + offsetX) & 0xFFFF;
+        worldY = (worldY + offsetY) & 0xFFFF;
+    }
+
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (isDestroyed() || player == null) return;
@@ -49,7 +62,10 @@ public final class HCZWaterSkimSlotObjectInstance extends AbstractObjectInstance
         // (sonic3k.asm:75360-75404). The handler has already run at each
         // player's post-physics boundary; being active does not exempt the
         // native owner from this tail. P2's position is not the range anchor.
-        coarseXCullViewport(player.getCentreX());
+        worldX = player.getCentreX() & 0xFFFF;
+        var water = services().waterSystem();
+        worldY = water == null ? 0 : water.getWaterLevelY(services().romZoneId(), services().currentAct()) & 0xFFFF;
+        coarseXCullViewport(worldX);
         if (isDestroyed()) HCZWaterSkimHandler.retireSlot();
     }
 
@@ -61,8 +77,8 @@ public final class HCZWaterSkimSlotObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isPersistent() {
-        // Own the post-participant range tail instead of manager pre-culling
-        // the dummy spawn position. This does not mean an immortal SST slot.
+        // The range test follows P1's current pass, after both participants.
+        // Manager pre-culling would use the previous anchor.
         return true;
     }
 }

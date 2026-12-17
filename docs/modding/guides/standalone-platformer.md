@@ -41,15 +41,17 @@ stock games.
 
 ## 2. Project setup
 
-Scaffold a project the same way any other mod starts:
+From the root of an extracted creator kit, create the project in PowerShell.
 
-```text
-ggfmod.ps1 OpenGGF-0.9.prerelease-jar-with-dependencies.jar OpenGGF-0.9.prerelease-openggf-mod-sdk.jar init sample-platformer --id sample-platformer --package example.platformer --kind standalone
+```powershell
+.\ggfmod.ps1 init sample-platformer --id sample-platformer --package example.platformer --kind standalone
 ```
 
-(POSIX shells use `docs/modding/ggfmod` instead of `ggfmod.ps1`; every `ggfmod`
-command below drops the two leading jar arguments for readability, same as the
-flappy guide.) `--kind standalone` starts from the maintained no-ROM sample. This
+On macOS or Linux, use `sh ggfmod` with the same arguments. In a source
+checkout, follow the [CLI setup](../ggfmod.md) and pass both jar paths
+before `init`. The examples below omit those paths.
+
+`--kind standalone` starts from the maintained no-ROM sample. This
 platformer adds Bolt's character art, a second object, and a TMX-authored level.
 The finished `project/` has no `baseGame`; all four art sources and the level are
 packaged in the mod.
@@ -74,7 +76,7 @@ audioOverrides: {}
 artOverrides: {}
 ```
 
-Use the maintained Mod API 0.7 range. Bolt overrides the playable-subclass rewind
+Use the API range in the sample manifest. Bolt overrides the playable-subclass rewind
 hooks (`captureSubclassRewindState`/`restoreSubclassRewindState`; see
 [Characters](../characters.md)). It never calls `ModContext.registerRomObjectArt`
 because there is no ROM to borrow art from. `type:
@@ -426,7 +428,7 @@ scalar state; a mutable field like this one is exactly what it expects). But
 `BoltCharacter` is a **player-character sprite**, not a `RewindRecreatable` mod
 object, so it is governed by a different, closed pipeline —
 `AbstractPlayableSprite.captureRewindState()` / `PlayerRewindExtra` — and that
-Mod API 0.7 pipeline publishes an overridable subclass extension point exactly
+Mod API pipeline publishes an overridable subclass extension point exactly
 for fields like this one. `BoltCharacter` implements both hook halves in
 [`BoltCharacter.java`](../../../src/test/resources/mods/sample-platformer-src/project/src/main/java/example/platformer/BoltCharacter.java):
 

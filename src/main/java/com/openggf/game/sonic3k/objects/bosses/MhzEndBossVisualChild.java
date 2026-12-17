@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
@@ -37,6 +38,7 @@ public final class MhzEndBossVisualChild extends AbstractObjectInstance implemen
     private int x;
     private int y;
     private boolean highPriority;
+    private boolean pendingDelete;
 
     private MhzEndBossVisualChild() {
         this(placeholderParentForRewindProbe(), 0, 0, false);
@@ -83,8 +85,8 @@ public final class MhzEndBossVisualChild extends AbstractObjectInstance implemen
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if ((parent.getCustomFlag(ARENA_ANCHORED_FLAG_OFFSET) & CHILD_DRAW_SPRITE2_DELETE_FLAG) != 0) {
-            setDestroyed(true);
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
         refreshFromParent();
@@ -93,6 +95,10 @@ public final class MhzEndBossVisualChild extends AbstractObjectInstance implemen
             highPriority = true;
         }
         updateDynamicSpawn(x, y);
+        // Child_Draw_Sprite2 (sonic3k.asm:178178-178186) tail-calls
+        // Go_Delete_Sprite_2 (sonic3k.asm:179237-179240) instead of drawing.
+        pendingDelete = (parent.getCustomFlag(ARENA_ANCHORED_FLAG_OFFSET)
+                & CHILD_DRAW_SPRITE2_DELETE_FLAG) != 0;
     }
 
     private void refreshFromParent() {
@@ -112,6 +118,9 @@ public final class MhzEndBossVisualChild extends AbstractObjectInstance implemen
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (pendingDelete || isDestroyed()) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS);
         if (renderer == null) {
             return;

@@ -497,6 +497,27 @@ public final class CourseControl {
         p.setGSpeed((short) 0); p.setXSpeed((short) 0); p.setYSpeed((short) 0);
         p.setSubpixelRaw(0, 0); p.setRolling(true); p.updateSensors(p.getX(), p.getY());
     }
+    /** Whether the active level's entry art has finished its native handoff. A read never drains work. */
+    public boolean levelEntryArtReady() {
+        requireFrame();
+        return context.runtimeArtCoordinator().levelEntryArtReady();
+    }
+
+    /**
+     * Retry a no-save course at its physically activated checkpoint, without charging a life.
+     * The ordinary native reload restores the saved state and title card. Resolve visit services
+     * again after this call, just as after {@link #loadLevel(int, int)}.
+     */
+    public void restartFromCheckpoint() {
+        requireFrame();
+        var level = context.getLevelManager();
+        if (!context.getWorldSession().getGameModule().requiresNoSaveSession()
+                || !level.getCheckpointState().isActive()) {
+            throw new IllegalStateException("Checkpoint retry requires a no-save course with an active checkpoint");
+        }
+        level.restartCurrentLevelAfterDeath();
+    }
+
     /** Loads an explicit native zone/act. Destination availability is owned by the active module. */
     public void loadLevel(int zone, int act) {
         if (zone < 0 || act < 0) throw new IllegalArgumentException("Negative level destination");

@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
@@ -54,6 +55,7 @@ public final class MhzEndBossWeatherVisualChild extends AbstractObjectInstance i
     private int frameIndex;
     private int frameTimer;
     private int mappingFrame;
+    private boolean pendingDelete;
 
     /**
      * Bit 0 of {@code rawYWord} encodes the {@code spark} discriminator so a
@@ -141,13 +143,17 @@ public final class MhzEndBossWeatherVisualChild extends AbstractObjectInstance i
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (parent.isDestroyed()) {
-            setDestroyed(true);
+        if (pendingDelete || parent.isDestroyed()) {
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
         refreshPosition();
         animate();
         updateDynamicSpawn(x, y);
+        // loc_7662A and loc_76652 (sonic3k.asm:157488-157502) animate first.
+        // Child_Draw_Sprite (sonic3k.asm:178137-178141) tests parent status
+        // bit 7, so the visuals stop drawing while the machine still waits.
+        pendingDelete = parent.getCollisionProperty() == 0;
     }
 
     private void refreshPosition() {
@@ -195,6 +201,9 @@ public final class MhzEndBossWeatherVisualChild extends AbstractObjectInstance i
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (pendingDelete || isDestroyed()) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS);
         if (renderer == null) {
             return;

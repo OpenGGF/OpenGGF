@@ -1,17 +1,17 @@
 package com.openggf.game.sonic2.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.level.objects.SolidExecutionMode;
@@ -54,7 +54,8 @@ public class ARZBossArrow extends AbstractObjectInstance
                     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0xF9 }
     };
     private Sonic2ARZBossInstance mainBoss;
-    private transient ARZBossEyes eyes;
+    @RewindCapturedReference(reason = "Obj89_Arrow_Init reads obj89_arrow_parent2 once before clearing it")
+    private ARZBossEyes eyes;
     private boolean fromRightPillar;
 
     private int x;
@@ -79,6 +80,9 @@ public class ARZBossArrow extends AbstractObjectInstance
         super(spawn, "ARZ Boss Arrow");
         this.mainBoss = mainBoss;
         this.eyes = eyes;
+        if (eyes != null && !eyes.isDestroyed()) {
+            eyes.linkArrow(this);
+        }
         this.fromRightPillar = fromRightPillar;
         this.x = spawn.x();
         this.y = spawn.y();
@@ -98,45 +102,56 @@ public class ARZBossArrow extends AbstractObjectInstance
 
     @Override
     public ARZBossArrow recreateForRewind(RewindRecreateContext ctx) {
-        if (ctx == null || ctx.spawn() == null || ctx.objectServices() == null) {
+        if (ctx == null || ctx.spawn() == null) {
             return null;
         }
-        ObjectServices services = ctx.objectServices();
-        ObjectManager objectManager = services.objectManager();
-        if (objectManager == null) {
-            return null;
+        Sonic2ARZBossInstance boss;
+        if (ctx.hasKnownConstructionFamily()) {
+            boss = ctx.capturedParent(Sonic2ARZBossInstance.class);
+        } else {
+            boss = RewindRecreateObjectLinks
+                    .nearestObject(ctx, Sonic2ARZBossInstance.class, true)
+                    .orElse(null);
         }
-
-        Sonic2ARZBossInstance nearestBoss = null;
-        ARZBossEyes nearestEyes = null;
-        long nearestBossDistance = Long.MAX_VALUE;
-        long nearestEyesDistance = Long.MAX_VALUE;
-        int targetX = ctx.spawn().x();
-        int targetY = ctx.spawn().y();
-        for (ObjectInstance object : objectManager.getActiveObjects()) {
-            if (object == null || object.isDestroyed()) {
-                continue;
-            }
-            long distance = squaredDistance(object.getX(), object.getY(), targetX, targetY);
-            if (object instanceof Sonic2ARZBossInstance boss && distance < nearestBossDistance) {
-                nearestBoss = boss;
-                nearestBossDistance = distance;
-            } else if (object instanceof ARZBossEyes eye && distance < nearestEyesDistance) {
-                nearestEyes = eye;
-                nearestEyesDistance = distance;
-            }
-        }
-        if (nearestBoss == null) {
+        if (boss == null) {
             return null;
         }
         boolean derivedFromRightPillar = (ctx.spawn().renderFlags() & 1) != 0;
-        return new ARZBossArrow(ctx.spawn(), nearestBoss, nearestEyes, derivedFromRightPillar);
+        return new ARZBossArrow(ctx.spawn(), boss, null, derivedFromRightPillar);
     }
 
-    private static long squaredDistance(int x, int y, int targetX, int targetY) {
-        long dx = (long) x - targetX;
-        long dy = (long) y - targetY;
-        return dx * dx + dy * dy;
+    @Override
+    protected void afterRewindRestoreSettled() {
+        if (eyes != null && !eyes.isDestroyed()) {
+            eyes.linkArrow(this);
+        }
+    }
+
+    @Override
+    protected void onRemovedFromObjectManager() {
+        clearEyesLink();
+    }
+
+    @Override
+    public void setDestroyed(boolean destroyed) {
+        super.setDestroyed(destroyed);
+        if (destroyed) {
+            clearEyesLink();
+        }
+    }
+
+    private void clearEyesLink() {
+        ARZBossEyes currentEyes = eyes;
+        eyes = null;
+        if (currentEyes != null) {
+            currentEyes.unlinkArrow(this);
+        }
+    }
+
+    void detachEyes(ARZBossEyes removedEyes) {
+        if (eyes == removedEyes) {
+            eyes = null;
+        }
     }
 
     @Override
@@ -149,6 +164,7 @@ public class ARZBossArrow extends AbstractObjectInstance
         // Check if boss defeated
         if (mainBoss != null && mainBoss.isInDefeatSequence()) {
             routineState = ARROW_SUB_FALLING;
+            clearEyesLink();
         }
 
         switch (routineState) {
@@ -168,7 +184,7 @@ public class ARZBossArrow extends AbstractObjectInstance
         if (eyes != null) {
             x = eyes.getX();
             y = eyes.getY();
-            eyes = null;
+            clearEyesLink();
         }
         y += 9;
 

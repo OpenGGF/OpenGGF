@@ -18,6 +18,7 @@ public final class CnzEndBossRobotnikFlameChild extends AbstractObjectInstance
     private final CnzEndBossRobotnikShipChild ship;
     private int centreX;
     private int centreY;
+    private boolean initialized;
     private boolean visible;
 
     CnzEndBossRobotnikFlameChild(CnzEndBossRobotnikShipChild ship) {
@@ -38,6 +39,14 @@ public final class CnzEndBossRobotnikFlameChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        // Obj_RobotnikShipFlame (sonic3k.asm:136652-136672) has an
+        // init-only pass and frees its own slot as soon as bit 4 is set.
+        if (!initialized) {
+            initialized = true;
+            centreX = spawn.x();
+            centreY = spawn.y();
+            return;
+        }
         if (ship.isDestroyed() || !ship.isEscaping()) {
             ObjectLifetimeOps.expireDynamic(this);
             return;

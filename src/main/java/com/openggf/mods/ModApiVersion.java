@@ -86,12 +86,21 @@ public final class ModApiVersion {
      * glide floor/wall response priority; the original air-rule constructor keeps its
      * wall-first default. The unpublished candidate remains 0.7.0.
      * Detached scene backgrounds reuse stock scanline scroll handlers with independent state.
+     * Owner-derived bounded native S2/S3K placement plans retain explicit native
+     * rings and add local registered objects and bounded native recovery rings without
+     * replacing native level owners.
+     * Native encounters can opt into controlled player input, bounded fresh-entry
+     * centre coordinates and launch-boundary no-save isolation. A query-only
+     * native entry-art gate includes deferred submissions and owner consumption.
      * Full-song and selected-part synthesis expose cancellable host jobs with
      * progress, a ten-minute duration cap and a 256 MiB stereo PCM budget.
      * Scene audio also starts supplied-ROM music live, preserving native intros/loops
      * with bounded packet buffering and scene-owned stop/fade/close lifetime.
      * Stageplay documents (version 9) carry frozen physical controller input tracks bound to
      * Puppet actors' lanes; a covered interval reads only those rows, never commands.
+     * Stageplay documents (version 10) add PlayerMode/PlayerModeKey switches on PuppetTrack
+     * (Live players may be Posed between keys), PuppetStatus.POSED, playerModeAt and
+     * PREVIOUS_VERSION; version 9 documents still decode with no switches.
      * Scene-owned direct peer text messaging is asynchronous and bounded, with
      * socket/thread ownership and lifetime kept in the engine.
      * Scene clipboard writes consume bounded foreground user activation, and owner-bounded

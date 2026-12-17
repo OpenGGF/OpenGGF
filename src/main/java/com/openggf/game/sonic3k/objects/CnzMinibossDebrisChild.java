@@ -52,27 +52,37 @@ public final class CnzMinibossDebrisChild extends GravityDebrisChild implements 
     private int flickerCounter;
 
     public CnzMinibossDebrisChild(int parentX, int parentY, int index) {
-        super(new ObjectSpawn(
-                        parentX + OFFSETS[index][0],
-                        parentY + OFFSETS[index][1],
-                        0, index * 2, 0, false, 0),
-                "CNZMinibossDebris",
-                VELOCITIES[index][0],
-                VELOCITIES[index][1],
-                0x38);
-        this.mappingFrame = FRAMES[index];
+        this(new ObjectSpawn(parentX + OFFSETS[index][0], parentY + OFFSETS[index][1],
+                0, index * 2, 0, false, 0), index);
+    }
+
+    private CnzMinibossDebrisChild(ObjectSpawn spawn, int index) {
+        super(spawn, "CNZMinibossDebris", VELOCITIES[index][0], VELOCITIES[index][1], 0x38);
+        mappingFrame = FRAMES[index];
     }
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        ObjectSpawn spawn = ctx.spawn();
-        return new CnzMinibossDebrisChild(spawn.x(), spawn.y(), (spawn.subtype() & 0xFF) / 2);
+        // The saved spawn already includes the child's displacement.
+        return new CnzMinibossDebrisChild(ctx.spawn(), ctx.spawn().subtype() / 2);
     }
 
     @Override
-    public void update(int vIntRunCount, com.openggf.game.PlayableEntity player) {
-        super.update(vIntRunCount, player);
+    protected boolean usesDeferredRangeRetirement() {
+        // Obj_CNZMinibossDebris (sonic3k.asm:145435-145446) only initializes
+        // on the creation pass. Obj_FlickerMove (sonic3k.asm:179086-179100)
+        // moves on later dispatches and schedules deletion outside the bounds.
+        return true;
+    }
+
+    @Override
+    protected void beforeDebrisMotion() {
         flickerCounter++;
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return true;
     }
 
     @Override
@@ -82,7 +92,7 @@ public final class CnzMinibossDebrisChild extends GravityDebrisChild implements 
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed() || (flickerCounter & 1) == 0) {
+        if (isDestroyed() || isPendingRangeRetirement() || flickerCounter == 0 || (flickerCounter & 1) != 0) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.CNZ_MINIBOSS);

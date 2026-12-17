@@ -1,16 +1,21 @@
 package com.openggf.game.soniccd.objects.ccz;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindStateful;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Metal Sonic in the Act 1 Present intro, object $31 ({@code MetalSonicObject}, objects/r3/intro.asm:13-210).
@@ -23,12 +28,17 @@ import java.util.List;
  * <p>Its animation uses the intro's own animator, {@code IntroAnimateObject} (:431-476): word offsets, two-byte
  * (frame/flip, delay) records, restart on any negative record.
  *
- * <p>Not modelled: {@code MetalSonicBob} adds the long {@code var_32} to the sine term, and {@code var_34}
- * (the low word of that long) holds Amy's slot address, which perturbs only the sub-pixel of Y
- * ({@code FixBugs = 0} quirk; no slot addresses are modelled).
+ * <p>Amy records herself as its construction parent and it records itself as the exhaust's, so a rewind restore
+ * rebuilds it from its captured spawn under the captured Amy (its {@code var_34} link and the rest of its state
+ * restore onto that shell; without her it flies to X $3E0, as natively).
+ *
+ * <p>{@code MetalSonicBob} (:121-131) writes the long Y as {@code (sin(var_3a) * 4) << 8} plus the long at
+ * {@code var_32}, whose low word is {@code var_34}: Amy's slot address as she stored it, so her address supplies the
+ * sub-pixel and can carry a pixel into Y ({@code FixBugs = 0} quirk, no conditional branch involved). Her address is
+ * the object pool base $D000 plus $40 per slot ({@code objects}, {@code oSize}: Level/_Definitions.inc:25,129).
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczMetalSonic extends CczObject implements ObjectVisualFacing.Source {
+public final class CczMetalSonic extends CczObject implements ObjectVisualFacing.Source, RewindRecreatable {
     /** move.w #FM_CA,d0 (objects/r3/intro.asm:58). */
     public static final int ENTRY_SOUND = 0xCA;
 
@@ -42,17 +52,41 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
     private int anim;
     private boolean arrived;             // var_3d
     private CczObject amy;               // var_34, Amy's slot
-    private IntroAnimator introAnimator;
+    private int amyAddress;              // var_34 as a word: Amy's slot address, or 0 without her
+    private transient IntroAnimator introAnimator;
+    private final IntroAnimator.Rewind rewindIntroAnimation =
+            new IntroAnimator.Rewind(() -> provider().image(), () -> introAnimator, restored -> introAnimator = restored);
     private CczMetalSonicExhaust exhaust;
 
     public CczMetalSonic(ObjectSpawn spawn) {
         super(spawn, "Metal Sonic");
     }
 
+    @Override
+    public CczMetalSonic recreateForRewind(RewindRecreateContext context) {
+        var metal = new CczMetalSonic(context.spawn());
+        metal.linkAmy(context.capturedParent(CczAmyRose.class));
+        return metal;
+    }
+
     /** Amy's lane links its object here ({@code move.w a0,obj.var_34(a1)}). */
     public void linkAmy(CczObject amyObject) {
         this.amy = amyObject;
+        this.amyAddress = amyObject == null ? 0 : slotAddress(amyObject.getSlotIndex());
     }
+
+    /** {@code objects} (Level/_Definitions.inc:129): the object pool's RAM word address. */
+    private static final int OBJECT_POOL = 0xD000;
+    /** {@code oSize} (Level/_Definitions.inc:25). */
+    private static final int OBJECT_SIZE = 0x40;
+
+    /** The word a slot's object stores for itself ({@code move.w a0,...}). */
+    static int slotAddress(int slot) {
+        return (OBJECT_POOL + slot * OBJECT_SIZE) & 0xFFFF;
+    }
+
+    /** {@code obj.flags} bit 0, which {@code IntroFaceRight}/{@code IntroFaceLeft} set (:417-427) and its children test. */
+    public boolean statusFacingRight() { return (statusFlip & 1) != 0; }
 
     /** {@code obj.var_3d}: set on arrival; Amy reads it (:303-312). */
     public boolean arrived() { return arrived; }
@@ -184,17 +218,18 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
 
     /** MetalSonicSpawnExhaust (:174-183): SpawnObject, id $34, parent link. */
     private void spawnExhaust() {
-        var objects = services().objectManager();
-        if (objects == null) return;
-        exhaust = new CczMetalSonicExhaust(new ObjectSpawn(x, y, 0x34, 0, 0, false, 0), this);
-        objects.addDynamicObject(exhaust);
+        if (services().objectManager() == null) return;
+        exhaust = spawnFreeChild(() -> new CczMetalSonicExhaust(new ObjectSpawn(x, y, 0x34, 0, 0, false, 0), this));
     }
 
-    /** MetalSonicBob (:121-133): y = base + sin(var_3a) * 4 (the sub-pixel is not modelled, see the class comment). */
+    /** MetalSonicBob (:121-131): y.l = ((sin(var_3a) * 4) ext.l asl.l #8) + var_32.l, a 4-pixel bob. */
     private void bob() {
-        int d0 = TrigLookupTable.sinHex(timer & 0xFF) * 4;
-        y = (baseY + d0) & 0xFFFF;
-        ySub = 0;
+        setY(bobY(timer, baseY, amyAddress));
+    }
+
+    static int bobY(int phase, int baseY, int amyAddress) {
+        int d0 = (short) (TrigLookupTable.sinHex(phase & 0xFF) * 4) << 8;  // add.w d0,d0 x2; ext.l; asl.l #8
+        return d0 + ((baseY & 0xFFFF) << 16 | (amyAddress & 0xFFFF));     // add.l obj.var_32(a0),d0
     }
 
     /** IntroFacePlayer (:405-415): left, then right when {@code obj.x - player.x} does not borrow. */
@@ -239,6 +274,44 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
         IntroAnimator(CdStageImage image, int table) {
             this.image = image;
             this.table = table;
+        }
+
+        /** The object's animation bytes ({@code anim_id} is the owner's), with the table offset in the stage file. */
+        record State(int table, int prevAnim, int index, int animTimer, int mapFrame, int spriteFlip) { }
+
+        /** Captures the cursor and rebinds the table to the current stage image on restore. */
+        static final class Rewind implements RewindStateful<State> {
+            private final Supplier<CdStageImage> stage;
+            private final Supplier<IntroAnimator> read;
+            private final Consumer<IntroAnimator> write;
+
+            Rewind(Supplier<CdStageImage> stage, Supplier<IntroAnimator> read, Consumer<IntroAnimator> write) {
+                this.stage = stage;
+                this.read = read;
+                this.write = write;
+            }
+
+            @Override
+            public State captureRewindStateValue() {
+                IntroAnimator value = read.get();
+                return value == null ? null : new State(value.table, value.prevAnim, value.index, value.animTimer,
+                        value.mapFrame, value.spriteFlip);
+            }
+
+            @Override
+            public void restoreRewindStateValue(State state) {
+                if (state == null) {
+                    write.accept(null);
+                    return;
+                }
+                IntroAnimator value = new IntroAnimator(stage.get(), state.table());
+                value.prevAnim = state.prevAnim();
+                value.index = state.index();
+                value.animTimer = state.animTimer();
+                value.mapFrame = state.mapFrame();
+                value.spriteFlip = state.spriteFlip();
+                write.accept(value);
+            }
         }
 
         void step(int anim, int statusFlags) {

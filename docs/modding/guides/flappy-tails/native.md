@@ -19,11 +19,14 @@ from the same checkout:
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
-src/test/resources/mods/sample-flappy-src/build.sh \
-  "$PWD/target/OpenGGF-0.9.prerelease.jar" \
-  "$PWD/target/OpenGGF-0.9.prerelease-openggf-mod-sdk.jar" \
-  /tmp/sample-flappy
-cp /tmp/sample-flappy/target/sample-flappy-mod.jar mods/
+version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").findtext("{*}version"))')
+out=$(mktemp -d "$PWD/target/sample-flappy-XXXXXXXX")
+sh src/test/resources/mods/sample-flappy-src/build.sh \
+  "$PWD/target/OpenGGF-$version.jar" \
+  "$PWD/target/OpenGGF-$version-openggf-mod-sdk.jar" \
+  "$out/project"
+mkdir -p mods
+cp "$out/project/target/sample-flappy-mod.jar" mods/
 ```
 
 Enable **Sample Flappy** in the Mod Manager, trust it, choose Apply, then choose Sonic 3 & Knuckles and

@@ -317,7 +317,6 @@ com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceController
 com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceController$PostResultsGradualMaxX
 com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance
 com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance$Aiz2ResultsScreenObjectInstance
-com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance$HighPriorityAnimal
 com.openggf.game.sonic3k.objects.AizAct2CameraResizeController
 com.openggf.game.sonic3k.objects.AizBattleshipInstance
 com.openggf.game.sonic3k.objects.AizBattleshipPropellerInstance
@@ -641,6 +640,7 @@ com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance
 com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance$SupportChild
 com.openggf.game.sonic3k.objects.Lbz1GroundLaunchIntroInstance
 com.openggf.game.sonic3k.objects.Lbz1RobotnikEventController
+com.openggf.game.sonic3k.objects.Lbz1RobotnikEventController$Attachment
 com.openggf.game.sonic3k.objects.Lbz2RobotnikShipInstance
 com.openggf.game.sonic3k.objects.Lbz2RobotnikShipInstance$GradualCameraMaxXChild
 com.openggf.game.sonic3k.objects.LbzAlarmObjectInstance
@@ -653,9 +653,15 @@ com.openggf.game.sonic3k.objects.LbzGateLaserObjectInstance
 com.openggf.game.sonic3k.objects.LbzInvisibleBarrierInstance
 com.openggf.game.sonic3k.objects.LbzKnuxPillarInstance
 com.openggf.game.sonic3k.objects.LbzLoweringGrappleObjectInstance
+com.openggf.game.sonic3k.objects.LbzMinibossBoxChild
 com.openggf.game.sonic3k.objects.LbzMinibossBoxInstance
 com.openggf.game.sonic3k.objects.LbzMinibossBoxKnuxInstance
+com.openggf.game.sonic3k.objects.LbzMinibossBoxKnuxInstance$RaiseMaxY
+com.openggf.game.sonic3k.objects.LbzMinibossBoxKnuxInstance$WallAnchor
+com.openggf.game.sonic3k.objects.LbzMinibossBoxRig$Panel
 com.openggf.game.sonic3k.objects.LbzMinibossInstance
+com.openggf.game.sonic3k.objects.LbzMinibossInstance$ArmPanel
+com.openggf.game.sonic3k.objects.LbzMinibossInstance$ExplosionControl
 com.openggf.game.sonic3k.objects.LbzMovingPlatformObjectInstance
 com.openggf.game.sonic3k.objects.LbzPipePlugObjectInstance
 com.openggf.game.sonic3k.objects.LbzPlayerLauncherInstance
@@ -698,6 +704,7 @@ com.openggf.game.sonic3k.objects.LrzLavaFallDropInstance
 com.openggf.game.sonic3k.objects.LrzLavaFallObjectInstance
 com.openggf.game.sonic3k.objects.LrzOrbitingSpikeBallObjectInstance
 com.openggf.game.sonic3k.objects.LrzPostDefeatCameraReleaseInstance
+com.openggf.game.sonic3k.objects.LrzRockCrusherExplosionController
 com.openggf.game.sonic3k.objects.LrzRockCrusherObjectInstance
 com.openggf.game.sonic3k.objects.LrzRockCrusherPieceInstance
 com.openggf.game.sonic3k.objects.LrzRockCrusherTimerChildInstance
@@ -738,7 +745,6 @@ com.openggf.game.sonic3k.objects.MgzEndBossFallingDebrisChild
 com.openggf.game.sonic3k.objects.MgzEndBossInstance
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxCollapseEmitter
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxCollapseEmitter$Particle
-com.openggf.game.sonic3k.objects.MgzEndBossKnuxDefeatPart
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxEggCapsuleInstance
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxInstance
 com.openggf.game.sonic3k.objects.MgzMinibossExplosionController
@@ -769,6 +775,7 @@ com.openggf.game.sonic3k.objects.MhzPulleyLiftObjectInstance
 com.openggf.game.sonic3k.objects.MhzShipPropellerInstance
 com.openggf.game.sonic3k.objects.MhzShipSequenceControllerInstance
 com.openggf.game.sonic3k.objects.MhzStickyVineObjectInstance
+com.openggf.game.sonic3k.objects.MhzStickyVineObjectInstance$Display
 com.openggf.game.sonic3k.objects.MhzSwingBarHorizontalObjectInstance
 com.openggf.game.sonic3k.objects.MhzSwingBarVerticalObjectInstance
 com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance
@@ -819,6 +826,8 @@ com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Controller
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Ring
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Spawner
+com.openggf.game.sonic3k.objects.S3kFloatingEggCapsuleButton
+com.openggf.game.sonic3k.objects.S3kFloatingEggCapsulePropeller
 com.openggf.game.sonic3k.objects.S3kFreshTitleCardElementObjectInstance
 com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance
 com.openggf.game.sonic3k.objects.S3kGameOverCardObjectInstance
@@ -1068,6 +1077,7 @@ com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance$MhzResults
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossPlayerTwoCarryChild
+com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$SpikeArtRequest
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossPaletteFadeController
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossRobotnikShipFlameInstance
 com.openggf.game.sonic3k.objects.bosses.SszBossExplosionController

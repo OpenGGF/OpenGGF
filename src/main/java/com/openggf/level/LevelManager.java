@@ -15,7 +15,6 @@ import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.resources.DynamicArtDecisionOwner;
-import com.openggf.game.DynamicStartPositionProvider;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.debug.DebugObjectArtViewer;
@@ -283,6 +282,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     private int apparentAct = 0;
     int currentZone = 0;
     private boolean resetCounterPlacementAfterCameraSnap;
+    private final ModuleLevelLoadController moduleLevelLoads = new ModuleLevelLoadController();
     long completedProductionLoadGeneration;
 
     final FreshLevelTransitionBoundaryController freshLevelTransitionBoundary = new FreshLevelTransitionBoundaryController();
@@ -596,6 +596,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * @throws IOException if an I/O error occurs while loading the level
      */
     public void loadLevel(int levelIndex, LevelLoadMode loadMode, LevelLoadContext ctx) throws IOException {
+        moduleLevelLoads.resetFreshEntryCamera();
         nativeLoads.execute(this, levelIndex, loadMode, ctx);
     }
 
@@ -765,6 +766,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 ? activeModZoneRuntimeContribution.runtimeProfile() : null;
         activeCustomZonePaletteBridge = null;
         Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
+        boolean stockDecoded = loaded == null;
         PreparedLevelBuild prepared = loaded == null ? preparedLoads.takeReload(this, levelIndex) : null;
         preparedLoads.preparer.finishFullLoad();
         if (loaded == null) {
@@ -773,6 +775,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     : game.loadLevel(levelIndex);
         }
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
+        moduleLevelLoads.installPlacements(gameModule, levelIndex, loaded, stockDecoded);
         if (activeModZoneRuntimeContribution != null) {
             LevelGraphicsPublisher.publish(loaded, graphicsManager);
         }
@@ -863,6 +866,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         var data = preparedLoads.loadActData(this, levelIndex, mutationKey, activeDeferredResources, encounter);
         Level loaded = data.level();
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
+        moduleLevelLoads.installPlacements(gameModule, levelIndex, loaded, data.stockDecoded());
         writeCurrentLevel(loaded);
         installHudProfile();
         rebuildLevelDerivedState();
@@ -3095,6 +3099,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void spawnPlayerAtStartPosition(LevelLoadContext ctx) {
+        moduleLevelLoads.resetFreshEntryCamera();
         String mainCode = resolveMainCharacterCode();
         Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode);
         if (player == null) {
@@ -3134,18 +3139,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             LOGGER.info("Set player position from checkpoint: X=" + ctx.getCheckpointX() +
                     ", Y=" + ctx.getCheckpointY() + " (center coordinates)");
         } else {
-            // Additive acts own their descriptor's start. Native ROM tables have no
-            // entry for a mod zone and a readable offset can still contain unrelated bytes.
-            boolean additiveAct = activeGameModule().getZoneRegistry().modZoneRuntimeContribution(ctx.getLevelIndex()) != null;
-            int[] nativeStart = LevelSceneActAccess.nativeStart(game, currentZone, currentAct, levelData, additiveAct);
-            int spawnX = nativeStart[0];
-            spawnY = nativeStart[1];
-
-            player.setCentreX((short) spawnX);
-            player.setCentreY((short) spawnY);
-            LOGGER.info("Set player position from level start: X=" + spawnX +
-                    ", Y=" + spawnY + " (center coordinates)" +
-                    ", level: " + levelData);
+            spawnY = moduleLevelLoads.placeLevelStart(activeGameModule(), game, ctx, transitions,
+                    currentZone, currentAct, player, levelData, LOGGER);
         }
         // Scene act overrides win after native dynamic start/checkpoint selection,
         // before player reset, sidekick placement, camera snap and object admission.
@@ -3227,6 +3222,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     void initCameraForLevel(boolean initializeLoadRegisters,
                             com.openggf.game.session.LevelEntryProvenance entryProvenance,
                             Integer restoredCameraMaxY) {
+        boolean retainedFreshEntry = moduleLevelLoads.consumeFreshEntryCamera();
         Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (!(player instanceof AbstractPlayableSprite playable)) {
             checkpointCoordinator.consumePersistentRespawnForCameraSnap();
@@ -3275,14 +3271,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             camera.updatePosition(true);
             if (initializeLoadRegisters && getZoneFeatureProvider() instanceof
                     com.openggf.game.internal.LevelStartCameraPosition initialCamera) {
-                boolean savedEntry = bigRingReturn != null
+                boolean retainedStart = retainedFreshEntry || bigRingReturn != null
                         || (checkpoint instanceof CheckpointState state && state.isActive());
                 if (entryProvenance != null) {
                     initialCamera.initializePositionedLevelStartCamera(camera, playable,
                             getFeatureZoneId(), getFeatureActId(), entryProvenance);
                 } else {
                     initialCamera.initializeLevelStartCamera(camera, playable,
-                            getFeatureZoneId(), getFeatureActId(), savedEntry);
+                            getFeatureZoneId(), getFeatureActId(), retainedStart);
                 }
             }
             preparedLoads.positionApproachCamera(this);
@@ -3769,7 +3765,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     @EngineOnly
     public void loadCurrentLevel(LevelLoadMode loadMode, boolean showTitleCard) {
-        loadCurrentLevel(showTitleCard, loadMode, true);
+        // Backdrops and native stage returns also rebuild without a saved origin.
+        // Carry the cause in the load context so a suspended assembly retains it.
+        loadCurrentLevel(showTitleCard, loadMode, true, false, false,
+                com.openggf.game.LevelLoadCause.STAGE_RETURN_FULL_ASSEMBLY, null);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects;
 import com.openggf.game.PlayableEntity;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.game.solid.SolidCheckpointBatch;
 
 import com.openggf.game.sonic1.Sonic1SwitchManager;
@@ -123,8 +124,8 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     private int mappingFrame;  // obFrame
 
     // Routine state: 2 = MBlock_Platform, 4 = MBlock_StandOn
-    // In routine 4, the player is standing on the platform
-    private boolean playerStanding;
+    // Routine 4 can outlive the standing bit in obStatus.
+    private boolean inStandRoutine;
 
     // Y velocity for type 06 (falling)
     private int yVelocity;
@@ -157,7 +158,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
         this.origX = spawn.x();
         this.origY = spawn.y();
 
-        this.playerStanding = false;
+        this.inStandRoutine = false;
         this.yVelocity = 0;
         this.shuttleTimer = 0;
         this.shuttleReturning = false;
@@ -205,17 +206,48 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     }
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // ROM order:
-        // - routine 2: MBlock_Move, then PlatformObject
-        // - routine 4: ExitPlatform, save X, MBlock_Move, then MvSonicOnPtfm2
-        // So the platform moves first, and the standing latch that gates
-        // type 02/04/09 advancement is effectively the prior frame's state.
+        // Solid_ResetFloor (_incObj/sub SolidObject.asm:353-370) clears
+        // the old owner's standing bit and obSolid, but leaves obRoutine
+        // intact. Plat_NoCheck (_incObj/sub PlatformObject & SlopeObject.asm:67-79)
+        // would also demote a routine-4 platform. A push block uses the former.
+        if (inStandRoutine && playerEntity != null) {
+            var objects = services().objectManager();
+            if (objects != null && objects.getRidingObject(playerEntity) instanceof Sonic1PushBlockObjectInstance) {
+                continueDisplacedPlatform(playerEntity, objects);
+                return;
+            }
+        }
+        // Routine 2 moves before looking for a fresh landing. The normal
+        // routine-4 path uses the pre-move X for its exit test below.
         applyMovement();
 
         updateDynamicSpawn(x, y);
 
         SolidCheckpointBatch batch = checkpointAll();
-        playerStanding = hasStandingContact(batch);
+        inStandRoutine = hasStandingContact(batch);
+    }
+
+    private void continueDisplacedPlatform(PlayableEntity rider, ObjectManager objects) {
+        // MBlock_StandOn (_incObj/52 Moving Blocks.asm:80-98) still
+        // runs ExitPlatform before moving. It never tests a new landing.
+        int previousX = x;
+        int relativeX = (rider.getCentreX() - previousX + activeWidth) & 0xFFFF;
+        if (rider.getAir() || relativeX >= activeWidth * 2) {
+            // ExitPlatform2 (_incObj/sub ExitPlatform.asm:13-34) clears
+            // Sonic's OnObj even when a different slot claimed it earlier.
+            inStandRoutine = false;
+            rider.setOnObject(false);
+            objects.clearRidingObject(rider);
+        }
+        applyMovement();
+        updateDynamicSpawn(x, y);
+
+        // MvSonicOnPtfm2 (_incObj/sub MvSonicOnPtfm.asm:18-39) runs
+        // even on the exit turn, without assigning the standing slot.
+        if (!rider.isObjectControlled() && !rider.getDead() && !rider.isDebugMode()) {
+            NativePositionOps.writeYPosPreserveSubpixel(rider, y - MV_SONIC_OFFSET - rider.getYRadius());
+            rider.shiftX((short) (x - previousX));
+        }
     }
 
     @Override
@@ -248,7 +280,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
         // into PlatformObject, whose X-range landing check uses that d1 as the full
         // landing half-width (`add.w d1,d0 / bmi Plat_Exit; add.w d1,d1 / cmp d1,d0
         // / bhs Plat_Exit` -> land range [objX-obActWid, objX+obActWid),
-        // docs/s1disasm/_incObj/52 Moving Blocks.asm:57-61; sub PlatformObject.asm:27-34).
+        // docs/s1disasm/_incObj/52 Moving Blocks.asm:72-76; sub PlatformObject & SlopeObject.asm:27-34).
         // obActWid (0x10 here) is already the standable half-width, so it must NOT
         // receive the generic SolidObjectFull `-$B` narrowing (which would shrink the
         // landing width to obActWid-0xB=0x5). Without this, a player landing more than
@@ -265,7 +297,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
         // ROM MBlock_Platform routes the landing through PlatformObject ->
         // Plat_NoXCheck_AltY, whose land band is gated by an UNSIGNED
         // `cmpi.w #-16,d0 / blo Plat_Exit` (docs/s1disasm/_incObj/sub
-        // PlatformObject.asm:51-52). That rejects the exact-touch case d0 = 0
+        // PlatformObject & SlopeObject.asm:50-51). That rejects the exact-touch case d0 = 0
         // (0x0000 <u 0xFFF0): the standable band is d0 in [-16,-1] (strict
         // penetration -- the feet must be at least 1px below the surface). The
         // engine's default accepts d0 = 0 (S3K SolidObjectTop_1P semantics), so a
@@ -289,10 +321,10 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
         // whether the player is already standing on the block:
         //   - Routine 2 (MBlock_Platform, no rider): MBlock_Move runs FIRST, then
         //     PlatformObject, so a fresh landing observes the block's POST-move
-        //     x_pos (docs/s1disasm/_incObj/52 Moving Blocks.asm:55-61).
+        //     x_pos (docs/s1disasm/_incObj/52 Moving Blocks.asm:71-76).
         //   - Routine 4 (MBlock_StandOn, rider): ExitPlatform runs FIRST (the
         //     walk-off bounds check), then MBlock_Move, then MvSonicOnPtfm2 (same
-        //     file:64-83). ExitPlatform therefore observes the block's PRE-move
+        //     file:80-98). ExitPlatform therefore observes the block's PRE-move
         //     x_pos (docs/s1disasm/_incObj/sub ExitPlatform.asm:24-29).
         // The engine moves the block in update() before the solid checkpoint, so
         // the continued-ride bounds check must use the pre-update x to match
@@ -399,7 +431,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
      * </pre>
      */
     private void moveType02WaitForStand() {
-        if (playerStanding) {
+        if (inStandRoutine) {
             // addq.b #1,obSubtype(a0)
             moveType++;
         }

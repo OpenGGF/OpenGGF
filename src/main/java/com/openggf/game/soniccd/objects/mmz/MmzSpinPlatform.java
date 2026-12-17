@@ -1,12 +1,14 @@
 package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -25,16 +27,17 @@ import java.util.List;
  * Only parents run CheckObjectDespawn2, against their origin X.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzSpinPlatform extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class MmzSpinPlatform extends MmzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** off_20D53C (spin_platform_1.asm:318-331; off_20EFE8, spin_platform_3.asm:152-165): per secondary subtype the children as (dx, dy). */
     private static final int[][][] CHILDREN = {{}, {{0x20, 0}}};
     /** sub_20D470 (objects/r8/spin_platform_1.asm:276-304) wraps at: the track's length. */
     private static final int TRACK_LENGTH = 0x1BE;
 
-    private final MmzSpinPlatform parent;        // oVar2A of a child
+    /** {@code obj.subtype_2} == $FF on dynamically spawned children; captured so rewind restores child role without a Java parent ref. */
+    private boolean child;
     /** The parent's slot, as native keeps it in oVar2A: a child tests the ID byte there each turn. */
-    private final int parentSlot;
-    private final int pathIndexStart;
+    private int parentSlot;
     private int originX;                         // oVar2E (timed) / oVar2C (path)
     private int originY;                         // oVar30 (timed) / oVar2E (path)
     private int routine;
@@ -46,8 +49,15 @@ public final class MmzSpinPlatform extends MmzObject implements ReevaluatingSoli
     private boolean standing;                    // oVar3E
     private boolean pathMode;
     private boolean modeKnown;
-    private CdAnimator animator;
-    private byte[] track;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation = new CdAnimator.StageRewind(
+            () -> {
+                var provider = artProvider();
+                return provider != null ? provider.image() : null;
+            },
+            () -> animator,
+            restored -> animator = restored);
+    private transient byte[] track;
 
     public MmzSpinPlatform(ObjectSpawn spawn) {
         this(spawn, null, 0);
@@ -55,16 +65,15 @@ public final class MmzSpinPlatform extends MmzObject implements ReevaluatingSoli
 
     private MmzSpinPlatform(ObjectSpawn spawn, MmzSpinPlatform parent, int pathIndex) {
         super(spawn, "SpinPlatform");
-        this.parent = parent;
+        this.child = parent != null;
         this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
-        this.pathIndexStart = pathIndex;
         this.pathIndex = pathIndex;
         this.originX = parent == null ? spawn.x() : parent.originX;
         this.originY = parent == null ? spawn.y() : parent.originY;
     }
 
-    private boolean isChild() {
-        return parent != null;
+    boolean isChild() {
+        return child;
     }
 
     /** sub_20D264 (objects/r8/spin_platform_1.asm:86-100) and sub_20D3B8 (:210-224). */
@@ -77,16 +86,37 @@ public final class MmzSpinPlatform extends MmzObject implements ReevaluatingSoli
     }
 
     private void resolveMode() {
-        if (modeKnown) return;
-        modeKnown = true;
+        if (!modeKnown) {
+            modeKnown = true;
+            var provider = artProvider();
+            if (provider == null) return;
+            int table = MmzObjectCatalogue.offset(provider.payload(), "spinPlatformPath");
+            // Only the R81x build tests the subtype (spin_platform_1.asm:3-4); R83x runs the timed routine for every subtype.
+            pathMode = table >= 0 && spawn.subtype() != 0;
+            if (pathMode) ensureTrack();
+            return;
+        }
+        if (pathMode && track == null) ensureTrack();
+    }
+
+    private void ensureTrack() {
+        if (track != null) return;
         var provider = artProvider();
         if (provider == null) return;
         int table = MmzObjectCatalogue.offset(provider.payload(), "spinPlatformPath");
-        // Only the R81x build tests the subtype (spin_platform_1.asm:3-4); R83x runs the timed routine for every subtype.
-        pathMode = table >= 0 && spawn.subtype() != 0;
+        if (table < 0) return;
+        byte[] bytes = new byte[TRACK_LENGTH * 2];
+        var image = provider.image();
+        for (int i = 0; i < bytes.length; i++) bytes[i] = (byte) image.u8(table + i);
+        track = bytes;
+    }
+
+    @Override
+    protected void afterGenericRewindStateRestored(RewindCaptureContext context) {
         if (pathMode) {
-            track = new byte[TRACK_LENGTH * 2];
-            for (int i = 0; i < track.length; i++) track[i] = (byte) provider.image().u8(table + i);
+            ensureTrack();
+        } else {
+            track = null;
         }
     }
 
@@ -239,6 +269,15 @@ public final class MmzSpinPlatform extends MmzObject implements ReevaluatingSoli
 
     @Override protected boolean despawnsByCheckObjDespawn() { return !isChild(); }
     @Override protected int despawnX() { return originX; }
+
+    int parentSlot() { return parentSlot; }
+    int routine() { return routine; }
+    int timer() { return timer; }
+    int pathIndex() { return pathIndex; }
+    int frameWord() { return frameWord; }
+    int mapFrame() { return mapFrame; }
+    boolean pathMode() { return pathMode; }
+    CdAnimator animator() { return animator; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

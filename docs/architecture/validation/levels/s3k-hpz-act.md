@@ -652,3 +652,19 @@ and emerald progress. The change of level retires the outgoing rewind history.
 
 These are native saved entries with a prepared slot. They leave the other
 widths, borrowed characters and cold Lava Reef approaches open.
+
+## Timing the crane sparkles
+
+When the crane lifts the emerald, `loc_6518A` sets the sparkle delay
+and falls through into `loc_651AC` (sonic3k.asm:133041-133072).
+Subtype zero scatters immediately. Each later sparkle takes its turn
+four updates after its predecessor. The separate chip setup in
+`loc_65226` (sonic3k.asm:133091-133103) returns before starting its wait.
+
+`TestHpzCraneEmeraldDebris` checks the first two sparkles against the
+positions and shared seeds from rows 13,586 and 13,590 of
+`s3k/hpz22_completerun`. The two campaign recordings start this
+sequence at 12,184 for Sonic and Tails and 2,035 for Tails. In the
+earlier comparison on `4a6ca7f965` all 15 draws in each recording ran
+one update late. The seed agreed again on each following row.
+The focused check does not establish viewport or end-to-end coverage.

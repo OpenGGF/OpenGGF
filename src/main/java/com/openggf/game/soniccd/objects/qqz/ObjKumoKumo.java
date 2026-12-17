@@ -12,8 +12,8 @@ import com.openggf.level.objects.ObjectSpawn;
  * {@code DestroyInGoodFuture} runs first; CheckObjectDespawn runs on its X after every routine (:12).
  *
  * <p>Routines (off_20D866, :16-24): 0 init, which flows into 4; 2 hop (Y up 8, impulse in {@code oVar34});
- * 4 fall ({@code $4000} gravity) to the floor; 6 settle (collision {@code $36}, 180 frames); 8 watch
- * and animate; A pause 60 frames; C spit. Shipped {@code FixBugs = 0}.
+ * 4 fall ({@code $4000} gravity) to the floor; 6 settle (collision {@code $36}, 180 frames), falling into 8;
+ * 8 watch and animate; A pause 60 frames; C spit. Shipped {@code FixBugs = 0}.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjKumoKumo extends QqzBadnik {
@@ -38,7 +38,7 @@ public final class ObjKumoKumo extends QqzBadnik {
             case 0 -> init();
             case 2 -> hop();
             case 4 -> fall();
-            case 6 -> settle();
+            case 6 -> settle(player);
             case 8 -> watch(player);
             case 0xA -> { if (--timer == 0) routine += 2; }
             case 0xC -> spit();
@@ -88,11 +88,16 @@ public final class ObjKumoKumo extends QqzBadnik {
         y = (y + 8) & 0xFFFF;
     }
 
-    /** KumoKumoObject_0_Routine6 (objects/r5/kumo_kumo.asm:83-87). */
-    private void settle() {
+    /**
+     * KumoKumoObject_0_Routine6 (objects/r5/kumo_kumo.asm:83-87): no {@code rts}, so the same frame runs
+     * Routine8 (:88), looking for the player and taking the first of the 180 ticks. The hop therefore comes
+     * 180 frames after the landing frame (R51B native row 2113 landed, row 2293 routine 2).
+     */
+    private void settle(PlayableEntity player) {
         routine += 2;
         colType = 0x36;
         timer = 0xB4;
+        watch(player);
     }
 
     /** KumoKumoObject_0_Routine8 (objects/r5/kumo_kumo.asm:88-110). */

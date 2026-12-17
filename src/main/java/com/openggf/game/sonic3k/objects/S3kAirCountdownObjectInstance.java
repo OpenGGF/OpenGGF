@@ -9,6 +9,7 @@ import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.NullableSpawnCoordinateZeroScalarArgsRewindRecreatable;
 import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.DrowningController;
@@ -26,7 +27,7 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.SCREEN_POSITION)
 public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
-        implements NullableSpawnCoordinateZeroScalarArgsRewindRecreatable {
+        implements NullableSpawnCoordinateZeroScalarArgsRewindRecreatable, RomWorldPositionedObject {
     // AirCountdown_Index (sonic3k.asm:33346-33355).
     private static final int ROUTINE_INIT = 0x00;
     private static final int ROUTINE_RISE = 0x02;
@@ -148,6 +149,20 @@ public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
     @Override
     public int getY() {
         return y & 0xFFFF;
+    }
+
+    @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // AirCountdown_ShowNumber (sonic3k.asm:33450-33469) clears bit 2.
+        return !isScreenSpace();
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Offset_ObjectsDuringTransition (sonic3k.asm:104212-104227) leaves
+        // the separate $34 centre used by AirCountdown_Wobble untouched.
+        x = (x + offsetX) & 0xFFFF;
+        y = (y + offsetY) & 0xFFFF;
     }
 
     @Override

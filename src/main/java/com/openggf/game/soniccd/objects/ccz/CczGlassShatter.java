@@ -14,9 +14,12 @@ import java.util.List;
  * ABI). Init awards 100 points ({@code moveq #10,d0; bsr.w AddPoints}, units of ten), spawns a 100-point sprite
  * ({@code SpawnPoints}, Level/_Objects/Explosion/Main.asm:25-39) and plays {@code Ani_GlassBreak} (tile {@code $638B}, {@code $642A} in
  * act 3; priority 3; $10 square) until its {@code $FC}, then deletes itself. It draws every frame and never despawns.
+ * The player's glass break makes one in a free slot ({@link com.openggf.game.soniccd.zones.ccz.CczPlayerProfile}); a rewind
+ * restore rebuilds it from its spawn in that slot and the field restore puts its routine and frame back.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class CczGlassShatter extends CczObject implements ObjectVisualFacing.NonDirectional {
+public final class CczGlassShatter extends CczObject implements ObjectVisualFacing.NonDirectional,
+        com.openggf.level.objects.SpawnRewindRecreatable {
     public CczGlassShatter(ObjectSpawn spawn) {
         super(spawn, "Glass shatter");
     }

@@ -81,6 +81,10 @@ final class CdFirstMainLoopIteration {
         com.openggf.game.soniccd.objects.common.CdFixedObjects.run(objects, player);
         ObjectManagerInternalAccess.runObjectPassAfterVBlank(objects, camera.getX(), player, List.of(), 0, true);
         levelScroll(1);                                  // iteration 1: bsr.w LevelScroll (Level/Main.asm:418)
+        // StageMainLoopDraw (common/main.asm:440-447) and .DrawObjects
+        // (Level/Main.asm:417-425) publish visibility before the next object pass.
+        // Even the first off-screen bubble starts with its on-screen bit set.
+        objects.refreshPostCameraRenderState();
         var palette = level.getAnimatedPaletteManager();
         if (palette != null && palette != level.getAnimatedPatternManager()) {
             palette.update();                            // iteration 1: bsr.w PaletteCycle (Level/Main.asm:423-425)

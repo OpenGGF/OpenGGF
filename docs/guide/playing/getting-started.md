@@ -7,7 +7,7 @@ download for that release.
 ```mermaid
 flowchart LR
     A[Get your ROMs] --> B[Download a package<br/>or build from source]
-    B --> C[Put ROMs next to config.yaml]
+    B --> C[Choose a folder for your games]
     C --> D[Start OpenGGF]
     D --> E[Pick a game on the title screen]
 ```
@@ -93,12 +93,22 @@ Choose one option. Native release packages need no Java install.
    the Mod Manager and choose **Apply**.
 
    The 0.7.20261105 release has no macOS native package, so use the universal JAR there.
-2. Extract the package to a folder.
-3. Place your ROM files next to the editable `config.yaml` included in the package.
+2. Extract the native package to a writable folder. For a universal JAR, run it
+   from the folder where you want to keep your settings and saves.
+3. Put your game files in that folder or locate them from the game picker.
+   OpenGGF creates `config.yaml` on first launch. Native packages include
+   `config.yaml.example` as a reference.
 4. Start OpenGGF with the command in the table.
 5. If a game card says its ROM is missing, set the path in Settings or `config.yaml`.
    In development builds, **Locate ROM** and **Add your games** also locate images
    or scan a folder; filenames need not match the defaults.
+
+**Upgrading from an earlier release?** Close OpenGGF and back up your
+`config.yaml` and `saves/` folder first. To try the beta alongside the
+old version, extract it to a new folder and copy those backups there
+before starting. Keep the old install for rollback. If your old install
+has only `config.json`, copy that file for automatic migration. Check
+relative ROM paths if you change folders.
 
 ### Option B: Build from Source
 
@@ -148,8 +158,8 @@ asks for your language (the choice applies at once), finds your games (scan a fo
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
 want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
 original's; Enhanced, Balanced plus smooth motion and rewind; or straight to
-multiplayer), then starts a game. Upgrades keep their settings unless you choose
-otherwise. Reopen it from **Extras › Setup guide**.
+multiplayer), then starts a game. If OpenGGF finds your existing settings,
+the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
 Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder
 for all three supported games. A missing game's card also opens its ROM browser.
@@ -224,7 +234,9 @@ for details.
 
 </details>
 
-The engine reads settings from `config.yaml` in the working directory. It stores only your overrides;
+The native build reads `config.yaml` beside the executable (beside
+`OpenGGF.app` on macOS). The JAR reads it from the working directory.
+OpenGGF stores only your overrides.
 `config.yaml.example` lists the bundled reference settings. Missing keys use built-in
 defaults. A few settings you might want to change immediately:
 

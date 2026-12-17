@@ -1,7 +1,17 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.NativeViewportFraming;
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.NativeSstSlotAccess;
+import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomWorldPositionedObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.game.sonic3k.Sonic3kLevelTitlePlcService;
 import com.openggf.game.sonic3k.Sonic3kLevelTitlePlcService.RecipePurpose;
@@ -12,6 +22,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 
 /**
  * Shared state machine for the ten yellow miniboss-box pieces.
@@ -21,8 +32,8 @@ import java.io.UncheckedIOException;
  * {@code word_8D170} release delays, {@code off_8D184} raw-animation scripts).
  * The same children are spawned by {@code Obj_LBZ1Robotnik}'s carried box child
  * ({@code loc_8CD5C}), the standalone {@code Obj_LBZMinibossBox}, and the
- * Knuckles {@code loc_8D046} boxes, so the engine hosts them in this reusable
- * rig that the owning object ticks and renders.
+ * Knuckles {@code loc_8D046} boxes. In a level each piece executes in its own slot.
+ * Detached rigs share the same animation and release logic.
  */
 public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig.Snapshot> {
     /** Permanent rewind owner for a rig created after its containing object. */
@@ -88,9 +99,9 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
      */
     public static final int PIECE_PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x100);
     /**
-     * ROM loc_8CF10: when a drifting piece's late Animate_Raw script ends ($F4 -> $34 callback),
-     * the callback installs loc_8CF1E and writes priority $380 (sonic3k.asm:192606-192609). The
-     * six burst pieces Go_Delete_Sprite instead (off_8D1AC, sonic3k.asm:192832-192838).
+     * The late animation callback loc_8CF10 (sonic3k.asm:192601-192604)
+     * installs the lingering movement and writes priority $380. The first six
+     * entries of off_8D1AC (sonic3k.asm:192832-192838) request deletion.
      */
     public static final int LINGER_PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x380);
     private static final int[] NO_EXTRA_BUCKETS = new int[0];
@@ -110,8 +121,7 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
             return;
         }
         for (Piece piece : pieces) {
-            piece.x = (anchorX + PIECE_PARTS[piece.index][2]) & 0xFFFF;
-            piece.y = (anchorY + PIECE_PARTS[piece.index][3]) & 0xFFFF;
+            piece.follow(anchorX, anchorY);
         }
     }
 
@@ -123,10 +133,7 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
     public void release() {
         released = true;
         for (Piece piece : pieces) {
-            if (piece.phase == Piece.Phase.FOLLOW) {
-                piece.phase = Piece.Phase.WAIT_RELEASE;
-                piece.timer = RELEASE_DELAYS[piece.index];
-            }
+            piece.release();
         }
     }
 
@@ -205,9 +212,7 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
             if (piece.deleted || (bucket >= 0 && piece.priorityBucket != bucket)) {
                 continue;
             }
-            int flags = PIECE_PARTS[piece.index][1];
-            renderer.drawFrameIndex(piece.frame, piece.x, piece.y,
-                    (flags & 0x01) != 0, (flags & 0x02) != 0, paletteLine);
+            piece.draw(renderer, paletteLine);
         }
     }
 
@@ -256,10 +261,7 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
     public Snapshot captureRewindStateValue() {
         PieceSnapshot[] pieceStates = new PieceSnapshot[pieces.length];
         for (int i = 0; i < pieces.length; i++) {
-            Piece piece = pieces[i];
-            pieceStates[i] = new PieceSnapshot(
-                    piece.phase.ordinal(), piece.x, piece.y, piece.ySub, piece.yVel,
-                    piece.frame, piece.timer, piece.animIndex, piece.deleted);
+            pieceStates[i] = pieces[i].captureRewindStateValue();
         }
         return new Snapshot(released, pieceStates);
     }
@@ -269,21 +271,7 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
         released = state.released();
         PieceSnapshot[] snapshots = state.pieces();
         for (int i = 0; i < pieces.length && i < snapshots.length; i++) {
-            PieceSnapshot snapshot = snapshots[i];
-            Piece piece = pieces[i];
-            piece.phase = Piece.Phase.values()[snapshot.phase()];
-            piece.x = snapshot.x();
-            piece.y = snapshot.y();
-            piece.ySub = snapshot.ySub();
-            piece.yVel = snapshot.yVel();
-            piece.frame = snapshot.frame();
-            piece.timer = snapshot.timer();
-            piece.animIndex = snapshot.animIndex();
-            piece.deleted = snapshot.deleted();
-            // The $380 write is the loc_8CF10 callback that installs loc_8CF1E, so the
-            // bucket is a function of the restored phase and needs no snapshot field.
-            piece.priorityBucket = piece.phase == Piece.Phase.LINGER
-                    ? LINGER_PRIORITY_BUCKET : PIECE_PRIORITY_BUCKET;
+            pieces[i].restoreRewindStateValue(snapshots[i]);
         }
     }
 
@@ -302,7 +290,75 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
                                 int frame, int timer, int animIndex, boolean deleted) {
     }
 
-    private final class Piece {
+    /** One native child of a box. Its movement and PLC callback outlive the box itself. */
+    static final class Panel extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.PoseOwned {
+        private final Piece piece;
+        private int boxSlot;
+
+        Panel(ObjectSpawn spawn) {
+            super(spawn, "LBZBoxPanel");
+            piece = new Piece(spawn.subtype() >>> 1, spawn.x(), spawn.y());
+        }
+
+        Panel(AbstractObjectInstance box, int index) {
+            this(new ObjectSpawn(box.getX(), box.getY(), 0, index << 1, 0, false, 0));
+            boxSlot = box.getSlotIndex();
+        }
+
+        // SetUp_ObjAttributes gives the panels the world bit. LBZ1BGE_DoTransition
+        // rebases the lingering pieces, unlike the invisible box controllers
+        // (sonic3k.asm:192526-192529,176992-177005,111303-111311).
+        @Override
+        public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+            piece.x = (piece.x + offsetX) & 0xFFFF;
+            piece.y = (piece.y + offsetY) & 0xFFFF;
+        }
+
+        @Override public int getX() { return piece.x; }
+        @Override public int getY() { return piece.y; }
+        @Override public int getPriorityBucket() { return piece.priorityBucket; }
+        @Override public boolean isHighPriority() { return false; }
+        @Override public boolean isPersistent() { return true; }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (piece.deleted) {
+                // The burst animation installs Delete_Current_Sprite for the next pass.
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            if (piece.phase == Piece.Phase.FOLLOW) {
+                var box = NativeSstSlotAccess.currentOwner(services().objectManager(), boxSlot);
+                if (box instanceof LbzMinibossBoxChild carrier) {
+                    if (carrier.opened()) piece.release();
+                    else piece.follow(carrier.getX(), carrier.getY());
+                } else if (box instanceof LbzMinibossBoxInstance standalone) {
+                    if (standalone.opened()) piece.release();
+                } else {
+                    ObjectLifetimeOps.expireDynamic(this);
+                }
+                return;
+            }
+            var camera = services().camera();
+            piece.update(camera == null ? NO_CAMERA : NativeViewportFraming.nativeX(camera), services());
+            if (piece.deleted && piece.phase == Piece.Phase.LINGER) {
+                // loc_8CF36 jumps straight to Delete_Current_Sprite after the restore.
+                ObjectLifetimeOps.expireDynamic(this);
+            }
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            if (piece.deleted || isDestroyed()) return;
+            var renderer = getRenderer(Sonic3kObjectArtKeys.LBZ_MINIBOSS_BOX);
+            if (renderer != null) piece.draw(renderer, 2);
+        }
+    }
+
+    static final int PANEL_COUNT = PIECE_PARTS.length;
+
+    private static final class Piece implements RewindStateful<PieceSnapshot> {
         private final int index;
         private int x;
         private int y;
@@ -328,8 +384,43 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
         private Piece(int index, int anchorX, int anchorY) {
             this.index = index;
             this.frame = PIECE_PARTS[index][0];
-            this.x = (anchorX + PIECE_PARTS[index][2]) & 0xFFFF;
-            this.y = (anchorY + PIECE_PARTS[index][3]) & 0xFFFF;
+            follow(anchorX, anchorY);
+        }
+
+        private void follow(int anchorX, int anchorY) {
+            x = (anchorX + PIECE_PARTS[index][2]) & 0xFFFF;
+            y = (anchorY + PIECE_PARTS[index][3]) & 0xFFFF;
+        }
+
+        private void release() {
+            if (phase == Phase.FOLLOW) {
+                phase = Phase.WAIT_RELEASE;
+                timer = RELEASE_DELAYS[index];
+            }
+        }
+
+        private void draw(PatternSpriteRenderer renderer, int paletteLine) {
+            int flags = PIECE_PARTS[index][1];
+            renderer.drawFrameIndex(frame, x, y, (flags & 1) != 0, (flags & 2) != 0, paletteLine);
+        }
+
+        @Override
+        public PieceSnapshot captureRewindStateValue() {
+            return new PieceSnapshot(phase.ordinal(), x, y, ySub, yVel, frame, timer, animIndex, deleted);
+        }
+
+        @Override
+        public void restoreRewindStateValue(PieceSnapshot state) {
+            phase = Phase.values()[state.phase()];
+            x = state.x();
+            y = state.y();
+            ySub = state.ySub();
+            yVel = state.yVel();
+            frame = state.frame();
+            timer = state.timer();
+            animIndex = state.animIndex();
+            deleted = state.deleted();
+            priorityBucket = phase == Phase.LINGER ? LINGER_PRIORITY_BUCKET : PIECE_PRIORITY_BUCKET;
         }
 
         private void update(int cameraX, ObjectServices services) {
@@ -337,12 +428,7 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
                 return;
             }
             switch (phase) {
-                case FOLLOW -> {
-                    if (released) {
-                        phase = Phase.WAIT_RELEASE;
-                        timer = RELEASE_DELAYS[index];
-                    }
-                }
+                case FOLLOW -> { } // Driven by the live box's release bit.
                 case WAIT_RELEASE -> {
                     timer--;
                     if (timer < 0) {
@@ -373,7 +459,10 @@ public final class LbzMinibossBoxRig implements RewindStateful<LbzMinibossBoxRig
                     if (timer < 0) {
                         phase = Phase.LATE_ANIM;
                         animIndex = 0;
-                        timer = LATE_ANIM_DELAY;
+                        // AnimateRaw_CustomCode clears the frame timer. Animate_Raw
+                        // loads the new delay only after the first advance
+                        // (sonic3k.asm:177432-177443,177476-177479,192583-192604).
+                        timer = 0;
                     }
                 }
                 case LATE_ANIM -> {

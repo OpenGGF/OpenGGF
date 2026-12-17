@@ -14,6 +14,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.S3kTransitionWriteSupport;
+import com.openggf.game.sonic3k.objects.S3kCameraGradualObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.runtime.LbzZoneRuntimeState;
@@ -2597,6 +2598,10 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
 
     /** loc_74D48-loc_74E0C: the falling FinalBoss1 floor and emission owner. */
     public static final class EscapeFloorChild extends BossChild {
+        /** loc_74DA4 Camera_stored_max_X_pos / min_Y_pos / max_Y_pos (and target max Y). */
+        private static final int BIG_ARM_FLOOR_STORED_MAX_X = 0x6000;
+        private static final int BIG_ARM_FLOOR_STORED_MIN_Y = 0;
+        private static final int BIG_ARM_FLOOR_STORED_MAX_Y = 0x1000;
         private enum FloorStage { INIT, FALL, EMIT }
 
         private FloorStage stage = FloorStage.INIT;
@@ -2675,10 +2680,14 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
                 }
                 explosions.add(explosion);
             }
-            // loc_74DA4 writes literal stored/target bounds and allocates the
-            // three gradual workers; it never snaps the current camera bounds.
-            // Their rewind-visible state remains owned by the LBZ event owner.
-            S3kTransitionWriteSupport.prepareLbzBigArmFloorTransition(services());
+            // loc_74DA4 (sonic3k.asm:155278-155284) writes literal stored and
+            // target bounds, never the current camera bounds, then allocates the
+            // three Child1_Act2LevelSize workers after this slot. Each worker
+            // holds its stored word and takes its first step later in this pass.
+            services().camera().setMaxYTarget((short) BIG_ARM_FLOOR_STORED_MAX_Y);
+            S3kCameraGradualObjectInstance.createChild1Act2LevelSize(
+                    this::spawnAfterCurrentSibling, BIG_ARM_FLOOR_STORED_MAX_X,
+                    BIG_ARM_FLOOR_STORED_MIN_Y, BIG_ARM_FLOOR_STORED_MAX_Y);
         }
 
         private void updateEmitter(int vIntRunCount) {

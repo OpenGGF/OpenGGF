@@ -114,6 +114,25 @@ class TestSonic2NoteFill {
                 .filter(t -> t.active() && !t.resting() && t.fill() == 0).count());
     }
 
+    @Test
+    void psgVolumeChangesAreSilentUntilTheNoteUsesTheirSum() {
+        // cfChangePSGVolume (s2.sounddriver.asm:3243-3246) changes track RAM.
+        // The note following both EC commands is the sole attenuation write.
+        byte[] music = {
+                0, 0, 1, 1, 1, (byte) 0xff,
+                16, 0, 0, 0, 17, 0, 0, 5, 0, 0,
+                (byte) 0xf2,
+                (byte) 0x91, 2, (byte) 0xec, -1, (byte) 0xec, 3, (byte) 0x93, 4, (byte) 0xf2
+        };
+        var synth = new VirtualSynthesizer();
+        var writes = new NoteWrites();
+        synth.setChipWriteObserver(writes);
+        var song = new SmpsSequencer(new Sonic2SmpsData(music), null, synth, () -> {},
+                Sonic2SmpsSequencerConfig.CONFIG);
+        for (int i = 0; i < 3; i++) song.serviceOuterFrame();
+        assertEquals(List.of(0x95, 0x97), writes.events.stream().filter(b -> (b & 0xf0) == 0x90).toList());
+    }
+
     private static final class NoteWrites implements ChipWriteObserver {
         final List<Integer> events = new ArrayList<>();
 

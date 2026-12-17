@@ -1210,6 +1210,18 @@ Reversed tile planes also retain the VDP order B-low, A-low, B-high, A-high,
 and both planes' opaque high pixels contribute to the sprite-occlusion mask.
 See the [FBZ2 graphics audit](audits/2026-09-14-fbz2-laser-room-graphics.md).
 
+**A retained headless mode can outlive its engine-root reset.**
+`HeadlessTestFixture.build()` calls `TestEnvironment.resetPerTest()`, which replaces
+`EngineServices.current()` while an already attached `GameplayModeContext` retains
+its original engine context and registered object clock. Reading
+`EngineTiming.vIntRunCounter()` afterward can compare an orphaned counter and
+falsely report a rewind failure. Custom-module fixtures that open their mode
+before building the fixture must retain that owning `EngineContext`, restore it
+after the builder reset and assert `isObjectClockBound()` before comparing native
+polling/replay. Use full registry capture/restore for full rewind evidence; do not
+change production timing to repair a test's mismatched service owners. The Post
+Two Ambush native-input and encounter fixtures exposed this on 2026-10-07.
+
 **Route rewind probes need the whole owner state.** A recreated object can match
 its own snapshot while reading a future static counter or a reset helper timer.
 The AIZ1 route continuation found both: `Events_fg_4` needed a registered adapter,
@@ -2758,6 +2770,36 @@ subpixel word: compare foot pixels for landing support, and exact fractions only
 when both runs consume identical inputs. See the
 [Stageplay design](designs/2026-10-21-stageplay.md).
 
+
+### Rewind the last published image as well as the animation clock
+
+In Three Openings, restoring the Sonic 1 palette colours left the next palette
+write out of phase. Keep the palette timers and the cycler's private Labyrinth
+underwater bank in the existing pattern animator snapshot. Save the actual
+tiles too. The handler counters describe the next update. A positive timer
+can leave a future flower frame visible for four ticks after restore. A 36-tick
+GHZ interval happened to end on matching art. A 12-tick interval exposed the
+difference when comparing full GPU images, even with matching positions and
+producer PCM.
+
+### Standalone presentation needs its supplied output owner
+
+In Three Openings, calling `setRom` after binding the standalone menu producer
+rebuilt presentation and replaced the capture sink. Requests succeeded but the
+recording contained only a header. Load SMPS data through the profile loader,
+retain the supplied configuration and verify the emitted PCM.
+
+### Window projection and visibility
+
+PixelFont uses a bottom-up projection from a 224-pixel origin. The 1024×700
+top-left projection for the panes put its text offscreen. Give text its own
+projection and verify a captured frame.
+
+In the 2026-10-08 X11 startup investigation, GLFW waited for VisibilityNotify
+while ConfigureNotify events kept its queue busy. A plain Xlib control window
+also failed to map on the locked desktop. The Three Openings host creates a
+hidden window, requests the map and holds its title until the window is
+viewable. Use `tools/challenge/check_window_startup.py` to compare the two.
 
 ### Offline native worlds need the complete presentation binding (Stageplay, 2026-10-21)
 

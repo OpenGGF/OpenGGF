@@ -1,9 +1,10 @@
 # Start creating a mod
 
-The current Mod API is the **mutable, unpublished 0.7.0 candidate**. Use matching
-artifacts built at the same engine commit; a candidate API range does not promise
-binary compatibility between commits. Rebuild code mods when changing candidates.
-No Maven repository publication or stable creator baseline is implied.
+Use the engine, SDK and testkit from **one creator kit**. Check `apiVersion`,
+`apiStatus` and `sourceCommit` in `creator-kit.json`. In a source checkout, check
+`currentApi` and `currentStatus` in `mod-api-release-policy.properties`.
+If the status is `candidate`, the API is unpublished and can change between
+commits without a version bump. Rebuild code mods when changing candidates.
 
 ## Game contract import migration
 
@@ -14,19 +15,17 @@ methods, exceptions and default behavior are unchanged. There is no forwarding
 class at the old name.
 
 Rebuild every compiled mod, donor implementation and caller against the same
-updated SDK and engine candidate. `ModGame`'s superclass and factory/getter JVM
+updated SDK and engine. `ModGame`'s superclass and factory/getter JVM
 return descriptors changed, including for callers whose source uses inferred
-types or `StandaloneGameSpec` without naming `Game`. The same `>=0.7.0 <0.8.0`
-manifest cannot distinguish these unpublished binary contracts, and the loader
-does not automatically reject every old binary. The descriptor remains candidate
-`0.7.0` with no published baseline. See the
+types or `StandaloneGameSpec` without naming `Game`. Early and late `0.7.0` candidates shared
+a version range despite different binary contracts. The loader cannot detect
+every old binary. See the
 [compatibility decision](../architecture/mod-api-compatibility.md#game-contract-candidate-migration)
 and [standalone guidance](standalone-games.md).
 
 ## Player-art provider import migration
 
-The current unpublished candidate intentionally breaks both previous art-provider
-imports. Replace:
+Both art-provider interfaces moved during development. Replace the old imports
 
 ```java
 import com.openggf.data.PlayerSpriteArtProvider;
@@ -46,8 +45,7 @@ descriptors changed, so an old binary is not compatible even if its manifest's
 `engineApiRange` still includes `0.7.0`. The manifest range cannot distinguish
 these two unpublished binary contracts. Old candidate binaries are retired;
 there are no forwarding interfaces. Provider methods, default palette behavior
-and the canonical `Palette`/`SpriteArtSet` models are unchanged. The API remains
-an unpublished `0.7.0` candidate with no published baseline; see the
+and the canonical `Palette`/`SpriteArtSet` models are unchanged. See the
 [compatibility decision](../architecture/mod-api-compatibility.md#player-art-provider-candidate-migration).
 
 ## Tools and artifacts
@@ -62,7 +60,7 @@ Python 3 is used by the checkout's example launcher and creator-kit builder.
 
 A creator kit contains matching `engine.jar`, `sdk.jar`, `mod-testkit.jar`, exact
 API Javadoc in `api-docs.jar`, launchers, handbook and source starters. Its `creator-kit.json`
-records engine version, candidate status, originating commit and artifact hashes.
+records the engine version, API version and status, originating commit and artifact hashes.
 Read that record when reporting a problem. Kit builds do not publish the API.
 The kit normalizes jar ZIP ordering/timestamps without changing payload bytes, then
 hashes those distributed copies. Rebuild from committed sources; `--allow-dirty`
@@ -77,7 +75,7 @@ cd /absolute/path/creator-kit/api-docs
 jar --extract --file /absolute/path/creator-kit/api-docs.jar
 ```
 
-Until candidate kits are distributed, build them from an OpenGGF checkout:
+You can also build a kit from an OpenGGF checkout.
 
 ```sh
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Puniversal-jar verify
@@ -173,9 +171,9 @@ its only subprocesses are bounded JDK version probes. It does not require option
 ROMs/testkit for ordinary builds. JSON reports have `formatVersion: 1`,
 `command: "doctor"`, `result: "pass"|"fail"`, `findings` and `limitations`.
 Each finding has stable `code`, `severity`, `message`, `path` (possibly null) and
-`guidance` fields. Passing checks availability and candidate identity, not full
-manifest semantics, ROM identity, dependency downloads or gameplay correctness.
-Run `ggfmod validate` and exercise the mod too.
+`guidance` fields. Passing confirms availability and artifact identity. Run
+`ggfmod validate` to check the manifest. Check game media, dependency downloads
+and gameplay separately.
 
 ### Advanced Maven workflow
 

@@ -208,6 +208,14 @@ public final class MhzMushroomCapObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean suppressesObjectEdgeBalance() {
+        // Obj_MHZMushroomCap (sonic3k.asm:82175-82203) sets status bit 7.
+        // Sonic_Move (sonic3k.asm:22488-22497) and Tails at
+        // loc_14A16 (sonic3k.asm:27847-27862) then skip the width test.
+        return true;
+    }
+
+    @Override
     public boolean rejectsZeroDistanceTopSolidLanding() {
         // SolidObjectTop accepts only d0=$FFF0..$FFFF. At exact contact
         // d0=0, `cmpi.w #-$10,d0 / blo` branches to the miss return

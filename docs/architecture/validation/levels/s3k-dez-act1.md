@@ -1200,6 +1200,60 @@ the CD movement routine keeps its rolling radii at the direct floor contact.
 These checks start in the turbine area. Cold donated Act 1 and wider donated
 viewports remain open.
 
+## Chainspike rebound on extension and return (2026-12-16)
+
+A moving tip gets collision flags `$18` and property `$FF` at launch
+in `loc_91DAE` (sonic3k.asm:199387-199401). On attack, `Touch_Enemy`
+(sonic3k.asm:20945-20958) negates X speed, Y speed and ground speed,
+clears the flags and decrements the property. `loc_91DE2` and
+`loc_91E40` (sonic3k.asm:199407-199450) allow a second strike only when
+the tip was moving out and the terrain check did not turn it around.
+The rearm restores only the flags. The return hit therefore leaves
+`$00/$FD` after an outward hit and `$00/$FE` on a single strike.
+
+I used BizHawk 2.11 with the locked-on cartridge, level-select entry
+`$18`, 80 neutral menu inputs and the original
+`s3k-sonic-tails-complete-emeralds.bk2` from offset 468,982. Rows below
+are zero-based P1 polls from that entry. The roster is selected before
+Start. The game receives no clock, player or object writes after entry.
+For the changed spin, play the given number of original polls, then 11
+Down, three Down+B, two B and 94 neutral.
+
+| Control | Actual strikes | Incorrect behaviour before the fix |
+| --- | --- | --- |
+| Solo Sonic, first 975 inputs | Returning at 853 | Extra rebound at 854 |
+| Solo Sonic, spin at 824 | Extending at 846, returning at 847 | Third rebound at 848 |
+| Solo Sonic, spin at 834 | Returning at 854 | Flags stayed live |
+| Team, neutral 500–567 then resume through 949 | Extending at 579 | Outgoing direction retained |
+| Solo Tails, first 975 inputs | Returning at 634 and 856, separate launches | Flags stayed live |
+
+The first Sonic strike reverses (1836, −755, 1992). One input later
+the original engine reversed the speeds again. With the earlier charge
+both real hits now occur and the following velocity is (1846, −759, 2003).
+`TestChainspikeContact` checks both branches through restore and home,
+alongside the [mirrored tip](s3k-dez-act2.md#upper-chainspike-return-2026-12-16).
+
+Across the five controls all 4,778 P1 and 950 P2 measurements agree on
+centres, fractions, velocities, inertia, angle, routine, status and roll.
+Camera and level clock agree too. All 2,819 sampled tip positions, flags
+and properties agree. Only the team ring count differs, one in Java and
+zero on the cartridge at 596–949. It differed before the change as well.
+Six extra neutral menu inputs change the clock offset from 714 to 720
+interrupts. On that control both sides also recover the ring at 596.
+
+The original parent test already agreed with all 812 observed decisions
+and 17 attacks in `sub_91E7E` (sonic3k.asm:199467-199479). At 526 Tails
+is the nearer player, exactly 16 pixels away. There is no attack. At 527
+the distance is 12 and at 643 it is 15. Both trigger. The parent stays
+unchanged.
+
+`sub_91EB0` (sonic3k.asm:199486-199511) reads its frame table using the
+**remaining** loop count. The frame sequence for the 24-pixel bands is
+4, 5, 6, 7. The previous ascending table index gave 487 incorrect frames
+across 2,458 samples. Rechecking the same slots gave zero. The lower tip
+reached 64 pixels in these recordings. The fourth band is exercised by
+the upper tip in Act 2. Coverage ends after this encounter.
+
 ## Standalone entry assembly (2026-12-01)
 
 `TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
@@ -1208,6 +1262,15 @@ checks that the Sonic+Tails start-table entry retains
 the uncounted assembly pass. The DEZ1 comparison is the segment
 named `ssz` in the Sonic+Tails complete-emerald fixture.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
+
+## Signpost over the opening floor (2026-12-16)
+
+`TestS3kSignpostRetirement#deathEggSignFallsWithTheOpeningFloorThenStopsAtTheNextSurface`
+checks the post-results floor probe, movement, gravity and landing
+from `Obj_EndSignAfter` (sonic3k.asm:176340-176357). See the
+[sign and base comparison](s3k-hcz1-sonic.md#signpost-and-base-after-results-2026-12-16)
+for the separate withdrawal check. This does not extend the route matrix
+to another character or starting state.
 
 ## Miniboss arm debris after root retirement
 
@@ -1245,8 +1308,10 @@ The [first contact investigation](#spikebonker-creation-and-the-original-cold-op
 located the earlier Tails difference in the mace creation pass. Commit
 `5c9305e7dd` separated the initial position from the orbit step. Both players
 now match through the original Tails differences at 160, 161 and 546 and
-Sonic's velocity at 853. The five Chainspike actors present at 582 have all
-retired by 583. The [mace controls](#why-the-family-survived-in-the-earlier-build)
+Sonic's velocity at 853. At 582 the Chainspike body and its four children
+are live. The explosion takes the body slot at 583. The children stop
+publishing contact that turn and release their slots at 584.
+The [mace controls](#why-the-family-survived-in-the-earlier-build)
 reproduce the earlier survival of the family. The death at 1,008 inputs
 no longer occurs.
 
@@ -1276,6 +1341,10 @@ and corrected mace creation passes, each with and without the child range
 change in `5b46f50346`. The range change alone had no effect on this
 opening. The old mace pass from before `5c9305e7dd` restored all three
 early differences with either range rule.
+
+These controls count actors in the earlier build, before the
+[child deletion check](#chainspike-slots-after-defeat-2026-12-17)
+distinguished an inert child from an empty slot.
 
 | Mace pass | Tails | Family at 583 | Sonic at 853 |
 | --- | --- | --- | --- |
@@ -1345,3 +1414,19 @@ starts at the ordinary Act 1 spawn at 320 pixels with seven Super Emeralds
 and a CPU partner. The first 17,930 inputs take the team through the
 seamless act handoff. The rest cover the final arena, flight and ending
 load. This covers one inventory and roster with presentation skipped.
+
+## Chainspike slots after defeat (2026-12-17)
+
+In the team `ssz` recording, Tails hits the body in slot 8.
+`Touch_EnemyNormal` (sonic3k.asm:20981-21009) installs the explosion there.
+The two spikes and two hurt boxes in slots 9–12 see the parent's defeat
+on their own turns. `Child_DrawTouch_Sprite` and `Child_AddToTouchList`
+(sonic3k.asm:178144-178163) select `Go_Delete_Sprite`
+(sonic3k.asm:179227-179230). At 583 those slots still hold
+`Delete_Current_Sprite`. They are free at 584.
+
+`TestS3kDezColdRoutes` checks the three rows with the existing inputs.
+`TestChainspikeRetirement` checks a second player's contact before the
+children run and a screen attack after they have run. A destructive rewind
+must restore both the still-active and retiring states after the parent
+is gone. The latter has exactly one turn left, with no draw or collision.

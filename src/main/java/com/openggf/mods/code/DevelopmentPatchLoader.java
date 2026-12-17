@@ -74,6 +74,7 @@ public final class DevelopmentPatchLoader {
         private final Class<? extends GgfMod> entrypoint;
         private volatile boolean closed;
         private volatile boolean accepted;
+        private volatile boolean disabled;
 
         private PreparedDecorator(Path jar, ModManifest manifest, URLClassLoader loader,
                                   Class<? extends GgfMod> entrypoint) {
@@ -111,6 +112,7 @@ public final class DevelopmentPatchLoader {
 
         public GameModule apply(GameModule base, GameplayLaunchRequest request) {
             if (closed) throw new IllegalStateException("Development mod loader is closed");
+            if (disabled) throw new IllegalStateException("Development mod is pending-disabled: " + manifest.id());
             java.util.Objects.requireNonNull(request, "request");
             ModRegistrationPlan frozen;
             try (var assets = ModAssetRoot.jar(jar.getParent(), jar, ModInputLimits.production())) {
@@ -125,7 +127,7 @@ public final class DevelopmentPatchLoader {
             }
             // Every launch receives a distinct callback quarantine as well as fresh registration objects.
             var boundary = new ModFaultBoundary(java.util.Map.of(), new com.openggf.mods.ModRuntimeFindingStore(),
-                    disabled -> new com.openggf.mods.ModStateSaveResult.Saved(), disabled -> { });
+                    owners -> new com.openggf.mods.ModStateSaveResult.Saved(), owners -> disabled = true);
             String game = base.getGameId().code();
             ModRegistrationPlan nativePlan = frozen.stockScenePlans().stream()
                     .filter(candidate -> game.equals(candidate.baseGameId()))

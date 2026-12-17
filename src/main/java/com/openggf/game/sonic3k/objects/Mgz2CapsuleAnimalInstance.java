@@ -1,36 +1,58 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.camera.Camera;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.AnimalType;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualAnimationSource;
 import com.openggf.level.objects.SpawnDefaultArgsRewindRecreatable;
+import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
 
 /**
- * MGZ2 floating egg-prison animal.
+ * Floating egg-capsule animal ({@code ChildObjDat_86B9A} with inverted parent).
  *
- * <p>ROM: Obj_EggCapsule's MGZ routine keeps the released animals orbiting the
- * carried player while the level-results object is active, then sends them left
- * when the results flag clears and the fade-out/fly-off sequence begins.
+ * <p>ROM: {@code loc_86820} (sonic3k.asm:181904-181910) runs {@code sub_86A7A}
+ * (sonic3k.asm:182173-182221), sees parent {@code render_flags} bit 1 set,
+ * shifts {@code child_dy} from {@code -4} to {@code +4}, clears {@code y_vel},
+ * derives deterministic art/delay/horizontal launch velocity from {@code subtype}
+ * without drawing {@code Random_Number}, then enters {@code loc_8689C}
+ * (wait with {@code Refresh_ChildPosition}), {@code loc_868B6} (orbit
+ * {@code Player_1} via {@code sub_869F6} while {@code _unkFAA8} is active),
+ * and {@code loc_868F2} (fly left once results finish). Each post-init routine
+ * ends in {@code Sprite_CheckDelete} (sonic3k.asm:179030-179048), which installs
+ * {@code Delete_Current_Sprite} (sonic3k.asm:36148-36165) without drawing on a
+ * coarse-X miss and frees the slot on the following dispatch.
  */
-public class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
-        implements com.openggf.level.objects.ObjectVisualAnimationSource, SpawnDefaultArgsRewindRecreatable {
+public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
+        implements ObjectVisualAnimationSource, SpawnDefaultArgsRewindRecreatable {
+    private static final int PHASE_WAIT = 0;
+    private static final int PHASE_ORBIT = 1;
+    private static final int PHASE_FLY_OFF = 2;
+    private static final int PHASE_PENDING_DELETE = 3;
+
+    private static final int CHILD_Y = -4 + 8;
     private static final int FRAMES_PER_MAPPING = 3;
     private static final int ART_VARIANT_COUNT = 2;
 
-    // Un-finaled for rewind: index (animal loop counter) and artVariant (RNG-derived
-    // at spawn) are not spawn-derivable, so recreate uses placeholder values and
-    // GenericFieldCapturer (which skips final scalars) reapplies the captured values
-    // after recreate.
-    private int index;
+    // loc_86820 word_86B50 priority $280 (sonic3k.asm:182259-182261); loc_8689C
+    // promotes to $80 when the wait timer expires (sonic3k.asm:181953-181961).
+    private static final int WAIT_PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
+    private static final int ACTIVE_PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x80);
+
+    @RewindCapturedReference(reason = "ROM Refresh_ChildPosition reads parent3(a0) x_pos/y_pos during loc_8689C")
+    private AbstractS3kFloatingEndEggCapsuleInstance parent;
+
+    private int childDx;
     private int artVariant;
     private int currentX;
     private int currentY;
@@ -38,74 +60,144 @@ public class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
     private int ySubpixel;
     private int xVelocity;
     private int yVelocity;
-    private int waitDelay;
-    private int frameCounter;
-    private boolean released;
+    private int waitTimer;
+    private int mappingFrame;
+    private int phase;
+    private boolean initialized;
+    private boolean hFlip;
 
-    public Mgz2CapsuleAnimalInstance(ObjectSpawn spawn, int delay, int artVariant, int index) {
+    public Mgz2CapsuleAnimalInstance(ObjectSpawn spawn, AbstractS3kFloatingEndEggCapsuleInstance parent) {
         super(spawn, "MGZ2CapsuleAnimal");
-        this.currentX = spawn.x();
-        this.currentY = spawn.y();
-        this.waitDelay = Math.max(0, delay);
-        this.artVariant = artVariant & (ART_VARIANT_COUNT - 1);
-        this.index = index;
+        this.parent = parent;
+        this.currentX = spawn.x() & 0xFFFF;
+        this.currentY = spawn.y() & 0xFFFF;
+        // CreateChild1_Normal copies the signed offset (sonic3k.asm:177027-177032).
+        this.childDx = parent == null ? 0 : (byte) (currentX - parent.getX());
     }
 
     private Mgz2CapsuleAnimalInstance() {
-        this(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), 0, 0, 0);
+        this(new ObjectSpawn(0, 0, Sonic3kObjectIds.EGG_CAPSULE, 0, 0, false, 0), null);
     }
 
     @Override
-    public java.util.Optional<com.openggf.level.objects.ObjectVisualAnimationSource.Cycle> visualAnimationCycle(int mappingFrame) {
-        // The native draw already selects these frames from a fixed clock bit;
-        // playback of the picture cycle has no terrain, player or routine effects.
+    public java.util.Optional<ObjectVisualAnimationSource.Cycle> visualAnimationCycle(int mappingFrame) {
+        // loc_86888 (sonic3k.asm:181942-181950) toggles frames 0 and 1 from V_int_run_count bit 3.
         int base = mappingFrame / 3 * 3;
-        return java.util.Optional.of(new com.openggf.level.objects.ObjectVisualAnimationSource.Cycle(
-                3, java.util.List.of(base + 1, base + 2)));
+        return java.util.Optional.of(new ObjectVisualAnimationSource.Cycle(
+                7, java.util.List.of(base, base + 1)));
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (waitDelay > 0) {
-            waitDelay--;
+        if (phase == PHASE_PENDING_DELETE) {
+            // Delete_Current_Sprite (sonic3k.asm:36148-36165) frees the slot on the next dispatch.
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
-
-        frameCounter++;
-        if (!released && resultsComplete()) {
-            released = true;
+        if (!initialized) {
+            initializeNative();
+            return;
         }
-
-        if (released) {
-            currentX -= 2;
-            if (!isOnScreen(96)) {
-                setDestroyed(true);
+        if (phase == PHASE_WAIT) {
+            // loc_8689C (sonic3k.asm:181953-181961): Refresh_ChildPosition,
+            // pre-decrement $2E, switch to loc_868B6 + priority $80 on underflow.
+            refreshChildPosition();
+            waitTimer = (short) (waitTimer - 1);
+            if (waitTimer < 0) {
+                phase = PHASE_ORBIT;
             }
+            spriteCheckDelete();
             return;
         }
+        if (phase == PHASE_ORBIT) {
+            // loc_868B6 (sonic3k.asm:181964-181981): chase Player_1 via sub_869F6,
+            // MoveSprite2, sub_86B1E flip, then check _unkFAA8 for loc_868F2.
+            if (player != null) {
+                accelerateTowardPlayer(player);
+            }
+            moveSprite2();
+            hFlip = xVelocity < 0;
+            if (resultsComplete()) {
+                phase = PHASE_FLY_OFF;
+                hFlip = true;
+                parent = null;
+            }
+            finishMovementUpdate(vIntRunCount);
+            return;
+        }
+        // loc_868F2 (sonic3k.asm:181984-181986): subq.w #2,x_pos(a0); bra loc_86888.
+        currentX = (currentX - 2) & 0xFFFF;
+        finishMovementUpdate(vIntRunCount);
+    }
 
-        if (player != null) {
-            accelerateTowardPlayer(player);
-            moveSprite2();
+    /**
+     * On the creation pass loc_86820 (sonic3k.asm:181904-181910)
+     * calls sub_86A7A (sonic3k.asm:182173-182221).
+     */
+    private void initializeNative() {
+        initialized = true;
+        int subtype = spawn.subtype() & 0xFF;
+        // Inversion adds eight to child_dy, first used by the next refresh.
+        yVelocity = 0;
+        artVariant = (subtype & 2) >>> 1;
+        waitTimer = subtype << 2;
+        int parentX;
+        if (parent != null && !parent.isDestroyed()) {
+            parentX = parent.getX();
         } else {
-            xVelocity = clampToSignedLimit(xVelocity - 0x10, 0x300);
-            moveSprite2();
+            parent = null;
+            parentX = (currentX - childDx) & 0xFFFF;
+        }
+        // cmp.w x_pos(a1),d0; bhs.s -> +$200 when animal X >= parent X, else -$200.
+        xVelocity = Integer.compareUnsigned(currentX & 0xFFFF, parentX & 0xFFFF) >= 0 ? 0x200 : -0x200;
+        // sub_86B1E (sonic3k.asm:182235-182243): bit 0 set iff x_vel < 0.
+        hFlip = xVelocity < 0;
+        mappingFrame = 2;
+    }
+
+    private void refreshChildPosition() {
+        if (parent != null && !parent.isDestroyed()) {
+            currentX = (parent.getX() + childDx) & 0xFFFF;
+            currentY = (parent.getY() + CHILD_Y) & 0xFFFF;
+        } else {
+            parent = null;
         }
     }
 
-    // loc_86820 word_86B50 priority $280 (sonic3k.asm:182260); loc_8689C drops to $80 when the
-    // orbit timer expires and the animal walks off (sonic3k.asm:181958).
-    private static final int ORBIT_PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
-    private static final int RELEASED_PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x80);
+    private void finishMovementUpdate(int vIntRunCount) {
+        // loc_86888 (sonic3k.asm:181942-181950): V_int_run_count bit 3 + Sprite_CheckDelete.
+        mappingFrame = (vIntRunCount & 8) == 0 ? 1 : 0;
+        spriteCheckDelete();
+    }
+
+    private void spriteCheckDelete() {
+        // Sprite_CheckDelete (sonic3k.asm:179030-179048): on a coarse-X miss,
+        // loc_85094 installs Delete_Current_Sprite and returns without Draw_Sprite,
+        // leaving this slot occupied (non-drawing) until its next dispatch.
+        if (services().camera() != null && !isInRangeAt(currentX)) {
+            phase = PHASE_PENDING_DELETE;
+            parent = null;
+        }
+    }
 
     @Override
     public int getPriorityBucket() {
-        return released ? RELEASED_PRIORITY_BUCKET : ORBIT_PRIORITY_BUCKET;
+        return phase == PHASE_WAIT ? WAIT_PRIORITY_BUCKET : ACTIVE_PRIORITY_BUCKET;
+    }
+
+    @Override
+    public int getOnScreenHalfWidth() {
+        return 8;
+    }
+
+    @Override
+    public int getOnScreenHalfHeight() {
+        return 8;
     }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed() || waitDelay > 0) {
+        if (isDestroyed() || !initialized || phase == PHASE_PENDING_DELETE) {
             return;
         }
         ObjectRenderManager renderManager = getRenderManager();
@@ -116,7 +208,6 @@ public class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
         if (renderer == null || !renderer.isReady()) {
             return;
         }
-        boolean hFlip = released;
         renderer.drawFrameIndex(getFrameIndex(renderManager), currentX, currentY, hFlip, false);
     }
 
@@ -132,8 +223,7 @@ public class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
 
     @Override
     public boolean isHighPriority() {
-        // CreateChild copies the capsule's art_tile, ObjDat_EggCapsule
-        // make_art_tile(ArtTile_EggCapsule,0,1) (sonic3k.asm:182248).
+        // word_86B16 (sonic3k.asm:182226-182230): make_art_tile(..., 0, 1).
         return true;
     }
 
@@ -143,40 +233,44 @@ public class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
     }
 
     private boolean resultsComplete() {
+        if (parent != null && !parent.isDestroyed()) {
+            return parent.isResultsWindowCleared();
+        }
+        parent = null;
         GameStateManager gameState = services().gameState();
         return gameState != null && gameState.isEndOfLevelFlag();
     }
 
     private void accelerateTowardPlayer(PlayableEntity player) {
-        int targetX = player.getCentreX();
-        int targetY = player.getCentreY() - 0x30 - index;
+        // loc_868B6 (sonic3k.asm:181964-181972) supplies the targets and limits
+        // for sub_869F6 (sonic3k.asm:182090-182127). At the negative Y limit
+        // the retry has already negated d1, so the upper check rejects the
+        // retry too. Keep the old velocity at either limit.
+        int subtype = spawn.subtype() & 0xFF;
+        int targetX = player.getCentreX() & 0xFFFF;
+        // All nine even subtypes are in [0, 16], so sub.b cannot borrow.
+        int targetY = (player.getCentreY() - 0x30 - subtype) & 0xFFFF;
         xVelocity = accelerateToward(currentX, targetX, xVelocity, 0x300, 0x10);
         yVelocity = accelerateToward(currentY, targetY, yVelocity, 0x100, 0x10);
     }
 
     private static int accelerateToward(int current, int target, int velocity, int limit, int acceleration) {
-        int delta = target >= current ? acceleration : -acceleration;
-        int next = velocity + delta;
+        int delta = Integer.compareUnsigned(target & 0xFFFF, current & 0xFFFF) >= 0 ? acceleration : -acceleration;
+        int next = (short) (velocity + delta);
         if (next > limit || next < -limit) {
             return velocity;
         }
         return next;
     }
 
-    private static int clampToSignedLimit(int value, int limit) {
-        return Math.max(-limit, Math.min(limit, value));
-    }
-
     private void moveSprite2() {
-        int fixedX = (currentX << 8) | (xSubpixel & 0xFF);
-        fixedX += xVelocity;
-        currentX = fixedX >> 8;
-        xSubpixel = fixedX & 0xFF;
-
-        int fixedY = (currentY << 8) | (ySubpixel & 0xFF);
-        fixedY += yVelocity;
-        currentY = fixedY >> 8;
-        ySubpixel = fixedY & 0xFF;
+        SubpixelMotion.State motion = new SubpixelMotion.State(
+                currentX, currentY, xSubpixel, ySubpixel, xVelocity, yVelocity);
+        SubpixelMotion.moveSprite2(motion);
+        currentX = motion.x & 0xFFFF;
+        currentY = motion.y & 0xFFFF;
+        xSubpixel = motion.xSub;
+        ySubpixel = motion.ySub;
     }
 
     private int mappingSetIndex(ObjectRenderManager renderManager) {
@@ -187,22 +281,7 @@ public class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
     }
 
     private int getFrameIndex(ObjectRenderManager renderManager) {
-        int animFrame = 1 + ((frameCounter >> 2) & 1);
         int base = ((mappingSetIndex(renderManager) * ART_VARIANT_COUNT) + artVariant) * FRAMES_PER_MAPPING;
-        return base + animFrame;
-    }
-
-    @Override
-    protected boolean isOnScreen(int margin) {
-        Camera camera = services().camera();
-        if (camera == null) {
-            return true;
-        }
-        int cameraX = camera.getX();
-        int cameraY = camera.getY();
-        return currentX >= cameraX - margin
-                && currentX <= cameraX + viewportWidth() + margin
-                && currentY >= cameraY - margin
-                && currentY <= cameraY + viewportHeight() + margin;
+        return base + mappingFrame;
     }
 }

@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -15,9 +16,12 @@ import java.util.List;
  * routine 4, which deletes it. The player's water entry and exit create it; this class is the object only.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjSplash extends TtzObject implements ObjectVisualFacing.NonDirectional {
+public final class ObjSplash extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private int routine;
-    private CdAnimator animator;
+    /** A restore rebuilds the splash from its spawn; the script cursor returns through {@link #rewindAnimation}. */
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
     private int flipBits;
 

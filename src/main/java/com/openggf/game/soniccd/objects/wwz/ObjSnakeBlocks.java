@@ -5,6 +5,8 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
@@ -21,8 +23,13 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * bytes); a copy takes the spawner's first {@code oSnakePath} ($2C) bytes - position and subpixels, flags,
  * tile, map, radii, subtypes - changes the subtype to -1, raises the priority by one and starts at routine 0.
  * A subtype-2 set also gives the copy {@code oYVel = +-1} as a rider's vertical reference (:153-164).
+ *
+ * <p>A copy's links are the slot words {@code oSnakeParent} and {@code oSnakePrev}, not object pointers, and every
+ * other byte it took from its spawner is its own field afterwards; a rewind rebuilds a copy from its captured
+ * spawn (subtype {@code $FF}) and restores those fields, without looking up the spawner.
  */
-public final class ObjSnakeBlocks extends WwzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjSnakeBlocks extends WwzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+        RewindRecreatable {
     private static final int MAIN = 2;
     private static final int[][] DIRECTIONS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
     /** {@code move.l #$8000,...} (:135, :140, :145, :150). */
@@ -50,11 +57,15 @@ public final class ObjSnakeBlocks extends WwzObject implements ReevaluatingSolid
         this.controllerBlock = true;
     }
 
+    /** A copy's shell: the subtype is $FF ({@code move.b #-1,oSubtype(a1)}, Main.asm:307); its fields come from the spawner or a rewind. */
+    private ObjSnakeBlocks(ObjectSpawn copySpawn, boolean controllerBlock) {
+        super(copySpawn, "SnakeBlock");
+        this.controllerBlock = controllerBlock;
+    }
+
     /** ObjSnakeBlocks_Spawn's copy (:288-314). */
     private ObjSnakeBlocks(ObjSnakeBlocks spawner, int nextPath) {
-        super(new ObjectSpawn(spawner.x, spawner.y, 0x2A, 0xFF, spawner.getSpawn().renderFlags(), false,
-                0), "SnakeBlock");
-        this.controllerBlock = false;
+        this(new ObjectSpawn(spawner.x, spawner.y, 0x2A, 0xFF, spawner.getSpawn().renderFlags(), false, 0), false);
         this.controllerSlot = spawner.controllerSlot;
         this.prevSlot = spawner.getSlotIndex();
         this.path = nextPath;
@@ -247,6 +258,13 @@ public final class ObjSnakeBlocks extends WwzObject implements ReevaluatingSolid
      */
     private ObjSnakeBlocks previous() {
         return slotOccupant(prevSlot) instanceof ObjSnakeBlocks block ? block : null;
+    }
+
+    /** Only copies are dynamic; the placed block returns through the layout. */
+    @Override
+    public ObjSnakeBlocks recreateForRewind(RewindRecreateContext ctx) {
+        ObjectSpawn captured = ctx.spawn();
+        return new ObjSnakeBlocks(captured, captured.subtype() != 0xFF);
     }
 
     @Override public int solidYVelocity() { return controllerBlock ? 0 : objectYVel; }

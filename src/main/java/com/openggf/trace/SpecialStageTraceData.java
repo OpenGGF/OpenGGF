@@ -158,18 +158,21 @@ public final class SpecialStageTraceData {
     /**
      * Returns the raw VBlank observation that first saw the final
      * {@code SS_Check_Rings_flag} rise. This can be a lag-labelled row after
-     * the logical non-lag frame used to label the finish boundary.
+     * the logical non-lag frame used to label the finish boundary. Missing
+     * or duplicate finish events cannot identify a unique observation.
      */
     public OptionalInt stageFinishedObservedFrame() {
-        return eventsByFrame.values().stream()
+        var finishes = eventsByFrame.values().stream()
                 .flatMap(List::stream)
-                .filter(TraceEvent.StateSnapshot.class::isInstance)
+                .filter(event -> isType(event, "stage_finished"))
                 .map(TraceEvent.StateSnapshot.class::cast)
-                .filter(snapshot -> "stage_finished".equals(snapshot.fields().get("type")))
-                .map(snapshot -> snapshot.fields().get("observed_frame"))
-                .filter(Objects::nonNull)
-                .mapToInt(SpecialStageTraceData::numericValue)
-                .min();
+                .limit(2)
+                .toList();
+        if (finishes.size() != 1) {
+            return OptionalInt.empty();
+        }
+        Object observed = finishes.getFirst().fields().get("observed_frame");
+        return observed == null ? OptionalInt.empty() : OptionalInt.of(numericValue(observed));
     }
 
     /** Returns the later frame where the ROM creates the Obj6F results object. */

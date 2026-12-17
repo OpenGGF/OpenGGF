@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseAttackable;
@@ -47,7 +48,9 @@ public final class CnzMinibossCoilInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (boss != null && boss.isDefeatedForChild()) {
-            setDestroyed(true);
+            // Obj_CNZMinibossCoilOpen (sonic3k.asm:145338-145346)
+            // branches straight to Delete_Current_Sprite.
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
         boolean parentOpen = boss != null && boss.isOpenForTopHit();

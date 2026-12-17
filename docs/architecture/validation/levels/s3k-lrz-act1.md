@@ -2049,6 +2049,36 @@ bugs remain unchanged. This short object check does not qualify cold routes,
 viewport/donor breadth, or whole-world rewind and forward replay; those inherited
 matrix obligations remain open.
 
+## Boulder and crusher debris
+
+`TestLrzSpikeBallChipThrow` places a grinding boulder with its centre
+outside the camera and part of its sprite still visible. The previous
+draw decides whether it can release a chip. A full slot range prevents
+both the chip and its random draw. The swinging variant also keeps its
+slot while armed, including the turn it breaks loose. Debug placement
+cannot arm it.
+
+`TestLrzBoulderTerrain` releases the swinging boulder from its Act 1
+placement over the real terrain. Both branches call
+`ObjCheckLeftWallDist_Part2` with X unchanged. Flipping the low
+nibble puts the first wall stop 13 pixels too far left on that update.
+The team recording puts it at (4769, 2091) after 270 updates. At
+update 483 it is grounded for one last chip before leaving the ledge.
+
+`TestLrzRockCrusherChips` starts the real crusher with free slots on
+both sides. The mask and eight pieces take later slots. The lower
+pieces release pairs of chips from their positions before the shake
+moves them. Each chip draws on its own turn, starts moving on the
+next turn and can then retire off screen. The test checks both pairs
+of lower pieces over a full 22-update cycle, the upper row, allocation
+with zero or one slot left and destructive rewind across the burst.
+`TestLrzRockCrusherExplosion` follows the controller from its first
+turn through retirement. It checks the first draw on the drop,
+subsequent explosions every three updates, the final occupied slot,
+owner removal, slot exhaustion and a destructive restore.
+
+These checks do not cover all act routes, viewport widths or checkpoints.
+
 ## Grinding boulder lifetime (2026-11-03)
 
 `loc_1B666` uses the placed X and coarse-back camera. The local regression now
@@ -2114,6 +2144,30 @@ tests the push bit in the same live object slot (sonic3k.asm:41557-41566).
 `TestLrzSmashingSpikePlatformRewindSpot#risingPlatformClearsTheSamePushLatchAfterThePlayerLeavesItsSide`
 establishes a side push, then steps outside the contact width as the
 platform moves up another pixel.
+
+## Fireworm flame release
+
+`TestFirewormFlameRelease` starts a head in the normal object manager.
+The first segment waits for its `$B` timer to underflow. Its flame shows
+mapping frame 3 for one turn, then 4, 5 and 6 for four turns each.
+`loc_8F97C` and `loc_8F9A4` (sonic3k.asm:196506-196526) separate setup
+from the first random hold. The test checks both the timer and the shared
+seed. The display script is `byte_8FA56` (sonic3k.asm:196595-196596).
+
+When the head crosses the coarse camera boundary, `loc_8F7A4`
+(sonic3k.asm:196338-196355) retires it after movement. The four segments
+break away and all four flames lose contact on that turn. A flame due
+to start a hold still makes its draw before it checks its parent.
+The test recreates the chain at that point, returns the camera and checks
+that the head and flames release their slots while the pieces keep moving.
+It also removes a live head directly and checks for leftover hazards.
+
+In the Tails `lrz_3` recording from the full chain, the first flame
+in slot 41 appears at 4638 and the first draw follows at 4651. At 4807
+slots 36 and 41–44 switch to deletion and 37–40 switch to debris.
+The five deleting slots clear at 4808. This checks the release sequence.
+The full range of viewport widths, routes and simultaneous attacks remains
+open.
 
 ## Fireworm waiting sprite
 
@@ -2254,3 +2308,26 @@ In the Sonic + Tails movie the drill is defeated at V-int `$64EDB` with
 pose started about 32 frames late. Three miniboss tests check the reseed. One
 checks a fatal hit mid-wait, one a fatal hit at `$2E` zero, and one the
 exact `$3F`-frame fade.
+
+## Push break before the special stage
+
+On 16 December the solo Tails recording showed why a broken rock
+returned on an independent start. The intact object was visible at
+8,778. Its own slot changed from `$1FD08` to `$1FC66` at 8,946, then
+retired at 8,982, before entry at 8,992. This is Lava Reef's first
+moving fragment. The other debris slots cannot prove the placement
+was consumed.
+
+The [kept placement rule](../../designs/2026-11-03-segment-carried-run-state.md#kept-respawn-table-for-defeated-enemies-and-broken-terrain)
+still requires the original position, a matching owner, later removal
+and a unique ID in the active layout. The importer recognises both
+object tables for ID `$05`. It runs once on an eligible independent
+start. The chain retains its own placement state.
+`TestTraceSegmentCarriedStateResolution` includes the recorded loss
+and controls for an active piece, a different owner, a different
+removal routine and detached debris.
+
+In a diagnostic build based on `455842c6b4`, the Tails sign at
+2,407 moved from slot 13 to 15. Its stub retained 16. Both released
+at 3,561. The older complete movie kept 19 and 21 at 22,027.
+These observations do not extend the permitted entry data.

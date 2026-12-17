@@ -25,6 +25,16 @@ public final class MmzScarab extends MmzObject implements ObjectVisualFacing.Non
     private int routine;                         // oRoutine
     private MmzScarabBody body;                  // oVar2E
     private MmzScarabItem item;                  // oVar30
+    /*
+     * oVar2E / oVar30 still hold a slot whose object has left the object manager since this spawner's last turn (its
+     * ID changed, or it despawned). Routine4 reads that slot on its next turn; keep what it would find there, not a
+     * link to the removed instance.
+     */
+    private boolean bodyLeft;
+    private boolean bodyLeftKilled;
+    private boolean bodyLeftGrabbed;
+    private boolean itemLeft;
+    private boolean itemLeftGone;
     private int sub2;
     private boolean sub2Resolved;
     private int stateKey;
@@ -118,38 +128,82 @@ public final class MmzScarab extends MmzObject implements ObjectVisualFacing.Non
     /** ScarabObject_6_Routine4 (objects/r8/scarab.asm:118-193): keep the two parts and the stored states consistent. */
     private void maintain(PlayableEntity player) {
         int bits = states();
-        if ((bits & 1) == 0 && body != null && (body.isDestroyed() || body.despawned())) {
-            if (body.killed()) {                                            // the beetle's ID changed: it is gone for good
+        if ((bits & 1) == 0 && hasBody() && (bodyLeft || body.isDestroyed() || body.despawned())) {
+            if (bodyLeft ? bodyLeftKilled : body.killed()) {                // the beetle's ID changed: it is gone for good
                 setStates(bits |= 1);
                 if (item != null) {                                         // clr.w oXVel(a1) of the monitor
                     item.stop();
-                } else if (body.grabbed()) {                                // move.w oVar32(a1),d6 of the dead beetle
-                    body.releaseGrip();
+                } else if (bodyLeft ? bodyLeftGrabbed : body.grabbed()) {   // move.w oVar32(a1),d6 of the dead beetle
+                    releaseHeldPlayer(body);
                 }
             }
-            body = null;                                                    // clr.w oVar2E (a despawn clears it as well)
+            clearBody();                                                    // clr.w oVar2E (a despawn clears it as well)
         }
-        if ((bits & 2) == 0 && item != null && (item.isDestroyed() || item.despawned())) {
-            if (item.gone()) setStates(bits |= 2);                          // loc_20DDDE: the monitor's ID changed
-            item = null;
+        if ((bits & 2) == 0 && hasItem() && (itemLeft || item.isDestroyed() || item.despawned())) {
+            if (itemLeft ? itemLeftGone : item.gone()) setStates(bits |= 2); // loc_20DDDE: the monitor's ID changed
+            clearItem();
         }
         if ((bits & 3) == 3) {                                              // loc_20DDFC: both gone
             setDestroyed(true);                                             // loc_20E318: DeleteObject
             return;
         }
-        if (bits == 0 && (body != null) != (item != null)) {               // one half has despawned without its state bit
-            if (body != null) {                                             // loc_20DE3E
-                if (body.grabbed()) body.releaseGrip();
-                body.deleteOther();
-                body = null;
+        if (bits == 0 && hasBody() != hasItem()) {                          // one half has despawned without its state bit
+            if (hasBody()) {                                                // loc_20DE3E
+                if (bodyLeft ? bodyLeftGrabbed : body.grabbed()) releaseHeldPlayer(body);
+                if (body != null) body.deleteOther();
+                clearBody();
             } else {                                                        // loc_20DE4A
-                item.deleteOther();
-                item = null;
+                if (item != null) item.deleteOther();
+                clearItem();
             }
         }
-        if (body == null && item == null) {                                 // loc_20DE58
+        if (!hasBody() && !hasItem()) {                                     // loc_20DE58
             ObjectLifetimeOps.destroyRespawnableOffscreen(this);            // loc_20E312: DespawnObject
         }
+    }
+
+    /** {@code tst.w oVar2E}: the beetle's slot is still held, whether or not the beetle is still in it. */
+    private boolean hasBody() { return body != null || bodyLeft; }
+
+    /** {@code tst.w oVar30}: the monitor's slot is still held. */
+    boolean hasItem() { return item != null || itemLeft; }
+
+    private void clearBody() {
+        body = null;
+        bodyLeft = false;
+    }
+
+    private void clearItem() {
+        item = null;
+        itemLeft = false;
+    }
+
+    /** {@code bclr #0,oVar2C(a1)} of the player the beetle held, also for a beetle that has already left its slot. */
+    private void releaseHeldPlayer(MmzScarabBody live) {
+        if (live != null) {
+            live.releaseGrip();
+            return;
+        }
+        MmzStageSignals signals = signals();
+        if (signals != null) signals.setRevolveHold(false);
+        if (services().camera().getFocusedSprite() instanceof AbstractPlayableSprite sprite) sprite.setObjectControlled(false);
+    }
+
+    /** The beetle left the object manager: keep what its slot shows routine 4 on this spawner's next turn. */
+    void bodyRemoved(MmzScarabBody removed) {
+        if (removed != body) return;
+        bodyLeftKilled = removed.killed();
+        bodyLeftGrabbed = removed.grabbed();
+        bodyLeft = true;
+        body = null;
+    }
+
+    /** The monitor left the object manager: keep what its slot shows routine 4 on this spawner's next turn. */
+    void itemRemoved(MmzScarabItem removed) {
+        if (removed != item) return;
+        itemLeftGone = removed.gone();
+        itemLeft = true;
+        item = null;
     }
 
     MmzScarabItem item() { return item; }

@@ -32,7 +32,7 @@ import java.util.Set;
  * position and then launches the player into the air with the platform's velocity.
  * After launching, the platform slowly returns to its home position.
  * <p>
- * <b>Disassembly Reference:</b> s2.asm lines 80215-80381 (ObjC0)
+ * <b>Disassembly reference:</b> ObjC0 (s2.asm:80862-81024)
  * <p>
  * <h3>Subtype Format</h3>
  * The subtype byte specifies the travel distance: {@code distance = subtype * 16} pixels.
@@ -69,7 +69,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
     }
 
     // ========================================================================
-    // ROM Constants (s2.asm lines 80259-80373)
+    // ObjC0 constants (s2.asm:80862-81024)
     // ========================================================================
 
     // Initial velocity when player stands on platform
@@ -138,7 +138,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
         this.state = STATE_IDLE;
         this.xVel = 0;
 
-        // ROM: ObjC0_Init (s2.asm lines 80863-80876)
+        // ROM: ObjC0_Init (s2.asm:80874-80887)
         // distance = subtype * 16 (lsl.w #4,d0)
         int distance = (spawn.subtype() & 0xFF) << 4;
 
@@ -184,7 +184,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // ROM: ObjC0_Main (s2.asm lines 80885-80894)
+        // ROM: ObjC0_Main (s2.asm:80889-80897)
         // Process state machine, then PlatformObject + MarkObjGone
         switch (state) {
             case STATE_IDLE -> updateIdle(player);
@@ -195,7 +195,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     /**
      * State 0: Idle - wait for player to stand on platform.
-     * ROM: loc_3BF66 (s2.asm lines 80889-80914)
+     * ROM: loc_3BF66 (s2.asm:80906-80931)
      * <p>
      * The actual standing detection is handled by the SolidObjectProvider/SolidObjectListener
      * system. This state just checks if the platform is being stood on via onSolidContact.
@@ -232,7 +232,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     /**
      * State 2: Accelerating - platform accelerates toward destination.
-     * ROM: loc_3BFD8 (s2.asm lines 80929-80957)
+     * ROM: loc_3BFD8 (s2.asm:80946-80973)
      */
     private void updateAccelerating(AbstractPlayableSprite player) {
         // ROM: move.w objoff_30(a0),d0 / add.w d0,x_vel(a0)
@@ -265,7 +265,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     /**
      * Transition to state 4 (returning), snap to destination, and launch standing players.
-     * ROM: loc_3C034 (s2.asm lines 80966-80983)
+     * ROM: loc_3C034 (s2.asm:80983-81000)
      */
     private void launchAtDestination(AbstractPlayableSprite player) {
         // ROM: addq.b #2,routine_secondary(a0)
@@ -273,16 +273,20 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
         // ROM: move.w objoff_32(a0),x_pos(a0) - snap to destination
         currentX = destX;
-        subPixelX = destX << 8;
 
         // ROM: Check standing_mask and launch each standing player
         forEachStandingPlayer(player, this::launchPlayer);
         standingPlayers.clear();
+
+        // loc_3C034 (s2.asm:80983-81000) falls through to loc_3C062
+        // (s2.asm:81001-81020), including when both riders have left.
+        // PlatformObject sees the first return step on this very pass.
+        updateReturning();
     }
 
     /**
      * Launch a player if they are standing on this platform.
-     * ROM: loc_3C020 (s2.asm lines 80972-80976)
+     * ROM: loc_3C020 (s2.asm:80976-80980)
      */
     private void launchPlayer(AbstractPlayableSprite player) {
         // ROM: move.w x_vel(a0),x_vel(a1) - copy platform velocity to player
@@ -295,7 +299,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     /**
      * Sync standing players' positions during acceleration phase.
-     * ROM: loc_3BFB4 (s2.asm lines 80930-80939)
+     * ROM: loc_3BFB4 (s2.asm:80934-80943)
      * <p>
      * Clears player inertia and X velocity, moves player to platform X,
      * and sets player facing direction opposite to platform movement.
@@ -308,7 +312,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     /**
      * State 4: Returning - platform moves back to home position at 4px/frame.
-     * ROM: loc_3C062 (s2.asm lines 80984-81003)
+     * ROM: loc_3C062 (s2.asm:81001-81020)
      */
     private void updateReturning() {
         // ROM: move.w x_pos(a0),d0
@@ -361,7 +365,10 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
         // ROM: move.w d0,x_pos(a0)
         currentX = pos;
-        subPixelX = pos << 8;
+        // Both the destination snap and the return change only the integer
+        // word. ObjectMove (s2.asm:30191-30204) resumes with the fraction
+        // left by the last acceleration step, even after reaching home.
+        subPixelX = (pos << 8) | (subPixelX & 0xFF);
     }
 
     // ========================================================================
@@ -406,7 +413,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     /**
      * Player just started standing on the platform while idle.
-     * ROM: loc_3BF66 (s2.asm lines 80889-80914)
+     * ROM: loc_3BF66 (s2.asm:80906-80931)
      * <p>
      * Triggers the catapult: sets initial velocity, acceleration, and syncs player.
      */
@@ -432,7 +439,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     /**
      * Sync player to platform position during movement.
-     * ROM: loc_3BFB4 (s2.asm lines 80930-80939)
+     * ROM: loc_3BFB4 (s2.asm:80934-80943)
      */
     private void syncPlayer(AbstractPlayableSprite player) {
         // ROM: clr.w inertia(a1) / clr.w x_vel(a1)

@@ -52,6 +52,7 @@ public final class AizZoneRuntimeState implements S3kZoneRuntimeState {
     }
 
     public boolean isBossFlagActive() { return events.isBossFlag(); }
+    public boolean isMainLevelPhaseActive() { return events.isMainLevelPhaseActive(); }
     public boolean isPostFireHazeActive() { return events.isPostFireHazeActive(); }
     public boolean isBattleshipForestFrontPhaseActive() { return events.isBattleshipForestFrontPhaseActive(); }
     public boolean isFireTransitionScrollActive() { return events.isFireTransitionScrollActive(); }

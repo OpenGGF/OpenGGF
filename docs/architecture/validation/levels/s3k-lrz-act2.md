@@ -1947,6 +1947,14 @@ spin-dash release and the six direction changes needed to shake off the gas
 with Sonic 1. This is object coverage. A full donor route through the corridor
 remains open.
 
+## Fireworm flame release
+
+The [shared Fireworm check](s3k-lrz-act1.md#fireworm-flame-release)
+covers flame animation, the shared random hold, the head's range check,
+removal of the chain from contact and a rewind through the last active
+turn. Both acts use the same classes. This object test does not cover a
+whole Act 2 rewind, the art handoff at every checkpoint or every route.
+
 ## Shared hazard dispatch (2026-12-02)
 
 The [Act 1 dispatch record](s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
@@ -1954,6 +1962,13 @@ covers the shared Toxomister, fireball launcher and Fireworm implementations.
 The focused selection exercises their dispatch or contact through the nearby
 object, route and rewind tests. The R7 route witnesses start in Act 1.
 Act 2 cold-route breadth, viewport coverage and native visuals remain open.
+
+## Debris at the screen edge
+
+The [Act 1 checks](s3k-lrz-act1.md#boulder-and-crusher-debris) exercise
+the shared boulder and crusher code, including an armed swing outside
+the placement window and rewind after a chip burst. They leave the
+Act 2 return routes, viewport matrix and full-act rewind open.
 
 ## Crusher-piece rebound and collision list order — 2026-12-03
 
@@ -2078,3 +2093,11 @@ movie input 54,223 the engine stars occupy slots 10, 13, 18 and 22,
 against 13, 18, 22 and 23 on the cartridge. The second child's position
 matches the preceding native row. The touched star and player movement
 agreed. This check leaves that allocation order open.
+
+## Floating capsule children
+
+`TestS3kFloatingCapsuleRelease` checks this capsule's opening order,
+the animals' initial motion and the explosion controller's use of
+the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
+for slot limits and rewind coverage. Approach routes, teams and
+viewport coverage remain as recorded above.
