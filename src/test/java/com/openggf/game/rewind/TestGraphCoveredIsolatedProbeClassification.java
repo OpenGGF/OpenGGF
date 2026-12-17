@@ -79,6 +79,8 @@ class TestGraphCoveredIsolatedProbeClassification {
             "com.openggf.game.sonic3k.objects.TestAutomaticTunnelObjectInstance";
     private static final String LBZ_END_BOSS_TEST =
             "com.openggf.game.sonic3k.objects.TestLbzEndBossInstance";
+    private static final String LBZ_LAUNCH_TEST =
+            "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind";
     private static final String LBZ_FINAL_BOSS_1_TEST =
             "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance";
     private static final String HCZ_MINIBOSS_PARTS_GRAPH_TEST =
@@ -302,7 +304,7 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic1.objects.badniks.Sonic1BombFuseInstance",
                 S1_BADNIK_CHILD_GRAPH_TEST,
                 "com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance",
-                S1_BADNIK_CHILD_GRAPH_TEST,
+                "com.openggf.game.sonic1.objects.badniks.TestS1CaterkillerChainRewind",
                 "com.openggf.game.sonic1.objects.badniks.Sonic1OrbinautBadnikInstance$OrbSpikeObjectInstance",
                 S1_BADNIK_CHILD_GRAPH_TEST,
                 "com.openggf.game.sonic1.objects.bosses.FZCylinder",
@@ -648,21 +650,21 @@ class TestGraphCoveredIsolatedProbeClassification {
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance$LbzEndBossTubeSegmentChild",
                         LBZ_END_BOSS_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggExplosionDebrisChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggMiniatureChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokeChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokePuffChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DebrisChild",
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$EngineFlameChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionSequencerChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionShowerChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$GunPodChild",
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$HitSparkChild",

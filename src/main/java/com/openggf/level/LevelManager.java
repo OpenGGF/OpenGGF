@@ -3320,7 +3320,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 boolean deferPlacement = pendingReturn || (levelEvents != null
                         && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(currentZone, currentAct));
                 LevelCameraInitialization.resetRelocatedPlacement(objectManager, camera.getX(),
-                        persistentRespawnState, positionedNativeStart, deferPlacement);
+                        persistentRespawnState, positionedNativeStart, deferPlacement,
+                        playable, spriteManager.getSidekicks());
             }
             // Get_LevelSizeStart precedes Load_Rings in a native fresh load.
             // Bind an existing ring owner here; initRings binds the later owner.

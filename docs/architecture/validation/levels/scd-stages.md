@@ -460,8 +460,16 @@ also return to its captured value without changing palette ownership.
 On R62B and R61A the check places Sonic over an electric floor tile.
 The floor must stay quiet on step `$3C` in the Past and `$5A` in the
 Present, then launch him at `-$1600` on the same update after restore.
-This covers the floor and platform logic. A complete Act 3 fight with
-rewind through a palette transition remains open.
+In both Act 3 futures, `TestWwzBossRamRewind` restores a point before
+the boss has set the fight flags. On R63C the snapshot predates the
+first active boss object. Returning to that snapshot must bring back
+the floor launch at `-$1600` and the earlier camera limit. Restoring
+a second snapshot inside the fight brings back the boss music flag,
+floor suppression and the next 30 updates of Eggman's movement. R63D
+also checks the boundary before the conductor writes its first flags.
+
+The object tests cover these transitions. A full round trip through
+the defeat palette change on each future still needs a separate check.
 
 ## Stage pictures and Wacky Workbench defeat fades
 
@@ -923,3 +931,12 @@ capture, Rock'n ground attacks and Death Egg's gravity cars. The car's
 grounded contact requires a roll, while its falling contact accepts an
 armed spin dash. These are component contacts. Live CD donor encounters
 and cold routes remain open.
+
+### Last turn of the Collision Chaos chase
+
+`TestCczChaseRetirement` plays the R31A intro from the USA disc. Metal Sonic
+leaves after Amy has taken her turn. The test captures with Amy still in her
+slot, requires her to leave on the next update and compares eight updates
+after each of two full rebuilds. This exercises the short window in which
+Amy's link names an empty slot. The test starts the encounter directly and
+does not check the full route or the reverse order of retirement.

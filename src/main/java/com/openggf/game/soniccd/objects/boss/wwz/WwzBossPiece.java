@@ -8,8 +8,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 /**
  * State every Wacky Workbench boss object shares (objects/r6/boss.asm:1-2103): {@code oXVel}/{@code oYVel}, the
  * per-frame accelerations the boss keeps in {@code var_30}/{@code var_32} ({@link #integrateVelocity}, BossIntegrateVelocity,
- * :1594-1612), the {@code var_2a} frame counter, and scalar mirrors of the level RAM in {@link WwzBossRam} so the generic
- * rewind capture restores it.
+ * :1594-1612), the {@code var_2a} frame counter, and access to the stage-load level RAM in {@link WwzBossRam}.
  */
 abstract class WwzBossPiece extends CdBossPart {
     int xVel;
@@ -17,13 +16,6 @@ abstract class WwzBossPiece extends CdBossPart {
     int accelX;
     int accelY;
     int timer;
-    // WwzBossRam mirrors, written by every RAM write.
-    private int ramFlags;
-    private int ramFight;
-    private boolean ramMusic;
-    private boolean ramKilled;
-    /** The mirrors hold a RAM write (a part spawned after the last write has none and does not restore the RAM). */
-    private boolean ramMirrored;
 
     WwzBossPiece(int id, int x, int y, String name) {
         super(id, x, y, name);
@@ -33,8 +25,11 @@ abstract class WwzBossPiece extends CdBossPart {
         super(spawn, name);
     }
 
-    /** The stage's boss RAM, bound to the zone player's signals. */
+    /** The stage's boss RAM, bound to the zone player's signals (isolated copy during dormant pose probes). */
     final WwzBossRam ram() {
+        if (com.openggf.level.objects.ObjectConstructionContext.isProbeConstruction()) {
+            return new WwzBossRam();
+        }
         var art = artProvider();
         WwzBossRam ram = art == null ? new WwzBossRam() : art.zoneArt(WwzBossRam.class, WwzBossRam::new);
         ram.bind(services().gameModule(), cdLevel(), services().levelManager());
@@ -46,29 +41,13 @@ abstract class WwzBossPiece extends CdBossPart {
         return artProvider();
     }
 
-    final void mirror(WwzBossRam ram) {
-        ramFlags = ram.flags();
-        ramFight = ram.fight();
-        ramMusic = ram.music();
-        ramKilled = ram.playerKilled();
-        ramMirrored = true;
-    }
-
-    @Override
-    protected void afterGenericRewindStateRestored(com.openggf.game.rewind.schema.RewindCaptureContext context) {
-        var art = artProvider();
-        if (art != null && ramMirrored) {
-            art.zoneArt(WwzBossRam.class, WwzBossRam::new).restore(ramFlags, ramFight, ramMusic, ramKilled);
-        }
-    }
-
     /**
      * {@code move.b d,boss_started}: {@code bossFight} also drops the player's 56-pixel right extension while it is
      * set ({@code PlayerCheckBounds}, objects/r6/player.asm:1956-1964: {@code tst.b boss_started; bne}); the shared
      * boundary reads that gate from the screen-lock flag, so the boss drives it with the value.
      */
     final void setFight(int value) {
-        ram().setFight(objects(), value);
+        ram().setFight(value);
         var state = services().gameState();
         if (state != null) state.setScreenLocked((value & 0xFF) != 0);
     }
@@ -109,7 +88,7 @@ abstract class WwzBossPiece extends CdBossPart {
             com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile.hurtPlayer(player, x);
         }
         if (player.getDead()) {                                     // cmpi.b #$18,obj.anim_id(a1) ; bne (:1374-1375)
-            ram().setPlayerKilled(objects());
+            ram().setPlayerKilled();
             com.openggf.game.soniccd.player.CdPlayerObjectFlags.setBit7(player);   // bset #7,obj.flags(a1)
         }
     }

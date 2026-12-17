@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.objects.badniks;
 
 import com.openggf.debug.DebugRenderContext;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -98,10 +99,17 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
     // Ring buffer read pointer (cat_parent low byte)
     private int ringBufferIndex;
 
-    // Root head reference used for lifecycle/despawn checks.
-    private Sonic1CaterkillerBadnikInstance head;
-    // Immediate parent in the segment chain (head for seg1, seg1 for seg2, etc.).
-    private CaterkillerParentState parentState;
+    // Root head reference used for lifecycle/despawn checks. Null only for a segment
+    // restored from a snapshot whose head had already left the object population.
+    private final Sonic1CaterkillerBadnikInstance head;
+    // .loopCreateBodySegments stores a2 (the previously created segment, or the head
+    // for the first segment) in cat_parent(a1)
+    // (docs/s1disasm/_incObj/78 Badnik - Caterkiller.asm:102-105).
+    // Null means the chain parent is the head.
+    @RewindCapturedReference(reason = "cat_parent: the body segment this segment follows")
+    private Sonic1CaterkillerBodyInstance leadingSegment;
+    // Rebuilt from the next segment's leadingSegment after reference restore.
+    private Sonic1CaterkillerBodyInstance trailingSegment;
 
     // Velocity state
     private int xVelocity;
@@ -125,13 +133,13 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
      * Creates a Caterkiller body segment.
      *
      * @param head            the head object (parent chain root)
+     * @param parentState     the head for the first segment, then the preceding segment
      * @param x               initial X position
      * @param y               initial Y position
      * @param facingLeft      initial facing direction (from obStatus bit 0)
      * @param isAnimated      true for BodySeg2 (routine 6), false for BodySeg1 (routine 4/8)
      * @param segmentIndex    0-based index (0=first body, 1=second, 2=third/tail)
      * @param ringBufferStart initial ring buffer read index
-     * @param levelManager    level manager reference
      */
     public Sonic1CaterkillerBodyInstance(
             Sonic1CaterkillerBadnikInstance head,
@@ -141,7 +149,10 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
             int ringBufferStart) {
         super(new ObjectSpawn(x, y, 0x78, 0, 0, false, 0), "CaterkillerBody");
         this.head = head;
-        this.parentState = parentState;
+        if (parentState instanceof Sonic1CaterkillerBodyInstance previous) {
+            this.leadingSegment = previous;
+            previous.trailingSegment = this;
+        }
         this.currentX = x;
         this.currentY = y;
         this.facingLeft = facingLeft;
@@ -165,26 +176,49 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
         ObjectSpawn capturedSpawn = ctx.spawn();
-        Sonic1CaterkillerBadnikInstance restoredHead = nearestLiveCaterkillerHeadForRewind(ctx);
-        if (capturedSpawn == null || restoredHead == null) {
+        if (capturedSpawn == null) {
             return null;
         }
+        // Body segments are owned children of the head (spawnFreeChild), so the
+        // captured family names the exact head. A head absent from the restored
+        // population is never replaced by another Caterkiller's head: fragment debris
+        // needs no head, and any other detached segment takes the .chkBroken delete.
+        // Only legacy/unknown families keep the old nearest-head compatibility lookup.
+        Sonic1CaterkillerBadnikInstance restoredHead = ctx.hasKnownConstructionFamily()
+                ? ctx.capturedParent(Sonic1CaterkillerBadnikInstance.class)
+                : nearestLiveCaterkillerHeadForRewind(ctx);
         Sonic1CaterkillerBodyInstance restored = new Sonic1CaterkillerBodyInstance(
                 restoredHead, restoredHead, capturedSpawn.x(), capturedSpawn.y(),
                 false, false, 0, 0);
-        restoredHead.adoptBodySegmentForRewind(restored);
+        if (restoredHead != null) {
+            restoredHead.adoptBodySegmentForRewind(restored);
+        }
         return restored;
     }
 
-    void relinkForRewind(
-            Sonic1CaterkillerBadnikInstance restoredHead,
-            CaterkillerParentState restoredParentState) {
-        this.head = restoredHead;
-        this.parentState = restoredParentState;
+    @Override
+    protected void afterRewindRestoreSettled() {
+        if (leadingSegment != null) {
+            leadingSegment.trailingSegment = this;
+        }
     }
 
-    boolean isLinkedToHead(Sonic1CaterkillerBadnikInstance candidateHead) {
-        return head == candidateHead;
+    @Override
+    protected void onRemovedFromObjectManager() {
+        super.onRemovedFromObjectManager();
+        // Fragments can retire in either order. Both survivors must drop this link.
+        if (trailingSegment != null && trailingSegment.leadingSegment == this) {
+            trailingSegment.leadingSegment = null;
+        }
+        trailingSegment = null;
+        if (leadingSegment != null && leadingSegment.trailingSegment == this) {
+            leadingSegment.trailingSegment = null;
+        }
+        leadingSegment = null;
+    }
+
+    private CaterkillerParentState parentState() {
+        return leadingSegment != null ? leadingSegment : head;
     }
 
     private static Sonic1CaterkillerBadnikInstance nearestLiveCaterkillerHeadForRewind(
@@ -237,18 +271,24 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
         // Cat_BodySeg1/Cat_BodySeg2:
         // - Parent routine $C -> fragment
         // - Parent routine $A / deleted -> delete
-        if (head.isFragmenting()) {
+        // A segment without its head comes only from a snapshot taken after its head retired.
+        // The head's slot was retired on the object pass after the touch or despawn
+        // that set its deletion latch, so the latch has expired by this segment's next
+        // update: .chkBroken finds the parent gone and takes .delete
+        // (docs/s1disasm/_incObj/78 Badnik - Caterkiller.asm:374-390). Segments of a
+        // fragmented head fragmented on the head's own frame and never reach here.
+        if (head != null && head.isFragmenting()) {
             startFragmenting();
             return;
         }
-        if (head.shouldDeleteBodySegments(vIntRunCount)) {
+        if (head == null || head.shouldDeleteBodySegments(vIntRunCount)) {
             deleting = true;
             deleteVIntRunCount = vIntRunCount;
             return;
         }
 
         // Copy animation control from immediate parent
-        animControl = parentState.getAnimControl();
+        animControl = parentState().getAnimControl();
 
         if (isAnimatedSegment) {
             // Cat_BodySeg2: check animation, then fall through to Cat_BodySeg1
@@ -296,7 +336,7 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
      */
     private void updateBodySeg1Movement() {
         // Copy secondary state from immediate parent
-        secondaryState = parentState.getSecondaryState();
+        secondaryState = parentState().getSecondaryState();
 
         if (secondaryState == 0) {
             // Head is in wait state - no movement
@@ -304,8 +344,8 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
         }
 
         // Copy inertia/velocity from immediate parent and compute effective velocity
-        inertia = parentState.getInertia();
-        int parentXVelocity = parentState.getXVelocity();
+        inertia = parentState().getInertia();
+        int parentXVelocity = parentState().getXVelocity();
         xVelocity = parentXVelocity + inertia;
 
         // SpeedToPos: apply velocity to position
@@ -331,7 +371,7 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
 
         // Read Y-delta from parent ring buffer at this segment's read pointer
         int bufferIndex = ringBufferIndex;
-        int yDelta = parentState.readRingBuffer(bufferIndex);
+        int yDelta = parentState().readRingBuffer(bufferIndex);
 
         if ((yDelta & 0xFF) == (DIRECTION_CHANGE_MARKER & 0xFF)) {
             // Direction change marker ($80): reverse direction and advance ring buffer
@@ -471,7 +511,7 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
     @Override
     public void onTouchResponse(PlayableEntity playerEntity, TouchResponseResult result, int frameCounter) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (destroyed || fragmenting) {
+        if (destroyed || fragmenting || head == null) {
             return;
         }
         // S1 React_Caterkiller sets bit 7 on the contacted segment, which propagates
@@ -523,7 +563,7 @@ public class Sonic1CaterkillerBodyInstance extends AbstractObjectInstance
         // delete), freeing their SST slots a frame ahead of the head. Persist
         // while the head's slot is live; update() then latches this segment's
         // own deferred delete so it frees on the same frame as the head.
-        return !head.isDestroyed();
+        return head != null && !head.isDestroyed();
     }
 
     private void updateCaterkillerRenderFlag() {

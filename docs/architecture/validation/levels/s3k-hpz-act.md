@@ -637,11 +637,17 @@ are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12
 ## Rewind from a Hidden Palace save
 
 `TestS3kHpzSaveRewind` loads slot one through Data Select at 320 pixels
-with Knuckles, Tails and Sonic with Tails. At the first playable checkpoint
-the level still has a pending presentation request. Replaying twice must
-consume it once per pass, release the art owner and leave every registered
+with Knuckles, Tails and Sonic with Tails. Data Select must open the title
+while the first object pass is still pending. When gameplay starts, both
+the request and the first pass have completed. The title art owner and
+one automatic runner are still present. Replaying twice must retire the
+art owner without requesting another title and leave every registered
 snapshot equal. The Knuckles route also checks the camera limit and the
 two background cells installed by the first event pass.
+
+`TestLevelTransitionCoordinatorPeeks` separately restores pending and
+consumed requests. The older save test observed a pending request in
+level mode because the first object pass had run before the title opened.
 
 Run `python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestS3kHpzSaveRewind test`
 for the three short checks and three longer exits. The exit cases hold

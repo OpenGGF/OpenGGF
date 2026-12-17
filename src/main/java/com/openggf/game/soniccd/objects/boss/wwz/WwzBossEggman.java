@@ -197,11 +197,11 @@ public final class WwzBossEggman extends WwzBossPiece
     private void updateBossFlags(AbstractPlayableSprite player, WwzBossRam ram) {
         int band = bossBand(player);
         if ((ram.fight() & (1 << band)) != 0) {
-            ram.flagBit(objects(), 7, false);                // EggmanClearActiveFlag
+            ram.flagBit(7, false);                           // EggmanClearActiveFlag
             return;
         }
         if ((ram.flags() & 0x80) != 0) return;
-        ram.flagBit(objects(), 6, true);
+        ram.flagBit(6, true);
     }
 
     /** EggmanWaitForPlayer (objects/r6/boss.asm:93-104): from player X $A80, routine 2 in the same frame. */
@@ -231,7 +231,7 @@ public final class WwzBossEggman extends WwzBossPiece
         tileWord = WwzBossArt.EGGMAN_TILE;
         status |= 1;
         restoreCollision();
-        ram.setFlags(objects(), ((ram.flags() & 0xF0) + 6) | 0x10);   // andi.b #$F0; addq.b #6; bset #4
+        ram.setFlags(((ram.flags() & 0xF0) + 6) | 0x10);     // andi.b #$F0; addq.b #6; bset #4
         setFight(6);
         Camera camera = services().camera();
         if (camera != null) {
@@ -248,7 +248,7 @@ public final class WwzBossEggman extends WwzBossPiece
         yVel = 0x300;
         accelY = -1;
         subCpu(SCMD_BOSSMUS);
-        ram.setMusic(objects());                             // SubCpuCommand: cmpi.w #$67,d0; move.b #1,boss_music
+        ram.setMusic();                                      // SubCpuCommand: cmpi.w #$67,d0; move.b #1,boss_music
     }
 
     /** BossSpawnEggmanChildren (objects/r6/boss.asm:1913-1930): the machine, then its spikes and exhaust. */
@@ -340,10 +340,10 @@ public final class WwzBossEggman extends WwzBossPiece
                 value |= band == 1 ? 0x40 : band == 2 ? 0x80 : 0x20;
                 setFight(value);
             }
-            case 0x23A -> ram.flagBit(objects(), 5, false);  // EggmanAttackClearBossFlag
+            case 0x23A -> ram.flagBit(5, false);             // EggmanAttackClearBossFlag
             case 0x258 -> floorPieceJump = 1;                // EggmanAttackEnableEffect
             case 0x276 -> {                                  // EggmanAttackEnableBossFlag
-                ram.flagBit(objects(), 5, true);
+                ram.flagBit(5, true);
                 floorPieceJump = 0;
             }
             case 0x348 -> {                                  // EggmanAttackNextPhase

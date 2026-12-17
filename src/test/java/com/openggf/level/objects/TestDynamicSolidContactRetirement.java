@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -64,7 +65,8 @@ class TestDynamicSolidContactRetirement {
                 () -> assertTrue(manager.objectQuery().identityOf(original).isEmpty()),
                 () -> assertTrue(retired.standingBits().isEmpty()),
                 () -> assertTrue(retired.pushingBits().isEmpty()),
-                () -> assertSame(original, manager.getRidingObject(contacts.rider())),
+                () -> assertNull(manager.getRidingObject(contacts.rider()),
+                        "a ride ends with its instance; the rider's native slot and status remain"),
                 () -> assertEquals(riderState, PlayerState.capture(contacts.rider())),
                 () -> assertEquals(pusherState, PlayerState.capture(contacts.pusher())));
 
@@ -89,7 +91,8 @@ class TestDynamicSolidContactRetirement {
         assertAll(
                 () -> assertFalse(manager.hasObjectStandingBit(contacts.rider(), replacement)),
                 () -> assertFalse(manager.hasObjectPushingBit(contacts.pusher())),
-                () -> assertSame(original, manager.getRidingObject(contacts.rider())),
+                () -> assertNull(manager.getRidingObject(contacts.rider()),
+                        "readmission into the freed slot cannot revive the retired ride"),
                 () -> assertEquals(riderState, PlayerState.capture(contacts.rider())),
                 () -> assertEquals(pusherState, PlayerState.capture(contacts.pusher())));
 
@@ -135,7 +138,7 @@ class TestDynamicSolidContactRetirement {
         assertAll(
                 () -> assertTrue(after.standingBits().isEmpty(), "retired dynamic standing bits must expire"),
                 () -> assertTrue(after.pushingBits().isEmpty(), "retired dynamic pushing bits must expire"),
-                () -> assertSame(solid, manager.getRidingObject(contacts.rider())),
+                () -> assertNull(manager.getRidingObject(contacts.rider()), "the ride ends with its instance"),
                 () -> assertEquals(riderState, PlayerState.capture(contacts.rider())),
                 () -> assertEquals(pusherState, PlayerState.capture(contacts.pusher())),
                 () -> assertTrue(manager.objectQuery().identityOf(solid).isEmpty()));
@@ -174,8 +177,45 @@ class TestDynamicSolidContactRetirement {
                         "the new actor must not observe its predecessor's spawn-keyed standing bit"),
                 () -> assertFalse(manager.hasObjectPushingBit(contacts.pusher()),
                         "the predecessor's pushing bit must not survive replacement admission"),
-                () -> assertSame(restored, manager.getRidingObject(contacts.rider()),
-                        "admitting an actor does not itself rewrite the player's retained ride"));
+                () -> assertNull(manager.getRidingObject(contacts.rider()),
+                        "the slot's next occupant never inherits the retired ride"));
+    }
+
+    /**
+     * A rider keeps Status_OnObj and its interaction slot after the supporting SST
+     * is deleted. Its next occupant must remain independent after a restore.
+     */
+    @ParameterizedTest
+    @EnumSource(Retirement.class)
+    void restoreNeverAttachesARiderToTheFreedSlotsNextOccupant(Retirement retirement) {
+        var manager = manager(List.of());
+        var original = new SpawnSolid(spawn());
+        manager.addDynamicObject(original);
+        var contacts = contactPair(manager, original, "reused-slot");
+        int freedSlot = original.getSlotIndex();
+        retirement.retire(manager, original);
+        var riderState = PlayerState.capture(contacts.rider());
+        var occupant = new SpawnSolid(new ObjectSpawn(300, 100, 2, 0, 0, false, 0));
+        manager.addDynamicObject(occupant);
+        assertEquals(freedSlot, occupant.getSlotIndex(), "normal allocation reuses the freed SST slot");
+        boolean released = contacts.rider().isLatchedSolidObjectReleased();
+        assertNull(manager.getRidingObject(contacts.rider()), "the retired ride must be gone before capture");
+        var adapter = manager.rewindSnapshottable();
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        adapter.restore(adapter.capture());
+
+        var rebuilt = manager.activeObjectsOfType(SpawnSolid.class).stream().findFirst().orElseThrow();
+        assertNotSame(occupant, rebuilt);
+        assertEquals(freedSlot, rebuilt.getSlotIndex());
+        assertEquals(occupant.getSpawn(), rebuilt.getSpawn());
+        assertAll(
+                () -> assertNull(manager.getRidingObject(contacts.rider()), "the new occupant has no rider"),
+                () -> assertEquals(released, contacts.rider().isLatchedSolidObjectReleased()),
+                () -> assertTrue(contacts.rider().isOnObject(), "deletion leaves Status_OnObj set"),
+                () -> assertEquals(freedSlot, contacts.rider().getInteractSlotIndex(),
+                        "the native interaction slot outlives the ride"),
+                () -> assertEquals(riderState, PlayerState.capture(contacts.rider())),
+                () -> assertFalse(manager.hasObjectStandingBit(contacts.rider(), rebuilt)));
     }
 
     @ParameterizedTest
@@ -227,7 +267,7 @@ class TestDynamicSolidContactRetirement {
                         keysFor(after.standingBits(), parentContacts.rider())),
                 () -> assertEquals(keysFor(before.pushingBits(), parentContacts.pusher()),
                         keysFor(after.pushingBits(), parentContacts.pusher())),
-                () -> assertSame(child, manager.getRidingObject(childContacts.rider())),
+                () -> assertNull(manager.getRidingObject(childContacts.rider()), "the child's ride ends with it"),
                 () -> assertSame(parent, manager.getRidingObject(parentContacts.rider())));
     }
 
@@ -249,12 +289,15 @@ class TestDynamicSolidContactRetirement {
 
     private record Contacts(ContactSonic rider, ContactSonic pusher) { }
 
+    /** Includes the native interaction slot and object ID, which outlive a ride. */
     private record PlayerState(int x, int y, int xSpeed, int ySpeed, int groundSpeed,
-            boolean air, boolean onObject, boolean pushing, int animation) {
+            boolean air, boolean onObject, boolean pushing, int animation,
+            int interactSlot, int latchedObjectId) {
         static PlayerState capture(Sonic player) {
             return new PlayerState(player.getCentreX(), player.getCentreY(), player.getXSpeed(),
                     player.getYSpeed(), player.getGSpeed(), player.getAir(), player.isOnObject(),
-                    player.getPushing(), player.getAnimationId());
+                    player.getPushing(), player.getAnimationId(),
+                    player.getInteractSlotIndex(), player.getLatchedSolidObjectId());
         }
     }
 
@@ -327,7 +370,7 @@ class TestDynamicSolidContactRetirement {
         // This pins callback timing, not whether value-key aliases should inherit bits.
         // Both observations belong to the retired incarnation's existing boundary.
         assertTrue(solid.unloadObserved);
-        assertSame(solid, manager.getRidingObject(contacts.rider()));
+        assertNull(manager.getRidingObject(contacts.rider()));
     }
 
     @ParameterizedTest
@@ -345,7 +388,7 @@ class TestDynamicSolidContactRetirement {
         retirement.retire(manager, sibling);
         assertTrue(manager.solidContacts().captureRewindState().standingBits().isEmpty());
         assertTrue(manager.solidContacts().captureRewindState().pushingBits().isEmpty());
-        assertSame(first, manager.getRidingObject(contacts.rider()));
+        assertNull(manager.getRidingObject(contacts.rider()), "the ride belonged to the first instance");
     }
 
     private static List<ObjectManagerSnapshot.SolidContactLatchKey> keysFor(

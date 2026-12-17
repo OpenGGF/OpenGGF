@@ -265,8 +265,17 @@ under the matching area heading; see the
   Flying Battery capsule now bounce at the right height.
   Special stages check the clear countdown, speed, speed timer and
   animation, including the interrupted flyaway.
+- In Sonic 2 and Knuckles in Sonic 2, rewinding while Tails flies back
+  now keeps his off-screen timer. He returns on time even if you rewind
+  just a few frames. Sonic and Knuckles also finish their jump or glide
+  back to the team when you rewind during their approach.
+
 - Rewinding to an active Sonic 2 checkpoint keeps all four stars in
   orbit. Sonic and Knuckles can still jump into the Special Stage.
+
+- Rewinding after a platform disappears no longer puts its rider on
+  the next object in the same slot. In Aquatic Ruin, Tails could end
+  up standing on an air bubble.
 
 - Sonic 2 replays now follow both player slots through level setup.
   An interrupt during animated art loading sees the sprite table the
@@ -321,6 +330,10 @@ under the matching area heading; see the
   centre band, as on the cartridge. Stacked tubes share each player's
   swing, so Tails keeps the cartridge's rhythm when a lower tube takes
   him while the upper one still holds him.
+
+- Both “The Doomsday” entries in the Sonic 3 & Knuckles level select now
+  start without crashing. The title card finishes loading its graphics
+  before the stage asks for boss art.
 
 - When Sonic dies on a Death Egg miniboss arm, the arm now lets go on
   its own turn and Tails stops rolling as he starts to fly.
@@ -399,6 +412,8 @@ under the matching area heading; see the
   dropped in successive hits keep the original spin and sparkle timing.
   When Sonic steps onto a block floating on lava, the platform he
   just left no longer takes him back on the same turn.
+  Rewinding after a Caterkiller breaks apart keeps the pieces moving
+  without stopping another Caterkiller nearby.
 
 - **Time Attack** adds five acts that end without a results tally: Sonic 1's
   Scrap Brain 3 and Final Zone, and Sonic 2's Sky Chase, Wing Fortress and
@@ -650,6 +665,10 @@ under the matching area heading; see the
 - **Hurt recovery** checks the level walls after clearing recoil, including
   when a solid caught the player on the previous frame.
 
+- Rewinding as the camera closes in on the Hydrocity or IceCap boss
+  keeps the fight on time. Hydrocity no longer spawns a second ship
+  over the first one.
+
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
   and their solid platforms stay active after a detached swing stops sliding.
   Riders on ice cubes use the original balance width. New landings keep
@@ -679,6 +698,9 @@ under the matching area heading; see the
   cursor, so Sonic can regain movement on the cartridge's first fade step.
 
 - Tails can fly back to Super Sonic when the native catch-up timer allows it.
+
+- Rewinding the Death Egg launch in Launch Base Act 2 keeps the engines
+  firing. The explosions, smoke and departing ship resume where they left off.
 
 - After Big Arm's floor lands in **Launch Base Act 2**, the camera
   limits change in their own object slots. This keeps the final
@@ -910,10 +932,10 @@ under the matching area heading; see the
   in the pillar and supports the player. If the pillar has no room
   for its eyes, it leaves the next random choice alone.
 
-- **Hidden Palace saves** can rewind from the first playable frame without
-  losing the pending art request. Knuckles also gets the same camera bounds
-  and background after a restore. All three teams can save and reload the
-  correct act of Sky Sanctuary.
+- **Hidden Palace saves** can rewind from the first playable frame.
+  The title finishes leaving the screen on each replay. Knuckles keeps
+  the same camera bounds and background after a restore. All three teams
+  can save and reload the correct act of Sky Sanctuary.
 
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.
@@ -971,7 +993,8 @@ under the matching area heading; see the
 
 - **Collapsing bridges** keep their riders on the frame the bridge breaks.
   The following collapse-wave update releases each rider at the original boundary.
-  In Angel Island, fallen logs now free their slots as they leave the screen,
+  In Angel Island, rewinding after the fall keeps Sonic and Tails clear of
+  the broken bridge. Fallen logs free their slots as they leave the screen,
   so the next rings bounce in the right order.
 
 - **Sandworm sand effects** supply their original slot code to Tails, so
@@ -1020,7 +1043,9 @@ under the matching area heading; see the
 
 - In Sonic 3 & Knuckles, a Fire, Lightning or Bubble shield carried into a
   giant ring now survives the trip to the Hidden Palace Super Emerald shrine, as
-  on the cartridge. Before, the player arrived without it.
+  on the cartridge. The shield also stays visible and keeps animating when
+  the camera moves into place after a level change. Previously the game
+  could remember the shield but lose the object that draws it.
 
 - Sonic 2 checkpoint replays select the ROM-authored star post and run the
   production restart and title-card sequence. Standalone S2-family carried
@@ -1067,9 +1092,9 @@ under the matching area heading; see the
 - Rewinding during the Sonic CD results tally now keeps the time and
   ring bonuses together and lets the next act start. Rewinding past
   the title card or signpost gives you control at the right time, and
-  backing out of a giant ring cancels the Special Stage trip. Recording
-  rewind history also works through the boss escapes in Collision Chaos and
-  Stardust Speedway.
+  backing out of a giant ring cancels the Special Stage trip. You can
+  keep rewind enabled through the end of the opening chase in Collision
+  Chaos and through the boss escapes there and in Stardust Speedway.
 
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period. Sonic CD accounts for the stage
@@ -1497,6 +1522,9 @@ under the matching area heading; see the
 - **Death camera in Sonic 2 and Knuckles in Sonic 2:** scrolling continues
   through the pass that kills the player. The first dead player update locks
   the camera.
+
+- In Sonic 2 and Knuckles in Sonic 2, the small cogs on Metropolis's long
+  platforms stay in place after rewind and turn with the right platform.
 
 - **Metropolis cogs** clear remaining ground speed at a tooth's left face
   when terrain has already stopped the player's horizontal movement.
@@ -2089,7 +2117,8 @@ under the matching area heading; see the
   In the Good Futures of Wacky Workbench Acts 1 and 2, sparks hurt Sonic
   only when lit. Rewind restores the moving drums and the spark flashes
   at the point you left them. The electric floor and bounce platforms
-  also launch you on the same beat after rewind.
+  also launch you on the same beat after rewind. If you rewind out of
+  the Act 3 fight, the floor starts bouncing again.
   All ten Collision Chaos stages draw moving background bands from their disc
   layouts and keep the static bands repeating. Their foreground terrain wobbles
   along the lower part of the stage as it does on the disc. Defeated badniks

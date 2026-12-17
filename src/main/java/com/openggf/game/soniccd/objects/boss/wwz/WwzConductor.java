@@ -93,11 +93,11 @@ final class WwzConductor extends WwzBossPiece implements ReevaluatingSolidObject
     /** ConductorTrackPlayer / ConductorFinishTracking (objects/r6/boss.asm:1466-1489). */
     private void trackPlayer(AbstractPlayableSprite player) {
         WwzBossRam ram = ram();
-        ram.flagBit(objects(), 7, false);
-        ram.flagBit(objects(), 5, false);
+        ram.flagBit(7, false);
+        ram.flagBit(5, false);
         int px = player == null ? 0 : (short) player.getCentreX();
-        if (px >= 0x930) ram.flagBit(objects(), 6, true);
-        if (px >= 0x9B0) ram.flagBit(objects(), 5, true);
+        if (px >= 0x930) ram.flagBit(6, true);
+        if (px >= 0x9B0) ram.flagBit(5, true);
         if (px >= 0xA60) routine = 8;
     }
 
