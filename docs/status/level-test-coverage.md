@@ -432,6 +432,12 @@ without destruction may also leave extending claws whose behavior changes after
 rewind; the destroyed-parent witness does not establish that inherited case.
 The Clamer constructor probe still requires a live Clamer before its hook can run.
 
+[Sonic CD stage controls and time travel](../architecture/validation/levels/scd-stages.md#restoring-control-and-future-choices)
+cover the title card, signpost and giant ring across rewind, plus a
+New Game run to Palmtree Panic's Good Future boss with both generators
+destroyed. Load Game retains the zone credit after the boss-clear
+callback. The full input route and boss fight remain open.
+
 [Quartz Quadrant and Wacky Workbench riders](../architecture/validation/levels/scd-stages.md#quartz-quadrant-and-wacky-workbench-riders)
 check which object carries Sonic on bridges, platforms and seesaws.
 The same group checks release from the freezer and moving hazards.

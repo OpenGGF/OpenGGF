@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -22,7 +23,7 @@ import static com.openggf.game.soniccd.timetravel.CdTimeTravel.ALL_TIME_STONES;
  * {@code playerCtrlHold} $808), sets {@code scrollLock} and spawns the flash (subtype 1, tile $3EF,
  * Ani_BigRingFlash then delete).
  */
-public final class CdBigRing extends CdObject implements ObjectVisualFacing.NonDirectional {
+public final class CdBigRing extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** cmpi.w #50,rings (Level End/Main.asm:432). */
     private static final int RING_THRESHOLD = 50;
     /** ObjBigRing_Main: addi.w #336,d0 (Level End/Main.asm:488-497). */
@@ -30,7 +31,9 @@ public final class CdBigRing extends CdObject implements ObjectVisualFacing.NonD
 
     private final boolean flash;
     private int routine;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
 
     public CdBigRing(ObjectSpawn spawn) {
