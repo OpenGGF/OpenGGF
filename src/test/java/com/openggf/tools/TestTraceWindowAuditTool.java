@@ -2,14 +2,23 @@ package com.openggf.tools;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceEvent.ZoneActState;
+import com.openggf.trace.TraceFixtures;
+import com.openggf.trace.TraceFrame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestTraceWindowAuditTool {
@@ -86,20 +95,44 @@ class TestTraceWindowAuditTool {
     }
 
     @Test
-    void standaloneBonusStopsAtDepartureAndContinuousPlayMustCoverTheReturn() throws IOException {
-        var window = new TraceWindowAuditTool.Window(12, 9);
+    void standaloneBonusIncludesTheLastUpdateAndContinuousPlayMustCoverTheReturn() throws IOException {
+        Path dir = Path.of("src/test/resources/traces/s3k/runs/s3-knux-multibonus-ss/gumball");
+        var window = TraceWindowAuditTool.gameplayWindow(dir, TraceData.load(dir), true);
+        // The reload sample advances the level counter from $04FD to $04FE.
+        // The next row holds it. Only the chain compares the two return updates.
         var summary = new ObjectMapper().readTree("""
-                {"frames":12,"attempts":[
-                 {"lane":"chain","complete":true,"errors":0,"compared":12},
-                 {"lane":"replay","complete":true,"errors":0,"compared":9}]}
+                {"frames":1280,"attempts":[
+                 {"lane":"chain","complete":true,"errors":0,"compared":1280},
+                 {"lane":"replay","complete":true,"errors":0,"compared":1278}]}
                 """);
-        Path dir = Path.of("bonus");
         assertDoesNotThrow(() -> window.verify(dir, summary, true, false));
-        ((ObjectNode) summary.at("/attempts/1")).put("compared", 8);
+        ObjectNode standalone = (ObjectNode) summary.at("/attempts/1");
+        standalone.put("compared", 1277);
         assertThrows(IOException.class, () -> window.verify(dir, summary, true, false));
-        ((ObjectNode) summary.at("/attempts/1")).put("compared", 9);
+        standalone.put("compared", 1279);
+        assertThrows(IOException.class, () -> window.verify(dir, summary, true, false));
+        standalone.put("compared", 1278);
         ((ObjectNode) summary.at("/attempts/0")).put("lane", "dynamic_art");
         assertThrows(IOException.class, () -> window.verify(dir, summary, true, false));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            // Raw frame, mode, level counter at departure, expected standalone updates.
+            "1, 140, 0, 2",      // Word wrap on a real reload tick.
+            "1, 140, 65535, 1",  // Hold.
+            "1, 140, 1, 1",      // Counter jump.
+            "2, 140, 0, 1",      // Missing physical row.
+            "1, 4, 0, 1"         // Mode change without a level reload.
+    })
+    void onlyAContiguousReloadStepExtendsTheStandaloneWindow(int raw, int mode, int counter,
+                                                             int expected) throws IOException {
+        var trace = TraceFixtures.trace(TraceFixtures.metadata("s3k", 19, 0),
+                List.of(TraceFrame.executionTestFrame(0, 20, 0xFFFF, 0),
+                        TraceFrame.executionTestFrame(raw, 21, counter, 0)),
+                Map.of(0, List.of(new ZoneActState(0, 19, 0, 0, 12)),
+                        raw, List.of(new ZoneActState(raw, 0, 0, 0, mode))));
+        assertEquals(expected, TraceWindowAuditTool.gameplayWindow(Path.of("bonus"), trace, true).standalone());
     }
 
     @Test
