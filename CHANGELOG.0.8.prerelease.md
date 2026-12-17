@@ -2145,6 +2145,9 @@ under the matching area heading; see the
   In Palmtree Panic Act 1 Present, Amy Rose chases even a stationary Sonic
   until she's close enough to wait. Sonic can jump free, and removing Amy
   during a grab also returns control. Time Attack restores the stage palette.
+  In Palmtree Panic, Quartz Quadrant and Collision Chaos, rewinding
+  through a breakable wall, floor or pane of glass brings back the
+  pieces at the point they had reached.
   The layout spawner preserves its cursors and live slots during gameplay,
   so objects load and run in disc order through the act clear. Explicit
   relocations rebuild the object window and refresh collision responses so

@@ -34,7 +34,7 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBreakableWall extends CdObject implements ReevaluatingSolidObject, TouchResponseProvider,
-        TouchResponseListener, ObjectVisualFacing.NonDirectional {
+        TouchResponseListener, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.RewindRecreatable {
     /** move.b #$EF,oColType(a0) (ObjBreakableWall_Init, Main.asm:28). */
     private static final int COLLISION_FLAGS = 0xEF;
     /** {@code move.w #$44BE,oTile(a0)} (ObjBreakableWall_Init, Main.asm:29). */
@@ -61,7 +61,11 @@ public final class ObjBreakableWall extends CdObject implements ReevaluatingSoli
     }
 
     private ObjBreakableWall(int x, int y, int mapFrame, int xSpeed, int ySpeed) {
-        super(new ObjectSpawn(x, y, 0x36, 0, 0, false, 0), "Breakable wall piece");
+        this(new ObjectSpawn(x, y, 0x36, 0, 0, false, 0), mapFrame, xSpeed, ySpeed);
+    }
+
+    private ObjBreakableWall(ObjectSpawn spawn, int mapFrame, int xSpeed, int ySpeed) {
+        super(spawn, "Breakable wall piece");
         this.routine = FALL;                                    // move.b oRoutine(a0),oRoutine(a1)
         this.priority = 1;
         this.tileWord = TILE;
@@ -70,6 +74,16 @@ public final class ObjBreakableWall extends CdObject implements ReevaluatingSoli
         this.mapFrame = mapFrame;
         this.xSpeed = xSpeed;
         this.ySpeed = ySpeed;
+    }
+
+    /**
+     * Only the pieces are dynamic ({@code FindObjSlot} in .Loop); the layout wall is placed. A rewind restore
+     * rebuilds a piece in its captured slot and the field restore puts back its frame, 16.16 position and speeds.
+     */
+    @Override
+    public com.openggf.level.objects.AbstractObjectInstance recreateForRewind(
+            com.openggf.level.objects.RewindRecreateContext ctx) {
+        return new ObjBreakableWall(ctx.spawn(), 0, 0, 0);
     }
 
     @Override protected boolean despawnsByCheckObjDespawn() { return routine == MAIN; }
