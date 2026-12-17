@@ -28,6 +28,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -174,7 +175,10 @@ class TestTraceRunPlanningOwnership {
     }
 
     private static boolean isLeaf(Object value) {
+        // The recorded emerald delta holds only a presence flag and a primitive int.
+        // Optional<?> still needs the recursive check in visit.
         return value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof OptionalInt
                 || value instanceof Character || value instanceof Enum<?> || value instanceof Class<?>
                 || value instanceof Path || value instanceof BitSet;
     }
