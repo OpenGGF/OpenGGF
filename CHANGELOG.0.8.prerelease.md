@@ -692,6 +692,8 @@ under the matching area heading; see the
   removing the launcher from the lower route.
   The launcher begins its camera lock on the dispatch after setup,
   letting Sonic and Tails finish the setup pass within the existing bounds.
+  Rewinding as the arena closes keeps the camera bounds and the remaining
+  wait before the four platforms and Robotnik's runner appear.
   Robotnik's runner moves on the pass after it is created, preserving the
   original timing of the camera pan.
   The spike balls initialize before their first movement, and rewind can
