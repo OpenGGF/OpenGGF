@@ -12,6 +12,7 @@ import tempfile
 import textwrap
 import unittest
 from unittest.mock import patch
+from xml.etree import ElementTree
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -114,6 +115,22 @@ class PublishChecks(unittest.TestCase):
                         ROOT / 'src/test/resources/mods/sample-two-act-campaign-src/project',
                         *(p for p in (ROOT / 'examples').iterdir() if p.is_dir() and (p / 'src').is_dir())]:
             self.assertEqual(expected, (project / 'LICENSE').read_text().strip(), str(project))
+
+    def test_all_mods_edition_bundles_the_default_set_and_every_example_mod(self):
+        # Catch catalogue drift before the release workflow opens the finished JAR.
+        ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
+        pom = ElementTree.parse(ROOT / 'pom.xml').getroot()
+
+        def mods(properties):
+            folders = properties.findtext('m:openggf.bundled.mods', namespaces=ns)
+            return [folder.strip() for folder in folders.split(',') if folder.strip()]
+
+        profile = pom.find("m:profiles/m:profile[m:id='all-builtin-mods']/m:properties", ns)
+        examples = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'examples').iterdir()
+                    if (p / 'src/main/resources/META-INF/openggf-mod.yaml').is_file()}
+        self.assertTrue(examples)
+        defaults = mods(pom.find('m:properties', ns))
+        self.assertCountEqual(set(defaults) | examples, mods(profile))
 
     def test_published_kit_must_be_complete_clean_and_bound_to_the_release(self):
         self.packages('published')
