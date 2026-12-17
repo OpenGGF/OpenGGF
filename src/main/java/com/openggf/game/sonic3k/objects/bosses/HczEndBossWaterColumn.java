@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.WaterSystem;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -260,6 +261,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
     /** Whether solid platform is active for this frame. */
     private boolean solidActive;
+    private boolean defeatDeletePending;
 
     /** ROM $42: per-player grab flag for player 1. True if this column has grabbed player 1. */
     private boolean player1Grabbed;
@@ -276,7 +278,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
     public HczEndBossWaterColumn(HczEndBossInstance boss, HczEndBossTurbine turbine) {
         // HCZEndBossPlatform_ObjData priority $80 (sonic3k.asm:142229-142231), applied by
-        // HCZEndBossPlatform_Init's SetUp_ObjAttributes2 (sonic3k.asm:141177-141179).
+        // HCZEndBossPlatform_Init (sonic3k.asm:141177-141179).
         super(boss, "HCZEndBossWaterColumn", RenderPriority.fromS3kWord(0x80), 0);
         this.boss = boss;
         this.turbine = turbine;
@@ -328,6 +330,10 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             return;
         }
 
+        if (defeatDeletePending) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         int entryRoutine = routine;
         switch (routine) {
             case ROUTINE_INIT     -> updateInit();
@@ -569,8 +575,11 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             solidActive = true;
             LOG.fine("HCZ Water Column: reached water, entering PLATFORM");
         } else if (routine == ROUTINE_DETACHED_FALL) {
+            // HCZEndBossPlatform_CheckParentDefeated (sonic3k.asm:142126-142134)
+            // installs Go_Delete_Sprite_2 (sonic3k.asm:179237-179240) as
+            // the height callback. The slot remains occupied this pass.
             solidActive = false;
-            setDestroyed(true);
+            defeatDeletePending = true;
         }
     }
 

@@ -1847,7 +1847,11 @@ under the matching area heading; see the
   once their hurt timer has expired. A throw leaves the player free to switch
   out of Roll on landing. The platform still seats players under positive
   object control before the spray runs, and the spray throws both players
-  on the boss-defeat pass. A dying player's old pushing pose clears when
+  on the boss-defeat pass. A final hit stops the fan hurting players but
+  lets a spin already in progress finish and release its bubbles before
+  the machine breaks apart. The boss finishes moving on the final hit,
+  keeping the escape ship and its explosions in step. A dying player's
+  old pushing pose clears when
   a solid block or spinning column moves beyond its contact bounds.
   Releasing a spindash preserves an already-running Roll animation.
   Sonic stays seated on the opened capsule through the victory pose.
