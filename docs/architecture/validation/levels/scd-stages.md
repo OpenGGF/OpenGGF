@@ -1,16 +1,49 @@
 # Sonic CD stages: route matrix (USA)
 
-[Installed disc replays, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
-`TestSonicCdStageTraceReplay` checks both installed disc fixtures, `R11A` and
-`R51A`. `TestSonicCdRunChain` counts the rows compared in each movie member,
-including the title and special programs. The optional Quartz Quadrant
+## Which results can I repeat on develop?
+
+The [installed recordings](../trace/2026-12-14-five-game-trace-validation.md)
+include two standalone stages, R11A and R51A. `TestSonicCdStageTraceReplay`
+plays those two. `TestSonicCdRunChain` checks the members of the recorded
+runs. Together they cover 34 recordings. Of those, 23 are stage recordings
+covering **11 distinct programs**. A stage can occur several times, including
+R11A as the first attract demo. The remaining recordings cover two special
+stages, their two results sequences and seven title sequences. The optional Quartz Quadrant
 controls write their reports outside the fleet.
+
+The [matrix](#matrix) also records earlier work with local movies. Many
+named tests, including `TestSonicCdFixtureFrontier` and `TestTtzBossNative`,
+belong to the [11 December test tree](https://github.com/OpenGGF/OpenGGF/tree/4dc3f63510f0da12ad378ca7bce9f3da56049809/src/test/java/com/openggf/game/soniccd).
+The [suite reduction](https://github.com/OpenGGF/OpenGGF/commit/60fa8b63b3e6a63d2f64c25073fa01950a59c48b)
+removed them. A green cell records what was checked at the time.
+It does not guarantee a repeat on each build.
 
 The Quartz Quadrant continuation also exercises restored ring groups.
 The restored object keeps its original placement index, including the
 first ring in each group. `TestRingManagerRewindSnapshot` checks three
 overlapping placements on a new ring manager. The ordinary disc tests
 still compare movement and collection through the stage boundary.
+
+## Stage openings at five widths
+
+`TestCdStageOpeningRewind` boots all 70 stage programs from the USA
+disc at 320, 352, 400, 528 and 800 pixels. It checks the stage and
+camera width before moving Sonic. It waits for control and ground
+contact, runs right for 24 updates, holds right and jump for eight,
+then captures the airborne state. After restoring it, the next 96
+updates must reproduce the player’s position and subpixels, velocity,
+contact, animation, rings, camera and level clock at the same width.
+All 350 cases passed on 17 December.
+
+Run it with the USA disc available to the test wrapper.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestCdStageOpeningRewind test
+```
+
+This checks repeatability within one width. It leaves native motion,
+objects encountered later in a stage, deaths, checkpoints, warps and
+full routes at wider settings to separate checks.
 
 ## Motion eligibility maintenance (2026-11-16)
 
@@ -141,7 +174,7 @@ diverging row and the frontier test's cause label (a guess, not a diagnosis).
 | R41D | none | none | green | |
 | R42A | **green** 6,411 | asserted | green | All three break-pole grips, underwater `$37` damage, hurt recovery and signpost match. Results exit on row 6411 and load R43D |
 | R42B, R42C, R42D | none | none | green | |
-| R43C, R43D | boss movies | partial | green | Chase matches in both futures. Fight player and camera match through row 5959, before the engine misses water entry at row 5960. Slot parity stops at the first bubble pop, which ends a frame late in the engine. Native movies cover the capsule and results through NextLevel. The engine has no parity assertion for that tail. |
+| R43C, R43D | boss movies | boss | green | Both chase and fight recordings passed. The [fight comparisons](#tidal-tempest-fights) reached the end of both movies, including defeat and escape. |
 | R51A | **green** 4,756 | asserted | green | |
 | R51B | **green** 5,494 | asserted | **green** 569 | The conveyor switches to its warp step on the trigger frame |
 | R51C | **green** 7,151 | asserted | green | |
@@ -290,38 +323,34 @@ state. The ring witness and alternate future lack a native comparison.
 | ENTRY | All 70 stages load from the disc (`TestCdStageLoaderAllPayloads`); three fixtures enter through the retail title and stage-select route (`TestCdRetailRouteReplay`); the master title lists Sonic CD and `TestSonicCdPlayerLaunch` starts a new game from it and equals native on 806 compared rows of R11A | Ordinary attract entries R11A, R43C and R82A have idle-title coverage in `TestCdStageDemos`. Intro-skip remains open. |
 | OBJECT | Per-zone object tests and slot-exact appearance windows. `TestTtzObjects#timeStarsAnimateAndRetireInR42a` exercises all four active time-warp stars on the authenticated USA disc from a direct post-touch setup | Many objects have no native picture; layout entries without a saved-state bit respawn while live (R41C); ring collection order (R51A) |
 | EVENT, CAMERA | Level events, boss arenas and scroll locks hosted; routes cover them where they pass | Wide-view triggers unchecked |
-| BOSS | Seven bosses with native fight recordings | Tidal Tempest after the fight comparison limits and Metallic Madness boss slots and stage exit lack native assertions |
+| BOSS | Native fights for seven bosses. The original Tidal Tempest limits were removed in [#430](https://github.com/OpenGGF/OpenGGF/pull/430). | Metallic Madness boss slots and campaign exit still need native assertions. |
 | LIFE | Deaths, game over and checkpoints run through the program flow (`TestCdGameFlowNative`, six native runs set up with RAM pokes); the idle timer and give-up equal native on an 11,490-row movie; saves persist across runs, and RAM DATA resets the Sonic CD record through the title menu (`TestCdDurableSaves`) | Checkpoint respawn after time travel unverified |
 | LOAD | Act clear to the next stage, warp to another period, giant ring to the special stage and back; state a stage change leaves behind is cleared as native does (`TestSonicCdStageChangeIsolation`); stage-load and video-read timing in normal play is estimated from emulator measurements (`gameplay.loadTimeSimulation`) | Carry into a native warp destination unverified; the checkpoint and warp entries are single samples. The load key uses the list the stage program queues ([known discrepancy](../../../status/known-discrepancies.md#sonic-cd-hardware-timings-not-modelled)) |
-| REWIND | Boss rewind tests for six zones, rings, zone signals, the Stardust Speedway lamp, the Collision Chaos drain. `TestCdStageLoadRewind` verifies that held rewind stops at the destination floor after R11A → R11D (time warp) and R11A → R12A (act clear) on the USA disc. See the [stage-load rewind policy](../../../status/known-discrepancies.md#sonic-cd-stage-load-live-rewind). | Within-stage rewind across complete routes and the other load edges remain unassessed. |
+| REWIND | [All stage openings at five widths](#stage-openings-at-five-widths). Boss rewind tests for six zones, rings, zone signals, the Stardust Speedway lamp, the Collision Chaos drain. `TestCdStageLoadRewind` verifies that held rewind stops at the destination floor after R11A → R11D (time warp) and R11A → R12A (act clear) on the USA disc. See the [stage-load rewind policy](../../../status/known-discrepancies.md#sonic-cd-stage-load-live-rewind). | Within-stage rewind across complete routes and the other load edges remain unassessed. |
 | PRESENT | Zone pictures per the presentation lanes (most early and end shots equal native); `TestCczBackgroundPicture` also compares the Act 1 Past and Good Future foreground below Y `$5C0` against native frames; `TestCdTitlePicture` | Uncertified shots listed in each zone test; widths other than 320 draw but have no native reference |
 | ROUTE | 28 full-act routes as above | Act 1 Bad Future and act 2 Past and futures: fixtures only; no complete-run recording |
 | ORACLE | Constants and branches cite `docs/scddisasm`; trace rows comparison-only | Lag-frame CPU timing not modelled ([known discrepancy](../../../status/known-discrepancies.md#sonic-cd-hardware-timings-not-modelled)) |
 
-The USA idle rotation reads 23 controller samples before R11A's first level
-iteration and 42 before each of R43C and R82A. R43C and R82A skip the title card
-and drain a stage-art queue. All three return after sample 2048, for 2025, 2006,
-and 2006 level iterations respectively. The disc-backed test compares Sonic's
-position and rings at iterations 360, 360, and 120 respectively. R43C matches
-native through all 2,006 level iterations.
+The USA idle rotation reads 23 controller samples before R11A's first
+level iteration and 42 before each of R43C and R82A. The latter two
+omit the title card. All three return after sample 2,048. That leaves
+2,025, 2,006 and 2,006 level iterations respectively.
 
-- **R11A.** The first difference is at iteration 2. The first gameplay
-  samples hold Right (`$0800`). On the disc, controls are locked before the
-  level loop (scddisasm/src/Level/Main.asm:262-275, `LevelStart` sets
-  `ctrlLocked=1`), so Sonic stands still.
-  The engine applies Right for one iteration at X velocity 12, leaving an
-  X sub-pixel offset of `$0C00` before `CdPlayerStage.applyControlLock` takes
-  effect. That offset first shows as a one-pixel difference at iteration 154.
-  Velocities match until Sonic rolls down a slope at iteration 1423. Rings
-  first differ at iteration 1658. Normal stage starts share the control-lock
-  gap, which has its own follow-up.
-- **R82A.** The runs match through iteration 125. The engine hurts Sonic at
-  iteration 126. On the same approach on the disc, Sonic pushes into laser
-  `$1D` at (7033, 1415) at iteration 127 and enters the hurt routine at 128.
-  See `loc_20B62A` (scddisasm/src/objects/r8/laser.asm:183-216) for the
-  overlap check and hurt write. Rings first differ at iteration 212. The
-  follow-up still needs to establish whether the laser cycle or spawn timing
-  causes the earlier contact.
+- **R11A.** Held Right previously moved Sonic on iteration 2.
+  [#423](https://github.com/OpenGGF/OpenGGF/pull/423) applied the control lock at load.
+  The disc test held Right and Jump. Right first moved Sonic on
+  iteration 148 and Jump needed a fresh press. In the installed
+  `attract-demo/002-DEMO11A` replay on `4a6ca7f965`, the level counter
+  and rings agreed on all 2,025 completed updates. Of 2,086 recorded
+  rows, 61 fall inside those updates. The interrupt counter differed on
+  51 completed updates.
+- **R43C.** The original comparison matched all 2,006 level iterations.
+- **R82A.** The laser used to hurt Sonic on iteration 126. The disc
+  fired on 121 and hit on 128. [#424](https://github.com/OpenGGF/OpenGGF/pull/424)
+  corrected the vertical contact calculation. Its test checked the hit,
+  beam retirement on 148 and next shot on 151. [#659](https://github.com/OpenGGF/OpenGGF/pull/659)
+  also fixed a failed rewind of Bigbom's body in this demo. These checks
+  cover specific events. A comparison of the whole demo remains open.
 
 Breadth: Sonic CD has one character and no teams; it is not a donor. Donation
 into it has bounded R11A coverage only (see
@@ -508,17 +537,19 @@ capture before it can close.
   See `Start` (Comin Soon/Main.asm:49-118) and
   `VInterrupt` (Comin Soon/Main.asm:119-156).
 
-## Open Sonic CD fixes (owned)
+## Tidal Tempest fights
 
-- **R43C and R43D boss fight.** The fix is in progress on
-  `bugfix/ai-scd-ttz-boss-water-entry`. `TestTtzBossNative` matches player
-  and camera through row 5959. The engine misses water entry on row 5960.
-  The slot check stops at the first bubble pop because the engine ends its
-  animation one frame late. The 6,843- and 6,842-row native traces cover the
-  fight, capsule release, and results through NextLevel. Both probes log the
-  subsequent program changes. The engine still needs a comparison past the
-  two divergences through the exit.
-  [`TestTtzBossNative`](../../../../src/test/java/com/openggf/game/soniccd/TestTtzBossNative.java#L39-L84).
+The old stopping points were the first bubble pop and water entry at
+row 5,960. [#415](https://github.com/OpenGGF/OpenGGF/pull/415) checked the first pop at
+3,954, surfacing at 5,963 and diving again at 5,986 in both movies.
+The player, camera, bounds and air timer passed. The next difference
+was a later bubble position at 4,888 in R43C and 4,887 in R43D.
+
+[#430](https://github.com/OpenGGF/OpenGGF/pull/430) corrected the turn direction and
+removed both cutoffs. The [fight checks](https://github.com/OpenGGF/OpenGGF/blob/4dc3f63510f0da12ad378ca7bce9f3da56049809/src/test/java/com/openggf/game/soniccd/TestTtzBossNative.java#L35-L62)
+passed through the final rows, 6,842 and 6,841 respectively. Both
+movies start from stage select. They do not test carrying a save or
+a time travel result into the fight.
 
 ## Metallic Madness act-end routes (2026-11-21)
 
@@ -557,10 +588,10 @@ source of the player and camera counts in the table.
 child, and door slots in the probes. R83C records three hits, defeat near row
 6666, Amy around 6797, and the stage restart at 7163. R83D records the defeat,
 Amy, and stage end at row 6353.
-`TestMmzPlayerMovies` caps the R83C player and camera comparison at row 6965
-after Amy. It caps R83D at row 5576, before the native player is hurt on
-5577. The remaining rows, boss slots, and stage exits need native assertions.
-[`TestMmzPlayerMovies`](../../../../src/test/java/com/openggf/game/soniccd/TestMmzPlayerMovies.java#L57-L76).
+The [original player and camera checks](https://github.com/OpenGGF/OpenGGF/blob/4dc3f63510f0da12ad378ca7bce9f3da56049809/src/test/java/com/openggf/game/soniccd/TestMmzPlayerMovies.java#L57-L76)
+stopped at 6,965 in R83C after Amy, and 5,576 in R83D before Sonic
+took damage on the next row. They left the rest of those recordings,
+boss slots and stage exits unchecked.
 
 ### Revolving door and boss panel, 16 December 2026
 
@@ -594,8 +625,8 @@ remain open.
 
 - **Palmtree Panic waterfall.** The Present object index calls `$04` an
   unused, broken waterfall generator (`ObjectIndex`, Level/Palmtree Panic/Object Index (Act 1 Present).asm:7-11).
-  [`TestPpzObjectsA`](../../../../src/test/java/com/openggf/game/soniccd/TestPpzObjectsA.java#L548-L562)
-  confirms zero placements across all ten USA Palmtree Panic layouts.
+  [The placement check](https://github.com/OpenGGF/OpenGGF/blob/4dc3f63510f0da12ad378ca7bce9f3da56049809/src/test/java/com/openggf/game/soniccd/TestPpzObjectsA.java#L548-L562)
+  found no placements across all ten USA Palmtree Panic layouts.
   The generator's `PlaceBlockAtPos` writes are unimplemented
   (`ObjWaterfall_Main`, Level/Palmtree Panic/Objects/Effects/Main.asm:36-58).
 
