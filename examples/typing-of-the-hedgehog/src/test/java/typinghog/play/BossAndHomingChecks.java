@@ -1,0 +1,125 @@
+package typinghog.play;
+
+import java.util.SplittableRandom;
+
+/**
+ * Behavioral checks for Typing of the Hedgehog's dodge ball-hop ({@link Homing}) and all five
+ * {@link BossMotion.Kind} anchor/attack contracts at 320px and 400px viewports.
+ */
+public final class BossAndHomingChecks {
+    public static void main(String[] args) {
+        dodgeCurlsDuringHopsAndStandsOnGround();
+        allFiveBossKindsFrameAndImpactAt320And400();
+        finalZoneAlignsStockChamberAndScalesElsewhere();
+        System.out.println("3 boss and homing checks passed");
+    }
+
+    private static void yes(boolean ok, String what) {
+        if (!ok) throw new AssertionError(what);
+    }
+
+    private static void eq(int expected, int actual, String what) {
+        if (expected != actual) throw new AssertionError(what + ": expected " + expected + " got " + actual);
+    }
+
+    /** DODGE curls into a ball on both outbound and return hops, stands while waiting and on landing. */
+    public static void dodgeCurlsDuringHopsAndStandsOnGround() {
+        Homing homing = new Homing();
+        homing.anchor(null, 100, 160);
+        int hazardRows = 80;
+        homing.dodge(-40, hazardRows);
+        yes(homing.busy(), "dodge queued");
+
+        for (int row = 1; row < Homing.BOUNCE_ROWS; row++) {
+            homing.advance(null);
+            yes(homing.rolling(), "outbound hop row " + row + " should curl into a ball");
+        }
+        for (int row = Homing.BOUNCE_ROWS; row <= hazardRows; row++) {
+            homing.advance(null);
+            yes(!homing.rolling(), "grounded wait row " + row + " should stand");
+        }
+        int total = hazardRows + Homing.BOUNCE_ROWS;
+        for (int row = hazardRows + 1; row < total; row++) {
+            homing.advance(null);
+            yes(homing.rolling(), "return hop row " + row + " should curl into a ball");
+        }
+        homing.advance(null);
+        yes(!homing.busy(), "dodge finished on final row");
+        yes(!homing.rolling(), "landed standing after dodge");
+    }
+
+    /** Every boss kind fits inside 320 and 400 viewports, grounds properly, and triggers attack impact. */
+    public static void allFiveBossKindsFrameAndImpactAt320And400() {
+        BossRig groundedRig = BossRig.parse("5 hover - 0 4 grounded\n5 eggman sbz2_eggman 0 0 *=15:0\n").get("5");
+        BossRig hoverRig = BossRig.parse("* hover - 6 72\n* ship eggman 0 0 *=15:0\n").get("*");
+        SplittableRandom rng = new SplittableRandom(7);
+
+        for (int camW : new int[] {320, 400}) {
+            int camX = 1000, camY = 200;
+            int anchorY = camY + 164; // feet at camY + 183
+            for (int side : new int[] {1, -1}) {
+                int anchorX = side > 0 ? camX + Math.max(84, camW / 4) : camX + camW - Math.max(84, camW / 4);
+                for (BossMotion.Kind kind : BossMotion.Kind.values()) {
+                    BossMotion m = new BossMotion(kind);
+                    BossRig rig = kind == BossMotion.Kind.SHIP ? hoverRig : null;
+                    m.anchor(camX, camY, camW, anchorX, anchorY, side, rig);
+
+                    if (kind == BossMotion.Kind.DEATH_EGG) {
+                        // Foot sole at y + 92 matches Sonic's feet at anchorY + 19; jetpack 68px behind clear of edge.
+                        eq(anchorY - 73, m.homeY, "DEATH_EGG grounded Y w=" + camW);
+                        int rearX = m.homeX + side * 68;
+                        yes(rearX >= camX + 16 && rearX <= camX + camW - 16,
+                                "DEATH_EGG jetpack in view w=" + camW + " side=" + side + " rear=" + rearX);
+                    } else if (kind == BossMotion.Kind.EMERALD_HILL) {
+                        eq(anchorY - 17, m.homeY, "EMERALD_HILL wheel ground Y w=" + camW);
+                        int rearX = m.homeX + side * 48;
+                        yes(rearX >= camX + 16 && rearX <= camX + camW - 16,
+                                "EMERALD_HILL rear in view w=" + camW + " side=" + side);
+                    } else if (kind == BossMotion.Kind.GREEN_HILL) {
+                        yes(m.homeY >= camY + 52 && m.homeY <= camY + 80, "GREEN_HILL hover Y w=" + camW);
+                    }
+
+                    int cycles = kind == BossMotion.Kind.DEATH_EGG ? 4 : kind == BossMotion.Kind.FINAL_ZONE ? 2 : 1;
+                    for (int c = 0; c < cycles; c++) {
+                        m.cycle = c;
+                        m.begin(camX, camY, camW, anchorX, anchorY, rng);
+                        if (kind == BossMotion.Kind.EMERALD_HILL) {
+                            // Drill tip (70px ahead) must stop with daylight ahead of Sonic.
+                            int tipGap = Math.abs(m.chargeEndX - anchorX) - 70;
+                            yes(tipGap >= 18, "EMERALD_HILL drill daylight w=" + camW + " tipGap=" + tipGap);
+                            yes(m.chargeRows() >= Homing.BOUNCE_ROWS, "EMERALD_HILL charge runway w=" + camW);
+                        }
+                        boolean done = false;
+                        for (int step = 0; step < 300 && !done; step++) {
+                            done = m.advance(camX, camY, camW, anchorX, anchorY);
+                        }
+                        yes(done, kind + " cycle " + c + " finishes w=" + camW);
+                        yes(m.impact, kind + " cycle " + c + " triggers impact w=" + camW);
+                    }
+                }
+                // Grounded SHIP rig respects rig.height() instead of floating at -72.
+                BossMotion groundedShip = new BossMotion(BossMotion.Kind.SHIP);
+                groundedShip.anchor(camX, camY, camW, anchorX, anchorY, side, groundedRig);
+                eq(anchorY - 4, groundedShip.homeY, "grounded SHIP honors rig.height() w=" + camW);
+            }
+        }
+    }
+
+    /** Final Zone uses exact EggmanCylinder_PosData bays in the stock chamber and scales elsewhere. */
+    public static void finalZoneAlignsStockChamberAndScalesElsewhere() {
+        BossMotion fz = new BossMotion(BossMotion.Kind.FINAL_ZONE);
+        for (int camX : new int[] {0x2410, 0x2450}) {
+            fz.anchor(camX, 0x510, camX == 0x2410 ? 400 : 320, 0x2450 + 0x38, 0x510 + 156, 1, null);
+            yes(fz.inStockFzArena(), "stock FZ arena recognized at camX=0x" + Integer.toHexString(camX));
+            eq(0x2450 + 0x80, fz.pillarX(0), "FZ pillar 0 ROM X");
+            eq(0x2450 + 0x100, fz.pillarX(1), "FZ pillar 1 ROM X");
+            eq(0x2450 + 0x40, fz.pillarX(2), "FZ pillar 2 ROM X");
+            eq(0x2450 + 0xC0, fz.pillarX(3), "FZ pillar 3 ROM X");
+            eq(0x2450 + 0x138, fz.launcherX(), "FZ launcher ROM X");
+        }
+        fz.anchor(0, 0x510, 400, 96, 0x510 + 156, 1, null);
+        yes(!fz.inStockFzArena(), "Boss Rush act-start FZ uses viewport scaling");
+        eq(80, fz.pillarX(2), "scaled lane 1");
+        eq(320, fz.pillarX(1), "scaled lane 4");
+    }
+}

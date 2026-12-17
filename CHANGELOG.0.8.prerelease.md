@@ -2952,6 +2952,18 @@ under the matching area heading; see the
   Sonic's feet. A mod can ask the game to create a stock fan without taking
   ownership of the fan, its platform or the bubbles it blows underwater.
 
+- **Typing of the Hedgehog boss framing & dodge ball-hops (0.7 regression):** Fixed
+  upright boss dodge hops in `Homing` so Sonic curls into a spinning ball on both
+  outbound and return dodge arcs and lands back standing (`WAIT`), with
+  `ControlledFrameRuntime` draining queued playable DPLCs on held controlled frames
+  so Sonic 2/S3K ball tiles match `mappingFrame`. Reworked `BossMotion`, `Boss`,
+  `Course`, and `Puppet` boss arena framing across all five boss kinds
+  (`GREEN_HILL`, `EMERALD_HILL`, `FINAL_ZONE`, `DEATH_EGG`, `SHIP`) at 320px and
+  400px widths: forward-rail bosses stage inside their stock ROM arenas with
+  balanced spacing, grounded Death Egg Robot and Emerald Hill drill-car contact,
+  exact Final Zone cylinder bay alignment, clamped dodge destinations, and
+  front-to-back SAT compound sprite ordering.
+
 - **Supported Mod API world/rehearsal facades & Typing of the Hedgehog:** Added
   `@ModApi` `DirectedWorldPresenter`, `DetachedSectionArtBank`, `TerrainRehearsal`,
   `MultiBucketRenderable`, `ObjectRenderManager.getAnimalMappingOrdinal/getAnimalReleaseFrame`,

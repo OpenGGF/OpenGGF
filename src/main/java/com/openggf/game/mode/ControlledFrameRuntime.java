@@ -92,6 +92,12 @@ public final class ControlledFrameRuntime {
                 serviceHeldLevelEntry(context);
             }
             controller.afterTick(course, result == LevelFrameResult.GAMEPLAY_FRAME);
+            // A held row still presents one vertical interrupt: drain any playable DPLC queued by
+            // the controller's held-frame animation update so resident banks match mappingFrame.
+            if (result == LevelFrameResult.HELD && !transition && !presenting
+                    && context.dynamicArtLifecycle() != null) {
+                context.dynamicArtLifecycle().serviceResidentPlayerArt();
+            }
             return result;
         } catch (RuntimeException | Error failure) {
             try { context.directedPlayerLease().abort(); }

@@ -138,7 +138,10 @@ public final class Puppet extends AbstractObjectInstance implements ModRewindRec
         Stagehand.Visual visual = visual();
         if (visual == null || !visual.visible || (visual.blink & 2) != 0) return;
         if (!visual.sprites.isEmpty()) {
-            for (Stagehand.Sprite sprite : visual.sprites) {
+            // visual.sprites is back-to-front; VDP SAT collection expects front-to-back.
+            boolean frontFirst = services().graphicsManager().isSpriteSatCollectionActive();
+            for (int i = 0; i < visual.sprites.size(); i++) {
+                Stagehand.Sprite sprite = visual.sprites.get(frontFirst ? visual.sprites.size() - 1 - i : i);
                 if (!sprite.visible) continue;
                 draw(sprite.artKey, sprite.frame, sprite.x, sprite.y, sprite.flipX, sprite.flipY, sprite.palette,
                         sprite.highPriority, priorityClass);

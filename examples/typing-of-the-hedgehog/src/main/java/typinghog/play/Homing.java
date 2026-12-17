@@ -37,6 +37,7 @@ final class Homing {
     private int homeX;
     private int homeY;
     private boolean anchored;
+    private boolean curled;
     private Direction homeFacing = Direction.RIGHT;
 
     /**
@@ -74,7 +75,7 @@ final class Homing {
         queue.add(new Strike(x, y, onHit, 0));
     }
 
-    /** Mod-designed dodge: hop aside, let the sourced hazard pass, then hop back standing. */
+    /** Mod-designed dodge: ball-hop aside, wait out the sourced hazard, then ball-hop back standing. */
     void dodge(int offsetX, int hazardRows) {
         queue.add(new Strike(() -> homeX + offsetX, () -> homeY, () -> { }, hazardRows));
     }
@@ -92,6 +93,7 @@ final class Homing {
         Strike flying = current;
         boolean dashing = flying != null && leg == Leg.DASH;
         current = null;
+        curled = false;
         java.util.List<Strike> pending = new java.util.ArrayList<>(queue);
         queue.clear();
         if (dashing) flying.onHit().run();
@@ -103,6 +105,7 @@ final class Homing {
     void release() {
         queue.clear();
         current = null;
+        curled = false;
         anchored = false;
     }
 
@@ -122,13 +125,23 @@ final class Homing {
         legRow++;
         double t = Math.min(1, legRow / (double) legRows);
         if (leg == Leg.DODGE) {
-            int offset = current.x().getAsInt() - homeX;
-            double hop = Math.min(1, legRow / (double) BOUNCE_ROWS);
-            if (legRow > current.dodgeRows()) hop = Math.max(0, (legRows - legRow) / (double) BOUNCE_ROWS);
-            place(camera, homeX + (int) Math.round(offset * hop),
-                    homeY - (int) Math.round(Math.sin(Math.PI * hop) * BOUNCE_HEIGHT), homeFacing, false);
-            if (legRow >= legRows) { current = null; land(camera); }
+            if (legRow >= legRows) {
+                current = null;
+                curled = false;
+                land(camera);
+            } else {
+                int offset = current.x().getAsInt() - homeX;
+                double hop = Math.min(1, legRow / (double) BOUNCE_ROWS);
+                if (legRow > current.dodgeRows()) hop = Math.max(0, (legRows - legRow) / (double) BOUNCE_ROWS);
+                boolean airborne = hop > 0 && hop < 1;
+                boolean wasCurled = curled;
+                curled = airborne;
+                place(camera, homeX + (int) Math.round(offset * hop),
+                        homeY - (int) Math.round(Math.sin(Math.PI * hop) * BOUNCE_HEIGHT), homeFacing, airborne);
+                if (!airborne && wasCurled) standPose(camera);
+            }
         } else if (leg == Leg.DASH) {
+            curled = true;
             // The target may still be moving; home on where it is now, accelerating in.
             int tx = current.x().getAsInt(), ty = current.y().getAsInt();
             double e = t * t;
@@ -143,23 +156,32 @@ final class Homing {
                 fromY = ty;
             }
         } else {
+            curled = true;
             double e = t * t * (3 - 2 * t);
             int x = fromX + (int) Math.round((homeX - fromX) * e);
             int y = fromY + (int) Math.round((homeY - fromY) * e) - (int) Math.round(Math.sin(Math.PI * t) * BOUNCE_HEIGHT);
             place(camera, x, y, homeX < fromX ? Direction.LEFT : Direction.RIGHT, true);
             if (legRow >= legRows) {
                 current = null;
-                if (queue.isEmpty()) land(camera);
+                if (queue.isEmpty()) {
+                    curled = false;
+                    land(camera);
+                }
             }
         }
     }
 
     /** True while Sonic should stay a rolling ball (the frame controller's retainRolling). */
-    boolean rolling() { return current != null && leg != Leg.DODGE; }
+    boolean rolling() { return current != null && curled; }
 
     /** Puts Sonic back on his spot, standing: object control keeps the engine from choosing his pose. */
     private void land(Camera camera) {
+        curled = false;
         place(camera, homeX, homeY, homeFacing, false);
+        standPose(camera);
+    }
+
+    private void standPose(Camera camera) {
         if (camera == null || !(camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
         sonic.setAnimationId(sonic.resolveAnimationId(CanonicalAnimation.WAIT));
         sonic.setAnimationFrameIndex(0);
@@ -171,7 +193,7 @@ final class Homing {
         // The roll changes his box from the top-left, which moves the centre; set the pose first so
         // the written centre is the one that stays.
         sonic.setRolling(ball);
-        sonic.setAir(ball || (current != null && leg == Leg.DODGE));
+        sonic.setAir(ball);
         NativePositionOps.writeXPosPreserveSubpixel(sonic, x);
         NativePositionOps.writeYPosPreserveSubpixel(sonic, y);
         sonic.setDirection(facing);

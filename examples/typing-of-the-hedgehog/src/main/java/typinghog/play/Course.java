@@ -13,6 +13,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.ModStorage;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.SplittableRandom;
 import typinghog.audio.Announcer;
@@ -58,7 +59,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Held rows a forward rail waits at its countdown row for the act's presentation to finish. */
     static final int ENTRY_HOLD_LIMIT = 600;
     /** Native unload rows after retiring the stock boss, before the world holds. */
-    static final int BOSS_RETIRE_ROWS = 2;
+    static final int BOSS_RETIRE_ROWS = 3;
     /** Rows a rail fault shows before the course hands back to the hub. */
     static final int FAULT_ROWS = 180;
     /** Most rows Boss Rush waits for Sonic to land before the boss arrives anyway. */
@@ -128,6 +129,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private boolean advancedThisRow;
     private boolean bossDefeated;
     private int bossArenaX;
+    private int bossSonicX = Integer.MIN_VALUE;
+    private int bossSonicY = Integer.MIN_VALUE;
     private boolean shield;
     private int slowRows;
     private int invincibleRows;
@@ -397,13 +400,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         standPreviousMask = previousMask;
         standCameraFrozen = camera().getFrozen();
         if (boss) {
-            var camera = camera();
-            // Decoded maxX and the current arena maxX are native camera origins (+320px art).
-            // The typing stage owns a full viewport, rather than the retired native boss's walls.
-            // Keep its right edge inside that decoded domain, widening the mod's left wall as needed.
-            bossArenaX = Math.max(activeServices.currentLevel().getMinX(),
-                    Math.min(camera.getX(), Math.min(camera.getMaxX(), course.courseMaxX())
-                            + 320 - camera.getWidth()));
+            stageBossArena(course);
             frameBossArena();
             CombatHandoff.retireBoss(activeServices);
         }
@@ -425,7 +422,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     private boolean stand(CourseControl course) {
         if (!guardFightWorld(course)) return false;
-        if (phase == Phase.BOSS) frameBossArena();
+        if (phase == Phase.BOSS) {
+            frameBossArena();
+            if (section == null && fightNativeRows < BOSS_RETIRE_ROWS) CombatHandoff.retireBoss(activeServices);
+        }
         holdPlayer();
         homing.anchor(camera(), playerX(), playerY());
         // The view holds still for the stand, so homing strikes don't drag the camera around;
@@ -433,7 +433,9 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         camera().setFrozen(true);
         homing.advance(camera());
         if (section != null) presentSectionFight();
+        boolean advances = fightAdvances();
         if (encounter.finished() && !homing.busy()) {
+            if (section == null && (!advances || phase == Phase.BOSS)) presentHeldPlayer();
             encounter.clearPickups(this);
             if (phase == Phase.BOSS) {
                 bossDefeated = true;
@@ -447,7 +449,66 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             play(Sounds.Cue.STAND_CLEAR);
             say(VoiceLine.ANNOUNCER_WAVE_CLEAR);
         }
-        return fightAdvances();
+        if (section == null && !advances) presentHeldPlayer();
+        return advances;
+    }
+
+    /** Advances Sonic's animation and DPLC on held forward-rail fight rows (e.g. bosses). */
+    private void presentHeldPlayer() {
+        if (!(camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic)) return;
+        if (sonic.getAnimationManager() != null) {
+            sonic.getAnimationManager().update((int) (rows & 0x7fffffff));
+        }
+    }
+
+    /**
+     * Chooses the boss camera and (for forward rails) Sonic's grounded fight mark inside the stock
+     * boss arena so Sonic and the boss have balanced framing at both 320px and 400px widths.
+     */
+    private void stageBossArena(CourseControl course) {
+        var camera = camera();
+        int width = camera.getWidth();
+        int levelMinX = activeServices.currentLevel().getMinX();
+        int decodedMaxCamX = Math.max(levelMinX, course.courseMaxX() + 320 - width);
+        bossSonicX = Integer.MIN_VALUE;
+        bossSonicY = Integer.MIN_VALUE;
+        // Decoded maxX and the current arena maxX are native camera origins (+320px art).
+        // The typing stage owns a full viewport, rather than the retired native boss's walls.
+        bossArenaX = Math.max(levelMinX,
+                Math.min(camera.getX(), Math.min(camera.getMaxX(), course.courseMaxX()) + 320 - width));
+        if (section != null || intent.mode() == LaunchIntent.Mode.BOSS_RUSH) return;
+
+        int leftMark = Math.max(84, width / 4);
+        int stagedX = Integer.MIN_VALUE;
+        if (intent.game().equals("s2") && intent.zone() == 10) {
+            // LevEvents_DEZ_Routine4 (s2.asm:21732-21742): Death Egg Robot arena $680..$740 (512px).
+            // Center the viewport inside the 512px chamber so neither bulkhead door crowds the boss.
+            bossArenaX = Math.max(0x680, Math.min(decodedMaxCamX, 0x680 + Math.max(0, (512 - width) / 2)));
+            stagedX = bossArenaX + leftMark;
+        } else if (intent.game().equals("s1") && intent.zone() == 6) {
+            // DLE_FZ_Arena (_inc/DynamicLevelEvents.asm:789-796): Final Zone chamber at boss_fz_x=$2450.
+            // Stand on the solid floor left of the first bottom cylinder bay (boss_fz_x+$80).
+            bossArenaX = Math.max(levelMinX, Math.min(decodedMaxCamX, BossMotion.STOCK_FZ_CAM_X));
+            stagedX = BossMotion.STOCK_FZ_CAM_X + 0x38;
+        } else if (intent.game().equals("s2") && intent.zone() == 0 && intent.act() == 1) {
+            // LevEvents_EHZ2_Routine2 (s2.asm:20428-20443): already inside the stock $28F0..$2940 arena;
+            // place Sonic at the left mark facing the right-entering drill car.
+            stagedX = bossArenaX + leftMark;
+        } else if (intent.game().equals("s1") && intent.zone() == 0 && intent.act() == 2) {
+            // DLE_GHZ3_Boss (_inc/DynamicLevelEvents.asm:174-180): keep Sonic and his dodge hop
+            // inside the lit stock arena starting at boss_ghz_x=$2960.
+            stagedX = Math.max(bossArenaX + leftMark, 0x2960 + 0x58);
+        }
+        if (stagedX == Integer.MIN_VALUE) return;
+
+        int standingY = playerY();
+        if (camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic && sonic.getRolling()) {
+            standingY -= sonic.getStandYRadius() - sonic.getRollYRadius();
+        }
+        var floor = course.checkFloorDistance(stagedX, standingY + 19);
+        bossSonicX = stagedX;
+        bossSonicY = floor.found() && Math.abs(floor.distance()) <= 96
+                ? standingY + floor.distance() : standingY;
     }
 
     /** Mod-only bounds; the captured native camera/walls return on any course restore. */
@@ -457,6 +518,12 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         camera.setMinX((short) bossArenaX);
         camera.setMaxX((short) (bossArenaX + camera.getWidth() - 320));
         camera.setFrozen(true);
+        if (bossSonicX != Integer.MIN_VALUE && !homing.anchored()
+                && camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic) {
+            NativePositionOps.writeXPosPreserveSubpixel(sonic, bossSonicX);
+            NativePositionOps.writeYPosPreserveSubpixel(sonic, bossSonicY);
+            refreshPlayerCoords();
+        }
     }
 
     /**

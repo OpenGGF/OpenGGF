@@ -121,7 +121,7 @@ public final class Boss {
         if (laughRows > 0) laughRows--;
         if (recoil > 0) recoil--;
         if (!motionReady) {
-            motion.anchor(course, side);
+            motion.anchor(course, side, rig);
             motionReady = true;
         }
         if (defeated) {
@@ -150,8 +150,14 @@ public final class Boss {
                         dodgeId = -1;
                         phase = Phase.ATTACK;
                         stateRow = 0;
-                        if (dodged) course.homing().dodge(motion.attack == BossMotion.Attack.SENSOR_SLAM
-                                ? -side * 72 : -side * 40, motionRows());
+                        if (dodged) {
+                            int want = motion.attack == BossMotion.Attack.SENSOR_SLAM ? -side * 72 : -side * 40;
+                            int dest = Math.max(motion.camX + 32,
+                                    Math.min(motion.camX + motion.camW - 32, course.anchorX() + want));
+                            int offset = dest - course.anchorX();
+                            if (Math.abs(offset) < 20) offset = side * 40;
+                            course.homing().dodge(offset, motionRows());
+                        }
                     }
                 }
                 case ATTACK -> {
@@ -389,12 +395,12 @@ public final class Boss {
                 sprite.visible = !defeated && motion.attack == BossMotion.Attack.PLASMA
                         && (phase == Phase.TELEGRAPH || phase == Phase.ATTACK);
             } else if (part.name().equals("launcher")) {
-                sprite.x = motion.camX + motion.camW / 2;
-                sprite.y = motion.camY + 40;
+                sprite.x = motion.launcherX();
+                sprite.y = motion.launcherY();
                 sprite.visible = !defeated;
             } else if (part.name().equals("panel")) {
-                sprite.x = motion.camX + motion.camW - 32;
-                sprite.y = motion.camY + 128;
+                sprite.x = motion.panelX();
+                sprite.y = motion.panelY();
                 sprite.visible = !defeated;
             }
         } else if (motion.kind == BossMotion.Kind.DEATH_EGG) {
@@ -433,7 +439,7 @@ public final class Boss {
     /** World-space anchor for the prompt attached to this hazard/weak point. */
     int targetX(int target, int ordinal, int total) {
         if (target == dodgeId) return switch (motion.attack) {
-            case BALL -> motion.ballX();
+            case BALL -> motion.kind == BossMotion.Kind.GREEN_HILL ? motion.ballX() : x;
             case PUNCH -> motion.punchX;
             case SENSOR_SLAM, BOMBS -> motion.sensorX;
             case PLASMA -> {
@@ -456,7 +462,7 @@ public final class Boss {
         int cy = motion.camY;
         if (target == dodgeId) {
             int hazardY = switch (motion.attack) {
-                case BALL -> motion.ballY();
+                case BALL -> motion.kind == BossMotion.Kind.GREEN_HILL ? motion.ballY() : y;
                 case PUNCH -> motion.punchY;
                 case PLASMA -> motion.plasmaY();
                 case SENSOR_SLAM, BOMBS -> motion.sensorY;
