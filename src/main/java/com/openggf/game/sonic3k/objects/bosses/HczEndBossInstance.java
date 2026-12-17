@@ -152,7 +152,12 @@ public class HczEndBossInstance extends AbstractBossInstance
     /** Status bit 7 was set by touch; StartDefeat follows this boss's routine. */
     private boolean pendingDefeatStart;
     private boolean customFlashDirty;
-    private S3kSharedBossCameraGate cameraGate;
+    /**
+     * sub_85D6A/loc_85CA4 progress (approach side, axis locks, music wait).
+     * Captured in place so a recreated owner resumes the same gate instead of
+     * a reset one completing on its first dispatch.
+     */
+    private final S3kSharedBossCameraGate cameraGate = new S3kSharedBossCameraGate();
 
     // Movement state (Task 6)
     private boolean swingDown;
@@ -224,11 +229,8 @@ public class HczEndBossInstance extends AbstractBossInstance
         waitCallback = WaitCallback.NONE;
         pendingMainInitialization = false;
         customFlashDirty = false;
-        if (cameraGate == null) {
-            cameraGate = new S3kSharedBossCameraGate();
-        } else {
-            cameraGate.reset();
-        }
+        // The base constructor runs this before the gate field is initialized.
+        // The first admitted update starts the lock at sub_85D6A.
         propellerActive = false;
         bladeFireSignal = false;
         defeatSignal = false;

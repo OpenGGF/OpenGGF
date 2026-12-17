@@ -568,3 +568,10 @@ That still left a platform movement error.
   all 1,459, including 258 for Tails. In slot 28 the deck reached
   Y 2778 on row 17148 and 2781 on row 17151. Match by the live
   supporting object. In 180 cases its slot number differed.
+
+## Rewind during arena entry
+
+`TestS3kEndBossCameraGateRewind` restores the IceCap boss before and
+after the camera locks. The remaining approach, boss routine, music
+and camera bounds must match an uninterrupted run. The test scripts
+the camera path and stops before defeat.

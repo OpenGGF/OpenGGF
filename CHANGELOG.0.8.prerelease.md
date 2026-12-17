@@ -644,6 +644,10 @@ under the matching area heading; see the
 - **Hurt recovery** checks the level walls after clearing recoil, including
   when a solid caught the player on the previous frame.
 
+- Rewinding as the camera closes in on the Hydrocity or IceCap boss
+  keeps the fight on time. Hydrocity no longer spawns a second ship
+  over the first one.
+
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
   and their solid platforms stay active after a detached swing stops sliding.
   Riders on ice cubes use the original balance width. New landings keep

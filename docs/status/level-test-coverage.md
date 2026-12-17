@@ -73,6 +73,10 @@ exercise the escape with Right held through the last visible ship
 frame, centred Green Hill, Emerald Hill and Angel Island arenas,
 the final Angel Island destruction, three cartridge-specific underside
 contacts and the delayed reward on running and held approaches.
+The [Hydrocity](../architecture/validation/levels/s3k-hcz2.md#rewind-during-arena-entry)
+and [IceCap](../architecture/validation/levels/s3k-icz-act2.md#rewind-during-arena-entry)
+boss tests now also cover a rewind partway through the camera lock.
+
 The [wide arena checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#wide-boss-arenas)
 cover camera and player walls in ordinary Green Hill, Chemical Plant,
 Emerald Hill and IceCap fights and on the hosted routes.
