@@ -20,7 +20,7 @@ Use the checked [music](../samples/phase4-gallery-music-pack/META-INF/openggf-mo
 [badnik/zone](../../../src/test/resources/mods/sample-mod-src/project/src/main/resources/META-INF/openggf-mod.yaml),
 [character](../../../src/test/resources/mods/sample-character-src/project/src/main/resources/META-INF/openggf-mod.yaml),
 and [standalone](../../../src/test/resources/mods/sample-standalone-src/project/src/main/resources/META-INF/openggf-mod.yaml)
-manifests. They exercise the Mod API 0.7 range across patch/standalone,
+manifests. They exercise the maintained API range across patch/standalone,
 music/art maps, entrypoints, and progression.
 
 Manifest format version `1` is independent of the engine Mod API version. The

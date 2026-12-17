@@ -8,7 +8,7 @@ notes you hit.
 
 The mod ships only code, chart choices and a few original pixel props (the instruments,
 a drum riser, stage lights). Every song, stage, character and sound effect is read from
-the ROMs you supply, at runtime. It uses the unpublished Mod API 0.7 candidate.
+the ROMs you supply, at runtime.
 
 **On this page:** [Play it](#play-it) · [How to play](#how-to-play) ·
 [How it is made](#how-it-is-made) · [Recipes](#recipes) · [Testing and captures](#testing-and-captures) ·
@@ -399,7 +399,7 @@ do not certify physical speaker or controller timing.
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py sitar-hero --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s3k /absolute/own-s3k.gen

@@ -112,10 +112,10 @@ authoring format; the blueprint's future YAML sketch is not a supported parser.
 
 ## Troubleshooting
 
-If the package validator reports a candidate API mismatch, rebuild both artifacts
-against this checkout. The unpublished `0.7.0` candidate may change its signature
-pin without a version bump. Do not grant extra trust to silence a structural
-validation error; code-bearing mods require explicit trust under the normal
+If the package validator reports an API mismatch, rebuild both artifacts with
+the matching engine and SDK. For a candidate, use the same source commit because
+the signature pin can change without a version bump. Do not grant extra trust to
+silence a structural validation error. Code mods require explicit trust under the normal
 [mod trust boundary](../../docs/modding/concepts/trust.md).
 
 If you see the ordinary master title, select S3&K using the supported solo/donor-off

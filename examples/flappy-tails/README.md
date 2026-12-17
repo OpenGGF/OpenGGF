@@ -8,7 +8,7 @@ real title card slides in and its music starts. Clear all five and he turns **Su
 golden, ringed by Flickies, to the invincibility theme, bursting every pillar he touches.
 Then the tour begins again, faster.
 
-This is an S3K **mod scene** for OpenGGF's JVM build (Mod API 0.7 candidate). Everything you
+This is an S3K **mod scene** for OpenGGF's JVM build. Everything you
 see and hear comes from **your own locked-on Sonic 3 & Knuckles ROM** at runtime: Tails'
 frames and animation scripts, his spinning tails, the zone backdrops and their parallax, the
 pillars, the ground, the title cards and their lettering, the HUD digits, badniks, Eggman, the
@@ -200,7 +200,7 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md)
+See [setup](../../docs/modding/getting-started.md)
 for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports
 artifact-only builds and explicit ROM paths:
 

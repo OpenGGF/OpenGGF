@@ -3497,6 +3497,10 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Native downloads include `config.yaml.example`. Extracting an update
+  preserves your own `config.yaml`, including your Discord preference.
+  When you run the native build from another folder, it looks for
+  `config.json` beside your settings and leaves the other folder alone.
 - Restored the Angel Island and Hydrocity route checks on the exact release
   commit and the five menu widths for the Hydrocity arena. Private trace
   validation checks six cartridges and the USA disc. Publication now checks

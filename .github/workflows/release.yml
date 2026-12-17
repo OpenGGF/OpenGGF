@@ -337,7 +337,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path "$env:DISTRIBUTION_ROOT/OpenGGF"
           Copy-Item "$env:BUILD_ROOT/OpenGGF.exe" "$env:DISTRIBUTION_ROOT/OpenGGF/"
-          Copy-Item "$env:BUILD_ROOT/config.yaml" "$env:DISTRIBUTION_ROOT/OpenGGF/"
+          # Reference template only: an archive config.yaml would replace a player's settings on upgrade.
+          Copy-Item src/main/resources/config.yaml "$env:DISTRIBUTION_ROOT/OpenGGF/config.yaml.example"
           Copy-Item "$env:BUILD_ROOT/*.dll" "$env:DISTRIBUTION_ROOT/OpenGGF/"
           Copy-Item LICENSE, NOTICE.md, CREDITS.md "$env:DISTRIBUTION_ROOT/OpenGGF/"
           Copy-Item -Recurse LICENSES "$env:DISTRIBUTION_ROOT/OpenGGF/LICENSES"
@@ -357,7 +358,10 @@ jobs:
           cp LICENSE NOTICE.md CREDITS.md "$DISTRIBUTION_ROOT/"
           cp -R LICENSES "$DISTRIBUTION_ROOT/LICENSES"
           cd "$DISTRIBUTION_ROOT"
-          zip -r OpenGGF-macos.zip OpenGGF.app config.yaml LICENSE LICENSES NOTICE.md CREDITS.md
+          # zip -r adds to an existing archive; never carry entries over from an earlier build.
+          rm -f OpenGGF-macos.zip
+          # config.yaml.example is the pristine template; config.yaml beside the app is the player's.
+          zip -r OpenGGF-macos.zip OpenGGF.app config.yaml.example LICENSE LICENSES NOTICE.md CREDITS.md
           rm -rf OpenGGF.app LICENSES
 
       - name: Package (Linux)
@@ -370,7 +374,8 @@ jobs:
         run: |
           mkdir -p "$DISTRIBUTION_ROOT/OpenGGF"
           cp "$BUILD_ROOT/OpenGGF" "$DISTRIBUTION_ROOT/OpenGGF/"
-          cp "$BUILD_ROOT/config.yaml" "$DISTRIBUTION_ROOT/OpenGGF/"
+          # Reference template only: an archive config.yaml would replace a player's settings on upgrade.
+          cp src/main/resources/config.yaml "$DISTRIBUTION_ROOT/OpenGGF/config.yaml.example"
           cp "$BUILD_ROOT"/*.so "$DISTRIBUTION_ROOT/OpenGGF/"
           cp LICENSE NOTICE.md CREDITS.md "$DISTRIBUTION_ROOT/OpenGGF/"
           cp -R LICENSES "$DISTRIBUTION_ROOT/OpenGGF/LICENSES"
@@ -422,6 +427,22 @@ jobs:
               if missing:
                   fail(f"{archive_path} is missing native mod/runtime inputs: {', '.join(missing)}")
 
+          # Upgrades extract over an existing install. Ship only the pristine bundled
+          # template, never a file the engine reads as (or migrates into) player settings.
+          CONFIG_TEMPLATE = Path("src/main/resources/config.yaml").read_bytes()
+          SETTINGS_NAME = re.compile(r"config\.(?:ya?ml|json)(?:\..*)?", re.IGNORECASE)
+
+          def require_reference_config(archive_path, names, prefix, read):
+              example = prefix + "config.yaml.example"
+              extra = sorted(name for name in names if name != example
+                             and SETTINGS_NAME.fullmatch(name.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]))
+              if extra:
+                  fail(f"{archive_path} would overwrite player settings: {', '.join(extra)}")
+              if example not in names:
+                  fail(f"{archive_path} is missing the reference {example}")
+              if read(example) != CONFIG_TEMPLATE:
+                  fail(f"{archive_path} {example} is not the bundled src/main/resources/config.yaml")
+
           pom = Path("pom.xml").read_text(encoding="utf-8")
           match = re.search(r"<version>([^<]+)</version>", pom)
           if not match:
@@ -464,7 +485,8 @@ jobs:
                   fail(f"Missing Windows archive: {archive_path}")
               with zipfile.ZipFile(archive_path) as archive:
                   names = set(archive.namelist())
-              required = {"OpenGGF/OpenGGF.exe", "OpenGGF/config.yaml"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
+                  require_reference_config(archive_path, names, "OpenGGF/", archive.read)
+              required = {"OpenGGF/OpenGGF.exe"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
               missing = sorted(required - names)
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
@@ -481,8 +503,8 @@ jobs:
                       "OpenGGF.app/Contents/Info.plist",
                       "OpenGGF.app/Contents/MacOS/OpenGGF",
                       "OpenGGF.app/Contents/MacOS/OpenGGF.bin",
-                      "config.yaml",
                   } | LICENCE_FILES
+                  require_reference_config(archive_path, names, "", archive.read)
                   missing = sorted(required - names)
                   if missing:
                       fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
@@ -504,7 +526,14 @@ jobs:
                   fail(f"Missing Linux archive: {archive_path}")
               with tarfile.open(archive_path, "r:gz") as archive:
                   members = {member.name: member for member in archive.getmembers()}
-              required = {"OpenGGF/OpenGGF", "OpenGGF/config.yaml"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
+
+                  def read_regular(name):
+                      if not members[name].isfile():
+                          fail(f"{archive_path} {name} is not a regular file")
+                      return archive.extractfile(members[name]).read()
+
+                  require_reference_config(archive_path, members, "OpenGGF/", read_regular)
+              required = {"OpenGGF/OpenGGF"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
               missing = sorted(required - set(members))
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")

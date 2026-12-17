@@ -5,7 +5,7 @@ bounded WAV or Ogg/Vorbis assets. They do not contain executable code, and they
 never replace ROM data on disk.
 
 The music-pack path accepts packed, data-only patch JARs only. The current
-Mod API 0.7 also supports code-backed objects, art reskins, Sonic 2 zones,
+The Mod API also supports code-backed objects, art reskins, Sonic 2 zones,
 playable characters, no-ROM standalone games, and explicit development-directory
 runs through `ggfmod`; those use separate eligibility and trust rules documented in
 [Content mods](content-mods.md). Standalone games may play declared streamed SFX
@@ -66,8 +66,8 @@ artOverrides: {}
   suffix.
 - `engineApiRange` and dependency `versionRange` accept `*`, one exact version,
   or at most four whitespace-separated `<`, `<=`, `=`, `>=`, or `>`
-  comparators. Ranges must not be empty or contradictory. The current Mod API is
-  `0.7.0`; maintained manifests use `>=0.7.0 <0.8.0`.
+  comparators. Ranges must not be empty or contradictory. Maintained
+  manifests use `>=0.7.0 <0.8.0`.
 - The schema accepts `type: patch` or `standalone`. A music pack uses `patch` and
   requires `baseGame: s1`, `s2`, `s3k`, or `scd`; a standalone manifest omits `baseGame`,
   requires a trusted entrypoint, and follows the separate

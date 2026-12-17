@@ -105,8 +105,10 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 ### Download a release
 
 1. Download the package for your computer from
-   [Releases](https://github.com/OpenGGF/OpenGGF/releases) and extract it.
-2. Put your ROMs next to `config.yaml`, or find them from OpenGGF's start screen.
+   [Releases](https://github.com/OpenGGF/OpenGGF/releases) and extract it to
+   a writable folder. If you are upgrading, [back up your settings and saves](docs/guide/playing/getting-started.md)
+   before starting the new version.
+2. Put your ROMs in that folder or find them from OpenGGF's start screen.
 3. Run `OpenGGF.exe` on Windows, `OpenGGF.app` on macOS or `./OpenGGF` on Linux.
 
 You don't need to install Java for these packages.
