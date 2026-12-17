@@ -46,6 +46,11 @@ public class SonicConfigurationService {
 	/** Original YAML with unrecognized fields, retained until a replacement is safely published. */
 	private Path configSourceNeedingPreservation;
 	private final Path configDirectoryOverride;
+	/**
+	 * Settings file selected beside a native executable (or beside a macOS app
+	 * bundle), or null when settings live in the override/working directory.
+	 */
+	private final File nativeConfigFile;
 	private final ConfigFileReader yamlReader;
 	private final Map<String, Object> sessionOverrides = new HashMap<>();
 	/**
@@ -66,26 +71,30 @@ public class SonicConfigurationService {
 	}
 
 	private SonicConfigurationService(Path configDirectoryOverride, ConfigFileReader yamlReader) {
+		// Native image: config.yaml lives next to the executable binary.
+		this(configDirectoryOverride, yamlReader,
+				configDirectoryOverride == null && System.getProperty("org.graalvm.nativeimage.imagecode") != null
+						? findConfigNextToExecutable()
+						: null);
+	}
+
+	private SonicConfigurationService(Path configDirectoryOverride, ConfigFileReader yamlReader,
+			File nativeConfigFile) {
 		this.configDirectoryOverride = configDirectoryOverride == null
 				? null
 				: configDirectoryOverride.toAbsolutePath();
+		this.nativeConfigFile = nativeConfigFile;
 		this.yamlReader = yamlReader == null ? this::readYamlFlat : yamlReader;
-		if (configDirectoryOverride == null && System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
-			// Native image: look for config.yaml next to the executable binary
-			File execConfig = findConfigNextToExecutable();
-			if (execConfig != null) {
-				loadYamlConfig(execConfig, "executable directory");
-			} else {
-				loadYamlConfig(resolveRelativeFile("config.yaml"), "working directory");
-			}
+		if (nativeConfigFile != null) {
+			loadYamlConfig(nativeConfigFile, "executable directory");
 		} else {
-			// JAR mode: look for config.yaml in the working directory
+			// JAR mode (or no resolvable executable): config.yaml in the working directory
 			loadYamlConfig(resolveRelativeFile("config.yaml"), "working directory");
 		}
 
 		// Migrate a legacy flat config.json (keys are enum names) to config.yaml on first run.
 		if (config == null && !configReadFailed) {
-			loadLegacyJsonConfig(resolveRelativeFile("config.json"));
+			loadLegacyJsonConfig(resolveLegacyConfigFile());
 		}
 
 		boolean legacyMaterialisedFile = loadedFromExistingFile && !sparseFormatDeclared;
@@ -138,7 +147,7 @@ public class SonicConfigurationService {
 		if (!configReadFailed && (configChanged || renamedKeys || migratedFromLegacyJson || legacyMaterialisedFile)) {
 			boolean persisted = saveConfigInternal();
 			if (migratedFromLegacyJson && persisted) {
-				File legacy = resolveRelativeFile("config.json");
+				File legacy = resolveLegacyConfigFile();
 				if (!Files.notExists(legacy.toPath())) {
 					try {
 						Path backup = moveToUniqueSibling(legacy.toPath(), ".bak");
@@ -379,6 +388,11 @@ public class SonicConfigurationService {
 
 	static SonicConfigurationService createStandalone(Path configDirectory, ConfigFileReader yamlReader) {
 		return new SonicConfigurationService(configDirectory, yamlReader);
+	}
+
+	/** Native-image settings selection for an explicit executable, as resolved at native startup. */
+	static SonicConfigurationService createForNativeExecutable(File executable) {
+		return new SonicConfigurationService(null, null, resolveNativeConfigForExecutable(executable));
 	}
 
 	public short getShort(SonicConfiguration sonicConfiguration) {
@@ -1176,11 +1190,16 @@ public class SonicConfigurationService {
 	}
 
 	private File resolveConfigFile() {
-		if (configDirectoryOverride == null && System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
-			File execConfig = findConfigNextToExecutable();
-			return (execConfig != null) ? execConfig : resolveRelativeFile("config.yaml");
-		}
-		return resolveRelativeFile("config.yaml");
+		return nativeConfigFile != null ? nativeConfigFile : resolveRelativeFile("config.yaml");
+	}
+
+	/**
+	 * A legacy {@code config.json} is only ever the predecessor of the selected
+	 * {@code config.yaml}, so it is read and backed up beside that file — never in
+	 * an unrelated process working directory, where it may belong to something else.
+	 */
+	private File resolveLegacyConfigFile() {
+		return new File(resolveConfigFile().getAbsoluteFile().getParentFile(), "config.json");
 	}
 
 	@FunctionalInterface
