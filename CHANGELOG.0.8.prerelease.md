@@ -375,6 +375,9 @@ under the matching area heading; see the
   Sonic's roll holds its facing until the next animation frame, and the end-of-act
   capsule follows the original switch flash and fiery explosion timing.
 
+- **Sonic 1** keeps the shield visible when you rewind after collecting
+  a second shield. The old shield could take the new one’s place on rewind.
+
 - **Sonic 1** gives lost rings the right bounce as they fall past the left
   edge of Green Hill. Newtron shots, cannonballs, bomb fragments, air
   countdowns and moving platforms now leave their slots at the right
