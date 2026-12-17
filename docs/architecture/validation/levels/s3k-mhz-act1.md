@@ -958,6 +958,18 @@ difference from playing the same buttons at 320 is a reversed Y speed at
 The wide route establishes completion with that particular camera.
 Neither the solo entry nor the team run covers Knuckles or donor moves.
 
+## Pollen under slot pressure (2026-12-17)
+
+`TestMhzPollenParticle` checks both acts' shared spawner. It places
+the spawner near the end of the object table, leaving lower slots free.
+The running case has zero or one free slot after it. The landing case
+has zero, one, five or six. The gate always advances the generator.
+Each admitted burst particle takes one more draw. The autumn leaf
+pattern and the particle count advance on successful allocations only.
+
+These cases isolate the order of allocation. They do not exercise
+the whole level or establish why another object held a slot.
+
 ## Sticky vine with donated movement
 
 `TestMhzStickyVineObjectInstance` checks the native charge delay and a sideways

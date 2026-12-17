@@ -1806,6 +1806,12 @@ where the two predicates first round to different angles. The solo
 Tails MHZ4 segment covers the next grab at f3731 and the following
 ride. Cold-route, other teams and native pixels remain open.
 
+## Pollen on landing (2026-12-17)
+
+The [shared spawner check](s3k-mhz-act1.md#pollen-under-slot-pressure-2026-12-17)
+uses the second act's autumn flag. It leaves the existing
+counter decrement on Cluckoid debris retirement outside this test.
+
 ## Pulley grab and boss damage during a flash
 
 Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPulleyLiftObjectInstance,TestMhzEndBossDefeatSignal,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet test`.

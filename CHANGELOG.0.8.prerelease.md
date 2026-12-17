@@ -1945,6 +1945,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles** clears Duck when Down is released on a slope,
   so the next jump press takes the cartridge's normal jump path.
 
+- When the object table fills in **Mushroom Hill**, a landing only
+  advances the leaf pattern and random sequence for particles that appear.
+
 - **Mushroom Hill screen events:** the end boss now starts the original timed
   horizontal shake at its final escape threshold, applied once to foreground,
   sprites and render bounds through the native camera copy. Background loop, animation
