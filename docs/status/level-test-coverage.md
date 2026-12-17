@@ -82,6 +82,11 @@ and the Flying Battery lock at 640 pixels, including a resize during
 the lift. Full fights and comparisons with native play remain on each
 act's matrix.
 
+The [Launch Base laser and tunnel checks](../architecture/validation/levels/s3k-lbz-act2.md#restoring-the-laser-and-exhaust)
+cover contact and spray lifetime after rewind in Act 2 and compare
+the [Act 1 smoke](../architecture/validation/levels/s3k-lbz-act1.md#tunnel-exhaust-after-rewind)
+with uninterrupted play.
+
 The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
 run all 49 Sonic fights and 41 Tails fights from setup through the
 last split, including the three forward changes of cartridge across

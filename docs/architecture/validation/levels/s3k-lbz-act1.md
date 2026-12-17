@@ -310,3 +310,12 @@ inside it. The box rig holds piece state while the nested panel is an
 object. Both the panel and the other new owners have to pass the
 destructive round trip. The check ran 1,114 isolated cases and counted
 263 separately declared object graphs without missing prerequisites.
+
+## Tunnel exhaust after rewind
+
+`TestAutomaticTunnelObjectInstance` takes a snapshot with the first
+two puffs in flight. It compares the controller, smoke frames and
+velocity against the uninterrupted side exit until the controller
+expires. This check uses the same exit speed in both acts. The
+[Act 2 check](s3k-lbz-act2.md#restoring-the-laser-and-exhaust)
+covers the water spray.
