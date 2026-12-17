@@ -7,6 +7,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -21,6 +22,9 @@ import java.util.List;
  * and is carried ({@code AmyRoseCaptured}, routine 4) beside him ({@code $8} ahead, $4 below). Every 32 frames she emits a
  * heart ({@link Heart}) above her leading shoulder. She and the intro end when {@code amy_captured} is set or the player passes X $4C0.
  *
+ * She records herself as the construction parent of Metal Sonic and of each heart, so a rewind restore rebuilds them
+ * with her captured identity.
+ *
  * Time Attack takes the capture exit before the intro starts. The intro art is resident (see {@link CczObjectArt}).
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
@@ -32,7 +36,9 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
     private int anim;
     private int heartAccumulator;    // var_3b
     private CczMetalSonic metal;     // var_34
-    private CczMetalSonic.IntroAnimator introAnimator;
+    private transient CczMetalSonic.IntroAnimator introAnimator;
+    private final CczMetalSonic.IntroAnimator.Rewind rewindIntroAnimation = new CczMetalSonic.IntroAnimator.Rewind(
+            () -> provider().image(), () -> introAnimator, restored -> introAnimator = restored);
 
     public CczAmyRose(ObjectSpawn spawn) {
         super(spawn, "Amy Rose");
@@ -115,11 +121,12 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
 
     /** :.SpawnMetalSonic (:337-346): SpawnObject, id $31 at ($500,$3E8), linked both ways. */
     private void spawnMetalSonic() {
-        var objects = services().objectManager();
-        if (objects == null) return;
-        metal = new CczMetalSonic(new ObjectSpawn(0x500, 0x3E8, 0x31, 0, 0, false, 0));
-        metal.linkAmy(this);
-        objects.addDynamicObject(metal);
+        if (services().objectManager() == null) return;
+        metal = spawnFreeChild(() -> {
+            var spawned = new CczMetalSonic(new ObjectSpawn(0x500, 0x3E8, 0x31, 0, 0, false, 0));
+            spawned.linkAmy(this);
+            return spawned;
+        });
     }
 
     /** AmyRoseCaptured (:377-399). */
@@ -130,7 +137,7 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
         }
         int d0 = 8;
         setFacingRight(true);
-        if ((metal.spriteFlip() & 1) != 0) {                               // btst #0,obj.flags(a1)
+        if (metal.statusFacingRight()) {                               // btst #0,obj.flags(a1)
             d0 = -d0;
             setFacingRight(false);
         }
@@ -154,10 +161,9 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
         heartAccumulator += 8;                                             // addq.b #8,obj.var_3b; bcc.s .End
         if (heartAccumulator < 0x100) return;
         heartAccumulator &= 0xFF;
-        var objects = services().objectManager();
-        if (objects == null) return;
+        if (services().objectManager() == null) return;
         int dx = (statusFlip & 1) != 0 ? -0xE : 0xC;
-        objects.addDynamicObject(new Heart(new ObjectSpawn((x + dx) & 0xFFFF, (y - 0xC) & 0xFFFF, 0x33, 0, 0, false, 0)));
+        spawnFreeChild(() -> new Heart(new ObjectSpawn((x + dx) & 0xFFFF, (y - 0xC) & 0xFFFF, 0x33, 0, 0, false, 0)));
     }
 
     private void introAnimate() {
@@ -191,7 +197,7 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
      * CheckObjectDespawn applies. Tile {@code $35E}, priority 3, first frame $A.
      */
     @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-    public static final class Heart extends CczObject implements ObjectVisualFacing.NonDirectional {
+    public static final class Heart extends CczObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         private int age;             // var_3a
         private int xVel;
         private int yVel;

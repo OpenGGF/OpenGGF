@@ -524,6 +524,22 @@ The tests exercise the installed recordings on the USA disc. Other
 regions, all possible stage entries and the final pixels of the splash
 are outside these checks.
 
+## The swing and the Collision Chaos chase
+
+In R12A, `TestCdRoutineChildRewind` rewinds a rider on the outer swing
+piece. In R31A it rebuilds Amy, Metal Sonic, his exhaust and the hearts.
+Both cases compare 24 updates after each of two restores. The chase uses
+the disc's fractional vertical displacement. `TestCczMetalSonicBob` checks
+the carry from the low word of the stored height, which overlaps Amy's
+address. The exhaust takes the current facing on a turn, even between
+sprite frame updates.
+
+`TestCdChildRestoreFidelity` follows the opening shards in R31A, a spinning
+checkpoint marker in R11A, the enclosing glass and release in R32A,
+spike chains in R62 and the four time-warp trails in R51A. These checks
+cover the named interactions. They do not establish a continuous run
+across a time warp or a complete ending.
+
 ## Palmtree Panic campaign Amy Rose (hosted)
 
 R11A hosts Amy (`$2F`) and her hearts

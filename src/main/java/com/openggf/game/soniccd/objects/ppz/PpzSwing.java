@@ -6,6 +6,8 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 
@@ -25,10 +27,15 @@ import java.util.List;
  * {@code CheckObjDespawn2} on the anchor's X (:26-27). An anchor with a zero link count would spawn 256 pieces (a {@code dbf}
  * on a byte decrement, :105-123); no placement has one and it is not modelled. The second player slot ({@code objPlayerSlot2},
  * :67) is not a player in this build.
+ *
+ * <p>The anchor records itself as each piece's construction parent. A piece keeps no link to it: it copied the centre and
+ * link count when it was made and moves and despawns alone, so a rewind restore rebuilds a piece from its captured spawn
+ * whether or not the anchor survives, and its captured link number, centre and pendulum restore onto that shell.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class PpzSwing extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
-    private final int part;               // oSwingPart (oVar3C)
+public final class PpzSwing extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+        RewindRecreatable {
+    private int part;                     // oSwingPart (oVar3C)
     private int count;                    // oSwingPartCount (oVar2F)
     private int centerX;                  // oSwingCenterX (oVar36)
     private int centerY;                  // oSwingCenterY (oVar32)
@@ -56,6 +63,11 @@ public final class PpzSwing extends CdObject implements ReevaluatingSolidObject,
         this.mapFrame = mapFrame;
     }
 
+    @Override
+    public PpzSwing recreateForRewind(RewindRecreateContext context) {
+        return new PpzSwing(context.spawn());
+    }
+
     @Override public int solidXVelocity() { return xSpeed; }
     @Override public int solidYVelocity() { return ySpeed; }
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }
@@ -80,12 +92,10 @@ public final class PpzSwing extends CdObject implements ReevaluatingSolidObject,
             centerX = x;
             centerY = y;
             count = getSpawn().subtype() & 0xF;
-            var objects = services().objectManager();
-            if (objects != null) {
-                for (int link = count; link >= 1; link--) {   // .SpawnLoop: FindObjSlot, bne.s .SpawnNext
-                    ObjectSpawn piece = new ObjectSpawn(0, 0, getSpawn().objectId(), getSpawn().subtype(), 0, false, 0);
-                    objects.addDynamicObject(new PpzSwing(piece, link, count, centerX, centerY, link == count ? 1 : 2));
-                }
+            for (int link = count; link >= 1; link--) {       // .SpawnLoop: FindObjSlot, bne.s .SpawnNext
+                ObjectSpawn piece = new ObjectSpawn(0, 0, getSpawn().objectId(), getSpawn().subtype(), 0, false, 0);
+                int pieceLink = link;
+                spawnFreeChild(() -> new PpzSwing(piece, pieceLink, count, centerX, centerY, pieceLink == count ? 1 : 2));
             }
         }
         int row = entry.swingMotion() + ((getSpawn().subtype() & 0xF0) >> 1);   // .SetMotion

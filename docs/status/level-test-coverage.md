@@ -457,6 +457,10 @@ frame 556. The R12A native full-act movie passes the placed door at
 regions at trace rows 3165 and 3166. The placement masks select no active door
 in R11B. Passage and frame-by-frame picture evidence cover R12A.
 
+[Palmtree Panic and Collision Chaos](../architecture/validation/levels/scd-stages.md#the-swing-and-the-collision-chaos-chase)
+check the swing rider, chase height, facing and links after rewind.
+Related checks follow markers, warp trails and spike chains.
+
 [Mystic Cave Act 1 sliding spikes and lost rings](../architecture/validation/levels/s2-mcz1-sonic-tails.md)
 covers the mounting point, camera crossing and subsequent ring bounces
 on the Sonic and Tails route. Other widths and competition remain open.
