@@ -858,6 +858,7 @@
                     examples/emerald-remix,
                     examples/example-mutators,
                     examples/flappy-tails,
+                    examples/hardened-s3k,
                     examples/hello-scene,
                     examples/infinite-sonic,
                     examples/mica-and-talon,
