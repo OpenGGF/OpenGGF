@@ -14,8 +14,11 @@ import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F10;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
@@ -92,6 +95,48 @@ class TestCdStageLoadRewind {
             }
             assertHeldRewindStopsAtArrival(game, CdStagePayload.R12A);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void giantRingChoiceFollowsTheNewInputsAfterLiveRewind(boolean jumpAgain) throws Exception {
+        try (var game = new CdFlowHarness(null)) {
+            recordSourceHistory(game);
+            game.player().addRings(50);
+            game.place(9728, 489, 9568, 393);
+            var flags = game.level().flags();
+            var post = game.level().getObjects().stream().filter(o -> o.objectId() == 0x17).findFirst().orElseThrow();
+            game.until(() -> game.player().getCentreX() >= post.x() - 48, 340, CdFlowHarness.RIGHT);
+            int beforeJump = controller(game).currentFrame();
+            jumpThroughRing(game);
+            game.idle(4);
+
+            var input = game.loop.getInputHandler();
+            input.handleKeyEvent(GLFW_KEY_F10, GLFW_PRESS);
+            try {
+                game.idle(controller(game).currentFrame() - beforeJump);
+                assertEquals(beforeJump, controller(game).currentFrame());
+                assertFalse(flags.specialStage || flags.ctrlLocked || flags.scrollLock,
+                        "rewinding the jump must also cancel the stage change and both locks");
+            } finally {
+                input.handleKeyEvent(GLFW_KEY_F10, GLFW_RELEASE);
+            }
+            if (jumpAgain) {
+                jumpThroughRing(game);
+                game.until(() -> game.loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE, 2400, 0);
+            } else {
+                game.until(() -> game.row().timerPaused(), 60, CdFlowHarness.RIGHT);
+                assertHeldRewindStopsAtArrival(game, CdStagePayload.R12A);
+            }
+        }
+    }
+
+    private static void jumpThroughRing(CdFlowHarness game) {
+        var flags = game.level().flags();
+        for (int i = 0; i < 25 && !flags.specialStage; i++) {
+            game.step(CdFlowHarness.RIGHT, CdFlowHarness.A, false);
+        }
+        assertTrue(flags.specialStage && flags.ctrlLocked && flags.scrollLock);
     }
 
     private static int resultsRows() {

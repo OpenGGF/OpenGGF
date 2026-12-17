@@ -320,12 +320,18 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         }
     }
 
-    /** The time owner's LevelStart for the loaded stage, then the warp carry if this is the arrival. */
+    /**
+     * The time owner's LevelStart for the loaded stage, the stage's {@code goodFuture} mirror from it, then
+     * the warp carry if this is the arrival.
+     */
     private void timeTravelLevelStart() {
         arrival = null;
         var level = com.openggf.game.GameServices.level();
         if (!(level.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd)) return;
         arrival = timeTravel.levelStart(cd.payload());
+        // The stage's goodFuture mirror starts from the campaign byte LevelStart leaves: a death, a warp or a
+        // restart keeps a destroyed generator's flag, and all Time Stones force it (Level/Main.asm:22-26).
+        cd.flags().goodFuture = timeTravel.goodFuture();
         if (arrival == null) return;
         var player = com.openggf.game.GameServices.sprites().getMainPlayable();
         if (player != null) {

@@ -1045,8 +1045,10 @@ under the matching area heading; see the
   verification mismatch, so the next session can use live controls.
 
 - Rewinding during the Sonic CD results tally now keeps the time and
-  ring bonuses together and lets the next act start. Recording rewind
-  history also works through the boss escapes in Collision Chaos and
+  ring bonuses together and lets the next act start. Rewinding past
+  the title card or signpost gives you control at the right time, and
+  backing out of a giant ring cancels the Special Stage trip. Recording
+  rewind history also works through the boss escapes in Collision Chaos and
   Stardust Speedway.
 
 - **Sonic CD time warps** preserve the original landing height when Sonic
@@ -2282,6 +2284,9 @@ under the matching area heading; see the
   probe the inward edge of their pads, and Bata-pyon and the bounce platform
   use the native upward ceiling probe. The Past
   robot generator reacts to rolling contact over the disc's wider touch box.
+  Destroying it now counts toward the Good Future even after you lose
+  a life or travel through time. Destroy both generators in a zone
+  to reach its Good Future boss.
   Stage loads clear the state native
   clears, so playing stages in any order matches playing each alone. In normal
   play, `gameplay.loadTimeSimulation` uses emulator measurements in `FAST` and

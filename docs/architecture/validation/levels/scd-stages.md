@@ -710,6 +710,36 @@ objects and checks the resulting play against the uninterrupted run.
 These cases use selected placements. They do not cover every moving
 surface, stage variant or player approach.
 
+## Restoring control and future choices
+
+On the USA disc, `TestCdStageControlRewind` compares the title card
+release and forced walk in Stardust Speedway Act 1 (R71A). The player
+must still be able to jump after the release. A stage that no longer
+holds the player must leave other control locks alone. Restoring before
+a giant ring pickup cancels the Special Stage request. Restoring during
+the flash keeps the request, the scroll lock and the flash lifetime.
+
+`TestCdRobotGeneratorProgress` checks a rolling hit in R11B, a destructive
+restore on each side of the hit and the death reload. The campaign flag
+and the level's copy must agree. It also checks the seven Time Stones
+rule at level start, including the Time Attack exception.
+
+`TestCdGeneratorCampaign` in the exhaustive audit starts New Game. In
+each of Palmtree Panic's first two acts it visits the Past, destroys
+the generator, travels through the Present to the Good Future and
+crosses the signpost. The game must credit each act and start R13C.
+The test places Sonic near the objects and advances the time post timer.
+The program chooses each destination and runs both results sequences.
+At R13C the test calls the stage-clear routine, then opens the same
+temporary backup RAM in a second session. Load Game must lead to R31A
+with Palmtree Panic credited.
+
+`TestCdStageLoadRewind` starts R11A with an approach to the signpost
+and 50 rings. It jumps into the giant ring, then holds the live rewind
+key to just before the jump. Running below the ring must load R12A.
+Jumping again must enter a Special Stage. These checks leave full
+input routes, the boss fight and return from the Special Stage open.
+
 ## Rewinding the results tally
 
 On the USA disc, `TestCdResultsRewind` reaches the R71A signpost with
