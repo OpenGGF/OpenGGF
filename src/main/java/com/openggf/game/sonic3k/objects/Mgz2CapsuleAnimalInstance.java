@@ -8,6 +8,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.AnimalType;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualAnimationSource;
@@ -27,13 +28,17 @@ import java.util.List;
  * without drawing {@code Random_Number}, then enters {@code loc_8689C}
  * (wait with {@code Refresh_ChildPosition}), {@code loc_868B6} (orbit
  * {@code Player_1} via {@code sub_869F6} while {@code _unkFAA8} is active),
- * and {@code loc_868F2} (fly left once results finish).
+ * and {@code loc_868F2} (fly left once results finish). Each post-init routine
+ * ends in {@code Sprite_CheckDelete} (sonic3k.asm:179030-179048), which installs
+ * {@code Delete_Current_Sprite} (sonic3k.asm:36148-36165) without drawing on a
+ * coarse-X miss and frees the slot on the following dispatch.
  */
 public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
         implements ObjectVisualAnimationSource, SpawnDefaultArgsRewindRecreatable {
     private static final int PHASE_WAIT = 0;
     private static final int PHASE_ORBIT = 1;
     private static final int PHASE_FLY_OFF = 2;
+    private static final int PHASE_PENDING_DELETE = 3;
 
     private static final int CHILD_Y = -4 + 8;
     private static final int FRAMES_PER_MAPPING = 3;
@@ -84,6 +89,11 @@ public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        if (phase == PHASE_PENDING_DELETE) {
+            // Delete_Current_Sprite (sonic3k.asm:36148-36165) frees the slot on the next dispatch.
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         if (!initialized) {
             initializeNative();
             return;
@@ -96,7 +106,7 @@ public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
             if (waitTimer < 0) {
                 phase = PHASE_ORBIT;
             }
-            coarseXCullViewport(currentX);
+            spriteCheckDelete();
             return;
         }
         if (phase == PHASE_ORBIT) {
@@ -110,6 +120,7 @@ public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
             if (resultsComplete()) {
                 phase = PHASE_FLY_OFF;
                 hFlip = true;
+                parent = null;
             }
             finishMovementUpdate(vIntRunCount);
             return;
@@ -130,9 +141,13 @@ public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
         yVelocity = 0;
         artVariant = (subtype & 2) >>> 1;
         waitTimer = subtype << 2;
-        int parentX = (parent != null && !parent.isDestroyed())
-                ? parent.getX()
-                : ((currentX - childDx) & 0xFFFF);
+        int parentX;
+        if (parent != null && !parent.isDestroyed()) {
+            parentX = parent.getX();
+        } else {
+            parent = null;
+            parentX = (currentX - childDx) & 0xFFFF;
+        }
         // cmp.w x_pos(a1),d0; bhs.s -> +$200 when animal X >= parent X, else -$200.
         xVelocity = Integer.compareUnsigned(currentX & 0xFFFF, parentX & 0xFFFF) >= 0 ? 0x200 : -0x200;
         // sub_86B1E (sonic3k.asm:182235-182243): bit 0 set iff x_vel < 0.
@@ -144,13 +159,25 @@ public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
         if (parent != null && !parent.isDestroyed()) {
             currentX = (parent.getX() + childDx) & 0xFFFF;
             currentY = (parent.getY() + CHILD_Y) & 0xFFFF;
+        } else {
+            parent = null;
         }
     }
 
     private void finishMovementUpdate(int vIntRunCount) {
         // loc_86888 (sonic3k.asm:181942-181950): V_int_run_count bit 3 + Sprite_CheckDelete.
         mappingFrame = (vIntRunCount & 8) == 0 ? 1 : 0;
-        coarseXCullViewport(currentX);
+        spriteCheckDelete();
+    }
+
+    private void spriteCheckDelete() {
+        // Sprite_CheckDelete (sonic3k.asm:179030-179048): on a coarse-X miss,
+        // loc_85094 installs Delete_Current_Sprite and returns without Draw_Sprite,
+        // leaving this slot occupied (non-drawing) until its next dispatch.
+        if (services().camera() != null && !isInRangeAt(currentX)) {
+            phase = PHASE_PENDING_DELETE;
+            parent = null;
+        }
     }
 
     @Override
@@ -170,7 +197,7 @@ public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed() || !initialized) {
+        if (isDestroyed() || !initialized || phase == PHASE_PENDING_DELETE) {
             return;
         }
         ObjectRenderManager renderManager = getRenderManager();
@@ -209,6 +236,7 @@ public final class Mgz2CapsuleAnimalInstance extends AbstractObjectInstance
         if (parent != null && !parent.isDestroyed()) {
             return parent.isResultsWindowCleared();
         }
+        parent = null;
         GameStateManager gameState = services().gameState();
         return gameState != null && gameState.isEndOfLevelFlag();
     }

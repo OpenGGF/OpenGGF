@@ -1967,7 +1967,8 @@ under the matching area heading; see the
   moving capsule, circle the player and fly away after the results.
   The moving button and both propellers now follow the capsule on
   their own turns. Releasing the animals no longer consumes extra
-  random numbers.
+  random numbers. Rewinding after the capsule disappears keeps
+  the animals in flight until their original exit.
   In Marble Garden, the capsule drifts left as the results appear.
 
 - **Marble Garden Act 2 end sequence:** the drilling boss finishes its movement
