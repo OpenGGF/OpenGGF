@@ -294,16 +294,29 @@ class TestS2ArzArrowGraphRewind {
         }
         assertTrue(stuckLeft, "right-pillar restored arrow must stick at left pillar X (0x2A77)");
 
-        // When SST slots are exhausted, Obj89_Pillar_Shoot aborts before spawning an arrow with unadmitted eyes.
+        // Obj89_Pillar_Shoot draws the height between the two allocations (s2.asm:65547-65577).
         Harness fullSst = Harness.create();
         ObjectManager fullOm = fullSst.objectManager();
         fullOm.enforceSlotLimit();
         Sonic2ARZBossInstance fullBoss = fullOm.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        var filler = fullOm.createDynamicObject(NullSpawnDynamicObject::new);
         while (fullOm.createDynamicObject(NullSpawnDynamicObject::new) != null) {
             // Fill every remaining SST slot.
         }
+        GameRng rng = fullOm.getObjectServices().rng();
+        long seed = rng.getSeed();
         fullBoss.spawnArrowAndEyes(true);
+        assertEquals(seed, rng.getSeed(), "no eyes slot means no height draw");
         assertTrue(allOfType(fullOm, ARZBossEyes.class).isEmpty());
+        assertTrue(allOfType(fullOm, ARZBossArrow.class).isEmpty());
+        fullSst.rewind().capture();
+
+        fullOm.removeDynamicObject(filler);
+        GameRng expected = new GameRng(GameRng.Flavour.S1_S2, seed);
+        int height = 0x458 + (expected.nextRaw() & 3) * 0x20;
+        fullBoss.spawnArrowAndEyes(true);
+        assertEquals(expected.getSeed(), rng.getSeed(), "the last slot still gets one height draw");
+        assertEquals(height, only(fullOm, ARZBossEyes.class).getY());
         assertTrue(allOfType(fullOm, ARZBossArrow.class).isEmpty());
         fullSst.rewind().capture();
     }

@@ -889,7 +889,8 @@ under the matching area heading; see the
 
 - Rewinding during the Aquatic Ruin boss fight no longer crashes when
   an arrow is in play while Sonic is Super. The arrow still sticks
-  in the pillar and supports the player.
+  in the pillar and supports the player. If the pillar has no room
+  for its eyes, it leaves the next random choice alone.
 
 - **Hidden Palace saves** can rewind from the first playable frame without
   losing the pending art request. Knuckles also gets the same camera bounds

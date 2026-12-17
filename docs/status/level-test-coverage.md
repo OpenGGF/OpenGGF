@@ -25,9 +25,11 @@ change. It compares the tiles and the rendered scene on repeated runs.
 The individual act matrices record other affected contacts and transitions.
 In Aquatic Ruin 2, `TestS2ArzArrowGraphRewind` rewinds before and after
 an arrow leaves the pillar. It checks the firing boss and eyes, flight
-in both directions, riding the embedded arrow and falling off. The
-full-table and defeat cases check removal. These positioned checks
-do not cover a complete fight.
+in both directions, riding the embedded arrow and falling off. It also
+checks defeat and both allocation limits. With no free slots the random
+seed stays put. With one slot the eyes appear at the chosen height and
+the arrow stays out of play. These checks use selected positions and
+leave a complete fight open.
 
 The [Sonic 2 graphics checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
 cover both all-emerald movies, both Emerald Hill halfpipes and the direct

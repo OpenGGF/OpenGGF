@@ -719,7 +719,10 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
      * Called by ARZBossPillar to spawn arrow and eyes.
      */
     public void spawnArrowAndEyes(boolean leftPillar) {
-        if (services().objectManager() == null) {
+        // Obj89_Pillar_Shoot (s2.asm:65547-65577) needs a slot for the eyes
+        // before it draws a height. A failed arrow allocation still costs that draw.
+        var manager = services().objectManager();
+        if (manager == null || !manager.hasFreeDynamicSlot()) {
             return;
         }
 
@@ -731,9 +734,7 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         ObjectSpawn eyesSpawn = new ObjectSpawn(eyesX, eyesY, Sonic2ObjectIds.ARZ_BOSS,
                 0x08, eyesFlags, false, spawn.rawYWord());
         ARZBossEyes eyes = spawnFreeChild(() -> new ARZBossEyes(eyesSpawn));
-        if (eyes == null || eyes.isDestroyed()) {
-            // Obj89_Pillar_Shoot (s2.asm:65548-65549): abort without spawning
-            // an arrow if the eyes SST allocation fails.
+        if (eyes == null || eyes.isDestroyed() || !manager.hasFreeDynamicSlot()) {
             return;
         }
 
