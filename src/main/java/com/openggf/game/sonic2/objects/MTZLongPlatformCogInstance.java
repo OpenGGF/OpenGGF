@@ -16,7 +16,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -37,7 +36,7 @@ import java.util.List;
  *            4->frame 2, 5->frame 1, 6->frame 1, 7->frame 1
  * </pre>
  * <p>
- * Disassembly Reference: s2.asm lines 52718-52741
+ * See loc_26EA4 and loc_26EC2 (s2.asm:53200-53223).
  */
 public class MTZLongPlatformCogInstance extends AbstractObjectInstance implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj65 cog rotation is geometric; neither standalone nor parent-driven cogs face horizontally.
@@ -90,6 +89,17 @@ public class MTZLongPlatformCogInstance extends AbstractObjectInstance implement
         if (isStandaloneCogSpawn(ctx.spawn())) {
             return new MTZLongPlatformCogInstance(ctx.spawn());
         }
+        // loc_26B6E stores the platform pointer in objoff_3C (s2.asm:52901-52919).
+        // A reused platform's getSpawn() already follows its moving X. The cog
+        // stays at the original mounting point and reads only that owner's travel.
+        if (ctx.hasKnownConstructionFamily()) {
+            var owner = ctx.capturedParent(MTZLongPlatformObjectInstance.class);
+            // The cog has its own MarkObjGone check. If the platform has
+            // already gone, the empty slot reads as zero until the cog retires.
+            // Field restore also recovers the mounting orientation.
+            return new MTZLongPlatformCogInstance(ctx.spawn().x(), ctx.spawn().y(),
+                    owner != null && expectedChildXFlip(owner.getSpawn()), owner);
+        }
         MTZLongPlatformObjectInstance parent = findMatchingParent(ctx, ctx.spawn());
         if (parent == null) {
             return null;
@@ -113,7 +123,6 @@ public class MTZLongPlatformCogInstance extends AbstractObjectInstance implement
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         int d0;
         if (standalone) {
             // Routine 6 (loc_26EC2): read MTZ_Platform_Cog_X
@@ -123,10 +132,10 @@ public class MTZLongPlatformCogInstance extends AbstractObjectInstance implement
             d0 = parent != null ? parent.getCurrentDist() : 0;
         }
 
-        // s2.asm lines 52723-52724: andi.w #7,d0; move.b byte_26EBA(pc,d0.w),mapping_frame
+        // loc_26EAC (s2.asm:53204-53207) reads byte_26EBA with the low three bits.
         mappingFrame = COG_FRAMES[d0 & 7];
 
-        // ROM cog tail (JmpTo19_MarkObjGone, s2.asm:52729) marks the cog gone via the
+        // The cog tail (JmpTo19_MarkObjGone, s2.asm:53207) marks the cog gone via the
         // coarse-camera spawn window. The shared ObjectManager despawn path
         // (despawnOutOfRangeObjects / isWithinSpawnWindow, ((spawnX & 0xFF80) -
         // Camera_X_pos_coarse) unsigned > 0x280) already covers every dynamic object,

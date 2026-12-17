@@ -1498,6 +1498,9 @@ under the matching area heading; see the
   through the pass that kills the player. The first dead player update locks
   the camera.
 
+- In Sonic 2 and Knuckles in Sonic 2, the small cogs on Metropolis's long
+  platforms stay in place after rewind and turn with the right platform.
+
 - **Metropolis cogs** clear remaining ground speed at a tooth's left face
   when terrain has already stopped the player's horizontal movement.
 
