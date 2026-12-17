@@ -865,3 +865,24 @@ at entry to flicker. On the next dispatch `Obj_FlickerMove`
 The marker survives whole-world rewind recreation and clears on the same
 next dispatch of `Delete_Current_Sprite` (`sonic3k.asm:36148-36164`).
 Tails observes these live words through `sub_13EFC` (`sonic3k.asm:26856-26883`).
+
+## Platform contact at level entry
+
+In the Sonic and Tails campaign, Flying Battery's last platform leaves
+slot 10 in the players' interaction fields. Knuckles carries slot 5 in
+his campaign. Check both starts through the first quicksand crossing.
+The new level clears the previous interaction before it can identify a
+rock or vine in the reused slot. The quicksand sets the standing bit
+without selecting that object.
+
+`TestPlayableGroundTransitions` distinguishes a full level reset from
+a dismount and checks that rewind restores the old slot. This check
+does not qualify other entrances or the complete quicksand route.
+
+On `30f948576a`, the two campaign replays carried the old slot into
+235 standing observations that still had a zero interaction word on
+the cartridge. These were Knuckles at 213–281, Sonic at 247–342 and
+Tails at 263–332, all in the corresponding `soz` segment. All three
+windows now start without a previous contact. The comparison checked
+the player’s retained slot separately from the solid beneath them.
+Movement was unchanged.
