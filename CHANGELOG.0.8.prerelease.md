@@ -2186,6 +2186,9 @@ under the matching area heading; see the
   and in the Good Future.
   Layout objects claim slots before Sonic's turn, so player bubbles and splashes
   use the slots left by the layout pass.
+  In Stardust Speedway, rewind restores fireflies and their sparks together.
+  The race with Metal Sonic frees the slot for a booster spark on its first
+  turn so the following objects appear in the disc's order.
   Stardust Speedway's freed ground animals hop twice before turning. Its
   flying animals now flap with the disc's sprites and retire on the native
   frame. Palmtree Panic, Quartz Quadrant and Metallic Madness draw their

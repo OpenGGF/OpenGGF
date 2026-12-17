@@ -5,7 +5,6 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
-import com.openggf.game.soniccd.objects.ssz.ObjSparks;
 import com.openggf.game.soniccd.objects.ssz.SszStageLayer;
 import com.openggf.game.soniccd.player.CdPlayerStageTables;
 import com.openggf.game.soniccd.player.CdSpecialChunks;
@@ -118,8 +117,11 @@ public final class SszPlayerProfile implements CdZonePlayerProfile {
         if (levels.getObjectManager() == null) return;
         int flip = player.getXSpeed() < 0 ? 1 : 0;                  // tst.w obj.x_speed(a0); bpl; bset #0
         int y = (player.getCentreY() + player.getYRadius()) & 0xFFFF;
-        levels.getObjectManager().addDynamicObject(new ObjSparks(
-                new ObjectSpawn(player.getCentreX() & 0xFFFF, y, SPARKS_ID, 0, flip, false, 0)));
+        // loc_2065BA (r7/player_block_check.asm:88-102) allocates ID $09 even in the race.
+        // Resolve it through the stage index so the slot stays occupied until its turn.
+        var spawn = new ObjectSpawn(player.getCentreX() & 0xFFFF, y, SPARKS_ID, 0, flip, false, 0);
+        var registry = player.currentGameModule().createObjectRegistry();
+        levels.getObjectManager().createDynamicObject(() -> registry.create(spawn));
     }
 
     /**

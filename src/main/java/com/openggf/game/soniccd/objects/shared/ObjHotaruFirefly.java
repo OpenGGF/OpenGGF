@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.objects.shared;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -20,10 +21,15 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * object's screen coordinates, which is not modelled: the firefly's world position tracks its screen
  * position instead, and its collision type $33 applies there (unverified: no native row reaches it).
  */
-public final class ObjHotaruFirefly extends SharedBadnik {
-    private final ObjHotaru parent;
-    /** The spawner's slot (oVar2A): the firefly tests the ID byte there each turn (loc_20DDD8). */
-    private final int parentSlot;
+public final class ObjHotaruFirefly extends SharedBadnik implements SpawnRewindRecreatable {
+    /**
+     * The spawner's slot ({@code var_2a}, sub_20DD52 :101): the firefly tests the ID byte there each turn
+     * (loc_20DDD8) and reaches the pair through the spawner's {@code var_32}/{@code var_34} slots. Every link in
+     * this family is a slot number, as natively, so nothing here can name a retired object.
+     */
+    private int parentSlot = -1;
+    /** This firefly's own slot, which loc_20E0AA compares with the spawner's {@code var_32} (:418-420). */
+    int ownSlot = -1;
     private boolean slow;
     private int speed;                           // obj.var_2e, 16.16
     private int originX;                         // obj.var_2c
@@ -31,33 +37,46 @@ public final class ObjHotaruFirefly extends SharedBadnik {
     private int screenX;
     private int screenY;
     private boolean rangeCheck;
+    /** The player's attack destroyed it: the slot then holds the explosion and the spawner sets its bit (:117-124). */
     private boolean killed;
-    /** Gone by its own range check: it cleared the spawner's pointer to it (loc_20E0AA, :417-425). */
-    private boolean gone;
-    private final int baseTile;
+    /** Deleted without touching the spawner's pointers (loc_20DDD8's HotaruObject_1_Routine4, :148-153). */
+    private boolean pointerKept;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
 
-    ObjHotaruFirefly(ObjectSpawn spawn, ObjHotaru parent, int tile) {
+    /** A rewind restore rebuilds the firefly from its spawn; its slots and routine state restore as fields. */
+    ObjHotaruFirefly(ObjectSpawn spawn) {
         super(spawn, "Hotaru firefly");
-        this.parent = parent;
-        this.parentSlot = parent.getSlotIndex();
-        this.baseTile = tile;
+    }
+
+    ObjHotaruFirefly(ObjectSpawn spawn, int parentSlot, int tile) {
+        this(spawn);
+        this.parentSlot = parentSlot;
         this.tileWord = tile;
     }
 
-    /** True once the player's attack destroyed it (as opposed to leaving the range). */
-    boolean killed() { return killed; }
-
-    /** True once it despawned by its range check, after which the spawner holds no pointer to it. */
-    boolean gone() { return gone; }
-
     /**
-     * loc_20E086 then loc_20E0AA (:401-425): CheckObjectDespawn deletes the firefly, which then clears the spawner's
-     * {@code var_32} or {@code var_34}; the spawner reads the cleared pointer on its next turn.
+     * loc_20E086 then loc_20E0AA (:401-425), and loc_20E09E (:412-425): CheckObjectDespawn's delete and Routine14's
+     * DeleteObject both clear the spawner's {@code var_32} or {@code var_34}; the spawner reads the cleared pointer on
+     * its next turn. A kill leaves the pointer for the spawner's ID test, and a delete for a missing spawner writes
+     * nothing. Natively the write goes to whatever holds the saved slot; here only a live spawner receives it.
      */
     @Override
     public void onUnload() {
         super.onUnload();
-        gone = true;
+        if (killed || pointerKept) return;
+        pointerKept = true;
+        if (slotOccupant(parentSlot) instanceof ObjHotaru spawner) spawner.clearChildPointer(ownSlot);
+    }
+
+    /** The spawner in {@code var_2a}, while one holds that slot. */
+    private ObjHotaru spawner() {
+        return slotOccupant(parentSlot) instanceof ObjHotaru spawner ? spawner : null;
+    }
+
+    /** The firefly a spawner pointer names ({@code movea.w $32(a2),a3}), or null for a cleared pointer. */
+    private ObjHotaruFirefly firefly(int slot) {
+        return slot >= 0 && slotOccupant(slot) instanceof ObjHotaruFirefly firefly ? firefly : null;
     }
 
     /** Every range check follows loc_20E086's {@code jsr DrawObject} (:401-404), so it reads the bit cleared. */
@@ -65,7 +84,8 @@ public final class ObjHotaruFirefly extends SharedBadnik {
 
     @Override
     protected boolean ready() {
-        if (!slotHoldsId(parentSlot, 0x23)) {
+        if (!slotHoldsId(parentSlot, ObjHotaru.ID)) {
+            pointerKept = true;
             setDestroyed(true);                  // loc_20DDD8: the spawner's slot no longer holds object $23 (:148-153)
             return false;
         }
@@ -138,16 +158,22 @@ public final class ObjHotaruFirefly extends SharedBadnik {
             flipHorizontally();
         }
         if (player != null && ObjHotaru.near(player, x, y, -0x38, 0x70, -0x50, 0xA0)) {
-            if (parent.plus != null && !parent.plus.isDestroyed()) parent.plus.routine = 4;
-            if (parent.minus != null && !parent.minus.isDestroyed()) parent.minus.routine = 4;
+            ObjHotaru spawner = spawner();                                   // loc_20DECC (:242-252)
+            if (spawner != null) {
+                ObjHotaruFirefly a3 = firefly(spawner.plusSlot);
+                ObjHotaruFirefly a4 = firefly(spawner.minusSlot);
+                if (a3 != null) a3.routine = 4;
+                if (a4 != null) a4.routine = 4;
+            }
         }
     }
 
     /** HotaruObject_0_Routine4 (:259-353): fly both fireflies to the middle of the screen. */
     private void approach() {
-        ObjHotaruFirefly a3 = parent.plus;
-        ObjHotaruFirefly a4 = parent.minus;
-        if (a3 == null || a4 == null || a3.isDestroyed() || a4.isDestroyed()) {
+        ObjHotaru spawner = spawner();
+        ObjHotaruFirefly a3 = spawner == null ? null : firefly(spawner.plusSlot);
+        ObjHotaruFirefly a4 = spawner == null ? null : firefly(spawner.minusSlot);
+        if (a3 == null || a4 == null) {
             routine += 2;                                                    // loc_20DFF6: addq.b #2,obj.routine(a0)
             lockToScreen();
             animate();
@@ -217,20 +243,21 @@ public final class ObjHotaruFirefly extends SharedBadnik {
 
     /** HotaruObject_0_RoutineE's sub_20E0F8 (:463-504): three sparks on the line between the pair. */
     private void spawnSparks() {
-        ObjHotaruFirefly right = parent.minus;
-        if (parent.plus != this || right == null || right.isDestroyed()) return;
+        ObjHotaru spawner = spawner();
+        if (spawner == null || spawner.plusSlot < 0 || spawner.plusSlot != ownSlot) return;   // cmpa.w a0,a5
+        ObjHotaruFirefly right = firefly(spawner.minusSlot);
+        if (right == null) return;
         if (!renderFlagOnScreen() || !right.renderFlagOnScreen()) return;     // tst.b 1(a5); bpl / tst.b 1(a6); bpl
-        var objects = services().objectManager();
-        if (objects == null) return;
         int stepX = (short) (right.x - x) >> 2;
         int stepY = (short) (right.y - y) >> 2;
         int sx = x;
         int sy = y + 7;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 3; i++) {                                         // moveq #2,d6 ... dbf d6 (:477, 501)
             sx += stepX;
             sy += stepY;
-            objects.addDynamicObject(new ObjHotaruSpark(
-                    new ObjectSpawn(sx, sy, getSpawn().objectId(), getSpawn().subtype(), 0, false, 0), this, right, baseTile));
+            var spark = new ObjHotaruSpark(new ObjectSpawn(sx, sy, getSpawn().objectId(), getSpawn().subtype(), 0, false, 0),
+                    ownSlot, spawner.minusSlot, tileWord);
+            if (!findObjSlot(spark)) return;                                 // SpawnObject; bne.s locret_20E170
         }
     }
 
