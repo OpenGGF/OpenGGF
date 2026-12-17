@@ -570,7 +570,7 @@ left ($2FDA against native $2FDC). The write now moves the target with it.
 
 `TestFbzActTransitionRoutes` loads Act 2 independently at the native
 start ($60,$5EC) with no rings, via the menu presets and a fresh level
-lifecycle. Its six movies contain 139,291 P1 inputs in total. P2 stays
+lifecycle. Its six movies contain 139,295 P1 inputs in total. P2 stays
 neutral. The Sonic and Tails cases keep the CPU follower and Knuckles
 runs alone. All six use the stock cartridge without a donor.
 
@@ -580,8 +580,17 @@ runs alone. All six use the stock cartridge without a donor.
 | `fbz2-team-cold-soz1-320.bk2` | 23,273 |
 | `fbz2-team-cold-soz1-352.bk2` | 23,308 |
 | `fbz2-team-cold-soz1-400.bk2` | 23,310 |
-| `fbz2-team-cold-soz1-528.bk2` | 23,821 |
-| `fbz2-team-cold-soz1-800.bk2` | 20,653 |
+| `fbz2-team-cold-soz1-528.bk2` | 23,824 |
+| `fbz2-team-cold-soz1-800.bk2` | 20,654 |
+
+The 17 December revisions allow for the wider TechnoSqueek range
+from `0281b6954c`. At 528 the extra contact changed the jump at input
+5,099, long before the hit at 8,001. One frame of neutral input
+at 5,091 changes the approach. At 800 the first hit was at 1,687.
+The new jump starts at 1,686. The boss appears one frame later
+on each revised route, so the player waits one more frame before
+attacking. The last input still requests Sandopolis. Input numbers
+here count from zero.
 
 The player walks left to the visible limit and returns to the start
 before proceeding. The right-hand combat limit belongs to the native
