@@ -911,14 +911,17 @@ The lifecycle test `TestLevelManagerInitialPresentationPlcLifecycle`
 also covers black and white, timed holds, callbacks, non-fresh entries
 and deferred palettes.
 
-The same class plays `dez1-team-through-ending-320.bk2` from the real
+The team case plays `dez1-team-chainspike-ending-320.bk2` from the normal
 Act 1 spawn. Sonic and CPU Tails start with seven Super Emeralds and
-zero rings. The 71,120 P1 inputs pass through Act 2, the final arena
-and Doomsday. Additional neutral steps load the ending. The old
-`dez-sonic-tails-cold-ddz-320.bk2` recording is unchanged.
+zero rings. The [shorter jump in Act 2](s3k-dez-act2.md#team-jump-past-chainspike-17-december-2026)
+keeps the run at 71,120 P1 inputs. It reaches the final arena and
+Doomsday, then neutral input loads the ending. Both earlier recordings,
+`dez1-team-through-ending-320.bk2` and `dez-sonic-tails-cold-ddz-320.bk2`,
+remain unchanged.
 
 A separate check with the historical verifier at `4dc3f63510` exercised
-80 full-registry windows of 45 frames across the three recordings and
-two prefixes of the team run. The live history reset at the arena load
-and a seek to zero stayed in that arena. These are engine route and
-rewind checks. They do not establish cartridge motion or pixel parity.
+80 full-registry windows of 45 frames across the two solo recordings,
+the original team recording and two prefixes of that run. The live
+history reset at the arena load and a seek to zero stayed in that
+arena. These engine route and rewind checks do not establish
+cartridge motion or pixel parity.
