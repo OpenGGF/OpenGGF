@@ -210,7 +210,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     private static final int SHIP_FLAME_FRAME = 6;
     /** Map_RobotnikShip frame 6 inherits the ship's palette line 0. */
     private static final int SHIP_FLAME_PALETTE_LINE = ROBOTNIK_SHIP_PALETTE_LINE;
-    private static final int SHIP_FLAME_OFFSET_X = 0x1E;
+    static final int SHIP_FLAME_OFFSET_X = 0x1E;
     private static final int SHIP_FLAME_OFFSET_Y = 0;
     /** ROM: Child1_MakeRoboHead offset (0, -$1C) from the pod. */
     private static final int HEAD_OFFSET_X = 0;
@@ -220,10 +220,10 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     /** ROM: Obj_RobotnikHeadMain — status bit 6 set → mapping_frame = 2 (hurt face). */
     private static final int HEAD_FRAME_HURT = 2;
     /** ROM: Obj_RobotnikShipReady waits until y_pos <= Camera_Y+$40. */
-    private static final int END_BOSS_MINI_CRAFT_RISE_TARGET_CAMERA_OFFSET_Y = 0x40;
+    static final int END_BOSS_MINI_CRAFT_RISE_TARGET_CAMERA_OFFSET_Y = 0x40;
     /** ROM: loc_67F1E sets x_vel=$300 and $2E=$100 for Obj_RobotnikShipEscape. */
-    private static final int END_BOSS_MINI_CRAFT_ESCAPE_X_VEL = 0x300;
-    private static final int END_BOSS_MINI_CRAFT_ESCAPE_TIMER = 0x100;
+    static final int END_BOSS_MINI_CRAFT_ESCAPE_X_VEL = 0x300;
+    static final int END_BOSS_MINI_CRAFT_ESCAPE_TIMER = 0x100;
 
     /**
      * ROM: {@code ChildObjDat_6D7C0} (sonic3k.asm:144649). Four children
@@ -387,17 +387,16 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     private byte[] airZoomCueSourceRaster;
     private Pattern[] airZoomCuePatterns;
     private PatternSpriteRenderer airZoomCueRenderer;
-    private S3kBossExplosionController endBossDefeatExplosionController;
     private boolean endBossDefeatHandoffComplete;
     private int endBossDefeatPhase;
     private boolean endBossBodyHiddenAfterFadeHandoff;
+    private boolean endBossAngledDetached;
+    private boolean endBossShipEscapeFinished;
     private boolean endBossMiniCraftActive;
     private boolean endBossMiniCraftFlyingRight;
+    private boolean endBossMiniCraftFlipX;
     private int endBossMiniCraftX;
     private int endBossMiniCraftY;
-    private int endBossMiniCraftXSubpixel;
-    private int endBossMiniCraftXVel;
-    private int endBossMiniCraftTimer;
     /** True once the 10 falling-debris chunks have been initialised (ROM: bset #7,$38). */
     private boolean fallingDebrisSpawned;
     private boolean compositeRenderChildrenSpawned;
@@ -477,17 +476,16 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         airZoomCueSourceRaster = null;
         airZoomCuePatterns = null;
         airZoomCueRenderer = null;
-        endBossDefeatExplosionController = null;
         endBossDefeatHandoffComplete = false;
         endBossDefeatPhase = END_DEFEAT_WAIT_FADE_TO_LEVEL_MUSIC;
         endBossBodyHiddenAfterFadeHandoff = false;
+        endBossAngledDetached = false;
+        endBossShipEscapeFinished = false;
         endBossMiniCraftActive = false;
         endBossMiniCraftFlyingRight = false;
+        endBossMiniCraftFlipX = false;
         endBossMiniCraftX = 0;
         endBossMiniCraftY = 0;
-        endBossMiniCraftXSubpixel = 0;
-        endBossMiniCraftXVel = 0;
-        endBossMiniCraftTimer = 0;
         fallingDebrisSpawned = false;
         compositeRenderChildrenSpawned = false;
     }
@@ -539,9 +537,123 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     }
 
     void attachRenderChild(MgzEndBossRenderChild child) {
-        if (!child.isDestroyed() && !childComponents.contains(child)) {
+        if (!child.isDestroyed() && child.tracksViaChildComponents() && !childComponents.contains(child)) {
             childComponents.add(child);
         }
+    }
+
+    void detachRenderChild(MgzEndBossRenderChild child) {
+        childComponents.remove(child);
+    }
+
+    boolean usesEndBossPartDefeatLifecycle() {
+        return spawn.objectId() == Sonic3kObjectIds.MGZ_END_BOSS
+                || spawn.objectId() == Sonic3kObjectIds.MGZ_END_BOSS_KNUX;
+    }
+
+    boolean isEndBossDefeated() {
+        return state.defeated;
+    }
+
+    boolean isEndBossDefeatFadeStarted() {
+        return endBossBodyHiddenAfterFadeHandoff;
+    }
+
+    boolean isBossFlippedX() {
+        return flipX;
+    }
+
+    boolean isAngledPartDetached() {
+        return endBossAngledDetached;
+    }
+
+    void markAngledPartDetached() {
+        endBossAngledDetached = true;
+    }
+
+    boolean isShipEscapeFinished() {
+        return endBossShipEscapeFinished;
+    }
+
+    void markShipEscapeFinished() {
+        endBossShipEscapeFinished = true;
+        endBossMiniCraftActive = false;
+        endBossMiniCraftFlyingRight = false;
+    }
+
+    int podInitialWorldX() {
+        return state.x + renderOffsetX(POD_OFFSET_X);
+    }
+
+    int podInitialWorldY() {
+        return state.y + POD_OFFSET_Y;
+    }
+
+    int podCurrentWorldX() {
+        return endBossMiniCraftActive ? endBossMiniCraftX : podInitialWorldX();
+    }
+
+    int podCurrentWorldY() {
+        return endBossMiniCraftActive ? endBossMiniCraftY : podInitialWorldY();
+    }
+
+    boolean podCurrentFlipX() {
+        return endBossMiniCraftActive ? endBossMiniCraftFlipX : flipX;
+    }
+
+    boolean isShipEscapeFlyingRight() {
+        return endBossMiniCraftFlyingRight;
+    }
+
+    void syncShipEscapeState(boolean active, boolean flyingRight, boolean craftFlipX, int x, int y) {
+        endBossMiniCraftActive = active;
+        endBossMiniCraftFlyingRight = flyingRight;
+        endBossMiniCraftFlipX = craftFlipX;
+        endBossMiniCraftX = x;
+        endBossMiniCraftY = y;
+    }
+
+    int[] captureDetachedPartPose(int role) {
+        DrillPart part = switch (role) {
+            case MgzEndBossRenderChild.ROLE_ANGLED -> angledDrillPiece();
+            case MgzEndBossRenderChild.ROLE_DRILL_HEAD -> drillHeadPart();
+            case MgzEndBossRenderChild.ROLE_LOWER_FRONT -> lowerDrillPart(0);
+            case MgzEndBossRenderChild.ROLE_LOWER_BACK -> lowerDrillPart(1);
+            default -> throw new IllegalArgumentException("Unexpected detached MGZ boss role: " + role);
+        };
+        return new int[] {part.frame(), state.x + renderOffsetX(part.offX()), state.y + part.offY()};
+    }
+
+    void drawDetachedDrillPart(int frame, int x, int y, boolean partFlipX) {
+        PatternSpriteRenderer drillRenderer = getRenderer(Sonic3kObjectArtKeys.MGZ_ENDBOSS);
+        if (drillRenderer != null) {
+            drillRenderer.drawFrameIndex(frame, x, y, partFlipX, false);
+        }
+    }
+
+    void drawShipEscapeFlame(int x, int y, boolean flameFlipX) {
+        PatternSpriteRenderer shipRenderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
+        if (shipRenderer != null) {
+            shipRenderer.drawFrameIndex(SHIP_FLAME_FRAME, x, y, flameFlipX, false, SHIP_FLAME_PALETTE_LINE);
+        }
+    }
+
+    boolean shouldDrawShipFlameForVInt(int vIntRunCount) {
+        return vIntRunCount >= 0 && (resolveVIntRunCount(vIntRunCount) & 1) == 0;
+    }
+
+    void spawnShipExplosionController(int podSlot) {
+        // Obj_RobotnikShipMain -> loc_67EC8 (sonic3k.asm:136492-136500):
+        // CreateChild1_Normal(Child6_CreateBossExplosion) with subtype 4.
+        spawnChildAfterSlot(podSlot, () -> new MgzEndBossRenderChild(
+                this, MgzEndBossRenderChild.ROLE_SHIP_EXPLOSION_CONTROLLER));
+    }
+
+    void spawnShipFlameChild(int podSlot) {
+        // Obj_RobotnikShipReady -> loc_67F1E (sonic3k.asm:136528-136535):
+        // CreateChild1_Normal(Child1_MakeRoboShipFlame).
+        spawnChildAfterSlot(podSlot, () -> new MgzEndBossRenderChild(
+                this, MgzEndBossRenderChild.ROLE_SHIP_FLAME));
     }
 
     @Override
@@ -864,12 +976,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
      * loc_6D104's MGZ-to-CNZ palette fade.
      */
     private void updateEndBossDefeated() {
-        if (endBossDefeatExplosionController != null && !endBossDefeatExplosionController.isFinished()) {
-            endBossDefeatExplosionController.tick();
-            spawnPendingEndBossDefeatExplosions();
-        }
-        updateEndBossMiniCraftEscape();
-
         switch (endBossDefeatPhase) {
             case END_DEFEAT_WAIT_FADE_TO_LEVEL_MUSIC -> updateWaitFadeToLevelMusic();
             case END_DEFEAT_WAIT_CAPSULE_CALLBACK -> updateWaitForCapsuleCallback();
@@ -889,51 +995,16 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             return;
         }
 
-        // ROM Wait_FadeToLevelMusic: allocate Obj_Song_Fade_ToLevelMusic, set
-        // $2E to 2*60-1, clear render_flags bit 7, then jump through $34 to loc_6C2BE.
+        // ROM Wait_FadeToLevelMusic (sonic3k.asm:179747-179750): allocate
+        // Obj_Song_Fade_ToLevelMusic, set $2E to 2*60-1, clear render_flags bit 7,
+        // then jump through $34 to loc_6C2BE (sonic3k.asm:142753-142759), which
+        // sets $38 bit 4 so attached parts detach/retire and spawns ChildObjDat_6D822.
         endBossDefeatHandoffComplete = true;
         endBossBodyHiddenAfterFadeHandoff = true;
         spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(resolveLevelMusicId()));
         waitTimer = (2 * 60) - 1;
-        startEndBossMiniCraftEscape();
         spawnEndBossDefeatDebris();
         endBossDefeatPhase = END_DEFEAT_WAIT_CAPSULE_CALLBACK;
-    }
-
-    private void startEndBossMiniCraftEscape() {
-        endBossMiniCraftActive = true;
-        endBossMiniCraftFlyingRight = false;
-        endBossMiniCraftX = state.x + renderOffsetX(POD_OFFSET_X);
-        endBossMiniCraftY = state.y + POD_OFFSET_Y;
-        endBossMiniCraftXSubpixel = 0;
-        endBossMiniCraftXVel = 0;
-        endBossMiniCraftTimer = END_BOSS_MINI_CRAFT_ESCAPE_TIMER;
-    }
-
-    private void updateEndBossMiniCraftEscape() {
-        if (!endBossMiniCraftActive) {
-            return;
-        }
-        if (!endBossMiniCraftFlyingRight) {
-            int cameraY = services().camera() != null ? services().camera().getY() & 0xFFFF : 0;
-            int targetY = cameraY + END_BOSS_MINI_CRAFT_RISE_TARGET_CAMERA_OFFSET_Y;
-            if (targetY >= endBossMiniCraftY) {
-                endBossMiniCraftFlyingRight = true;
-                endBossMiniCraftXVel = END_BOSS_MINI_CRAFT_ESCAPE_X_VEL;
-            } else {
-                endBossMiniCraftY--;
-            }
-            return;
-        }
-
-        int fixedX = (endBossMiniCraftX << 8) | (endBossMiniCraftXSubpixel & 0xFF);
-        fixedX += endBossMiniCraftXVel;
-        endBossMiniCraftX = fixedX >> 8;
-        endBossMiniCraftXSubpixel = fixedX & 0xFF;
-        endBossMiniCraftTimer--;
-        if (endBossMiniCraftTimer < 0) {
-            endBossMiniCraftActive = false;
-        }
     }
 
     private void updateWaitForCapsuleCallback() {
@@ -948,10 +1019,9 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         // signal for that window; clear a flag retained from the preceding
         // act before the boss waiter starts polling it.
         services().gameState().setEndOfLevelFlag(false);
-        // ROM loc_694AA loads PLC_EggCapsule and animals/explosion art here.
-        // The engine's S3K object-art provider keeps the egg capsule as a
-        // standalone sheet, so the observable handoff is the same object spawn.
-        spawnFreeChild(() -> Mgz2EndEggCapsuleInstance.createForCamera(
+        // loc_6C2E2 -> Boss_LoadEggCapsuleAndAnimals (sonic3k.asm:138317-138325)
+        // allocates ChildObjDat_BossEggCapsule via CreateChild6_Simple (after current slot).
+        spawnChild(() -> Mgz2EndEggCapsuleInstance.createForCamera(
                 NativeViewportFraming.nativeX(services().camera()), services().camera().getY()));
         endBossDefeatPhase = END_DEFEAT_WAIT_RESULTS_FLAG;
     }
@@ -974,22 +1044,13 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         setDestroyed(true);
     }
 
-    private void spawnEndBossDefeatDebris() {
+    // Both arenas use ChildObjDat_6D822 (sonic3k.asm:144695-144702).
+    // CreateChild1_Normal (sonic3k.asm:177015-177040) stops at the first full slot search.
+    final void spawnEndBossDefeatDebris() {
         for (int i = 0; i < 3; i++) {
             int index = i;
-            spawnChild(() -> new MgzEndBossDefeatDebrisChild(state.x, state.y, index, flipX));
-        }
-    }
-
-    private void spawnPendingEndBossDefeatExplosions() {
-        if (endBossDefeatExplosionController == null) {
-            return;
-        }
-        for (var pending : endBossDefeatExplosionController.drainPendingExplosions()) {
-            if (pending.playSfx()) {
-                services().playSfx(Sonic3kSfx.EXPLODE.id);
-            }
-            spawnChild(() -> new S3kBossExplosionChild(pending.x(), pending.y()));
+            var debris = spawnChild(() -> new MgzEndBossDefeatDebrisChild(state.x, state.y, index, flipX));
+            if (debris.getSlotIndex() < 0) return;
         }
     }
 
@@ -1555,13 +1616,12 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         state.invulnerabilityTimer = 0;
         endBossDefeatHandoffComplete = false;
         endBossDefeatPhase = END_DEFEAT_WAIT_FADE_TO_LEVEL_MUSIC;
-        // ROM loc_6D60A jumps to BossDefeated_StopTimer. That routine falls
-        // through to BossDefeated, which seeds Wait_FadeToLevelMusic's $2E.
+        // ROM loc_6D60A (sonic3k.asm:144476-144479) jumps to BossDefeated_StopTimer,
+        // which falls through to BossDefeated (sonic3k.asm:180905-180918) and seeds
+        // Wait_FadeToLevelMusic's $2E=$3F. Defeat explosions are owned by
+        // Obj_RobotnikShip3 -> loc_67EC8 (ROLE_POD), not by the boss parent.
         waitTimer = END_DEFEAT_FADE_WAIT_FRAMES;
         endBossBodyHiddenAfterFadeHandoff = false;
-        endBossDefeatExplosionController = new S3kBossExplosionController(state.x, state.y, 0, services().rng());
-        services().playSfx(Sonic3kSfx.EXPLODE.id);
-        spawnFreeChild(() -> new S3kBossExplosionChild(state.x, state.y));
         if (services().gameState() != null) {
             // loc_6D60A (sonic3k.asm:144476-144479) confirms the defeat before the music wait.
             services().gameState().setBossDefeatConfirmedThisStep(true);
@@ -1725,7 +1785,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     void appendCompositeChild(int role) {
         PatternSpriteRenderer drillRenderer = getRenderer(Sonic3kObjectArtKeys.MGZ_ENDBOSS);
         PatternSpriteRenderer shipRenderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
-        if (endBossBodyHiddenAfterFadeHandoff) {
+        if (isEndBossDefeatFadeStarted()) {
             if (role == MgzEndBossRenderChild.ROLE_POD || role == MgzEndBossRenderChild.ROLE_PILOT) {
                 drawEndBossMiniCraft(shipRenderer, role);
             }
@@ -1760,7 +1820,8 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         return switch (role) {
             case MgzEndBossRenderChild.ROLE_STATIC_BACK -> 7; // word_6D77C
             case MgzEndBossRenderChild.ROLE_ANGLED -> 6; // word_6D782; sub_6D228's active table resolves to $300
-            case MgzEndBossRenderChild.ROLE_POD, MgzEndBossRenderChild.ROLE_PILOT -> 5;
+            case MgzEndBossRenderChild.ROLE_POD, MgzEndBossRenderChild.ROLE_PILOT,
+                 MgzEndBossRenderChild.ROLE_SHIP_FLAME -> 5;
             case MgzEndBossRenderChild.ROLE_DRILL_HEAD -> {
                 // sub_6D228 + byte_6D25A: angles 6/8/A publish $300;
                 // the remaining native angles retain $280.
@@ -1811,19 +1872,10 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         if (!endBossMiniCraftActive || shipRenderer == null) {
             return;
         }
-        boolean craftFlipX = endBossMiniCraftFlyingRight || flipX;
+        boolean craftFlipX = endBossMiniCraftFlipX;
         if (role == MgzEndBossRenderChild.ROLE_POD) {
             shipRenderer.drawFrameIndex(POD_ESCAPE_FRAME, endBossMiniCraftX, endBossMiniCraftY, craftFlipX, false);
             return;
-        }
-        if (endBossMiniCraftFlyingRight && shouldDrawShipFlame()) {
-            int flameOffX = craftFlipX ? -SHIP_FLAME_OFFSET_X : SHIP_FLAME_OFFSET_X;
-            shipRenderer.drawFrameIndex(SHIP_FLAME_FRAME,
-                    endBossMiniCraftX + flameOffX,
-                    endBossMiniCraftY + SHIP_FLAME_OFFSET_Y,
-                    craftFlipX,
-                    false,
-                    SHIP_FLAME_PALETTE_LINE);
         }
         shipRenderer.drawFrameIndex(HEAD_FRAME_DEFEATED,
                 endBossMiniCraftX + (craftFlipX ? -HEAD_OFFSET_X : HEAD_OFFSET_X),
@@ -1962,6 +2014,12 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         flipX = mirrored;
     }
 
+    protected final void setDrillPose(int angle, boolean mirrored, int lowerPose) {
+        endBossAngle = angle;
+        flipX = mirrored;
+        drillChildPose = lowerPose;
+    }
+
     protected final int angledDrillY() {
         return state.y + angledDrillPiece().offY();
     }
@@ -2057,10 +2115,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
     private boolean shouldDrawThrusterFlamesForFrame(int vIntRunCount) {
         return vIntRunCount >= 0 && (resolveVIntRunCount(vIntRunCount) & 1) == 0;
-    }
-
-    private boolean shouldDrawShipFlame() {
-        return state.lastUpdatedVIntRunCount >= 0 && (resolveVIntRunCount(state.lastUpdatedVIntRunCount) & 1) == 0;
     }
 
     private int resolveVIntRunCount(int vIntRunCount) {

@@ -1952,6 +1952,9 @@ under the matching area heading; see the
   before defeat, and the floating capsule initializes before it starts patrol.
   Airborne Tails can press the button after leaving a solid. Results art queues
   on the results object's first update while Tails is carrying Sonic.
+  Robotnik's escape ship keeps making explosions while it flies away.
+  Detached drill parts and sparks fall clear of the arena, freeing their
+  slots for the capsule on both routes.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen

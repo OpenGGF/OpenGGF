@@ -276,6 +276,20 @@ campaign timing and the wider route, team and viewport obligations remain
 open.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).
 
+## Escape ship and drill debris (2026-12-17)
+
+`TestMgzEndBossSlotRetirement` follows the parts through the last hit,
+the escape and the capsule. It exercises a low and an already raised
+cockpit, Knuckles' live drill trail, a full object table, the separate
+drilling encounter and a destructive rewind during the escape.
+A failed explosion allocation must leave the random state alone.
+The two arenas use the same three fragments. Their update order still
+depends on which slots are free.
+
+These tests start at the boss. Use the recorded team, solo Tails and
+Knuckles routes as well. The wider approaches and other rosters remain
+outside this check.
+
 ## Floating capsule and results (2026-12-02)
 
 `TestMgzDrillingRobotnikInstance` covers the lethal-hit dispatch, the capsule's

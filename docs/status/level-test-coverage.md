@@ -76,6 +76,9 @@ The [240-line checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md
 run the Marble Garden rescue and compare the Sky Sanctuary arena
 margins before and after the HUD in Sonic's and Knuckles' routes.
 
+The [Marble Garden escape](../architecture/validation/levels/s3k-mgz-act2.md#escape-ship-and-drill-debris-2026-12-17)
+checks both end bosses, including a full object table and a rewind after the last hit.
+
 S3K character events have focused ROM-backed checks for the
 [MGZ2 lift entrances, movement and redraw](../architecture/validation/levels/s3k-mgz-act2.md#obligations),
 [ICZ1 Tails intro](../architecture/validation/levels/s3k-icz-act1.md#obligations),
