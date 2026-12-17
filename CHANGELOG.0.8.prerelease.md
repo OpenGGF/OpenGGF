@@ -800,6 +800,9 @@ under the matching area heading; see the
 - **Carnival Night** keeps the miniboss arena camera bounds through the Act 2
   reload and starts opening the camera on the next object pass after the
   title-card handoff while retaining the live left bound.
+  In Act 1 the miniboss takes damage on its turn after the spinning top
+  hits it. Defeat awards 1,000 points and the base breaks apart 64
+  updates later.
   Balloons launch players on their own object turn, after earlier fan updates.
   The first Act 2 Knuckles cutscene begins easing its
   camera bounds as Knuckles leaves, and its camera workers survive rewind.

@@ -64,10 +64,8 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     private static final int ROUTINE_WAIT_HIT = 0xA; // Obj_CNZMinibossWaitHit (144954)
     private static final int ROUTINE_CLOSING = 0xC;  // Obj_CNZMinibossClosing (144968)
     private static final int ROUTINE_LOWER2 = 0xE;   // Obj_CNZMinibossLower2  (144972)
-    // Note: Obj_CNZMinibossEnd (sonic3k.asm:145054) is NOT a dispatch-table
-    // routine — it is installed via $34(a0) by CNZMiniboss_BossDefeated
-    // (sonic3k.asm:145532) after routine (a0) has been replaced with
-    // Wait_FadeToLevelMusic. See onDefeatStarted() / onEndGo().
+    // The defeat callbacks replace the ordinary routine. Obj_CNZMinibossEnd
+    // (sonic3k.asm:145054-145060) runs when the fade wait expires.
 
     /**
      * ROM: Swing_UpAndDown uses {@code $3E(a0)} as the peak |y_vel|.
@@ -76,18 +74,9 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     private static final int SWING_MAX_VEL = 0x60;
     /**
      * ROM: Swing_UpAndDown uses {@code $40(a0)} as the per-frame acceleration.
-     * {@code SetUp_CNZMinibossSwing} (sonic3k.asm:145462) writes {@code 8}.
+     * {@code SetUp_CNZMinibossSwing} (sonic3k.asm:145463-145469) writes {@code 8}.
      */
     private static final int SWING_ACCEL = 8;
-
-    /**
-     * ROM: {@code Obj_CNZMinibossOpenGo} (sonic3k.asm:145014) writes
-     * {@code move.b #$7F,$3B(a0)} — a {@code $7F} (127-frame) counter
-     * representing the duration of the Opening animation. The engine
-     * uses this as the routine-8 {@code $2E} wait since we lack the
-     * full {@code Animate_RawMultiDelay} script engine.
-     */
-    private static final int CNZ_MINIBOSS_OPENING_WAIT = 0x7F;
 
     private static final int FRAME_BASE_CLOSED = 0;
     private static final int FRAME_BASE_OPEN = 6;
@@ -176,19 +165,9 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     private boolean playerHitCollisionSuppressed;
     private int playerHitCollisionRestoreTimer = -1;
     private boolean closedCoilHitPending;
-    /**
-     * ROM: bit 6 of {@code status(a0)} — top-hit-in-progress marker.
-     * Set by {@code CNZMiniboss_CheckTopHit} (sonic3k.asm:145507,
-     * {@code bset #6,status(a0)}) when the top-piece child reports a
-     * successful hit on the base. Cleared by {@code loc_6DB4E}
-     * (sonic3k.asm:145022-145027 path) once WaitHit reacts to the hit
-     * and transitions to Closing.
-     *
-     * <p>Distinct from {@link #openState} ({@code $38} bit 6) despite the
-     * overlapping bit index — the ROM uses two separate byte-offsets.
-     */
-    private boolean statusBit6TopHit;
-    /** ROM: {@code $20(a0)} damage flash/stun counter for non-final top hits. */
+    // loc_6E270 (sonic3k.asm:145705-145713) sets $44 in the top's slot.
+    // The base reads it on its own turn. Its damage timer owns status bit 6.
+    private boolean topHitPending;
     private int topHitStunTimer;
     private final int[] savedBossFlashSegaWords = new int[BOSS_FLASH_PALETTE_INDICES.length];
     private boolean bossFlashColorsSaved;
@@ -219,18 +198,6 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     private int lower2PreviousRoutine;
     private int observedClearedHeight;
 
-    /**
-     * Tracks whether {@link #onDefeatStarted()} has already fired.
-     *
-     * <p>ROM: {@code CNZMiniboss_CheckTopHit} only reaches
-     * {@code CNZMiniboss_BossDefeated} on the hit that decrements
-     * {@code $45(a0)} from 1 to 0 — subsequent top-piece hits are
-     * ignored because the routine has already been replaced with
-     * {@code Wait_FadeToLevelMusic}. This guard mirrors that once-only
-     * semantic for the engine's {@code simulateHitForTest} path.
-     */
-    private boolean defeatInitiated;
-    private S3kBossExplosionController defeatExplosionController;
     private boolean childrenSpawned;
     private boolean openSparkChildrenSpawned;
     private int timedSparkClock = -1;
@@ -257,6 +224,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         CHANGE_DIR,
         OPEN_GO,
         CLOSE_GO,
+        END,
         END_GO
     }
 
@@ -313,25 +281,8 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
             }
         }
 
-        // After CNZMiniboss_BossDefeated (sonic3k.asm:145534), the ROM writes
-        // Wait_FadeToLevelMusic into (a0) so the normal CNZMiniboss_Index
-        // dispatcher stops running. The object simply ticks its $2E timer
-        // until Obj_CNZMinibossEnd ($34 callback) fires. This mirrors that
-        // behaviour: when defeated we skip routine dispatch entirely and
-        // only advance the wait timer so onEndGo() eventually runs.
         if (state.defeated) {
-            tickDefeatExplosionController();
-            if (waitCallback == WaitCallback.END_GO) {
-                // Native Wait_FadeToLevelMusic decrements even an inherited negative word.
-                waitTimer = (short) (waitTimer - 1);
-                if (waitTimer < 0) {
-                    waitTimer = (2 * 60) - 1;
-                    spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(resolveLevelMusicId()));
-                    runWaitCallback();
-                }
-            } else {
-                tickWait();
-            }
+            tickWait();
             return;
         }
 
@@ -380,34 +331,30 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
             suppressPlayerHitCollision();
             if (!playerHitOpeningBlocked) {
                 state.routine = ROUTINE_OPENING;
-                startRawAnimation(ANIM_OPENING_FRAMES, ANIM_OPENING_DELAYS, false);
+                startRawAnimation(ANIM_OPENING_FRAMES);
                 waitCallback = WaitCallback.OPEN_GO;
                 timedSparkClock = -1;
                 playerHitOpeningBlocked = true;
             }
         }
         tickPlayerHitCollisionRestore();
+        // Obj_CNZMinibossStart (sonic3k.asm:144933-144942) checks $44
+        // after the routine, movement and player hit. WaitHit therefore
+        // observes the stun on the dispatch following a nonfatal hit.
+        if (topHitPending) {
+            topHitPending = false;
+            onHitTaken(--state.hitCount);
+        }
         tickTopHitDamageAnimation();
     }
 
     @Override
     protected void onHitTaken(int remainingHits) {
-        // ROM: CNZMiniboss_CheckTopHit at sonic3k.asm:145500.
-        //   subq.b #1,$45(a0)
-        //   beq.s CNZMiniboss_BossDefeated
-        //   bset #6,status(a0)          ; top-hit latch — handled separately
-        //                                 by simulateHitForTest / the natural
-        //                                 top-piece collision path.
-        //   move.b #$20,$20(a0)         ; 32-frame stun — AbstractBossInstance
-        //                                 handles invulnerability timing.
-        //   Play_SFX sfx_BossHit        ; routed through getBossHitSfxId().
-        //
-        // ROM note: the real defeat counter is $45(a0) (= 4 at Init), while
-        // collision_property remains a separate value of 6.
-        if (remainingHits == 0 && !defeatInitiated) {
-            defeatInitiated = true;
+        // CNZMiniboss_CheckTopHit (sonic3k.asm:145505-145530) uses $45,
+        // separate from the collision property on the base and coil.
+        if (remainingHits == 0) {
             beginDefeat();
-        } else if (remainingHits > 0) {
+        } else {
             startTopHitDamageAnimation();
         }
     }
@@ -502,15 +449,8 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     protected boolean usesDefeatSequencer() {
-        // ROM: CNZMiniboss_BossDefeated (sonic3k.asm:145534) replaces the
-        // object routine with Wait_FadeToLevelMusic and installs
-        // Obj_CNZMinibossEnd at $34(a0). That path is orthogonal to the
-        // generic 179-frame exploding/fleeing/spawn-prison sequencer used by
-        // Sonic 2 bosses — the CNZ miniboss has no flee-then-spawn phase,
-        // only the fade-and-cleanup handoff. Returning false here routes
-        // defeat through our onDefeatStarted() / onEndGo() pair and lets
-        // updateBossLogic() keep ticking the $2E wait timer (via the
-        // state.defeated early-return branch) until the $34 callback fires.
+        // CNZMiniboss_BossDefeated (sonic3k.asm:145534-145542) installs
+        // its own wait and callbacks.
         return false;
     }
 
@@ -591,7 +531,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
             return;
         }
         state.routine = ROUTINE_OPENING;
-        startRawAnimation(ANIM_OPENING_FRAMES, ANIM_OPENING_DELAYS, false);
+        startRawAnimation(ANIM_OPENING_FRAMES);
         waitCallback = WaitCallback.OPEN_GO;
         // CNZMiniboss_CheckPlayerHit (sonic3k.asm:145474-145490) latches bit 3
         // until Obj_CNZMinibossCloseGo (sonic3k.asm:144992-144995) clears it.
@@ -642,10 +582,8 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         if (state.routine != ROUTINE_MOVE && state.routine != ROUTINE_MOVE_DUP) {
             return;
         }
-        // ROM Obj_CNZMinibossStart dispatches Obj_CNZMinibossMove before
-        // CNZMiniboss_CheckPlayerHit (sonic3k.asm:144928-144936). The Move
-        // routine itself is Swing_UpAndDown, MoveSprite2, then Obj_Wait
-        // (sonic3k.asm:144977-144980).
+        // Obj_CNZMinibossStart (sonic3k.asm:144933-144942) dispatches
+        // Obj_CNZMinibossMove before CNZMiniboss_CheckPlayerHit.
         SwingMotion.Result result = SwingMotion.update(
                 SWING_ACCEL, yVel, SWING_MAX_VEL, swingDirectionDown);
         yVel = (short) result.velocity();
@@ -811,17 +749,8 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
      * {@code $30(a0)} animation cursor and, once the script terminator
      * fires, jumps to the {@code $34(a0)} handler which is
      * {@code Obj_CNZMinibossOpenGo} (sonic3k.asm:145015).
-     *
-     * <p>The engine lacks a full {@code Animate_RawMultiDelay} pipeline,
-     * so the routine is modelled as a fixed {@code CNZ_MINIBOSS_OPENING_WAIT}
-     * wait (matching the {@code move.b #$7F,$3B(a0)} written by OpenGo
-     * at sonic3k.asm:145014 — {@code $3B} is the ROM's Opening-frames
-     * counter, which the animation script decrements). When the wait
-     * expires, the armed callback {@link #onOpenGo()} runs and advances
-     * state to routine A (WaitHit).
      */
     private void updateOpening() {
-        // ROM sonic3k.asm:145007 — jmp (Animate_RawMultiDelay).l
         if (openingObjectDispatchDeferred) {
             openingObjectDispatchDeferred = false;
             return;
@@ -836,21 +765,12 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
      *   bne.s  loc_6DB4E
      *   rts
      * </pre>
-     *
-     * <p>With {@code status} bit 6 clear the body is a pure {@code rts} —
-     * no timer decrement, no velocity application, no animation step. If
-     * the top child's collision path sets {@link #statusBit6TopHit} via
-     * {@code CNZMiniboss_CheckTopHit} (sonic3k.asm:145507), the routine
-     * falls through to {@code loc_6DB4E} (sonic3k.asm:145030).
+     * The top writes the pending hit. Only the base can set the stun.
      */
     private void updateWaitHit() {
-        // ROM sonic3k.asm:145020 — btst #6,status(a0).
-        if (!statusBit6TopHit) {
-            // ROM sonic3k.asm:145022 — rts (idle until top hit lands).
-            return;
+        if (topHitStunTimer > 0) {
+            handleWaitHitHandoff();
         }
-        // ROM sonic3k.asm:145025 — loc_6DB4E.
-        handleWaitHitHandoff();
     }
 
     /**
@@ -912,113 +832,46 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         }
     }
 
-    /**
-     * ROM: CNZMiniboss_BossDefeated (sonic3k.asm:145534) +
-     *       Obj_CNZMinibossEnd (sonic3k.asm:145054) +
-     *       Obj_CNZMinibossEndGo (sonic3k.asm:145066).
-     *
-     * <pre>
-     *   ; CNZMiniboss_BossDefeated (145465-145472)
-     *   move.l #Wait_FadeToLevelMusic,(a0)
-     *   bset   #7,status(a0)
-     *   move.l #Obj_CNZMinibossEnd,$34(a0)
-     *   st     (Events_fg_5).w
-     *   jsr    (CreateChild1_Normal).l        ; a2 = coil-debris spawner
-     *   jmp    (BossDefeated_StopTimer).l
-     *
-     *   ; Obj_CNZMinibossEnd (144984-144990)
-     *   move.l #Obj_Wait,(a0)
-     *   st     (_unkFAA8).w                   ; end-of-boss-level flag
-     *   bset   #4,$38(a0)
-     *   move.l #Obj_CNZMinibossEndGo,$34(a0)
-     *   lea    Child6_CNZMinibossMakeDebris(pc),a2
-     *   jmp    (CreateChild6_Simple).l
-     *
-     *   ; Obj_CNZMinibossEndGo (144996-145001)
-     *   move.l #Obj_EndSignControlAwaitStart,(a0)
-     *   clr.b  (Boss_flag).w
-     *   jsr    (AfterBoss_Cleanup).l
-     *   lea    (PLC_EndSignStuff).l,a1
-     *   jmp    (Load_PLC_Raw).l
-     * </pre>
-     *
-     * <p>The engine collapses the three ROM stages into two callbacks: this
-     * method performs the combined BossDefeated / Obj_CNZMinibossEnd work
-     * (flag writes, debris spawn, and $34 arming), and {@link #onEndGo()} handles
-     * Obj_CNZMinibossEndGo. Wait_FadeToLevelMusic does not seed a delay: it
-     * consumes the live {@code $2E(a0)} value inherited from the interrupted
-     * boss routine (sonic3k.asm:179747-179760).
-     */
     @Override
     protected void onDefeatStarted() {
-        // ROM sonic3k.asm:145530 — move.l #Wait_FadeToLevelMusic,(a0).
-        // ROM sonic3k.asm:145531 — bset #7,status(a0).
-        // ROM sonic3k.asm:145052 — bset #4,$38(a0).
-        // The engine doesn't model Wait_FadeToLevelMusic, status bit 7, or
-        // $38 bit 4 separately; state.defeated + the wait-timer early-return
-        // in updateBossLogic() cover the observable "routine dispatch is
-        // paused while the post-fade callback counts down" contract.
+        // CNZMiniboss_BossDefeated (sonic3k.asm:145534-145542) stops
+        // contact now. The base remains visible during Wait_FadeToLevelMusic.
         state.defeated = true;
         state.invulnerable = false;
         topHitStunTimer = 0;
         restoreBossFlashColors();
-        // Forward-looking insurance for a future T8 in-place respawn: clear
-        // the top-piece "Move" signal so a fresh CnzMinibossTopInstance won't
-        // observe a stale `bset #1,$38(a0)` from this object's previous life
-        // before its own onGo2() latches it again.
         parentSignalBit1 = false;
-
-        // ROM sonic3k.asm:145534 — st (Events_fg_5).w. This is the BG signal
-        // that drives the post-boss arena-reveal chain in Sonic3kCNZEvents
-        // (updateAct1Bg -> handleAct1Entry -> BG_FG_REFRESH).
         S3kCnzEventWriteSupport.signalMinibossDefeatedForScrollControl(services());
+        spawnChild(() -> CnzMinibossBlockExplosionControllerChild.forBase(state.x, state.y));
 
-        // ROM CNZMiniboss_BossDefeated: jmp (BossDefeated_StopTimer).l
-        // (sonic3k.asm:145592).
+        // BossDefeated_StopTimer falls through to BossDefeated
+        // (sonic3k.asm:180905-180918). The timer counts down on later turns.
         stopLevelTimerOnBossDefeat();
+        setWait(0x3F, WaitCallback.END);
+        services().gameState().addScore(1000);
+    }
 
-        // ROM sonic3k.asm:145532 + 144988 — the combined BossDefeated /
-        // Obj_CNZMinibossEnd chain installs Obj_CNZMinibossEndGo at $34(a0)
-        // and relies on Wait_FadeToLevelMusic to consume the live $2E value.
-        // Preserve waitTimer exactly; only replace the $34 callback pointer.
-        waitCallback = WaitCallback.END_GO;
-        defeatExplosionController = new S3kBossExplosionController(state.x, state.y, 0, services().rng());
-        defeatExplosionController.dispatchCreation();
-        for (S3kBossExplosionController.PendingExplosion explosion
-                : defeatExplosionController.drainPendingExplosions()) {
-            spawnChild(() -> new S3kBossExplosionChild(explosion.x(), explosion.y()));
-        }
+    private void onEnd() {
+        // Wait_FadeToLevelMusic (sonic3k.asm:179747-179762) allocates
+        // a song fade before calling Obj_CNZMinibossEnd in the same slot.
+        setWait((2 * 60) - 1, WaitCallback.END_GO);
+        spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(resolveLevelMusicId()));
         spawnBreakApartDebris();
-        services().playSfx(Sonic3kSfx.EXPLODE.id);
     }
 
     private void spawnBreakApartDebris() {
-        // ROM sonic3k.asm:145054 + 145698:
-        // Obj_CNZMinibossEnd creates Child6_CNZMinibossMakeDebris, nine
-        // Obj_CNZMinibossDebris children with subtypes 0,2,...,$10.
+        // Child6_CNZMinibossMakeDebris (sonic3k.asm:145772-145774).
         for (int i = 0; i < 9; i++) {
             final int index = i;
-            spawnChild(() -> new CnzMinibossDebrisChild(state.x, state.y, index));
+            if (spawnChild(() -> new CnzMinibossDebrisChild(state.x, state.y, index)).getSlotIndex() < 0) {
+                break;
+            }
         }
     }
 
     private int resolveLevelMusicId() {
         int levelMusicId = services().getCurrentLevelMusicId();
         return levelMusicId > 0 ? levelMusicId : Sonic3kMusic.CNZ1.id;
-    }
-
-    private void tickDefeatExplosionController() {
-        if (defeatExplosionController == null || defeatExplosionController.isFinished()) {
-            return;
-        }
-        defeatExplosionController.tick();
-        for (S3kBossExplosionController.PendingExplosion explosion
-                : defeatExplosionController.drainPendingExplosions()) {
-            spawnChild(() -> new S3kBossExplosionChild(explosion.x(), explosion.y()));
-            if (explosion.playSfx()) {
-                services().playSfx(Sonic3kSfx.EXPLODE.id);
-            }
-        }
     }
 
     /**
@@ -1050,38 +903,16 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         return null;
     }
 
-    /**
-     * ROM: loc_6DB4E (sonic3k.asm:145030):
-     * <pre>
-     *   move.b #$C,routine(a0)                 ; advance to Closing
-     *   bclr   #6,$38(a0)                      ; clear Open-state flag
-     *   move.l #AniRaw_CNZMinibossClosing,$30(a0)
-     *   move.l #Obj_CNZMinibossCloseGo,$34(a0)
-     *   rts
-     * </pre>
-     *
-     * <p>The {@code $30} animation-cursor write and the Closing body itself
-     * are T6 territory. For T5 we only perform the routine transition and
-     * arm the CloseGo callback so the defeat loop is testable frame-for-frame
-     * without mid-state rendering hazards.
-     */
     private void handleWaitHitHandoff() {
+        // loc_6DB4E (sonic3k.asm:145030-145035) replaces the animation
+        // pointer. loc_84600 (sonic3k.asm:177706-177711) already cleared
+        // the timer when opening ended, so use the next pair on the first
+        // closing dispatch.
         diagnosticWaitHitHandoff = true;
-        // ROM sonic3k.asm:145026 — move.b #$C,routine(a0).
         state.routine = ROUTINE_CLOSING;
-        // ROM sonic3k.asm:145027 — bclr #6,$38(a0).
         openState = false;
         openSparkChildrenSpawned = false;
-        // Clear the top-hit latch so WaitHit can't re-fire if the code
-        // ever re-dispatches to routine A before T6 wires the Closing body.
-        statusBit6TopHit = false;
-        // ROM sonic3k.asm:145028-145029 writes only the raw-animation
-        // pointer and CloseGo callback; it does not run Set_Raw_Animation.
-        // Animate_RawMultiDelay pre-decrements anim_frame_timer before
-        // loading the next pair (sonic3k.asm:177649-177677). This compact
-        // raw-state representation therefore enters Closing with timer 1,
-        // matching the ROM-visible CloseGo frame at CNZ trace f15004.
-        startRawAnimationWithTimer(ANIM_CLOSING_FRAMES, 1);
+        startRawAnimation(ANIM_CLOSING_FRAMES);
         waitCallback = WaitCallback.CLOSE_GO;
     }
 
@@ -1250,22 +1081,12 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
      * participates in touch response.
      */
     private void onOpenGo() {
-        // ROM sonic3k.asm:145011 — move.b #$A,routine(a0).
+        // Obj_CNZMinibossOpenGo (sonic3k.asm:145015-145021) leaves
+        // the movement wait counter alone through both WaitHit and Closing.
         state.routine = ROUTINE_WAIT_HIT;
         mappingFrame = FRAME_BASE_OPEN;
-        // ROM sonic3k.asm:145012 — move.l #Obj_CNZMinibossChangeDir,$34(a0).
         waitCallback = WaitCallback.CHANGE_DIR;
-        // ROM sonic3k.asm:145010-145016 leaves $2E untouched; WaitHit and
-        // Closing idle without Obj_Wait, so ChangeDir resumes from this stored
-        // counter once CloseGo returns to Move (sonic3k.asm:145019-145034).
-        // ROM sonic3k.asm:145013 — bset #6,$38(a0). Open-state flag.
         openState = true;
-        // ROM sonic3k.asm:145014 — move.b #$7F,$3B(a0). $3B counter for
-        // T6 (sparks spawn cadence / ring-spray framing). Not tracked
-        // here because T5's WaitHit test only asserts the idle-vs-hit
-        // routine state, not the coil-sparks child effect.
-        // ROM sonic3k.asm:145015-145016 — CreateChild1_Normal from
-        // Child1_CNZCoilOpenSparks.
         spawnOpenSparkChildrenOnce();
     }
 
@@ -1282,16 +1103,10 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         waitCallback = callback;
     }
 
-    private void startRawAnimation(int[] frames, int[] delays, boolean holdFirstPair) {
+    private void startRawAnimation(int[] frames) {
         mappingFrame = frames[0];
         rawAnimPairIndex = 0;
-        rawAnimTimer = holdFirstPair ? delays[0] : 0;
-    }
-
-    private void startRawAnimationWithTimer(int[] frames, int initialTimer) {
-        mappingFrame = frames[0];
-        rawAnimPairIndex = 0;
-        rawAnimTimer = initialTimer;
+        rawAnimTimer = 0;
     }
 
     /**
@@ -1348,6 +1163,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
             case CHANGE_DIR -> onChangeDir();
             case OPEN_GO -> onOpenGo();
             case CLOSE_GO -> onCloseGo();
+            case END -> onEnd();
             case END_GO -> onEndGo();
             case NONE -> {
             }
@@ -1382,11 +1198,11 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
 
     public void onTopPieceHitBase() {
         diagnosticTopHitCheck = true;
-        if (!openState || statusBit6TopHit || state.defeated) {
+        if (!openState || topHitPending || topHitStunTimer > 0 || state.defeated) {
             return;
         }
         diagnosticTopHitAccepted = true;
-        simulateHitForTest();
+        topHitPending = true;
     }
 
     /**
@@ -1485,13 +1301,11 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
                 // Animate_RawMultiDelay body ticks $2E toward zero and fires
                 // OpenGo when the animation completes. Seed a fresh wait so
                 // updateOpening() has something to tick against.
-                startRawAnimation(ANIM_OPENING_FRAMES, ANIM_OPENING_DELAYS, false);
+                startRawAnimation(ANIM_OPENING_FRAMES);
                 waitCallback = WaitCallback.OPEN_GO;
             }
             case ROUTINE_WAIT_HIT -> {
-                // ROM: WaitHit body has no Obj_Wait tail. Clear any stale
-                // timer so the routine idles correctly until statusBit6TopHit
-                // flips via simulateHitForTest().
+                // Obj_CNZMinibossWaitHit does not tick a wait timer.
                 waitTimer = -1;
                 waitCallback = WaitCallback.NONE;
             }
@@ -1503,10 +1317,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
                 waitCallback = WaitCallback.NONE;
             }
             case ROUTINE_CLOSING -> {
-                // ROM: Closing is normally entered from handleWaitHitHandoff
-                // which writes $30 = Closing and $34 = onCloseGo without a
-                // Set_Raw_Animation reset (sonic3k.asm:145025-145034).
-                startRawAnimationWithTimer(ANIM_CLOSING_FRAMES, 1);
+                startRawAnimation(ANIM_CLOSING_FRAMES);
                 waitCallback = WaitCallback.CLOSE_GO;
             }
             default -> {
@@ -1543,33 +1354,6 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     }
 
     /**
-     * Simulates the top-piece hit signal — equivalent to the ROM
-     * {@code bset #6,status(a0)} at {@code CNZMiniboss_CheckTopHit}
-     * (sonic3k.asm:145507). Public for cross-package test access (T11
-     * integration test in {@code com.openggf.tests}); the {@code ForTest}
-     * suffix is the visibility marker.
-     *
-     * <p>T5 behaviour preserved: flipping {@link #statusBit6TopHit} is
-     * what lets {@link #updateWaitHit()} transition into Closing via
-     * {@link #handleWaitHitHandoff()} on the next dispatch.
-     *
-     * <p>T6 addition: also advances the shared boss hit counter and fires
-     * {@link #onHitTaken(int)}, mirroring the full {@code subq.b #1,$45(a0)}
-     * + {@code beq.s CNZMiniboss_BossDefeated} fallthrough from
-     * {@code CNZMiniboss_CheckTopHit}. Still bypasses {@code BossHitHandler}
-     * — invulnerability / palette-flash timing is orthogonal to the state
-     * machine these tests exercise, and running the real hit handler here
-     * would tangle palette-flash side effects into every defeat-path test.
-     */
-    public void simulateHitForTest() {
-        statusBit6TopHit = true;
-        if (state.hitCount > 0) {
-            state.hitCount--;
-            onHitTaken(state.hitCount);
-        }
-    }
-
-    /**
      * Test seam: arm {@link #ROUTINE_LOWER2} with an explicit countdown
      * ({@code $43(a0)}) and an explicit restore target for
      * {@code loc_6DB7E} (sonic3k.asm:145049 — {@code move.b $42(a0),routine(a0)}).
@@ -1588,7 +1372,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (state.defeated || isDormantBeforeStart()) {
+        if ((state.defeated && waitCallback != WaitCallback.END) || isDormantBeforeStart()) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.CNZ_MINIBOSS);
@@ -1631,7 +1415,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
                 | (parentSignalBit1 ? 0x02 : 0)
                 | (playerHitOpeningBlocked ? 0x08 : 0)
                 | (openState ? 0x40 : 0);
-        int status = statusBit6TopHit ? 0x40 : 0;
+        int status = (topHitStunTimer > 0 ? 0x40 : 0) | (state.defeated ? 0x80 : 0);
         return String.format(
                 "r=%02X xV=%04X yV=%04X wait=%d cb=%s map=%02X raw=%d/%d $38=%02X st=%02X hp=%d ph=%s/%s/%s top=%s/%s wh=%s sup=%s/%d gate=%s low=%d/%02X def=%s lastCb=%s",
                 state.routine & 0xFF,
@@ -1662,6 +1446,6 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     public boolean playingDefeat() {
-        return state.defeated && waitCallback == WaitCallback.END_GO;
+        return state.defeated && (waitCallback == WaitCallback.END || waitCallback == WaitCallback.END_GO);
     }
 }
