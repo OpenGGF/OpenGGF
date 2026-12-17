@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 
 import java.util.List;
@@ -22,11 +23,12 @@ import java.util.List;
  * 64 pixels wide, 16 tall. Each piece deletes itself by the centre's chunk distance (:3-21).
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjPlatformChain extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjPlatformChain extends TtzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** byte_20ED38 (byte_20ED38, objects/r4/platform_chain.asm:110-121): start angle and frame of each piece. */
     private static final int[][] PIECES = {{0x20, 0}, {0, 0}, {-0x20, 0}, {0x18, 1}, {0x10, 1}, {8, 1}, {-8, 1}, {-0x10, 1}, {-0x18, 1}};
 
-    private final int index;
+    private int index;
     private int routine;
     private int centreX;
     private int centreY;
@@ -98,7 +100,8 @@ public final class ObjPlatformChain extends TtzObject implements ReevaluatingSol
             centreX = x;
             centreY = y;
             for (int i = 1; i <= 8; i++) {
-                spawnChild(new ObjPlatformChain(this, i));
+                int pieceIndex = i;
+                spawnFreeChild(() -> new ObjPlatformChain(this, pieceIndex));
             }
         }
         angle = PIECES[index][0] & 0xFF;

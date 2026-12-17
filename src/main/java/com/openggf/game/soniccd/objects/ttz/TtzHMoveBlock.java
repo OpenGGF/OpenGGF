@@ -5,9 +5,11 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Tidal Tempest's horizontal moving blocks, object $24 ({@code HMoveBlockObject}, objects/r4/h_move_block.asm:3-612): the
@@ -32,7 +34,8 @@ import java.util.List;
  * Solid by SolidObject at the object's position ({@code sub_20C212}, :27-33), carrying with {@code oXVel}.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class TtzHMoveBlock extends TtzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** byte_20C77A (:506-513): the x offset and pace index of block n of subtype 5. */
     private static final int[][] PACE_START = {{0, 0}, {0x40, 1}, {0x80, 2}, {0xC0, 3}, {0x80, 4}, {0x40, 5}, {0, 0}};
     /** word_20C53C (:301-312): subtype 3's x offset, y offset and speed by block number. */
@@ -116,6 +119,11 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         return new TtzHMoveBlock(childSpawn(cx, cy, 0x24, subtype, 0), c, d);
     }
 
+    private boolean spawnCompanion(Supplier<TtzHMoveBlock> factory) {
+        TtzHMoveBlock spawned = spawnFreeChild(factory);
+        return spawned.getSlotIndex() >= 0 && !spawned.isDestroyed();
+    }
+
     // ---- subtype 0, 1, 7 (HMoveBlockObject_1) ----
 
     /** HMoveBlockObject_1_Routine0 (:60-117). */
@@ -127,15 +135,20 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         var36 = x;
         if (var3d == 0) {
             for (int d1 = 1; d1 <= 5; d1++) {                       // moveq #1,d1; moveq #4,d2; dbf
-                TtzHMoveBlock c = child(x, (y + d1 * 0x60) & 0xFFFF, 1, 0, d1);
-                c.var3a = (d1 * 0x20 + 0x10) & 0xFF;                // asl.b #5,d0; addi.b #$10,d0
-                spawnChild(c);                                      // bne.s loc_20C312: a failed spawn skips the child
+                int row = d1;
+                spawnCompanion(() -> {
+                    TtzHMoveBlock c = child(x, (y + row * 0x60) & 0xFFFF, 1, 0, row);
+                    c.var3a = (row * 0x20 + 0x10) & 0xFF;           // asl.b #5,d0; addi.b #$10,d0
+                    return c;
+                });                                                 // bne.s loc_20C312: a failed spawn skips the child
             }
         }
-        TtzHMoveBlock twin = child(spawnX(0xE0), y, 1, 1, 0);       // loc_20C318
-        twin.var36 = var36;
-        twin.var3a = var3a;
-        spawnChild(twin);
+        spawnCompanion(() -> {
+            TtzHMoveBlock twin = child(spawnX(0xE0), y, 1, 1, 0);   // loc_20C318
+            twin.var36 = var36;
+            twin.var3a = var3a;
+            return twin;
+        });
     }
 
     // ---- subtype 2 (HMoveBlockObject_3) ----
@@ -146,11 +159,13 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         if (var3c != 0) return;
         var36 = x;
         var32 = (x - 0x20) & 0xFFFF;
-        TtzHMoveBlock twin = child(spawnX(0x40), y, 2, 1, 0);
-        twin.var36 = var36;
-        twin.var32 = (twin.x + 0x20) & 0xFFFF;
-        twin.var3a = (var3a - 0x80) & 0xFF;
-        spawnChild(twin);
+        spawnCompanion(() -> {
+            TtzHMoveBlock twin = child(spawnX(0x40), y, 2, 1, 0);
+            twin.var36 = var36;
+            twin.var32 = (twin.x + 0x20) & 0xFFFF;
+            twin.var3a = (var3a - 0x80) & 0xFF;
+            return twin;
+        });
     }
 
     /**
@@ -174,9 +189,12 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         if (var3c == 0) {
             var36 = x;
             for (int d1 = 1; d1 <= 5; d1++) {                       // moveq #1,d1; moveq #4,d2; dbf
-                TtzHMoveBlock c = child(x, y, 3, d1, 0);
-                c.var36 = var36;
-                spawnChild(c);
+                int idx = d1;
+                spawnCompanion(() -> {
+                    TtzHMoveBlock c = child(x, y, 3, idx, 0);
+                    c.var36 = var36;
+                    return c;
+                });
             }
         }
         int[] row = GRID[Math.min(var3c, 5)];                       // loc_20C50C (:333-345)
@@ -214,10 +232,13 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         }
         if (var3c == 0) {
             var36 = x;
-            TtzHMoveBlock twin = child(spawnX(0), y, 4, 1, var3d);
-            twin.var36 = var36;
-            twin.setX(var36 + 0x80);
-            if (spawnChild(twin)) setX(var36 - 0x80);               // bne.s loc_20C698 skips the shift on a failed spawn
+            boolean spawned = spawnCompanion(() -> {
+                TtzHMoveBlock twin = child(spawnX(0), y, 4, 1, var3d);
+                twin.var36 = var36;
+                twin.setX(var36 + 0x80);
+                return twin;
+            });
+            if (spawned) setX(var36 - 0x80);                        // bne.s loc_20C698 skips the shift on a failed spawn
         }
         xSpeed = -0x200 & 0xFFFF;                                   // loc_20C698
     }
@@ -239,7 +260,8 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         var36 = x;
         if (var3c == 0) {
             for (int d1 = 1; d1 <= 4; d1++) {                       // moveq #1,d1; moveq #3,d2; dbf
-                spawnChild(child(x, (y + d1 * 0x40) & 0xFFFF, 5, d1, 0));
+                int idx = d1;
+                spawnCompanion(() -> child(x, (y + idx * 0x40) & 0xFFFF, 5, idx, 0));
             }
         }
         int[] start = PACE_START[Math.min(var3c, 6)];               // loc_20C762
@@ -275,9 +297,12 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         if (var3c == 0) {
             var36 = x;
             for (int d1 = 1; d1 <= 3; d1++) {                       // moveq #1,d1; moveq #2,d2; dbf
-                TtzHMoveBlock c = child(spawnX(-(d1 << 4)), (y + d1 * 0x20) & 0xFFFF, 6, d1, 0);
-                c.var36 = var36;
-                spawnChild(c);
+                int idx = d1;
+                spawnCompanion(() -> {
+                    TtzHMoveBlock c = child(spawnX(-(idx << 4)), (y + idx * 0x20) & 0xFFFF, 6, idx, 0);
+                    c.var36 = var36;
+                    return c;
+                });
             }
         }
         mapFrame = var3c;                                           // loc_20C8A0
@@ -306,10 +331,13 @@ public final class TtzHMoveBlock extends TtzObject implements ReevaluatingSolidO
         common(1, 0x40, 0x10);
         if (var3c == 0) {
             var36 = x;
-            spawnChild(child(x, (y - 0x60) & 0xFFFF, 4, 0, 8));     // the first spawn may fail: loc_20C9D4 follows either way
-            TtzHMoveBlock twin = child((var36 - 0x80) & 0xFFFF, y, 8, 1, 0);
-            twin.var36 = var36;
-            if (spawnChild(twin)) setX(var36 + 0x80);               // bne.s loc_20CA12 skips the shift on a failed spawn
+            spawnCompanion(() -> child(x, (y - 0x60) & 0xFFFF, 4, 0, 8)); // the first spawn may fail: loc_20C9D4 follows either way
+            boolean spawned = spawnCompanion(() -> {
+                TtzHMoveBlock twin = child((var36 - 0x80) & 0xFFFF, y, 8, 1, 0);
+                twin.var36 = var36;
+                return twin;
+            });
+            if (spawned) setX(var36 + 0x80);                        // bne.s loc_20CA12 skips the shift on a failed spawn
         }
         xSpeed = 0x200;                                             // loc_20CA12
     }

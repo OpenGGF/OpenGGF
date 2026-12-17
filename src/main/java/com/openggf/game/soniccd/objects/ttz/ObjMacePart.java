@@ -2,7 +2,10 @@ package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.TouchResponseProvider;
 
 import java.util.List;
@@ -15,7 +18,8 @@ import java.util.List;
  * A part deletes itself when its parent's ID is no longer the mace's ($36).
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-final class ObjMacePart extends TtzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+final class ObjMacePart extends TtzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
+        RewindRecreatable {
     private final ObjMace parent;
     /** The slot of {@code parent} the native child stores and tests each turn ({@code cmpi.b #$36,obj.id(a1)}). */
     private int parentSlot = -1;
@@ -24,13 +28,33 @@ final class ObjMacePart extends TtzObject implements TouchResponseProvider, Obje
     private int targetX;
     private int targetY;
 
-    ObjMacePart(ObjMace parent, boolean ball) {
-        super(childSpawn(parent.getX(), parent.getY(), 0x36, ball ? 0xFE : 0xFF, 0), "MacePart");
+    private ObjMacePart(ObjectSpawn spawn) {
+        this(spawn, null);
+    }
+
+    private ObjMacePart(ObjectSpawn spawn, ObjMace parent) {
+        super(spawn, "MacePart");
         this.parent = parent;
         this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
-        this.ball = ball;
+        this.ball = (spawn.subtype() & 0xFF) == 0xFE;
         width = 8;
         yRadius = 8;
+    }
+
+    ObjMacePart(ObjMace parent, boolean ball) {
+        this(childSpawn(parent.getX(), parent.getY(), 0x36, ball ? 0xFE : 0xFF, 0), parent);
+    }
+
+    @Override
+    public ObjMacePart recreateForRewind(RewindRecreateContext context) {
+        ObjMace owner = context.hasKnownConstructionFamily() ? context.capturedParent(ObjMace.class) : null;
+        return new ObjMacePart(context.spawn(), owner);
+    }
+
+    @Override
+    public void onUnload() {
+        super.onUnload();
+        if (parent != null) parent.partUnloaded(this);
     }
 
     void place(int x16, int y16) {

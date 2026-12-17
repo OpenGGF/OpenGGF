@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -12,7 +13,8 @@ import java.util.List;
  * from {@code -$300} with gravity {@code $18} and deletes itself when it turns downward.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjPointsPrize extends TtzObject implements ObjectVisualFacing.NonDirectional {
+public final class ObjPointsPrize extends TtzObject implements ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     static final int TILE = 0x036E;
     private int routine;
     private int yFixed;

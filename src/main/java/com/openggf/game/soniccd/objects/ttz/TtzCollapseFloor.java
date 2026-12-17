@@ -7,6 +7,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -89,8 +90,10 @@ public final class TtzCollapseFloor extends TtzObject implements ReevaluatingSol
         int d3 = (columns - 1) << 3;
         if (shift >= 0) d3 = -d3;
         // Two SpawnObject pieces; a failed first allocation skips the second (:86-102, bne.w loc_20F342).
-        if (spawnChild(new Piece(x + d3, y - 8, 4, tileWord, getSpawn()))) {
-            spawnChild(new Piece(x + d3, y + 8, 0, tileWord, getSpawn()));
+        int px = x + d3;
+        Piece upper = spawnFreeChild(() -> new Piece(px, y - 8, 4, tileWord, getSpawn()));
+        if (upper.getSlotIndex() >= 0 && !upper.isDestroyed()) {
+            spawnFreeChild(() -> new Piece(px, y + 8, 0, tileWord, getSpawn()));
         }
         // loc_20F342: TopSolidObject; beq; jsr GetOffObject (:104-108).
         if (solidObject(Entry.TOP) && player != null) {
@@ -132,7 +135,7 @@ public final class TtzCollapseFloor extends TtzObject implements ReevaluatingSol
 
     /** A falling piece: {@code oSubtype2} non-zero (objects/r4/collapse_floor.asm:128-176). */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-    static final class Piece extends TtzObject implements ObjectVisualFacing.NonDirectional {
+    static final class Piece extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         /** addi.l #$4000; cmpi.l #$160000; ble.s (:163-168). */
         private static final int GRAVITY = 0x4000, MAX_SPEED = 0x160000;
         private int routine;
@@ -140,11 +143,15 @@ public final class TtzCollapseFloor extends TtzObject implements ReevaluatingSol
         private int speed;
         private long yFixed;
 
+        private Piece(ObjectSpawn spawn) {
+            super(spawn, "Collapse floor piece");
+            this.yFixed = (long) y << 16;
+        }
+
         Piece(int x, int y, int timer, int tileWord, ObjectSpawn parent) {
-            super(new ObjectSpawn(x, y, parent.objectId(), 0, parent.renderFlags(), false, 0), "Collapse floor piece");
+            this(new ObjectSpawn(x, y, parent.objectId(), 0, parent.renderFlags(), false, 0));
             this.timer = timer;                                   // move.w #4,obj.var_2a(a1) for the upper piece only
             this.tileWord = tileWord;
-            this.yFixed = (long) y << 16;
         }
 
         @Override
