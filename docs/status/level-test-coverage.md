@@ -205,6 +205,10 @@ Knuckles traces advance. Their later combat and entry mismatches remain open.
 Launch Base Act 2 has focused checks for [linked boss platform carry](../architecture/validation/levels/s3k-lbz-act2.md#bobbing-boss-platform-carry-2026-12-01)
 and [spike-ball launch and finale rewind](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launch-and-finale-rewind-2026-12-01).
 
+The [Launch Base launcher check](../architecture/validation/levels/s3k-lbz-act2.md#passing-above-the-launcher)
+covers the upper bypass and a later camera entry into the arena,
+including rewind on either side of setup.
+
 The [Flying Battery pair](../architecture/validation/levels/s3k-fbz-act1.md#sonic-and-tails-through-the-act-transition-16-december-2026)
 now has fresh Act 1 input replays through the boss, signpost, results
 and Act 2 control at 320, 352, 400, 528 and 800 pixels. The 800-pixel
@@ -221,10 +225,6 @@ Replay and component checks also cover
 and [IceCap push state at the landing edge](../architecture/validation/levels/s3k-icz-act1.md#swing-platform-push-at-the-landing-edge-2026-12-01).
 Focused checks also cover [Launch Base defeat explosions and launch sequencing](../architecture/validation/levels/s3k-lbz-act2.md#defeat-explosions-and-launch-sequencer-2026-12-01)
 and [Flying Battery's spindash drop-off beside spikes](../architecture/validation/levels/s3k-fbz-act1.md#spindash-release-at-a-drop-off-2026-12-01).
-The [Launch Base launcher check](../architecture/validation/levels/s3k-lbz-act2.md#passing-above-the-launcher)
-covers the upper bypass and a later camera entry into the arena,
-including rewind on either side of setup.
-
 The [Launch Base collapse and sign windows](../architecture/validation/levels/s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
 cover four entrances to the Act 1 fight with limited-space and rewind
 controls. [Mushroom Hill](../architecture/validation/levels/s3k-mhz-act1.md#sparkles-on-the-falling-sign-16-december-2026)
