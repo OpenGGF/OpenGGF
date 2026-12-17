@@ -22,6 +22,13 @@ The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1
 follows Sonic and Tails from the plane intro through the first terrain
 change. It compares the tiles and the rendered scene on repeated runs.
 
+In Sonic 1, `TestFixedSlotShieldReplacementRestore` collects two shields
+during the object loop. Each restore mode must return one live shield in
+slot 6, bound to the player. The all-emerald Spring Yard 3 recording
+exercises the same replacement at row 7959. Restoring at row 9850 keeps
+the live shield. Movement alone passed even when the shield disappeared.
+The check leaves the animation phase on repeat pickup unverified.
+
 The individual act matrices record other affected contacts and transitions.
 In Aquatic Ruin 2, `TestS2ArzArrowGraphRewind` rewinds before and after
 an arrow leaves the pillar. It checks the firing boss and eyes, flight
