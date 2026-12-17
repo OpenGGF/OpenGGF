@@ -1175,8 +1175,13 @@ under the matching area heading; see the
   starts the collapse, release the spawn for reuse, and play the collapse sound
   once. They resume catching players on the following pass. The rock crusher
   starts moving the left camera bound on its second dispatch, allocates its
-  sprite mask after the crusher's own slot, and restores Fireworm and
-  Iwamodoki art when it retires. Its pieces break away as harmless debris
+  sprite mask and eight pieces after its own slot, and restores Fireworm
+  and Iwamodoki art when it retires. Its lower row throws pairs of rock
+  chips as it shakes. Grinding boulders can still scatter chips at the
+  screen edge. The swinging boulder stays active once it starts to
+  break loose and stops against the wall before rolling down the lower
+  slope. Explosions start as the crusher drops and finish even if the
+  crusher leaves the screen. Its pieces break away as harmless debris
   when the fallen crusher starts flickering, not when it is deleted. During
   its final wait the crusher stops drawing and leaves the touch list.
 

@@ -607,6 +607,11 @@ covers touch at the projectile's native centre, including the miss just above it
 The [Lava Reef wall ride record](../architecture/validation/levels/s3k-lrz-act1.md#wall-ride-capture-state)
 covers the rolling approach, capture state and unchanged rider position.
 
+The [Lava Reef debris tests](../architecture/validation/levels/s3k-lrz-act1.md#boulder-and-crusher-debris)
+cover the boulder's release at the edge of the screen, crusher slot
+order, chip bursts under slot pressure and rewind. Both acts share the
+code. The route and viewport gaps in their matrices remain open.
+
 LRZ1 slab and crusher maintenance (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
 records the collapse-pass rider, final release and crusher art submission

@@ -1963,6 +1963,13 @@ The focused selection exercises their dispatch or contact through the nearby
 object, route and rewind tests. The R7 route witnesses start in Act 1.
 Act 2 cold-route breadth, viewport coverage and native visuals remain open.
 
+## Debris at the screen edge
+
+The [Act 1 checks](s3k-lrz-act1.md#boulder-and-crusher-debris) exercise
+the shared boulder and crusher code, including an armed swing outside
+the placement window and rewind after a chip burst. They leave the
+Act 2 return routes, viewport matrix and full-act rewind open.
+
 ## Crusher-piece rebound and collision list order — 2026-12-03
 
 The Super Tails solo route exercises the late Flicky slots, the same-slot

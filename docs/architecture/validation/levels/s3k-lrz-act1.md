@@ -2049,6 +2049,36 @@ bugs remain unchanged. This short object check does not qualify cold routes,
 viewport/donor breadth, or whole-world rewind and forward replay; those inherited
 matrix obligations remain open.
 
+## Boulder and crusher debris
+
+`TestLrzSpikeBallChipThrow` places a grinding boulder with its centre
+outside the camera and part of its sprite still visible. The previous
+draw decides whether it can release a chip. A full slot range prevents
+both the chip and its random draw. The swinging variant also keeps its
+slot while armed, including the turn it breaks loose. Debug placement
+cannot arm it.
+
+`TestLrzBoulderTerrain` releases the swinging boulder from its Act 1
+placement over the real terrain. Both branches call
+`ObjCheckLeftWallDist_Part2` with X unchanged. Flipping the low
+nibble puts the first wall stop 13 pixels too far left on that update.
+The team recording puts it at (4769, 2091) after 270 updates. At
+update 483 it is grounded for one last chip before leaving the ledge.
+
+`TestLrzRockCrusherChips` starts the real crusher with free slots on
+both sides. The mask and eight pieces take later slots. The lower
+pieces release pairs of chips from their positions before the shake
+moves them. Each chip draws on its own turn, starts moving on the
+next turn and can then retire off screen. The test checks both pairs
+of lower pieces over a full 22-update cycle, the upper row, allocation
+with zero or one slot left and destructive rewind across the burst.
+`TestLrzRockCrusherExplosion` follows the controller from its first
+turn through retirement. It checks the first draw on the drop,
+subsequent explosions every three updates, the final occupied slot,
+owner removal, slot exhaustion and a destructive restore.
+
+These checks do not cover all act routes, viewport widths or checkpoints.
+
 ## Grinding boulder lifetime (2026-11-03)
 
 `loc_1B666` uses the placed X and coarse-back camera. The local regression now
