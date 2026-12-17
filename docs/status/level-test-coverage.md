@@ -634,6 +634,14 @@ through weapon changes, and the killing-hit handoff to the defeat routine.
 Other routes, viewport and donor combinations, and rewind through an active
 hit countdown remain open.
 
+Sonic 2 and Knuckles in Sonic 2 share the Metropolis long platform ($65).
+`TestS2MtzLongPlatformCogGraphRewind` restores two cogs with the same
+mounting point while only one platform moves. The draw frames must
+follow each platform's own travel with and without placement reuse.
+A departed platform's cog must stay in its slot and read zero travel.
+The test covers the cog animation, leaving riding and platform timing
+to the separate movement checks.
+
 S2 Metropolis rotating platforms ($6E) have balance width coverage
 and a stopped rider comparison in the Metropolis Act 3 complete-emerald
 replay. Other subtype, route and rider rewind checks remain open.
