@@ -1889,6 +1889,11 @@ under the matching area heading; see the
   a solid block or spinning column moves beyond its contact bounds.
   Releasing a spindash preserves an already-running Roll animation.
   Sonic stays seated on the opened capsule through the victory pose.
+  Repeated fan cycles retain the spin-down timer, so the water spray begins
+  pushing Knuckles at the same point as on the cartridge. The descending
+  platform keeps its last moved height, releases riders when its wait
+  underflows, and retires on its next update. The capsule preserves Knuckles'
+  ending pose when the solid check runs after results start.
   Saved returns reserve the
   title card's object slots before placement, and spinning columns use their
   original anchor to retire. This preserves bridge and wall contact order. Sonic and
@@ -1941,12 +1946,14 @@ under the matching area heading; see the
 
 - **Marble Garden Act 2 collapse:** Tails keeps his Wait pose at the edge of a
   falling rock carrier.
-  on the correct frame, so rolling Tails lands at the original height.
-  Repeated fan cycles retain the spin-down timer, so the water spray begins
-  pushing Knuckles at the same point as on the cartridge. The descending
-  platform keeps its last moved height, releases riders when its wait
-  underflows, and retires on its next update. The capsule preserves Knuckles'
-  ending pose when the solid check runs after results start.
+
+- Animals released from the floating capsules in **Angel Island**,
+  **Marble Garden**, **Launch Base** and **Lava Reef** wait on the
+  moving capsule, circle the player and fly away after the results.
+  The moving button and both propellers now follow the capsule on
+  their own turns. Releasing the animals no longer consumes extra
+  random numbers.
+  In Marble Garden, the capsule drifts left as the results appear.
 
 - **Marble Garden Act 2 end sequence:** the drilling boss finishes its movement
   before defeat, and the floating capsule initializes before it starts patrol.

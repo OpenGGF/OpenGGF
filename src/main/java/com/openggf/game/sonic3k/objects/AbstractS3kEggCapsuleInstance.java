@@ -9,7 +9,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-/** Fixed capsules share the opening sequence. Their button and results owners can differ. */
+/** Both orientations share the opening sequence. The button, rescued animals and results can differ. */
 public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstance {
     private static final int[] FRAGMENT_X = {0, -0x10, 0x10, -0x18, 0x18};
     private static final int[] ANIMAL_X = {0, -8, 8, 0x10, -0x10, -0x18, 0x18, -4, 4};
@@ -63,7 +63,7 @@ public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstan
         // velocity and delay from the even subtype without drawing Random_Number.
         for (int i = 0; i < ANIMAL_X.length; i++) {
             int index = i;
-            var animal = spawnChild(() -> new FbzEndEggCapsuleAnimalInstance(new ObjectSpawn(
+            var animal = spawnChild(() -> createCapsuleAnimal(new ObjectSpawn(
                     getX() + ANIMAL_X[index], getY() - 4, Sonic3kObjectIds.EGG_CAPSULE,
                     index << 1, 0, false, 0)));
             if (animal.getSlotIndex() < 0) return firstSlot;
@@ -71,6 +71,10 @@ public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstan
         spawnChild(() -> new FbzEndEggCapsuleExplosionController(new ObjectSpawn(
                 getX(), getY(), Sonic3kObjectIds.EGG_CAPSULE, 8, 0, false, 0)));
         return firstSlot;
+    }
+
+    protected AbstractObjectInstance createCapsuleAnimal(ObjectSpawn spawn) {
+        return new FbzEndEggCapsuleAnimalInstance(spawn);
     }
 
     static int[] fragmentOffsets() { return FRAGMENT_X.clone(); }

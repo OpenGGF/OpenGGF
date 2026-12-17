@@ -317,7 +317,6 @@ com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceController
 com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceController$PostResultsGradualMaxX
 com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance
 com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance$Aiz2ResultsScreenObjectInstance
-com.openggf.game.sonic3k.objects.Aiz2EndEggCapsuleInstance$HighPriorityAnimal
 com.openggf.game.sonic3k.objects.AizAct2CameraResizeController
 com.openggf.game.sonic3k.objects.AizBattleshipInstance
 com.openggf.game.sonic3k.objects.AizBattleshipPropellerInstance
@@ -827,6 +826,8 @@ com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Controller
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Ring
 com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance$Spawner
+com.openggf.game.sonic3k.objects.S3kFloatingEggCapsuleButton
+com.openggf.game.sonic3k.objects.S3kFloatingEggCapsulePropeller
 com.openggf.game.sonic3k.objects.S3kFreshTitleCardElementObjectInstance
 com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance
 com.openggf.game.sonic3k.objects.S3kGameOverCardObjectInstance
