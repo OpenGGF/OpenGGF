@@ -220,7 +220,11 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private boolean hitFlashBright;
     private boolean arenaGateInitialized;
     private boolean arenaGateComplete;
-    private S3kSharedBossCameraGate arenaCameraGate;
+    /**
+     * sub_85D6A/loc_85CA4 progress, captured in place so a recreated owner
+     * resumes a partially closed arena instead of completing a reset gate.
+     */
+    private final S3kSharedBossCameraGate arenaCameraGate = new S3kSharedBossCameraGate();
     private WaitCallback waitCallback;
     private StructuralChildElement[] structuralChildren;
     private int structuralBottomChildSlot;
@@ -325,11 +329,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
         hitFlashBright = false;
         arenaGateInitialized = false;
         arenaGateComplete = false;
-        if (arenaCameraGate == null) {
-            arenaCameraGate = new S3kSharedBossCameraGate();
-        } else {
-            arenaCameraGate.reset();
-        }
+        // The base constructor runs this before the gate field is initialized.
+        // The first arena update starts the lock.
         waitCallback = WaitCallback.NONE;
         structuralChildren = createStructuralChildren();
         structuralBottomChildSlot = -1;
