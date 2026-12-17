@@ -412,6 +412,24 @@ backup RAM and campaign progress. A separate case checks Start abort.
 Both local native recordings end with six UFOs remaining. A natural clear
 and parity for the original `SPEEND.MMD` credits presentation remain open.
 
+## When animated tiles control movement and damage
+
+In R32A the opposed drums at X $1938 read the same timer before the
+animation update. They move eight pixels in opposite directions when
+it reads zero. The reload of ten gives two moves in 22 calls.
+`TestCczDrumClock` checks every call on both sides of a full restore,
+the pixels in both destination windows and the ring animation.
+
+`TestWwzSparkClockDisc` checks the spark branch in the ten Wacky
+Workbench stage programs. R61C and R62C toggle the third animation
+byte. The R63C boss arena tests it but its two animators leave it zero.
+The test puts Sonic on actual R61C sparks with ten rings in each phase,
+then checks art and clock replay after two restores. R63C checks both
+sides of the first boss tile upload without repeating boss flag writes.
+
+These cases cover the contacts and the two animation owners. They do
+not cover every player path through the corresponding stages.
+
 ## Stage pictures and Wacky Workbench defeat fades
 
 `StageMainLoop` (common/main.asm:329-340) waits for `VBlankStage`

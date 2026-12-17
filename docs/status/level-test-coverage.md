@@ -416,6 +416,10 @@ The [Sonic CD results tally](../architecture/validation/levels/scd-stages.md#rew
 in Stardust Speedway and a live rewind through to Palmtree Panic act 2.
 The flower capsule still needs a corresponding transition check.
 
+The [Collision Chaos drum and Wacky Workbench spark checks](../architecture/validation/levels/scd-stages.md#when-animated-tiles-control-movement-and-damage)
+pair platform travel and damage with the active tile animation. They
+also cover rewind across an animation change.
+
 Sonic CD donor hosting (2026-11-16): the existing [stage matrix](../architecture/validation/levels/scd-stages.md#cartridge-donor-hosting-2026-11-16)
 records six cartridge-character R11A movement combinations, a Sonic 1 peel-out
 witness and reverse-direction boot coverage for the three cartridge games.
