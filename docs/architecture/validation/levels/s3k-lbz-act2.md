@@ -428,6 +428,19 @@ same `sub_1AAFC` sweep (sonic3k.asm:36024-36032) reaches its setup
 routine. Both the standalone and the slice record this order before
 the pan toward the launcher begins.
 
+## Rewinding the launcher countdown
+
+`TestOrdinaryBossCamera#launchBaseResumesCameraGateAndWaitAfterRewindRestore`
+rebuilds the placed launcher just after admission, with only Y locked and
+again after the runner appears. The test drives the camera to each bound
+and checks each update against uninterrupted play. The arena reaches both
+bounds by update 40 in this approach. The launcher still has to wait
+through update 120. `loc_85CA4` and `sub_85D6A` (sonic3k.asm:180575-180664)
+keep the timer alongside the lock. On update 121, `loc_73960`
+(sonic3k.asm:153462-153468) starts one runner and four platforms.
+The check covers the approach and the beginning of the fight. The routes
+above retain responsibility for the fight and launch.
+
 ## Spike-ball launcher platform release (2026-12-03)
 
 `TestLbzEndBossInstance#defeatedPlatformCarriesTailsBeforeReleasingAndReplacingItsSlot`

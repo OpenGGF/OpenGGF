@@ -99,7 +99,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
     // byte_73F3A: raw ROM subtype written to each launched ball ($39 counter & 7).
     private static final int[] LAUNCH_SUBTYPE_TABLE = {0, 2, 1, 2, 0, 1, 2, 1};
 
-    private transient S3kSharedBossCameraGate cameraGate;
+    private final S3kSharedBossCameraGate cameraGate = new S3kSharedBossCameraGate();
     private boolean cameraGateStarted;
     private boolean cameraRangeLatched;
     private boolean introStarted;
@@ -164,6 +164,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
 
     public LbzEndBossInstance(ObjectSpawn spawn) {
         super(spawn, "LBZEndBoss");
+        // initializeBossState runs in super, before the gate exists.
+        cameraGate.reset();
     }
 
     @Override
@@ -187,8 +189,6 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         // Pal_LBZEndBoss belong to loc_73906 after Check_CameraInRange admits it.
         collisionFlags = 0;
         collisionBackup = 0;
-        cameraGate = new S3kSharedBossCameraGate();
-        cameraGate.reset();
         cameraGateStarted = false;
         cameraRangeLatched = false;
         introStarted = false;
