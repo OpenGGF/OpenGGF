@@ -6,6 +6,7 @@ import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -24,7 +25,8 @@ import java.util.List;
  * else reads.
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     /** byte_20CF22 (objects/r8/trap_2.asm:180-236): subtype to part style, R82x. Entries 0-5 (the Y table has six rows). */
     private static final int[] STYLE_R82 = {0, 1, 2, 1, 0, 2};
     /** byte_20DB02 (objects/r8/trap_3.asm:159-215): the same for R83x. */
@@ -40,7 +42,8 @@ public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSoli
     /** loc_20D04E..loc_20D076 (objects/r8/trap_2.asm:363-393): the frames under the column at which a piece is added. */
     private static final int[] ADD_AT = {0x12C, 0x258, 0x348, 0x438};
 
-    private final int part;                      // oVar3D: 0 centre, 1 left, 2 right
+    /** oVar3D: 0 centre, 1 left, 2 right; extensions are rebuilt from their spawn, then restored. */
+    private int part;
     private final int subtype;                   // oSubtype
     private int style;                           // oVar3C
     private int routine;                         // oRoutine

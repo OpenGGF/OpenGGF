@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 
 import java.util.List;
@@ -34,7 +35,8 @@ import java.util.List;
  * has no such flag yet.
  */
 public final class ObjMmzSeesaw extends CdObject
-        implements ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+        implements ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     private enum Role { BODY, BALL, PLATFORM }
 
     /** {@code oVar3E} bits (:42, :61, :77 and the routines). */
@@ -47,9 +49,11 @@ public final class ObjMmzSeesaw extends CdObject
     private static final int[] RIDER_VELOCITY = {0, 8, 0x10, 8, 0, 0};     // byte_20B84A (:276-282)
     private static final int[] PLATFORM_OFFSET = {-0x2C, -0x1C, -0xC, 0xC, 0x1C};   // word_20B850 (:284-289)
 
-    private final Role role;
-    private final ObjMmzSeesaw body;
-    private final int originY;                    // oVar36
+    /** Which part this is; ball and platform spawned by Routine0 are rebuilt from their spawn, then restored. */
+    private Role role;
+    /** obj.var_32 of the ball and platform: the body's slot ({@code move.l a0,obj.var_32(a1)}, :60, :81). */
+    private int bodySlot = -1;
+    private int originY;                          // oVar36
     private int routine;
     private int bits;                             // oVar3E
     private int var30;
@@ -63,16 +67,21 @@ public final class ObjMmzSeesaw extends CdObject
     public ObjMmzSeesaw(ObjectSpawn spawn) {
         super(spawn, "Seesaw");
         this.role = Role.BODY;
-        this.body = null;
+        this.bodySlot = -1;
         this.originY = spawn.y();
     }
 
     private ObjMmzSeesaw(ObjMmzSeesaw body, Role role, int x, int y, int originY) {
         super(new ObjectSpawn(x, y, body.getSpawn().objectId(), 0, 0, false, 0), "Seesaw");
         this.role = role;
-        this.body = body;
+        this.bodySlot = body.getSlotIndex();
         this.originY = originY;
         this.routine = 2;
+    }
+
+    /** {@code movea.l obj.var_32(a0),a1}: the body in the stored slot. */
+    private ObjMmzSeesaw bodyObject() {
+        return slotOccupant(bodySlot) instanceof ObjMmzSeesaw b ? b : null;
     }
 
     @Override
@@ -171,7 +180,8 @@ public final class ObjMmzSeesaw extends CdObject
 
     private void ball() {
         // loc_20B716 (objects/r8/seesaw.asm:167-171) still applies the retained velocity while stopped.
-        if (!flags().timeStopped() && (body.bits & BIT_ACTIVE) != 0) {
+        ObjMmzSeesaw body = bodyObject();
+        if (!flags().timeStopped() && body != null && (body.bits & BIT_ACTIVE) != 0) {
             if ((bits & BIT_BODY_STARTED) == 0) {
                 ySpeed = (short) 0xD000;                                // move.w #object_pool,obj.y_speed(a0)
                 bits |= BIT_BODY_STARTED;
@@ -214,6 +224,8 @@ public final class ObjMmzSeesaw extends CdObject
     private void platform(PlayableEntity player) {
         // loc_20B7B8 (objects/r8/seesaw.asm:224-229).
         if (flags().timeStopped()) return;
+        ObjMmzSeesaw body = bodyObject();
+        if (body == null) return;
         if ((body.bits & BIT_ACTIVE) != 0 || solidObject(ReevaluatingSolidObject.Entry.SOLID)) {   // loc_20B7B8 / loc_20B7E2
             body.bits |= BIT_ACTIVE;
         }

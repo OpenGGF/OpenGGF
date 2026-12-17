@@ -5,6 +5,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -14,19 +15,21 @@ import java.util.List;
  * It is deleted when the beetle is gone.
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-final class MmzScarabShell extends MmzObject implements ObjectVisualFacing.NonDirectional {
-    private final MmzScarabBody beetle;          // oVar2A
-    /** The beetle's slot, which the shell tests each turn (objects/r8/scarab.asm:476-477). */
-    private final int beetleSlot;
+final class MmzScarabShell extends MmzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+    /** oVar2A: the beetle's slot, which the shell tests each turn (objects/r8/scarab.asm:476-477). */
+    private int beetleSlot = -1;
     private int routine;
     private int mapFrame;
     private int spriteFlip;
 
     MmzScarabShell(ObjectSpawn spawn, MmzScarabBody beetle, int spriteFlip) {
-        super(spawn, "ScarabShell");
-        this.beetle = beetle;
+        this(spawn);
         this.beetleSlot = beetle.getSlotIndex();
         this.spriteFlip = spriteFlip;
+    }
+
+    private MmzScarabShell(ObjectSpawn spawn) {
+        super(spawn, "ScarabShell");
         this.tileWord = MmzObjectArt.SCARAB_TILE;
         this.width = 0x20;
         this.yRadius = 0xB;

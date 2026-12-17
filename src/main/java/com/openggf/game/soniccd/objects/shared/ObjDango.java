@@ -28,6 +28,13 @@ public final class ObjDango extends SharedBadnik implements TouchResponseListene
     private int speed;                    // obj.var_2a (a long: x velocity, 16.16)
     private int height = HEIGHT;
     private int hitCount;                 // obj.collide_status
+    private final CdAnimator.StageRewind rewindAnimation = new CdAnimator.StageRewind(
+            () -> {
+                var provider = artProvider();
+                return provider != null ? provider.image() : null;
+            },
+            () -> animator,
+            restored -> animator = restored);
 
     public ObjDango(ObjectSpawn spawn) {
         super(spawn, "Dango");

@@ -586,6 +586,30 @@ passed through the final rows, 6,842 and 6,841 respectively. Both
 movies start from stage select. They do not test carrying a save or
 a time travel result into the fight.
 
+## Metallic Madness moving parts and contact
+
+Use the USA disc for these focused restores. Each test reconstructs the
+objects and checks the resulting play against the uninterrupted run.
+
+- `TestMmzChildRewindOwnership` follows the Scarab spawner after a beetle
+  leaves, restores the shell and monitor, and checks the buzzsaw handle
+  and both parts of a tube door in R81A and R82A.
+- `TestMmzSolidAndCrusherRewind` follows standing contact on the R81A
+  seesaw and R82A walker, then checks the spike extensions and tips in
+  R82A and R83C.
+- `TestMmzHazardAndCollapseRewind` checks blade movement and damage, the
+  laser that shrinks Sonic, and standing and falling floor pieces.
+- `TestMmzSpinPlatformRewind` checks the timed spin and the moving
+  followers, including the rider's release. `TestMmzVanishPlatformRewind`
+  checks R81A with Sonic on one of the smaller platforms. Each of
+  three restores must match the next 300 updates.
+- `TestObjDangoRewind` exercises the shared enemy in R71A. It checks
+  curling, rolling and contact through a restore. The longer R82A
+  recording also reaches the previously missing animation state.
+
+These cases use selected placements. They do not cover every moving
+surface, stage variant or player approach.
+
 ## Rewinding the results tally
 
 On the USA disc, `TestCdResultsRewind` reaches the R71A signpost with
