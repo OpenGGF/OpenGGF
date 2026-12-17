@@ -27,6 +27,7 @@ public class ARZBossEyes extends AbstractObjectInstance implements SpawnRewindRe
     private int renderFlags;
     private int eyesTimer;
     private int mappingFrame;
+    private transient ARZBossArrow linkedArrow;
 
     public ARZBossEyes(ObjectSpawn spawn) {
         super(spawn, "ARZ Boss Eyes");
@@ -35,6 +36,25 @@ public class ARZBossEyes extends AbstractObjectInstance implements SpawnRewindRe
         this.renderFlags = spawn.renderFlags();
         this.eyesTimer = EYES_DURATION;
         this.mappingFrame = EYES_MAPPING_FRAME;
+    }
+
+    void linkArrow(ARZBossArrow arrow) {
+        this.linkedArrow = arrow;
+    }
+
+    void unlinkArrow(ARZBossArrow arrow) {
+        if (this.linkedArrow == arrow) {
+            this.linkedArrow = null;
+        }
+    }
+
+    @Override
+    protected void onRemovedFromObjectManager() {
+        ARZBossArrow arrow = linkedArrow;
+        linkedArrow = null;
+        if (arrow != null) {
+            arrow.detachEyes(this);
+        }
     }
 
     @Override

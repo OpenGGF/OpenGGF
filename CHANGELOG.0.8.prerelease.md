@@ -896,6 +896,11 @@ under the matching area heading; see the
   The signpost keeps its moving sparkles through their final turn and
   shows the 100 points when a player knocks it back into the air.
 
+- Rewinding during the Aquatic Ruin boss fight no longer crashes when
+  an arrow is in play while Sonic is Super. The arrow still sticks
+  in the pillar and supports the player. If the pillar has no room
+  for its eyes, it leaves the next random choice alone.
+
 - **Hidden Palace saves** can rewind from the first playable frame without
   losing the pending art request. Knuckles also gets the same camera bounds
   and background after a restore. All three teams can save and reload the
