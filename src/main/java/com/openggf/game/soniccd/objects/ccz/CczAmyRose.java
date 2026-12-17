@@ -124,8 +124,8 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
     }
 
     /**
-     * :.SpawnMetalSonic (:337-346): SpawnObject, id $31 at ($500,$3E8), linked both ways. Without a free slot
-     * ({@code bne}) {@code var_34} stays zero and the next turn tries again.
+     * {@code .SpawnMetalSonic} (objects/r3/intro.asm:358-368) creates object $31 at ($500,$3E8)
+     * and links the two slots. If allocation fails, {@code var_34} stays zero and Amy tries again next turn.
      */
     private void spawnMetalSonic() {
         if (services().objectManager() == null) return;
