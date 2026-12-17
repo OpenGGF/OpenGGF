@@ -1013,6 +1013,15 @@ cover the affected object and animation passes in the standalone movies.
 
 ## Shared act-reload shield ownership
 
+Camera placement after a level load (2026-12-17) has a separate check.
+`TestCarriedShieldCameraInitialization` follows a Fire Shield through a
+synchronous continuation, a Bubble Shield through deferred placement and a
+Lightning Shield through repositioning with the title card present. It
+checks the exact object and slot after placement. A full reset still clears
+the shield, and moving the camera never restores a removed or destroyed
+shield. These checks cover the shared load path. Each zone's entry script
+and rendered shield pixels still need their own checks.
+
 The 2026-11-02 shield continuity regression
 `TestS3kActTransitionShieldContinuity` covers AIZ, HCZ, MGZ, CNZ, FBZ,
 ICZ, LBZ, MHZ, SOZ, LRZ and DEZ act-1 to act-2 reloads with their production
