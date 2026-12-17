@@ -2240,13 +2240,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
-    public void prepareLbzBigArmFloorTransition() {
-        if (lbzEvents != null) {
-            lbzEvents.prepareBigArmFloorTransition();
-        }
-    }
-
-    @Override
     public void preparePreloadedActTitleCardRuntimeArtAdmission() {
         if (lbzEvents != null) {
             lbzEvents.prepareRetainedTitleAct2SizeChange();
