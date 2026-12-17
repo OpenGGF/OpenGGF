@@ -457,7 +457,14 @@ horizontal fan pass. A
 preserves the previous animation when a slide consumes directional movement.
 Donor, viewport and contact rewind coverage remain open.
 
-S2 Oil Ocean has focused checks for a
+S2 Oil Ocean's
+[launcher transfer check](../../src/test/java/com/openggf/game/sonic2/objects/TestOozLauncherInteractOwner.java)
+breaks a floor block and follows the player from the invisible launcher
+through two transport balls. It recreates the objects on rewind, checks
+the restored link and verifies that only the ball moves the player after
+the transfer. The check uses Sonic and does not cover simultaneous riders.
+
+S2 Oil Ocean also has focused checks for a
 [popping lid's grounded edge push](../../src/test/java/com/openggf/level/objects/TestSolidObjectManager.java)
 and [touch suppression during Tails' deferred death fall](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuDespawnParity.java).
 The Act 1 complete-emerald replay passes through the lid's tail artwork and
