@@ -9,6 +9,7 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.debug.DebugOverlayManager;
@@ -428,6 +429,32 @@ class TestEngine {
         assertTrue(Engine.shouldRenderPerformanceOverlay(GameMode.LEVEL, true, false));
         assertFalse(Engine.shouldRenderPerformanceOverlay(GameMode.SPECIAL_STAGE, false, false));
         assertFalse(Engine.shouldRenderPerformanceOverlay(GameMode.SPECIAL_STAGE, true, true));
+    }
+
+    @Test
+    void firstMusicFadeAfterResumeContinuesTheGameAudioHistory() {
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        try {
+            var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager(), audio);
+            audio.stopMusic();
+            var saved = audio.captureLogicalSnapshot();
+            var commands = audio.commandTimeline().entries();
+            audio.fadeOutMusic(); // Parking starts on the same frame as the snapshot.
+            audio.update();
+            audio.stopMusic();
+            assertTrue(audio.commandTimeline().entries().getLast().frame() > saved.commandTimelineFrame());
+
+            SuspensionTestAccess.binding(engine).capture().restoreAudio(saved);
+            audio.fadeOutMusic(); // Leave the resumed screen immediately.
+
+            var resumed = audio.commandTimeline().entries();
+            assertEquals(commands, resumed.subList(0, commands.size()));
+            assertEquals(commands.size() + 1, resumed.size());
+            assertEquals(saved.commandTimelineFrame(), resumed.getLast().frame());
+            assertEquals(saved.commandTimelineNextOrder(), resumed.getLast().order());
+        } finally {
+            audio.destroy();
+        }
     }
 
     @Test
@@ -1085,10 +1112,14 @@ class TestEngine {
     }
 
     private static Engine newTestEngine(SonicConfigurationService config, GraphicsManager graphics) {
+        return newTestEngine(config, graphics, mock(AudioManager.class));
+    }
+
+    private static Engine newTestEngine(SonicConfigurationService config, GraphicsManager graphics, AudioManager audio) {
         return new Engine(new EngineContext(
                 config,
                 graphics,
-                mock(AudioManager.class),
+                audio,
                 mock(RomManager.class),
                 mock(PerformanceProfiler.class),
                 mock(DebugOverlayManager.class),

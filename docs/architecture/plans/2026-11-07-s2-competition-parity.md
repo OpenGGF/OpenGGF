@@ -238,12 +238,27 @@ Held rewind is off (D2).
 | --- | --- | --- | --- | --- | --- |
 | EHZ 1 | Production `Visit` through menu, title card, gameplay, signpost and act results (`TestSonic2CompetitionVisit`) | Exact to 2894 (finish/flow/zone) and to the end of five shorter recordings | C2b four cold pairs 1.1-1.4%; title card exact apart from seam rows | Views, teleport, title card and roster restore tests | Native lag from 2895; badnik and monitor in both views, zone results |
 | EHZ 2 | Loaded through the act-results flow in the same test | None (comparisons stop at act 1 lag) | None | As EHZ 1 | Native route and pictures |
-| MCZ 1 | Menu entry; six-act load and camera checks | Exact 827 rows to 2151 | C1b start pair 3.33% (before display owners) | As EHZ 1 | Full traversal, results, cold pictures |
+| MCZ 1 | [Title to both players moving](#split-screen-entry-from-the-title), six-act load and camera checks | Exact 827 rows to 2151 | C1b start pair 3.33% (before display owners) | As EHZ 1 | Full traversal, results, cold pictures |
 | MCZ 2 | Load and camera checks only | None | None | As EHZ 1 | Native route and pictures |
 | CNZ 1 | Menu entry; slot and cage dual-capture tests | Exact to 5896 and 2151; planner route exact to 1852 | C1b start pair 4.55% | Slot-machine codec, cage and prize restore | `Obj86` landing at 1853 (lane F); mid-flip and spinning-reel pictures |
 | CNZ 2 | Load and camera checks only | None | None | As CNZ 1 | Native route and pictures |
 | Special stage | Menu and tiebreaker entry through the production halfpipe (`TestSonic2CompetitiveHalfpipeFactory`, `TestCompetitiveHalfpipe*`) | Exact 1288-1310 | `TestCompetitiveHalfpipeEgl` (engine only) | Halfpipe owners registered with the live registry | Ring, checkpoint and result progression; native pictures |
 | Menus and results | Title, 2P menu, act/zone/game results and exits (`TestSonic2CompetitionGameResultsExit`, `TestSonic2CompetitionMusic`) | Menu Start pause latch checked on native cold and warm runs | 224-line menu and results references exist | Menu and results owners registered | Zone results and tiebreaker native routes (lane P routes b and c) |
+
+### Split-screen entry from the title
+
+On `f4c931f19f`, choosing 2 PLAYER and Mystic Cave crashed during the
+title card. Drawing the menu set Sonic's camera Y to zero.
+SwScrl_MCZ_2P (s2.asm:16645-16672) divides Y by three and subtracts
+320 in Act 1. The resulting negative offset sent the scroll reader
+past all 24 rows. `TestViewportLifecycleContract` checks that drawing
+the competition screen leaves both camera coordinates alone.
+
+With the fix, a fresh REV01 launch through the shelf and title at
+320 pixels reached the start with camera Y at 1,612. Holding Right on
+both controllers for 45 frames moved Sonic and Tails 48 pixels each.
+The same offscreen check reached player control in Emerald Hill and
+Casino Night. This covers entry and movement only.
 
 ## Open items
 

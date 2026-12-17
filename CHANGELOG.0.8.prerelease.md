@@ -1911,6 +1911,8 @@ under the matching area heading; see the
 - **Sonic 2 SEGA and title screens:** the original music-stop request goes
   through the sound mailbox, so an admitted stop waits for a compressed song
   load to finish before it takes effect.
+  Resuming from the game shelf drops the shelf's music commands so pressing
+  Start on the title screen can fade the music in the right order.
 
 - **Original Sonic 3 SEGA chant:** music and sound requests left in the
   mailbox at entry or written while the chant plays no longer start after it.
@@ -2741,6 +2743,8 @@ under the matching area heading; see the
   Cave, Casino Night or the special stage. Each zone plays two acts with
   separate rings, lives, score, time and results, then zone and game results
   with their own music; a tied zone goes to a special-stage tiebreaker.
+  Mystic Cave now keeps Sonic's camera in place through the title card
+  and starts without crashing.
   EHZ spiral jumps now retain airborne state and upward velocity when releasing
   the invisible path controller, including simultaneous two-human routes.
   A frozen Stageplay EHZ route now races both humans concurrently in each act,
