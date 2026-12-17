@@ -921,7 +921,7 @@ slot-phased floor checks.
 It starts a fresh Act 1 at `($0060,$076C)`, checks CPU Tails' leader,
 and runs the pending initial sprite pass before the first input.
 The five recordings in `src/test/resources/routes/s3k/` contain only
-the first controller's buttons. They were authored on `d39dffefeb`
+the first controller's buttons. The originals used `d39dffefeb`
 with the floating platform fix using the historical cold-route driver
 from `4dc3f63510`. The driver handles moving platforms and the approach
 to the boss. The test reads the resulting movies without that driver.
@@ -933,6 +933,22 @@ to the boss. The test reads the resulting movies without that driver.
 | 400 | `fbz1-team-cold-released-fbz2-400.bk2` | 25,553 |
 | 528 | `fbz1-team-cold-released-fbz2-528.bk2` | 28,760 |
 | 800 | `fbz1-team-cold-released-fbz2-800.bk2` | 26,126 |
+
+The 17 December repairs cover the two widest team routes. The
+TechnoSqueek range correction in `0281b6954c` keeps an enemy on screen
+that the original recordings passed without touching. At 800 pixels,
+the enemy at `($05C8,$0A48)` is 776 pixels to the right of the camera
+when it appears. The old route bounced at input 1,993 and died at
+2,651. Jumping without holding right at 1,986 avoids the bounce.
+At 528 pixels the first bounce came at 1,755. The new route starts
+the jump at 1,756 instead of 1,749. Inputs count from zero.
+
+Both movies keep their lengths and their original prefixes. Steering
+through later platforms and chains brings the team back to the same
+exit. At 528 pixels 55 input rows changed, with the last 5,883 unchanged.
+At 800 pixels 12 changed, with the last 9,180 unchanged. The other
+three team movies are unchanged. These are engine routes. Cartridge
+timing at the wider sizes remains unverified.
 
 Each replay reaches the miniboss, six scripted impacts, defeat, signpost,
 results and released Act 2 control without losing the player.
