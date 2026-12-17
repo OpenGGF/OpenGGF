@@ -1850,3 +1850,30 @@ drives the final approach, fight and flight from a declared solo Sonic
 position at 320 and 800. The native-width team run enters from Act 1,
 continues through the full act and reaches the same ending load. The
 other rosters and a wide incoming route remain separate obligations.
+
+## Chainspike at the range boundary (2026-12-17)
+
+In Tails' `ssz_2` recording, the body in slot 16 and the children in
+slots 22–25 hold `Delete_Current_Sprite` at 4,405 and are gone at 4,406.
+`Sprite_CheckDeleteTouch` (sonic3k.asm:179103-179110) checks the body's
+position after movement. The body releases its placement for respawn
+before the slots are freed.
+
+`TestChainspikeRetirement` crosses that boundary, rewinds from an empty
+list and returns the camera within range. Both timelines must free all
+five slots on the next pass. A waiting placeholder can still leave
+immediately. A separate check reads the collision list during the wait,
+active and retirement passes of Chainspike and Spikebonker. Waiting bodies
+and the retiring mace head must stay out of that list, even if their
+collision bytes are zero. The list controls which target a Flicky can
+consider. These checks alone do not establish its flight path.
+
+A second check followed the four birds in Tails’ `ssz_2` recording.
+The waiting guard used to enter the search list at 4323. That moved
+the search cursor, so bird 103 chose the guard at 4337. The cartridge
+sends bird 104. Keeping the waiting guard out of the list gives bird
+104 the target. It reaches (11120, 667) at 4406 and hits the guard in
+slot 11 at 4407. The comparison used only rows with a recorded bird
+position. Of 7,618 paired positions, 1,085 differed before the change
+and none differed after it. The missing animal draw at 4409 had left
+656 different random states. All 5,067 paired states now agree.

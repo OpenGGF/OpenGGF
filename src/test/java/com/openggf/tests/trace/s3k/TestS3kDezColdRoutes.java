@@ -7,6 +7,8 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.badniks.ChainspikeBadnikInstance;
+import com.openggf.level.objects.ExplosionObjectInstance;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
@@ -27,6 +29,9 @@ import java.util.EnumMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * #229. Play the original movie from a fresh Death Egg start table. Only the
@@ -99,6 +104,8 @@ class TestS3kDezColdRoutes {
         var timing = TraceExecutionModel.forGame(meta.game());
         var lagRows = new ArrayList<Integer>();
         var splitRows = new ArrayList<Integer>();
+        int chainspikeBodySlot = -1;
+        List<Integer> chainspikeChildSlots = List.of();
         for (int row = 0; row < FIRST_CAMPAIGN_BEAM_HIT; row++) {
             var raw = trace.getFrame(row);
             TraceFrame previous = row == 0 ? null : trace.getFrame(row - 1);
@@ -119,11 +126,27 @@ class TestS3kDezColdRoutes {
             assertMotion(raw.sidekick(), tails, "Tails" + at);
             assertEquals(trace.cpuStateForFrame(row, "tails").cpuRoutine(),
                     tails.getCpuController().getDiagnosticRomCpuRoutine(), "Tails CPU" + at);
-            if (row == 582 || row == 583) {
-                long family = objects.getActiveObjects().stream().filter(object ->
-                        object instanceof ChainspikeBadnikInstance
-                        || object instanceof ChainspikeBadnikInstance.ChainspikeChild).count();
-                assertEquals(row == 582 ? 5 : 0, family, "Chainspike family" + at);
+            if (row >= 582 && row <= 584) {
+                // Touch_EnemyNormal (sonic3k.asm:20981-21009) replaces the body.
+                // Go_Delete_Sprite (sonic3k.asm:179227-179230) keeps the four
+                // children in their own slots for the remainder of the pass.
+                var bodies = objects.activeObjectsOfType(ChainspikeBadnikInstance.class);
+                var children = objects.activeObjectsOfType(ChainspikeBadnikInstance.ChainspikeChild.class);
+                assertEquals(row == 582 ? 1 : 0, bodies.size(), "Chainspike body" + at);
+                assertEquals(row == 584 ? 0 : 4, children.size(), "Chainspike children" + at);
+                var slots = children.stream().map(child -> child.getSlotIndex()).sorted().toList();
+                if (row == 582) {
+                    chainspikeBodySlot = bodies.getFirst().getSlotIndex();
+                    chainspikeChildSlots = slots;
+                } else if (row == 583) {
+                    assertEquals(chainspikeChildSlots, slots, "retiring child slots" + at);
+                    assertInstanceOf(ExplosionObjectInstance.class,
+                            NativeSstSlotAccess.currentOwner(objects, chainspikeBodySlot), "body slot" + at);
+                }
+                for (var child : children) {
+                    assertEquals(row == 582, child.publishesTouchResponseListEntryThisFrame(), "touch" + at);
+                    assertEquals(row == 582, child.getCollisionFlags() != 0, "collision" + at);
+                }
             }
 
             // LevelLoop (sonic3k.asm:7916-7932) ran both players before the

@@ -39,8 +39,8 @@ import java.util.List;
  * badnik hits.
  *
  * <p><b>The charge is a decelerating launch, not a patrol.</b> {@code $2E(a0)} is zero out of
- * the RAM wipe and {@code SetUp_ObjAttributes} does not write it (:41083-41092), so
- * {@code Obj_Wait}'s first {@code subq.w #1} goes negative immediately (:180328-180334) and the
+ * the RAM wipe and {@code SetUp_ObjAttributes} does not write it (:176992-177007), so
+ * {@code Obj_Wait}'s first {@code subq.w #1} goes negative immediately (:178040-178049) and the
  * body launches on its first update in routine 2. {@code loc_91CA6} (:199287-199293) loads
  * {@code x_vel} from {@code $3E(a0)} — {@code -$1200}, negated for a {@code render_flags} bit 0
  * placement (:199279-199286) — and {@code $40(a0)} from {@code $3C(a0)} ({@code $180}), then
@@ -96,8 +96,11 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
     private static final int RAW_ANIM_LOOPS = 6;
     private static final int[] RAW_ANIM_FRAMES = { 0, 3 };
 
-    /** {@code Chainspike_Index} (:199247-199253). */
-    private enum Routine { INIT, WAITING, CHARGING, REACTING, HOLDING, RECOVERING }
+    /**
+     * {@code Chainspike_Index} (:199247-199253), plus {@code DELETE}: the
+     * {@code Delete_Current_Sprite} pointer {@code loc_85094} (:179045-179048) installs.
+     */
+    private enum Routine { INIT, WAITING, CHARGING, REACTING, HOLDING, RECOVERING, DELETE }
 
     private Routine routine = Routine.INIT;
     /** {@code $3E(a0)}: the launch velocity, negated at the end of every charge. */
@@ -137,9 +140,8 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
 
     @Override
     public void onUnload() {
-        // Sprite_CheckDeleteTouch -> loc_85094 sets status bit 7 before
-        // scheduling Delete_Current_Sprite. The manager owns our offscreen
-        // removal; publish its equivalent here so later child slots cannot
+        // The manager still retires the undrawn Obj_WaitOffscreen placeholder
+        // and level teardown. Publish status bit 7 so a later child slot cannot
         // keep following an already-unregistered body.
         if (!isDestroyed()) ObjectLifetimeOps.destroyRespawnableOffscreen(this);
     }
@@ -149,7 +151,13 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
         if (isDestroyed()) {
             return;
         }
-        // Obj_WaitOffscreen (:199240).
+        if (routine == Routine.DELETE) {
+            // Delete_Current_Sprite (:36148-36165) frees the slot on the
+            // dispatch after loc_85094 installed it.
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            return;
+        }
+        // Obj_WaitOffscreen (:180362-180392), called from Obj_Chainspike (:199240).
         if (waitingForOnscreen) {
             if (placeholderRenderedOnscreen) {
                 waitingForOnscreen = false;
@@ -189,6 +197,14 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
             }
             default -> { }
         }
+        // Obj_Chainspike (:199239-199245) ends in Sprite_CheckDeleteTouch on the
+        // post-move X. loc_85088 clears the respawn bit, sets status bit 7 and
+        // leaves Delete_Current_Sprite for the next dispatch, without touch or
+        // draw this frame (:179103-179110, :179039-179048).
+        if (!isInRange()) {
+            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+            routine = Routine.DELETE;
+        }
         updateDynamicSpawn(currentX, currentY);
     }
 
@@ -211,7 +227,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
         routine = Routine.WAITING;
     }
 
-    /** {@code Obj_Wait} :180328-180334, whose handler here is {@code loc_91CA6}. */
+    /** {@code Obj_Wait} :178040-178049, whose handler here is {@code loc_91CA6}. */
     private void objWait() {
         if (--waitTimer >= 0) {
             return;
@@ -265,7 +281,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     /**
-     * {@code Animate_RawGetFaster} :181477-181511 over {@code byte_91F06}: two frames a loop,
+     * {@code Animate_RawGetFaster} :177845-177898 over {@code byte_91F06}: two frames a loop,
      * the per-frame delay counting {@code 5,4,3,2,1,0} as it wraps, then six more wraps at zero
      * before {@code $2F} reaches the script's loop limit and {@code $34(a0)} is called.
      */
@@ -299,7 +315,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
         if (++rawLoops < RAW_ANIM_LOOPS) {
             return;
         }
-        // loc_84790's tail (:181507-181511): bclr #5,$38(a0) then jsr ($34(a0)) = loc_91D12.
+        // loc_84750's tail (:177890-177893): bclr #5,$38(a0) then jsr ($34(a0)) = loc_91D12.
         rawAnimRunning = false;
         routine = Routine.HOLDING;
         extendSignal = true;
@@ -313,6 +329,15 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
     /** {@code bclr #1,$38(a1)} in {@code loc_91E22} (:199437-199438). */
     void clearExtendSignal() {
         extendSignal = false;
+    }
+
+    /**
+     * Status bit 7 while this slot still runs: {@code loc_85094} (:179045-179048) has
+     * installed {@code Delete_Current_Sprite}, so {@code Child_DrawTouch_Sprite} and
+     * {@code Child_AddToTouchList} (:178144-178163) take {@code Go_Delete_Sprite}.
+     */
+    boolean isDeletePending() {
+        return routine == Routine.DELETE;
     }
 
     /** {@code btst #1,render_flags(a0)} of the parent: this placement's Y flip. */
@@ -329,8 +354,29 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Only the undrawn placeholder takes loc_85AF0's immediate delete
+        // (:180381-180388). The active body owns Sprite_CheckDeleteTouch.
+        return !waitingForOnscreen;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_WaitOffscreen (sonic3k.asm:180362-180394) also returns
+        // without adding a slot on the turn it restores the body routine.
+        return !waitingForOnscreen && routine != Routine.INIT && routine != Routine.DELETE;
+    }
+
+    @Override
     public int getCollisionFlags() {
-        return waitingForOnscreen || routine == Routine.INIT ? 0 : super.getCollisionFlags();
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (routine != Routine.DELETE) {
+            super.appendRenderCommands(commands);
+        }
     }
 
     @Override
@@ -442,6 +488,13 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
         private int collisionFlags;
         private byte collisionProperty;
         private int mappingFrame;
+        /** {@code Go_Delete_Sprite} (:179227-179230) has installed {@code Delete_Current_Sprite}. */
+        private boolean deletionScheduled;
+
+        /** Probe constructor for orphan rewind recreation after the parent slot is gone. */
+        private ChainspikeChild(ObjectSpawn spawn) {
+            this(spawn, null, 0);
+        }
 
         ChainspikeChild(ObjectSpawn spawn, ChainspikeBadnikInstance body, int index) {
             super(spawn, "ChainspikeChild" + index);
@@ -458,15 +511,33 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            if (body == null || body.isDestroyed()) {
-                // Child_CheckParent (:180636-180648).
+            if (deletionScheduled) {
+                // Delete_Current_Sprite (:36148-36165) on the following dispatch.
                 ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            if (body == null || body.isDestroyed()) {
+                // Touch_EnemyNormal (:20989, :21008) sets parent status bit 7 and
+                // rewrites the parent slot to Obj_Explosion in place. On the next
+                // child pass, Child_DrawTouch_Sprite / Child_AddToTouchList
+                // (:178144-178163) sees bit 7 and takes Go_Delete_Sprite
+                // (:179227-179230): no touch entry or draw, slot freed next pass.
+                deletionScheduled = true;
                 return;
             }
             if (isSpike()) {
                 updateSpike();
             }
             updateDynamicSpawn(anchorX(), anchorY());
+            if (body.isDeletePending()) {
+                // loc_91D52 and loc_91E72 still run their routine and
+                // Refresh_ChildPosition, then Child_DrawTouch_Sprite or
+                // Child_AddToTouchList sees the parent's status bit 7 and takes
+                // Go_Delete_Sprite: no touch entry or draw, and the slot stays
+                // busy until the next dispatch (:199351-199356, :199460-199462,
+                // :178144-178163, :179227-179230).
+                deletionScheduled = true;
+            }
         }
 
         /** {@code loc_91D8C} / {@code loc_91DE2} :199394-199458. */
@@ -571,7 +642,12 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public int getCollisionFlags() {
-            return body == null || body.isDestroyed() ? 0 : collisionFlags;
+            return publishesTouchResponseListEntryThisFrame() ? collisionFlags : 0;
+        }
+
+        @Override
+        public boolean publishesTouchResponseListEntryThisFrame() {
+            return !isDestroyed() && !deletionScheduled;
         }
 
         @Override
@@ -607,9 +683,13 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
-            // Child_CheckParent deletes a child on its next update when the owner
-            // has retired. That one-frame orphan must stay an orphan on restore.
-            ObjectRefId id = context.identityTable().map(table -> table.encodeObject(body)).orElse(null);
+            // Child_DrawTouch_Sprite / Child_AddToTouchList (:178144-178163) retire
+            // the child via Go_Delete_Sprite (:179227-179230) when the parent is
+            // gone. A retired/destroyed parent stays null on restore while
+            // deletionScheduled preserves whether Go_Delete_Sprite already ran.
+            ObjectRefId id = body == null || body.isDestroyed()
+                    ? null
+                    : context.identityTable().map(table -> table.encodeObject(body)).orElse(null);
             if (context.identityTable().isPresent() && body != null && !body.isDestroyed() && id == null) {
                 throw new IllegalStateException("Live Chainspike parent has no rewind identity");
             }
@@ -633,7 +713,7 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (!isSpike()) {
+            if (!isSpike() || isDestroyed() || deletionScheduled) {
                 // loc_91E5A's children have no mappings of their own; they are touch boxes.
                 return;
             }
@@ -675,6 +755,10 @@ public final class ChainspikeBadnikInstance extends AbstractS3kBadnikInstance
 
         public int mappingFrameForTest() {
             return mappingFrame;
+        }
+
+        public boolean deletionScheduledForTest() {
+            return deletionScheduled;
         }
     }
 }
