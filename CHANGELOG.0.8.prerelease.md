@@ -1027,6 +1027,11 @@ under the matching area heading; see the
   Closing a headless session releases its replay input, including after a
   verification mismatch, so the next session can use live controls.
 
+- Rewinding during the Sonic CD results tally now keeps the time and
+  ring bonuses together and lets the next act start. Recording rewind
+  history also works through the boss escapes in Collision Chaos and
+  Stardust Speedway.
+
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period. Sonic CD accounts for the stage
   graphics wait, palette fade and first gameplay interrupt separately from the

@@ -217,6 +217,9 @@ final class CczBossMachine extends CczBossPiece implements TouchResponseAttackab
                 // BossMachine_HitPhase_Defeated: frame 4, then 2.
                 mapFrame = 4;
                 if (eggman != null) eggman.startEscape(yWord());
+                // boss.eggman_link is read only by the hit phases (objects/r3/boss.asm:426, 436); this is the last
+                // one, and Eggman deletes himself at the end of his escape while the machine may still wait.
+                eggman = null;
                 mapFrame = 2;
             }
         }
