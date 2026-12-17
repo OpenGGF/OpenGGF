@@ -114,7 +114,6 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
 
     // Invisible launcher states per player (ROM routine 6 states).
     private final Map<AbstractPlayableSprite, LauncherPlayerState> playerStates = new IdentityHashMap<>();
-    private static final Map<AbstractPlayableSprite, OOZLauncherObjectInstance> activeLaunchers = new IdentityHashMap<>();
 
     private final SolidObjectParams solidParams;
 
@@ -398,7 +397,13 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
         player.setPushing(false);
         player.setAir(true);
         player.setOnObject(true);
-        activeLaunchers.put(player, this);
+        // loc_25002 (s2.asm:51147-51165) also writes this routine-6 launcher's
+        // own SST slot to interact(a1). The player had stood on the block whose
+        // slot is now fragment piece 0; without this write a later interact
+        // read (the S2 sidekick despawn comparator, object edge balance, rewind
+        // relink) would follow the moving fragment instead of this launcher.
+        // loc_25036 never clears interact on release, so neither do we.
+        player.setLatchedSolidObject(spawn.objectId(), this);
 
         // Play roll sound (ROM: move.w #SndID_Roll,d0; jsr PlaySound)
         try {
@@ -419,13 +424,13 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
         player.setControlLocked(false);
         player.setAir(true);
         player.setOnObject(false);
-        activeLaunchers.remove(player, this);
     }
 
     @Override
     public void releasePlayersForVisualDirection() {
         for (var entry : playerStates.entrySet()) {
-            if (entry.getValue().launcherState != 0 && activeLaunchers.get(entry.getKey()) == this) {
+            if (entry.getValue().launcherState != 0
+                    && entry.getKey().getLatchedSolidObjectInstance() == this) {
                 releaseTrackedPlayer(entry.getKey());
             }
         }
@@ -473,18 +478,18 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
         return camera == null || camera.isOnScreen(player);
     }
 
-    public static void clearActiveLauncherFor(AbstractPlayableSprite player) {
-        OOZLauncherObjectInstance launcher = activeLaunchers.remove(player);
-        if (launcher != null) {
-            LauncherPlayerState state = launcher.playerStates.get(player);
-            if (state != null) {
-                state.launcherState = 0;
-            }
+    /**
+     * Obj48's loc_252F0 (s2.asm:51331-51342) reaches this routine-6 launcher
+     * through the on_object player's interact slot and clears only that
+     * player's objoff_2C/objoff_36 routine byte. Obj3D_InvisibleLauncher
+     * (s2.asm:51085-51096) keeps each player's state at those offsets, so it
+     * stops moving the player when Obj48 takes over.
+     */
+    void clearRoutineForInteractingPlayer(AbstractPlayableSprite player) {
+        LauncherPlayerState state = playerStates.get(player);
+        if (state != null) {
+            state.launcherState = 0;
         }
-    }
-
-    public static void clearActiveLaunchers() {
-        activeLaunchers.clear();
     }
 
     // ========================================================================

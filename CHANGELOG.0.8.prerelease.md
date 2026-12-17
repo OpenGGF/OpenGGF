@@ -2518,8 +2518,9 @@ under the matching area heading; see the
   rewinding to the frame between those updates.
 
 - In **S2 Oil Ocean**, launcher balls can catch a player moved into range
-  earlier in the same object pass. The same slot rule applies in Knuckles
-  in Sonic 2.
+  earlier in the same object pass. Rewinding between a broken launcher
+  block and the next ball no longer doubles the player's speed. The same
+  fixes apply in Knuckles in Sonic 2.
 
 - **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
   phases, and each laser hitbox uses the position from its last completed
