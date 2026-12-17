@@ -331,6 +331,11 @@ records the native slot and movement on rows 417–418. Manager tests cover
 both dispatch orders, a full object table and recreation between passes.
 Other placements, routes and full-world rewind remain open.
 
+The [Hydrocity rocket checks](../architecture/validation/levels/s3k-hcz1-sonic.md#rocket-slots-at-defeat-2026-12-17)
+follow the four rockets, engine and exhausts through firing, slot pressure,
+defeat and the sign handoff. The firing and handoff cases force object
+recreation during rewind.
+
 The [Hydrocity current and bar check](../architecture/validation/levels/s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
 follows Knuckles through a star post, the conveyor and the falling pieces.
 The [Act 2 handoff](../architecture/validation/levels/s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)

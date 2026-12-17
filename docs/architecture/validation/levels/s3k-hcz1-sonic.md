@@ -833,3 +833,24 @@ The controller now rides to the last tile before pressing Jump.
 I checked the Act 2 handoff at 320 and the arena lock at 800 with
 ordinary inputs. This changes only the test controller. The rewind
 windows, width list and reload checks are unchanged.
+
+## Rocket slots at defeat (2026-12-17)
+
+`HCZMinibossLoop_Init` (sonic3k.asm:139384-139398) creates the four rockets
+and engine in `Child1_HCZMiniboss_RocketsEngine` order
+(sonic3k.asm:140715-140726). Each rocket then creates its own exhaust.
+In the team `hcz_2` recording the rockets occupy slots 11–14, the engine
+15 and the exhausts 16–19. At 5,614 the rockets become moving debris
+while the other five parts select deletion. Those five slots are free at
+5,615. The rockets still occupy their slots at 5,678 when the music fade
+and results controller take 16 and 17. The controller needs room after
+its own slot for the carriers and transition bubbles.
+
+`TestHczMinibossPartSlots` checks the order with a real object manager,
+stops at the first failed allocation, checks the lower pair's initial
+wait, and rewinds through firing. The engine's fire-shield contact and
+the four exhaust entries use the low bit of the interrupt count.
+With the S3K ROM, two additional cases follow the debris, explosion
+controller and sign through destructive rewind. The miniature arena
+checks relative slots. The recording remains the reference for the
+actual slot numbers and downstream bubble draws.
