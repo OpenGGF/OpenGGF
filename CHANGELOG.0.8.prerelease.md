@@ -300,6 +300,10 @@ under the matching area heading; see the
   countdown to pick where its panel falls. Rewinding a grab restores
   all three poles.
 
+- Getting hurt in Sonic CD now scatters rings in the right order.
+  In Tidal Tempest, this keeps the next boss missile on course and
+  restores the missing underwater hit.
+
 - Sonic CD rings now reconnect to their original placements after a
   restore. Rings at the same position keep separate collection bits,
   and the replay no longer searches the layout again on every frame.

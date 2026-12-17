@@ -460,6 +460,22 @@ rows have no lag. The lossless PNGs are user-local, under
 `rehost-boss-wwz/{R63C,R63D}-fades/pictures/`, indexed by trace row.
 The cartridge palette upload paths need their own displayed-frame checks.
 
+## Tidal Tempest damage and lost rings
+
+The USA R43C and R43D idle boss recordings exercise a hit while a
+bubble is about to disappear. The first lost ring claims a slot on
+contact. Its own turn allocates the rest, including a slot the bubble
+has since freed. A later missile then runs after the boss and hits
+on input row 4536 in R43C and 4492 in R43D. Check the next 67 movement
+updates as well as the ring count. Both idle recordings are local
+measurements. The installed fight recordings do not take this hit.
+
+`TestLostRingSpillAtOwnerTurn` checks the order without media. It
+covers damage during the player's scan and during object execution,
+a pickup before the first lost ring runs, a full table and slots on
+both sides of the object currently running. Additional time periods
+and other simultaneous hazards remain unsampled.
+
 ## Palmtree Panic and Quartz Quadrant object order (2026-12-16)
 
 `TestSonicCdRunChain` reconstructs the native dynamic slots from
