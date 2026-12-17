@@ -300,6 +300,15 @@ The positioned propeller and early thruster are controlled witnesses. In both
 stock WFZ traces the thruster child arrives after its cue drains. The tests
 leave full-route pixel parity and other preloaded sprite sheets open.
 
+In `TestCheckpointStarpostGraphRewind`, a player with 50 rings activates a
+Sonic 2 checkpoint. The test rebuilds both posts at the same coordinates,
+checks the orbit of all four stars twice and enters a Special Stage.
+It checks sidekick contact, expiry of the moving ball and removal of the
+original post separately. The Sonic 1 and Sonic 3 & Knuckles cases cover
+a turn of the ball and the restored bonus star type. They stop before entry.
+In the Knuckles Chemical Plant 2 recording, check the input immediately
+after the last level update too. The movie requests a Special Stage there.
+
 S2 checkpoint and contact maintenance uses the stock EHZ1 return, both EHZ2
 boss-to-results routes, both Sky Chase campaign segments and the Wing Fortress
 level-select control. Focused fixtures cover the boss child slots, dormant
