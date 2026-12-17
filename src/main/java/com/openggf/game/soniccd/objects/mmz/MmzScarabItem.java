@@ -8,6 +8,7 @@ import com.openggf.game.soniccd.objects.common.CdMonitorItem;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
 import com.openggf.level.objects.TouchResponseListener;
@@ -25,11 +26,11 @@ import java.util.List;
  * tells the beetle ({@code oColStatus} 1). The kind in {@code oSubtype2} (0-7) is the monitor's animation.
  */
 final class MmzScarabItem extends MmzObject
-        implements ReevaluatingSolidObject, TouchResponseProvider, TouchResponseListener, ObjectVisualFacing.NonDirectional {
-    private final MmzScarab spawner;             // oVar2A
-    /** The slot of {@code spawner} the native child stores and tests each turn ({@code cmpi.b #$2F,obj.id(a1)}). */
+        implements ReevaluatingSolidObject, TouchResponseProvider, TouchResponseListener, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
+    /** oVar2A: the spawner's slot, which the monitor tests each turn ({@code cmpi.b #$2F,obj.id(a1)}). */
     private int spawnerSlot = -1;
-    private final int kind;
+    private int kind;                            // oSubtype2
     private int routine;
     private int phase;                           // oRoutine2: 0 resting, nonzero falling after a bounce
     private int yVel;
@@ -40,10 +41,18 @@ final class MmzScarabItem extends MmzObject
     private CdAnimator animator;
 
     MmzScarabItem(ObjectSpawn spawn, MmzScarab spawner, int kind) {
-        super(spawn, "ScarabItem");
-        this.spawner = spawner;
+        this(spawn);
         this.spawnerSlot = spawner == null ? -1 : spawner.getSlotIndex();
         this.kind = kind;
+    }
+
+    private MmzScarabItem(ObjectSpawn spawn) {
+        super(spawn, "ScarabItem");
+    }
+
+    /** {@code movea.w obj.var_2a(a0),a1}: the spawner in the stored slot. */
+    private MmzScarab spawner() {
+        return slotOccupant(spawnerSlot) instanceof MmzScarab spawner ? spawner : null;
     }
 
     @Override
@@ -97,7 +106,8 @@ final class MmzScarabItem extends MmzObject
 
     /** ScarabObject_0_Routine4 (objects/r8/scarab.asm:567-604): the monitor breaks. */
     private void broken(PlayableEntity player) {
-        MmzScarabBody beetle = spawner.body();
+        MmzScarab spawner = spawner();
+        MmzScarabBody beetle = spawner == null ? null : spawner.body();
         if (beetle != null) beetle.touchedByMonitor();               // move.b #1,oColStatus(a6)
         if (player != null && solidObject(Entry.SOLID)) {            // sub_20E2F6; beq
             com.openggf.level.objects.ObjectManagerInternalAccess.releaseFromReevaluatingSolid(
@@ -170,6 +180,13 @@ final class MmzScarabItem extends MmzObject
     public void onUnload() {
         super.onUnload();
         despawned = true;
+    }
+
+    /** The spawner keeps only what this monitor's slot shows it next turn, never the removed instance. */
+    @Override
+    protected void onRemovedFromObjectManager() {
+        MmzScarab spawner = spawner();
+        if (spawner != null) spawner.itemRemoved(this);
     }
 
     public int mapFrame() { return mapFrame; }

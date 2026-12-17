@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 
 import java.util.List;
@@ -29,7 +30,7 @@ public final class MmzBuzzsaw extends MmzObject implements TouchResponseProvider
     private int spriteFlip;
     private int mapFrame;
     private com.openggf.game.soniccd.objects.common.CdAnimator animator;
-    private Handle handle;
+    private Handle handle;                       // oVar3A
 
     public MmzBuzzsaw(ObjectSpawn spawn) {
         super(spawn, "Buzzsaw");
@@ -177,17 +178,19 @@ public final class MmzBuzzsaw extends MmzObject implements TouchResponseProvider
      * behind the saw at the point the rail starts, deleted when the saw is gone.
      */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-    static final class Handle extends MmzObject implements ObjectVisualFacing.NonDirectional {
-        private final MmzBuzzsaw parent;
-    /** The slot of {@code parent} the native child stores and tests each turn ({@code cmpi.b #$27,obj.id(a1)}). */
-    private int parentSlot = -1;
+    static final class Handle extends MmzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+        /** oVar2A: the saw's slot, which the handle tests each turn (loc_20CBDC, objects/r8/buzzsaw.asm:162-165). */
+        private int parentSlot = -1;
         private boolean initialised;
         int flips;
 
         Handle(ObjectSpawn spawn, MmzBuzzsaw parent) {
+            this(spawn);
+            this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
+        }
+
+        private Handle(ObjectSpawn spawn) {
             super(spawn, "BuzzsawHandle");
-            this.parent = parent;
-        this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
             this.priority = 4;                       // oPriority + 1 of the parent's 3 (loc_20CAA8, :59-80)
             this.tileWord = MmzObjectArt.BUZZSAW_TILE;
         }

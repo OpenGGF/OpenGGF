@@ -436,6 +436,10 @@ local. The allocation and pickup tests run without a disc.
 [Palmtree Panic and Quartz Quadrant](../architecture/validation/levels/scd-stages.md#palmtree-panic-and-quartz-quadrant-object-order-2026-12-16)
 check the ring bank, dynamic slot changes, nearby positions and the restored scorpion family.
 
+[Metallic Madness moving parts](../architecture/validation/levels/scd-stages.md#metallic-madness-moving-parts-and-contact)
+have repeated restore checks for rider contact, damage, beam and blade
+timing and the Scarab's links after defeat.
+
 Sonic CD stages (2026-11-13): the [Sonic CD stage matrix](../architecture/validation/levels/scd-stages.md)
 records, for all 70 USA stage programs, which are certified by a native full-act
 route to their end, which by a 14-second fixture only, and the boss recordings.

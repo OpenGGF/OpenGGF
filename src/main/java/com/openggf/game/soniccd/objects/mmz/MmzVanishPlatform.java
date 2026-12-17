@@ -7,6 +7,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -15,10 +16,12 @@ import java.util.List;
  * a $10 box that waits, animates in, stands solid for 120 frames (top only), vanishes and returns, forever. The placed
  * object (subtype 0-2) also spawns the platforms its data set lists (off_20D7F2, :168-188), each a copy with subtype
  * $FF that deletes itself when its parent is gone or has moved. Only the placed object runs CheckObjectDespawn2,
- * against its initial X (on-screen objects stay, object_spawn.asm:316-329).
+ * against its initial X (on-screen objects stay, object_spawn.asm:316-329). The parent link is the ROM's slot word, so
+ * a destructive rewind rebuilds each child from its spawn and captured scalars without an object reference.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzVanishPlatform extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class MmzVanishPlatform extends MmzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /**
      * off_20D7F2 (:168-188): per subtype the first delay, then the children as (delay, dx, dy).
      */
@@ -28,34 +31,45 @@ public final class MmzVanishPlatform extends MmzObject implements ReevaluatingSo
             {{0x5A}, {0xB4, 0x20, 0x10}, {0x10E, 0x40, 0x20}},
     };
 
-    private final MmzVanishPlatform parent;      // oVar2C of a child, null for the placed object
-    /** The placed object's slot: a child tests the ID byte and the origin there each turn. */
-    private final int parentSlot;
-    private final int parentX;                   // oVar2E: the placed object's X
-    private final int parentY;                   // oVar30: the placed object's Y
+    /**
+     * oVar2C of a child: the placed object's slot, whose ID byte and origin the child tests each turn. Captured as a
+     * scalar so a rebuilt child keeps testing the same slot, as the ROM's word does.
+     */
+    private int parentSlot = -1;
+    private int parentX;                         // oVar2E: the placed object's X
+    private int parentY;                         // oVar30: the placed object's Y
     private int routine;
     private int delay;                           // oVar2A
     private int mapFrame;
     private boolean standing;                    // oVar3F
-    private CdAnimator animator;
-    private boolean initialised;
+    /** AnimateObject's cursor (anim_id, previous anim, script frame, timer); the rewind keeps it through StageRewind. */
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
 
+    /**
+     * The placed object, or a rewind shell of either kind. A child spawn (subtype $FF) gets the state loc_20D5D4 gives
+     * it; the rewind capture then restores its timer, routine, animation and oVar2C/oVar2E/oVar30.
+     */
     public MmzVanishPlatform(ObjectSpawn spawn) {
-        this(spawn, null, 0);
-    }
-
-    private MmzVanishPlatform(ObjectSpawn spawn, MmzVanishPlatform parent, int delay) {
         super(spawn, "VanishPlatform");
-        this.parent = parent;
-        this.parentSlot = parent == null ? -1 : parent.getSlotIndex();
-        this.delay = delay;
-        this.parentX = parent == null ? spawn.x() : parent.parentX;
-        this.parentY = parent == null ? spawn.y() : parent.parentY;
-        if (parent != null) setup();
+        this.parentX = spawn.x();
+        this.parentY = spawn.y();
+        if (isChild()) setup();
     }
 
+    /** loc_20D5D4 (:64-76): a child of {@code parent} with the listed delay and the parent's origin and slot. */
+    private MmzVanishPlatform(ObjectSpawn spawn, MmzVanishPlatform parent, int delay) {
+        this(spawn);
+        this.parentSlot = parent.getSlotIndex();   // move.w a0,obj.var_2c(a1)
+        this.delay = delay;                        // move.w (a5)+,obj.var_2a(a1)
+        this.parentX = parent.parentX;             // sub_20D606: obj.x(a0) -> var_2e(a6)
+        this.parentY = parent.parentY;             // sub_20D606: obj.y(a0) -> var_30(a6)
+    }
+
+    /** {@code tst.b obj.subtype(a0); bpl.s} (:4-5, :22-23): children carry subtype $FF. */
     private boolean isChild() {
-        return parent != null;
+        return (spawn.subtype() & 0x80) != 0;
     }
 
     /** sub_20D606 (objects/r8/vanish_platform.asm:84-99). */
@@ -71,7 +85,8 @@ public final class MmzVanishPlatform extends MmzObject implements ReevaluatingSo
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (isChild() && !(slotHoldsId(parentSlot, spawn.objectId()) && slotOccupant(parentSlot) instanceof MmzVanishPlatform live
-                && live.x == parentX && live.y == parentY)) {
+                && live.parentX == parentX && live.parentY == parentY)) {
+            // The child compares its oVar2E/oVar30 with the slot occupant's own oVar2E/oVar30, not its position.
             setDestroyed(true);                   // loc_20D6C2: DeleteObject (VanishPlatformObject :3-15; loc_20D6C2 :155-158)
             return;
         }
