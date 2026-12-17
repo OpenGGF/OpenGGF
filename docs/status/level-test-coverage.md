@@ -398,6 +398,10 @@ and [Toxomister gas](../architecture/validation/levels/s3k-lrz-act2.md#toxomiste
 now have focused donor coverage. Full donated routes, periods, teams and
 viewports remain open.
 
+The [Tidal Tempest damage cases](../architecture/validation/levels/scd-stages.md#tidal-tempest-damage-and-lost-rings) follow the lost rings and
+the next missile through both idle boss fights. The recordings are
+local. The allocation and pickup tests run without a disc.
+
 [Palmtree Panic and Quartz Quadrant](../architecture/validation/levels/scd-stages.md#palmtree-panic-and-quartz-quadrant-object-order-2026-12-16)
 check the ring bank, dynamic slot changes, nearby positions and the restored scorpion family.
 
