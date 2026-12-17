@@ -278,7 +278,11 @@ public final class MhzSwingBarVerticalObjectInstance extends AbstractObjectInsta
         state.cooldown = 8;
         ObjectControlState.none().applyTo(player);
         player.setObjectMappingFrameControl(false);
+        // loc_3F1C8 (sonic3k.asm:83705-83710) writes a word to anim,
+        // clearing prev_anim too. A roll on the next pass restarts even
+        // if the player rolled into the bar. Jump release writes a byte.
         player.setAnimationId(Sonic3kAnimationIds.WALK);
+        player.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WALK.id());
         // ROM loc_3F1C8 (sonic3k.asm:83710): move.w x_pos(a0),x_pos(a1) touches only the pixel word,
         // leaving x_sub untouched.
         NativePositionOps.writeXPosPreserveSubpixel(player, spawn.x());

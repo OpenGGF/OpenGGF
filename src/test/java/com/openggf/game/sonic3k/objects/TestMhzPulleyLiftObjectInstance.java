@@ -18,6 +18,7 @@ import com.openggf.tests.TestablePlayableSprite;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -41,6 +42,24 @@ class TestMhzPulleyLiftObjectInstance {
         AbstractObjectInstance.resetCameraBoundsForTests();
         SessionManager.clear();
         GameModuleRegistry.reset();
+    }
+
+    @Test
+    void holdingDownChangesThePoseOnlyAfterCaptureOnAnUnextendedHandle() {
+        var world = new World();
+        world.placeLift(0x20);
+        fall(world.lead, LEFT);
+        fall(world.partner, RIGHT);
+        world.lead.setDirectionalInputPressed(false, true, false, false);
+        world.step();
+        assertEquals(0x90, world.lead.getMappingFrame());
+        assertEquals(0x90, world.partner.getMappingFrame());
+        world.step();
+        assertEquals(0x91, world.lead.getMappingFrame());
+        assertEquals(0x90, world.partner.getMappingFrame());
+        assertEquals(Y + 60, world.lead.getCentreY());
+        world.step();
+        assertEquals(Y + 64, world.lead.getCentreY());
     }
 
     @ParameterizedTest

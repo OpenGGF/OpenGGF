@@ -748,6 +748,10 @@ under the matching area heading; see the
   applies gravity on the first gameplay pass.
   On Sonic's solo route, Tails stops drifting when Sonic lands and flies
   out of the picture at the original speed.
+  Sticky vines keep their visible tip and grip together. A rider stays
+  upright near the edge of a compressed cap. Holding Down on a pulley
+  changes the grip on the next update. The vertical bar restarts the
+  roll when it lets go automatically.
   The act queues the miniboss body and log art on arena setup.
   The miniboss seeds its random sequence from the interrupt clock.
   Pollen that starts level with the ground now gains speed immediately
@@ -756,7 +760,9 @@ under the matching area heading; see the
   first movement pass.
   The defeated miniboss keeps its object slot for the signpost controller.
   The signpost keeps its full landing countdown and applies the grounded
-  victory pose when it allocates the results object.
+  victory pose when it allocates the results object. After results, the
+  sign controller releases both players in turn with nearby objects.
+  This keeps the team from pushing against a monitor too early.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.
   The handoff resets the mushroom caps' bobbing counter before the normal
@@ -780,7 +786,10 @@ under the matching area heading; see the
 - **Mushroom Hill's Act 2 leaf blower** submits its Switch art on the
   switch's first dispatch. Each carrier sets the lift pose on its own first
   dispatch and starts moving the player on its next. The press and
-  switch retire on their own object passes.
+  switch retire on their own object passes. The press stops dropping
+  leaves when it clears the screen. Cluckoid's wind acts in turn with
+  nearby pulley handles, and Dragonfly's tail finishes its movement
+  before its parts disappear.
 
 - **Mushroom Hill Act 2** submits the end-boss terrain, body, pillar and spike
   art through the runtime decompression queues, preserving the order from
@@ -799,6 +808,9 @@ under the matching area heading; see the
 - **Mushroom Hill Act 2** preserves the end boss's fractional position at the
   arena anchor and retains the logical pad on the first locked walkoff pass.
   The walkoff and ship also use the native helper that clears Tails’ logical pad.
+  The chase redraw starts when the camera freezes. The ship's flame stays
+  with the ship when the camera moves ahead. Boss explosions finish
+  their animations even after they move out of view.
   After the ship escapes, pushing against the capsule supplies a jump press
   while the walkoff script continues to hold Right.
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
@@ -1679,7 +1691,9 @@ under the matching area heading; see the
   so the pollen cap and random draws follow the cartridge. Mushroom catapult
   caps now run in their own slots, so a drill can release Sonic before the
   side cap checks his footing. Jumping off a mushroom parachute preserves
-  Sonic’s position as the roll starts. A parachute with no remaining riders
+  Sonic’s position as the roll starts. A hit during the ride keeps its full
+  knockback. The parachute clears its contact on release, even when a
+  platform has already caught the rider. A parachute with no remaining riders
   drifts away without grabbing another player. Carrying parachutes now check
   terrain at the upper and lower corners of both sides. Spilled rings now wait
   for their owner slot to dispatch before claiming slots for the rest of the spill.

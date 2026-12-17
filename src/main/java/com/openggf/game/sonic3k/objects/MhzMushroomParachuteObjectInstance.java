@@ -211,13 +211,15 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
             releaseGrabbedPlayer(slot, null, false);
             return;
         }
-        if (player.getDead() || player.isDebugMode()) {
+        // sub_3F5C2 (sonic3k.asm:83980-83994) checks visibility first.
+        // Hurt, death and debug then branch straight to loc_3F666, past
+        // the -$100 impulse at loc_3F660 (sonic3k.asm:84026-84034).
+        if (player.hasRenderFlagOnScreenState() && !player.isRenderFlagOnScreen()) {
             player.setYSpeed((short) INVALID_RELEASE_Y_VELOCITY);
             releaseGrabbedPlayer(slot, player, false);
             return;
         }
-        if (player.hasRenderFlagOnScreenState() && !player.isRenderFlagOnScreen()) {
-            player.setYSpeed((short) INVALID_RELEASE_Y_VELOCITY);
+        if (player.isHurt() || player.getDead() || player.isDebugMode()) {
             releaseGrabbedPlayer(slot, player, false);
             return;
         }
@@ -232,11 +234,19 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
         }
     }
 
+    private static void releaseControl(AbstractPlayableSprite player) {
+        // sub_3F5C2 (sonic3k.asm:83980-83999) and loc_3F666
+        // (sonic3k.asm:84029-84034) clear interact even if a landing has
+        // replaced it since the previous carry. The standing bit survives.
+        player.setInteractSlotIndex(0);
+        player.setLatchedSolidObjectId(0);
+        ObjectControlState.none().applyTo(player);
+        player.setObjectMappingFrameControl(false);
+    }
+
     private void releaseGrabbedPlayer(PlayerSlot slot, AbstractPlayableSprite player, boolean jumpRelease) {
         if (player != null) {
-            ObjectControlState.none().applyTo(player);
-            player.setObjectMappingFrameControl(false);
-            player.setLatchedSolidObjectId(0);
+            releaseControl(player);
             if (jumpRelease) {
                 if (player.isLeftPressed()) {
                     player.setXSpeed((short) -RELEASE_X_VELOCITY);
@@ -313,20 +323,23 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
         carriedYVelocity = motion.yVel;
     }
 
+    // Obj_MHZMushroomParachute (sonic3k.asm:83884-83892) gives the cap
+    // a 32-pixel extent on both axes. Its wall sensor is shorter.
+    @Override public int getOnScreenHalfWidth() { return 0x20; }
+    @Override public int getOnScreenHalfHeight() { return 0x20; }
+
     private void handleFallingOffscreenCleanup() {
-        if (isOnScreen()) {
+        // loc_3F544 and loc_3F572 read the previous sprite pass before
+        // moving X out of range (sonic3k.asm:83924-83940,83943-83961).
+        if (isWithinSolidContactBounds()) {
             return;
         }
         motion.x = OFFSCREEN_SENTINEL_X;
         if (grabbedPlayer != null) {
-            ObjectControlState.none().applyTo(grabbedPlayer);
-            grabbedPlayer.setObjectMappingFrameControl(false);
-            grabbedPlayer.setLatchedSolidObjectId(0);
+            releaseControl(grabbedPlayer);
         }
         if (nativeP2GrabbedPlayer != null) {
-            ObjectControlState.none().applyTo(nativeP2GrabbedPlayer);
-            nativeP2GrabbedPlayer.setObjectMappingFrameControl(false);
-            nativeP2GrabbedPlayer.setLatchedSolidObjectId(0);
+            releaseControl(nativeP2GrabbedPlayer);
         }
         grabbed = false;
         grabbedPlayer = null;

@@ -13,6 +13,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
@@ -194,9 +195,14 @@ public final class MhzEndBossWeatherMachineChild extends AbstractObjectInstance
         if (!destructionSignalled || isDestroyed()) {
             return;
         }
-        if (destructionWaitTimer-- <= 0) {
-            setDestroyed(true);
+        // Wait_Draw (sonic3k.asm:179742-179744) still draws when Obj_Wait
+        // underflows into Go_Delete_Sprite (sonic3k.asm:179227-179230).
+        // Delete_Current_Sprite runs on the following dispatch.
+        if (destructionWaitTimer < 0) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
         }
+        destructionWaitTimer--;
     }
 
     private void spawnVisualChildrenOnce() {
@@ -248,7 +254,14 @@ public final class MhzEndBossWeatherMachineChild extends AbstractObjectInstance
 
     @Override
     public int getCollisionProperty() {
-        return COLLISION_PROPERTY;
+        // Touch_Enemy (sonic3k.asm:20913-20958) clears collision_flags and
+        // defeats this one-hit parent at .checkhurtenemy in the player pass.
+        return collisionFlags == 0 ? 0 : COLLISION_PROPERTY;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return collisionFlags != 0 && !isDestroyed();
     }
 
     @Override
@@ -258,6 +271,11 @@ public final class MhzEndBossWeatherMachineChild extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // loc_76574 (sonic3k.asm:157431-157474) returns without drawing.
+        // Wait_Draw starts on the next entry.
+        if (isDestroyed() || destructionWaitTimer == DESTRUCTION_WAIT_FRAMES) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS);
         if (renderer == null) {
             return;

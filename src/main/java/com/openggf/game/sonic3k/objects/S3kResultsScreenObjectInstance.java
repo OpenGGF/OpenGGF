@@ -12,7 +12,6 @@ import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.S3kFullSaveGame;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
-import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.game.sonic3k.Sonic3kObjectArt;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -168,7 +167,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     private int nativeTitleChildrenLeft;
     private int nativeTitleStagger;
     private boolean pendingRetainedReloadTitleHandoff;
-    private boolean postControlHandoffPending;
     private boolean postResultsEventHandoffPending;
 
     public S3kResultsScreenObjectInstance(PlayerCharacter character, int act) {
@@ -189,10 +187,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
 
     @Override
     protected boolean skipsSameFrameUpdateAfterSpawn() {
-        // The grounded short-tail owner is published by AllocateObject from an
-        // earlier SST and does not run Obj_LevelResultsInit until the next
-        // Process_Sprites pass (sonic3k.asm:62552-62571). Ordinary result
-        // owners retain their native same-pass dispatch.
+        // Process_Sprites (sonic3k.asm:36005-36034) reaches Obj_LevelResultsInit
+        // (sonic3k.asm:62557-62571) in the allocated slot. Only the existing
+        // grounded short-tail compensation defers an otherwise same-pass entry.
         return usesShortResultsChildRetireTail
                 && resultsChildTimingAdjustment
                 == S3kSignpostInstance.ResultsChildTimingAdjustment.UNSUPPORTED_GROUNDED_COMPENSATION;
@@ -464,14 +461,10 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             return;
         }
         this.frameCounter = vIntRunCount;
-        if (postControlHandoffPending) {
-            if (postControlHandoffDelayEntries > 0) {
-                postControlHandoffDelayEntries--;
-            }
-            if (postControlHandoffDelayEntries <= 0) {
-                postControlHandoffPending = false;
-                completePostResultsEventHandoff();
-                restoreNativeEndSignControlAtPublication();
+        if (postResultsEventHandoffPending && --postControlHandoffDelayEntries <= 0) {
+            postResultsEventHandoffPending = false;
+            if (S3kTransitionWriteSupport.completePostResultsHandoff(services())) {
+                services().gameState().setEndOfLevelFlag(true);
             }
         }
         if (resultsArtLoadPending) {
@@ -888,10 +881,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         boolean isAct2OrSpecial = (act != 0) || (zone == 0x0A) || (zone == 0x16);
 
         services().gameState().setEndOfLevelActive(false);
-        // Obj_EndSignControlAwaitStart is a separate retained owner that runs
-        // later in this object pass once _unkFAA8 clears. Route the handoff
-        // through the transition bridge so only an armed native event consumes
-        // it; no zone or trace identity is consulted here.
+        // loc_2DD06 (sonic3k.asm:62753-62765) clears _unkFAA8 here. A live
+        // Obj_EndSignControlAwaitStart observes the change on its own turn.
+        // The event bridge handles zones with a separate transition owner.
         boolean retainedTransitionFlagOwner = false;
         if (postControlHandoffDelayEntries > 0) {
             // A retained EndSignControl slot that precedes this results owner
@@ -986,15 +978,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         if (!titleInitializationPending && !controlsReleasedAheadOfHandoff) {
             releasePlayerControlsForExit();
             controlsReleasedAheadOfHandoff = true;
-        }
-        if (postControlHandoffDelayEntries > 0) {
-            // Obj_EndSignControl's lower SST slot restores control on the
-            // following Process_Sprites pass. Keep the results publication
-            // (and its title-art submissions) on this pass, but defer the
-            // player-control writes until that owner pass.
-            postControlHandoffPending = true;
-        } else {
-            restoreNativeEndSignControlAtPublication();
         }
         if (!titleInitializationPending && !fbzCarriedTitleOwner) {
             ObjectLifetimeOps.deleteNoRespawn(this);
@@ -1098,60 +1081,21 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         return zone == Sonic3kZoneIds.ZONE_ICZ && act == 0;
     }
 
-    /**
-     * Mirrors the later native EndSignControl slot when it follows this
-     * results owner in the same object pass. The owner is discovered by its
-     * live flow state; no zone or trace identity participates in the handoff.
-     */
-    private void restoreNativeEndSignControlAtPublication() {
+    private S3kBossDefeatSignpostFlow activeEndSignControl() {
         var objectManager = services().objectManager();
-        if (objectManager == null || playerRef == null) {
-            return;
-        }
-        for (S3kBossDefeatSignpostFlow flow :
-                objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class)) {
-            if (!flow.isDestroyed()) {
-                if (isRunBeforeThisResultsOwner(flow)) {
-                    return;
+        if (objectManager != null) {
+            for (var flow : objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class)) {
+                if (!flow.isDestroyed()) {
+                    return flow;
                 }
-                flow.restoreNativeControlAtResultsPublication(playerRef);
-                return;
             }
         }
+        return null;
     }
 
-    /**
-     * A live EndSignControl owner in a lower SST slot has already run in this
-     * Process_Sprites pass. Its Obj_EndSignControlAwaitStart poll observes the
-     * cleared _unkFAA8 and calls Restore_PlayerControl on the next pass
-     * (sonic3k.asm:180489-180494), so this results owner must not restore early.
-     */
     private boolean lowerSlotEndSignControlOwnsRestore() {
-        var objectManager = services().objectManager();
-        if (objectManager == null) {
-            return false;
-        }
-        for (S3kBossDefeatSignpostFlow flow :
-                objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class)) {
-            if (!flow.isDestroyed() && isRunBeforeThisResultsOwner(flow)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isRunBeforeThisResultsOwner(AbstractObjectInstance owner) {
-        return owner.getSlotIndex() >= 0 && getSlotIndex() >= 0 && owner.getSlotIndex() < getSlotIndex();
-    }
-
-    private void completePostResultsEventHandoff() {
-        if (!postResultsEventHandoffPending) {
-            return;
-        }
-        postResultsEventHandoffPending = false;
-        if (S3kTransitionWriteSupport.completePostResultsHandoff(services())) {
-            services().gameState().setEndOfLevelFlag(true);
-        }
+        var flow = activeEndSignControl();
+        return flow != null && flow.getSlotIndex() >= 0 && flow.getSlotIndex() < getSlotIndex();
     }
 
     static int mutatedTitleCardResetDispatches(boolean usesShortResultsChildRetireTail) {
@@ -1198,7 +1142,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         // player slot move/animate one dispatch before the boss restores it.
         boolean retainedAct2PostBossHandoff = act == 1 && (zone == 0x04 || zone == 0x06);
         if (!hasSeamlessTransition && !retainedAct2PostBossHandoff && shouldRestorePlayerControlsOnExit()
-                && !lowerSlotEndSignControlOwnsRestore()) {
+                && activeEndSignControl() == null) {
             for (PlayableEntity candidate : playerQuery()
                     .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
                 if (candidate instanceof AbstractPlayableSprite sprite) {
