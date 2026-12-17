@@ -94,6 +94,45 @@ a navigation index. Nothing in the list was dropped.
   It distinguishes loss position, slot allocation, bounce timing and
   actor movement. Originated in the December 2026 release audit.
 
+- [Player snapshot writer](traces/PlayerSnapshotAudit.java) and
+  [reader](traces/compare_player_snapshots.py) check both actors before
+  report formatting, reject inconsistent repeats and compare movement
+  digests. [The support reader](traces/player_support_positions.py)
+  checks the object and collision piece under each player against
+  same-row native positions. Its `--slot-history` mode follows each player's
+  last contact across a dismount or level load, even while airborne.
+  The [S3K random seed reader](traces/s3k_random_samples.py)
+  compares adjacent observed seeds and locates capsule animals by slot,
+  subtype and position. With `--draws` it also checks the live calls
+  between adjacent samples against each seed. See the [December 2026 beta check](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#reproducing-the-player-observations)
+  for the disposable checkout, call sites and independent starts.
+
+- [CD stage observer](traces/TestCdLocalDynamicAudit.java) and
+  [CSV comparison](traces/compare_cd_actors.py) check the player, rides,
+  slots and nearby objects during ordinary playback and after rewind.
+  The observer can run ahead, discard those updates and resume with
+  forced rebuilding or normal object reuse. Both tools use local media. See the [CD audit procedure](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#reproducing-the-cd-observations).
+
+- [Group rewind checks](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#repeating-the-group-rewind-check)
+  compare the [test inventory](traces/TestRewindGraphInventory.java),
+  [restored slots in the suite](traces/ObservedRestore.java) and
+  [destructive restores during replay](traces/TrialGraph.java).
+  The [reader](traces/compare_rewind_graphs.py) distinguishes a missing
+  test from a lost object. Use disposable checkouts.
+
+- [Flying Battery controller trials](traces/TestFbzPadBranches.java)
+  replay a common prefix of a wide team movie, then try small changes
+  to the first player's inputs. See the [restore control and example](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#trying-a-route-change-on-flying-battery).
+
+- [Live rewind key test](traces/TestHeldRewind.java) drives ordinary play,
+  holds the configured key and replays the controls after release. It reports
+  player, camera and contact differences separately. Use local game media
+  and a disposable checkout. See the [December 2026 procedure](../docs/architecture/audits/2026-12-16-develop-beta-fixes.md#testing-the-rewind-key).
+
+- [S3K slot windows](bizhawk/S3kSlotWindow.cs) read the object table,
+  contact list and shared seed at selected inputs of a power-on BK2.
+  See the [recording procedure](bizhawk/README.md#inspecting-s3k-object-slots).
+
 - [Movement sample audit](traces/MovementSampleAudit.java) counts complete,
   partial and differing movement rows per actor from live `FrameComparison`
   results. See the [December 2026 audit](../docs/architecture/audits/2026-12-15-develop-release-readiness.md#reproduce-the-movement-counts)
