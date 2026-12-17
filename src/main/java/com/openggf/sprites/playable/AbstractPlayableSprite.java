@@ -380,7 +380,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * on. This is the persistent slot reference written only by
          * {@code RideObject_SetRide} (docs/s2disasm/s2.asm:35980-36006,
          * S3K docs/skdisasm/sonic3k.asm:42022-42055) and is NEVER cleared on
-         * dismount, despawn, or death. Unlike {@link #latchedSolidObjectId}
+         * dismount, despawn, or death. Only a full level load's Object_RAM clear
+         * resets it (see {@link #resetState()}). Unlike {@link #latchedSolidObjectId}
          * (which is an instance-resolved id byte), this is the raw slot index so
          * the sidekick despawn comparator can re-dereference whatever live
          * object currently occupies that slot every frame — exactly the ROM
@@ -968,6 +969,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 forceAnimationRestart();
                 this.onObject = false;
                 LatchedSolidContactSupport.bind(this, 0, null);
+                // loc_60DE (sonic3k.asm:7649-7653) and Level_ClrRam (s2.asm:4806-4810)
+                // clear Object_RAM. The never-ridden value maps to MainCharacter
+                // in S2 and no interaction in S3K. Seamless act changes keep
+                // object RAM and skip this reset.
+                this.interactSlotIndex = -1;
                 this.sliding = false;
                 this.stickToConvex = false;
                 this.suppressGroundWallCollision = false;

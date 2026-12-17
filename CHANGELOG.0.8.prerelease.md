@@ -492,6 +492,10 @@ under the matching area heading; see the
   transition at 800 pixels. It moves with the scenery and leaves play
   on the same update after a rewind.
 
+- A full level load now clears both players’ last platform contacts. Tails’
+  offscreen checks can no longer pick up an unrelated object in Sandopolis
+  using a platform slot from Flying Battery.
+
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.
 
