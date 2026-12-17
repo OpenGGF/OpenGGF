@@ -9,6 +9,33 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Rewinding the intro terrain swap
+
+On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) queues
+the main blocks and art at camera X `$1400`. `AIZ1BGE_Intro`
+(sonic3k.asm:104621-104636) waits for the blocks. The separate tile
+upload can still be pending when the background switches.
+
+[`TestS3kAiz1IntroArtRewind.runningRightAfterRewindReloadsMainTerrain`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails in Act 1 (zone 0, act 0) with the locked-on ROM
+and a 320-pixel view. It lets the plane intro finish without input, then
+holds Right. The first run must change tile `$BE`. After the art lands,
+the test uses the live rewind key to return before the trigger, to the
+queue request, to the block handoff and finally before the trigger again.
+The rewind effect and coasting are off so the comparison uses the same
+gameplay frames. Each pass checks all resident tiles, the rendered
+foreground and background, and the rewind registry against the first run.
+
+On `076e786e83`, the first restored picture already differed at tile
+`$BE` and crossing `$1400` again missed the refresh. Restoring the phase
+and tiles fixed the pictures. The title card still lost seven updates
+during replay, changing when enemy art entered the queue. Advancing the
+overlay before the level events also restored the original job order.
+
+This covers the first terrain change with native characters and no donor.
+Other teams, wider views, later transitions and comparison with native
+video remain open.
+
 ## Background interpolation maintenance (2026-11-16)
 
 `TestLevelMotionPixels.aizBackgroundContinuityProbe` checks 180 positioned 320px
