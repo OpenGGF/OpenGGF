@@ -117,11 +117,23 @@ occupancies before closing the audio issue.
 
 ## LBZ final boss laser heads skip their Obj_FlickerMove flight — 2026-11-01
 
+**The recorded failure cleared on develop.** The
+[December trace work](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+landed the detached flight in `207efc9db2`. The heads move and defer
+deletion, the muzzle follows them and the explosion emitter follows
+the boss. The grab check uses the two half-open ranges.
+
+On `2e18695232` the Knuckles Super `lbz_2` replay passed. I compared
+6,291 populated player observations independently, including row 2,909
+at X `$43BC`. The [December beta audit](../architecture/audits/2026-12-16-develop-beta-fixes.md#two-older-stopping-points)
+distinguishes a matching player from complete coverage of the parts.
+The investigation below describes the parked November patch.
+
 `Child_Draw_Sprite_FlickerMove` turns a detached turret's laser heads into
 `Obj_FlickerMove` debris in their existing slots. It sets status bit 7, clears
 the heads' collision flags and gives them indexed velocities
 (sonic3k.asm:178205-178217). `Obj_FlickerMove` runs the flight and queues
-off-screen deletion (sonic3k.asm:179086-179100). Develop retires the heads
+off-screen deletion (sonic3k.asm:179086-179100). The earlier build retired the heads
 immediately.
 A muzzle that is blinking or charging keeps following the moving head in
 `loc_73270` and `loc_732A8` (sonic3k.asm:152796-152817).
@@ -199,6 +211,13 @@ should first isolate palette, art and derived presentation restoration before
 changing gameplay or weakening picture comparison.
 
 ## DEZ original-input ring frontier at the second staircase — 2026-10-30
+
+**Historical boundary.** The [fresh start](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16)
+now agrees on both players and the ring count through row 17,685.
+It still dies in Act 1, as do three fresh cartridge controls. The
+[recorded campaign](../architecture/audits/2026-12-16-develop-beta-fixes.md#two-older-stopping-points)
+continues into Act 2. Keep the two starts separate when using the
+October evidence here and in the next two entries.
 
 The [fresh continuation](trace-frontier-log.md#2026-10-30--dez-original-input-second-staircase-ring-frontier)
 on exact develop `9f38d1990` supersedes the14502 stopping point below: the tube's

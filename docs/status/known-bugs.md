@@ -297,22 +297,16 @@ Three parts of that pass are still approximated.
 
 ## S2 run-chain ARZ2 level clock runs 26 frames ahead — 2026-11-02
 
-- **Location** — `LevelManager.frameCounter` (the engine's `Level_frame_counter`)
-  across the `s2-sonic-tails-complete-emeralds` chain's `seg12_arz1 -> seg13_arz2`
-  load.
-- **Symptom** — `TestS2CompleteEmeraldRunChain` segment 19 (`seg13_arz2`) first
-  diverges at f4433 `sidekick_x` (ROM `$2B5E`, engine `$2B4D`). The engine clock is
-  `$1152` on row f4419 where the ROM's is `$1138`, so `SwScrl_ARZ`'s ripple index
-  (s2.asm:17712) and the shake it adds to `Camera_Y_pos_copy` are out of phase;
-  the on-screen gate turns the ARZ boss pillar solid for Tails one frame early.
-  The standalone `TestS2Arz2LevelSelectTraceReplay` keeps the clocks in step and
-  is green.
-- **Suspected cause** — the ROM clears the counter before the title card
-  (s2.asm:4773) and increments it only in `Level_MainLoop` (s2.asm:5092); the
-  engine's reload path counts frames the ROM does not (title-card or lag rows)
-  for this act-2 load. Not yet instrumented past the offset.
-- **Removal condition** — the engine clock equals the ROM's
-  `gameplay_frame_counter` column through the chain's ARZ2 segment.
+**Resolved on the recorded chain (16 December 2026).**
+`TestS2CompleteEmeraldRunChain` passed on `dc251983a8` with the
+[beta audit observer](../architecture/audits/2026-12-16-develop-beta-fixes.md#reproducing-the-player-observations).
+Across `seg13_arz2`, the live level clock, low word of the VBlank
+counter and ring count matched all 6,396 completed gameplay updates.
+The other 13 of 6,409 inputs repeat the preceding native level count
+and have no separate completed update. At row 4419 both clocks read
+`$1138` for the level. At 4433 both Tails X coordinates were `$2B5E`.
+This clears the reported offset on this chain. Independent starts
+and other boss approaches need their own checks.
 
 ## TAS pause clock does not advance during native Start pause — 2026-10-26
 
@@ -390,27 +384,22 @@ engine-boundary disposition in the S3K discrepancy ledger.
 
 ## Current stock parity frontiers — 2026-10-08
 
-The [continued stock audit](../architecture/audits/2026-10-07-stock-parity-gap-verification.md)
-and [frontier log](trace-frontier-log.md) retain the exact commands and limits.
-Round 3 is privately composed at `84f0c20f11` against published `d740b7a0`;
-275 focused cases pass with no failures/errors/skips. Combined canonical verification completes17/4/0/0, preserving the qualified
-frontiers below. Ordinary and fresh-guard qualification remain pending.
+**Updated 16 December 2026.** The counts on `84f0c20f11` describe
+an earlier build. See the [October audit](../architecture/audits/2026-10-07-stock-parity-gap-verification.md)
+and [frontier log](trace-frontier-log.md) for those commands.
 
-- S1: the [chain integration checks](../architecture/audits/2026-11-06-s1-chain-plc-timing.md#approved-integration-and-post-integration-checks)
-  cover the native ending and credits delivery. They record a passing original
-  emerald-run chain and a 71-case S1 profile on the integration revision.
-- S2: native seventh-emerald leave/return/wait handling clears the SS7 results
-  walk and reaches ARZ1/ARZ2. ARZ1 first differs at row4213 mapping frame
-  `61/65`; ARZ2 first differs at row2175 X fraction `8800/5800`, then loses
-  ownership in TITLE_CARD at cursor110617. Twelve return-gap clock axes remain.
-- S3K: fan movement, retirement, clock and saturated-pool RNG behavior are
-  corrected locally. Returned HCZ remains 82067 errors, first mapping row1507,
-  first primary Y row1510, and LEVEL ownership loss at cursor68801. Earlier
-  AIZ sidekick frontiers remain owned separately and unchanged.
+* The [S1 chain](../architecture/audits/2026-11-06-s1-chain-plc-timing.md#approved-integration-and-post-integration-checks)
+  reached the native ending and credits.
+* The [S2 emerald run](#s2-run-chain-arz2-level-clock-runs-26-frames-ahead--2026-11-02)
+  passed all 35 segments on `dc251983a8`. The ARZ1 mapping and
+  ARZ2 position differences no longer stop that run.
+* The [S3K movie](../architecture/audits/2026-12-16-develop-beta-fixes.md#a-run-through-the-handoffs)
+  continued through Hydrocity to the last input. The pause in the movie
+  and the fresh Hydrocity route exercise different starts.
 
-These are trace parity and lifecycle frontiers, not complete-game certification.
-Supported act/character, viewport, donor, load/respawn, whole-route rewind and
-native presentation obligations remain in the [coverage backlog](level-test-coverage.md).
+Each result applies to its recording and start. The
+[coverage backlog](level-test-coverage.md) still tracks act, character,
+viewport, donor, reload, whole-route rewind and presentation checks.
 
 ## Table of Contents
 
