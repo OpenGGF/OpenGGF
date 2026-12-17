@@ -298,13 +298,14 @@ public sealed interface TraceRunSpecialStageRows
 
         @Override
         public OptionalInt recordedEmeraldDelta() {
-            // The flag can first appear on a lag row after the logical finish.
+            // The flag can rise on a lag row after the logical finish and
+            // stays set through results. Only the rising edge owns the count.
             int observed = trace.stageFinishedObservedFrame().orElse(-1);
-            if (observed < 0 || observed >= rowCount()) {
+            if (observed <= 0 || observed >= rowCount()) {
                 return OptionalInt.empty();
             }
             var finish = trace.getFrame(observed);
-            if (finish.checkRingsFlag() != 0xFF) {
+            if (trace.getFrame(observed - 1).checkRingsFlag() != 0 || finish.checkRingsFlag() != 0xFF) {
                 return OptionalInt.empty();
             }
             // Obj5A_RingsNeeded (s2.asm:71684-71713) clamps a met goal to zero.
