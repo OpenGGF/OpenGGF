@@ -265,6 +265,9 @@ under the matching area heading; see the
   Flying Battery capsule now bounce at the right height.
   Special stages check the clear countdown, speed, speed timer and
   animation, including the interrupted flyaway.
+- Rewinding to an active Sonic 2 checkpoint keeps all four stars in
+  orbit. Sonic and Knuckles can still jump into the Special Stage.
+
 - Sonic 2 replays now follow both player slots through level setup.
   An interrupt during animated art loading sees the sprite table the
   game just built, so the first art transfers stay in order after a return.
