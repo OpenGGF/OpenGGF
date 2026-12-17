@@ -100,13 +100,13 @@ public final class RewindRoundTripHarness {
 
     private static final Map<String, String> GRAPH_COVERED_ISOLATED_PROBE_CLASSES = Map.ofEntries(
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl",
-                    "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl$Carrier",
                     "com.openggf.game.sonic3k.objects.TestHydrocityActTransition"),
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl$PostResultsControl",
-                    "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossInstance$DefeatExplosion",
-                    "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzPulleyLiftObjectInstance$Handle",
                     "com.openggf.game.sonic3k.objects.TestMhzPulleyLiftObjectInstance"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Segment",
@@ -503,8 +503,14 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.CutsceneKnucklesLbz2Instance$SwingChild",
                     "com.openggf.game.sonic3k.objects.TestLbz2RideCameoInstances"),
             Map.entry(
+                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$EngineChild",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketChild",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
+            Map.entry(
                     "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketTouchChild",
-                    "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.HczEndBossBlade",
                     "TestS3kHczEndBossGraphRewind"),

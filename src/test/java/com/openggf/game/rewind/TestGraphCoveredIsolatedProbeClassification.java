@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -80,8 +81,8 @@ class TestGraphCoveredIsolatedProbeClassification {
             "com.openggf.game.sonic3k.objects.TestLbzEndBossInstance";
     private static final String LBZ_FINAL_BOSS_1_TEST =
             "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance";
-    private static final String HCZ_MINIBOSS_ROCKET_TOUCH_GRAPH_TEST =
-            "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind";
+    private static final String HCZ_MINIBOSS_PARTS_GRAPH_TEST =
+            "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots";
     private static final String ICZ_BIG_SNOW_PILE_GRAPH_TEST =
             "com.openggf.game.sonic3k.objects.TestRewindFixS3KIczBigSnowPileCodec";
     private static final String S3K_NESTED_HURTBOX_GRAPH_TEST =
@@ -412,6 +413,15 @@ class TestGraphCoveredIsolatedProbeClassification {
     }
 
     @Test
+    void hydrocityMinibossPartsAndTheirHandoffHaveDestructiveRewindCoverage() {
+        for (String name : List.of("HczMinibossInstance$RocketChild", "HczMinibossInstance$EngineChild",
+                "HczMinibossInstance$RocketTouchChild", "HczMinibossInstance$DefeatExplosion",
+                "HczMinibossEndSignControl", "HczMinibossEndSignControl$PostResultsControl")) {
+            assertGraphCovered("com.openggf.game.sonic3k.objects." + name, HCZ_MINIBOSS_PARTS_GRAPH_TEST);
+        }
+    }
+
+    @Test
     void sonic3kMiscCoveredParentDependentRowsAreReportedAsGraphCovered() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.AizDisappearingFloorObjectInstance$BorderChild",
@@ -420,8 +430,6 @@ class TestGraphCoveredIsolatedProbeClassification {
                 LBZ1_CUTSCENE_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.CutsceneKnucklesLbz1RangeHelper",
                 LBZ1_CUTSCENE_GRAPH_TEST,
-                "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketTouchChild",
-                HCZ_MINIBOSS_ROCKET_TOUCH_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.IczBigSnowPileInstance",
                 ICZ_BIG_SNOW_PILE_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.IczIceSpikesObjectInstance$SpikeHurtChild",
