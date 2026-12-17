@@ -15,8 +15,8 @@ Ordinary Sonic 2 with two level changes:
 
 Everything else is stock: the title, save slots, the other zones and Act 2.
 
-This is a code mod for the unpublished **Mod API 0.7 candidate** on the development line.
-It needs Java 25, the matching development JVM build and a Sonic 2 World REV01 ROM.
+This code mod needs Java 25, an OpenGGF JVM build that matches the SDK
+and a Sonic 2 World REV01 ROM.
 
 ## Build and install
 

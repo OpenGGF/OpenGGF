@@ -96,15 +96,11 @@ export DYLD_LIBRARY_PATH="${DIR}${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
 LAUNCHER
 chmod +x "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 
-# Copy config.yaml next to the .app bundle so it can be edited without rebuilding
-CONFIG_SRC="$(cd "$(dirname "${BINARY}")" && pwd)/config.yaml"
-CONFIG_DST="$(cd "${OUTPUT_DIR}" && pwd)/config.yaml"
-if [ -f "${CONFIG_SRC}" ] && [ "${CONFIG_SRC}" != "${CONFIG_DST}" ]; then
-    cp "${CONFIG_SRC}" "${CONFIG_DST}"
-    echo "Exported config.yaml to ${OUTPUT_DIR}/"
-elif [ -f "${CONFIG_DST}" ]; then
-    echo "config.yaml already present in ${OUTPUT_DIR}/"
-fi
+# The engine reads the player's config.yaml beside OpenGGF.app. Publish only the
+# pristine bundled template there as config.yaml.example; never create, copy or
+# replace config.yaml, which holds the settings of whoever runs this build.
+cp "${SCRIPT_DIR}/../main/resources/config.yaml" "${OUTPUT_DIR}/config.yaml.example"
+echo "Exported config.yaml.example to ${OUTPUT_DIR}/"
 
 # Build the bundle icon from the same packaged PNG used by direct JAR launches.
 # sips is supplied by macOS; no Java desktop APIs are involved.

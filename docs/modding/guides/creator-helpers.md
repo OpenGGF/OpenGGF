@@ -1,8 +1,8 @@
 # Shared creator helpers
 
 Use these helpers for the repeated mechanics in a mod, then keep its rules,
-styling and choreography in the project. They belong to the mutable Mod API
-candidate. Build against the SDK and engine from the same creator kit; start with
+styling and choreography in the project. Build against the SDK and engine
+from the same creator kit. Start with
 [setup](../getting-started.md), [scene lifecycle](mod-scenes.md) and
 [production-backed tests](../testing.md).
 
@@ -467,7 +467,7 @@ Native player-bound objects can retain deferred reconstruction through
 `enqueuePendingPlayerBoundEntry`. Flappy and the gameplay examples show this
 path. The existing expert reconstruction hook remains available to native
 subclasses, but its host context and whole-manager snapshots are engine-internal
-shapes, outside the candidate creator compatibility promise.
+shapes, outside the creator compatibility promise.
 
 Save providers receive one immutable `RuntimeSaveContext` with the current zone
 key, act, lives, continues, emerald state and selected save/team information.

@@ -246,8 +246,8 @@ Apply in the master title's Mod Manager to rescan. Enable **Infinite Sonic**, gr
 code trust, and choose Apply again.
 Native-image builds cannot load code mods.
 
-The project is source-first and builds against this checkout's unpublished Mod API
-0.7 candidate. `build.py` queues the engine compilation, compiles this separate mod,
+The project builds from source against this checkout's Mod API.
+`build.py` queues the engine compilation, compiles this separate mod,
 and packages it through `ggfmod` validation. It does not run tests. Regression:
 
 ```sh
@@ -272,7 +272,7 @@ in [the project design](../../docs/architecture/designs/2026-10-01-infinite-soni
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py infinite-sonic --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s1 /absolute/own-s1.gen
