@@ -236,6 +236,9 @@ under the matching area heading; see the
 - Standalone Sonic 3 & Knuckles replays can follow the real level
   initialization through a destination load. Solo Tails starts the next
   level on the native gameplay frame and retains the final Gumball load row.
+  Starting a replay before Angel Island loads now keeps the level clock
+  at zero until the first gameplay update. Objects that read that clock,
+  including the falling logs, were a step behind throughout the level.
   The continuous Mega route resumes the Hydrocity display clear before
   issuing the first title wait. Standalone Mushroom Hill and solo Tails
   Flying Battery leaves that end in the titleless Hidden Palace load now follow it row by row.
