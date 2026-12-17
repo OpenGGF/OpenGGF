@@ -23,6 +23,12 @@ follows Sonic and Tails from the plane intro through the first terrain
 change. It compares the tiles and the rendered scene on repeated runs.
 
 The individual act matrices record other affected contacts and transitions.
+In Aquatic Ruin 2, `TestS2ArzArrowGraphRewind` rewinds before and after
+an arrow leaves the pillar. It checks the firing boss and eyes, flight
+in both directions, riding the embedded arrow and falling off. The
+full-table and defeat cases check removal. These positioned checks
+do not cover a complete fight.
+
 The [Sonic 2 graphics checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
 cover both all-emerald movies, both Emerald Hill halfpipes and the direct
 special-stage start. The pixel control exercises a queued playable tile

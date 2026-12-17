@@ -731,6 +731,11 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         ObjectSpawn eyesSpawn = new ObjectSpawn(eyesX, eyesY, Sonic2ObjectIds.ARZ_BOSS,
                 0x08, eyesFlags, false, spawn.rawYWord());
         ARZBossEyes eyes = spawnFreeChild(() -> new ARZBossEyes(eyesSpawn));
+        if (eyes == null || eyes.isDestroyed()) {
+            // Obj89_Pillar_Shoot (s2.asm:65548-65549): abort without spawning
+            // an arrow if the eyes SST allocation fails.
+            return;
+        }
 
         ObjectSpawn arrowSpawn = new ObjectSpawn(eyesX, eyesY, Sonic2ObjectIds.ARZ_BOSS,
                 0x06, eyesFlags, false, spawn.rawYWord());
