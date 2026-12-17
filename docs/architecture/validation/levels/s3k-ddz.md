@@ -922,3 +922,19 @@ A separate check with the historical verifier at `4dc3f63510` exercised
 two prefixes of the team run. The live history reset at the arena load
 and a seek to zero stayed in that arena. These are engine route and
 rewind checks. They do not establish cartridge motion or pixel parity.
+
+## Starting from level select
+
+`TestS3kLevelSelectTitleEntry` uses Down and Start in the locked-on menu
+to choose the flight (`$0C00`). It checks that the title opens before
+the first object pass, that the pass has run by the time control returns,
+and that 120 further updates stay in the selected stage.
+
+Previously the first pass reached loc_815F2 (sonic3k.asm:173370-173373)
+before the title had used the four art requests available to it. The
+fourth title request then overflowed the queue. The cartridge waits at
+loc_62CC (sonic3k.asm:7769-7780) before setting up the stage at
+loc_6310 (sonic3k.asm:7788-7796). The first stage object pass follows
+at loc_6468 (sonic3k.asm:7880-7885).
+The same test covers both Doomsday choices and Hydrocity Act 1.
+It stops before the fight ends and leaves the separate route checks in place.
