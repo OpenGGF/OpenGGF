@@ -957,7 +957,8 @@ under the matching area heading; see the
 
 - **Collapsing bridges** keep their riders on the frame the bridge breaks.
   The following collapse-wave update releases each rider at the original boundary.
-  In Angel Island, fallen logs now free their slots as they leave the screen,
+  In Angel Island, rewinding after the fall keeps Sonic and Tails clear of
+  the broken bridge. Fallen logs free their slots as they leave the screen,
   so the next rings bounce in the right order.
 
 - **Sandworm sand effects** supply their original slot code to Tails, so
