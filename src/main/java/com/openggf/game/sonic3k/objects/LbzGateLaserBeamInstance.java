@@ -8,7 +8,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SpawnAndCoordinateZeroScalarArgsRewindRecreatable;
+import com.openggf.level.objects.SpawnDefaultArgsRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 
@@ -19,9 +19,12 @@ import java.util.List;
  *
  * <p>ROM reference: {@code sub_293D0}, {@code loc_29416}, and {@code loc_2941C}
  * ({@code sonic3k.asm:57028-57069}).
+ *
+ * <p>Rewind recreates the beam directly from its captured spawn with zero
+ * constructor placeholders; the scalar pass then restores every field.
  */
 public final class LbzGateLaserBeamInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, SpawnAndCoordinateZeroScalarArgsRewindRecreatable {
+        implements TouchResponseProvider, SpawnDefaultArgsRewindRecreatable {
     private static final int WIDTH_PIXELS = 0x1C;
     private static final int HEIGHT_PIXELS = 0x04;
     private static final int FALL_STEP = 4;

@@ -452,6 +452,14 @@ the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-
 for slot limits and rewind coverage. Approach routes, teams and
 viewport coverage remain as recorded above.
 
+## Restoring the laser and exhaust
+
+`TestLbzGateLaserObjectInstance` checks both halves of a falling laser
+through a restore, including the harmful half's touch and expiry.
+`TestAutomaticTunnelObjectInstance` checks the side exit's spray against
+an uninterrupted run and restores two ages of the continuous exhaust.
+These object tests do not drive a player through the full tunnel.
+
 ## Big Arm's floor and camera limits
 
 When the floor settles, `loc_74DA4` (sonic3k.asm:155271-155284)

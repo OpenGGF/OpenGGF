@@ -664,6 +664,9 @@ under the matching area heading; see the
   uses the eased limit on his next movement pass. Players standing on a
   monitor keep their footing when the results sequence takes control.
 
+- Launch Base's split laser still hurts after a rewind. The tunnel
+  exhaust also resumes in place and clears at the original time.
+
 - Native riders regain movement at the end of automatic tunnels. Sonic's
   landing animation can replace his Super transformation pose on the same frame,
   and Knuckles' curled landing does the same for his Super and Hyper pose.
