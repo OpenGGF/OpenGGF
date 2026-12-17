@@ -169,15 +169,17 @@ occurrence and removal-callback boundaries:
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off \
-  '-Dtest=TestDynamicSolidContactRetirement,TestSolidContactMemory,TestObjectSolidContactController,TestTasS3kOrtExhaustion,TestObjectRemovalCallbackOwnership' test
+  '-Dtest=TestDynamicSolidContactRetirement,TestSolidContactMemory,TestObjectSolidContactController,TestObjectManagerRewindSnapshot,TestObjectRemovalCallbackOwnership' test
 ```
 
 `TestDynamicSolidContactRetirement` covers explicit/destroyed dynamic retirement
 and a placed range-unload/reentry. Its placed case calls both object execution
 and post-camera placement: counter-mode `update()` alone does not advance the
-loader. It checks retired live bits, unchanged player state, fresh identity/slot
-reuse and subsequent ordinary contact. This sole-owner case does not establish a
-new policy for frame history or aliases across placed and dynamic owners.
+loader. Removing a platform must end every ride on that instance and clear its
+standing and pushing bits. The player keeps the native interaction slot, status
+and movement. Occupy the freed slot with another solid, capture, restore and
+check that the new solid still has no rider. When two objects share a spawn
+key, also check the surviving object's ride independently.
 
 For retained-SST transfer, snapshot round trips or late player effects, use:
 

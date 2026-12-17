@@ -265,6 +265,10 @@ under the matching area heading; see the
   Flying Battery capsule now bounce at the right height.
   Special stages check the clear countdown, speed, speed timer and
   animation, including the interrupted flyaway.
+- After a platform disappears, rewinding keeps the next object in its
+  slot separate from the rider. In Aquatic Ruin, the game could treat
+  an air bubble as the platform supporting Tails.
+
 - Rewinding to an active Sonic 2 checkpoint keeps all four stars in
   orbit. Sonic and Knuckles can still jump into the Special Stage.
 
