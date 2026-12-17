@@ -295,6 +295,9 @@ absence of random draws for an explosion that could not be created.
 
 The test follows a waiting child as the parent moves and through a
 destructive rewind. It checks the delay, the first movement towards
-the player and the exit to the left after results. It exercises the
-shared release in Angel Island, Marble Garden, Launch Base and Lava
-Reef. It does not certify the approach to the boss or every viewport.
+the player and the exit to the left after results. In Marble Garden,
+the capsule starts moving left by one pixel on the results update.
+The last animal follows that movement before starting its own flight.
+The test exercises the shared release in Angel Island, Marble Garden,
+Launch Base and Lava Reef. It does not certify the approach to the
+boss or every viewport.

@@ -1912,6 +1912,7 @@ under the matching area heading; see the
   **Marble Garden**, **Launch Base** and **Lava Reef** wait on the
   moving capsule, circle the player and fly away after the results.
   Releasing the animals no longer consumes extra random numbers.
+  In Marble Garden, the capsule drifts left as the results appear.
 
 - **Marble Garden Act 2 end sequence:** the drilling boss finishes its movement
   before defeat, and the floating capsule initializes before it starts patrol.

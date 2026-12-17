@@ -75,6 +75,17 @@ public class Mgz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
     }
 
     @Override
+    protected boolean applyPostOpenRouteMovement() {
+        // loc_869AA (sonic3k.asm:182055-182063) sets x_vel to -$100 before
+        // allocating results. Both loc_866DA and the following loc_866CC
+        // move the capsule on that same swing step (sonic3k.asm:181766-181776).
+        if (hasStartedResults()) {
+            setCapsuleX(capsuleX() - 1);
+        }
+        return true;
+    }
+
+    @Override
     protected boolean shouldLockPlayersForResults() {
         return false;
     }

@@ -468,6 +468,10 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractS
         return new Mgz2CapsuleAnimalInstance(spawn, this);
     }
 
+    final boolean hasStartedResults() {
+        return resultsStarted;
+    }
+
     boolean isResultsWindowCleared() {
         if (!resultsStarted) {
             return false;

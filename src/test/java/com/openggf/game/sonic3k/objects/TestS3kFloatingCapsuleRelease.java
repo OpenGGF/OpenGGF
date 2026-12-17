@@ -217,6 +217,43 @@ class TestS3kFloatingCapsuleRelease {
     }
 
     @Test
+    void marbleGardenDriftsOnTheResultsPassBeforeTheLastAnimalLetsGo() {
+        lead = new TestablePlayableSprite("tails", (short) X, (short) Y);
+        lead.setGameRulesForTest(GameRules.SONIC_3K);
+        camera.setFocusedSprite(lead);
+        camera.setX((short) CAM_X);
+        camera.setY((short) CAM_Y);
+        var capsule = new Mgz2EndEggCapsuleInstance(X, Y) {
+            @Override
+            protected void spawnResultsScreen() {
+                // The capsule starts moving before the results object runs.
+            }
+        };
+        manager.addDynamicObjectAtSlot(capsule, 0x10);
+        triggerUndersideButton(capsule);
+        moveLeadClearOfCapsule(capsule);
+        step();
+        int openedX = capsule.getX();
+        var last = manager.activeObjectsOfType(Mgz2CapsuleAnimalInstance.class).stream()
+                .max(Comparator.comparingInt(Mgz2CapsuleAnimalInstance::getSlotIndex)).orElseThrow();
+        for (int i = 0; i < 0x40; i++) {
+            step();
+        }
+        assertEquals(openedX, capsule.getX());
+        assertEquals(openedX + 4, last.getX());
+        assertFalse(GameServices.gameState().isEndOfLevelActive());
+
+        // The $40 post-open timer and the last animal's $40 wait expire together.
+        step();
+        assertTrue(GameServices.gameState().isEndOfLevelActive());
+        assertEquals(openedX - 1, capsule.getX());
+        assertEquals(openedX + 3, last.getX());
+        step();
+        assertEquals(openedX - 2, capsule.getX());
+        assertEquals(openedX + 5, last.getX());
+    }
+
+    @Test
     void orbitTransitionsToFlyOffAfterResultsClearAndCoarseCullsOffscreen() {
         var capsule = new Aiz2EndEggCapsuleInstance(X, Y) {
             @Override
