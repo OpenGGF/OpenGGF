@@ -378,6 +378,10 @@ run-chain, native pixel/audio, other viewport/donor/team or unobserved native
 branch coverage. The retained native window discriminates X timing, not Y timing.
 
 
+The [Stardust Speedway checks](../architecture/validation/levels/scd-stages.md#stardust-speedway-fireflies-and-race-sparks)
+cover firefly retirement, repeated restores and which turn frees the
+booster spark slot during the race.
+
 Parent-linked rewind maintenance (2026-11-10): the Clamer and S1 badnik graph
 witnesses named in the [rewind guide](../guide/contributing/rewind-system.md#ordinary-dynamic-objects-and-constructor-children)
 check routine-spawned children against two nearby same-class parents, including

@@ -21,6 +21,9 @@ import java.util.List;
  * killed on an earlier visit comes back after the spawner has left the range.
  */
 public final class ObjHotaru extends CdObject implements ObjectVisualFacing.NonDirectional {
+    /** The object ID the spawner, its fireflies and their sparks share (cmpi.b #$23, :149, 511, 513). */
+    static final int ID = 0x23;
+
     private int routine;
     /** The state byte bits 0 and 1: the plus and minus firefly were destroyed (:70-71, 83-84, 114-125). */
     private int state;
@@ -28,8 +31,13 @@ public final class ObjHotaru extends CdObject implements ObjectVisualFacing.NonD
     private int childTile;
     private int offsetX;
     private int offsetY;
-    ObjHotaruFirefly plus;
-    ObjHotaruFirefly minus;
+    /**
+     * {@code var_32} and {@code var_34}: the slots of the plus and minus firefly (:74, 87), -1 once cleared. Natively
+     * they are slot addresses, never object pointers, so a retired firefly leaves only a number behind; the spawner
+     * reads the ID byte there (:117-136) and the firefly clears its own on a range delete (loc_20E0AA, :417-425).
+     */
+    int plusSlot = -1;
+    int minusSlot = -1;
     private boolean checkedThisFrame;
 
     public ObjHotaru(ObjectSpawn spawn) {
@@ -69,43 +77,63 @@ public final class ObjHotaru extends CdObject implements ObjectVisualFacing.NonD
         return true;
     }
 
-    /** HotaruObject_2_Routine4 (:67-93): the plus child, then the minus child, unless their bits are set. */
+    /**
+     * HotaruObject_2_Routine4 (:67-93): the plus child, then the minus child, unless their bits are set. Each is
+     * {@code SpawnObjectAfter}; a failed allocation despawns the spawner ({@code bne.w loc_20E1F6}).
+     */
     private void spawnChildren() {
         routine = 6;
-        var objects = services().objectManager();
-        if (objects == null) return;
         if ((state & 1) == 0) {
-            plus = new ObjHotaruFirefly(new ObjectSpawn(x + offsetX, y + offsetY, getSpawn().objectId(), childSubtype, 0, false, 0),
-                    this, childTile);
-            objects.addDynamicObjectAfterCurrent(plus);
+            plusSlot = spawnChild(offsetX, offsetY);
+            if (plusSlot < 0) return;
         }
         if ((state & 2) == 0) {
-            minus = new ObjHotaruFirefly(new ObjectSpawn(x - offsetX, y - offsetY, getSpawn().objectId(), childSubtype, 0, false, 0),
-                    this, childTile);
-            objects.addDynamicObjectAfterCurrent(minus);
+            minusSlot = spawnChild(-offsetX, -offsetY);
+        }
+    }
+
+    /** sub_20DD52 (:100-109) and the offset add (:76-80, 89-93); the child's slot, or -1 when none was free. */
+    private int spawnChild(int dx, int dy) {
+        var child = new ObjHotaruFirefly(new ObjectSpawn(x + dx, y + dy, getSpawn().objectId(), childSubtype, 0, false, 0),
+                getSlotIndex(), childTile);
+        if (!findNextObjSlot(child)) {
+            com.openggf.level.objects.ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            return -1;
+        }
+        child.ownSlot = child.getSlotIndex();
+        return child.ownSlot;
+    }
+
+    /**
+     * HotaruObject_2_Routine6 (:113-143): a set pointer whose slot no longer holds object $23 marks that child
+     * destroyed (its bit is set and the pointer cleared); a child that left by range or rose away cleared its pointer
+     * itself (loc_20E0AA, :417-425). Both bits set ({@code cmpi.b #$83,(a6)}) deletes the spawner with its loaded bit
+     * kept (HotaruObject_1_Routine4, DeleteObject); no pointer left ({@code tst.l obj.var_32}) despawns it
+     * (loc_20E1F6, DespawnObject), so its entry may spawn again.
+     */
+    private void watchChildren() {
+        if ((state & 1) == 0 && plusSlot >= 0 && !slotHoldsId(plusSlot, ID)) {
+            state |= 1;
+            plusSlot = -1;
+        }
+        if ((state & 2) == 0 && minusSlot >= 0 && !slotHoldsId(minusSlot, ID)) {
+            state |= 2;
+            minusSlot = -1;
+        }
+        if (state == 3) {
+            setDestroyed(true);
+        } else if (plusSlot < 0 && minusSlot < 0) {
+            com.openggf.level.objects.ObjectLifetimeOps.destroyRespawnableOffscreen(this);
         }
     }
 
     /**
-     * HotaruObject_2_Routine6 (:113-143): a child whose slot no longer holds object $23 while the pointer is set was
-     * destroyed and sets its bit; a child that despawned by range cleared the pointer itself (loc_20E0AA, :417-425).
-     * Both bits set ({@code cmpi.b #$83,(a6)}) deletes the spawner with its loaded bit kept (HotaruObject_1_Routine4,
-     * DeleteObject); no pointer left despawns it (loc_20E1F6, DespawnObject), so its entry may spawn again.
+     * loc_20E0AA (:417-425): the firefly in {@code slot} clears {@code var_32} when it holds that slot, otherwise
+     * {@code var_34}.
      */
-    private void watchChildren() {
-        if (plus != null && (plus.isDestroyed() || plus.gone())) {
-            if (plus.killed()) state |= 1;
-            plus = null;
-        }
-        if (minus != null && (minus.isDestroyed() || minus.gone())) {
-            if (minus.killed()) state |= 2;
-            minus = null;
-        }
-        if (state == 3) {
-            setDestroyed(true);
-        } else if (plus == null && minus == null) {
-            com.openggf.level.objects.ObjectLifetimeOps.destroyRespawnableOffscreen(this);
-        }
+    void clearChildPointer(int slot) {
+        if (plusSlot == slot) plusSlot = -1;
+        else minusSlot = -1;
     }
 
     /**

@@ -376,6 +376,19 @@ into it has bounded R11A coverage only (see
 [cartridge donor hosting](#cartridge-donor-hosting-2026-11-16)). Widths 400, 528 and 800 draw full pictures in
 the capture tools but have no native reference; the other presets are unchecked.
 
+## Stardust Speedway fireflies and race sparks
+
+In R72A, `TestSszHotaruRewind` captures the firefly pair through patrol,
+spark creation and retirement. Restores during patrol and while the spark is
+live check slot identity, position, routine and collision. The parent used to
+retain a link to a firefly after it left the level, breaking the next capture.
+
+`TestSszSparkDispatch` checks the different uses of the same object number.
+In acts 1 and 2 a booster can emit a visible spark. Act 3 still allocates the
+slot and clears it on dispatch. Keeping a live spark during the race changes
+which object runs first. The test checks object order across the stage
+programs. It does not exercise all race outcomes or verify their pictures.
+
 ## Sound Test Special Stage 8
 
 `TestCdSoundTestStageEntry` enters via the USA disc's title and Sound Test.

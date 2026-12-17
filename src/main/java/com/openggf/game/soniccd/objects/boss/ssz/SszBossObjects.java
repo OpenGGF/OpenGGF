@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.boss.ssz;
 
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.boss.CdBossFragment;
+import com.openggf.game.soniccd.objects.common.CdNullObject;
 import com.openggf.game.soniccd.objects.boss.CdBossLevelEvents;
 
 import java.io.IOException;
@@ -16,6 +17,10 @@ import java.io.IOException;
 public final class SszBossObjects implements CdBossFragment {
     @Override
     public void register(Registrar registrar) {
+        // ObjectIndex (r7/object_index_3.asm:3-12) assigns NullObject to both the booster
+        // and the spark. The earlier acts use BoosterObject and SparksObject at these IDs.
+        registrar.object(0x08, "Null", (spawn, r) -> new CdNullObject(spawn));
+        registrar.object(0x09, "Null", (spawn, r) -> new CdNullObject(spawn));
         registrar.object(SszBossBlock.ID, "Race gate block", (spawn, r) -> new SszBossBlock(spawn));
         registrar.object(SszBossEggman.ID, "Stardust Speedway boss", (spawn, r) -> new SszBossEggman(spawn));
         registrar.object(SszBossSpikes.ID, "Race spikes", (spawn, r) -> new SszBossSpikes(spawn));
