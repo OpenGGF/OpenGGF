@@ -9,6 +9,8 @@ import com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
@@ -21,8 +23,12 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * time runs out the player is hurt instead. Either way the block shatters into six pieces, which each
  * shatter into four more. The nozzle's {@code $FC} ends in routine 6, which re-arms the machine and deletes it.
  * Act 3's index leaves $05 to {@code NullObject}. All objects share ID 5 and one routine byte.
+ *
+ * <p>Every allocated object (nozzle, ice block, piece) is told apart by its routine alone and finds the machine by its
+ * layout spawn, not a pointer, so a rewind rebuilds it as an allocated shell from its captured spawn and restores its
+ * fields, animation cursor and the ice block's hold on the player.
  */
-public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.NonDirectional {
+public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
     private static final int MAIN = 2, NOZZLE = 4, RESET = 6, ICE_BLOCK = 8, ICE_LANDED = 0xA, ICE_PIECE = 0xC;
     /** {@code move.b #120,oFreezerTime(a0)} (:39, :78). */
     private static final int REARM = 120;
@@ -31,7 +37,7 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
     private static final int ICE_GRAVITY = 0x38;
     private static final int JUMP_SPEED = -0x680;
 
-    private final String kind;
+    private String kind;
     private final boolean placed;               // the layout's machine
     private int machineSpawnX;                  // oFreezerParent of a nozzle: the machine, found by its layout spawn
     private int machineSpawnY;
@@ -40,7 +46,9 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
     private int xVel;
     private int breakTime;
     private int piece;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private boolean initialised;
     private int statusFlip;
     /** The ice block holds the player (control and hidden bits) from the freeze until the break. */
@@ -53,16 +61,22 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
         this.placed = true;
     }
 
+    /** An allocated object's shell: its routine and fields come from the routine that allocates it, or a rewind. */
+    private ObjFreezer(ObjectSpawn spawn, boolean placed) {
+        super(spawn, "FreezerPart");
+        this.kind = WwzObjectArt.FREEZER;
+        this.placed = placed;
+    }
+
     /** An object another routine allocates with ID 5 (all fields but the ones set are cleared). */
     private ObjFreezer(int x, int y, int routine, String kind, int tile, int flip) {
-        super(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, 0x05, 0, 0, false, 0), "FreezerPart");
+        this(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, 0x05, 0, 0, false, 0), false);
         this.kind = kind;
         this.routine = routine;
         this.tileWord = tile;
         this.spriteFlip = flip & 3;
         this.statusFlip = 0;
         this.initialised = true;
-        this.placed = false;
     }
 
     @Override
@@ -257,6 +271,12 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
             sprite.setObjectControlled(false);                  // bclr #0,oPlayerCtrl
             WwzPlayerProfile.setHidden(sprite, false);          // bclr #6,oPlayerCtrl
         }
+    }
+
+    /** Only allocated objects are dynamic; the machine returns through the layout. */
+    @Override
+    public ObjFreezer recreateForRewind(RewindRecreateContext ctx) {
+        return new ObjFreezer(ctx.spawn(), false);
     }
 
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }

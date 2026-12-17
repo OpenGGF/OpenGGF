@@ -601,6 +601,13 @@ public final class ObjectSolidContactController {
         return module == null ? null : module.getGameService(ReevaluatingSolidRules.class);
     }
 
+    void reevaluatingStandOnObject(PlayableEntity player, ObjectInstance instance) {
+        ReevaluatingSolidRules rules = reevaluatingSolidRules();
+        if (rules != null && player instanceof AbstractPlayableSprite sprite) {
+            reevaluatingRoutine.standOnObject(instance, sprite, rules);
+        }
+    }
+
     /** An object's own {@code jsr GetOffObject} (Object Solid.asm:15-55) in the re-evaluating family. */
     void reevaluatingGetOffObject(PlayableEntity player, ObjectInstance instance) {
         ReevaluatingSolidRules rules = reevaluatingSolidRules();

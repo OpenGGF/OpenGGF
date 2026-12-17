@@ -6,6 +6,7 @@ import com.openggf.game.soniccd.zones.qqz.QqzScrollHandler;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -24,11 +25,13 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * 2 pixels (the other way while {@code r5_conveyor_reverse} is set).
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjSwing extends QqzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjSwing extends QqzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private static final int ID = 0x2A;
     private enum Role { MAIN, LINK, PLATFORM }
 
-    private final Role role;
+    /** Not final: a rewind recreates a link or platform from its spawn and restores the captured role. */
+    private Role role;
     /** swing.parent (oVar2A): the placed object's slot, tested each turn by the links and the platform. */
     private int parentSlot = -1;
     /** swing.angle and swing.speed: 32-bit values whose low word steps the angle byte (the high byte of the word). */
@@ -105,8 +108,10 @@ public final class ObjSwing extends QqzObject implements ReevaluatingSolidObject
         for (int i = 0; i <= length; i++) {                                     // moveq/dbf: length + 1 children
             ObjectSpawn childSpawn = new ObjectSpawn(x, y, ID, 0, spriteFlip, false, 0);
             boolean last = i == length;
-            ObjSwing child = new ObjSwing(childSpawn, last ? Role.PLATFORM : Role.LINK, getSlotIndex());
-            if (!findNextObjSlot(child)) {                                      // jsr SpawnObjectAfter; bne.w SwingDelete
+            // jsr SpawnObjectAfter: the first free slot after this one, owned by this object.
+            ObjSwing child = spawnChildAfterSlot(getSlotIndex(),
+                    () -> new ObjSwing(childSpawn, last ? Role.PLATFORM : Role.LINK, getSlotIndex()));
+            if (child == null || child.isDestroyed()) {                         // bne.w SwingDelete
                 deleteObject();
                 return false;
             }

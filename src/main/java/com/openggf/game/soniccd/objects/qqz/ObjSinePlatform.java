@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 
 /**
@@ -23,9 +24,10 @@ import com.openggf.physics.TrigLookupTable;
  * {@code FixBugs = 0}.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjSinePlatform extends QqzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
-    private ObjSinePlatform parent;     // oVar2A (null for the first platform)
-    /** The slot of {@code parent} the native child stores and tests each turn ({@code cmpi.b #$29,obj.id(a1)}). */
+public final class ObjSinePlatform extends QqzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+    // oVar2A is the head's slot. Only the head has no link.
+    // A lower-slot companion still runs once before the head ranges out.
     private int parentSlot = -1;
     private int originX;                // oVar2C
     private int leftBound;              // oVar2E, 16.16
@@ -40,7 +42,7 @@ public final class ObjSinePlatform extends QqzObject implements ReevaluatingSoli
 
     @Override public ObjectVisualFacing.Basis nativeFacing() { return ObjectVisualFacing.Basis.NON_DIRECTIONAL; }
 
-    @Override protected boolean despawnsByCheckObjDespawn() { return parent == null; }
+    @Override protected boolean despawnsByCheckObjDespawn() { return parentSlot < 0; }
 
     @Override protected int despawnX() { return originX; }
 
@@ -60,7 +62,7 @@ public final class ObjSinePlatform extends QqzObject implements ReevaluatingSoli
             skipDespawnThisFrame = true;                           // .End: rts, no DrawObject this frame
             return;
         }
-        if (parent != null && !slotHoldsId(parentSlot, 0x29)) {        // cmpi.b #$29,obj.id(a1); jmp DeleteObject
+        if (parentSlot >= 0 && !slotHoldsId(parentSlot, 0x29)) {        // cmpi.b #$29,obj.id(a1); jmp DeleteObject
             deleteObject();
             drawThisFrame = false;
             return;
@@ -79,17 +81,17 @@ public final class ObjSinePlatform extends QqzObject implements ReevaluatingSoli
         int startAngle = spawn.subtype() == 0 ? 0x8000 : 0;  // addi.w #$8000,d3 wraps to 0
         initPlatform(startAngle);
         x = platformX & 0xFFFF;
-        var objects = services().objectManager();
-        if (objects == null) return;
+        if (services().objectManager() == null) return;
         ObjectSpawn childSpawn = new ObjectSpawn(platformX - 0x80, y, 0x29, spawn.subtype(), spriteFlip, false, 0);
-        ObjSinePlatform child = new ObjSinePlatform(childSpawn);
-        child.parent = this;
-        child.parentSlot = getSlotIndex();
-        child.leftBound = leftBound;
-        child.rightBound = rightBound;
-        child.originX = originX;
-        child.initPlatform(startAngle);
-        objects.addDynamicObject(child);                     // jsr SpawnObject
+        spawnFreeChild(() -> {                               // jsr SpawnObject, owned by the first platform
+            ObjSinePlatform child = new ObjSinePlatform(childSpawn);
+            child.parentSlot = getSlotIndex();
+            child.leftBound = leftBound;
+            child.rightBound = rightBound;
+            child.originX = originX;
+            child.initPlatform(startAngle);
+            return child;
+        });
     }
 
     /** .InitFirstPlatform (objects/r5/sine_platform.asm:72-85). */
