@@ -1886,7 +1886,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		@Override public void resumeSettings(com.openggf.game.launch.SuspendedSettings settings,
 				com.openggf.game.MasterTitleEntry entry, boolean inLevel) { settings.resume(configService, entry, inLevel); }
 		@Override public void restoreCamera(SuspendedGame.CameraPosition position) { position.restore(camera); }
-		@Override public void restoreAudio(com.openggf.audio.rewind.AudioLogicalSnapshot snapshot) { audioManager.restoreLogicalSnapshot(snapshot); }
+		@Override public void restoreAudio(com.openggf.audio.rewind.AudioLogicalSnapshot snapshot) {
+			com.openggf.audio.rewind.AudioTimelineInternalAccess.resumeSuspendedGame(audioManager, snapshot);
+		}
 	}
 
 	private final class SuspensionHubEffects implements GameLoopSuspension.HubEffects {
@@ -4019,7 +4021,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		@Override public void specialStageResults() { drawSpecialStageResults(); }
 		@Override public void titleScreen() { drawTitleScreen(); }
         @Override public void nativeMenu() {
-            resetCameraForScreenSpace();
+            // A native screen can own a live competition world. Its P1 camera
+            // must survive the title card and every draw between simulation ticks.
+            // flushScreenSpace already supplies the menu's (0, 0) origin.
             var screen = gameLoop.getNativeMenuScreen();
             if (screen != null) screen.draw();
             graphicsManager.flushScreenSpace();
