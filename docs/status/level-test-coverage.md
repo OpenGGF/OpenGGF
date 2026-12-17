@@ -348,6 +348,10 @@ a handoff with no retained controller. The [sign and base](../architecture/valid
 check spans 49 exits. The [Jawz and blade checks](../architecture/validation/levels/s3k-hcz2.md#jawz-and-blade-impacts-2026-12-16)
 cover the damage window and 68 impacts across six segments.
 
+[Tidal Tempest and Quartz Quadrant](../architecture/validation/levels/scd-stages.md#underwater-contacts-and-the-quartz-quadrant-spider)
+cover breathing, falling supports, projectile motion, prize payment,
+spider hops and release from a web after rewind.
+
 Temporal scroll matching (2026-11-16): [HCZ1](../architecture/validation/levels/s3k-hcz1-sonic.md#temporal-scroll-matching-2026-11-16)
 and [HCZ2](../architecture/validation/levels/s3k-hcz2.md#temporal-scroll-matching-2026-11-16)
 record 12 typed-publication motion checks, retaining event lifecycle, history,

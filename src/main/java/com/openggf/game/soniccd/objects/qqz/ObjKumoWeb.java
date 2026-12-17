@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.qqz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -17,23 +18,28 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * (flip and the on-screen bit), kept here as the flip only.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjKumoWeb extends QqzObject implements TouchResponseListener {
-    private final int velocity;
+public final class ObjKumoWeb extends QqzObject implements TouchResponseListener, SpawnRewindRecreatable {
+    private int velocity;          // oVar34, restored as captured state
     private boolean touched;
     private int caughtTimer;       // oVar2A
-    private PlayableEntity caught; // oVar2C
+    private PlayableEntity caught; // oVar2C: always player_object (lea player_object,a1, :192)
 
-    ObjKumoWeb(int x, int y, int flip, int parentTileWord, int velocity) {
-        super(new ObjectSpawn(x, y, 0x23, 0xFF, flip, false, 0), "Kumo Kumo web");
-        this.velocity = velocity;
+    /** Rewind recreation: Kumo Kumo's ID with subtype $FF; speed, tile, catch timer and player come from the capture. */
+    private ObjKumoWeb(ObjectSpawn spawn) {
+        super(spawn, "Kumo Kumo web");
         this.priority = 1;
-        this.tileWord = parentTileWord;                       // move.w obj.sprite_tile(a0),obj.sprite_tile(a1)
         this.xRadius = 0xC;
         this.width = 0xC;
         this.yRadius = 8;
         this.colType = 0xF7;
         this.animColumn = "kumoWebAnimations";
         this.initialised = true;
+    }
+
+    ObjKumoWeb(int x, int y, int flip, int parentTileWord, int velocity) {
+        this(new ObjectSpawn(x, y, 0x23, 0xFF, flip, false, 0));
+        this.velocity = velocity;
+        this.tileWord = parentTileWord;                       // move.w obj.sprite_tile(a0),obj.sprite_tile(a1)
     }
 
     @Override protected String sheetKind() { return QqzObjectArt.KUMO_WEB; }

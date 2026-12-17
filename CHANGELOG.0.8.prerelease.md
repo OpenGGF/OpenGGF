@@ -2237,6 +2237,14 @@ under the matching area heading; see the
   bubbles turn and pop where they do on the disc, and the boss slot comparisons
   run through the end of both recordings.
   Amenbo and Taga-Taga missiles free their object slots at the disc's despawn checks.
+  Rewinding in Tidal Tempest keeps air bubbles within reach and carries
+  moving platforms, missiles and prizes through their remaining turns.
+  Splashes keep their place in the sequence, so a rewind no longer
+  changes the timing of a later boss hit. The opening crush blocks
+  move a full pixel on their first turn. Falling spikes in Quartz
+  Quadrant remain dangerous until their top edge clears the floor.
+  In Quartz Quadrant, Kumo Kumo counts the landing frame towards its
+  next jump, and its web releases Sonic on time after a rewind.
   Quartz Quadrant Past conveyors
   change speed on the warp trigger frame, and the R51B short fixture matches
   all 569 recorded rows. Metallic Madness Act 1 hosts Poh-Bee and its swinging

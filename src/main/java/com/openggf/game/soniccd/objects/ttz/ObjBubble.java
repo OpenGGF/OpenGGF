@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -25,9 +26,9 @@ import java.util.List;
  * range-deleted parent takes its children with it) now give.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjBubble extends TtzObject implements ObjectVisualFacing.NonDirectional {
-    private final boolean forPlayer;
-    private final int startAngle;
+public final class ObjBubble extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+    private boolean forPlayer;
+    private int startAngle;
     private int routine;
     private int baseX;
     private int angle;
@@ -37,7 +38,12 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
     private boolean seenRender;
     /** The bubble has had its turn in the object loop since the last end-of-frame pass. */
     private boolean ranSincePass;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(
+                    () -> { var art = artProvider(); return art == null ? null : art.image(); },
+                    () -> animator,
+                    restored -> animator = restored);
     private int mapFrame;
     private int anim;
     /** {@code obj.var_38}: a countdown number's timer ($1C at spawn for a countdown number). */
@@ -45,6 +51,10 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
     /** The number's position on screen once {@code sub_2061D4} pins it ({@code sprite_flags} $80). */
     private int screenX;
     private int screenY;
+
+    public ObjBubble(ObjectSpawn spawn) {
+        this(spawn, (spawn.objectId() & 0xFF) == 0x21, 0, 0);
+    }
 
     public ObjBubble(ObjectSpawn spawn, boolean forPlayer, int startAngle) {
         this(spawn, forPlayer, startAngle, 0);

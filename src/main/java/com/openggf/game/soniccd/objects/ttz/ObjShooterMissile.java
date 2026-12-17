@@ -1,8 +1,11 @@
 package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -17,20 +20,28 @@ import java.util.List;
  * second runs only on its carry.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-final class ObjShooterMissile extends TtzObject implements ObjectVisualFacing.NonDirectional {
-    private final int velocity;
-    private final boolean facingRight;
+final class ObjShooterMissile extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+    /** {@code obj.var_2c}, the 16.16 speed the shooter copies into its missile; restored as captured state. */
+    private int velocity;
+    private boolean facingRight;
     private int xFixed;
     private boolean initialised;
-    private com.openggf.game.soniccd.objects.common.CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
 
+    /** Rewind recreation: the shooter's ID with subtype $FF; velocity, facing and position come from the capture. */
+    private ObjShooterMissile(ObjectSpawn spawn) {
+        super(spawn, "ShooterMissile");
+        this.xFixed = spawn.x() << 16;
+    }
+
     ObjShooterMissile(int x, int y, int velocity, boolean facingRight, int priority) {
-        super(childSpawn(x, y, 0x42, 0xFF, 0), "ShooterMissile");
+        this(childSpawn(x, y, 0x42, 0xFF, 0));
         this.velocity = velocity;
         this.facingRight = facingRight;
         this.priority = priority;
-        this.xFixed = x << 16;
     }
 
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }

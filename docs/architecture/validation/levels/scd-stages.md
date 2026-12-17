@@ -613,6 +613,29 @@ capture before it can close.
   See `Start` (Comin Soon/Main.asm:49-118) and
   `VInterrupt` (Comin Soon/Main.asm:119-156).
 
+## Underwater contacts and the Quartz Quadrant spider
+
+- `TestTtzRewindRestore` rebuilds Taga-Taga missiles, all six mace parts,
+  falling spike tips, horizontal blocks and chains of nine platforms.
+  Checks cover launch, cleanup, motion and what the player can stand on.
+- `TestTtzSolidAndBubbleRewind` checks crushing blocks, a prize switch,
+  a falling floor and breathing. Short animation scripts in this test
+  let a bubble grow and pop during a restore. They do not measure the
+  duration of the disc's animation.
+- `TestTtzHazardAndPrizeRewind` follows projectile velocity, contact and
+  rewards after three restores. `TestQqzKumoWebRewind` checks the trap
+  and the release frame.
+- `TestQqzKumoKumoSettle` holds Sonic outside the watch area in R51B.
+  The first wait tick belongs to the landing update. The next hop takes
+  180 updates, previously 181. This does not cover every attack path.
+- `TestTtzOpeningDispatch` checks that the first off-screen bubble
+  retires on the next pass and that the opening crush blocks move
+  twice when created. `TestTtzWaterEffectRewind` checks the splash in
+  R41A and the lifetimes of the geyser drop and R12A door splash.
+- `TestQqzStalactite` follows the R51C spike through the floor. Its
+  top edge still touches the floor on the 36th falling update. The
+  spike leaves on the next update, six later than a bottom-edge probe.
+
 ## Tidal Tempest fights
 
 The old stopping points were the first bubble pop and water entry at

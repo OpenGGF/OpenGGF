@@ -6,6 +6,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -22,7 +23,8 @@ import java.util.List;
  * despawns by the placed object's origin X ({@code obj.var_36}).
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
-public final class ObjPrizeSwitch extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjPrizeSwitch extends TtzObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     static final int ID = 0x3F;
     static final int TILE = 0x050A;
     /** word_20EEBC (prize.asm:67-74): the offsets of the five more switches. */
@@ -95,8 +97,9 @@ public final class ObjPrizeSwitch extends TtzObject implements ReevaluatingSolid
         homeY = y;
         parentSlot = getSlotIndex();                                    // move.w a0,obj.var_3a(a0)
         for (int i = 1; i <= 5; i++) {                                  // moveq #1,d1; moveq #4,d2; dbf
+            int switchIndex = i;
             ObjectSpawn childSpawn = childSpawn(x + OFFSETS[i][0], y + OFFSETS[i][1], ID, 0, 0);
-            findObjSlot(new ObjPrizeSwitch(childSpawn, i, originX, parentSlot));   // jsr SpawnObject; bne.s loc_20EEB4
+            spawnFreeChild(() -> new ObjPrizeSwitch(childSpawn, switchIndex, originX, parentSlot));   // jsr SpawnObject; bne.s loc_20EEB4
         }
     }
 
@@ -204,13 +207,12 @@ public final class ObjPrizeSwitch extends TtzObject implements ReevaluatingSolid
     /** {@code jsr SpawnObject} then the id, position and subtype writes of the routine. */
     private void spawn(int id, int px, int py, int subtype) {
         ObjectSpawn childSpawn = childSpawn(px, py, id, subtype, 0);
-        var child = switch (id) {
+        spawnFreeChild(() -> switch (id) {
             case 0x40 -> new ObjRingPrize(childSpawn);
             case 0x41 -> new ObjPointsPrize(childSpawn);
             case 0x20 -> new ObjBubble(childSpawn, false, 0);
             default -> new ObjSpikes(childSpawn);                                 // $22: Tidal Tempest's spikes
-        };
-        if (child instanceof com.openggf.level.objects.AbstractObjectInstance a) findObjSlot(a);
+        });
     }
 
     @Override public int solidWidth() { return width; }
