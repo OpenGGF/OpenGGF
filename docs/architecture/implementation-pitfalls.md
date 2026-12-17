@@ -1410,6 +1410,13 @@ Defer sink replacement requested inside `accept()` until the producer finishes
 its frame's capture/history boundary. Origin: Sitar Hero matched baseline/current
 allocation check and speaker-failure lifecycle, 2026-10-06.
 
+**Check the allocation counter on its own.** A warmed cursor loop can still
+cross a compilation threshold in the JDK's allocation counter. On Temurin
+25.0.5.1+2, two consecutive reads with no work between them could differ by
+896 bytes. Use the [counter probe and interpreter control](validation/audio/2026-12-17-openal-cursor-allocation.md)
+before attributing a fixed byte count to the sink. Keep the zero-byte budget
+and check that one deliberate allocation fails it.
+
 **External audio clocks are not rewind frame numbers.** GameLoop's audio clock
 continues through title/fade intervals while live rewind records gameplay only
 and resets its origin on level loads. `recordExternalStep` must observe the
