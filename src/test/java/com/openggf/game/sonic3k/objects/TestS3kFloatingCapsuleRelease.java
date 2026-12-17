@@ -18,10 +18,15 @@ import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2EggCapsuleInstance;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.Pattern;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import com.openggf.tests.rules.SonicGame;
@@ -49,6 +54,7 @@ class TestS3kFloatingCapsuleRelease {
     private TestablePlayableSprite lead;
     private ObjectManager manager;
     private TestObjectServices services;
+    private int animalDraws;
     private int vIntClock;
 
     @BeforeEach
@@ -62,7 +68,24 @@ class TestS3kFloatingCapsuleRelease {
         camera.setX((short) CAM_X);
         camera.setY((short) CAM_Y);
         GameServices.gameState().resetSession();
-        services = new TestObjectServices().withRng(rng).withCamera(camera)
+        services = new TestObjectServices() {
+            private final ObjectRenderManager recording = new ObjectRenderManager(null) {
+                private final PatternSpriteRenderer animals = new PatternSpriteRenderer(
+                        new ObjectSpriteSheet(new Pattern[0], List.of(), 0, 1)) {
+                    @Override public boolean isReady() { return true; }
+                    @Override public void drawFrameIndex(int frame, int x, int y, boolean hFlip, boolean vFlip) {
+                        animalDraws++;
+                    }
+                };
+
+                @Override public PatternSpriteRenderer getRenderer(String key) { return null; }
+                @Override public PatternSpriteRenderer getAnimalRenderer() { return animals; }
+                @Override public int getAnimalTypeA() { return 0; }
+                @Override public int getAnimalTypeB() { return 1; }
+            };
+
+            @Override public ObjectRenderManager renderManager() { return recording; }
+        }.withRng(rng).withCamera(camera)
                 .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
                 .withGameState(GameServices.gameState())
                 .withGameModule(GameModuleRegistry.getCurrent());
@@ -265,8 +288,7 @@ class TestS3kFloatingCapsuleRelease {
         assertEquals(openedX + 5, last.getX());
     }
 
-    @Test
-    void orbitTransitionsToFlyOffAfterResultsClearAndCoarseCullsOffscreen() {
+    private Mgz2CapsuleAnimalInstance firstAnimalFlyingLeft() {
         var capsule = new Aiz2EndEggCapsuleInstance(X, Y) {
             @Override
             protected void spawnResultsScreen() {
@@ -288,14 +310,18 @@ class TestS3kFloatingCapsuleRelease {
             step();
         }
         assertTrue(GameServices.gameState().isEndOfLevelActive());
-        var animal0 = manager.activeObjectsOfType(Mgz2CapsuleAnimalInstance.class).stream()
-                .sorted(Comparator.comparingInt(Mgz2CapsuleAnimalInstance::getSlotIndex))
-                .findFirst().orElseThrow();
+        var animal0 = animalAt(0x19);
 
         // Clear _unkFAA8 before End_of_level_flag: loc_868B6 runs its final orbit step,
         // switches to loc_868F2, and sets hFlip = true; subq #2 begins on the following pass.
         GameServices.gameState().setEndOfLevelActive(false);
         step();
+        return animal0;
+    }
+
+    @Test
+    void orbitTransitionsToFlyOffAfterResultsClearAndCoarseCullsOffscreen() {
+        var animal0 = firstAnimalFlyingLeft();
         int xAtTransition = animal0.getX();
         int yAtTransition = animal0.getY();
         for (int i = 1; i <= 8; i++) {
@@ -304,11 +330,25 @@ class TestS3kFloatingCapsuleRelease {
             assertEquals(yAtTransition, animal0.getY());
         }
 
-        // Fly left until Sprite_CheckDelete coarse-X culls the animal offscreen.
-        for (int i = 0; i < 400 && !animal0.isDestroyed(); i++) {
+        // At camera X $100 the last in-range chunk begins at $80.
+        for (int i = 0; i < 400 && animal0.getX() > 0x81; i++) {
             step();
         }
-        assertTrue(animal0.isDestroyed(), "loc_868F2 must cull through Sprite_CheckDelete once offscreen");
+        assertTrue(animal0.getX() == 0x80 || animal0.getX() == 0x81);
+        assertDraws(animal0, 1);
+        step();
+        assertTrue(animal0.getX() < 0x80);
+        assertPending(animal0);
+
+        var probe = new Blocker();
+        manager.addDynamicObjectAfterSlot(probe, 0x18);
+        assertTrue(probe.getSlotIndex() > 0x19);
+        manager.removeDynamicObject(probe);
+        camera.setX((short) 0);
+        assertNextTurnFrees(animal0);
+        var next = new Blocker();
+        manager.addDynamicObjectAfterSlot(next, 0x18);
+        assertEquals(0x19, next.getSlotIndex());
     }
 
     @ParameterizedTest
@@ -538,6 +578,94 @@ class TestS3kFloatingCapsuleRelease {
             var diff = RewindSnapshotDiff.diffKey(key, expected.get(key), replay.get(key));
             assertTrue(diff.isEmpty(), diff::toString);
         }
+    }
+
+    @Test
+    void waitingAnimalDoesNotFollowItsParentOnTheDeletionPass() {
+        var capsule = new Mgz2EndEggCapsuleInstance(X, Y);
+        manager.addDynamicObjectAtSlot(capsule, 0x10);
+        triggerUndersideButton(capsule);
+        moveLeadClearOfCapsule(capsule);
+        step();
+        var waiting = animalAt(0x19 + 4);
+        assertDraws(waiting, 1);
+        camera.setX((short) (waiting.getX() + 0x180));
+        step();
+        assertPending(waiting);
+        assertNextTurnFrees(waiting);
+    }
+
+    @Test
+    void destructiveRewindRetainsPendingDeletionAfterTheCapsuleRetires() {
+        var rewind = new RewindRegistry();
+        rewind.register(manager.rewindSnapshottable());
+        rewind.register(rng);
+        var animal = firstAnimalFlyingLeft();
+        ObjectLifetimeOps.deleteNoRespawn(
+                manager.activeObjectsOfType(AbstractS3kFloatingEndEggCapsuleInstance.class).getFirst());
+        step();
+        assertTrue(manager.activeObjectsOfType(AbstractS3kFloatingEndEggCapsuleInstance.class).isEmpty());
+        manager.validateRewindReferenceClosure();
+        for (int i = 0; i < 400 && animal.getX() >= 0x80; i++) {
+            step();
+        }
+        assertTrue(animal.getX() < 0x80);
+        assertPending(animal);
+        int clock = vIntClock;
+        var pending = rewind.capture();
+        assertNextTurnFrees(animal);
+        var expected = rewind.capture();
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        for (boolean cameraReturns : new boolean[] {false, true}) {
+            manager.getActiveObjects().stream().toList().forEach(manager::removeDynamicObject);
+            rewind.restore(pending);
+            vIntClock = clock;
+            var restored = animalAt(0x19);
+            assertNotSame(animal, restored);
+            assertEquals(animal.getX(), restored.getX());
+            assertPending(restored);
+            if (cameraReturns) {
+                camera.setX((short) 0);
+            }
+            assertNextTurnFrees(restored);
+            if (!cameraReturns) {
+                var replay = rewind.capture();
+                assertEquals(expected.entries().keySet(), replay.entries().keySet());
+                for (var key : expected.entries().keySet()) {
+                    var diff = RewindSnapshotDiff.diffKey(key, expected.get(key), replay.get(key));
+                    assertTrue(diff.isEmpty(), diff::toString);
+                }
+            }
+        }
+    }
+
+    private Mgz2CapsuleAnimalInstance animalAt(int slot) {
+        return manager.activeObjectsOfType(Mgz2CapsuleAnimalInstance.class).stream()
+                .filter(animal -> animal.getSlotIndex() == slot).findFirst().orElseThrow();
+    }
+
+    private void assertDraws(Mgz2CapsuleAnimalInstance animal, int expected) {
+        animalDraws = 0;
+        animal.appendRenderCommands(List.of());
+        assertEquals(expected, animalDraws);
+    }
+
+    private void assertPending(Mgz2CapsuleAnimalInstance animal) {
+        assertFalse(animal.isDestroyed());
+        assertSame(animal, animalAt(animal.getSlotIndex()));
+        assertDraws(animal, 0);
+    }
+
+    private void assertNextTurnFrees(Mgz2CapsuleAnimalInstance animal) {
+        int x = animal.getX();
+        int y = animal.getY();
+        step();
+        assertTrue(animal.isDestroyed());
+        assertFalse(manager.getActiveObjects().contains(animal));
+        assertEquals(x, animal.getX());
+        assertEquals(y, animal.getY());
+        assertDraws(animal, 0);
     }
 
     private void triggerUndersideButton(AbstractS3kFloatingEndEggCapsuleInstance capsule) {

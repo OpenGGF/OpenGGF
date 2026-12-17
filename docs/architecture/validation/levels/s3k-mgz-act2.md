@@ -327,3 +327,12 @@ The last animal follows that movement before starting its own flight.
 The test exercises the shared release in Angel Island, Marble Garden,
 Launch Base and Lava Reef. It does not certify the approach to the
 boss or every viewport.
+
+When a waiting or departing animal leaves the horizontal range,
+`Sprite_CheckDelete` (sonic3k.asm:179030-179048) stops drawing it.
+`Delete_Current_Sprite` (sonic3k.asm:36148-36165) frees the slot
+on its next turn, even if the camera has moved back into range.
+The release test checks drawing and allocation on both sides of
+that boundary. It also removes the capsule after the animals start
+their flight, validates rewind references and rebuilds the animals
+twice from the last occupied turn.

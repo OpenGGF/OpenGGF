@@ -889,8 +889,9 @@ cover the shared opening in [Angel Island](../architecture/validation/levels/s3k
 Marble Garden, [Launch Base](../architecture/validation/levels/s3k-lbz-act2.md#floating-capsule-children)
 and [Lava Reef](../architecture/validation/levels/s3k-lrz-act2.md#floating-capsule-children).
 They check button contact, the propellers, the release order, slot
-pressure and random draws separately
-from the players' motion.
+pressure and random draws separately from the players' motion.
+Restoring the animals after the capsule disappears also checks when
+the next object can take their place.
 
 The [MGZ2 floating capsule and results](../architecture/validation/levels/s3k-mgz-act2.md#floating-capsule-and-results-2026-12-02)
 have focused dispatch witnesses. The two maintained replays and the
