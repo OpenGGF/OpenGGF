@@ -745,7 +745,6 @@ com.openggf.game.sonic3k.objects.MgzEndBossFallingDebrisChild
 com.openggf.game.sonic3k.objects.MgzEndBossInstance
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxCollapseEmitter
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxCollapseEmitter$Particle
-com.openggf.game.sonic3k.objects.MgzEndBossKnuxDefeatPart
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxEggCapsuleInstance
 com.openggf.game.sonic3k.objects.MgzEndBossKnuxInstance
 com.openggf.game.sonic3k.objects.MgzMinibossExplosionController
