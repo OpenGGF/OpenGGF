@@ -1,6 +1,6 @@
 # Standalone games
 
-Mod API 0.7 lets a trusted mod jar provide a complete no-ROM game. A standalone mod
+The Mod API lets a trusted mod jar provide a complete no-ROM game. A standalone mod
 registers one `GameModule`, opens all authored assets from its immutable mod asset
 root, appears beside the three stock games on the master title, and uses a save
 namespace equal to its manifest id.
@@ -14,7 +14,7 @@ the terminal act, saves slot 1, returns to title, and continues the saved team.
 
 ## Manifest and registration
 
-A standalone manifest has no `baseGame` and uses the maintained 0.7 range:
+A standalone manifest has no `baseGame` and uses the maintained API range:
 
 ```yaml
 formatVersion: 1
@@ -91,14 +91,13 @@ retains callback and returned-object attribution.
 
 Module overrides remain available. Use `.objects(MyObjectRegistry::new)` for a
 custom expert registry; it cannot be mixed with declarative `.object(...)` calls.
-The unpublished candidate now owns the complete loader abstraction at
+The Mod API exposes the complete loader abstraction at
 `com.openggf.game.Game` (previously `com.openggf.data.Game`). Update explicit
 imports and rebuild custom `ModGame` subclasses and all compiled standalone
 modules against matching SDK/engine artifacts. Declarative `StandaloneGameSpec`
 users and inferred factory callers need rebuilding too: the superclass and
-factory/getter JVM descriptors changed. The unchanged `>=0.7.0 <0.8.0` manifest
-cannot distinguish old binaries, and does not cause every old binary to be
-rejected automatically. There is no forwarding class; nullable `getRom()`, owner
+factory/getter JVM descriptors changed. Early and late `0.7.0` candidates shared a
+manifest range, so the loader cannot reliably detect every old binary. There is no forwarding class; nullable `getRom()`, owner
 identity/fault boundaries and the default no-op runtime-art callback are preserved.
 See the [migration steps](getting-started.md#game-contract-import-migration).
 
@@ -234,7 +233,7 @@ by `capture(reason, context)` remains the game's schema.
 
 ## Current boundaries
 
-The following are deliberately not part of standalone Mod API 0.7:
+The following are deliberately not part of the standalone Mod API.
 
 - patch stacking onto standalone games;
 - a roster or launch-options UI for standalone entries;

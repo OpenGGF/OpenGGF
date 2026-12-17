@@ -1,8 +1,8 @@
 # Starfall Frontier
 
-A Terraria inspired mining, crafting and building adventure for OpenGGF's
-unpublished **Mod API 0.7 candidate**, played as Sonic using your Sonic 3 &
-Knuckles ROM. Java 25 and the matching development JVM build are required.
+A Terraria-inspired mining, crafting and building adventure for OpenGGF.
+Play as Sonic using your Sonic 3 & Knuckles ROM. You need Java 25 and the
+OpenGGF JVM build that matches your SDK.
 
 An ancient beacon on **Angel Island** has fallen silent. Run through the palm
 jungle, mine beneath the island, gather power rings and chaos shards, and

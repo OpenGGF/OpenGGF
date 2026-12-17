@@ -212,7 +212,7 @@ Gilded and Solar use host-specific powered GGFP banks. TALON retains Tails’
 native movement clocks; his integrated wings read the active bank’s already
 relocated canonical script. S1 creator forms can play the same five-pose wind-up
 without a donor ROM or a native Super animation slot. See
-[powered script addresses](../../docs/modding/characters.md) for the candidate API.
+[powered script addresses](../../docs/modding/characters.md) for the API.
 
 MICA’s run now keeps the native two-phase lean and contact clock. TALON’s free
 flight uses the approved carry profile and wing design. His flight, carry and other

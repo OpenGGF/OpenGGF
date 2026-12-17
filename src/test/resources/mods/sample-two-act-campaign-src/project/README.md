@@ -1,7 +1,8 @@
 # Tide Circuit
 
 An original two-act Sonic 2 hosted campaign, maintained as a Mod API example.
-Use Java 25 and the locally built candidate engine/SDK artifacts to build:
+Use Java 25 and point Maven at the engine and SDK from the same creator kit or
+source build. Substitute the absolute paths of both jars in the command below.
 
 ```sh
 mvn package -Dopenggf.engine.jar=/absolute/path/OpenGGF-jar-with-dependencies.jar \

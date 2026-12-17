@@ -14,8 +14,8 @@ Players need no API key or network connection.
 
 ## Requirements
 
-- The OpenGGF JVM build from this line (Mod API 0.7 candidate with `SceneRomArt.levelKit` and
-  streaming `SceneImage`s). Native builds cannot load code mods.
+- A matching OpenGGF JVM build with `SceneRomArt.levelKit` and streaming
+  `SceneImage`s. Native builds cannot load code mods.
 - **Sonic 3 & Knuckles** (locked-on), set up as for the stock game. **Sonic 1** and **Sonic 2**
   are optional: when supplied, their zones join the galaxy as more biomes (55 in all).
 

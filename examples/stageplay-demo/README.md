@@ -19,8 +19,9 @@ scene**, and open the `.stageplay` file above. **Export film** renders a new MKV
 with synchronized music and effects. The command-line equivalent is:
 
 ```sh
+version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").findtext("{*}version"))')
 java --enable-native-access=ALL-UNNAMED \
-  -cp target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar \
+  -cp "target/OpenGGF-$version-jar-with-dependencies.jar" \
   com.openggf.tools.StageplayCaptureTool \
   --scene examples/stageplay-demo/src/main/resources/scenes/opening.stageplay \
   --game s2 --out /absolute/output/opening.mkv
@@ -31,7 +32,7 @@ unset `DISPLAY` and `WAYLAND_DISPLAY` and add
 `-Dopenggf.headless.gl=surfaceless-egl` before `-cp`. Film synthesis uses the
 no-device audio backend; it does not play through desktop speakers.
 
-Use matching engine/SDK artifacts from the same unpublished 0.7 candidate commit.
+Use the engine and SDK from one creator kit or the same source commit.
 See the [Stageplay guide](../../docs/guide/creating/stageplay.md) for audio assets,
 native player binding and trigger-based playback. The example cannot be combined
 with another controller that already owns native frame admission.
