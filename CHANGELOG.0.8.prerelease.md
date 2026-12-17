@@ -2191,6 +2191,8 @@ under the matching area heading; see the
   request for that channel.
   In Collision Chaos, Metal Sonic hovers a few pixels above and below his
   starting height. Amy and the exhaust follow him through each turn.
+  Rewinding past Amy’s capture brings her back with the original colors.
+  The chase can finish again and open the way past the spikes.
   Rewinding keeps the chase, swinging platforms, checkpoint markers and
   time-warp stars in motion.
   The time-warp stars animate from the disc in every

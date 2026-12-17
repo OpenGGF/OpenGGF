@@ -595,6 +595,14 @@ the carry from the low word of the stored height, which overlaps Amy's
 address. The exhaust takes the current facing on a turn, even between
 sprite frame updates.
 
+`TestCczIntroAmyCapturedRewind` brakes before the spikes and lets
+Metal Sonic carry Amy off while Sonic stays alive. Each of three
+destructive restores brings back Amy, her palette and the unfinished
+chase. Replaying the same inputs checks the player, both actors,
+the spikes and all 16 colors in palette line 1 on every update.
+Returning to the completed chase restores the changed palette and
+keeps Amy gone. This covers R31A within one stage load.
+
 `TestCdChildRestoreFidelity` follows the opening shards in R31A, a spinning
 checkpoint marker in R11A, the enclosing glass and release in R32A,
 spike chains in R62 and the four time-warp trails in R51A. These checks

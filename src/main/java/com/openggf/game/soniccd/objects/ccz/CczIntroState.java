@@ -9,11 +9,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The Act 1 Present intro's shared flag, {@code amyCaptured} (objects/r3/intro.asm:204-209: Metal Sonic's exit
- * and every early-out of Amy and the intro spikes set or read it). The ROM keeps it in work RAM; it is cleared
- * by the program before R31 runs (CdIpxProgress.runR3AfterSaveReturned, Store.AMY_CAPTURED_CLEAR). It lives here, per
- * loaded stage, because no level-state owner holds it yet: the Amy Rose lane reads and writes the same flag
- * through this class until a shared home exists.
+ * The Act 1 Present chase shares {@code amy_captured} between Amy, Metal Sonic
+ * and the spikes (objects/r3/intro.asm:204-209). The program clears it before
+ * R31 starts. CczPlayerProfile records the flag for the loaded stage.
  */
 public final class CczIntroState {
     private static final Map<CdLevel, CczIntroState> STATES = new WeakHashMap<>();
@@ -41,6 +39,9 @@ public final class CczIntroState {
 
     /** {@code amy_captured}. */
     public boolean amyCaptured() { return amyCaptured; }
+
+    /** Restores the flag alone. The palette owner restores the colors. */
+    public void restoreAmyCaptured(boolean captured) { amyCaptured = captured; }
 
     /** MetalSonicCaptureAmy (objects/r3/intro.asm:204-208). */
     void captureAmy(ObjectServices services, CdLevel level, CdObjectArtProvider art) {
