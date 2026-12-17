@@ -855,8 +855,9 @@ under the matching area heading; see the
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.
   Rewind also preserves the Master Emerald glow's slot after the ship
-  removes the emerald.
-  Its trace replay compares the finished sprite and camera state when the
+  removes the emerald. The first sparkle scatters as the crane grabs
+  the emerald and the rest follow at four-frame intervals.
+  The trace replay compares the finished sprite and camera state when the
   native capture observes an interrupt midway through the object pass.
 
 - **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
