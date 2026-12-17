@@ -915,6 +915,9 @@ the Marble Garden to Carnival Night transition.
 The [Angel Island falling log check](../architecture/validation/levels/s3k-aiz2.md#falling-bridge-pieces-and-the-next-spill-2026-12-16)
 covers both types of bridge, the last visible movement and the ring spill after collapse.
 
+The [Angel Island Act 2 bridge](../architecture/validation/levels/s3k-aiz2.md#leaving-the-collapsing-log-bridge)
+has separate checks for the current ride and the slot Tails remembers.
+
 HCZ saved returns and the MGZ results-to-title transition (2026-12-01)
 have focused slot and lifetime checks in the
 [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#saved-return-object-order-2026-12-01)
