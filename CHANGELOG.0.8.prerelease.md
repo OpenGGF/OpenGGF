@@ -1053,9 +1053,9 @@ under the matching area heading; see the
 - Rewinding during the Sonic CD results tally now keeps the time and
   ring bonuses together and lets the next act start. Rewinding past
   the title card or signpost gives you control at the right time, and
-  backing out of a giant ring cancels the Special Stage trip. Recording
-  rewind history also works through the boss escapes in Collision Chaos and
-  Stardust Speedway.
+  backing out of a giant ring cancels the Special Stage trip. You can
+  keep rewind enabled through the end of the opening chase in Collision
+  Chaos and through the boss escapes there and in Stardust Speedway.
 
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period. Sonic CD accounts for the stage

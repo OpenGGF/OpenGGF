@@ -6,6 +6,9 @@ includes the two standalone stage recordings and the run checks.
 All 70 USA programs [repeat the opening jump after rewind](../architecture/validation/levels/scd-stages.md#stage-openings-at-five-widths)
 at five widths. The check ends 96 updates after the snapshot. Full routes and
 objects encountered later still need their own coverage.
+The [Collision Chaos chase](../architecture/validation/levels/scd-stages.md#last-turn-of-the-collision-chaos-chase)
+has a separate check for recording rewind history as Metal Sonic leaves.
+
 The cartridge checks cover [Sonic 2 level entry](../architecture/validation/levels/s2-cnz2-sonic-tails.md),
 [S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
 [Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)

@@ -915,3 +915,12 @@ capture, Rock'n ground attacks and Death Egg's gravity cars. The car's
 grounded contact requires a roll, while its falling contact accepts an
 armed spin dash. These are component contacts. Live CD donor encounters
 and cold routes remain open.
+
+### Last turn of the Collision Chaos chase
+
+`TestCczChaseRetirement` plays the R31A intro from the USA disc. Metal Sonic
+leaves after Amy has taken her turn. The test captures with Amy still in her
+slot, requires her to leave on the next update and compares eight updates
+after each of two full rebuilds. This exercises the short window in which
+Amy's link names an empty slot. The test starts the encounter directly and
+does not check the full route or the reverse order of retirement.
