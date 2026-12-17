@@ -1,10 +1,10 @@
 # Three Islands
 
-A story-driven JRPG with **fully turn-based ("full wait") combat** for OpenGGF's
-unpublished **Mod API 0.7 candidate**. It runs as a Sonic 3 & Knuckles startup scene and
+A story-driven JRPG with **fully turn-based ("full wait") combat** for OpenGGF.
+It runs as a Sonic 3 & Knuckles startup scene and
 borrows from all three of your Sonic ROMs: Sonic 1 for South Island, Sonic 2 for West Side
-Island and Sonic 3 & Knuckles for Angel Island and the Death Egg. Java 25 and the matching
-development JVM build are required; code mods do not load in native builds.
+Island and Sonic 3 & Knuckles for Angel Island and the Death Egg. You need Java 25 and the
+matching JVM build. Native builds cannot load code mods.
 
 
 > Three islands, cut off by Eggman's machines.
@@ -65,7 +65,7 @@ the same room boundaries as movement. Battles retain the interior and camera.
 
 ## Requirements
 
-- The OpenGGF JVM build from the `develop` line, which carries the Mod API 0.7 candidate.
+- The OpenGGF JVM build that matches the SDK.
 - **Sonic 3 & Knuckles** (locked-on), set up as for the stock game. The mod launches from it.
 - **Sonic 1** and **Sonic 2** ROMs configured as well for their chapters. A chapter whose ROM
   is missing is skipped: its zones count as cleared, its emeralds are handed over and the

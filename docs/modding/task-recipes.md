@@ -1,8 +1,8 @@
 # Choose a mod-authoring task
 
-Start with [setup and your first project](getting-started.md). The unpublished
-0.7.0 candidate is mutable: use engine, SDK and (for tests) testkit from the same
-source commit. Matching version labels or filenames are insufficient; follow the
+Start with [setup and your first project](getting-started.md). Use the engine,
+SDK and (for tests) testkit from the same source commit. Candidate builds with
+the same version can differ. Follow the
 [artifact identity and test setup](testing.md). Validate the exact jar you will
 install. The recipes below are starting points, not new API promises.
 

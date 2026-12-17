@@ -14,8 +14,7 @@ The jar holds only code and text files.
 
 ## Requirements
 
-- The OpenGGF JVM build (code mods don't load in native builds) from the `develop`
-  line, which carries the Mod API 0.7 candidate.
+- The OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
 - Your **Sonic 3 & Knuckles** (locked-on) ROM, set up as for the stock game.
 
 ## Build and run
@@ -174,7 +173,7 @@ calls, so gameplay and target layout must be prepared independently of rendering
 records the remediation. `CombatLayout` prepares target bounds during logic updates;
 drawing emits the same prepared sprite geometry without changing targeting.
 
-**The engine boundary is the candidate Mod API.** `GgfMod` and `ModContext` register
+**The mod uses the public Mod API.** `GgfMod` and `ModContext` register
 the scene; the scene services provide input, canvas, supplied-ROM art, audio and
 storage. Slay also uses the [shared creator helpers](../../docs/modding/guides/creator-helpers.md),
 including `AtlasFont`, `SceneArtCache`, `SpriteAnchors` and animation sampling.
@@ -266,7 +265,7 @@ and `*Keyword*` colour text, and keywords get tips. `ContentIntegrityTest` and
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py slay-the-robotnik --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s3k /absolute/own-s3k.gen

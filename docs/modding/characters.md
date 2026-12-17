@@ -1,6 +1,6 @@
 # Playable character mods
 
-Mod API 0.7 lets a code-bearing patch contribute playable characters to a stock
+The Mod API lets a code-bearing patch contribute playable characters to a stock
 game. A character has an owner-tagged identity, a factory, a ROM-routing archetype,
 a physics profile, baked playable art, and an optional airborne ability hook. The
 engine carries that identity through launch selection, saves, rewind, art loading,
@@ -15,7 +15,7 @@ headless Phase 3 acceptance test.
 ## Manifest and identity
 
 A character contribution is executable code, so its manifest needs a trusted
-entrypoint and the maintained 0.7 range:
+entrypoint and the maintained API range:
 
 ```yaml
 formatVersion: 1
@@ -416,11 +416,8 @@ gets the orientation from its ROM mapping pieces; existing independent creator
 selectors remain independent when no variant is supplied. Slot-machine,
 Competition and title consumers do not select these optional variants.
 
-This is an additive seam in the unpublished 0.7 candidate. The original
-one-component `StageSpriteSet` record and constructor are preserved; its
-release descriptor is validated unchanged at candidate `0.7.0`, as required
-by the ordinary-regeneration policy; the `ModApiVersion` note and normalized
-mutable signature pin were updated together. MICA/TALON's `oriented-stage/native-pose-generation.json` files retain
+The original one-component `StageSpriteSet` record and constructor still work.
+MICA/TALON's `oriented-stage/native-pose-generation.json` files retain
 the selected original pixels and fresh-generation provenance.
 
 `Art.screenFrames` optionally supplies immutable indexed poses with hotspots and
@@ -873,12 +870,12 @@ Old constructors remain available. Images/palettes/maps are defensively copied.
 Native backing, scrolling, symbol selection and rewards stay with the host.
 Selected main owns Sonic's symbol; first sidekick owns Tails'. A Tails-archetype
 solo main supplies both portraits, plus the powered portrait when supplied.
-Other prize symbols never change. This extends the unpublished 0.7 candidate;
-rebuild compiled mods against the refreshed normalized signature pin.
+Other prize symbols never change. Rebuild compiled mods with a matching SDK
+before using the additional portraits.
 
 ### S3K Competition miniature presentation
 
-The unpublished candidate supports `StageSpriteSet.Surface.S3K_COMPETITION`
+The Mod API supports `StageSpriteSet.Surface.S3K_COMPETITION`
 (body) and `S3K_COMPETITION_TAIL` (appendage) in
 `CharacterPresentation.stages`. Keys are the native **2P** mapping IDs, separate
 from normal player and Blue Sphere IDs. Each indexed image has its own hotspot.
