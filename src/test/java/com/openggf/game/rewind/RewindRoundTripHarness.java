@@ -225,7 +225,7 @@ public final class RewindRoundTripHarness {
                     "TestS2BridgeSegmentGraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance",
-                    "TestS1BadnikChildGraphRewind"),
+                    "com.openggf.game.sonic1.objects.badniks.TestS1CaterkillerChainRewind"),
             Map.entry(
                     "com.openggf.game.sonic1.objects.badniks.Sonic1OrbinautBadnikInstance$OrbSpikeObjectInstance",
                     "TestS1BadnikChildGraphRewind"),

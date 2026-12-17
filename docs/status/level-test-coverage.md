@@ -1427,6 +1427,13 @@ for GHZ3, MZ3, SYZ3, LZ3 and SLZ3, plus ROM explosion pixels. Continuous boss
 routes, FZ topology, SLZ escape timing and broader roster/presentation coverage
 remain open; these local mechanics do not certify any complete act.
 
+[Marble Zone 2 Caterkillers](../../src/test/java/com/openggf/game/sonic1/objects/badniks/TestS1CaterkillerChainRewind.java)
+have separate checks for a moving chain beside flying fragments, for
+fragments whose head has left the screen and for segments waiting to
+disappear after a hit. Repeated captures must preserve each segment’s
+place in the chain and the update when its slot becomes free. These
+checks leave a partially allocated chain on REV00 open.
+
 The [Marble Zone 2 handoff](../architecture/validation/levels/s1-mz-block-handoff.md)
 checks which block carries Sonic as he crosses from a moving block
 onto a push block. Both directions and the last turn on each edge

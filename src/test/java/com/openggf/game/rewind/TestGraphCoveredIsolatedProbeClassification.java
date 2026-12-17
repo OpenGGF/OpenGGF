@@ -304,7 +304,7 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic1.objects.badniks.Sonic1BombFuseInstance",
                 S1_BADNIK_CHILD_GRAPH_TEST,
                 "com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance",
-                S1_BADNIK_CHILD_GRAPH_TEST,
+                "com.openggf.game.sonic1.objects.badniks.TestS1CaterkillerChainRewind",
                 "com.openggf.game.sonic1.objects.badniks.Sonic1OrbinautBadnikInstance$OrbSpikeObjectInstance",
                 S1_BADNIK_CHILD_GRAPH_TEST,
                 "com.openggf.game.sonic1.objects.bosses.FZCylinder",
