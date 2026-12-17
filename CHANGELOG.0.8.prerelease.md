@@ -1020,7 +1020,9 @@ under the matching area heading; see the
 
 - In Sonic 3 & Knuckles, a Fire, Lightning or Bubble shield carried into a
   giant ring now survives the trip to the Hidden Palace Super Emerald shrine, as
-  on the cartridge. Before, the player arrived without it.
+  on the cartridge. The shield also stays visible and keeps animating when
+  the camera moves into place after a level change. Previously the game
+  could remember the shield but lose the object that draws it.
 
 - Sonic 2 checkpoint replays select the ROM-authored star post and run the
   production restart and title-card sequence. Standalone S2-family carried

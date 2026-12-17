@@ -534,21 +534,52 @@ public class ObjectManager {
 
     void reset(int cameraX, PersistentRespawnState persistentRespawnState,
             boolean materializeInitialWindow, boolean installFixedObjects) {
-        reset(cameraX, persistentRespawnState, materializeInitialWindow, installFixedObjects, List.of());
+        reset(cameraX, persistentRespawnState, materializeInitialWindow, installFixedObjects, List.of(), List.of());
     }
 
-    void resetPositionedEntry(int cameraX, PersistentRespawnState respawnState, boolean deferPlacement) {
-        var retained = population.dynamic.stream()
-                .filter(PositionedEntryRetainedObject.class::isInstance)
-                .filter(object -> !object.isDestroyed())
-                .toList();
-        // Reinstall configured occupants before Load_Sprites, as on an ordinary
-        // reset. The title graph is already live; its load-only installer has finished.
-        reset(cameraX, deferPlacement ? null : respawnState, !deferPlacement, true, retained);
+    private record RetainedDynamicObject(ObjectInstance object, int slotIndex, String callbackOwner) {
+    }
+
+    void resetRelocatedPlacement(int cameraX, PersistentRespawnState respawnState,
+                                 boolean positionedNativeStart, boolean deferPlacement,
+                                 Set<ObjectInstance> carriedPlayerShields) {
+        List<ObjectInstance> titleObjects = new ArrayList<>();
+        List<RetainedDynamicObject> shields = new ArrayList<>();
+        // Intersect the players' handles with this manager's live population.
+        // A stale handle after a full reset must never bring an object back.
+        for (ObjectInstance object : population.dynamic) {
+            if (positionedNativeStart && object instanceof PositionedEntryRetainedObject) {
+                if (!objectCallbacks.call(object, object::isDestroyed)) titleObjects.add(object);
+            } else if (carriedPlayerShields.contains(object) && !objectCallbacks.call(object, object::isDestroyed)) {
+                int slot = object instanceof AbstractObjectInstance aoi ? objectCallbacks.slotIndex(aoi) : -1;
+                shields.add(new RetainedDynamicObject(object, slot, objectCallbacks.owner(object)));
+            }
+        }
+        // ScreenInit can claim its fixed slots before the first Load_Sprites pass.
+        reset(cameraX, deferPlacement ? null : respawnState, !deferPlacement, true, titleObjects, shields);
+    }
+
+    private void reinstallRetainedDynamicObject(RetainedDynamicObject retainedObject) {
+        ObjectInstance object = retainedObject.object();
+        if (retainedObject.callbackOwner() != null) {
+            restoreDynamicCallbackOwner(object, retainedObject.callbackOwner());
+        }
+        if (object instanceof AbstractObjectInstance aoi) {
+            int slot = retainedObject.slotIndex();
+            if (slot >= 0 && (!isManagedDynamicSlot(slot) || population.allocator.isEmpty(slot))) {
+                addDynamicObjectAtSlot(object, slot);
+            } else {
+                objectCallbacks.run(object, () -> aoi.setSlotIndex(-1));
+                addDynamicObject(object);
+            }
+        } else {
+            addDynamicObject(object);
+        }
     }
 
     private void reset(int cameraX, PersistentRespawnState persistentRespawnState,
-            boolean materializeInitialWindow, boolean installFixedObjects, List<ObjectInstance> retained) {
+            boolean materializeInitialWindow, boolean installFixedObjects,
+            List<ObjectInstance> retained, List<RetainedDynamicObject> retainedAfterFixedObjects) {
         initialDispatch.retireState();
         if (stageplayDirection != null) {
             stageplayDirection.close();
@@ -595,6 +626,9 @@ public class ObjectManager {
         retained.forEach(this::addDynamicObject);
         if (installFixedObjects)
             ConfiguredObjectInstaller.install(fixedSstObjects, placement, this::addRewindableAuxiliaryDynamicObject);
+        for (RetainedDynamicObject retainedObject : retainedAfterFixedObjects) {
+            reinstallRetainedDynamicObject(retainedObject);
+        }
         // Materialize the current ObjectPlacementController window immediately after reset.
         // S1 needs this for ROM parity at level start; for S2/S3K it keeps
         // manual camera resets and headless probes from sitting on an empty
