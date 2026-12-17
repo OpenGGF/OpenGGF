@@ -139,6 +139,10 @@ public class TestS3kAizTraceReplay extends AbstractTraceReplayTest {
                 TraceFrame current = trace.getFrame(row);
                 TraceExecutionPhase phase = TraceReplayBootstrap.phaseForReplay(trace, previous, current);
                 stepReplayFrame(trace, fixture, phase);
+                if (phase == TraceExecutionPhase.FULL_LEVEL_FRAME) {
+                    assertEquals(current.gameplayFrameCounter(), GameServices.level().getFrameCounter() & 0xFFFF,
+                            () -> "Level clock before and through the bridge at row " + current.frame());
+                }
                 if (row >= 9391 && row <= 9393) {
                     describeNormalBridgeAdmission(row, current, phase, fixture);
                 }
@@ -177,10 +181,10 @@ public class TestS3kAizTraceReplay extends AbstractTraceReplayTest {
             int row, TraceFrame current, TraceExecutionPhase phase, HeadlessTestFixture fixture) {
         ObjectManager objects = GameServices.level().getObjectManager();
         System.out.printf("AIZ_ADMISSION row=%d raw=%d phase=%s traceLF=%04X engineLF=%04X "
-                        + "traceVint=%04X engineVint=%08X executed=%d occupancy=%s%n",
+                        + "traceVint=%04X objectVbla=%08X executed=%d occupancy=%s%n",
                 row, current.frame(), phase, current.gameplayFrameCounter(),
                 GameServices.level().getFrameCounter(), current.vblankCounter(),
-                com.openggf.game.session.EngineTiming.vIntRunCounter().value(), fixture.frameCount(),
+                objects.getVblaCounter(), fixture.frameCount(),
                 new java.util.TreeMap<>(objects.occupiedDynamicSlotIdsWithReservations()));
         for (int slot : new java.util.TreeSet<>(objects.occupiedDynamicSlotIdsWithReservations().keySet())) {
             var owner = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(objects, slot);

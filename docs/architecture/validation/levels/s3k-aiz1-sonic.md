@@ -1334,3 +1334,13 @@ restores an independent native Sonic and Tails entry at 320. It checks
 the Act 2 reload, replays seven live rewind windows twice each and
 checks restoration across the outgoing boundary. The pilot ends here.
 Continuous play into Hydrocity and other teams need separate evidence.
+
+## First level update in a replay with a recorded load (2026-12-17)
+
+The bridge test in `TestS3kAizTraceReplay` compares the level counter
+on full updates from the recorded load through the normal bridge. It
+keeps the existing checks on the player, the bridge and the contact slot.
+`TestTraceReplaySessionBootstrapClockParity` also checks the opposite
+case where the first row already belongs to gameplay. These cases
+exercise the level counter. They do not check the interrupt count during
+the preceding load.
