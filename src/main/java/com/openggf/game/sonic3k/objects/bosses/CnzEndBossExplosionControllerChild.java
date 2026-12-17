@@ -1,8 +1,8 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
+import com.openggf.game.sonic3k.objects.S3kExplosionOffsets;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -16,30 +16,27 @@ import java.util.List;
 public final class CnzEndBossExplosionControllerChild extends AbstractObjectInstance
         implements RewindRecreatable {
     private static final int RANGE = 0x20;
-    private static final int CONSTANT_TIMER = 0x80;
-    private CnzEndBossRobotnikShipChild ship;
+    private final CnzEndBossRobotnikShipChild ship;
     private int centreX;
     private int centreY;
-    private int remaining = CONSTANT_TIMER;
+    private boolean pendingDelete;
     private int interval;
 
-    CnzEndBossExplosionControllerChild(CnzEndBossRobotnikShipChild ship, int subtype) {
-        this(ship.getCentreX(), ship.getCentreY(), subtype);
-        this.ship = ship;
-    }
-
-    CnzEndBossExplosionControllerChild(int centreX, int centreY, int subtype) {
-        super(new ObjectSpawn(centreX, centreY, 0, subtype, 0, false, 0),
+    // Both the live ship and a ship recreated without its original construction
+    // graph own this one subtype. A parent-only constructor also lets rewind
+    // rebuild the controller after it has resolved the surviving ship.
+    CnzEndBossExplosionControllerChild(CnzEndBossRobotnikShipChild ship) {
+        super(new ObjectSpawn(ship.getCentreX(), ship.getCentreY(), 0, 4, 0, false, 0),
                 "CNZEndBossExplosionController");
-        this.centreX = centreX;
-        this.centreY = centreY;
+        this.ship = ship;
+        refreshFromShip();
     }
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
         CnzEndBossRobotnikShipChild restoredShip = CnzEndBossRewindLinks.ship(ctx);
         return restoredShip == null ? null
-                : new CnzEndBossExplosionControllerChild(restoredShip, ctx.spawn().subtype());
+                : new CnzEndBossExplosionControllerChild(restoredShip);
     }
 
     @Override public int getX() { return centreX; }
@@ -47,25 +44,28 @@ public final class CnzEndBossExplosionControllerChild extends AbstractObjectInst
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (ship != null) {
-            if (ship.isDestroyed()) {
-                ObjectLifetimeOps.expireDynamic(this);
-                return;
-            }
-            refreshFromShip();
-        }
-        updateDynamicSpawn(centreX, centreY);
-        if (--interval >= 0) return;
-        if ((remaining & 0x80) == 0 && --remaining <= 0) {
+        if (pendingDelete || ship.isDestroyed()) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
-        int random = services().rng().nextRaw();
-        int x = centreX + (random & (RANGE * 2 - 1)) - RANGE;
-        int y = centreY + ((random >>> 16) & (RANGE * 2 - 1)) - RANGE;
-        services().playSfx(Sonic3kSfx.EXPLODE.id);
-        spawnChild(() -> new S3kBossExplosionChild(x, y));
+        // Obj_WaitForParent (sonic3k.asm:176817-176825) tests the ship's
+        // finish bit before the next timer step, even when a draw is due.
+        if (ship.isPendingDelete()) {
+            pendingDelete = true;
+            return;
+        }
+        refreshFromShip();
+        updateDynamicSpawn(centreX, centreY);
+        if (--interval >= 0) return;
+        // CreateBossExp04 (sonic3k.asm:176800) runs until the parent stops.
+        // Obj_BossExpControl1 (sonic3k.asm:176828-176864) resets the interval
+        // on every attempt. Only an allocated child spends a random number.
         interval = 2;
+        var child = spawnChild(() -> S3kBossExplosionChild.createWithNativeInitSfx(centreX, centreY));
+        if (child == null || child.getSlotIndex() < 0) return;
+        int random = services().rng().nextRaw();
+        child.writeNativePositionWords(centreX + S3kExplosionOffsets.xOffset(random, RANGE),
+                centreY + S3kExplosionOffsets.yOffset(random, RANGE));
     }
 
     private void refreshFromShip() {

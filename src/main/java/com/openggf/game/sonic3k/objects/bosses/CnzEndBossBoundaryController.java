@@ -22,6 +22,10 @@ public final class CnzEndBossBoundaryController extends AbstractObjectInstance
         super(new ObjectSpawn(x, y, 0, axis.ordinal(), 0, false, target), "CNZEndBossBoundaryController");
         this.axis = axis;
         this.target = target;
+        // The parent's x_pos/y_pos at allocation never change afterwards.
+        // Publish them as the tracked position so rewind restores them on a
+        // candidate the boss offers before its own centre is restored.
+        updateDynamicSpawn(x, y);
     }
 
     private CnzEndBossBoundaryController(ObjectSpawn spawn) {

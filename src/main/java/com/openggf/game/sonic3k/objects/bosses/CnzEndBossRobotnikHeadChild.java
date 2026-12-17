@@ -16,6 +16,7 @@ import java.util.List;
 public final class CnzEndBossRobotnikHeadChild extends AbstractObjectInstance
         implements RewindRecreatable {
     private final CnzEndBossRobotnikShipChild ship;
+    private boolean pendingDelete;
     private int centreX;
     private int centreY;
     private int frame;
@@ -45,12 +46,14 @@ public final class CnzEndBossRobotnikHeadChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (ship.isDestroyed()) {
+        if (pendingDelete || ship.isDestroyed()) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
         centreX = ship.getCentreX();
         centreY = ship.getCentreY() - 0x1C;
+        // Child_Draw_Sprite2 (sonic3k.asm:178178-178186) defers deletion by one pass.
+        pendingDelete = ship.isPendingDelete();
         if (--animationTimer < 0) {
             rawAnimationFrame ^= 1;
             animationTimer = 5;
@@ -71,7 +74,7 @@ public final class CnzEndBossRobotnikHeadChild extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) return;
+        if (pendingDelete || isDestroyed()) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
         if (renderer != null) {
             renderer.drawFrameIndex(frame, centreX, centreY, ship.isFacingRight(), false);
