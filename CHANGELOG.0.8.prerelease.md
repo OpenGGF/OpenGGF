@@ -273,6 +273,10 @@ under the matching area heading; see the
 - Rewinding to an active Sonic 2 checkpoint keeps all four stars in
   orbit. Sonic and Knuckles can still jump into the Special Stage.
 
+- Rewinding after a platform disappears no longer puts its rider on
+  the next object in the same slot. In Aquatic Ruin, Tails could end
+  up standing on an air bubble.
+
 - Sonic 2 replays now follow both player slots through level setup.
   An interrupt during animated art loading sees the sprite table the
   game just built, so the first art transfers stay in order after a return.

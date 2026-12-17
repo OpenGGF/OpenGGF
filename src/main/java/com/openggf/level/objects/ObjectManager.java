@@ -2548,8 +2548,8 @@ public class ObjectManager {
 
     private boolean removeDynamicObjectInstance(ObjectInstance object,
             ObjectCallbackRouter.RemovalCallback removalCallback) {
-        // Delete_Current_Sprite clears object-side contact memory before the slot's
-        // ownership disappears (sonic3k.asm:36148-36165); player rides remain alone.
+        // Delete_Current_Sprite (sonic3k.asm:36148-36165) clears the object slot.
+        // End its live rides while preserving the players' native status and slot bytes.
         return population.retireDynamic(object, removalCallback,
                 solidContacts::evictRetiredDynamic, this::notifyObjectManagerRemoval);
     }

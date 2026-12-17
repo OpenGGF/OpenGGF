@@ -21,6 +21,14 @@ keeps its facing during an offscreen timeout. These observations add
 focused checks to the inventory. Full act matrices and unrecorded
 team and rewind combinations remain open.
 
+[Platform retirement tests](../guide/contributing/testing.md#object-population-and-contact-boundaries)
+check that an object taking a platform’s slot has no rider, including after
+rewind. The player keeps the last interaction slot and status. In Aquatic
+Ruin Act 2 with Knuckles and Tails, a bubble could otherwise inherit the
+ride from a swinging platform. The same check applies to Sonic CD springs
+and launchers. These cases cover slot reuse and leave later collisions
+to the individual route checks.
+
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain
 change. It compares the tiles and the rendered scene on repeated runs.

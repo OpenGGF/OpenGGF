@@ -159,9 +159,13 @@ public final class ObjectSolidContactController {
         contactState.releaseObjectStandingLatchForAllPlayers(instance);
     }
 
-    /** Expires both live object-side latch kinds while occurrence ownership is available; see {@link SolidContactMemory#releaseObjectLatchesForAllPlayers}. */
+    /**
+     * Clear the placed object's bits while its placement identity is available
+     * and end any ride on this instance.
+     */
     void releaseObjectLatchesForAllPlayers(ObjectInstance instance) {
         contactState.releaseObjectLatchesForAllPlayers(instance);
+        contactState.endRidesOnRetiredObject(instance);
     }
 
     /** Clears one player's object-side push bit and reports its previous value; see {@link SolidContactMemory#releaseObjectPushLatch}. */
@@ -280,6 +284,8 @@ public final class ObjectSolidContactController {
 
     /** Population-aware dynamic expiry, called at the existing retirement boundary. */
     void evictRetiredDynamic(ObjectInstance instance) {
+        // Rides are identity-owned, so they end even when a live sibling keeps the spawn key.
+        contactState.endRidesOnRetiredObject(instance);
         var callbacks = objectManager.objectCallbacks;
         // Non-solid children can carry their parent's spawn as provenance only.
         if (!(instance instanceof SolidObjectProvider)) {
@@ -455,7 +461,8 @@ public final class ObjectSolidContactController {
     }
 
     void suspendForVisualDirection(ObjectInstance object) {
-        releaseObjectLatchesForAllPlayers(object);
+        // Keep riders available to the loop that releases their status below.
+        contactState.releaseObjectLatchesForAllPlayers(object);
         contactState.forEachRide((player, ride) -> {
             if (ride.object() == object) {
                 clearRidingObject(player);

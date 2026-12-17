@@ -34,6 +34,8 @@ import java.util.function.BiConsumer;
  *   <li>Permanent placed destruction evicts bits and history by spawn or instance.</li>
  *   <li>Dynamic removal evicts bits and history after the controller checks for
  *       another live owner of the same key.</li>
+ *   <li>Placed and dynamic retirement both end rides on the retired instance
+ *       ({@link #endRidesOnRetiredObject}); the rider's native contact is unchanged.</li>
  * </ul>
  * Key lookups can call overridable object/provider methods. The dispatch guard
  * validates the original {@link InitialObjectDispatchController} reservation after
@@ -387,6 +389,24 @@ final class SolidContactMemory {
     void releaseObjectLatchesForAllPlayers(ObjectInstance instance) {
         releaseObjectPushLatchForAllPlayers(instance);
         releaseObjectStandingLatchForAllPlayers(instance);
+    }
+
+    /**
+     * Drop each live ride when its object leaves the table. The player's status,
+     * interaction slot and latch fields survive deletion.
+     *
+     * <p>DeleteObject (s2.asm:30329-30345) clears only the object slot.
+     * Obj01_NotRight (s2.asm:36576-36584) and TailsCPU_CheckDespawn
+     * (s2.asm:39412-39426) use the player's retained slot number. In Sonic CD,
+     * GetOffObject (Object Solid.asm:15-54) compares this slot when leaving
+     * and StandOnObject (Object Solid.asm:65-131) updates it on landing.
+     * A ride holds the actual object. Keeping it past deletion lets a rewind
+     * attach the rider to a different object that reused the slot.
+     */
+    void endRidesOnRetiredObject(ObjectInstance instance) {
+        if (instance != null && !ridingStates.isEmpty()) {
+            ridingStates.values().removeIf(ride -> ride.object == instance);
+        }
     }
 
     /**

@@ -276,12 +276,14 @@ class TestObjectSolidContactController {
     }
 
     @Test
-    void removingDynamicMultipartSolidExpiresBothPlayersObjectBitsWithoutReleasingTheirRides() {
+    void removingDynamicMultipartSolidEndsBothRidesButKeepsThePlayersNativeContact() {
         var owner = new PieceSolid(spawn(), true, true);
         var manager = boundaryEnabledManager(owner);
         owner.snapshotPreUpdatePosition();
         var lowerRider = landOnPiece(manager, owner, 0, "sonic-lower-retirement");
         var upperRider = landOnPiece(manager, owner, 1, "sonic-upper-retirement");
+        int lowerSlot = lowerRider.getInteractSlotIndex();
+        int upperSlot = upperRider.getInteractSlotIndex();
         var before = manager.solidContacts().captureRewindState();
         assertEquals(2, before.standingBits().size(), "both real landings must establish an object-side bit");
         assertTrue(before.standingBits().stream()
@@ -293,10 +295,15 @@ class TestObjectSolidContactController {
         assertTrue(retired.standingBits().isEmpty(),
                 "deleting a dynamic solid must not capture piece keys for its freed owner slot");
         assertTrue(retired.pushingBits().isEmpty());
-        assertSame(owner, manager.getRidingObject(lowerRider), "object deletion does not release the player");
-        assertSame(owner, manager.getRidingObject(upperRider));
+        // DeleteObject zeroes only the object's slot (s2.asm:30329-30345): each
+        // player keeps Status_OnObj and its interaction slot. The engine ride is a
+        // live object reference, so it ends with the deleted instance.
+        assertNull(manager.getRidingObject(lowerRider), "a ride ends with its deleted instance");
+        assertNull(manager.getRidingObject(upperRider));
         assertTrue(lowerRider.isOnObject());
         assertTrue(upperRider.isOnObject());
+        assertEquals(lowerSlot, lowerRider.getInteractSlotIndex());
+        assertEquals(upperSlot, upperRider.getInteractSlotIndex());
     }
 
     @Test
