@@ -674,7 +674,10 @@ under the matching area heading; see the
 - Launch Base Act 2's linked boss platforms carry riders as they swing.
   On the launcher's defeat, they carry riders through the last swing step
   before letting them fall and turning into debris.
-  The spike-ball launcher begins its camera lock on the dispatch after setup,
+  The spike-ball launcher waits for the camera to enter the arena.
+  Knuckles can pass above it without triggering the boss colours or
+  removing the launcher from the lower route.
+  The launcher begins its camera lock on the dispatch after setup,
   letting Sonic and Tails finish the setup pass within the existing bounds.
   Robotnik's runner moves on the pass after it is created, preserving the
   original timing of the camera pan.

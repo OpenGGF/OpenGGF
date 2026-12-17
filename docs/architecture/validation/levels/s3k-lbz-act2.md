@@ -391,6 +391,24 @@ timer and keeps the cursor. `SuperHyper_PalCycle_FadeIn`
 movement. The standalone Sonic+Tails replay observes this release in Act 2
 after Sonic's earlier reversion in Act 1.
 
+## Passing above the launcher
+
+Knuckles can cross the launcher's X range above the arena.
+`Check_CameraInRange` (sonic3k.asm:180524-180554) skips the setup,
+collision and drawing on this path. `Delete_Sprite_If_Not_In_Range`
+(sonic3k.asm:37341-37356) still keeps the object while its X is in
+the coarse window. In the Knuckles Act 2 recording the launcher
+holds slot 6 while the lightning shield draws in rings.
+
+`TestOrdinaryBossCamera#launchBaseStaysDormantUntilItsCameraWindowAdmitsIt`
+loads the layout at camera X $3900. With the camera at Y $40C the boss
+leaves the palette alone. At Y $5A0 it sets up its cockpit and tower
+once. The test restores both states with fresh objects, then checks
+removal beyond the horizontal range. It covers this approach at
+320 pixels. The recording checks the upper bypass. The older test
+names in the next two entries describe the checks at the time of
+the original runs.
+
 ## Spike-ball launcher's first camera gate (2026-12-03)
 
 `TestLbzEndBossInstance#initialDispatchKeepsTheLiveCameraBoundsUntilTheGateRuns`
