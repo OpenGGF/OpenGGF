@@ -2,8 +2,8 @@
 
 The September reference needs Java 21. Release now uses Java 25, checks
 six cartridge images and the USA disc, and selects a different set of
-replays. The [merge queue review](#review-after-the-december-merge-queue)
-sets the reference to `2e18695232737979c8fc9627f4b63d283626eaf4`.
+replays. The [halfpipe and handoff review](#review-of-halfpipe-returns-and-the-angel-island-handoff)
+sets the reference to `415196705e86149aa9a5080ed9ce0595e1e88c4d`.
 A new pin never certifies a later candidate.
 
 ## From September to the first December reference
@@ -188,6 +188,34 @@ optional native Sonic CD cases skipped in each selection. The comparison
 rules and the release requirements are unchanged. Keep the new reference
 in the candidate's history and compare the candidate itself before
 publication.
+
+## Review of halfpipe returns and the Angel Island handoff
+
+On 17 December 2026 I compared `2e18695232737979c8fc9627f4b63d283626eaf4`
+with `415196705e86149aa9a5080ed9ce0595e1e88c4d` using Java 25, all seven
+verified media files and the same release collector. The comparison
+stopped on six new checks. I reviewed each one before changing the pin.
+
+- Two Sonic 2 returns check the ring shortfall at the finish and the
+  live emerald count. A loss must preserve the count. A win adds one.
+- Three controls reject a missing finish event, a late event and a
+  duplicate. The only valid observation is the rise of the flag, which
+  can fall on a lag row after the logical finish.
+- The Angel Island recording ends with four jobs pending during the
+  Hydrocity load. Only that recording uses its dedicated terminal
+  checks. A copy with the same name and metadata must still drain
+  the queue.
+
+The six additions passed. All 988 existing test results matched,
+including the eight classified skips. Maven reported 996 executions,
+up from 990. The XML contained 994 distinct test identities. Both runs
+reported 158 suites. The inventory of 211 source paths, the fixture
+digest and all 283 trace reports matched.
+
+Both runs covered 96 of 99 replay cases, including all 92 cartridge
+cases. The three optional native Sonic CD cases still lacked the R52B recording.
+The reference includes the revised checks from #885 and #897. The
+candidate must pass the same comparison against this ancestor.
 
 ## Requalification
 

@@ -159,7 +159,8 @@ class TestTraceRunDescriptorPlanningPerformance {
                 "entryBoundary:com.openggf.trace.TraceRunManifest$Transition",
                 "exitBoundary:com.openggf.trace.TraceRunManifest$Transition",
                 "levelLoopRowCount:int",
-                "executionPolicy:com.openggf.trace.replay.runs.TraceRunReplayWalker$SegmentExecutionPolicy");
+                "executionPolicy:com.openggf.trace.replay.runs.TraceRunReplayWalker$SegmentExecutionPolicy",
+                "recordedEmeraldDelta:java.util.OptionalInt");
         List<String> actualComponents = java.util.Arrays.stream(
                         TraceRunSegmentDescriptor.class.getRecordComponents())
                 .map(component -> component.getName() + ":"
