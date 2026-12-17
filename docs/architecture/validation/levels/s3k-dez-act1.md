@@ -1308,8 +1308,10 @@ The [first contact investigation](#spikebonker-creation-and-the-original-cold-op
 located the earlier Tails difference in the mace creation pass. Commit
 `5c9305e7dd` separated the initial position from the orbit step. Both players
 now match through the original Tails differences at 160, 161 and 546 and
-Sonic's velocity at 853. The five Chainspike actors present at 582 have all
-retired by 583. The [mace controls](#why-the-family-survived-in-the-earlier-build)
+Sonic's velocity at 853. At 582 the Chainspike body and its four children
+are live. The explosion takes the body slot at 583. The children stop
+publishing contact that turn and release their slots at 584.
+The [mace controls](#why-the-family-survived-in-the-earlier-build)
 reproduce the earlier survival of the family. The death at 1,008 inputs
 no longer occurs.
 
@@ -1339,6 +1341,10 @@ and corrected mace creation passes, each with and without the child range
 change in `5b46f50346`. The range change alone had no effect on this
 opening. The old mace pass from before `5c9305e7dd` restored all three
 early differences with either range rule.
+
+These controls count actors in the earlier build, before the
+[child deletion check](#chainspike-slots-after-defeat-2026-12-17)
+distinguished an inert child from an empty slot.
 
 | Mace pass | Tails | Family at 583 | Sonic at 853 |
 | --- | --- | --- | --- |
@@ -1408,3 +1414,19 @@ starts at the ordinary Act 1 spawn at 320 pixels with seven Super Emeralds
 and a CPU partner. The first 17,930 inputs take the team through the
 seamless act handoff. The rest cover the final arena, flight and ending
 load. This covers one inventory and roster with presentation skipped.
+
+## Chainspike slots after defeat (2026-12-17)
+
+In the team `ssz` recording, Tails hits the body in slot 8.
+`Touch_EnemyNormal` (sonic3k.asm:20981-21009) installs the explosion there.
+The two spikes and two hurt boxes in slots 9–12 see the parent's defeat
+on their own turns. `Child_DrawTouch_Sprite` and `Child_AddToTouchList`
+(sonic3k.asm:178144-178163) select `Go_Delete_Sprite`
+(sonic3k.asm:179227-179230). At 583 those slots still hold
+`Delete_Current_Sprite`. They are free at 584.
+
+`TestS3kDezColdRoutes` checks the three rows with the existing inputs.
+`TestChainspikeRetirement` checks a second player's contact before the
+children run and a screen attack after they have run. A destructive rewind
+must restore both the still-active and retiring states after the parent
+is gone. The latter has exactly one turn left, with no draw or collision.

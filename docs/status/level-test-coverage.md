@@ -3358,6 +3358,12 @@ retain the remaining PLC, later-route, queue and API pin obligations; this does
 not certify a complete act matrix or complete emerald chain.
 
 
+The [Death Egg defeat](../architecture/validation/levels/s3k-dez-act1.md#chainspike-slots-after-defeat-2026-12-17)
+and [range exit](../architecture/validation/levels/s3k-dez-act2.md#chainspike-at-the-range-boundary-2026-12-17)
+checks distinguish active contact, pending deletion and an empty slot
+across destructive rewind. The collision list check covers waiting enemies
+and the retiring mace.
+
 The [Act 1 Chainspike return](../architecture/validation/levels/s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
 matches cartridge movement, collision bytes and frames on five input
 controls. The [Act 2 upper spike](../architecture/validation/levels/s3k-dez-act2.md#upper-chainspike-return-2026-12-16)

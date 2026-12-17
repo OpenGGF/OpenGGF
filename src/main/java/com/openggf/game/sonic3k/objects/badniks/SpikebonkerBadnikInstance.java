@@ -185,7 +185,7 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
             setDestroyedByOffscreen();
             return;
         }
-        // Obj_WaitOffscreen (:199001): the whole object is parked until it has been drawn.
+        // Obj_WaitOffscreen (sonic3k.asm:180362-180394) waits for the placeholder's draw.
         if (waitingForOnscreen) {
             if (placeholderRenderedOnscreen) {
                 waitingForOnscreen = false;
@@ -263,7 +263,7 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         yVelocity = swing.velocity();
         swingDirectionDown = swing.directionDown();
         moveWithVelocity();
-        // Obj_Wait (:180328-180334): the handler runs on the update the counter goes negative.
+        // Obj_Wait (sonic3k.asm:178040-178049) calls the handler on underflow.
         if (--walkTimer < 0) {
             turnAround();
         }
@@ -352,9 +352,16 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_Spikebonker (sonic3k.asm:199000-199006) reaches the touch
+        // list only after the wait and a successful Sprite_CheckDeleteTouch
+        // (sonic3k.asm:179103-179110). Even a zero-flag entry affects the birds.
+        return !waitingForOnscreen && routine != Routine.INIT && !deleteOnNextDispatch;
+    }
+
+    @Override
     public int getCollisionFlags() {
-        return waitingForOnscreen || deleteOnNextDispatch || routine == Routine.INIT
-                ? 0 : super.getCollisionFlags();
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
     }
 
     @Override
@@ -650,8 +657,16 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         }
 
         @Override
+        public boolean publishesTouchResponseListEntryThisFrame() {
+            // loc_91BA8 (sonic3k.asm:199161-199166) ends in
+            // Child_DrawTouch_Sprite (sonic3k.asm:178144-178149), which
+            // skips the list on the pass that selects deletion.
+            return initialized && !deleteOnNextDispatch;
+        }
+
+        @Override
         public int getCollisionFlags() {
-            return initialized && !isDestroyed() && !deleteOnNextDispatch && !parent.isDestroyed()
+            return publishesTouchResponseListEntryThisFrame() && !isDestroyed() && !parent.isDestroyed()
                     && !parent.deleteOnNextDispatch && !parent.body.isDestroyed()
                     && !parent.body.deleteOnNextDispatch ? COLLISION_FLAGS : 0;
         }

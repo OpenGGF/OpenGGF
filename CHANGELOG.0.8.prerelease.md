@@ -348,9 +348,10 @@ under the matching area heading; see the
   and walking off a section stops it tilting the bridge on the next frame,
   as on the cartridge.
 
-- Death Egg Chainspike children keep their collision slots until the parent
-  retires. Attacking a retracting spike no longer bounces the player again
-  on the next step. Both tips show the chain extending in the right order.
+- Death Egg's Chainspike keeps its spikes in their slots for one last
+  step after defeat. They stop accepting hits when their turn comes.
+  Attacking a retracting spike no longer bounces the player again on the
+  next step. Both tips show the chain extending in the right order.
   Super Tails' Flickies keep their target position through the pass
   that releases it and use the native monitor and bonus-star response lists.
 
@@ -358,7 +359,9 @@ under the matching area heading; see the
   grounded player slides out from under the edge of a pad.
 
 - Death Egg's Spikebonker keeps its mace pivot and head in separate
-  slots, preserving the execution order of nearby gravity tubes.
+  slots, preserving the execution order of nearby gravity tubes. Waiting
+  enemies and retiring mace heads stay out of the collision list that
+  Super Tails’ Flickies search.
 
 - **Sonic 1** preserves Eggman's last sweep position during the Green Hill boss
   explosions and clips the escaping exhaust at the original object boundary.
