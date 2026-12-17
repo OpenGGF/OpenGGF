@@ -304,6 +304,24 @@ locked movement. Publishing the admitted pose before the new lock brings
 the short fixture to 829/829 rows and retains 5,790/5,790 on the long route.
 See the [row evidence and commands](../../../status/trace-frontier-log.md#2026-11-18--sonic-cd-r11c-slope-fall-off-pose).
 
+## Quartz Quadrant and Wacky Workbench riders
+
+In R51A, `TestQqzBridgeRestore` restores a sinking bridge three times
+and compares 24 walking updates each time. Sonic stands on the bridge
+controller. The individual logs keep their own slots and heights.
+`TestQqzPlatformFamilyRestore` checks the swing and the two moving
+platform families in R52A and R52C. Only the head checks the camera
+range. Other platforms keep checking their parent slot after restore.
+`TestQqzFallingBlockRestore` checks
+the separated pieces through the apex.
+
+`TestWwzDynamicRewind` checks a rider on a moving snake block, the
+piston sides and the individual seesaw pad. The player must remain on
+the same pad after rebuilding. Other cases follow a diving enemy and
+its missile, the electric beams, the bagworm's silk and spikes, and the
+freezer through release and damage. These are selected R61A, R61B and
+R62B interactions. They leave other periods and viewport widths open.
+
 ## Quartz Quadrant conveyor recheck (2026-11-18)
 
 The R51B short fixture first differed at row 549, when Sonic triggered the

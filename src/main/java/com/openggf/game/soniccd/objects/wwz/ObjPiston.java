@@ -5,6 +5,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 /**
  * Piston, object $20 ({@code ObjPiston}, Level/Wacky Workbench/Objects/Piston/Main.asm:16-149): a
@@ -13,8 +14,13 @@ import com.openggf.level.objects.ReevaluatingSolidObject;
  * the player off (:74-86). Init allocates two more objects with the same ID and subtype -1 at
  * 32 left and right: full-solid, zero-width, invisible (frame 1 has no pieces) sides that follow its
  * Y and delete themselves when it is gone (:138-149).
+ *
+ * <p>The ID's routine is chosen by the subtype's sign ({@code tst.b obj.subtype(a0)} / {@code bmi.w PistonChildObject},
+ * objects/r6/piston.asm:4-5), and a side holds only its column's slot word, so a rewind rebuilds a side from its captured
+ * spawn and restores its own fields.
  */
-public final class ObjPiston extends WwzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjPiston extends WwzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     private static final int INIT = 0, MAIN = 2;
     /** {@code move.b #80,oPistonOff(a0)} (:114). */
     private static final int MAX_OFFSET = 80;
@@ -23,9 +29,10 @@ public final class ObjPiston extends WwzObject implements ReevaluatingSolidObjec
     /** {@code cmpi.b #$21,oPistonOff(a0)} (:80). */
     private static final int SOLID_BELOW = 0x21;
 
+    /** {@code bmi.w PistonChildObject}: a negative subtype is a side. */
     private final boolean side;
     /** A side's {@code obj.var_34}: the column's slot ({@code move.w a0,obj.var_34(a1)}, objects/r6/piston.asm:106). */
-    private final int parentSlot;
+    private int parentSlot = -1;
     private int pistonX;
     private int pistonY;
     private int offset;
@@ -33,14 +40,12 @@ public final class ObjPiston extends WwzObject implements ReevaluatingSolidObjec
     private int dir;
 
     public ObjPiston(ObjectSpawn spawn) {
-        super(spawn, "Piston");
-        this.side = false;
-        this.parentSlot = -1;
+        super(spawn, (spawn.subtype() & 0x80) != 0 ? "PistonSide" : "Piston");
+        this.side = (spawn.subtype() & 0x80) != 0;
     }
 
     private ObjPiston(ObjectSpawn spawn, ObjPiston parent) {
-        super(spawn, "PistonSide");
-        this.side = true;
+        this(spawn);
         this.parentSlot = parent.getSlotIndex();
         spriteFlip = 0;
         yRadius = 40;                                         // ObjPiston_SetupSolidSide (:123-134)

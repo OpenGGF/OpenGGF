@@ -184,7 +184,7 @@ final class ReevaluatingSolidRoutine {
                     return getOff(instance, p, rules);
                 }
             }
-            standOnObject(instance, obj, p, rules);            // .StandOn (:426-430)
+            standOnObject(instance, p, rules);            // .StandOn (:426-430)
             return SolidContact.STANDING;
         }
         // .PlayerBelow (:434-460).
@@ -224,12 +224,14 @@ final class ReevaluatingSolidRoutine {
             p.setObjectControlled(false);                      // bclr #0,oPlayerCtrl (:42-46)
         }
         latches.clearStandObject(p);
+        // GetOffObjectClearParentLink (common/solid_object.asm:39-41) explicitly clears
+        // the player-side slot. Other exits, including a jump from a bridge, retain it.
+        p.setInteractSlotIndex(-1);
         if (p.getAnimationId() == rules.giveUpAnimation(p)) p.setAir(false);   // :50-52
     }
 
     /** {@code StandOnObject} (Object Solid.asm:65-146). */
-    private void standOnObject(ObjectInstance instance, ReevaluatingSolidObject obj, AbstractPlayableSprite p,
-                               ReevaluatingSolidRules rules) {
+    void standOnObject(ObjectInstance instance, AbstractPlayableSprite p, ReevaluatingSolidRules rules) {
         if (p.isHurt()) {
             p.setHurt(false);                                  // subq.b #2,oRoutine (:66-69)
             p.setInvulnerableFrames(rules.hurtLandingInvulnerability());
@@ -264,10 +266,16 @@ final class ReevaluatingSolidRoutine {
         }
         // .SetInteract (:120-143).
         latches.setStandObject(p, instance);
+        // StandOnObjectStoreParent (common/solid_object.asm:118-123) writes a slot
+        // number which can outlive the active ride. Keep the two lifetimes separate.
+        if (instance instanceof AbstractObjectInstance owner && owner.getSlotIndex() >= 0) {
+            p.setInteractSlotIndex(owner.getSlotIndex());
+        }
         p.setAngle((byte) 0);
         p.setGroundMode(GroundMode.GROUND);
         p.setYSpeed((short) 0);
-        if (!(obj.solidRole() == ReevaluatingSolidObject.Role.SPRING && obj.solidSpringFacesUp())) {
+        if (!(instance instanceof ReevaluatingSolidObject obj
+                && obj.solidRole() == ReevaluatingSolidObject.Role.SPRING && obj.solidSpringFacesUp())) {
             p.setGSpeed(p.getXSpeed());
         }
         p.setAir(false);

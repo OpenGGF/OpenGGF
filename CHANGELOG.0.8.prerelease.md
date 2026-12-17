@@ -2151,6 +2151,10 @@ under the matching area heading; see the
   and spring launcher parts. Tidal Tempest's water resumes at its saved height,
   bob phase, and pump speed. Stardust Speedway's Kanabun, Kabasira, booster
   sparks, and path swaps resume their saved animation script frame and timer.
+  Rewind keeps Sonic on moving platforms and bending bridges in Quartz
+  Quadrant. Wacky Workbench seesaws remember which pad carries him.
+  Freezers release him on time, and bagworms start their attacks on the
+  same frame as on the disc.
   In Palmtree Panic Act 1 Present, Amy Rose chases even a stationary Sonic
   until she's close enough to wait. Sonic can jump free, and removing Amy
   during a grab also returns control. Time Attack restores the stage palette.

@@ -1,13 +1,13 @@
 package com.openggf.game.soniccd.objects.qqz;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.objects.common.CdStandOnObject;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.NativePositionOps;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * Bridge, object $2F ({@code BridgeObject}, objects/r5/bridge.asm:18-26): Sonic 1's log bridge on Sonic CD's
@@ -25,17 +25,20 @@ import com.openggf.physics.TrigLookupTable;
  * (:114-120), and the unbend always uses index 0 (BridgeMain clears it first). CheckObjectDespawn runs on the
  * hub only; pieces delete themselves with it (:99-110). Shipped {@code FixBugs = 0}.
  *
- * <p>StandOnObject is {@link CdStandOnObject} (the roll landing checked against R51A row 744); the shared
- * solid owner has no public primitive for it, so its riding record is not created (reported as a need).
+ * <p>BridgeCheckPlayer calls StandOnObject directly after aligning the player. The shared
+ * standing record names the hub, even when a log supplies the player's height.
+ *
+ * <p>Like {@code bridge.pieces} (:48-58), the hub records the slot of each owned child.
+ * The same slots identify the new instances after a destructive restore.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBridge extends QqzObject implements ObjectVisualFacing.NonDirectional {
     private static final int[] X_OFFSETS = {0x30, 0x20, 0x10, 0, -0x10, -0x20, -0x30, -0x40};
 
-    private final ObjBridgePiece[] pieces = new ObjBridgePiece[8];
+    /** bridge.pieces contains the admitted slots in spawn order, with -1 for unused entries. */
+    private int[] pieceSlots = {-1, -1, -1, -1, -1, -1, -1, -1};
     private int sinkAngle;         // oVar3A
     private int bendX;             // oVar3D
-    private boolean standingPlayer;
 
     public ObjBridge(ObjectSpawn spawn) {
         super(spawn, "Bridge");
@@ -66,15 +69,14 @@ public final class ObjBridge extends QqzObject implements ObjectVisualFacing.Non
         yRadius = 8;
         mapFrame = 1;
         initialised = true;
-        var objects = services().objectManager();
-        if (objects == null) return;
+        if (services().objectManager() == null) return;
         int count = 0;
+        int hubSlot = getSlotIndex();                        // move.w a0,bridge.parent(a1)
         for (int d1 = 7; d1 >= 0; d1--) {
             ObjectSpawn pieceSpawn = new ObjectSpawn((x + X_OFFSETS[d1]) & 0xFFFF, y, 0x2F, 0, 0, false, 0);
-            ObjBridgePiece piece = new ObjBridgePiece(pieceSpawn, this, d1);
-            objects.addDynamicObject(piece);                 // jsr SpawnObject
-            if (piece.isDestroyed()) continue;               // bne.w .NextPiece
-            pieces[count++] = piece;
+            ObjBridgePiece piece = spawnFreeChild(() -> new ObjBridgePiece(pieceSpawn, hubSlot));   // jsr SpawnObject
+            if (piece == null || piece.isDestroyed()) continue;                                     // bne.w .NextPiece
+            pieceSlots[count++] = piece.getSlotIndex();      // move.b d0,(a2)+
         }
     }
 
@@ -108,8 +110,8 @@ public final class ObjBridge extends QqzObject implements ObjectVisualFacing.Non
 
     /** BridgeMovePlayer (objects/r5/bridge.asm:184-204). */
     private void movePlayer(PlayableEntity player) {
-        ObjBridgePiece piece = pieces[bendX & 7];
-        if (piece == null || player == null) return;
+        var piece = slotOccupant(pieceSlots[bendX & 7]);    // move.b bridge.pieces(a0,d0.w),d0
+        if (!(piece instanceof ObjBridgePiece) || player == null) return;
         NativePositionOps.writeYPosPreserveSubpixel(player, piece.getY() - 8 - player.getYRadius());
     }
 
@@ -141,8 +143,9 @@ public final class ObjBridge extends QqzObject implements ObjectVisualFacing.Non
     }
 
     private void setPieceY(int index, int offset) {
-        ObjBridgePiece piece = index < pieces.length ? pieces[index] : null;
-        if (piece != null) piece.setBend(offset);
+        if (index < pieceSlots.length && slotOccupant(pieceSlots[index]) instanceof ObjBridgePiece piece) {
+            piece.setBend(offset);
+        }
     }
 
     /**
@@ -159,23 +162,20 @@ public final class ObjBridge extends QqzObject implements ObjectVisualFacing.Non
                 boolean higher = top > feet;                 // bhi after sub.w d1,d0
                 if (!higher && diff >= 0xFFF0) {             // cmpi.w #-$10,d0; bcs
                     NativePositionOps.writeYPosPreserveSubpixel(player, centreY(player) + (short) diff + 3);
-                    standOn(player);
+                    ObjectManagerInternalAccess.standOnReevaluatingSolid(services().objectManager(), player, this);
                     return true;
                 }
             }
         }
-        if (standingPlayer) {                                // oPlayerStandObj is this bridge
-            standingPlayer = false;
-            player.setOnObject(false);                       // bclr #3,obj.flags(a1)
+        // BridgeCheckPlayer.NotStoodOn (objects/r5/bridge.asm:380-391) checks the current
+        // parent. Keep any ride already taken over by a later support. This exit clears
+        // stick and on-object without forcing the player into the air like GetOffObject.
+        var objects = services().objectManager();
+        if (objects != null && objects.isRidingObject(player, this)) {
+            if (player instanceof AbstractPlayableSprite sprite) sprite.setStickToConvex(false);
+            player.setOnObject(false);
+            objects.clearRidingObject(player);
         }
         return false;
-    }
-
-    /** StandOnObject through {@link CdStandOnObject}; {@link #standingPlayer} is the bridge's "stood on" bit. */
-    private void standOn(PlayableEntity player) {
-        if (player instanceof AbstractPlayableSprite sprite) {
-            CdStandOnObject.apply(sprite, standingPlayer, standingPlayer && sprite.isOnObject());
-        }
-        standingPlayer = true;
     }
 }

@@ -412,6 +412,10 @@ without destruction may also leave extending claws whose behavior changes after
 rewind; the destroyed-parent witness does not establish that inherited case.
 The Clamer constructor probe still requires a live Clamer before its hook can run.
 
+[Quartz Quadrant and Wacky Workbench riders](../architecture/validation/levels/scd-stages.md#quartz-quadrant-and-wacky-workbench-riders)
+check which object carries Sonic on bridges, platforms and seesaws.
+The same group checks release from the freezer and moving hazards.
+
 The [Sonic CD results tally](../architecture/validation/levels/scd-stages.md#rewinding-the-results-tally) has a signpost restore check
 in Stardust Speedway and a live rewind through to Palmtree Panic act 2.
 The flower capsule still needs a corresponding transition check.
