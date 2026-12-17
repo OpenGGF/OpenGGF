@@ -8,6 +8,8 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -21,16 +23,23 @@ import java.util.List;
  * (touch type {@code $83} or {@code $82}). Subtype bit 2 makes it move: down, up, left or right by 0 to $20 pixels in steps
  * of 8, waiting $3C frames at each end (a sound when it first moves on screen). A spikes child follows its parent (hidden
  * block) at an offset. The despawn is the base X's chunk test, then {@code DespawnObjectR3}.
+ *
+ * <p>A rewind restore rebuilds a hidden block's spikes under the captured block its {@code oVar34} names, with the
+ * block's offsets ({@link #recreateForRewind}); placed spikes come back through the layout factory.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczSpikes extends CczObject implements ReevaluatingSolidObject, TouchResponseProvider,
-        ObjectVisualFacing.NonDirectional {
+        ObjectVisualFacing.NonDirectional, RewindRecreatable {
     /** move.w #$B7,d0; jsr PlayFMSound (Spikes/Main.asm:207-208). */
     private static final int FM_B7 = 0xB7;
 
-    private AbstractObjectInstance parent;   // oVar34
-    private int parentXOffset;               // oVar38 (signed byte)
-    private int parentYOffset;               // oVar39 (signed byte)
+    /** The hidden block's offsets: {@code move.b #$20,oVar38(a1)}; oVar39 stays clear (Block/Main.asm:283-285). */
+    private static final int HIDDEN_BLOCK_X_OFFSET = 0x20;
+    private static final int HIDDEN_BLOCK_Y_OFFSET = 0;
+
+    private final AbstractObjectInstance parent;   // oVar34
+    private final int parentXOffset;               // oVar38 (signed byte)
+    private final int parentYOffset;               // oVar39 (signed byte)
     private int baseX;                       // oVar36
     private int baseY;                       // oVar32
     private int moveDelay;                   // oVar3A
@@ -38,14 +47,30 @@ public final class CczSpikes extends CczObject implements ReevaluatingSolidObjec
     private boolean retracting;              // oVar3C
 
     public CczSpikes(ObjectSpawn spawn) {
-        super(spawn, "Spikes");
+        this(spawn, null, 0, 0);
     }
 
-    CczSpikes(ObjectSpawn spawn, AbstractObjectInstance parent, int xOffset, int yOffset) {
+    /** The spikes a hidden block carries (ObjHiddenBlock_Init .MakeChild, Block/Main.asm:277-285). */
+    CczSpikes(ObjectSpawn spawn, CczHiddenBlock block) {
+        this(spawn, block, HIDDEN_BLOCK_X_OFFSET, HIDDEN_BLOCK_Y_OFFSET);
+    }
+
+    private CczSpikes(ObjectSpawn spawn, AbstractObjectInstance parent, int xOffset, int yOffset) {
         super(spawn, "Spikes");
         this.parent = parent;
         this.parentXOffset = (byte) xOffset;
         this.parentYOffset = (byte) yOffset;
+    }
+
+    /**
+     * A dynamic spikes object is only ever a hidden block's child, so a restore rebuilds it under the captured
+     * block its {@code oVar34} names; the captured scalars (routine, base, movement) restore afterwards. A child
+     * whose captured block is unavailable is not rebuilt.
+     */
+    @Override
+    public CczSpikes recreateForRewind(RewindRecreateContext context) {
+        CczHiddenBlock block = context.capturedParent(CczHiddenBlock.class);
+        return block == null ? null : new CczSpikes(context.spawn(), block);
     }
 
     @Override

@@ -22,7 +22,8 @@ import java.util.List;
  * pixels under a rider (:516-546). A conveyor form carries a rider along X by the time zone's speed, reversed by
  * {@code r5_conveyor_reverse} (:571-615).
  */
-public final class ObjQqzPlatform extends CdObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
+public final class ObjQqzPlatform extends CdObject
+        implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SharedAttachedSpring.Carrier {
     /** {@code ptfm.flags} bit 7: sinking is enabled; bit 0: conveyor (:77-131). */
     private static final int FLAG_SINK = 0x80, FLAG_CONVEYOR = 1;
     /** PlatformSink: {@code cmpi.b #$40,ptfm.sink} (:528-531). */
@@ -96,7 +97,7 @@ public final class ObjQqzPlatform extends CdObject implements ReevaluatingSolidO
         var objects = services().objectManager();
         if (objects == null) return;
         ObjectSpawn spawn = new ObjectSpawn(x, y, 0x0A, 2, 0, false, 0);
-        objects.addDynamicObject(new SharedAttachedSpring(spawn, this, dx, -0x18));
+        spawnDynamicObjectLowestFreeSlot(new SharedAttachedSpring(spawn, this, dx, -0x18));   // jsr SpawnObject
     }
 
     /** PlatformMain (:235-246): the type's movement, sinking, the conveyor, then TopSolidObject. */

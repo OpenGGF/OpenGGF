@@ -996,6 +996,12 @@ under the matching area heading; see the
   Palmtree Panic and Quartz Quadrant Present replays. Playback now flags
   a single missing or extra ring on a completed stage update.
 
+- **Sonic CD rewind** keeps you on falling platforms, restores the
+  flippers and fire launchers in Collision Chaos, and brings back the
+  springs and spikes attached to moving blocks. Bombs, dust and flying
+  hazards resume their paths. The pair of springs on Quartz Quadrant's
+  sliding platform also stays in place when the stage opens.
+
 - **Palmtree Panic** platforms return when you double back. Water doors
   spawn the splash and rings keep moving during time warps. In Quartz
   Quadrant the scorpion fires on time, and its gun and missiles survive

@@ -47,6 +47,25 @@ are the only places these numbers live; update both together when a frontier
 moves. The native recordings are user-local (BizHawk 2.11, USA disc) and never
 committed; every test below skips without them.
 
+## Rewinding moving supports and hazards
+
+Run these tests with the USA disc. Each restore replaces the objects.
+The checks compare the next updates with uninterrupted play.
+
+| Stage | What the test exercises | Test |
+| --- | --- | --- |
+| R11B | A missile before it moves and in flight. A collapsing platform before and after the supporting piece starts to fall. | `TestPpzDynamicRewind` |
+| R31B | Contact on either flipper, launch, swing, walk-off and a second landing. A sliding block with spikes or a sideways spring. | `TestCczFlipperRewind`, `TestCczHiddenBlockRewind` |
+| R31A, R31B | A flame lifts and launches its rider. Two fireballs travel in opposite directions and burn out. A timed bomb can hurt the player, and dust falls and expires. | `TestCczFireShooterRewind`, `TestCczTentouGaRewind` |
+| R31B, R32A, R51A | Stationary and moving spring blocks, repeat launches and two springs with different offsets on one platform. | `TestCdAttachedSpringRewind` |
+| R71A | Jumping spike balls and a booster's falling pieces, including the active damage window. | `TestSszDynamicObjectRewind` |
+
+The R51A check starts before control returns to the player. Restoring
+the object list during stage entry used to drop both springs. A player
+could reach that platform with no springs even without using rewind.
+These checks leave whole-act rewind, other periods and the other
+platform layouts open.
+
 ## Palmtree Panic boulder obligation (2026-11-15)
 
 `TestPpzBoulderArt` checks the first section's 19 boulder tiles against the

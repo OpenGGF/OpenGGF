@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
@@ -178,7 +179,7 @@ public final class CczTentou extends CczBadnik {
      */
     @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Bomb extends CczObject implements TouchResponseProvider, TouchResponseListener,
-            ObjectVisualFacing.NonDirectional {
+            ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         /** FM_EXPLODE (Sound Drivers/FM/_Sound IDs.inc:24). */
         public static final int EXPLODE_SOUND = 0x9E;
 
