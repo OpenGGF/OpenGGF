@@ -205,9 +205,19 @@ class TestS3kHpzSaveRewind {
             assertEquals(team, choice.team());
             assertEquals(expected, new DataSelectDestination(choice.zone(), choice.act()));
             session.stepPresentation(new Bk2FrameInput(0, 0, InputActionMasks.ACTION_A, false, "load"), input);
+            boolean sawTitle = false;
             for (int i = 0; i < 600 && loop.getCurrentGameMode() != GameMode.LEVEL; i++) {
+                if (!sawTitle && loop.getCurrentGameMode() == GameMode.TITLE_CARD) {
+                    // The wait for title art at loc_62CC (sonic3k.asm:7769-7780) precedes
+                    // the first stage object pass at loc_6468 (sonic3k.asm:7880-7885).
+                    assertTrue(GameServices.level().hasPendingInitialProcessSpritesPass());
+                    assertFalse(GameServices.level().isTitleCardRequested());
+                    assertTrue(hasTitleOwner());
+                    sawTitle = true;
+                }
                 session.stepPresentation(null, input);
             }
+            assertTrue(sawTitle, "a saved stage opens its title before gameplay");
         }
         assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
         var save = SessionManager.getCurrentWorldSession().getSaveSessionContext();
@@ -255,9 +265,11 @@ class TestS3kHpzSaveRewind {
         var level = GameServices.level();
         var world = level.getCurrentLevel();
         boolean hpz = level.getCurrentZone() == HPZ.zone();
+        assertFalse(level.isTitleCardRequested());
+        assertFalse(level.hasPendingInitialProcessSpritesPass());
         if (hpz) {
-            assertTrue(level.isTitleCardRequested());
             assertTrue(hasTitleOwner());
+            assertEquals(1, level.getObjectManager().activeObjectsOfType(LevelIntroPlayerRunInstance.class).size());
         }
         session.restoreInputHistory(NEUTRAL);
         for (int i = 0; i < 45; i++) {

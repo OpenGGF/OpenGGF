@@ -838,6 +838,11 @@ and the other ten MHZ fronts remain separate. Initial-load, lock, copy/fraction,
 checkpoint/results and rewind checks are bounded component evidence; inherited
 route/configuration and native presentation obligations remain open.
 
+The two “The Doomsday” menu entries have a shared cold-start check for
+[the flight](../architecture/validation/levels/s3k-ddz.md#starting-from-level-select)
+and [the final boss](../architecture/validation/levels/s3k-dez-final-boss.md#starting-from-level-select).
+Hydrocity Act 1 checks the same load order on an ordinary stage.
+
 DDZ recorded entry (2026-11-04): the [DDZ matrix](../architecture/validation/levels/s3k-ddz.md)
 now records a green strict Sonic+Tails Zone0c replay from the native entry camera
 long. This closes that recorded oracle's bootstrap gap; seeded cold-route,

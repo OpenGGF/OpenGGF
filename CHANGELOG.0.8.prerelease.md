@@ -327,6 +327,10 @@ under the matching area heading; see the
   swing, so Tails keeps the cartridge's rhythm when a lower tube takes
   him while the upper one still holds him.
 
+- Both “The Doomsday” entries in the Sonic 3 & Knuckles level select now
+  start without crashing. The title card finishes loading its graphics
+  before the stage asks for boss art.
+
 - When Sonic dies on a Death Egg miniboss arm, the arm now lets go on
   its own turn and Tails stops rolling as he starts to fly.
 
@@ -924,10 +928,10 @@ under the matching area heading; see the
   in the pillar and supports the player. If the pillar has no room
   for its eyes, it leaves the next random choice alone.
 
-- **Hidden Palace saves** can rewind from the first playable frame without
-  losing the pending art request. Knuckles also gets the same camera bounds
-  and background after a restore. All three teams can save and reload the
-  correct act of Sky Sanctuary.
+- **Hidden Palace saves** can rewind from the first playable frame.
+  The title finishes leaving the screen on each replay. Knuckles keeps
+  the same camera bounds and background after a restore. All three teams
+  can save and reload the correct act of Sky Sanctuary.
 
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.

@@ -190,6 +190,13 @@ final class LevelIterationAdmissionController {
             initialAssemblyCompleted.accept(gameplayMode);
             // Retire this progression only after assembly and its observer return.
             freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
+        } else if (levelManager.hasPendingInitialProcessSpritesPass() && levelManager.isTitleCardRequested()) {
+            // A cold load can have both requests ready. Obj_TitleCardInit uses all
+            // four KosM slots (sonic3k.asm:62148-62204). loc_62CC drains them
+            // before LevelSetup and loc_6468's first Process_Sprites can queue
+            // stage art (sonic3k.asm:7762-7796,7880-7885). Dispatch the title
+            // now and let PostTitleCardDestination run that pass at release.
+            return LevelFrameResult.GAMEPLAY_FRAME;
         }
         SeamlessLevelTransitionRequest request =
                 levelManager.consumeSeamlessTransitionRequest();
