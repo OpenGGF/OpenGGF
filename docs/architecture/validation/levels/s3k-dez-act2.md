@@ -1851,6 +1851,25 @@ position at 320 and 800. The native-width team run enters from Act 1,
 continues through the full act and reaches the same ending load. The
 other rosters and a wide incoming route remain separate obligations.
 
+## Team jump past Chainspike (17 December 2026)
+
+The 320-pixel team recording reached the ending on `771a05af3e`.
+On `eb33eb8e30` the same inputs led to a death at 34,503. The first
+change in Sonic's movement came at 24,915. The flipped Chainspike at
+`($0F70,$0798)` had returned to its starting position. Its right spike
+was at (3972, 1944) when Sonic jumped into it. Previously the upper
+tip had stopped on its way back and held the body 108 pixels farther
+left. The [upper tip check](#upper-chainspike-return-2026-12-16)
+explains why the return must finish.
+
+To reproduce `dez1-team-chainspike-ending-320.bk2`, start with
+`dez1-team-through-ending-320.bk2` and release B on zero-based P1
+rows 24,906–24,908. This shortens the jump from seven held inputs
+to four. No rows move and P2 stays neutral. The team enters Act 2
+at 17,929, the final arena at 48,123 and Doomsday at 60,872, as in
+the original run. The route checks the ending load in the engine.
+Cartridge motion, other teams and wider views need separate checks.
+
 ## Chainspike at the range boundary (2026-12-17)
 
 In Tails' `ssz_2` recording, the body in slot 16 and the children in

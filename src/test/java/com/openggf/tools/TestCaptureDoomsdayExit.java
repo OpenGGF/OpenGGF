@@ -38,7 +38,7 @@ class TestCaptureDoomsdayExit {
         // with the normal spawn, live ring bank and a CPU-controlled partner.
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null,
                 null, null, "3333333", false, false, null, null, false, null, false);
-        verifyEnding(settings, 0, "dez1-team-through-ending-320");
+        verifyEnding(settings, 0, "dez1-team-chainspike-ending-320");
     }
 
     private void verifyEnding(GameplayCaptureSession.Settings settings, int startAct, String name) throws Exception {
