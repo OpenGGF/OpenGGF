@@ -265,6 +265,11 @@ under the matching area heading; see the
   Flying Battery capsule now bounce at the right height.
   Special stages check the clear countdown, speed, speed timer and
   animation, including the interrupted flyaway.
+- In Sonic 2 and Knuckles in Sonic 2, rewinding while Tails flies back
+  now keeps his off-screen timer. He returns on time even if you rewind
+  just a few frames. Sonic and Knuckles also finish their jump or glide
+  back to the team when you rewind during their approach.
+
 - Rewinding to an active Sonic 2 checkpoint keeps all four stars in
   orbit. Sonic and Knuckles can still jump into the Special Stage.
 

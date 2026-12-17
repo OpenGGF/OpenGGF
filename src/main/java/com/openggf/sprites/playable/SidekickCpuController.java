@@ -1530,6 +1530,34 @@ public class SidekickCpuController {
         normalFrameCount = 0;
     }
 
+    // TailsCPU_Flying (s2.asm:39142-39159) and TailsCPU_CheckDespawn
+    // (s2.asm:39409-39439) share Tails_respawn_counter. Keep its value
+    // here with the other CPU words that survive a rewind.
+    int approachDespawnCounter() {
+        return despawnCounter;
+    }
+
+    void resetDespawnCounter() {
+        despawnCounter = 0;
+    }
+
+    int incrementDespawnCounter() {
+        return ++despawnCounter;
+    }
+
+    void setApproachTarget(int targetX, int targetY) {
+        catchUpTargetX = targetX & 0xFFFF;
+        catchUpTargetY = targetY & 0xFFFF;
+    }
+
+    int approachTargetX() {
+        return catchUpTargetX & 0xFFFF;
+    }
+
+    int approachTargetY() {
+        return catchUpTargetY & 0xFFFF;
+    }
+
     private void updateApproaching() {
         approachFrameCount++;
 
@@ -1665,9 +1693,8 @@ public class SidekickCpuController {
                 state = State.APPROACHING;
                 controlCounter = 0;
                 approachFrameCount = 0;
-                despawnCounter = 0;
                 normalFrameCount = 0;
-                // TailsCPU_Normal does not clear Tails_CPU_jumping here.
+                // TailsCPU_Normal carries the timer, target and jumping flag into flight.
                 finishNormalStepDiagnostics(diagnostics, "leader_dead", -1, -1,
                         0, 0, 0, 0, false, 0);
                 return;

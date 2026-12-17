@@ -44,6 +44,25 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
         dropping = true;
     }
 
+    /**
+     * Mutable glide state for rewind. The strategy object is structural
+     * controller wiring, so its glide timer and drop phase travel in the
+     * sidekick's engine rewind payload.
+     */
+    record RewindState(int approachFrameCount, boolean dropping)
+            implements PlayableEngineRewindExtra.RespawnEntryState {}
+
+    /** Null while the strategy holds its initial state. */
+    RewindState captureEntryRewindState() {
+        return approachFrameCount == 0 && !dropping ? null : new RewindState(approachFrameCount, dropping);
+    }
+
+    /** Null restores the initial state. */
+    void restoreEntryRewindState(RewindState state) {
+        approachFrameCount = state != null ? state.approachFrameCount() : 0;
+        dropping = state != null && state.dropping();
+    }
+
     @Override
     public boolean beginApproach(AbstractPlayableSprite sidekick, AbstractPlayableSprite leader) {
         approachFrameCount = 0;

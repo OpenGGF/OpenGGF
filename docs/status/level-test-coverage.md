@@ -340,6 +340,19 @@ The positioned propeller and early thruster are controlled witnesses. In both
 stock WFZ traces the thruster child arrives after its cue drains. The tests
 leave full-route pixel parity and other preloaded sprite sheets open.
 
+[Tails’ return to the screen](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuControllerRewindCapture.java)
+covers a Sonic 2 flight with two updates left on the off-screen timer.
+It checks the target, movement and timeout on both sides of a rewind.
+[The routine change after Sonic dies](../../src/test/java/com/openggf/sprites/playable/TestRespawnStrategies.java)
+keeps the timer too. In Chemical Plant Act 1 with Knuckles and Tails,
+rewinding one, six or 519 updates from the same point reproduced both
+players’ movements in reverse and on release.
+
+[Other team entries](../../src/test/java/com/openggf/sprites/playable/TestSidekickRespawnStrategyRewind.java)
+cover Sonic looking for a floor and jumping back in, and Knuckles
+gliding and dropping. These checks use the computer-controlled partner.
+Manual control during the approach and team switches remain open.
+
 In `TestCheckpointStarpostGraphRewind`, a player with 50 rings activates a
 Sonic 2 checkpoint. The test rebuilds both posts at the same coordinates,
 checks the orbit of all four stars twice and enters a Special Stage.
