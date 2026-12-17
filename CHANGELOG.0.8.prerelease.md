@@ -468,6 +468,8 @@ under the matching area heading; see the
 - Marble Garden's twisting loop releases rolling entries at the cartridge's
   threshold and leaves every character with the cartridge's release radius,
   so Tails no longer rides one extra turn or exits four pixels off the wall.
+  The player remembers the loop as the last object touched, including
+  after a rewind. A previous spring or platform can no longer hold that spot.
 
 - Scripted player input keeps the cartridge's separate held and pressed
   buttons, so a script that holds jump without pressing it, such as

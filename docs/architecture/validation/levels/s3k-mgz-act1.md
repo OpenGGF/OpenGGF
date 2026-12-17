@@ -888,3 +888,14 @@ the ROM and same-frame background for 22 counts and the restored
 three lives. It includes 255 and the low byte of 256. It checks
 game-state snapshot restoration. Full route rewind and saving at
 the end of a special stage are separate checks.
+
+## Spiral contact (2026-12-17)
+
+`TestMgzTwistingLoopContact` keeps a spring as the previous interaction.
+A flat approach leaves it alone. A vertical entry replaces it with the
+loop. The normal exit and a jump after destructive rewind both retain the
+loop slot. The replay comparison uses the loop's world position because
+unrelated object placements can change the slot number.
+
+The focused test starts at the loop. It does not cover competing entries
+by a second player.

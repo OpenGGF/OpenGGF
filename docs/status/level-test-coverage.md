@@ -62,6 +62,9 @@ the different game selections. These checks cover positioned entries,
 scripted last contacts, special resolutions and transfers at 320 and
 426 pixels. Full fights, the Labyrinth climb, other teams and native
 comparisons stay with each act's existing matrix.
+The [Marble Garden spiral](../architecture/validation/levels/s3k-mgz-act1.md#spiral-contact-2026-12-17)
+now has an interaction check for two exits, including one after rewind.
+
 The [240-line checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#240-line-approaches)
 run the Marble Garden rescue and compare the Sky Sanctuary arena
 margins before and after the HUD in Sonic's and Knuckles' routes.
