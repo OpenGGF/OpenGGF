@@ -19,6 +19,8 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.tests.OwnedMocks;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -79,8 +81,7 @@ class TestLbzFinalBoss1LaunchRewind {
         mocks.close();
     }
 
-    @Test
-    void repeatedDestructiveRestoresRebuildTheWholeLaunchFamily() throws Exception {
+    private void approachLaunch() {
         // Two live final bosses, as in the native two-boss population. The
         // launching boss sits below the decoy, so a nearest-slot guess for a
         // flame above the decoy would choose the wrong owner.
@@ -90,6 +91,28 @@ class TestLbzFinalBoss1LaunchRewind {
             step();
         }
         boss.forceSonicFinalePhaseForTest(LbzFinalBoss1Instance.FinalePhase.AUTOWALK);
+    }
+
+    @Test
+    void bothFlamesRestoreBeforeTheirFirstExplosion() throws Exception {
+        approachLaunch();
+        // Dispatch the boss alone. The flames do not read the cartridge's
+        // explosion animation until their own turns later in the pass.
+        boss.update(frame, null);
+        assertEquals(2, classesNamed("EngineFlameChild").size());
+        String before = fingerprint();
+        var saved = rewind.capture();
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        rewind.restore(saved);
+        assertNotSame(boss, NativeSstSlotAccess.currentOwner(objects, 4));
+        assertEquals(before, fingerprint());
+        assertForegroundOwnedByLaunchingBoss();
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void repeatedDestructiveRestoresRebuildTheWholeLaunchFamily() throws Exception {
+        approachLaunch();
         step();
         List<String> flames = classesNamed("EngineFlameChild");
         assertEquals(2, flames.size(), "loc_72C3C allocates both engine flames");

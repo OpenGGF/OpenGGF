@@ -350,8 +350,12 @@ below the flame, so its first dispatch begins on the following frame.
 
 ## Rewinding the Death Egg launch
 
-`TestLbzFinalBoss1LaunchRewind` drives the launch for 2,000 updates with a
-second boss in the object table. The test saves both engine flames, then
+`TestLbzFinalBoss1LaunchRewind` first restores the two engine flames
+before either has run, with a second boss in the object table. This check
+runs without a cartridge. The longer case needs the S3K ROM because the
+first explosions read their animation script from it.
+
+The longer case drives the launch for 2,000 updates. It saves both flames, then
 the explosion sequencer with debris and the shower, then the rising ship
 with smoke and puffs. The last save comes after the launching boss has
 left its slot. The ship is still visible during the fade.
