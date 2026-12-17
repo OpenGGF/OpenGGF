@@ -1399,8 +1399,9 @@ under the matching area heading; see the
   119 dynamic slots. Dense ring groups now retry their object stream at the
   same capacity boundary as the cartridge.
   The Emerald and its shadow appear as soon as they approach. The Emerald
-  changes size in steps and bobs when you earn it. If you finish short of
-  rings, the missing message now appears before the stage ends.
+  changes size in steps and bobs when you earn it. If you miss the ring
+  target at either checkpoint or at the Emerald, you see “NOT ENOUGH RINGS...”
+  and go to the results screen. The next star post lets you retry the same stage.
 
 - **The hub header carries the new OpenGGF logo,** the quilled, two-tailed mark
   from the README. It is drawn from a high-resolution image with smooth

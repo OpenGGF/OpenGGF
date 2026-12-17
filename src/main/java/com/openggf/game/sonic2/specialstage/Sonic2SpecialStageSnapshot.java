@@ -257,6 +257,7 @@ final class Sonic2SpecialStageSnapshot {
             int frameDelayCounter,
             int playerAnimFrameTimer,
             int nativeMappingFrame,
+            int previousNativeMappingFrame,
             boolean nativeOrientationFlipped,
             int currentSegmentType,
             boolean currentSegmentFlipped,

@@ -1,5 +1,6 @@
 package com.openggf.tests.trace.runs;
 
+import com.openggf.tests.trace.TraceV5RunFixture;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
@@ -12,9 +13,14 @@ import com.openggf.trace.replay.runs.TraceRunSegmentDescriptor;
 import com.openggf.trace.timing.HardwareTimingSchedule;
 import com.openggf.trace.replay.runs.TraceRunBoundaryComparator.RecordedSuperEmeraldReward;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.BitSet;
 import java.util.List;
 
@@ -134,6 +140,64 @@ class TestTraceRunBoundaryComparator {
 
         assertTrue(comparison.hasErrorInField(
                 "run_boundary.emeralds.recorded_progression"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0, 0",  // missing event
+            "ff, 1", // observed one row late
+            "0, 2"   // duplicate event
+    })
+    void s2ReturnRequiresOneFinishEventAtTheFlagRise(
+            String previousFlag, int events, @TempDir Path root) throws IOException {
+        var run = writeS2Finish(root, previousFlag, "0", events);
+        var comparison = compareS2Return(run, 3, 3);
+        assertTrue(comparison.hasErrorInField("run_boundary.emeralds.recorded_outcome_available"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"18, 2", "0, 3"})
+    void s2ReturnChecksBothTheObservedRingShortfallAndTheLiveBank(
+            String ringsToGo, int after, @TempDir Path root) throws IOException {
+        var run = writeS2Finish(root, "0", ringsToGo, 1);
+        var correct = compareS2Return(run, after, after);
+        assertFalse(correct.hasError(), correct.divergentFields()::toString);
+        int wrong = after == 2 ? 3 : 2;
+        assertTrue(compareS2Return(run, wrong, wrong)
+                .hasErrorInField("run_boundary.emeralds.recorded_progression"));
+        assertTrue(compareS2Return(run, after, wrong)
+                .hasErrorInField("run_boundary.emeralds.live"));
+    }
+
+    private static Path writeS2Finish(Path root, String previousFlag, String ringsToGo, int events)
+            throws IOException {
+        var run = TraceV5RunFixture.writeS2SpecialStageRun(root);
+        // The observed row is a lag frame after the logical finish.
+        Path physics = run.resolve("ss/physics.csv");
+        var rows = Files.readAllLines(physics);
+        var columns = List.of(rows.getFirst().split(","));
+        var previous = rows.get(1).split(",");
+        previous[columns.indexOf("check_rings_flag")] = previousFlag;
+        rows.set(1, String.join(",", previous));
+        var observed = rows.getLast().split(",");
+        observed[columns.indexOf("lag")] = "1";
+        observed[columns.indexOf("check_rings_flag")] = "ff";
+        observed[columns.indexOf("rings_togo_bcd")] = ringsToGo;
+        rows.set(2, String.join(",", observed));
+        Files.write(physics, rows);
+        Files.writeString(run.resolve("ss/aux_state.jsonl"), """
+                {"frame":0,"observed_frame":1,"type":"stage_finished","check_rings_flag":"0xff"}
+                """.repeat(events), StandardOpenOption.APPEND);
+        return run;
+    }
+
+    private static FrameComparison compareS2Return(Path run, int after, int live) throws IOException {
+        var manifest = TraceRunManifest.load(run.resolve("run_manifest.json"));
+        var interior = TraceRunReplayWalker.planDescriptors(manifest, run).get(1);
+        var expected = expected(transition("starpost_special", 320, 170, null, 50, 2, null),
+                stageExit(0, after), level(0, 1), level(0, 1), frame(320, 173), 0);
+        var actual = new ActualBoundary(320, 173, 0, 0, 0, 0, live, true, ROW_ZERO_RUN);
+        return TraceRunBoundaryComparator.compare(200, expected, actual, interior);
     }
 
     @Test

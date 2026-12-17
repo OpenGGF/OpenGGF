@@ -27,6 +27,26 @@ The [Sonic 2 graphics checks](../architecture/validation/trace/2026-12-14-five-g
 cover both all-emerald movies, both Emerald Hill halfpipes and the direct
 special-stage start. The pixel control exercises a queued playable tile
 through a fade, a discard, a drain and a rewind.
+
+`TestSonic2SpecialStageEjection` takes Sonic alone and with Tails from
+Emerald Hill 1 through the first halfpipe, results and back to the level.
+It credits rings to test each gate one ring short and at the exact target.
+Only the win awards an emerald and advances the stage. The test starts at
+stage entry, leaving the star-post approach and later halfpipe losses open.
+For recorded runs, `TestTraceRunBoundaryComparator` checks the emerald
+count against the rings still needed when the finish flag first appears.
+That observation can fall on a lag frame after the logical finish.
+The live emerald count must also match the recorded return.
+
+For the REV01 check in BizHawk 2.11, play the first 3,795, 5,715 or
+7,315 input rows of `s2-ehz-halfpipe-roundtrip.bk2` from power on, then
+release both pads. The three runs finished with 22/40, 65/80 and 121/140
+rings. Each went through Obj6F and returned to Emerald Hill 1 with the
+first stage still selected. Both hands counted down 48 object passes
+after the music fade began. The Emerald used its own 80-pass countdown
+without a hand. Keeping the first 9,200 rows gave 161/140 rings, one
+emerald and the second stage on the next visit.
+
 The [launcher checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#visual-playback-through-the-production-game-loop)
 cover the Angel Island plane start, Hidden Palace title handoffs,
 Scrap Brain’s underwater exit, both Sonic 2 death restarts and the
