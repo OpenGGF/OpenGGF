@@ -2164,6 +2164,10 @@ under the matching area heading; see the
   for their relative level. Special-stage dust replaces any active FM1 effect
   without retriggering or releasing its note. FM1 stays held until the next
   request for that channel.
+  In Collision Chaos, Metal Sonic hovers a few pixels above and below his
+  starting height. Amy and the exhaust follow him through each turn.
+  Rewinding keeps the chase, swinging platforms, checkpoint markers and
+  time-warp stars in motion.
   The time-warp stars animate from the disc in every
   stage, including Tidal Tempest. While the warp stars are active, Sonic keeps
   his rings when he lands on spikes with the disc's warp check or touches a

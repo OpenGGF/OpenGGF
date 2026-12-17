@@ -9,6 +9,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -30,13 +31,13 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczIntroSpikes extends CczObject implements ReevaluatingSolidObject, TouchResponseProvider,
-        ObjectVisualFacing.NonDirectional {
+        ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** IntroSpikesMotion: X and Y velocity of shard {@code var_3c} (:730-735). */
     private static final int[][] MOTION = {{0x200, -0x200}, {-0x100, -0x400}, {-0x100, -0x200}, {0x200, -0x400}};
     /** move.w #$A3,d0; jsr PlayFmSound (:702-703). */
     public static final int SHATTER_SOUND = 0xA3;
 
-    private final int shardType;
+    private int shardType;
     private int xVel;
     private int yVel;
     private int gravity;
@@ -144,7 +145,6 @@ public final class CczIntroSpikes extends CczObject implements ReevaluatingSolid
 
     /** IntroSpikesSpawnShards (:680-715): three shards, the sound, then IntroSpikesSetMotion for this object. */
     private void spawnShards() {
-        int base;
         int firstFrame;
         int subtype = spawn.subtype();
         if (subtype == 0) {
@@ -160,7 +160,10 @@ public final class CczIntroSpikes extends CczObject implements ReevaluatingSolid
         var objects = services().objectManager();
         for (int d1 = 3; d1 >= 1; d1--) {
             if (objects == null) break;
-            objects.addDynamicObject(new CczIntroSpikes(new ObjectSpawn(x, y, 0x30, 0, 0, false, 0), d1, d1 + firstFrame));
+            int shardIndex = d1;
+            int frame = d1 + firstFrame;
+            spawnFreeChild(() -> new CczIntroSpikes(
+                    new ObjectSpawn(x, y, 0x30, 0, 0, false, 0), shardIndex, frame));
         }
         if (renderFlagOnScreen()) services().playSfx(SHATTER_SOUND);       // btst #7,obj.sprite_flags(a0); FM_A3
         setMotion();
@@ -183,6 +186,9 @@ public final class CczIntroSpikes extends CczObject implements ReevaluatingSolid
         lifetime = (lifetime - 1) & 0xFF;
         if (lifetime == 0) setDestroyed(true);                             // subq.b #1; beq IntroSpikesDelete
     }
+
+    public int shardType() { return shardType; }
+    public int lifetime() { return lifetime; }
 
     @Override public int getCollisionFlags() { return colType; }
     @Override public int getCollisionProperty() { return 0; }

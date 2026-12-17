@@ -6,6 +6,8 @@ import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -39,7 +41,6 @@ public final class CdCheckpoint extends CdObject implements TouchResponseProvide
     private int routine;
     private boolean active;
     private boolean touched;
-    private Ball ball;
 
     public CdCheckpoint(ObjectSpawn spawn) {
         super(spawn, "Checkpoint");
@@ -71,8 +72,8 @@ public final class CdCheckpoint extends CdObject implements TouchResponseProvide
         active = (checkpoint & 0xFF) >= (spawn.subtype() & 0xFF);
         var objects = services().objectManager();
         if (objects == null) return;
-        ball = new Ball(this, active);
-        objects.addDynamicObject(ball);                       // jsr FindObjSlot (:92)
+        Ball ball = spawnFreeChild(() -> new Ball(this, active));   // jsr FindObjSlot (:92)
+        if (ball.isDestroyed()) setDestroyed(true);                 // bne.s .Delete (:93, :119-120)
     }
 
     /** ObjCheckpoint_Main's activation and ObjCheckpoint_SaveData (Checkpoint/Main.asm:17-44, 132-137). */
@@ -132,18 +133,29 @@ public final class CdCheckpoint extends CdObject implements TouchResponseProvide
      * The ball: routine 4 waits for the post, then spins; routine 6 animates (Checkpoint/Main.asm:92-117,
      * 149-189). It runs ObjCheckpoint, so it draws and despawns by CheckObjDespawn too.
      */
-    public static final class Ball extends CdObject implements ObjectVisualFacing.NonDirectional {
+    public static final class Ball extends CdObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
         private final CdCheckpoint parent;
-        private final int centreX;
-        private final int centreY;
+        private int centreX;
+        private int centreY;
         private boolean active;
         private boolean spun;
         private int angle;
-        private CdAnimator animator;
+        private transient CdAnimator animator;
+        private final CdAnimator.StageRewind rewindAnimation =
+                new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
         private int mapFrame = 1;
 
         Ball(CdCheckpoint parent, boolean parentActive) {
-            super(new ObjectSpawn(parent.x, parent.y - 32, 0x13, parent.spawn.subtype(), 0, false, 0), "CheckpointBall");
+            this(new ObjectSpawn(parent.x, parent.y - 32, 0x13, parent.spawn.subtype(), 0, false, 0),
+                    parent, parent.x, parent.y - (32 - 8), parentActive);
+        }
+
+        private Ball(ObjectSpawn spawn) {
+            this(spawn, null, spawn.x(), spawn.y() + 8, false);
+        }
+
+        private Ball(ObjectSpawn spawn, CdCheckpoint parent, int centreX, int centreY, boolean spun) {
+            super(spawn, "CheckpointBall");
             this.parent = parent;
             // .Unactivated2: tile $6CB, oWidth 8, oYRadius 8, priority 3, frame 1; Y - 32;
             // centre Y - (32 - 8) (Checkpoint/Main.asm:100-116).
@@ -151,9 +163,16 @@ public final class CdCheckpoint extends CdObject implements TouchResponseProvide
             this.width = 8;
             this.yRadius = 8;
             this.priority = 3;
-            this.centreX = parent.x;
-            this.centreY = parent.y - (32 - 8);
-            this.spun = parentActive;                        // addq.b #2,oRoutine(a1): animate only (:96-98)
+            this.centreX = centreX;
+            this.centreY = centreY;
+            this.spun = spun;                                // addq.b #2,oRoutine(a1): animate only (:96-98)
+        }
+
+        @Override
+        public Ball recreateForRewind(RewindRecreateContext context) {
+            CdCheckpoint post = context.capturedParent(CdCheckpoint.class);
+            ObjectSpawn captured = context.spawn();
+            return new Ball(captured, post, captured.x(), captured.y() + 8, false);
         }
 
         @Override
@@ -169,7 +188,7 @@ public final class CdCheckpoint extends CdObject implements TouchResponseProvide
             }
             // ObjCheckpoint_Ball (Checkpoint/Main.asm:149-181).
             if (!active) {
-                if (!parent.activated()) return;
+                if (parent == null || parent.isDestroyed() || !parent.activated()) return;
                 active = true;
             }
             angle = (angle + 8) & 0xFF;
@@ -178,6 +197,11 @@ public final class CdCheckpoint extends CdObject implements TouchResponseProvide
             y = centreY + (short) ((TrigLookupTable.cosHex(angle) * -8) >> 8);
             if (angle == 0) spun = true;
         }
+
+        public boolean active() { return active; }
+        public boolean spun() { return spun; }
+        public int angle() { return angle; }
+        public int mapFrame() { return mapFrame; }
 
         @Override protected boolean despawnsByCheckObjDespawn() { return true; }
 
