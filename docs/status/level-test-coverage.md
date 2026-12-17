@@ -448,6 +448,9 @@ checks do not advance the historical route totals.
 covers individual restores on six USA stage programs. Longer routes,
 other time periods and other viewport widths remain open.
 
+[Sonic CD wall, floor and glass fragments](../architecture/validation/levels/scd-stages.md#after-a-wall-breaks-or-a-floor-falls) have repeatable
+checks for movement, animation and slot order after rewind.
+
 Palmtree Panic's vertical tunnel door ($35) uses the USA disc's two mappings
 and twelve patterns in all eight act 1 and 2 programs. The R11A constructed
 check covers the silent first trigger, the 32-update reset, side contact, and

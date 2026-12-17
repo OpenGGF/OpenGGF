@@ -335,6 +335,18 @@ reload. The ring witness uses an added slot because this part of the layout
 has no rings. The native probe staged a monitor break and sampled palette
 state. The ring witness and alternate future lack a native comparison.
 
+## After a wall breaks or a floor falls
+
+Use the USA disc for `TestCdBreakablePartsRewind`. Break a plant and
+a wall in R11A, a large wall and a section of floor in R51A, and glass
+in R31A. Each case restores three times, including a capture made after
+the first restore. The comparison follows each piece in its original
+slot for 40 updates. A piece has to remain a fragment after a rebuild.
+Glass also has to advance from the captured frame of its animation.
+
+The test exercises the moving fragments. Passage through all five
+stage sections and alternative viewport widths remain separate checks.
+
 ## Standard obligations
 
 | Obligation | State | Gap |
