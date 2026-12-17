@@ -2052,3 +2052,18 @@ A visible rider who takes damage follows a different path.
 a $380 jump, landing during a carry and the cap leaving the previous
 sprite pass. The landing fixture supplies the changed contact and
 velocity. The recording covers the actual platform approach.
+
+## Madmole leaving the screen
+
+In the Sonic and Tails all-emerald recording, `mhz_9` row 1627,
+the cap has already left. The body in slot 11 has stopped drawing
+and registering contact. Its drill is still moving in slot 19.
+Restoring there used to lose the body one update early. Both slots
+now survive the restore, then the body leaves on its next turn.
+
+`TestMadmoleParentChildRewind` checks both restore modes. It also
+covers a cap removed before the body schedules its exit, a nearby cap
+that must stay idle, and a live owner that enters cooldown when its body
+finishes sinking. The restoring body can only clear its own cap's busy
+flag. The check covers the body and drill, leaving other enemies and
+slot exhaustion to separate checks.

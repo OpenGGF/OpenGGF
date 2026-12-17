@@ -783,6 +783,10 @@ under the matching area heading; see the
   bonus-stage fade, title card, and gameplay, then return to the source level
   when the stage completes.
 
+- **Mushroom Hill** keeps a burrowing Madmole attached to its own cap
+  on rewind. If the cap has left the screen, the body frees its slot
+  on the same update as before.
+
 - **Mushroom Hill's mushroom caps** restart their bounce animation when a
   rider is still standing as the previous bounce cycle ends.
 
