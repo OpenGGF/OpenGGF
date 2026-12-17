@@ -462,6 +462,10 @@ The [Collision Chaos drum and Wacky Workbench spark checks](../architecture/vali
 pair platform travel and damage with the active tile animation. They
 also cover rewind across an animation change.
 
+[Wacky Workbench floor timing](../architecture/validation/levels/scd-stages.md#electric-floor-timing-after-rewind)
+checks the electric floor and a bounce platform after discarding
+two seconds of play. The Act 3 boss transition remains open.
+
 Sonic CD donor hosting (2026-11-16): the existing [stage matrix](../architecture/validation/levels/scd-stages.md#cartridge-donor-hosting-2026-11-16)
 records six cartridge-character R11A movement combinations, a Sonic 1 peel-out
 witness and reverse-direction boot coverage for the three cartridge games.

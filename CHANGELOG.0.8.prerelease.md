@@ -2068,7 +2068,8 @@ under the matching area heading; see the
   The drums in Collision Chaos Act 2 now move with the animated tiles.
   In the Good Futures of Wacky Workbench Acts 1 and 2, sparks hurt Sonic
   only when lit. Rewind restores the moving drums and the spark flashes
-  at the point you left them.
+  at the point you left them. The electric floor and bounce platforms
+  also launch you on the same beat after rewind.
   All ten Collision Chaos stages draw moving background bands from their disc
   layouts and keep the static bands repeating. Their foreground terrain wobbles
   along the lower part of the stage as it does on the disc. Defeated badniks

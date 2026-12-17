@@ -448,6 +448,21 @@ sides of the first boss tile upload without repeating boss flag writes.
 These cases cover the contacts and the two animation owners. They do
 not cover every player path through the corresponding stages.
 
+## Electric floor timing after rewind
+
+`TestWwzFloorCycleRewind` on the USA disc restores Wacky Workbench
+Act 1 Past (R61B) before movement starts, after discarding 120 updates.
+It checks the seven palette timers and steps, then compares the next
+120 updates. A second capture follows a bounce platform through the
+floor flash and launch over 190 updates. A changed boss timer must
+also return to its captured value without changing palette ownership.
+
+On R62B and R61A the check places Sonic over an electric floor tile.
+The floor must stay quiet on step `$3C` in the Past and `$5A` in the
+Present, then launch him at `-$1600` on the same update after restore.
+This covers the floor and platform logic. A complete Act 3 fight with
+rewind through a palette transition remains open.
+
 ## Stage pictures and Wacky Workbench defeat fades
 
 `StageMainLoop` (common/main.asm:329-340) waits for `VBlankStage`
