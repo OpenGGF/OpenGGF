@@ -8,7 +8,7 @@ import typinghog.core.Prompt;
 import typinghog.core.TypingField;
 
 /** ROM-art boss puppets with typing telegraphs, source-backed attacks and strike windows. */
-public final class Boss {
+public final class Boss implements BossFight {
     public enum Style { WEAK_POINT, TALK_BACK, QUIZ }
 
     static final int HITS = 8;
@@ -80,29 +80,29 @@ public final class Boss {
         return new Boss(style, rig, kind);
     }
 
-    boolean defeated() { return defeated && defeatRows > EXPLODE_ROWS + FLEE_ROWS; }
-    boolean owns(int target) {
+    @Override public boolean defeated() { return defeated && defeatRows > EXPLODE_ROWS + FLEE_ROWS; }
+    @Override public boolean owns(int target) {
         if (target == dodgeId || target == targetId) return true;
         for (int id : answerIds) if (id == target) return true;
         return false;
     }
     Style style() { return style; }
-    int hits() { return hits; }
-    int hitCount() { return motion.kind == BossMotion.Kind.DEATH_EGG ? 12 : HITS; }
+    @Override public int hits() { return hits; }
+    @Override public int hitCount() { return motion.kind == BossMotion.Kind.DEATH_EGG ? 12 : HITS; }
     String phase() { return phase.name(); }
     String attack() { return motion.attack == null ? "" : motion.attack.name(); }
     boolean dodged() { return dodged; }
     int occupiedPillar() { return motion.occupied; }
     int dodgeTarget() { return dodgeId; }
-    String question() { return question; }
-    int windowRows() { return windowRows; }
+    @Override public String question() { return question; }
+    @Override public int windowRows() { return windowRows; }
     int stateRow() { return stateRow; }
     int x() { return x; }
     int y() { return y; }
     BossRig.Mood mood() { return mood; }
-    int correctTarget() { return dodgeId >= 0 ? dodgeId : correctId; }
+    @Override public int correctTarget() { return dodgeId >= 0 ? dodgeId : correctId; }
 
-    void advance(Course course, Encounter encounter) {
+    @Override public void advance(Course course, Encounter encounter) {
         row++;
         stateRow++;
         int px = course.anchorX(), py = course.anchorY();
@@ -437,7 +437,7 @@ public final class Boss {
     private int homeBombY() { return motion.homeY - 20; }
 
     /** World-space anchor for the prompt attached to this hazard/weak point. */
-    int targetX(int target, int ordinal, int total) {
+    @Override public int targetX(int target, int ordinal, int total) {
         if (target == dodgeId) return switch (motion.attack) {
             case BALL -> motion.kind == BossMotion.Kind.GREEN_HILL ? motion.ballX() : x;
             case PUNCH -> motion.punchX;
@@ -458,7 +458,7 @@ public final class Boss {
         return total == 1 ? x : motion.camX + motion.camW * (ordinal + 1) / (total + 1);
     }
 
-    int targetBottom(int target, int ordinal, int total) {
+    @Override public int targetBottom(int target, int ordinal, int total) {
         int cy = motion.camY;
         if (target == dodgeId) {
             int hazardY = switch (motion.attack) {
@@ -538,10 +538,10 @@ public final class Boss {
         stateRow = 0;
     }
 
-    void onKey(Course course, TypingField.Event event) { }
+    @Override public void onKey(Course course, TypingField.Event event) { }
 
     /** Prefer a complete short clause; otherwise quote at most 20 characters at a word boundary. */
-    private static String echo(String taunt) {
+    static String echo(String taunt) {
         for (String clause : taunt.split("[!,?.]")) {
             String text = clause.strip();
             if (text.length() >= 8 && text.length() <= 20) return text;
@@ -554,7 +554,7 @@ public final class Boss {
         return text.strip();
     }
 
-    void onComplete(Course course, Encounter encounter, int target) {
+    @Override public void onComplete(Course course, Encounter encounter, int target) {
         if (target == dodgeId) {
             dodgeId = -1;
             dodged = true;
@@ -625,7 +625,7 @@ public final class Boss {
     }
 
     /** Prompts the boss currently shows, for the HUD (empty while closed). */
-    int[] openTargets() {
+    @Override public int[] openTargets() {
         if (dodgeId >= 0) return new int[] {dodgeId};
         if (targetId >= 0) return new int[] {targetId};
         return answerIds.clone();

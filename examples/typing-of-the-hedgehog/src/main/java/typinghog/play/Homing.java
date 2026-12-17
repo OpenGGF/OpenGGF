@@ -23,9 +23,21 @@ final class Homing {
     static final int BOUNCE_HEIGHT = 40;
 
     /** One strike: where the target is now, and what its hit does. */
-    record Strike(IntSupplier x, IntSupplier y, Runnable onHit, int dodgeRows) { }
+    record Strike(IntSupplier x, IntSupplier y, Runnable onHit, int dodgeRows, Evade evade) {
+        Strike(IntSupplier x, IntSupplier y, Runnable onHit, int dodgeRows) { this(x, y, onHit, dodgeRows, null); }
+    }
 
-    private enum Leg { DASH, BOUNCE, DODGE }
+    /**
+     * A typed evasion from a live hazard: Sonic ball-hops {@code dx} aside and {@code rise} up,
+     * stays there while {@code hold} reports the hazard still over his spot (at most
+     * {@code maxRows}), then drops back onto his spot standing.
+     */
+    record Evade(int dx, int rise, java.util.function.BooleanSupplier hold, int maxRows) { }
+
+    static final int EVADE_RISE_ROWS = 10;
+    static final int EVADE_FALL_ROWS = 14;
+
+    private enum Leg { DASH, BOUNCE, DODGE, EVADE }
 
     private final ArrayDeque<Strike> queue = new ArrayDeque<>();
     private Strike current;
@@ -80,6 +92,14 @@ final class Homing {
         queue.add(new Strike(() -> homeX + offsetX, () -> homeY, () -> { }, hazardRows));
     }
 
+    /** Queues a typed evasion (see {@link Evade}). */
+    void evade(Evade evade) {
+        queue.add(new Strike(() -> homeX + evade.dx(), () -> homeY - evade.rise(), () -> { }, 0, evade));
+    }
+
+    /** True while Sonic is in a typed evasion's hop. */
+    boolean evading() { return current != null && leg == Leg.EVADE; }
+
     /** True while a strike is in flight or queued. */
     boolean busy() { return current != null || !queue.isEmpty(); }
 
@@ -114,15 +134,22 @@ final class Homing {
         if (current == null) {
             current = queue.poll();
             if (current == null) return;
-            leg = current.dodgeRows() > 0 ? Leg.DODGE : Leg.DASH;
+            leg = current.evade() != null ? Leg.EVADE : current.dodgeRows() > 0 ? Leg.DODGE : Leg.DASH;
             legRow = 0;
             fromX = homeX;
             fromY = homeY;
             int distance = (int) Math.hypot(current.x().getAsInt() - fromX, current.y().getAsInt() - fromY);
-            legRows = leg == Leg.DODGE ? current.dodgeRows() + BOUNCE_ROWS
+            legRows = leg == Leg.EVADE ? EVADE_RISE_ROWS
+                    : leg == Leg.DODGE ? current.dodgeRows() + BOUNCE_ROWS
                     : Math.max(DASH_MIN_ROWS, Math.min(DASH_MAX_ROWS, distance / DASH_PIXELS_PER_ROW));
+            evadeHeld = 0;
+            evadeFalling = false;
         }
         legRow++;
+        if (leg == Leg.EVADE) {
+            advanceEvade(camera);
+            return;
+        }
         double t = Math.min(1, legRow / (double) legRows);
         if (leg == Leg.DODGE) {
             if (legRow >= legRows) {
@@ -168,6 +195,36 @@ final class Homing {
                     land(camera);
                 }
             }
+        }
+    }
+
+    private int evadeHeld;
+    private boolean evadeFalling;
+
+    /** Rise (eased), hold while the hazard is over his spot, fall back (eased) and stand. */
+    private void advanceEvade(Camera camera) {
+        Evade evade = current.evade();
+        int topX = homeX + evade.dx(), topY = homeY - evade.rise();
+        curled = true;
+        if (!evadeFalling) {
+            double t = Math.min(1, legRow / (double) EVADE_RISE_ROWS);
+            double e = Math.sin(t * Math.PI / 2);
+            place(camera, homeX + (int) Math.round(evade.dx() * e), homeY - (int) Math.round(evade.rise() * e),
+                    homeFacing, true);
+            if (t >= 1 && (++evadeHeld > evade.maxRows() || !evade.hold().getAsBoolean())) {
+                evadeFalling = true;
+                legRow = 0;
+            }
+            return;
+        }
+        double t = Math.min(1, legRow / (double) EVADE_FALL_ROWS);
+        double e = t * t;
+        place(camera, topX + (int) Math.round((homeX - topX) * e), topY + (int) Math.round((homeY - topY) * e),
+                homeFacing, true);
+        if (t >= 1) {
+            current = null;
+            curled = false;
+            land(camera);
         }
     }
 

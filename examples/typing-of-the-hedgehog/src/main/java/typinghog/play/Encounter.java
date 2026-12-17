@@ -44,12 +44,12 @@ public final class Encounter {
     private final List<Pickup> pickups = new ArrayList<>();
     private int nextPickup;
     private final Effects effects = new Effects();
-    private final Boss bossFight;
+    private final BossFight bossFight;
     private int row;
     private int nextArrival;
     private int lastKillRow = -9999;
 
-    private Encounter(boolean boss, Boss bossFight) {
+    private Encounter(boolean boss, BossFight bossFight) {
         this.boss = boss;
         this.bossFight = bossFight;
     }
@@ -130,7 +130,7 @@ public final class Encounter {
     int wave() { return wave; }
 
     static Encounter boss(Course course) {
-        return new Encounter(true, Boss.forAct(course));
+        return new Encounter(true, course.genuineBoss() ? new GenuineBoss(course) : Boss.forAct(course));
     }
 
     boolean isBoss() { return boss; }
@@ -156,7 +156,7 @@ public final class Encounter {
 
     List<Enemy> enemies() { return enemies; }
     Effects effects() { return effects; }
-    Boss bossFight() { return bossFight; }
+    BossFight bossFight() { return bossFight; }
 
     /** True when {@code target} belongs to something inside the camera view (or to the boss). */
     boolean onScreen(Course course, int target) {

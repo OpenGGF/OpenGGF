@@ -9,9 +9,10 @@ import java.util.SplittableRandom;
 public final class BossAndHomingChecks {
     public static void main(String[] args) {
         dodgeCurlsDuringHopsAndStandsOnGround();
+        evadeStaysCurledWhileHeldAndLandsStanding();
         allFiveBossKindsFrameAndImpactAt320And400();
         finalZoneAlignsStockChamberAndScalesElsewhere();
-        System.out.println("3 boss and homing checks passed");
+        System.out.println("4 boss and homing checks passed");
     }
 
     private static void yes(boolean ok, String what) {
@@ -46,6 +47,33 @@ public final class BossAndHomingChecks {
         homing.advance(null);
         yes(!homing.busy(), "dodge finished on final row");
         yes(!homing.rolling(), "landed standing after dodge");
+    }
+
+    /** A typed evasion against a stock boss's hazard rises curled, holds while the hazard is over
+     * Sonic's spot (bounded), falls curled and lands standing on his spot. */
+    public static void evadeStaysCurledWhileHeldAndLandsStanding() {
+        Homing homing = new Homing();
+        homing.anchor(null, 100, 160);
+        int[] overRows = {40};
+        homing.evade(new Homing.Evade(0, 48, () -> overRows[0]-- > 0, 150));
+        yes(homing.busy(), "evade queued");
+        int rows = 0;
+        while (homing.busy() && rows < 400) {
+            homing.advance(null);
+            rows++;
+            if (rows == 1) yes(homing.evading(), "first row is the evade leg");
+            if (homing.busy()) yes(homing.rolling(), "evade row " + rows + " should stay curled");
+        }
+        yes(!homing.busy(), "evade finished");
+        yes(!homing.rolling(), "landed standing after evade");
+        yes(rows >= Homing.EVADE_RISE_ROWS + 40 && rows <= Homing.EVADE_RISE_ROWS + 41 + Homing.EVADE_FALL_ROWS + 1,
+                "evade held while the hazard stayed over him, then fell: " + rows + " rows");
+
+        // A hazard that never passes is still let go after maxRows.
+        homing.evade(new Homing.Evade(24, 40, () -> true, 30));
+        rows = 0;
+        while (homing.busy() && rows < 400) { homing.advance(null); rows++; }
+        yes(rows <= Homing.EVADE_RISE_ROWS + 31 + Homing.EVADE_FALL_ROWS + 1, "evade hold is bounded: " + rows);
     }
 
     /** Every boss kind fits inside 320 and 400 viewports, grounds properly, and triggers attack impact. */

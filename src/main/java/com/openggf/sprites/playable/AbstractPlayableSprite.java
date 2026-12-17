@@ -3675,6 +3675,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * {@code false}; the controlling object must re-assert the flag every time it
          * re-asserts {@link #setObjectControlled}{@code (true)}.
          */
+        /**
+         * One controller-directed attack row (CourseControl#directAttack): the held main player
+         * joins this row's native touch pass as an attacker and native hurt treats him as
+         * invulnerable. Transient frame state, cleared when the controlled frame closes; never
+         * captured, because no snapshot is taken between arming and that close.
+         */
+        boolean directedAttack;
+
         public boolean isObjectControlAllowsCpu() { return objectControlAllowsCpu; }
 
         @EngineOnly
@@ -3717,7 +3725,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @Override
         public boolean isTouchResponseSuppressedByObjectControl() {
-                return objectControlled && !objectControlAllowsCpu;
+                return objectControlled && !objectControlAllowsCpu && !directedAttack;
         }
 
         /**

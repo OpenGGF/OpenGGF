@@ -2952,17 +2952,24 @@ under the matching area heading; see the
   Sonic's feet. A mod can ask the game to create a stock fan without taking
   ownership of the fan, its platform or the bubbles it blows underwater.
 
-- **Typing of the Hedgehog boss framing & dodge ball-hops (0.7 regression):** Fixed
-  upright boss dodge hops in `Homing` so Sonic curls into a spinning ball on both
-  outbound and return dodge arcs and lands back standing (`WAIT`), with
-  `ControlledFrameRuntime` draining queued playable DPLCs on held controlled frames
-  so Sonic 2/S3K ball tiles match `mappingFrame`. Reworked `BossMotion`, `Boss`,
-  `Course`, and `Puppet` boss arena framing across all five boss kinds
-  (`GREEN_HILL`, `EMERALD_HILL`, `FINAL_ZONE`, `DEATH_EGG`, `SHIP`) at 320px and
-  400px widths: forward-rail bosses stage inside their stock ROM arenas with
-  balanced spacing, grounded Death Egg Robot and Emerald Hill drill-car contact,
-  exact Final Zone cylinder bay alignment, clamped dodge destinations, and
-  front-to-back SAT compound sprite ordering.
+- **Typing of the Hedgehog stock bosses, boss framing & dodge ball-hops (0.7 regression):**
+  The four continuous courses (Green Hill 3, Final Zone, Emerald Hill 2 and Death Egg)
+  now fight the game's own boss objects instead of ROM-art puppets. Sonic walks into
+  the stock arena on native input, and the boss keeps its native art, animation,
+  attacks, children, palette hit flash, hit sound, invulnerability window, hit count,
+  explosions and escape. A typed word sends Sonic's homing strike at the boss's live
+  attackable box, and the boss's own hit routine decides whether it lands. Final Zone's
+  Eggman takes it through his solid side contact, as `BossFinal_Eggman_Crush` does.
+  Typed dodge words hop or step Sonic clear of a closing hazard, curled, until it has
+  passed. Hit counts are the boss's own: Death Egg is Silver Sonic (eight) and then the
+  Death Egg Robot (twelve). Selected sections and Boss Rush keep the puppet fights. The
+  Mod API's `CourseControl` adds read-only `bosses()` and `touchBoxes()` and a one-row
+  `directAttack()`. With it, a held player meets the native touch response and new solid
+  contacts as an attacking free player, and harmful contact cannot hurt him.
+  Dodge hops in `Homing` curl Sonic into a ball on both arcs and land him standing.
+  `ControlledFrameRuntime` drains queued playable DPLCs on held controlled frames, so the
+  Sonic 2 and S3K ball tiles match `mappingFrame`. Puppet boss framing (`BossMotion`,
+  `Boss`, `Course`, `Puppet`) fits all five boss kinds at 320 and 400 pixels wide.
 
 - **Supported Mod API world/rehearsal facades & Typing of the Hedgehog:** Added
   `@ModApi` `DirectedWorldPresenter`, `DetachedSectionArtBank`, `TerrainRehearsal`,

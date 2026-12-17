@@ -58,21 +58,18 @@ light up on the keyboard Sonic wears as you type: gold for a hit, red for a miss
 - **Monitors.** Some fights bring a monitor with a word: *shield*, *speed shoes* (slow
   motion), *invincible*, *super ring*, *extra life*. The Eggman monitor is a trap.
 - **Rescues.** Freed animals carry a short word; typing it rescues them for points.
-- **Bosses.** ROM-art puppets use typing attack windows. Green Hill, Final Zone,
-  Emerald Hill and Death Egg have dedicated adaptations of their original attacks;
-  the other bosses use their ROM-art rigs with a shared moving-hazard pattern.
-  Type its short dodge word to hop aside and return standing; miss it and
-  Sonic loses rings. Green Hill patrols with its swinging wrecking ball. Final Zone alternates
-  crushing cylinder pairs and falling plasma: each pillar has a word, and only the one showing
-  Robotnik takes a hit (an empty pillar costs time). Death Egg walks, launches rocket fists,
-  tracks Sonic with its landing sensor and impact hazard, and drops bombs; its body keeps a
-  clear gap from his stand. Strike its exposed head between attacks.
-  Emerald Hill charges with its drill and opens its cockpit afterward. Strike windows keep
-  the phrase, talk-back and trivia styles. Talk-back speaks and displays the whole taunt
-  while you echo a short clause or quotation. A completed dodge releases its attack immediately.
-  Death Egg takes twelve hits, the others eight. The four dedicated arenas fill the 400-pixel
-  view through entry and tally.
-  Boss Rush uses the same fights at the act's start; native boss AI is retired during typing.
+- **Bosses.** Green Hill 3, Final Zone, Emerald Hill 2 and Death Egg fight the game's own
+  boss objects. Sonic walks into the stock arena and stands his ground while the boss runs its
+  native routine: its art, animation, attacks and children, palette hit flash, hit sound,
+  invulnerability window, hit count, explosions and escape. A completed word (phrase, talk-back
+  or trivia answer) sends Sonic's homing strike at the boss's live attackable box, and the
+  boss's own hit check decides whether it lands. Final Zone's Eggman is struck through his
+  solid body as in the original. A hazard closing on Sonic raises a short dodge word: type it
+  and he hops or steps clear, curled, until it passes; miss it and he loses rings. Hit counts
+  are the boss's own: eight for each, and at Death Egg, Silver Sonic (eight) and then the Death
+  Egg Robot (twelve). Talk-back speaks and displays the whole taunt while you echo a short clause
+  or quotation. Acts without a forward rail, and Boss Rush, keep ROM-art puppet fights with
+  typing attack windows, because they have no live stock boss to fight.
 - **Scoring.** Kills chain into a multiplier; the tally adds speed, accuracy, ring and
   perfect bonuses and grades the act S to E.
 
@@ -148,6 +145,14 @@ continuous stock-start route or reproduce the stock boss's AI.
   the same badniks again, so the run continues exactly as authored however long the fight
   took. `TestTypingHedgehogRails` plays every shipped route through the real course, typed at
   once, held, retried and from another clock phase, and compares the native state.
+- **Stock bosses.** On a continuous course the arena fight is the stock boss object
+  (`GenuineBoss`). The course reads it through the Mod API: `CourseControl.bosses()` gives each
+  live boss's position, remaining hits and defeat state, and `CourseControl.touchBoxes()` gives
+  the row's live touch boxes as boss, badnik or hazard. A landed homing strike calls
+  `CourseControl.directAttack()`: for that row the held player meets the native touch response
+  and solid contacts as an attacking free player would, so the boss's own hit routine runs
+  (flash, sound, cooldown and count), while harmful contact cannot hurt him. The mod draws only
+  its word plates, the HUD pips (read from the boss's count) and Sonic's homing path.
 - **Puppets.** Typing badniks, effects and bosses are records in the course's stagehand,
   drawn by slotless auxiliary objects with the zone's ROM art; they never touch native
   object slots and stay out of rewind snapshots. The public `AuxiliaryObjectCollection`

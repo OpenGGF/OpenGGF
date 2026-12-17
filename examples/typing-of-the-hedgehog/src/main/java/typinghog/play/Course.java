@@ -233,6 +233,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         boolean railed = (phase == Phase.RUN || phase == Phase.ENTRY || phase == Phase.COUNTDOWN)
                 && intent.mode() != LaunchIntent.Mode.BOSS_RUSH;
         int mask = railed ? cursor.next() & PAD_BITS : 0;
+        // A stock boss's arena is entered on foot: the walk-in holds right, then coasts to a stop.
+        if (phase == Phase.BOSS && bossWalk == Walk.RIGHT) mask = AbstractPlayableSprite.INPUT_RIGHT;
         boolean jumpHeld = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         boolean jumpPrev = (previousMask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         var p1 = PlayerInputState.of(mask, mask & ~previousMask, 0, 0, false, false)
@@ -402,9 +404,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (boss) {
             stageBossArena(course);
             frameBossArena();
-            CombatHandoff.retireBoss(activeServices);
+            if (!genuineBoss()) CombatHandoff.retireBoss(activeServices);
         }
         enter(boss ? Phase.BOSS : Phase.STAND);
+        bossWalk = Walk.HELD;
         encounter = boss ? Encounter.boss(this)
                 : intent.mode() == LaunchIntent.Mode.ENDLESS ? Encounter.endless(this)
                 : Encounter.stand(this, nextStand, standLoaded);
@@ -420,17 +423,29 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
     }
 
+    /** A genuine boss's walk-in: Sonic is released to native control while it lasts. */
+    enum Walk { HELD, RIGHT, COAST }
+    private Walk bossWalk = Walk.HELD;
+
+    /** Sets the genuine boss's walk-in state (held between walks). */
+    void walk(Walk walk) { bossWalk = walk; }
+
     private boolean stand(CourseControl course) {
         if (!guardFightWorld(course)) return false;
+        if (phase == Phase.BOSS && genuineBoss() && bossWalk != Walk.HELD) {
+            if (camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic) sonic.setObjectControlled(false);
+            homing.release();
+            return fightAdvances();
+        }
         if (phase == Phase.BOSS) {
             frameBossArena();
-            if (section == null && fightNativeRows < BOSS_RETIRE_ROWS) CombatHandoff.retireBoss(activeServices);
+            if (!genuineBoss() && section == null && fightNativeRows < BOSS_RETIRE_ROWS) CombatHandoff.retireBoss(activeServices);
         }
         holdPlayer();
         homing.anchor(camera(), playerX(), playerY());
         // The view holds still for the stand, so homing strikes don't drag the camera around;
         // the stand's restore returns the camera to the rail.
-        camera().setFrozen(true);
+        if (phase != Phase.BOSS || !genuineBoss()) camera().setFrozen(true);
         homing.advance(camera());
         if (section != null) presentSectionFight();
         boolean advances = fightAdvances();
@@ -477,6 +492,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         bossArenaX = Math.max(levelMinX,
                 Math.min(camera.getX(), Math.min(camera.getMaxX(), course.courseMaxX()) + 320 - width));
         if (section != null || intent.mode() == LaunchIntent.Mode.BOSS_RUSH) return;
+        // A stock boss is met where the rail ends; the fight walks Sonic into its arena natively.
+        if (genuineBoss()) return;
 
         int leftMark = Math.max(84, width / 4);
         int stagedX = Integer.MIN_VALUE;
@@ -514,10 +531,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Mod-only bounds; the captured native camera/walls return on any course restore. */
     private void frameBossArena() {
         var camera = camera();
-        camera.setX((short) bossArenaX);
-        camera.setMinX((short) bossArenaX);
-        camera.setMaxX((short) (bossArenaX + camera.getWidth() - 320));
-        camera.setFrozen(true);
+        // A stock boss keeps the stock arena: its level events lock the native camera walls and
+        // the engine frames them for the view; the boss's own triggers read that camera.
+        if (!genuineBoss()) {
+            camera.setX((short) bossArenaX);
+            camera.setMinX((short) bossArenaX);
+            camera.setMaxX((short) (bossArenaX + camera.getWidth() - 320));
+            camera.setFrozen(true);
+        }
         if (bossSonicX != Integer.MIN_VALUE && !homing.anchored()
                 && camera.getFocusedSprite() instanceof AbstractPlayableSprite sonic) {
             NativePositionOps.writeXPosPreserveSubpixel(sonic, bossSonicX);
@@ -537,6 +558,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         // not run native end-of-act events while startup PLC decoding is still active.
         if (section != null) { fightHeld = true; return false; }
         boolean boss = phase == Phase.BOSS || (encounter != null && encounter.isBoss());
+        // The stock boss fights on its own native routine: its world lives until the tally.
+        if (boss && genuineBoss()) { fightNativeRows++; return true; }
         int bossNativeCap = intent.mode() == LaunchIntent.Mode.BOSS_RUSH ? 0 : BOSS_RETIRE_ROWS;
         if ((boss && fightNativeRows >= bossNativeCap) || fightNativeRows >= FIGHT_NATIVE_CAP) {
             fightHeld = true;
@@ -577,7 +600,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         restoreSection();
         camera().setFrozen(standCameraFrozen);
         if (!reconvert("for stand " + nextStand + "'s retry")) return false;
-        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss(activeServices);
+        if (encounter != null && encounter.isBoss() && !genuineBoss()) CombatHandoff.retireBoss(activeServices);
         fightNativeRows = 0;
         previousMask = standPreviousMask;
         stagehand.clear();
@@ -589,6 +612,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             frameBossArena(); // Restore the stage before choosing body side/home or presenting a row.
             holdPlayer();
         }
+        bossWalk = Walk.HELD;
         encounter = boss ? Encounter.boss(this) : Encounter.stand(this, nextStand, standLoaded);
         hud.banner("TRY AGAIN!", 0xFFFFFFFF);
         return section != null ? fightAdvances() : boss ? fightAdvances() : true;
@@ -852,7 +876,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         course.restore(standCheckpoint);
         restoreSection();
         camera().setFrozen(standCameraFrozen);
-        if (encounter != null && encounter.isBoss()) CombatHandoff.retireBoss(activeServices);
+        if (encounter != null && encounter.isBoss() && !genuineBoss()) CombatHandoff.retireBoss(activeServices);
         fightNativeRows = 0;
         return reconvert("after a native hit in stand " + nextStand);
     }
@@ -1077,6 +1101,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     }
 
     CourseControl activeCourse() { return activeCourse; }
+    /**
+     * True when the act's boss is the stock boss object of a forward rail's endpoint, fought on
+     * its own native routine ({@link GenuineBoss}); selected sections and Boss Rush have no live
+     * stock boss and use the ROM-art puppet ({@link Boss}).
+     */
+    boolean genuineBoss() {
+        return intent != null && section == null && intent.mode() != LaunchIntent.Mode.BOSS_RUSH;
+    }
     Camera camera() { return activeServices.camera(); }
     ObjectRenderManager renderManager() { return activeServices.renderManager(); }
 

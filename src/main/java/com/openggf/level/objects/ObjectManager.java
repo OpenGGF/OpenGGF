@@ -2235,6 +2235,10 @@ public class ObjectManager {
                         .toList();
     }
 
+    List<ObjectTouchResponseController.LiveTouchBox> liveTouchBoxes(com.openggf.game.PlayableEntity player) {
+        return touchResponses == null ? List.of() : touchResponses.liveTouchBoxes(player);
+    }
+
     List<ObjectInstance> getTouchResponseObjects() {
         rebuildActiveObjectCaches();
         var result = collisionResponseList.touchResponseObjects(cachedTouchResponseObjects);

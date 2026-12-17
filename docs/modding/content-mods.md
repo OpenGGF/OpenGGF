@@ -557,6 +557,16 @@ text input. `CourseControl.keyDown(key)`/`keyPressed(key)` read any GLFW key for
 controller, claimed or not. Escape, function keys, modifiers and gamepads stay with
 the host. A controller with its own pause should offer it on a key it reads itself.
 
+A controller that holds its player through a stock boss fight can read the fight
+without reaching into objects. `CourseControl.bosses()` reports each live boss's
+position, remaining hits and defeat state. `CourseControl.touchBoxes()` reports the
+row's live boss, badnik and hazard touch boxes. To land an attack, place the held
+player against the boss and call `CourseControl.directAttack()` in the same row,
+before the native step runs. The native touch and solid passes then treat him as an
+attacking free player for that row, without letting harmful contact hurt him. The
+boss's own routine decides whether the hit counts, so its flash, sound, cooldown and
+hit count stay genuine. Typing of the Hedgehog's `GenuineBoss` is the worked example.
+
 `GameplayFrameController.rewindPresentation()` optionally returns a finite,
 bounded `RewindPresentation` value for creator-owned reverse playback. The host
 uses its existing VHS pass and settings; the value cannot seek history, restore

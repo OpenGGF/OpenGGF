@@ -1486,3 +1486,44 @@ Its latest 405-case composition and 121 affected guards pass, alongside the earl
 baseline failures remain unresolved. The original category diagnostics were
 consumed and acknowledged, and the temporary continuation was removed; the method
 and source-attributed evidence remain here.
+
+## Stock bosses (2026-12-18)
+
+The owner rejected the Bosses v2 puppets after PR #943's Door 18 cut. Their motion, palette
+flash and defeat did not behave like the real boss objects. The continuous courses (Green Hill
+3, Final Zone, Emerald Hill 2 and Death Egg) now fight the stock boss object itself
+(`GenuineBoss`). The native world keeps running through the fight. The course no longer retires
+the boss family, moves the camera or teleports Sonic into a staged spot. Sonic walks right on
+native input until the stock camera stops at the arena wall (or a live box is close ahead),
+then coasts to a stop and is held there. Nothing about the boss is mod-drawn: its art,
+animation, attacks, children, palette flash, hit sound, invulnerability, hit count, explosions
+and escape all run from its routine. Selected sections and Boss Rush have no live stock boss,
+so they keep the v2 puppets.
+
+The typing layer reads the fight through `CourseControl.bosses()` (position, remaining hits and
+defeat state) and `CourseControl.touchBoxes()` (boss, badnik and hazard boxes). A strike flies
+to the boss's live attackable box. On arrival `CourseControl.directAttack()` arms that row, so
+the native touch pass resolves the attack. Bosses that are invulnerable on that row simply
+ignore it, and Robotnik laughs. Final Zone's Eggman has no touch box. He is hit by
+`BossFinal_Eggman_Crush`'s solid side contact (`loc_19F50`), so a body strike follows him in
+his cylinder and arrives 24 pixels off his centre on Sonic's side. The directed row then
+passes both the object-control solid gate and the signed new-contact gate, so `SolidObject`
+reports the side contact itself. Death Egg chains Silver Sonic (ObjAF, eight hits) and the
+Death Egg Robot (twelve). After Silver Sonic, `LevEvents_DEZ_Routine1..4` (s2.asm:21698-21742)
+opens the route, and Sonic walks on into the robot's arena. A dodge word appears only for a box
+that is closing on his spot. Typed, Sonic hops over it or steps aside, curled, and holds
+(at most 150 rows) until it has passed. A box that reaches him costs the mod's rings, with
+120 rows of grace.
+
+Rejected approaches, with evidence:
+
+- Keeping the mod's direct camera framing. Final Zone's boss waits for the native camera at
+  `BOSS_FZ_X` (0x2450), and the widescreen override held it at 0x2438, so the fight never
+  started.
+- Teleport staging. At Death Egg it left Sonic off screen (x 1820) while the camera stayed
+  locked in Silver Sonic's room.
+- A body-reach window of 64 pixels for Final Zone. Eggman's exposed positions run from
+  112 pixels above Sonic's spot to just below it, so no strike was aimed.
+- Arming only `blocksSolidContacts`. `isSignedObjectControlNewSolidContactRejected` still
+  returned no contact for the held player (probe: geometry inside the box, `result=null`).
+  With both gates open, all eight Final Zone hits landed.
