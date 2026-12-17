@@ -52,9 +52,9 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
         return flipX ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
     }
 
-    /** {@code ObjDat3_8F9FC}: {@code dc.w $200} (sonic3k.asm:196549). */
+    /** {@code ObjDat3_8F9FC}: {@code dc.w $200} (sonic3k.asm:196550-196554). */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x0200);
-    /** {@code dc.b 8,8,1,$98} (:196550). */
+    /** {@code dc.b 8,8,1,$98} (:196554). */
     private static final int HALF_SIZE = 8;
     private static final int INITIAL_MAPPING_FRAME = 1;
     private static final int COLLISION_FLAGS = 0x98;
@@ -120,8 +120,20 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
                 () -> forRewindRecreate(ctx.spawn()));
     }
 
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // The head retires attached pieces together. The detached pieces use Obj_FlickerMove.
+        return true;
+    }
+
+    @Override
+    public void onUnload() {
+        // Host removal may bypass the child draw tail.
+        retireFlame();
+    }
+
     void attachHead(FirewormHeadInstance owner) {
-        this.head = owner;
+        this.head = retired ? null : owner;
     }
 
     @Override
@@ -164,7 +176,7 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
      * selects the first four Obj_VelocityIndex pairs using subtype 0, 2, 4, 6.
      */
     private void retireWithHead() {
-        if (retired || head == null || !head.isDestroyed()) {
+        if (retired || head == null || !head.isRetiring()) {
             return;
         }
         retired = true;
@@ -179,8 +191,12 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
             motion.xVel = -motion.xVel;
         }
         head = null; // Obj_FlickerMove is independent of the retired parent's slot.
+        retireFlame();
+    }
+
+    private void retireFlame() {
         if (flame != null && !flame.isDestroyed()) {
-            ObjectLifetimeOps.expireDynamic(flame);
+            flame.retireAfterThisTurn();
         }
         flame = null;
     }
@@ -244,8 +260,7 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
         if (link.flameId() == null) {
             return;
         }
-        // Not required: loc_8F9EE deletes the flame with its segment's chain, so a missing link
-        // must leave the segment flameless rather than throw.
+        // A flame that has already retired needs no link to this segment.
         Object resolved = context.requireIdentityTable().resolveObject(link.flameId(), false);
         if (resolved instanceof FirewormFlameInstance restored) {
             flame = restored;
@@ -310,7 +325,7 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
         // loc_849D8 clears the segment's own collision_flags permanently.
         // Once the deleted head leaves the world, rewind cannot reattach it;
         // the captured retirement state must still keep this debris harmless.
-        if (retired || (head != null && head.isDestroyed())) {
+        if (retired || (head != null && head.isRetiring())) {
             return 0;
         }
         return COLLISION_FLAGS;
@@ -324,7 +339,7 @@ public final class FirewormSegmentInstance extends AbstractObjectInstance
      */
     @Override
     public boolean publishesTouchResponseListEntryThisFrame() {
-        return !retired && (head == null || !head.isDestroyed());
+        return !retired && (head == null || !head.isRetiring());
     }
 
     @Override

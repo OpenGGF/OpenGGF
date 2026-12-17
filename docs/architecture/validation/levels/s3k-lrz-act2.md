@@ -1947,6 +1947,14 @@ spin-dash release and the six direction changes needed to shake off the gas
 with Sonic 1. This is object coverage. A full donor route through the corridor
 remains open.
 
+## Fireworm flame release
+
+The [shared Fireworm check](s3k-lrz-act1.md#fireworm-flame-release)
+covers flame animation, the shared random hold, the head's range check,
+removal of the chain from contact and a rewind through the last active
+turn. Both acts use the same classes. This object test does not cover a
+whole Act 2 rewind, the art handoff at every checkpoint or every route.
+
 ## Shared hazard dispatch (2026-12-02)
 
 The [Act 1 dispatch record](s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)

@@ -1180,23 +1180,17 @@ under the matching area heading; see the
   when the fallen crusher starts flickering, not when it is deleted. During
   its final wait the crusher stops drawing and leaves the touch list.
 
-- **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
-  when its wider waiting sprite reaches the screen edge and gives its cloud a
-  slot after its body. Fireball launchers can fire when their sprite still
-  crosses the screen edge. Fireworm heads start moving on the dispatch after
-  they set their initial direction. Iwamodoki stays solid for the full
-  cartridge fuse before releasing riders, and its fragments initialize
-  collision before their first movement dispatch.
+- **Lava Reef hazards** follow the cartridge's object order. Toxomister wakes
+  when its wider waiting sprite reaches the screen edge and joins the touch
+  list once awake. The cloud takes a slot after the body, and the puffs take
+  slots after the cloud. Fireball launchers can fire while their sprite
   crosses the screen edge. Fireworm spawners wait for their wider placeholder
-  when its wider waiting sprite reaches the screen edge. The cloud takes a
-  when its wider waiting sprite reaches the screen edge, and joins the touch
-  list only once awake. The cloud takes a
-  slot after the body, and its puffs take slots after the cloud. Fireball
-  launchers can fire when their sprite still crosses the screen edge.
-  Fireworm spawners wait for their wider placeholder
-  to reach the screen before initializing. Their heads start moving on the
-  dispatch after setting their initial direction, and use their cartridge
-  sprite size for the on-screen flag. Iwamodoki stays solid
+  to reach the screen. Each head sets its initial direction before moving on
+  the next turn. Its cartridge sprite size determines when it is on screen.
+  Each flame shows its first frame before starting its flicker. When the head
+  leaves range, the whole chain stops hurting the player together. The flames
+  finish their turn and free their slots on the next one.
+  Iwamodoki stays solid
   for the full cartridge fuse before releasing riders. Its explosion keeps
   the original slot, and its fragments keep theirs through their final
   collision pass. The swinging ball keeps its chain in a separate slot at the
