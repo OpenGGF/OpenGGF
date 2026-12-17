@@ -1,12 +1,16 @@
 package com.openggf.game.soniccd.zones.wwz;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.objects.common.CdGlobalAnimations;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AnimatedPatternManager;
+import com.openggf.level.animation.StageRingAnimationFrameProvider;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +20,7 @@ import java.util.function.IntSupplier;
 /**
  * Wacky Workbench animated tiles, all ten stages, on the shared animated-pattern owner.
  *
- * <p>Sources (docs/scddisasm pin 1ecc5f3a). Act 1 Present assembles {@code Level/Wacky Workbench/Animated Tiles
+ * <p>Sources (docs/scddisasm pin ca890322). Act 1 Present assembles {@code Level/Wacky Workbench/Animated Tiles
  * Update (Act 1 Present).asm:7-34} ({@code UpdateAnimTiles}); the other nine stages assemble {@code
  * r6/stage_gfx_animate_{1b,1c,1d,2a,2b,2c,2d,3c,3d}.asm} ({@code AnimateStageGfx}, :3-47), the same routines in the
  * other dialect. Each call is {@code AnimateTilesSimple} ({@code Level/Animate Tiles (Simple).asm:21-57}: a reload
@@ -40,13 +44,20 @@ import java.util.function.IntSupplier;
  * <p>{@code LoadShieldArt}/{@code LoadPowerupArt}, called first by every stage, belongs to the powerup object and is
  * not modelled here. Shipped {@code FixBugs = 0}: timers and frames start at 0, so every animator fires on the first
  * frame and shows its frame 1; {@code subq.b #1,timer; bpl} makes a reload value of N a period of N+1 frames.
+ *
+ * <p>This is the stage's registered pattern manager: it also serves {@code UpdateGlobalAnims}' ring clock
+ * ({@link CdGlobalAnimations#currentRingFrame}), so the player's spark check ({@code tst.b stage_anim_frames+2},
+ * src/objects/r6/player.asm:425-426) reads these frames, and it is the {@code pattern-animator} rewind owner. A
+ * snapshot holds the three timer/frame slots and what each destination last received; restore re-uploads that art
+ * (VRAM is not captured) and never writes {@code boss_flags}.
  */
-final class WwzAnimatedTiles implements AnimatedPatternManager {
+final class WwzAnimatedTiles implements AnimatedPatternManager, StageRingAnimationFrameProvider,
+        RewindSnapshottable<PatternAnimatorSnapshot> {
     private static final int TILE_BYTES = Pattern.PATTERN_SIZE_IN_ROM;
 
     private enum Shape { PLAIN, BLINK, BOSSGATE }
 
-    private record Animator(boolean script, int table, int longs, int destTile, byte[][] frames, int[] lengths,
+    private record Animator(boolean script, int tileCount, int destTile, Pattern[][] frames, int[] lengths,
                             int[] picks, int reload) { }
 
     private final Level level;
@@ -60,6 +71,18 @@ final class WwzAnimatedTiles implements AnimatedPatternManager {
 
     /** VRAM $8E00 ({@code move.w #$4E00,(a5)} with {@code dma_stack} $82, stage_gfx_animate_3c.asm:19-21): tile $470. */
     private static final int BOSS_REGION_TILE = 0x470;
+
+    /** Destination content: never written by this owner, or the zero fill/clear; else a frame art index. */
+    private static final int UNTOUCHED = -2;
+    private static final int ZEROS = -1;
+    /** Per animator, what its ordinary destination last received. */
+    private final int[] displayed;
+    // A rewind before a destination's first update also needs its original stage tiles.
+    // Keep one copy at level load. Snapshots only need the last art indices.
+    private final Pattern[][] initialTiles;
+    private final Pattern[] initialBossTiles;
+    /** BOSSGATE: what the boss region ($470) last received from the first animator. */
+    private int bossRegionArt = UNTOUCHED;
 
     WwzAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image) {
         this(payload, level, image, () -> 0, value -> { });
@@ -81,7 +104,7 @@ final class WwzAnimatedTiles implements AnimatedPatternManager {
                 case "anim_simple", "anim_script" -> {
                     Animator animator = read(image, row, row.kind().equals("anim_script"));
                     animators.add(animator);
-                    highest = Math.max(highest, animator.destTile() + animator.longs() * 4 / TILE_BYTES);
+                    highest = Math.max(highest, animator.destTile() + animator.tileCount());
                 }
                 case "blink" -> {
                     blinkDurations[0] = image.u8(row.a());     // R6StageGfxSpecialFrameDurations (scddisasm/src/r6/stage_gfx_animate_1c.asm:40-42)
@@ -91,9 +114,27 @@ final class WwzAnimatedTiles implements AnimatedPatternManager {
             }
         }
         if (shape == Shape.BOSSGATE && !animators.isEmpty()) {
-            highest = Math.max(highest, BOSS_REGION_TILE + animators.getFirst().longs() * 4 / TILE_BYTES);
+            highest = Math.max(highest, BOSS_REGION_TILE + animators.getFirst().tileCount());
         }
         level.ensurePatternCapacity(highest);
+        displayed = new int[animators.size()];
+        java.util.Arrays.fill(displayed, UNTOUCHED);
+        initialTiles = new Pattern[animators.size()][];
+        for (int i = 0; i < animators.size(); i++) {
+            Animator a = animators.get(i);
+            initialTiles[i] = loadTiles(a.destTile(), a.tileCount());
+        }
+        initialBossTiles = shape == Shape.BOSSGATE && !animators.isEmpty()
+                ? loadTiles(BOSS_REGION_TILE, animators.getFirst().tileCount()) : null;
+    }
+
+    private Pattern[] loadTiles(int first, int count) {
+        Pattern[] tiles = new Pattern[count];
+        for (int i = 0; i < count; i++) {
+            tiles[i] = new Pattern();
+            tiles[i].copyFrom(level.getPattern(first + i));
+        }
+        return tiles;
     }
 
     static boolean hasAnimation(CdStagePayload payload) {
@@ -105,7 +146,7 @@ final class WwzAnimatedTiles implements AnimatedPatternManager {
         int longs = row.b() + 1;                               // move.w #n-1,d6 ; dbf copies n longwords
         int count = script ? image.u8(table) : image.u8(table + 1);
         int pointers = script ? table + 2 + 2 * count : table + 2;
-        byte[][] art = new byte[count][];
+        int tiles = longs * 4 / TILE_BYTES;
         int[] lengths = new int[count];
         int[] picks = new int[count];
         for (int i = 0; i < count; i++) {
@@ -118,17 +159,26 @@ final class WwzAnimatedTiles implements AnimatedPatternManager {
         if (script) {
             for (int pick : picks) frameCount = Math.max(frameCount, pick + 1);
         }
-        art = new byte[frameCount][];
+        Pattern[][] art = new Pattern[frameCount][tiles];
         for (int i = 0; i < frameCount; i++) {
-            art[i] = image.slice(image.offsetOf(image.u32(pointers + 4 * i)), longs * 4);
+            int source = image.offsetOf(image.u32(pointers + 4 * i));
+            for (int tile = 0; tile < tiles; tile++) {
+                art[i][tile] = new Pattern();
+                art[i][tile].fromSegaFormat(image.slice(source + tile * TILE_BYTES, TILE_BYTES));
+            }
         }
-        return new Animator(script, table, longs, row.c() / TILE_BYTES, art, lengths, picks,
+        return new Animator(script, tiles, row.c() / TILE_BYTES, art, lengths, picks,
                 script ? 0 : image.u8(table));
     }
 
     /** {@code aniArtFrames+slot}: the frame of one animator (the spark tiles are slot 2). */
     int frame(int slot) {
         return frames[slot] & 0xFF;
+    }
+
+    @Override
+    public int stageRingAnimationFrame() {
+        return CdGlobalAnimations.currentRingFrame();
     }
 
     @Override
@@ -141,88 +191,115 @@ final class WwzAnimatedTiles implements AnimatedPatternManager {
         }
         switch (shape) {
             case PLAIN -> {
-                for (int slot = 0; slot < animators.size(); slot++) animate(slot, slot);
+                for (int slot = 0; slot < animators.size(); slot++) animate(slot);
             }
             case BLINK -> {
-                animate(0, 0);                                  // stage_gfx_animate_1c.asm:7-17
+                animate(0);                                  // stage_gfx_animate_1c.asm:7-17
                 timers[2]--;                                    // subq.b #1,stage_anim_timers+2 ; bmi.s (:20-21)
                 if (timers[2] < 0) {
                     frames[2] ^= 1;                             // eori.b #1,stage_anim_frames+2 (:27)
                     timers[2] = (byte) blinkDurations[frames[2] & 1];   // (:28-30)
                 }
                 if (frames[2] != 0) {
-                    animate(1, 1);                              // R6StageGfxAfterSpecialFrame (:46-57), timer/frame slot 1
+                    animate(1);                              // R6StageGfxAfterSpecialFrame (:46-57), timer/frame slot 1
                 } else {
-                    Animator target = animators.get(1);        // R6StageGfxClearSpecialTiles (:64-78)
-                    upload(target, new byte[target.longs() * 4]);
+                    display(1, ZEROS);                          // R6StageGfxClearSpecialTiles (:64-78)
                 }
             }
             case BOSSGATE -> {
-                if (update(0, 0)) {                             // bsr AnimateTilesSimple ; bne (stage_gfx_animate_3c.asm:9-10)
-                    Animator first = animators.get(0);
+                int next = advance(0);                         // AnimateTilesSimple (stage_gfx_animate_3c.asm:9-10)
+                if (next >= 0) {
                     int flags = bossFlags.getAsInt();
                     if ((flags & 0x40) != 0) {                  // bclr #6,boss_flags ; bne (:11-12)
                         setBossFlags.accept((flags & ~0x40) | 0x80);    // bset #7,boss_flags (:27)
                         // VRAM fill: $8F01 (increment 1), length $FF, $9780 (fill), address $4600, data 0 (:28-33);
                         // the fill covers the ordinary destination's $100 bytes (the animator's 8 tiles).
-                        upload(first, new byte[first.longs() * 4], first.destTile());
-                    } else if ((flags & 0x80) != 0) {           // btst #7,boss_flags ; beq (:13-14)
-                        upload(first, current(0), BOSS_REGION_TILE);    // DMA to $8E00 (:15-21)
+                        display(0, ZEROS);
+                    } else if ((flags & 0x80) != 0) {           // upload to $8E00 (:13-21)
+                        displayBoss(next);
                     } else {
-                        upload(first, current(0), first.destTile());    // R6StageGfxBossPaletteUpload: $4600 (:44-51)
+                        display(0, next);                       // R6StageGfxBossPaletteUpload, $4600 (:44-51)
                     }
                 }
-                for (int slot = 1; slot < animators.size(); slot++) animate(slot, slot);
+                for (int slot = 1; slot < animators.size(); slot++) animate(slot);
             }
         }
     }
 
     /** One AnimateTilesSimple / AnimateStageGfxScript call plus its DMA when it updated. */
-    private void animate(int animatorIndex, int slot) {
-        if (update(animatorIndex, slot)) upload(animators.get(animatorIndex), current(animatorIndex));
+    private void animate(int slot) {
+        int next = advance(slot);
+        if (next >= 0) display(slot, next);
     }
 
-    private final byte[][] shown = new byte[8][];
-
-    private byte[] current(int animatorIndex) {
-        return shown[animatorIndex];
-    }
-
-    /** Runs the timer/frame logic; returns true when the animator updated (the routines return d0 = 0). */
-    private boolean update(int animatorIndex, int slot) {
-        Animator a = animators.get(animatorIndex);
+    /** The frame to upload on this call, or -1 while the timer is still running. */
+    private int advance(int slot) {
+        Animator a = animators.get(slot);
         timers[slot]--;                                         // subq.b #1,(a2)
-        if (timers[slot] >= 0) return false;                    // bpl: No update
+        if (timers[slot] >= 0) return -1;                    // bpl: No update
         int frame = (frames[slot] & 0xFF) + 1;                  // addq.b #1,d0
         if (a.script()) {
             if (frame >= a.lengths().length) frame = 0;         // cmp.b (a1),d0 ; bcs (Scripted.asm:28-30)
             timers[slot] = (byte) a.lengths()[frame];           // move.b 2(a1,d0.w),(a2) (:36)
-            shown[animatorIndex] = a.frames()[a.picks()[frame]];
         } else {
             timers[slot] = (byte) a.reload();                   // move.b (a1),(a2) (Simple.asm:24)
             if (frame >= a.frames().length) frame = 0;          // cmp.b 1(a1),d0 ; bcs (:29-31)
-            shown[animatorIndex] = a.frames()[frame];
         }
         frames[slot] = (byte) frame;
-        return true;
+        return a.script() ? a.picks()[frame] : frame;
     }
 
-    /** The DMA: copy the art buffer to VRAM at the stage's destination (stage_gfx_animate_1b.asm:11-17). */
-    private void upload(Animator a, byte[] art) {
-        upload(a, art, a.destTile());
+    private void display(int slot, int art) {
+        displayed[slot] = art;
+        Animator animator = animators.get(slot);
+        upload(animator.destTile(), art == UNTOUCHED ? initialTiles[slot]
+                : art == ZEROS ? null : animator.frames()[art], animator.tileCount());
     }
 
-    private void upload(Animator a, byte[] art, int destTile) {
+    private void displayBoss(int art) {
+        bossRegionArt = art;
+        upload(BOSS_REGION_TILE, art == UNTOUCHED ? initialBossTiles : animators.getFirst().frames()[art],
+                initialBossTiles.length);
+    }
+
+    /** A null source clears the window, as in R6StageGfxClearSpecialTiles. */
+    private void upload(int first, Pattern[] source, int count) {
         GraphicsManager graphics = GameServices.graphics();
-        boolean canUpdateTextures = graphics != null && graphics.isGlInitialized();
-        for (int i = 0; i < art.length / TILE_BYTES; i++) {
-            int index = destTile + i;
-            if (index >= level.getPatternCount()) continue;
-            Pattern pattern = level.getPattern(index);
-            byte[] tile = new byte[TILE_BYTES];
-            System.arraycopy(art, i * TILE_BYTES, tile, 0, TILE_BYTES);
-            pattern.fromSegaFormat(tile);
-            if (canUpdateTextures) graphics.updatePatternTexture(pattern, index);
+        boolean textures = graphics != null && graphics.isGlInitialized();
+        for (int i = 0; i < count; i++) {
+            Pattern dest = level.getPattern(first + i);
+            if (source == null) dest.clear();
+            else dest.copyFrom(source[i]);
+            if (textures) graphics.updatePatternTexture(dest, first + i);
         }
+    }
+
+    @Override
+    public String key() {
+        return "pattern-animator";
+    }
+
+    /** The third slot doubles as the blink clock. Only the first animator can reach the boss window. */
+    @Override
+    public PatternAnimatorSnapshot capture() {
+        var slots = new PatternAnimatorSnapshot.HandlerCounter[timers.length];
+        for (int i = 0; i < timers.length; i++) {
+            int art = i < displayed.length ? displayed[i] : UNTOUCHED;
+            slots[i] = new PatternAnimatorSnapshot.HandlerCounter(timers[i], frames[i], art);
+        }
+        return new PatternAnimatorSnapshot(new PatternAnimatorSnapshot.ScriptCounter[0], slots,
+                initialBossTiles == null ? null : new byte[]{(byte) bossRegionArt});
+    }
+
+    /** Repaint without ticking the timers or repeating the boss flag writes. */
+    @Override
+    public void restore(PatternAnimatorSnapshot snapshot) {
+        var slots = snapshot.handlerCounters();
+        for (int i = 0; i < timers.length; i++) {
+            timers[i] = (byte) slots[i].slot0();
+            frames[i] = (byte) slots[i].slot1();
+            if (i < displayed.length) display(i, slots[i].slot2());
+        }
+        if (initialBossTiles != null) displayBoss(snapshot.extra()[0]);
     }
 }

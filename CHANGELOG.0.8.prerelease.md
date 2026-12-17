@@ -2054,6 +2054,10 @@ under the matching area heading; see the
   sprites no longer displace visible springs and blocks. Visible springs, blocks
   and stage rings share the sprite budget in object order. Stage rings draw
   once per frame, and unloaded rings in native widescreen margins stay frozen.
+  The drums in Collision Chaos Act 2 now move with the animated tiles.
+  In the Good Futures of Wacky Workbench Acts 1 and 2, sparks hurt Sonic
+  only when lit. Rewind restores the moving drums and the spark flashes
+  at the point you left them.
   All ten Collision Chaos stages draw moving background bands from their disc
   layouts and keep the static bands repeating. Their foreground terrain wobbles
   along the lower part of the stage as it does on the disc. Defeated badniks
