@@ -76,6 +76,14 @@ final class Hud {
                     Draw.boltWorld(s, stage.eX[i], stage.eY[i], stage.eA[i], stage.eC[i], stage.eD[i] + 7,
                             Draw.WHITE, alpha * 0.6f);
                 }
+                case Stage.E_LATTICE -> {
+                    // Thunder Lattice: a doubled bolt in its colour with a bright core, held longer.
+                    float alpha = Math.max(0f, 1f - age / 14f);
+                    int x0 = stage.eX[i], y0 = stage.eY[i], x1 = stage.eA[i], y1 = stage.eC[i], seed = stage.eD[i] + age / 2;
+                    Draw.boltWorld(s, x0, y0, x1, y1, seed, stage.eB[i], alpha);
+                    Draw.boltWorld(s, x0 + 1, y0 + 1, x1 + 1, y1 + 1, seed, stage.eB[i], alpha);
+                    Draw.boltWorld(s, x0, y0 - 1, x1, y1 - 1, seed + 5, Draw.WHITE, alpha * 0.8f);
+                }
                 case Stage.E_WARN -> {
                     // A falling hazard's landing spot: a blinking chevron that tightens as it nears.
                     if ((age / 4) % 2 == 0 || age > 30) {
@@ -482,7 +490,7 @@ final class Hud {
             x += (int) (Math.sin(t * 2.3) * amount);
             y -= (int) Math.abs(Math.cos(t * 1.7) * amount * 0.5);
         }
-        drawBigChest(s, x, y, open, t);
+        drawBigChest(s, x, y, open, t, chestIcon(stage));
         // A fountain of rings (the ROM ring art) out of the open lid.
         var rings = s.ringManager();
         if (open && rings != null) {
@@ -501,47 +509,76 @@ final class Hud {
             Text.fill(s, 0, 0, width, 224, Text.alpha(Text.colour(s, 6), 1f - (t - Stage.CHEST_BURST) / 8f));
         }
         if (!open) return;
-        int panelW = 300, left = (width - panelW) / 2;
+        int panelW = CHEST_PANEL_W, left = (width - panelW) / 2;
         heading(s, evolution ? "EVOLUTION" : "TREASURE", left, 8, panelW, 1f, false);
-        // Prizes, each spinning through the catalogue before it lands.
+        // Prizes, each spinning through the catalogue before it lands. An evolution's name fills its
+        // row, so its effect takes a second line rather than overprinting the name.
         int top = rest + 12, rowH = 11;
         int shown = 0;
         for (int i = 0; i < stage.chestCount; i++) if (t >= Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP) shown = i + 1;
-        if (shown > 0) panel(s, left, top, panelW, 6 + shown * rowH, 1f);
+        int panelH = 6;
+        for (int i = 0; i < shown; i++) panelH += stage.chestItems[i] >= 100 ? 2 * rowH : rowH;
+        if (shown > 0) panel(s, left, top, panelW, panelH, 1f);
+        int rowY = top + 4;
         for (int i = 0; i < shown; i++) {
-            int start = Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP, rowY = top + 4 + i * rowH;
+            int start = Stage.CHEST_FIRST_PRIZE + i * Stage.CHEST_PRIZE_GAP;
             int item = stage.chestItems[i];
             if (t < start + Stage.CHEST_SPIN) {
                 int name = Math.floorMod(t * 7 + i * 13, Upgrades.COUNT);
                 Text.menu(s, Upgrades.name(name), left + 10, rowY, Text.GREY, 1f);
+                rowY += item >= 100 ? 2 * rowH : rowH;
+                continue;
+            }
+            if (item >= 100) {
+                int evo = item - 100;
+                Text.menu(s, Upgrades.evoName(evo), left + 10, rowY, Text.YELLOW, 1f);
+                Text.menu(s, Upgrades.evoEffect(evo), left + 18, rowY + rowH, Text.WHITE, 1f);
+                rowY += 2 * rowH;
                 continue;
             }
             String name, detail;
-            if (item >= 100) {
-                int evo = item - 100;
-                name = Upgrades.evoName(evo);
-                detail = Upgrades.evoEffect(evo);
-            } else if (item >= 0) {
+            if (item >= 0) {
                 name = Upgrades.name(item) + " LV " + stage.chestLevels[i];
                 detail = stage.chestLevels[i] == 1 ? "NEW " + Upgrades.kindName(item) : Upgrades.kindName(item);
             } else {
                 name = "RING HOARD";
                 detail = "" + stage.chestRings / Math.max(1, ringPrizes(stage)) + " RINGS";
             }
-            Text.menu(s, name, left + 10, rowY, item >= 100 ? Text.YELLOW : Text.WHITE, 1f);
+            Text.menu(s, name, left + 10, rowY, Text.WHITE, 1f);
             Text.menuRight(s, detail, left + panelW - 10, rowY, Text.GREY, 1f);
+            rowY += rowH;
         }
         if (t >= stage.chestRevealEnd()) footer(s, "START CONTINUE", 212);
     }
 
-    /** The chest: a closed or opened Sonic 2 item monitor from the ROM, held at double size. */
-    private static void drawBigChest(ObjectServices s, int cx, int bottom, boolean open, int t) {
+    /** The chest prize panel's width; prize rows keep 10 pixels of margin each side. */
+    static final int CHEST_PANEL_W = 300;
+
+    /**
+     * The chest: a Sonic 2 item monitor from the ROM, held at double size. Closed, it flickers
+     * between the static and question-mark screens; open, it shows the icon of its best prize, the
+     * way Obj2E lifts the contents out of a broken monitor. At double size the broken case alone
+     * (frame $B) reads as debris, so the prize's own monitor frame stands in for it.
+     */
+    private static void drawBigChest(ObjectServices s, int cx, int bottom, boolean open, int t, int icon) {
         var render = s.renderManager();
         var monitor = render == null ? null : render.getRenderer(com.openggf.level.objects.ObjectArtKeys.MONITOR);
         if (monitor == null || !monitor.isReady()) return;
-        // Map_obj26: frame 1 the static icon, 10 the question mark, 11 the broken case.
-        int frame = open ? 11 : (t / 4) % 8 == 0 ? 1 : 10;
-        monitor.drawFrameIndexScaled(frame, s.camera().getX() + cx, s.camera().getY() + bottom - 16, false, false, 2f);
+        // Map_obj26 (mappings/sprite/obj26.asm): frame 1 the static screen, 10 the question mark.
+        int frame = open ? icon : (t / 4) % 8 == 0 ? 1 : 10;
+        int lift = open ? Math.min(12, (t - Stage.CHEST_BURST) / 2) : 0;
+        monitor.drawFrameIndexScaled(frame, s.camera().getX() + cx, s.camera().getY() + bottom - 16 - Math.max(0, lift),
+                false, false, 2f);
+    }
+
+    /** The monitor icon for a chest's best prize: invincibility for an evolution, shoes for an upgrade. */
+    static int chestIcon(Stage stage) {
+        int icon = Pickup.MON_RINGS;
+        for (int i = 0; i < stage.chestCount; i++) {
+            if (stage.chestItems[i] >= 100) return Pickup.MON_STARS;
+            if (stage.chestItems[i] >= 0) icon = Pickup.MON_SHOES;
+        }
+        return icon;
     }
 
     private static int ringPrizes(Stage stage) {

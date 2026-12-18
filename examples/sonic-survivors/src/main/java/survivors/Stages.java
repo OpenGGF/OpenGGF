@@ -229,7 +229,7 @@ final class Stages {
             case ARZ -> "WHISP STORM";
             case CNZ -> "JACKPOT";
             case HTZ -> "ERUPTION";
-            case MCZ -> "CAVE-IN";
+            case MCZ -> "ROCKFALL";
             case OOZ -> "OIL FLARE";
             case MTZ -> "ASTERON FIELD";
             case WFZ -> "AIR STRIKE";

@@ -190,7 +190,8 @@ use the title-card letters. All of it is decoded from the ROM through the Mod AP
 the live combo. Elites alone show a health bar, and a boss's bar sits top centre. Announcements
 appear one at a time in a fixed slot under the HUD and clear within a second and a half. Hits show
 no damage numbers; stock badnik score popups are hidden. Weapon effects (shockwave and pound
-rings, Chain Zap bolts and the evolved forms) draw at full weight, and explosions, freed animals
+rings, Chain Zap bolts and the evolved forms; Thunder Lattice adds heavy gold bolts, cross-links
+and sparks) draw at full weight, and explosions, freed animals
 and ring rewards remain. The boss explodes with its own copy of Sonic 2's fiery explosion art,
 registered through `registerRomObjectArt`, because the stock renderer shares VRAM `$580` with the
 animals that arenas keep freeing. Kills award no Sonic 2 score: the run keeps no score or lives,

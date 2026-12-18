@@ -2920,7 +2920,11 @@ under the matching area heading; see the
   weight, and gameplay is unchanged. Eggman's defeat now explodes with Sonic 2's fiery
   explosion art instead of the freed-animal tiles that share its VRAM slot. Badnik kills no
   longer feed Sonic 2's score, whose 50,000-point extra lives played the 1-up jingle every few
-  seconds in big hordes and shut out every sound effect while it played. The new `NativeLettering` candidate API lets
+  seconds in big hordes and shut out every sound effect while it played. Thunder Lattice now
+  draws heavy gold bolts, cross-links and sparks, chest cards keep an evolution's effect on its
+  own line, and the chest shows its prize's monitor icon. `PatternSpriteRenderer.drawFrameIndexScaled`
+  now stacks mapping pieces like a native frame (first piece in front), so a scaled monitor
+  shows its icon instead of the case's glass. The new `NativeLettering` candidate API lets
   level mods draw the host's ROM menu, title-card and HUD fonts on overlay canvases, with the
   stock cards' own letter spacing. Sonic 2 supplies all four faces; other games return none
   for now.

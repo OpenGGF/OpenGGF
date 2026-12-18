@@ -45,8 +45,8 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
     static final int INITIAL_PROJECTILES = 48;
     static final int P_SPARK = 1, P_HOMING = 2, P_BOOM = 3, P_FLICKY = 4, P_LANCE = 5;
     // Effect pool.
-    static final int MAX_E = 64;
-    static final int E_NUMBER = 1, E_SHOCK = 2, E_POUND = 3, E_BOLT = 4, E_PUFF = 5, E_WARN = 6;
+    static final int MAX_E = 128;
+    static final int E_NUMBER = 1, E_SHOCK = 2, E_POUND = 3, E_BOLT = 4, E_PUFF = 5, E_WARN = 6, E_LATTICE = 7;
 
     int phase;
     int phaseFrames;
@@ -658,7 +658,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         if (zap > 0) {
             boolean lattice = run.evolvedWeapon(Upgrades.CHAIN_ZAP);
             chainZap(x, y, Upgrades.zapTargets(zap) + (lattice ? 6 : 0),
-                    scaled(Upgrades.zapDamage(zap) * (lattice ? 2.5 : 1), power), lattice ? 240 : 170);
+                    scaled(Upgrades.zapDamage(zap) * (lattice ? 2.5 : 1), power), lattice ? 240 : 170, lattice);
         }
         int homing = run.level(Upgrades.HOMING_RINGS);
         if (homing > 0) {
@@ -1221,7 +1221,10 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         }
     }
 
-    private void chainZap(int x, int y, int targets, int damage, int range) {
+    private void chainZap(int x, int y, int targets, int damage, int range, boolean lattice) {
+        // Thunder Lattice reads as the upgrade: heavy gold bolts, a cross-link from each foe back to
+        // the one two links before it (the lattice), and a spark on every foe it strikes.
+        int bolt = lattice ? E_LATTICE : E_BOLT, colour = lattice ? Draw.GOLD : Draw.CYAN;
         var hit = new ArrayList<Enemy>();
         int fromX = x, fromY = y;
         for (int n = 0; n < targets; n++) {
@@ -1234,14 +1237,21 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             }
             if (next == null) break;
             hit.add(next);
-            effect(E_BOLT, fromX, fromY, next.getX(), Draw.CYAN, next.getY());
+            effect(bolt, fromX, fromY, next.getX(), colour, next.getY());
+            if (lattice) {
+                if (hit.size() >= 3) {
+                    Enemy back = hit.get(hit.size() - 3);
+                    effect(E_LATTICE, back.getX(), back.getY(), next.getX(), Draw.WHITE, next.getY());
+                }
+                effect(E_PUFF, next.getX(), next.getY(), 0, 0, 0);
+            }
             fromX = next.getX();
             fromY = next.getY();
             next.hurt(damage, 0);
         }
         Boss boss = boss();
         if (hit.size() < targets && boss != null && boss.alive() && Math.hypot(boss.getX() - fromX, boss.getY() - fromY) < range) {
-            effect(E_BOLT, fromX, fromY, boss.getX(), Draw.CYAN, boss.getY());
+            effect(bolt, fromX, fromY, boss.getX(), colour, boss.getY());
             boss.hurt(damage);
         }
         if (!hit.isEmpty()) services().playSfx(0xB1); // sfx_Zap.
@@ -1355,6 +1365,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
             int life = switch (eKind[i]) {
                 case E_NUMBER -> 40;
                 case E_BOLT -> 10;
+                case E_LATTICE -> 14;
                 case E_PUFF -> 16;
                 case E_WARN -> 45;
                 default -> 16;
