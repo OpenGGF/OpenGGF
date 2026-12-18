@@ -193,7 +193,9 @@ no damage numbers; stock badnik score popups are hidden. Weapon effects (shockwa
 rings, Chain Zap bolts and the evolved forms) draw at full weight, and explosions, freed animals
 and ring rewards remain. The boss explodes with its own copy of Sonic 2's fiery explosion art,
 registered through `registerRomObjectArt`, because the stock renderer shares VRAM `$580` with the
-animals that arenas keep freeing. Level-up, camp, results and Game Over screens use title-card headings over the
+animals that arenas keep freeing. Kills award no Sonic 2 score: the run keeps no score or lives,
+and the stock 50,000-point extra life would play the 1-up jingle, during which Sonic 2's sound
+driver drops every sound effect. Level-up, camp, results and Game Over screens use title-card headings over the
 level's own palette.
 
 ## Bouncing and the combo

@@ -228,7 +228,7 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
             }
             services().playSfx(0xC1);
             hp = 0;
-            destroyBadnik(services().camera().getFocusedSprite());
+            destroyWithoutScore();
         }
     }
 
@@ -382,8 +382,18 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
             return false;
         }
         if (stage != null) stage.onEnemyDefeated(this, currentX, currentY);
-        destroyBadnik(player);
+        destroyWithoutScore();
         return true;
+    }
+
+    /**
+     * Destroys with no attacker, so Sonic 2's badnik chain awards no score (AddPoints2,
+     * s2.asm:87835-87842). Hundreds of chained kills would otherwise cross the 50,000-point
+     * extra-life step every few seconds, and the 1-up jingle shuts out every sound effect while
+     * it plays (zPlaySound_CheckRing, s2.sounddriver.asm:2116-2120). Survivors keeps no score or lives.
+     */
+    private void destroyWithoutScore() {
+        destroyBadnik(null);
     }
 
     @Override public int getPriorityBucket() { return RenderPriority.bucket(4); }

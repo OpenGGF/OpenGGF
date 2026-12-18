@@ -2918,7 +2918,9 @@ under the matching area heading; see the
   at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card
   headings and the level-select font. Damage numbers are gone; weapon effects keep their full
   weight, and gameplay is unchanged. Eggman's defeat now explodes with Sonic 2's fiery
-  explosion art instead of the freed-animal tiles that share its VRAM slot. The new `NativeLettering` candidate API lets
+  explosion art instead of the freed-animal tiles that share its VRAM slot. Badnik kills no
+  longer feed Sonic 2's score, whose 50,000-point extra lives played the 1-up jingle every few
+  seconds in big hordes and shut out every sound effect while it played. The new `NativeLettering` candidate API lets
   level mods draw the host's ROM menu, title-card and HUD fonts on overlay canvases, with the
   stock cards' own letter spacing. Sonic 2 supplies all four faces; other games return none
   for now.
