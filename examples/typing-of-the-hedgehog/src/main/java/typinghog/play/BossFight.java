@@ -17,6 +17,8 @@ interface BossFight {
     boolean owns(int target);
     /** The prompt a demo typist should prefer (a dodge, else the quiz's right answer), or -1. */
     int correctTarget();
+    /** The open dodge word, or -1: the demo typist types it at reflex speed. */
+    default int dodgeTarget() { return -1; }
     /** Prompts currently shown (empty while closed). */
     int[] openTargets();
     String question();

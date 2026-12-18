@@ -138,6 +138,9 @@ public final class Encounter {
     /** The target a demo typist should prefer (the boss quiz's right answer), or -1. */
     int preferredTarget() { return bossFight == null ? -1 : bossFight.correctTarget(); }
 
+    /** The boss's open dodge word, or -1. */
+    int dodgeTarget() { return bossFight == null ? -1 : bossFight.dodgeTarget(); }
+
     boolean finished() {
         if (boss) return bossFight != null && bossFight.defeated() && effects.idle();
         return !endless && nextArrival >= arrivals.size() && enemies.isEmpty() && effects.idle();

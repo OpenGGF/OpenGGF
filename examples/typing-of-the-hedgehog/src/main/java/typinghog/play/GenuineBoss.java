@@ -24,8 +24,12 @@ import typinghog.core.TypingField;
  * contact costs the mod's rings (Sonic is held, so native contact never hurts him). One dodge per
  * boss attack: after an evade no dodge word opens until the boss's own routine starts its next
  * attack ({@link CourseControl.BossState#attackCycle()}).</li>
- * <li>between attacks Sonic walks back to his fight spot on his own side of the boss, with room
- * behind him to retreat into.</li>
+ * <li>while the Death Egg Robot is above the view, the dodge word is its jet-stomp escape:
+ * Sonic charges a native spindash and rolls out from under the drop, the one attack he may
+ * escape to the boss's far side. A constant-velocity hazard falling near him sends him to the
+ * spot farthest from every predicted landing.</li>
+ * <li>between attacks Sonic walks back to his fight spot, re-picked each attack cycle from the
+ * boss's position so he has retreat room on both sides.</li>
  * </ul>
  *
  * <p>Words, dodge ranges and durations are typing-design values, not ROM timers. Hit pips show the
@@ -59,8 +63,11 @@ final class GenuineBoss implements BossFight {
     /** Sonic's ROM touch half-width (TouchResponse: x_pos - 8, width $10). */
     static final int SONIC_HALF_WIDTH = 8;
 
-    /** Dodge words, space separated (static state must be a literal constant). */
-    private static final String DODGE_WORDS = "duck hop jump leap dash clear vault evade skip bound spring swerve";
+    /**
+     * Dodge words, space separated (static state must be a literal constant): the shortest that
+     * read as a move, because a stock boss's attack gives a second or less from its first sign.
+     */
+    private static final String DODGE_WORDS = "run hop zip dip";
 
     private final Boss.Style style;
     private final Course course;
@@ -74,6 +81,20 @@ final class GenuineBoss implements BossFight {
     private int lastRemaining = -1;
     private int bossX;
     private int bossY;
+    /** The boss's centre y on the previous row: a boss falling on Sonic's spot. */
+    private int lastBossY;
+    /** A stomp escape has just ended: the walk back to a fight spot need not wait for the next attack. */
+    private boolean returnAfterStomp;
+    /** The boss has been seen inside the view since it arrived. */
+    private boolean bossInView;
+    /** The dodge word open now was raised by a boss leaving the view above (its stomp). */
+    private boolean stompWord;
+    /** Where the boss dropped from, for the roll out from under it. */
+    private int dropX;
+    /** The fight spot picked for the boss's current attack cycle ({@link #NO_SPOT} until picked). */
+    private int spotX = NO_SPOT;
+    private int spotCycle;
+    private static final int NO_SPOT = Integer.MIN_VALUE;
     private boolean bossSeen;
     /** The primary boss as its routine reported it this row (null before it appears). */
     private CourseControl.BossState primary;
@@ -94,6 +115,9 @@ final class GenuineBoss implements BossFight {
     /** Each touch box's centre x on the previous row, by slot: how fast a threat is closing. */
     private java.util.Map<Integer, Integer> lastBoxX = new java.util.HashMap<>();
     private java.util.Map<Integer, Integer> boxX = new java.util.HashMap<>();
+    /** Each touch box's centre two rows back, by slot: a hazard falling at a steady speed. */
+    private java.util.Map<Integer, Integer> prevBoxX = new java.util.HashMap<>();
+    private java.util.Map<Integer, Integer> prevBoxY = new java.util.HashMap<>();
     /** Each touch box's centre y on the previous row, by slot: a hazard coming down on him. */
     private java.util.Map<Integer, Integer> lastBoxY = new java.util.HashMap<>();
     private java.util.Map<Integer, Integer> boxY = new java.util.HashMap<>();
@@ -115,8 +139,12 @@ final class GenuineBoss implements BossFight {
     private enum Entrance { WALK, BRAKE, COAST, DONE }
     private Entrance entrance = Entrance.WALK;
 
-    /** Sonic on native input between fight spots: running, braking, then coasting to a stop. */
-    private enum Move { NONE, RUN, BRAKE, COAST }
+    /**
+     * Sonic on native input between fight spots: running, braking, then coasting to a stop; or,
+     * under a boss that has left the view above, crouched revving a spindash (CHARGE) until it
+     * drops, then rolling out from under it (ROLL).
+     */
+    private enum Move { NONE, RUN, BRAKE, COAST, CHARGE, ROLL }
     private Move move = Move.NONE;
     private int moveDir;
     private int moveLimit;
@@ -133,6 +161,15 @@ final class GenuineBoss implements BossFight {
     private int jumpWait;
     /** A typed jump leaves the ground when its threat is this many rows (at its closing speed) away. */
     static final int JUMP_LEAD_ROWS = 10;
+    /** Rows a waiting jump's threat must keep moving away before the jump is called off. */
+    static final int JUMP_AWAY_ROWS = 8;
+    private int jumpAway;
+    /** False while a typed evade watches a threat that has not started toward him yet. */
+    private boolean jumpDecided;
+    /** Rows a watched threat must keep coming before its pace decides run or jump. */
+    static final int WATCH_ROWS = 3;
+    private int watchRows;
+    private int watchClosing;
     /** Longest a typed jump waits for a threat that stops coming. */
     static final int JUMP_WAIT_LIMIT = 120;
     private int entranceRows;
@@ -178,6 +215,26 @@ final class GenuineBoss implements BossFight {
     static final int WALK_STOP_DISTANCE = 112;
     /** Most rows Sonic coasts to a stop after letting go of right. */
     static final int COAST_LIMIT = 90;
+    /** Rows of a spindash charge before it may be let go (turn, settle, crouch, first rev). */
+    static final int CHARGE_READY_ROWS = 8;
+    /** Last rev row of a charge; he then holds the crouch. */
+    static final int CHARGE_REV_ROWS = 16;
+    /** Most rows he holds a charge waiting for the boss to come down. */
+    static final int CHARGE_LIMIT = 600;
+    /** A boss falling at least this fast (pixels a row) within {@link #DROP_REACH} of him is dropping on him. */
+    static final int DROP_SPEED = 4;
+    static final int DROP_REACH = 48;
+    /** Distance from the drop point at which the roll is clear of the landing boss. */
+    static final int STOMP_CLEAR = 104;
+    /** Most rows of the roll before he brakes. */
+    static final int ROLL_LIMIT = 60;
+    /** Scan step for the spot farthest from falling hazards' landing points. */
+    static final int LANDING_STEP = 8;
+    /** A boss centre more than this above Sonic (or {@link #BOSS_BELOW} below) is out of his way. */
+    static final int BOSS_OVERHEAD = 160;
+    static final int BOSS_BELOW = 64;
+    /** A falling hazard landing at least this far from Sonic misses him. */
+    static final int LANDING_CLEAR = 40;
 
     GenuineBoss(Course course) {
         this.course = course;
@@ -206,6 +263,7 @@ final class GenuineBoss implements BossFight {
         return false;
     }
 
+    @Override public int dodgeTarget() { return dodgeId; }
     @Override public int correctTarget() { return dodgeId >= 0 ? dodgeId : correctId >= 0 ? correctId : wordId; }
 
     @Override public int[] openTargets() {
@@ -259,6 +317,8 @@ final class GenuineBoss implements BossFight {
         camW = camera.getWidth();
         camH = camera.getHeight();
         boxes = control.touchBoxes();
+        prevBoxX = lastBoxX;
+        prevBoxY = lastBoxY;
         lastBoxX = boxX;
         boxX = new java.util.HashMap<>();
         for (var box : boxes) boxX.merge(box.slot(), box.x(), (a, b) -> a);
@@ -320,7 +380,9 @@ final class GenuineBoss implements BossFight {
         bossSeen = true;
         bossSlot = primary.slot();
         bossX = primary.x();
+        lastBossY = bossSeen ? bossY : primary.y();
         bossY = primary.y();
+        if (bossY >= camY && bossY < camY + camH) bossInView = true;
         int remaining = Math.max(0, primary.hitsRemaining() & 0xFF);
         if (primary.defeated()) remaining = 0;
         if (remaining > hitCount && !primary.defeated() && remaining < 0x40) hitCount = remaining;
@@ -462,6 +524,8 @@ final class GenuineBoss implements BossFight {
     private void nextBoss() {
         bossesAfter--;
         beatenSlots.add(bossSlot);
+        bossInView = false;
+        spotX = NO_SPOT;
         bossSlot = -1;
         hitCount = 0;
         lastRemaining = -1;
@@ -480,6 +544,8 @@ final class GenuineBoss implements BossFight {
 
     private void faceBoss(Course course) {
         if (!bossSeen) return;
+        // On native control (a run, a charge or a roll) the pad sets his facing.
+        if (move != Move.NONE) return;
         int x = aim != null ? aim.x() : bossX;
         course.homing().face(course.camera(), x < course.anchorX() ? Direction.LEFT : Direction.RIGHT);
     }
@@ -500,6 +566,15 @@ final class GenuineBoss implements BossFight {
     private void watchThreats(Course course) {
         var homing = course.homing();
         boolean striking = homing.busy() && !homing.evading();
+        // A boss that has flown out of the view above (the Death Egg Robot's jet jump) is coming
+        // down on him: raise the dodge word while it is still up there.
+        if (aloft()) {
+            if (dodgeId < 0 && !striking && !homing.evading() && jumpSlot < 0 && !evadePending && dodgeLock.mayOpen()) {
+                openDodge(course);
+                stompWord = true;
+            }
+            return;
+        }
         CourseControl.TouchBox closest = null;
         int closestGap = Integer.MAX_VALUE;
         int sx = course.anchorX(), sy = course.anchorY();
@@ -540,13 +615,17 @@ final class GenuineBoss implements BossFight {
             // The hit answers this attack: no second dodge word until the boss's next one.
             if (primary != null) dodgeLock.evaded(primary.attackCycle());
             course.hitSonic();
+            // Struck, he gets out from under it (a boss standing on his spot would strike again):
+            // away from what hit him, never past the boss.
+            jumpSlot = -1;
+            int limit = evadeLimit(sx, closest.x(), bossInWay(sy) ? bossX : closest.x(), camX, camW);
+            if (limit != sx) startMove(course, Integer.signum(limit - sx), limit, closest.slot());
             return;
         }
-        if (dodgeId < 0 && closest != null && !striking && !homing.evading() && dodgeLock.mayOpen()) {
-            String[] words = DODGE_WORDS.split(" ");
-            String word = words[course.random().nextInt(words.length)];
-            dodgeId = course.field().add(Prompt.of(word, course.intent().capitals(), false), 60);
-            dodgeCycle = primary != null ? primary.attackCycle() : -1;
+        // One dodge at a time: none while a typed jump is still waiting for its threat.
+        if (dodgeId < 0 && closest != null && !striking && !homing.evading() && jumpSlot < 0 && !evadePending
+                && dodgeLock.mayOpen()) {
+            openDodge(course);
         } else if (dodgeId >= 0 && closest == null
                 && (primary == null || primary.attackCycle() != dodgeCycle)) {
             // A threat drifting out of range mid-attack (Final Zone's plasma volley regrouping)
@@ -566,12 +645,98 @@ final class GenuineBoss implements BossFight {
             move = Move.NONE;
             course.walk(Course.Walk.HELD);
         }
+        if (stompWord) {
+            stompWord = false;
+            stomp(course);
+            return;
+        }
         evade(course);
+    }
+
+    /**
+     * The evade for a boss coming down from above, the one attack he may escape to its far side:
+     * it lands where he stands, so he crouches and revs a spindash facing the open side while it is
+     * up, and lets go the moment it drops (native spindash physics), rolling clear before it lands.
+     * If it is already falling he runs for it.
+     */
+    private void stomp(Course course) {
+        if (primary != null) dodgeLock.evaded(primary.attackCycle());
+        int sx = course.anchorX();
+        int dir = stompDir(sx, camX, camW);
+        if (!aloft()) {
+            startMove(course, dir, dir > 0 ? camX + camW - EDGE_MARGIN : camX + EDGE_MARGIN, -1);
+            return;
+        }
+        move = Move.CHARGE;
+        moveDir = dir;
+        moveFrom = sx;
+        moveRows = 0;
+        moveThreat = -1;
+        course.walk(dir > 0 ? Course.Walk.RIGHT : Course.Walk.LEFT, true); // one step to face the open side
+    }
+
+    /** Where each hazard now falling steadily toward his level will reach it, from its motion. */
+    private int[] landings(int sy) {
+        List<Integer> out = new ArrayList<>();
+        for (var box : boxes) {
+            if (box.role() != CourseControl.TouchRole.HAZARD || box.y() >= sy) continue;
+            Integer lastY = lastBoxY.get(box.slot()), lastX = lastBoxX.get(box.slot());
+            Integer prevY = prevBoxY.get(box.slot()), prevX = prevBoxX.get(box.slot());
+            if (lastY == null || lastX == null || prevY == null || prevX == null || box.y() <= lastY) continue;
+            int vy = box.y() - lastY, vx = box.x() - lastX;
+            // Only a steady fall can be extrapolated (a swinging ball's path is not a line).
+            if (Math.abs(vy - (lastY - prevY)) > 1 || Math.abs(vx - (lastX - prevX)) > 1) continue;
+            out.add(box.x() + vx * (sy - box.y()) / vy);
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /**
+     * The x in {@code [lo, hi]} farthest from every landing point (ties to the one nearest
+     * {@code sx}), scanned every {@link #LANDING_STEP} pixels.
+     */
+    static int safestSpot(int sx, int[] landings, int lo, int hi) {
+        int best = sx, bestScore = Integer.MIN_VALUE;
+        for (int x = lo; x <= hi; x += LANDING_STEP) {
+            int score = Integer.MAX_VALUE;
+            for (int l : landings) score = Math.min(score, Math.abs(x - l));
+            if (score > bestScore || (score == bestScore && Math.abs(x - sx) < Math.abs(best - sx))) {
+                best = x;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    /** The open side for a stomp escape: whichever way the view has more room. */
+    static int stompDir(int sx, int camX, int camW) {
+        return camX + camW - sx >= sx - camX ? 1 : -1;
+    }
+
+    private void openDodge(Course course) {
+        String[] words = DODGE_WORDS.split(" ");
+        String word = words[course.random().nextInt(words.length)];
+        dodgeId = course.field().add(Prompt.of(word, course.intent().capitals(), false), 60);
+        dodgeCycle = primary != null ? primary.attackCycle() : -1;
+        stompWord = false;
+    }
+
+    /**
+     * True while the live boss, seen inside the view earlier, has risen out of it above and still
+     * carries its own boss touch box: it has jumped and will come down (the Death Egg Robot's jet
+     * jump). A boss arriving from above, or one that leaves the view without a touch box of its own
+     * (Final Zone's Eggman in the ceiling), is not.
+     */
+    private boolean aloft() {
+        if (primary == null || primary.defeated() || beaten || !bossInView || primary.y() >= camY) return false;
+        for (var box : boxes) if (box.role() == CourseControl.TouchRole.BOSS && box.y() < camY) return true;
+        return false;
     }
 
     private void removeDodge(Course course) {
         if (dodgeId >= 0) course.field().remove(dodgeId);
         dodgeId = -1;
+        stompWord = false;
     }
 
     private void evade(Course course) {
@@ -579,9 +744,46 @@ final class GenuineBoss implements BossFight {
         if (from == null) return;
         if (primary != null) dodgeLock.evaded(primary.attackCycle());
         int sx = course.anchorX(), sy = course.anchorY();
-        int limit = evadeLimit(sx, from.x(), bossSeen ? bossX : from.x(), camX, camW);
+        // Hazards falling to his level (Final Zone's plasma volley, each ball aimed at him as it
+        // drops, BossPlasma_Drop): run to wherever is farthest from every ball's landing point.
+        int[] landings = landings(sy);
+        if (landings.length > 0) {
+            // Never under or past a boss at his level.
+            int lo = camX + EDGE_MARGIN, hi = camX + camW - EDGE_MARGIN;
+            if (bossInWay(sy)) {
+                if (bossX < sx) lo = Math.max(lo, bossX + BOSS_CLEAR); else hi = Math.min(hi, bossX - BOSS_CLEAR);
+            }
+            int near = Integer.MAX_VALUE;
+            for (int l : landings) near = Math.min(near, Math.abs(l - sx));
+            if (near >= LANDING_CLEAR) return; // none lands near him: he holds his ground
+            int spot = lo <= hi ? safestSpot(sx, landings, lo, hi) : sx;
+            if (Math.abs(spot - sx) >= LANDING_STEP) {
+                startMove(course, Integer.signum(spot - sx), spot, -1);
+                return;
+            }
+        }
         Integer before = lastBoxX.get(from.slot());
         int closing = before == null ? 0 : Math.abs(before - sx) - Math.abs(from.x() - sx);
+        if (closing <= 0) {
+            // Not coming yet (Silver Sonic winding up a dash): watch it, and choose run or jump
+            // by how fast it comes once it moves.
+            int half = sonicHalfHeight();
+            jumpRise = Math.max(40, Math.min(112, (sy + half) - (from.y() - from.heightRadius()) + 12));
+            jumpSlot = from.slot();
+            jumpWait = 0;
+            jumpAway = 0;
+            jumpDecided = false;
+            watchRows = 0;
+            watchClosing = 0;
+            return;
+        }
+        runOrJump(course, from, closing);
+    }
+
+    /** A threat coming at {@code closing} pixels a row: outrun it if he can, else jump it in place. */
+    private void runOrJump(Course course, CourseControl.TouchBox from, int closing) {
+        int sx = course.anchorX(), sy = course.anchorY();
+        int limit = evadeLimit(sx, from.x(), bossInWay(sy) ? bossX : from.x(), camX, camW);
         if (closing >= OUTRUN_SPEED) limit = sx; // a charge he cannot outrun: jump it in place
         if (limit != sx) {
             startMove(course, Integer.signum(limit - sx), limit, from.slot());
@@ -593,10 +795,18 @@ final class GenuineBoss implements BossFight {
         jumpRise = Math.max(40, Math.min(112, (sy + half) - (from.y() - from.heightRadius()) + 12));
         jumpSlot = from.slot();
         jumpWait = 0;
+        jumpAway = 0;
+        jumpDecided = true;
     }
 
     /** Takes a typed jump off once its threat is about to reach him (or has stopped coming). */
     private void awaitJump(Course course) {
+        if (aloft()) {
+            // The boss has jumped out of view while he waited: this attack is its stomp.
+            jumpSlot = -1;
+            stomp(course);
+            return;
+        }
         int sx = course.anchorX();
         CourseControl.TouchBox box = null;
         for (var b : boxes) if (b.slot() == jumpSlot && (box == null || Math.abs(b.x() - sx) < Math.abs(box.x() - sx))) box = b;
@@ -604,7 +814,24 @@ final class GenuineBoss implements BossFight {
         int gapX = Math.max(0, Math.abs(box.x() - sx) - box.widthRadius() - SONIC_HALF_WIDTH);
         Integer seen = lastBoxX.get(box.slot());
         int closing = seen == null ? 0 : Math.abs(seen - sx) - Math.abs(box.x() - sx);
-        if (gapX > Math.max(8, closing * JUMP_LEAD_ROWS) && ++jumpWait <= JUMP_WAIT_LIMIT) return;
+        if (!jumpDecided) {
+            watchRows = closing > 0 ? watchRows + 1 : 0;
+            watchClosing = closing > 0 ? Math.max(watchClosing, closing) : 0;
+            if (watchRows >= WATCH_ROWS || (closing > 0 && gapX <= 8)) {
+                // The watched threat is on its way: now pick the evade by its pace.
+                jumpSlot = -1;
+                threat = box;
+                runOrJump(course, box, watchClosing);
+                return;
+            }
+        }
+        jumpAway = closing < 0 ? jumpAway + 1 : 0;
+        if (gapX > 8 && (jumpAway >= JUMP_AWAY_ROWS || jumpWait >= JUMP_WAIT_LIMIT)) {
+            // It turned back (Green Hill's ball at the end of its swing) or never came: no jump needed.
+            jumpSlot = -1;
+            return;
+        }
+        if (!jumpDecided || gapX > Math.max(8, closing * JUMP_LEAD_ROWS)) { jumpWait++; return; }
         final int slot = jumpSlot;
         jumpSlot = -1;
         course.homing().evade(new Homing.Evade(0, jumpRise, () -> stillOver(slot), EVADE_HOLD_ROWS));
@@ -628,19 +855,16 @@ final class GenuineBoss implements BossFight {
     }
 
     /**
-     * Sonic's fight spot: on his own side of the boss, {@link #RETREAT_ROOM} in from the edge
-     * behind him so a run has somewhere to go, but never nearer the boss than {@link #FIGHT_GAP}
-     * (with no arena left on his side, where he already stands).
+     * Sonic's fight spot: on his own side of the boss, midway between the nearest he may stand to
+     * it ({@link #FIGHT_GAP}) and the view edge behind him, so he has as much room to retreat as to
+     * give ground either way. With no arena left on his side clear of the boss, where he stands.
      */
     static int fightSpot(int sx, int bossX, int camX, int camW) {
         int side = sx >= bossX ? 1 : -1;
         int edge = side > 0 ? camX + camW - EDGE_MARGIN : camX + EDGE_MARGIN;
-        int spot = edge - side * RETREAT_ROOM;
         int nearest = bossX + side * FIGHT_GAP;
-        if ((spot - nearest) * side < 0) spot = nearest;
-        if ((edge - spot) * side < 0) spot = edge;
-        // No arena left on his side at all: he stays put rather than walk past the boss.
-        return Integer.signum(spot - bossX) == side ? spot : sx;
+        if ((edge - nearest) * side < 0) return sx;
+        return (nearest + edge) / 2;
     }
 
     /**
@@ -650,11 +874,30 @@ final class GenuineBoss implements BossFight {
      */
     private void returnToFightSpot(Course course) {
         if (primary == null || !bossSeen || dodgeId >= 0 || strikePending || jumpSlot >= 0 || course.homing().busy()
-                || !dodgeLock.mayOpen() || threatNear()) return;
-        int sx = course.anchorX();
-        int spot = fightSpot(sx, bossX, camX, camW);
+                || !(dodgeLock.mayOpen() || returnAfterStomp) || aloft() || threatNear()) return;
+        int sx = course.anchorX(), sy = course.anchorY();
+        // Picked once per boss attack from where the boss is, and again if the boss has moved
+        // across him (the EHZ car passing under a jump): always on his own side. A boss out of his
+        // way (Final Zone's Eggman up in the ceiling) leaves the whole view: the middle of it.
+        int cycle = primary.attackCycle();
+        boolean inWay = bossInWay(sy);
+        if (spotX == NO_SPOT || cycle != spotCycle
+                || (inWay && Integer.signum(spotX - bossX) != Integer.signum(sx - bossX))) {
+            spotX = inWay ? fightSpot(sx, bossX, camX, camW) : camX + camW / 2;
+            spotCycle = cycle;
+        }
+        int spot = spotX;
+        returnAfterStomp = false;
         if (Math.abs(spot - sx) <= RETURN_SLACK) return;
         startMove(course, Integer.signum(spot - sx), spot, -1);
+    }
+
+    /**
+     * True while the boss's body is at Sonic's level, where he must not run under or past it. A
+     * boss far overhead (Final Zone's Eggman in the ceiling) or below the floor is not in his way.
+     */
+    private boolean bossInWay(int sy) {
+        return bossSeen && bossY > sy - BOSS_OVERHEAD && bossY < sy + BOSS_BELOW;
     }
 
     /** True while any touch box is within dodge range of Sonic's spot. */
@@ -717,6 +960,43 @@ final class GenuineBoss implements BossFight {
                     course.walk(Course.Walk.HELD);
                 } else {
                     course.walk(Course.Walk.COAST, true);
+                }
+            }
+            case CHARGE -> {
+                boolean dropping = bossY - lastBossY >= DROP_SPEED && Math.abs(bossX - p.x()) <= DROP_REACH;
+                if (moveRows >= CHARGE_READY_ROWS && (dropping || moveRows > CHARGE_LIMIT)) {
+                    // Let go of down: the native spindash launches him toward the open side.
+                    move = Move.ROLL;
+                    moveRows = 0;
+                    dropX = p.x();
+                    course.walk(Course.Walk.COAST, true);
+                } else if (moveRows == 1) {
+                    course.walk(Course.Walk.COAST, true); // settle to a stop: he crouches only standing still
+                } else {
+                    boolean rev = moveRows >= 4 && moveRows <= CHARGE_REV_ROWS && moveRows % 4 == 0;
+                    course.walk(rev ? Course.Walk.REV : Course.Walk.CROUCH, true);
+                }
+            }
+            case ROLL -> {
+                // A game without a spindash leaves him standing: run for it instead.
+                if (moveRows == 6 && p.groundSpeed() == 0) {
+                    startMove(course, toward, toward > 0 ? camX + camW - EDGE_MARGIN : camX + EDGE_MARGIN, -1);
+                    return;
+                }
+                boolean clear = Math.abs(p.x() - dropX) >= STOMP_CLEAR;
+                boolean stopped = moveRows > 6 && p.groundSpeed() == 0 && !p.airborne();
+                if (!(clear || stopped || moveRows > ROLL_LIMIT)) {
+                    course.walk(Course.Walk.COAST, true);
+                } else if (!stopped && p.groundSpeed() * toward > BRAKE_SPEED && moveRows <= ROLL_LIMIT * 3) {
+                    // Clear of the landing: brake the roll (native rolling deceleration).
+                    course.walk(toward > 0 ? Course.Walk.LEFT : Course.Walk.RIGHT, true);
+                } else {
+                    move = Move.COAST;
+                    moveRows = 0;
+                    course.walk(Course.Walk.COAST, true);
+                    // The stomp has landed behind him: he may walk back to a fight spot before the
+                    // robot's next attack, rather than wait at the wall the roll carried him to.
+                    returnAfterStomp = true;
                 }
             }
             case NONE -> { }

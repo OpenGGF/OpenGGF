@@ -16,7 +16,8 @@ public final class BossAndHomingChecks {
         evadeRunsAwayFromTheThreatAndNeverPastTheBoss();
         fightSpotStaysOnHisSideWithRoomToRetreat();
         oneDodgePerBossAttackCycle();
-        System.out.println("8 boss and homing checks passed");
+        evadeFromFallingHazardsIsFarthestFromEveryLanding();
+        System.out.println("9 boss and homing checks passed");
     }
 
     private static void yes(boolean ok, String what) {
@@ -252,15 +253,35 @@ public final class BossAndHomingChecks {
                     yes(spot >= camX + GenuineBoss.EDGE_MARGIN && spot <= camX + camW - GenuineBoss.EDGE_MARGIN,
                             "fight spot is inside the view" + at);
                     int behind = side > 0 ? camX + camW - GenuineBoss.EDGE_MARGIN - spot : spot - camX - GenuineBoss.EDGE_MARGIN;
-                    int gap = Math.abs(spot - bossX);
-                    // Either the full retreat room is kept, or the spot gives up room only to stay clear of the boss.
-                    yes(behind >= GenuineBoss.RETREAT_ROOM || gap <= GenuineBoss.FIGHT_GAP,
-                            "fight spot leaves room to retreat" + at);
+                    int ahead = Math.abs(spot - bossX) - GenuineBoss.FIGHT_GAP;
+                    yes(ahead >= 0, "fight spot keeps clear of the boss" + at);
+                    // Room both ways: as much behind him (to retreat) as toward the boss (to give ground).
+                    yes(Math.abs(behind - ahead) <= 1, "fight spot has room on both sides" + at);
                 }
             }
         }
-        eq(2000 + 320 - GenuineBoss.EDGE_MARGIN - GenuineBoss.RETREAT_ROOM, GenuineBoss.fightSpot(2290, 2060, 2000, 320),
-                "pinned at the right edge, the fight spot is back off the wall");
+        eq(2222, GenuineBoss.fightSpot(2290, 2060, 2000, 320), "pinned at the right edge, the fight spot is back off the wall");
+        eq(1750, GenuineBoss.fightSpot(1725, 1900, 1664, 320), "pinned at the left gate, the fight spot is back off the gate");
+        eq(1, GenuineBoss.stompDir(1725, 1664, 320), "a stomp escape heads for the open side");
+        eq(-1, GenuineBoss.stompDir(1900, 1664, 320), "a stomp escape heads for the open side");
+    }
+
+    /** Falling hazards: he runs to the spot farthest from every landing point, never nearer to any. */
+    public static void evadeFromFallingHazardsIsFarthestFromEveryLanding() {
+        java.util.Random random = new java.util.Random(7);
+        for (int trial = 0; trial < 400; trial++) {
+            int lo = 9288, hi = 9640;
+            int sx = lo + random.nextInt(hi - lo + 1);
+            int[] landings = new int[1 + random.nextInt(4)];
+            for (int i = 0; i < landings.length; i++) landings[i] = lo - 40 + random.nextInt(hi - lo + 80);
+            int spot = GenuineBoss.safestSpot(sx, landings, lo, hi);
+            String at = " (sx " + sx + ", landings " + java.util.Arrays.toString(landings) + ")";
+            yes(spot >= lo && spot <= hi, "falling-hazard evade stays in the arena" + at);
+            int before = Integer.MAX_VALUE, after = Integer.MAX_VALUE;
+            for (int l : landings) { before = Math.min(before, Math.abs(sx - l)); after = Math.min(after, Math.abs(spot - l)); }
+            yes(after + GenuineBoss.LANDING_STEP >= before, "falling-hazard evade never ends nearer a landing" + at);
+        }
+        eq(9640, GenuineBoss.safestSpot(9400, new int[] {9380, 9420}, 9288, 9640), "two balls landing on him: the far wall is safest");
     }
 
     /** After an evade no dodge reopens until the boss's own attack cycle moves on: one per attack. */

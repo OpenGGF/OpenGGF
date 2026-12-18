@@ -93,7 +93,7 @@ public final class Boss implements BossFight {
     String attack() { return motion.attack == null ? "" : motion.attack.name(); }
     boolean dodged() { return dodged; }
     int occupiedPillar() { return motion.occupied; }
-    int dodgeTarget() { return dodgeId; }
+    @Override public int dodgeTarget() { return dodgeId; }
     @Override public String question() { return question; }
     @Override public int windowRows() { return windowRows; }
     int stateRow() { return stateRow; }

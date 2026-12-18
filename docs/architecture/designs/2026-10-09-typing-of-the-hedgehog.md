@@ -1555,17 +1555,6 @@ inside the arena edge on his own side, at least 88 pixels from the boss. The ent
 brakes on native input to stop short of a boss that has no touch box yet, which is how he
 had walked past the Death Egg Robot while Eggman boarded it.
 
-Limits seen in the v5 captures: the robot's forward walk spans most of its arena, so at
-Death Egg Sonic is often pinned at the left gate and jumps in place. At Final Zone he ends
-against the right edge and jumps the plasma. A car or robot may pass under a jump; Sonic
-himself never crosses it.
-
-The Death Egg Robot's jet stomp is not yet evaded. The robot hovers above the view, then
-snaps to Sonic's x and drops onto his spot in about 34 rows. From a standstill his run covers
-only about 27 pixels in that time. He is usually pinned at the left gate, so the only open
-side would take him under the hovering robot and onto its far side. A probe that opened the
-dodge word when a box dropped onto his spot arrived too late to help and was not kept.
-
 A completed dodge word is never dropped: if Sonic is mid-strike it waits, and a walk back to
 his fight spot gives way. An open word stays up until the boss's attack cycle ends, so a threat
 drifting out of range does not swap it for a fresh one. A hit uses up that attack's dodge, as
@@ -1574,3 +1563,40 @@ to reach his height as well as by its horizontal approach. With that, five of Fi
 plasma drops were dodged in the v5 capture, up from two. The rest of the misses are the
 pacing of the stock attacks: Silver Sonic's dash, Green Hill's swing and the plasma drop give
 about 27 to 60 rows from the first sign to contact, and the 60 WPM demo typist needs 40 to 70.
+
+Farrell's review of the v5 captures traced most of the remaining hits and in-place jumps to
+Sonic being pinned at an arena edge: the Death Egg left gate and the Final Zone right edge.
+The v6 rework changes four things.
+
+- **Fight spot.** It is re-picked once per boss attack cycle from the boss's position, at
+  the midpoint between the boss's reach (88 pixels) and the edge margin on Sonic's side, so
+  he has the same retreat room on both sides of his own position. When the boss is not in
+  his way (more than 160 pixels above him or 64 below, as at Final Zone), the spot is the
+  view centre. He walks back to it between attacks only. A car that passes under his jump at
+  Emerald Hill turns at `loc_2F484 (s2.asm:63732-63745)`, which starts a new cycle, so he
+  returns to his own side instead of staying on the far one.
+- **Jet stomp.** While the robot is above the view, the dodge word is the stomp escape.
+  Typed, Sonic faces the side with more view room and charges a native spindash (crouch and
+  jump presses on the pad). When the robot starts its drop within 48 pixels of him, he
+  releases and rolls out from under it, brakes once 104 pixels clear of the drop point, and
+  walks back to a fight spot. This is the one attack he may escape to the boss's far side,
+  and only while it is airborne. A game without a spindash falls back to a run.
+- **Falling hazards.** A hazard above him that falls at a constant velocity (Final Zone's
+  plasma, from `BossPlasma_Drop`) gets a predicted landing point. If one lands within 40
+  pixels, he runs to the spot in reach that is farthest from every landing; otherwise he
+  holds. Swinging hazards (the Green Hill ball) are excluded, as their path is not linear.
+- **Watch, then decide.** A threat that is not yet closing (Silver Sonic's dash wind-up)
+  puts him on watch. After three rows of approach he runs, or jumps if it closes faster than
+  his run. A watch or a waiting jump is dropped if the threat turns away for eight rows.
+
+Dodge words are now three letters (run, hop, zip, dip). The demo typist, which stands in for
+a player in the captures, types an open dodge word at reflex pace: two or three rows a key
+after a short start, and backs off a wrong one after 12 rows instead of 20. The real
+player's rules are unchanged.
+
+Counts from the v6 captures (dodge words / evades: run, jump, stomp roll / hits): Death Egg
+20 / 2, 6, 6 / 6; Emerald Hill 7 / 0, 6, 0 / 3; Final Zone 9 / 6, 0, 0 / 1; Green Hill
+24 / 1, 8, 0 / 0. At Death Egg, three hits are Silver Sonic and three come after a stomp roll
+from the robot's next attack: its arm reaches about 144 pixels from its centre, and the
+arena beside the landed robot is only about 250 pixels wide. Some typed dodge words end with
+no move, when the threat turns back during the watch.

@@ -66,6 +66,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     static final int BOSS_RUSH_LANDING_ROWS = 600;
     /** Rows a demo word must be on screen before the demo typist starts it. */
     static final int DEMO_REACTION_ROWS = 20;
+    /** The demo typist's quicker reaction to a dodge word: a threat is what a player watches for. */
+    static final int DEMO_DODGE_REACTION_ROWS = 12;
 
     static final int START_RINGS = 10;
     /** Rows of invincibility after a No-Fail knockout. */
@@ -237,6 +239,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         // A stock boss's arena is entered on foot: the walk-in holds right, then coasts to a stop.
         if (phase == Phase.BOSS && bossWalk == Walk.RIGHT) mask = AbstractPlayableSprite.INPUT_RIGHT;
         if (phase == Phase.BOSS && bossWalk == Walk.LEFT) mask = AbstractPlayableSprite.INPUT_LEFT;
+        if (phase == Phase.BOSS && bossWalk == Walk.CROUCH) mask = AbstractPlayableSprite.INPUT_DOWN;
+        if (phase == Phase.BOSS && bossWalk == Walk.REV) mask = AbstractPlayableSprite.INPUT_DOWN | AbstractPlayableSprite.INPUT_JUMP;
         boolean jumpHeld = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         boolean jumpPrev = (previousMask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         var p1 = PlayerInputState.of(mask, mask & ~previousMask, 0, 0, false, false)
@@ -363,7 +367,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (!intent.demo() || field == null || encounter == null || field.locked() < 0) return false;
         int preferred = encounter.preferredTarget();
         if (preferred < 0 || preferred == field.locked() || field.target(preferred) == null) return false;
-        return rows - demoSeen.getOrDefault(preferred, rows) >= DEMO_REACTION_ROWS;
+        int reaction = preferred == encounter.dodgeTarget() ? DEMO_DODGE_REACTION_ROWS : DEMO_REACTION_ROWS;
+        return rows - demoSeen.getOrDefault(preferred, rows) >= reaction;
     }
 
     private String demoTyped() {
@@ -374,11 +379,15 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 else demoSeen.remove(t.id());
             }
         }
-        if (--demoWait > 0) return "";
-        demoWait = 9 + demoRandom.nextInt(7);
         TypingField.Target target = field.locked() >= 0 ? field.target(field.locked()) : null;
         int preferred = encounter == null ? -1 : encounter.preferredTarget();
         if (target == null && preferred >= 0) target = field.target(preferred);
+        // A dodge word is typed at reflex speed (a player's hands are already on the keys); every
+        // other word keeps the demo's steady pace. The real player's rules are unchanged.
+        boolean dodge = target != null && encounter != null && target.id() == encounter.dodgeTarget();
+        if (dodge && demoWait > 3) demoWait = 3;
+        if (--demoWait > 0) return "";
+        demoWait = dodge ? 2 + demoRandom.nextInt(2) : 9 + demoRandom.nextInt(7);
         if (target == null) {
             target = field.targets().stream().filter(TypingField.Target::typeable)
                     .filter(t -> encounter == null || rows - demoSeen.getOrDefault(t.id(), rows) >= DEMO_REACTION_ROWS)
@@ -436,8 +445,11 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
     }
 
-    /** A genuine boss's walk-in or evasive run: Sonic is released to native control while it lasts. */
-    enum Walk { HELD, RIGHT, LEFT, COAST }
+    /**
+     * A genuine boss's walk-in or evasive move: Sonic is released to native control while it
+     * lasts. CROUCH holds down; REV holds down and presses jump (a native spindash rev).
+     */
+    enum Walk { HELD, RIGHT, LEFT, COAST, CROUCH, REV }
     private Walk bossWalk = Walk.HELD;
 
     /** Sets the genuine boss's walk-in state (held between walks). */
