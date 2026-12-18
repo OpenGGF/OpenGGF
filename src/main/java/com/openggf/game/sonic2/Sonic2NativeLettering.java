@@ -66,6 +66,33 @@ final class Sonic2NativeLettering implements NativeLetteringSource {
         };
     }
 
+    /**
+     * Title-card pairs that MapUnc_TitleCards (s2.asm:28558-28774) sets closer than abutting, as
+     * "previous next pixels". The cards draw earlier letters on top, so a following A, M or G
+     * tucks its leading stroke under the letter before it.
+     */
+    private static final String TITLE_CARD_KERNING = "EM-3 EA-2 EG-1 ES-1 CA-1 LA-1 UA-2 TO-1 FO-1 ZO-1 WI-1";
+    private static final Map<Integer, Integer> TITLE_PAIRS = titlePairs();
+
+    private static Map<Integer, Integer> titlePairs() {
+        var pairs = new java.util.HashMap<Integer, Integer>();
+        for (String entry : TITLE_CARD_KERNING.split(" ")) {
+            pairs.put(entry.charAt(0) << 16 | entry.charAt(1), Integer.parseInt(entry.substring(2)));
+        }
+        return Map.copyOf(pairs);
+    }
+
+    @Override
+    public int kerning(Face face, char previous, char next) {
+        return face == Face.TITLE_CARD ? TITLE_PAIRS.getOrDefault(previous << 16 | next, 0) : 0;
+    }
+
+    /** Title-card words sit 16 pixels apart (TC_EHZ's D at $28 ends at $38, H starts at $48); the fonts' cell elsewhere. */
+    @Override
+    public int spaceWidth(Face face) {
+        return face == Face.TITLE_CARD ? 16 : 8;
+    }
+
     /** Sonic2HudStaticArtFactory's native layout: labels on line 1, everything else on line 0. */
     @Override
     public int paletteLine(Face face) {

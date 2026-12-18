@@ -142,34 +142,46 @@ final class Text {
 
     /** Width of a heading: title-card letters, HUD digits, and eight-pixel spaces. */
     static int cardWidth(ObjectServices s, String text) {
-        String t = text.toUpperCase(Locale.ROOT);
         NativeLettering letters = art(s).card(s), digits = art(s).digits(s);
         if (letters == null || digits == null) return 0;
         int w = 0;
-        for (int i = 0; i < t.length(); i++) {
-            char c = t.charAt(i);
-            if (c >= 'A' && c <= 'Z') w += letters.width(String.valueOf(c));
-            else if (c >= '0' && c <= '9' || c == ':') w += digits.width(String.valueOf(c));
-            else if (c == ' ') w += 8;
-        }
+        for (String run : cardRuns(text)) w += (isDigitRun(run) ? digits : letters).width(run);
         return w;
     }
 
-    /** A heading in title-card letters; digits and colons use the HUD counter font, other signs are dropped. */
+    /** A heading in title-card letters with their native spacing; digits and colons use the HUD counter font, other signs are dropped. */
     static void card(ObjectServices s, String text, int x, int y, float alpha) {
-        String t = text.toUpperCase(Locale.ROOT);
         NativeLettering letters = art(s).card(s), digits = art(s).digits(s);
         if (letters == null || digits == null) return;
         int[] colours = faded(line(s, 0), alpha);
         var c = canvas(s);
         int cx = x;
-        for (int i = 0; i < t.length(); i++) {
-            String ch = String.valueOf(t.charAt(i));
-            char k = t.charAt(i);
-            if (k >= 'A' && k <= 'Z') { letters.draw(c, ch, cx, y, 1, colours); cx += letters.width(ch); }
-            else if (k >= '0' && k <= '9' || k == ':') { digits.draw(c, ch, cx, y, 1, colours); cx += digits.width(ch); }
-            else if (k == ' ') cx += 8;
+        for (String run : cardRuns(text)) {
+            NativeLettering face = isDigitRun(run) ? digits : letters;
+            face.draw(c, run, cx, y, 1, colours);
+            cx += face.width(run);
         }
+    }
+
+    /** Splits a heading into runs of letters and spaces, and runs of digits and colons. */
+    private static java.util.List<String> cardRuns(String text) {
+        var runs = new java.util.ArrayList<String>();
+        var run = new StringBuilder();
+        Boolean digits = null;
+        for (char k : text.toUpperCase(Locale.ROOT).toCharArray()) {
+            boolean digit = k >= '0' && k <= '9' || k == ':';
+            if (!digit && !(k >= 'A' && k <= 'Z') && k != ' ') continue;
+            if (digits != null && digits != digit && run.length() > 0) { runs.add(run.toString()); run.setLength(0); }
+            digits = digit;
+            run.append(k);
+        }
+        if (run.length() > 0) runs.add(run.toString());
+        return runs;
+    }
+
+    private static boolean isDigitRun(String run) {
+        char k = run.charAt(0);
+        return k >= '0' && k <= '9' || k == ':';
     }
 
     static void cardCentred(ObjectServices s, String text, int y, float alpha) {

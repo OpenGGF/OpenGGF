@@ -369,51 +369,63 @@ final class Hud {
     // ---- Level up ----
     private static void drawLevelUp(ObjectServices s, Stage stage, RunState run) {
         int width = s.camera().getWidth();
-        int cardH = 30;
+        // Each card: a name line, one effect line, then a clear gap.
+        int cardH = 22, cardGap = 6;
         int rows = stage.levelUpRows();
-        int panelW = 320, panelH = 34 + stage.cardCount * (cardH + 4) + (rows > stage.cardCount ? 14 : 0) + 4;
-        int left = (width - panelW) / 2, top = Math.max(2, (214 - panelH) / 2);
+        boolean reroll = rows > stage.cardCount;
+        int panelW = 320;
+        int panelH = 30 + stage.cardCount * (cardH + cardGap) + (reroll ? 16 : 0) + 14;
+        int left = (width - panelW) / 2, top = Math.max(2, (206 - panelH) / 2);
         panel(s, left, top, panelW, panelH, 1f);
         heading(s, "LEVEL UP", left, top, panelW, 1f, false);
-        // Build slots, which the in-play HUD no longer lists.
-        Text.menu(s, "W" + run.occupiedSlots(true) + " B" + run.occupiedSlots(false), left + 8, top + 7, Text.WHITE, 1f);
         if (run.pendingLevels > 1) Text.menuRight(s, (run.pendingLevels - 1) + " MORE", left + panelW - 6, top + 7, Text.YELLOW, 1f);
         int textL = left + 12, textR = left + panelW - 12;
+        var art = s.gameService(MenuArt.class);
         for (int i = 0; i < stage.cardCount; i++) {
-            int y = top + 30 + i * (cardH + 4);
+            int y = top + 30 + i * (cardH + cardGap);
             boolean selected = stage.menuIndex == i;
             int card = stage.cards[i];
-            if (selected) Text.fill(s, left + 4, y - 2, panelW - 8, cardH, Text.alpha(blue(s), 0.9f));
+            if (selected) Text.fill(s, left + 4, y - 4, panelW - 8, cardH, Text.alpha(blue(s), 0.9f));
             int nameRole = selected ? Text.YELLOW : Text.WHITE;
+            String name, level = "", effect;
             if (card == Stage.CARD_OVERDRIVE) {
-                Text.menu(s, "OVERDRIVE", textL, y, nameRole, 1f);
-                Text.menu(s, "BUILD MAXED: ALL DAMAGE +3% (" + run.overdrive + " TAKEN)", textL, y + 11, Text.WHITE, 1f);
-                continue;
+                name = "OVERDRIVE";
+                level = run.overdrive > 0 ? run.overdrive + " TAKEN" : "";
+                effect = "BUILD MAXED. A LITTLE MORE DAMAGE";
+            } else if (card < 0) {
+                name = "RING BONUS";
+                effect = "BUILD MAXED. " + stage.maxedRingBonus() + " RINGS NOW";
+            } else {
+                int next = run.level(card) + 1;
+                MenuArt.CardText text = art.cards[card][next];
+                name = Upgrades.name(card);
+                level = text.level();
+                effect = text.effect();
             }
-            if (card < 0) {
-                Text.menu(s, "RING BONUS", textL, y, nameRole, 1f);
-                Text.menu(s, "BUILD MAXED: +" + stage.maxedRingBonus() + " RINGS", textL, y + 11, Text.WHITE, 1f);
-                continue;
-            }
-            int next = run.level(card) + 1;
-            MenuArt.CardText text = s.gameService(MenuArt.class).cards[card][next];
-            Text.menu(s, Upgrades.name(card), textL, y, nameRole, 1f);
-            String level = next == 1 ? "NEW" : "LV " + (next - 1) + " TO " + next;
-            Text.menuRight(s, level, textR, y, next == 1 ? Text.YELLOW : Text.WHITE, 1f);
-            Text.menu(s, text.first() + " " + text.second(), textL, y + 11, Text.WHITE, 1f);
-            String hint = s.gameService(MenuArt.class).evolutionHints[card];
-            // Only name a pairing the player can actually complete this run.
-            String kind = Upgrades.weapon(card) ? "WEAPON" : "BUFF";
-            if (hint != null && run.inPool(Upgrades.evoCounterpart(card))) kind += "  " + hint.replace("EVO + ", "EVOLVES WITH ");
-            Text.menu(s, kind, textL, y + 20, Text.GREY, 1f);
+            Text.menu(s, name, textL, y, nameRole, 1f);
+            if (!level.isEmpty()) Text.menuRight(s, level, textR, y, level.equals("NEW") ? Text.YELLOW : Text.WHITE, 1f);
+            Text.menu(s, effect, textL, y + 10, selected ? Text.WHITE : Text.GREY, 1f);
         }
-        if (rows > stage.cardCount) {
-            int y = top + 32 + stage.cardCount * (cardH + 4);
+        int y = top + 30 + stage.cardCount * (cardH + cardGap);
+        if (reroll) {
             boolean selected = stage.menuIndex == stage.cardCount;
-            String reroll = "REROLL  " + run.rerolls + " LEFT";
-            if (selected) Text.fill(s, left + 4, y - 2, panelW - 8, 12, Text.alpha(blue(s), 0.9f));
-            Text.menuCentred(s, reroll, y, selected ? Text.YELLOW : Text.GREY, 1f);
+            if (selected) Text.fill(s, left + 4, y - 3, panelW - 8, 12, Text.alpha(blue(s), 0.9f));
+            Text.menuCentred(s, "REROLL  " + run.rerolls + " LEFT", y - 1, selected ? Text.YELLOW : Text.GREY, 1f);
+            y += 16;
         }
+        // One quiet line: the chosen card's evolution partner when the run can still pair it, else the build slots.
+        String info = "WEAPONS " + run.occupiedSlots(true) + " OF " + Upgrades.SLOT_LIMIT
+                + "   BUFFS " + run.occupiedSlots(false) + " OF " + Upgrades.SLOT_LIMIT;
+        int infoRole = Text.GREY;
+        if (stage.menuIndex < stage.cardCount && stage.cards[stage.menuIndex] >= 0) {
+            int card = stage.cards[stage.menuIndex];
+            String hint = art.evolutionHints[card];
+            if (hint != null && run.inPool(Upgrades.evoCounterpart(card))) {
+                info = hint.replace("EVO + ", "EVOLVES WITH ");
+                infoRole = Text.YELLOW;
+            }
+        }
+        Text.menuCentred(s, info, y, infoRole, 1f);
         footer(s, "UP DOWN CHOOSE   START CONFIRM", 214);
     }
 
@@ -510,7 +522,7 @@ final class Hud {
                 detail = stage.chestLevels[i] == 1 ? "NEW " + Upgrades.kindName(item) : Upgrades.kindName(item);
             } else {
                 name = "RING HOARD";
-                detail = "+" + stage.chestRings / Math.max(1, ringPrizes(stage)) + " RINGS";
+                detail = "" + stage.chestRings / Math.max(1, ringPrizes(stage)) + " RINGS";
             }
             Text.menu(s, name, left + 10, rowY, item >= 100 ? Text.YELLOW : Text.WHITE, 1f);
             Text.menuRight(s, detail, left + panelW - 10, rowY, Text.GREY, 1f);
@@ -575,7 +587,7 @@ final class Hud {
                     int rules = profile.selectedRules();
                     label = "EGGMAN RULES";
                     detail = !profile.extendedModesUnlocked() ? "LOCKED"
-                            : rules == 0 ? "NONE" : Integer.bitCount(rules) + " ON  " + Rules.totalBonus(rules) + "% MORE RINGS";
+                            : rules == 0 ? "NONE" : Integer.bitCount(rules) + " ON  " + Rules.totalBonus(rules) + " PERCENT BONUS";
                     if (rules != 0) detailRole = Text.RED;
                 }
                 case Stage.CAMP_RECORDS -> {
@@ -593,7 +605,7 @@ final class Hud {
         if (owned > 0) {
             int entries = owned + (profile.allEmeralds() ? 1 : 0);
             int pick = (stage.frameTick / 150) % entries;
-            String line = "ALL SEVEN  25% MORE DAMAGE";
+            String line = "ALL SEVEN  A QUARTER MORE DAMAGE";
             for (int i = 0; i < Profile.EMERALDS && pick < owned; i++) {
                 if (!profile.hasEmerald(i) || pick-- > 0) continue;
                 line = Profile.emeraldName(i) + " EMERALD  " + Profile.emeraldEffect(i);
@@ -626,8 +638,8 @@ final class Hud {
             int level = profile.shop[r], max = Profile.shopMax(r);
             if (selected) Text.fill(s, textL - 4, y - 2, textR - textL + 8, 12, Text.alpha(blue(s), 0.9f));
             Text.menu(s, Profile.shopName(r), textL, y, selected ? Text.YELLOW : Text.WHITE, 1f);
-            Text.menu(s, max >= 10 ? "LV" + level : level + "/" + max, textL + 132, y, level >= max ? Text.YELLOW : Text.WHITE, 1f);
-            Text.menu(s, Profile.shopEffect(r), textL + 176, y, Text.GREY, 1f);
+            Text.menu(s, max >= 10 ? "LV" + level : level + " OF " + max, textL + 132, y, level >= max ? Text.YELLOW : Text.WHITE, 1f);
+            Text.menu(s, Profile.shopEffect(r), textL + 188, y, Text.GREY, 1f);
             String cost = level >= max ? "MAX" : Integer.toString(Profile.shopCost(r, level));
             Text.menuRight(s, cost, textR, y, level >= max ? Text.YELLOW : profile.canBuy(r) ? Text.WHITE : Text.RED, 1f);
             y += 14;
@@ -642,7 +654,7 @@ final class Hud {
         panel(s, left, top, panelW, 192, 1f);
         int y = heading(s, "EGGMAN RULES", left, top, panelW, 1f, true) + 6;
         int bonus = Rules.totalBonus(profile.selectedRules());
-        Text.menuCentred(s, bonus == 0 ? "HARDER RUNS BANK MORE RINGS" : "HARDER RUNS BANK " + bonus + "% MORE RINGS",
+        Text.menuCentred(s, bonus == 0 ? "HARDER RUNS BANK MORE RINGS" : "HARDER RUNS BANK " + bonus + " PERCENT MORE RINGS",
                 y, bonus == 0 ? Text.GREY : Text.YELLOW, 1f);
         y += 16;
         int textL = left + 12, textR = left + panelW - 12;
@@ -655,7 +667,7 @@ final class Hud {
             boolean on = (profile.rules & 1 << r) != 0;
             if (selected) Text.fill(s, textL - 4, y - 2, textR - textL + 8, 20, Text.alpha(blue(s), 0.9f));
             Text.menu(s, Rules.name(r), textL, y, on ? Text.RED : selected ? Text.YELLOW : Text.WHITE, 1f);
-            Text.menuRight(s, (on ? "ON  " : "OFF  ") + Rules.bonus(r) + "%", textR, y, on ? Text.RED : Text.GREY, 1f);
+            Text.menuRight(s, (on ? "ON  " : "OFF  ") + Rules.bonus(r) + " PERCENT", textR, y, on ? Text.RED : Text.GREY, 1f);
             Text.menu(s, Rules.effect(r), textL + 8, y + 9, Text.GREY, 1f);
             y += 20;
         }
@@ -831,7 +843,7 @@ final class Hud {
         Text.hudNumber(s, Integer.toString(stage.bankedThisRun), textR, y, 1f);
         Text.menuRight(s, "BANK TOTAL " + profile.bank, textR, y + 20, Text.WHITE, 1f);
         String note = stage.newUnlocks != 0 ? "NEW  " + unlockList(stage.newUnlocks)
-                : run.rules != 0 ? "EGGMAN RULES " + Rules.totalBonus(run.rules) + "% MORE" : "";
+                : run.rules != 0 ? "EGGMAN RULES  " + Rules.totalBonus(run.rules) + " PERCENT BONUS" : "";
         if (!note.isEmpty()) Text.menu(s, note, textL, y + 32, stage.newUnlocks != 0 ? Text.YELLOW : Text.RED, 1f);
         if (stage.phaseFrames < 60) return;
         String[] options = {"TRY AGAIN", "TITLE"};

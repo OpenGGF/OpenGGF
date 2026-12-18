@@ -104,7 +104,7 @@ final class MenuArt {
         return hints;
     }
 
-    record CardText(String level, String first, String second) { }
+    record CardText(String level, String effect) { }
     final CardText[][] cards = cardText();
 
     private static CardText[][] cardText() {
@@ -112,9 +112,8 @@ final class MenuArt {
         for (int id = 0; id < cards.length; id++) {
             cards[id] = new CardText[Upgrades.maxLevel(id) + 1];
             for (int next = 1; next < cards[id].length; next++) {
-                String[] lines = Upgrades.describe(id, next);
-                cards[id][next] = new CardText(next == 1 ? "NEW!" : "LV " + (next - 1) + ">" + next,
-                        lines[0], lines[1]);
+                cards[id][next] = new CardText(next == 1 ? "NEW" : "LV " + (next - 1) + " TO " + next,
+                        Upgrades.effect(id, next));
             }
         }
         return cards;

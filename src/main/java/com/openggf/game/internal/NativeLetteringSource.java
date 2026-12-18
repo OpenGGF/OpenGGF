@@ -18,4 +18,10 @@ public interface NativeLetteringSource {
 
     /** The palette line the game draws {@code face} with in a level. */
     int paletteLine(Face face);
+
+    /** Pixels added between {@code previous} and {@code next} in {@code face}: negative pulls them together. */
+    default int kerning(Face face, char previous, char next) { return 0; }
+
+    /** Pixels a space advances in {@code face}. */
+    default int spaceWidth(Face face) { return 8; }
 }

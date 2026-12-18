@@ -51,8 +51,8 @@ final class Stages {
     static String actFlavour(int act) {
         return switch (act) {
             case 0 -> "NORMAL";
-            case 1 -> "HARD  +50% RINGS";
-            default -> "BRUTAL  +100% RINGS";
+            case 1 -> "HARD  MORE RINGS";
+            default -> "BRUTAL  DOUBLE RINGS";
         };
     }
 

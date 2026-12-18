@@ -40,10 +40,22 @@ public final class NativeLettering {
     private final int paletteLine;
     private final Map<Character, int[]> runs;
     private final Map<Character, Integer> widths;
+    /** Native pair spacing for ASCII glyphs, {@code previous * 128 + next}. */
+    private final byte[] kerning = new byte[128 * 128];
+    private final int spaceWidth;
 
-    private NativeLettering(Face face, int paletteLine, Map<Character, Image> glyphs) {
+    private NativeLettering(Face face, NativeLetteringSource source, NativeLetteringSource.Face sourceFace,
+                            Map<Character, Image> glyphs) {
         this.face = face;
-        this.paletteLine = paletteLine;
+        this.paletteLine = source.paletteLine(sourceFace);
+        this.spaceWidth = source.spaceWidth(sourceFace);
+        for (char previous : glyphs.keySet()) {
+            for (char next : glyphs.keySet()) {
+                if (previous < 128 && next < 128) {
+                    kerning[previous * 128 + next] = (byte) source.kerning(sourceFace, previous, next);
+                }
+            }
+        }
         int tallest = 1;
         var runs = new HashMap<Character, int[]>();
         var widths = new HashMap<Character, Integer>();
@@ -78,7 +90,7 @@ public final class NativeLettering {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot decode " + face + " lettering from the ROM", e);
         }
-        return glyphs == null || glyphs.isEmpty() ? null : new NativeLettering(face, source.paletteLine(sourceFace), glyphs);
+        return glyphs == null || glyphs.isEmpty() ? null : new NativeLettering(face, source, sourceFace, glyphs);
     }
 
     public Face face() { return face; }
@@ -89,15 +101,32 @@ public final class NativeLettering {
     /** Whether {@code c} draws a glyph; a space always advances instead. */
     public boolean has(char c) { return c == ' ' || runs.containsKey(Character.toUpperCase(c)); }
 
-    /** Pixels advanced by {@code text} at scale 1; a space or missing glyph advances eight. */
+    /**
+     * Pixels advanced by {@code text} at scale 1, with the game's own pair spacing; a space
+     * advances the face's word gap and a missing glyph eight.
+     */
     public int width(String text) {
         Objects.requireNonNull(text, "text");
         int width = 0;
+        char previous = 0;
         for (int i = 0; i < text.length(); i++) {
-            Integer w = widths.get(Character.toUpperCase(text.charAt(i)));
-            width += w == null ? 8 : w;
+            char c = Character.toUpperCase(text.charAt(i));
+            width += advance(previous, c);
+            previous = c;
         }
         return width;
+    }
+
+    /** Kerning before {@code c} plus its advance. */
+    private int advance(char previous, char c) {
+        if (c == ' ') return spaceWidth;
+        Integer w = widths.get(c);
+        int pair = previous < 128 && c < 128 && w != null ? kerning[previous * 128 + c] : 0;
+        return pair + (w == null ? 8 : w);
+    }
+
+    private int pairOffset(char previous, char c) {
+        return c != ' ' && previous < 128 && c < 128 && widths.containsKey(c) ? kerning[previous * 128 + c] : 0;
     }
 
     /**
@@ -125,7 +154,9 @@ public final class NativeLettering {
     /**
      * Draws {@code text} with its top-left at ({@code x}, {@code y}). Each glyph pixel takes
      * {@code colours[index]} (ARGB; index 0 is always transparent, and a transparent entry
-     * skips that index). Lowercase draws as uppercase.
+     * skips that index). Lowercase draws as uppercase. Letters keep the game's own pair
+     * spacing, and where a pair overlaps the earlier letter lies on top, as the game's sprite
+     * pieces do.
      */
     public void draw(PixelCanvas canvas, String text, int x, int y, int scale, int[] colours) {
         Objects.requireNonNull(canvas, "canvas");
@@ -133,9 +164,20 @@ public final class NativeLettering {
         Objects.requireNonNull(colours, "colours");
         if (scale < 1 || scale > 8) throw new IllegalArgumentException("Lettering scale must be 1..8");
         if (colours.length < 16) throw new IllegalArgumentException("Lettering needs sixteen colours");
+        // Like the game's sprite pieces, an earlier letter lies over a later one where pairs overlap:
+        // find the last glyph's position, then draw from the end back to the start.
         int cx = x;
+        char previous = 0;
         for (int i = 0; i < text.length(); i++) {
             char c = Character.toUpperCase(text.charAt(i));
+            cx += advance(previous, c) * scale;
+            previous = c;
+        }
+        for (int i = text.length() - 1; i >= 0; i--) {
+            char c = Character.toUpperCase(text.charAt(i));
+            char before = i == 0 ? 0 : Character.toUpperCase(text.charAt(i - 1));
+            Integer w = widths.get(c);
+            cx -= (c == ' ' ? spaceWidth : w == null ? 8 : w) * scale;
             int[] glyph = runs.get(c);
             if (glyph != null) {
                 for (int r = 0; r < glyph.length; r += 5) {
@@ -145,8 +187,7 @@ public final class NativeLettering {
                             glyph[r + 2] * scale, glyph[r + 3] * scale, argb);
                 }
             }
-            Integer w = widths.get(c);
-            cx += (w == null ? 8 : w) * scale;
+            cx -= pairOffset(before, c) * scale;
         }
     }
 

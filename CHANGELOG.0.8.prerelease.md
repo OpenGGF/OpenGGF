@@ -2918,8 +2918,9 @@ under the matching area heading; see the
   at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card
   headings and the level-select font. Damage numbers, shockwave rings and extra effects are
   gone or thinned, and gameplay is unchanged. The new `NativeLettering` candidate API lets
-  level mods draw the host's ROM menu, title-card and HUD fonts on overlay canvases. Sonic 2
-  supplies all four faces; other games return none for now.
+  level mods draw the host's ROM menu, title-card and HUD fonts on overlay canvases, with the
+  stock cards' own letter spacing. Sonic 2 supplies all four faces; other games return none
+  for now.
 
 - **Mod API release checks** now build sample manifests for the current API
   and check retired and future versions separately. The catalog probe follows
