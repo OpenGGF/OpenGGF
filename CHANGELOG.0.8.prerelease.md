@@ -484,13 +484,26 @@ under the matching area heading; see the
   controls: a round starts once everyone is ready, or 30 seconds after the
   first player readies. The browser lists official rooms first with an
   OFFICIAL tag, and the lobby shows when the next round starts in place of a
-  Start button. Trust is unchanged: they are casual, unverified Quick Chat
-  relay rooms, NEW players join them under the usual rules, and clean rounds
-  count towards hosting. `racing-server official-rooms` lists, closes and
+  Start button. They are casual, unverified Quick Chat relay rooms and NEW
+  players join them under the usual rules. A finish there counts towards
+  hosting only when at least two players finished that round, so racing alone
+  cannot farm trust. `racing-server official-rooms` lists, closes and
   reopens them through the admin listener, with each change audited.
   `racing-server fingerprint` prints a ROM's fingerprint for the configuration,
   and the production pre-start reads `ops/official-rooms.yaml` when present.
   The protocol and Mod API are unchanged.
+
+- **Multiplayer moderation:** a failed verification check no longer bans
+  anyone. It rejects that time and opens a moderation item recording the
+  player, room, track, job, recording and worker. A second failed check
+  within 30 days (both configurable) puts the account on hold: the player
+  leaves their rooms, cannot create, join or ready, can still browse, and
+  earns no trust until a moderator decides. `racing-server moderation` lists
+  items, clears them (the hold lifts and held clean rounds return) or confirms
+  them (a ban), and lifts bans, including older ones. Every decision is
+  audited and survives restarts. Spot checks now run only in official rooms,
+  never in rooms players create. Production still runs no verification
+  workers.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the

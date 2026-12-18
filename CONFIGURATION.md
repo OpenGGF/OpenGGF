@@ -950,7 +950,11 @@ Room members see one another's names and finish times, including in
 private rooms. **Times shared in this room · Unverified** (**SHARED TIMES ·
 UNVERIFIED** in the browser) means the times stay in the room and nobody has
 verified them.
-A relay server can request a recording of your inputs for a spot check.
+In an official room, the master can ask for a recording of your inputs for a spot
+check. Rooms that players create are never spot-checked. A failed check rejects that
+time and goes to a moderator; it is not a ban. A second failed check within 30 days
+puts the account on hold until a moderator reviews both. While on hold you can still
+browse rooms, but you cannot create, join or ready in one.
 
 Room creation offers **Public** and **Private**. Listed public rooms appear in the browser.
 Private rooms are unlisted and require the creation password on every new
@@ -1029,7 +1033,7 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `adminPort` | `27901` | HTTP administration/readiness listener, bound to loopback. Do not publish it from a container. |
 | `adminToken` | required | Literal admin bearer token. Prefer `adminTokenFile` for deployment. |
 | `adminTokenFile` | unset | Read the admin token from a UTF-8 file instead of `adminToken`. Relative file paths resolve against the YAML directory. |
-| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. On a fresh installation, [admit the first host](racing/deploy/README.md#admit-the-first-host) instead of lowering them. |
+| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. On a fresh installation, [admit the first host](racing/deploy/README.md#admit-the-first-host) instead of lowering them. A relay round earns at most one clean round every five minutes. In an official room it counts only when at least two admitted players finished that round; in a player's room a solo finish counts. |
 | `trustedAgeDays` / `trustedCleanRounds` | `14` / `50` | Both requirements apply to creating and joining verified rooms. Non-positive values for either tier's age or round count restore the corresponding default. |
 | `newIdentityCacheSize` | `10000` | Maximum entries in each of the anonymous identity-age cache and the creation-proof reconnect-stamp LRU cache. Stamp eviction requires another creation proof for identities without a durable row. |
 | `newIdentityCacheTtlMinutes` | `60` | Anonymous identity-age cache idle TTL and creation-proof reconnect-stamp lifetime from proof completion. Reconnects update stamp recency without extending its expiry. |
@@ -1044,8 +1048,10 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `verifiedUploadDeadlineSeconds` | `15` | Verified-room upload deadline. |
 | `recordingRetentionDays` | `3` | Recording blob retention before scheduled deletion. |
 | `verdictGraceMillis` | `10000` | Extra verified-room result hold after the upload window. |
-| `spotCheckTopTimes` | `1` | How many top casual relay claims to consider when a matching verifier is available. Non-positive values restore the default. A spot check can trigger an input upload and a sanction. Shared standings stay unverified. |
-| `cheatBanDays` | `0` | Ban after one accepted signed failure, including a casual spot check. A non-positive value means permanent. Missing uploads and infrastructure voids carry no ban. |
+| `spotCheckTopTimes` | `1` | How many top claims of each official-room round to consider when a matching verifier is available. Rooms that players create are never spot-checked. Non-positive values restore the default. A spot check can trigger an input upload and a moderation item. Shared standings stay unverified. |
+| `softBanFailedChecks` | `2` | Undecided failed checks within `softBanWindowDays` that put an identity on hold (a soft ban). One failed check only opens a moderation item, so `1` stops the master; non-positive values restore the default. |
+| `softBanWindowDays` | `30` | How far back failed checks count toward `softBanFailedChecks`. Non-positive values restore the default. The hold itself has no expiry. |
+| `cheatBanDays` | `0` | Length of the ban a moderator's `confirm` decision applies. A non-positive value means permanent. A failed check never bans by itself. Missing uploads and infrastructure voids carry no ban. |
 | `verifierStaleSeconds` | `120` | Worker heartbeat/registration age after which it is unavailable; minimum 120 seconds leaves the 30-second worker heartbeat time to recover from one timed-out request. |
 | `verifierLeaseSeconds` | `300` | Job lease duration before requeue. |
 | `publicBaseUrl` | `""` | Absolute public HTTPS base for recording requests; blank sends a relative path that clients resolve against their master URL. |
@@ -1075,6 +1081,25 @@ stops its token at once and returns its leased jobs to the queue. The list shows
 whether each enrolled worker is registered now and which builds it advertises.
 Enrollments and revocations are kept in the identity database and `admin-audit.jsonl`.
 A worker reads a stored recording only while it holds the lease on that recording's job.
+
+A failed verification check rejects the time and opens a moderation item with the
+identity, room, track, job, recording hash, worker key and time. It does not ban
+and keeps the identity's clean rounds. When an identity has `softBanFailedChecks`
+undecided items opened within `softBanWindowDays`, it is soft-banned: it is removed
+from its rooms, cannot create, join or ready in any room (the refusal reads
+"account on hold while a moderator reviews failed verification checks"), and can
+still connect and browse. Its clean rounds are held and it earns none. The soft ban
+has no expiry and is not the `SANCTIONED` tier; it ends when no item is left open.
+Moderators use `GET /admin/moderation/list` (optional `fingerprint` and `worker`
+query filters), `POST /admin/moderation/decide` (`item`, `outcome` `clear` or
+`confirm`, `by`, `reason`) and `POST /admin/moderation/lift-ban` (`fingerprint`,
+`by`, `reason`), or `racing-server moderation --config master.yaml list|decide|lift-ban ...`.
+`clear` dismisses an item; clearing the last open one lifts the soft ban and
+restores the held clean rounds. `confirm` bans the identity for `cheatBanDays`.
+`lift-ban` lifts an identity's active bans, including bans from before moderation,
+and recomputes its tier; clean rounds held by a ban return, but bans from before
+moderation discarded theirs. Decisions are stamped, never deleted, and every one is
+written to `admin-audit.jsonl`.
 
 The verifier CLI takes `--master https://host:27900`, repeated `--rom /path/game.gen`,
 `--data /path/worker-identity`, and either `--registration-token-file /path/token`

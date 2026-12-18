@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Loopback-only operator endpoint for readiness, sanctions, host admissions, verifier
- * enrollments, official rooms, attack mode, and audit access.
+ * enrollments, official rooms, moderation of failed checks, attack mode, and audit access.
  */
 final class AdminEndpoint implements AutoCloseable {
     private static final int MAX_BODY_BYTES = 64 * 1024;
@@ -59,6 +59,7 @@ final class AdminEndpoint implements AutoCloseable {
         http.createContext("/admin/host-admission/", endpoint::hostAdmission);
         http.createContext("/admin/verifier-enrollment/", endpoint::verifierEnrollment);
         http.createContext("/admin/official-room/", endpoint::officialRoom);
+        http.createContext("/admin/moderation/", endpoint::moderation);
         http.createContext("/admin/audit", endpoint::audit);
         http.createContext("/admin/health", endpoint::health);
         http.setExecutor(executor);
@@ -424,6 +425,213 @@ final class AdminEndpoint implements AutoCloseable {
         } catch (RuntimeException e) {
             respond(exchange, 500, "admin action failed");
         }
+    }
+
+    /**
+     * Moderation of failed verification checks (see {@link ModerationQueue}). {@code list}
+     * shows every item and soft ban, optionally for one identity or one verifier key;
+     * {@code decide} clears or confirms an open item; {@code lift-ban} lifts an identity's bans.
+     * Like the other audited actions, the check, the audit record and the change run together
+     * on the broker loop, so a refused request leaves no record.
+     */
+    private void moderation(HttpExchange exchange) throws IOException {
+        if (!authorize(exchange)) {
+            return;
+        }
+        switch (exchange.getRequestURI().getPath()) {
+            case "/admin/moderation/list" -> listModeration(exchange);
+            case "/admin/moderation/decide" -> decideModeration(exchange);
+            case "/admin/moderation/lift-ban" -> liftBan(exchange);
+            default -> respond(exchange, 404, "not found");
+        }
+    }
+
+    private void listModeration(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "GET")) {
+            return;
+        }
+        try {
+            Map<String, String> query = query(exchange);
+            String identity = optionalFingerprint(query.get("fingerprint"), "fingerprint");
+            String worker = optionalFingerprint(query.get("worker"), "worker");
+            Map<String, Object> result = new LinkedHashMap<>();
+            runBroker(() -> {
+                java.util.List<Map<String, Object>> items = new java.util.ArrayList<>();
+                for (IdentityStore.ModerationItemRecord item : master.moderationItems()) {
+                    if (identity != null && !identity.equals(item.fingerprint())
+                            || worker != null && !worker.equals(item.workerId())) continue;
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", item.id());
+                    row.put("open", item.open());
+                    row.put("fingerprint", item.fingerprint());
+                    row.put("roomId", item.roomId());
+                    row.put("trackKey", item.trackKey());
+                    row.put("jobId", item.jobId());
+                    row.put("attemptRef", item.attemptRef());
+                    row.put("recordingHash", item.recordingHash());
+                    row.put("result", item.result());
+                    row.put("worker", item.workerId());
+                    row.put("openedAt", instant(item.openedAtMillis()));
+                    row.put("decidedAt", item.open() ? null : instant(item.decidedAtMillis()));
+                    row.put("outcome", item.outcome() == null ? null
+                            : item.outcome().toLowerCase(java.util.Locale.ROOT));
+                    row.put("decidedBy", item.decidedBy());
+                    row.put("decisionReason", item.decisionReason());
+                    items.add(row);
+                }
+                java.util.List<Map<String, Object>> softBans = new java.util.ArrayList<>();
+                for (IdentityStore.SoftBanRecord ban : master.softBans()) {
+                    if (identity != null && !identity.equals(ban.fingerprint())) continue;
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("fingerprint", ban.fingerprint());
+                    row.put("active", ban.active());
+                    row.put("startedAt", instant(ban.startedAtMillis()));
+                    row.put("triggerItem", ban.triggerItemId());
+                    row.put("liftedAt", ban.active() ? null : instant(ban.liftedAtMillis()));
+                    row.put("liftedBy", ban.liftedBy());
+                    row.put("liftReason", ban.liftReason());
+                    softBans.add(row);
+                }
+                result.put("items", items);
+                result.put("softBans", softBans);
+            });
+            byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(result);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, json.length);
+            exchange.getResponseBody().write(json);
+            exchange.close();
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void decideModeration(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        try {
+            Map<String, Object> body = body(exchange);
+            long item = positiveNumber(body, "item");
+            ModerationQueue.Outcome outcome = ModerationQueue.Outcome.parse(
+                    requiredString(body, "outcome"));
+            String by = operatorText(body, "by");
+            String reason = operatorText(body, "reason");
+            AtomicReference<ModerationQueue.Decision> decided = new AtomicReference<>();
+            runBroker(() -> {
+                IdentityStore.ModerationItemRecord current = master.moderationItems().stream()
+                        .filter(candidate -> candidate.id() == item).findFirst()
+                        .orElseThrow(() -> new Refused(404, "no moderation item with this id"));
+                if (!current.open()) {
+                    throw new Refused(409, "moderation item already decided: "
+                            + current.outcome().toLowerCase(java.util.Locale.ROOT));
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("item", item);
+                details.put("fingerprint", current.fingerprint());
+                details.put("by", by);
+                appendAudit("moderation:" + outcome.label(), reason, System.currentTimeMillis(),
+                        details);
+                decided.set(master.decideModeration(item, outcome, by, reason));
+            });
+            ModerationQueue.Decision decision = decided.get();
+            StringBuilder message = new StringBuilder("ok: item ").append(item).append(' ')
+                    .append(outcome == ModerationQueue.Outcome.CLEAR ? "cleared" : "confirmed");
+            if (outcome == ModerationQueue.Outcome.CONFIRM) message.append("; identity banned");
+            message.append("; ").append(decision.openItemsLeft()).append(" open item(s) left");
+            if (decision.softBanLifted()) {
+                message.append("; soft ban lifted; restored ")
+                        .append(decision.cleanRoundsRestored()).append(" clean round(s)");
+            }
+            respond(exchange, 200, message.toString());
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void liftBan(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        try {
+            Map<String, Object> body = body(exchange);
+            String fingerprint = fingerprint(body);
+            String by = operatorText(body, "by");
+            String reason = operatorText(body, "reason");
+            AtomicReference<TrustLadder.BanLift> lifted = new AtomicReference<>();
+            runBroker(() -> {
+                if (!master.hasActiveBan(fingerprint)) {
+                    throw new Refused(404, "no active ban for this identity");
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("fingerprint", fingerprint);
+                details.put("by", by);
+                appendAudit("moderation:lift-ban", reason, System.currentTimeMillis(), details);
+                try {
+                    lifted.set(master.liftBan(fingerprint, by, reason));
+                } catch (ModerationQueue.Refused none) {
+                    throw new Refused(404, none.getMessage());
+                }
+            });
+            TrustLadder.BanLift lift = lifted.get();
+            respond(exchange, 200, "ok: lifted " + lift.bansLifted() + " ban(s); restored "
+                    + lift.cleanRoundsRestored() + " clean round(s); tier "
+                    + lift.tier().name());
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private static Map<String, String> query(HttpExchange exchange) {
+        Map<String, String> values = new LinkedHashMap<>();
+        String raw = exchange.getRequestURI().getRawQuery();
+        if (raw == null || raw.isEmpty()) {
+            return values;
+        }
+        for (String pair : raw.split("&")) {
+            int split = pair.indexOf('=');
+            if (split <= 0) throw new IllegalArgumentException("invalid query");
+            String key = java.net.URLDecoder.decode(pair.substring(0, split), StandardCharsets.UTF_8);
+            String value = java.net.URLDecoder.decode(pair.substring(split + 1), StandardCharsets.UTF_8);
+            if (values.put(key, value) != null) throw new IllegalArgumentException("repeated " + key);
+        }
+        return values;
+    }
+
+    private static String optionalFingerprint(String value, String name) {
+        if (value == null) return null;
+        if (!FINGERPRINT.matcher(value).matches()) {
+            throw new IllegalArgumentException(
+                    name + " must be 64 lowercase hexadecimal characters");
+        }
+        return value;
+    }
+
+    private static long positiveNumber(Map<String, Object> body, String key) {
+        Object value = body.get(key);
+        long number;
+        if (value instanceof Number given && given.doubleValue() == given.longValue()) {
+            number = given.longValue();
+        } else if (value instanceof String text && text.matches("[0-9]{1,18}")) {
+            number = Long.parseLong(text);
+        } else {
+            throw new IllegalArgumentException(key + " must be a positive whole number");
+        }
+        if (number < 1) throw new IllegalArgumentException(key + " must be a positive whole number");
+        return number;
+    }
+
+    private static String instant(long millis) {
+        return java.time.Instant.ofEpochMilli(millis).toString();
     }
 
     private static String fingerprint(Map<String, Object> body) {

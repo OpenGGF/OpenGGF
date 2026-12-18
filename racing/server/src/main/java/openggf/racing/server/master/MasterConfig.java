@@ -51,11 +51,20 @@ public record MasterConfig(
         long maxRecordingStorageBytes,
         long recordingUploadMinIntervalMillis,
         String chatModeLimit,
-        List<OfficialRoomConfig> officialRooms) {
+        List<OfficialRoomConfig> officialRooms,
+        int softBanFailedChecks,
+        long softBanWindowDays) {
     private static final long MIN_VERIFIER_STALE_SECONDS = 120;
 
     public MasterConfig {
         officialRooms = officialRooms == null ? List.of() : List.copyOf(officialRooms);
+        // Repeated failed checks soft-ban an identity until a moderator decides them; one
+        // failure alone never does (see ModerationQueue).
+        softBanFailedChecks = softBanFailedChecks <= 0 ? 2 : softBanFailedChecks;
+        if (softBanFailedChecks < 2) {
+            throw new IllegalArgumentException("softBanFailedChecks must be at least 2");
+        }
+        softBanWindowDays = softBanWindowDays <= 0 ? 30 : softBanWindowDays;
         chatModeLimit = chatModeLimit == null ? "QUICK_CHAT" : chatModeLimit;
         if (com.openggf.net.protocol.ChatMode.parse(chatModeLimit) == null) {
             throw new IllegalArgumentException("chatModeLimit must be FULL_CHAT, QUICK_CHAT or OFF");
@@ -101,6 +110,35 @@ public record MasterConfig(
                 ? 512L * 1024 * 1024 : maxRecordingStorageBytes;
         recordingUploadMinIntervalMillis = recordingUploadMinIntervalMillis <= 0
                 ? 1_000 : recordingUploadMinIntervalMillis;
+    }
+
+    /** Source compatibility for configurations without moderation settings. */
+    public MasterConfig(Integer port, String tlsCertPath, String tlsKeyPath,
+                        boolean plaintextForTest, String dbPath, Integer adminPort,
+                        String adminToken, long establishedAgeHours,
+                        int establishedCleanRounds, long trustedAgeDays,
+                        int trustedCleanRounds, int identityPowBits,
+                        int attackModePowBits, boolean attackMode,
+                        int maxRoomsPerIdentity, int maxRoomsPerIp,
+                        long roomHeartbeatTimeoutSeconds, int browserPageSize,
+                        long identityGcInactiveDays, int newIdentityCacheSize,
+                        long newIdentityCacheTtlMinutes, int maxRecordingBytes,
+                        long uploadDeadlineSeconds, long verifiedUploadDeadlineSeconds,
+                        long recordingRetentionDays, long verdictGraceMillis,
+                        int spotCheckTopTimes, long cheatBanDays,
+                        String verifierRegistrationToken, long verifierStaleSeconds,
+                        long verifierLeaseSeconds, String publicBaseUrl,
+                        long maxRecordingStorageBytes, long recordingUploadMinIntervalMillis,
+                        String chatModeLimit, List<OfficialRoomConfig> officialRooms) {
+        this(port, tlsCertPath, tlsKeyPath, plaintextForTest, dbPath, adminPort, adminToken,
+                establishedAgeHours, establishedCleanRounds, trustedAgeDays, trustedCleanRounds,
+                identityPowBits, attackModePowBits, attackMode, maxRoomsPerIdentity, maxRoomsPerIp,
+                roomHeartbeatTimeoutSeconds, browserPageSize, identityGcInactiveDays,
+                newIdentityCacheSize, newIdentityCacheTtlMinutes, maxRecordingBytes,
+                uploadDeadlineSeconds, verifiedUploadDeadlineSeconds, recordingRetentionDays,
+                verdictGraceMillis, spotCheckTopTimes, cheatBanDays, verifierRegistrationToken,
+                verifierStaleSeconds, verifierLeaseSeconds, publicBaseUrl, maxRecordingStorageBytes,
+                recordingUploadMinIntervalMillis, chatModeLimit, officialRooms, 0, 0);
     }
 
     /** Source compatibility for configurations without official rooms. */
@@ -208,7 +246,8 @@ public record MasterConfig(
                 maxRecordingBytes, uploadDeadlineSeconds, verifiedUploadDeadlineSeconds,
                 recordingRetentionDays, verdictGraceMillis, spotCheckTopTimes, cheatBanDays,
                 verifierRegistrationToken, verifierStaleSeconds, verifierLeaseSeconds, publicBaseUrl,
-                maxRecordingStorageBytes, recordingUploadMinIntervalMillis, chatModeLimit, rooms);
+                maxRecordingStorageBytes, recordingUploadMinIntervalMillis, chatModeLimit, rooms,
+                softBanFailedChecks, softBanWindowDays);
     }
 
     /** The requested relay mode restricted by the public server's configured maximum. */

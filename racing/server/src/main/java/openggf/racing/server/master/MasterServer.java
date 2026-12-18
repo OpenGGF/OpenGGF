@@ -135,9 +135,9 @@ public final class MasterServer implements AutoCloseable {
                     workerId -> enrollments.activeVerifierEnrollment(workerId).isPresent());
             VerificationJobQueue verificationJobs = new VerificationJobQueue(clock,
                     config.verifierLeaseSeconds() * 1000L);
-            VerdictConsequences verdictConsequences = new VerdictConsequences(
-                    store, ladder, clock, config.cheatBanDays() <= 0 ? 0
-                    : config.cheatBanDays() * 24L * 3_600_000L);
+            ModerationQueue moderation = new ModerationQueue(store, ladder, clock,
+                    ModerationQueue.Policy.of(config));
+            VerdictConsequences verdictConsequences = new VerdictConsequences(store, moderation);
             RelayRoomManager relays = new RelayRoomManager(masterIdentity, ladder,
                     profiles, roomLoops, brokerLoop, clock,
                     registry::heartbeat,
@@ -175,12 +175,8 @@ public final class MasterServer implements AutoCloseable {
                             MasterHttpRoutes routes = new MasterHttpRoutes(config,
                                     broker::fingerprintForSessionToken, recordingBlobs,
                                     verifiers, verificationJobs, verdictConsequences,
-                                    clock, brokerLoop, (job, pass) -> {
-                                        if (!pass) {
-                                            broker.revokeSanctioned(job.identityFingerprint());
-                                        }
-                                        relays.onVerdict(job, pass);
-                                    },
+                                    clock, brokerLoop, (job, pass) ->
+                                            routeVerdict(broker, relays, job, pass),
                                     lastUploadByIdentity, httpAdmission);
                             pipeline.addLast(routes.pipelineGuard());
                             pipeline.addLast(new HttpObjectAggregator(
@@ -245,6 +241,20 @@ public final class MasterServer implements AutoCloseable {
             brokerGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
             throw failure;
         }
+    }
+
+    /**
+     * After a worker's verdict is recorded: a failure that soft-banned the identity takes it
+     * out of its rooms (a ban, if an operator issued one meanwhile, disconnects it), and the
+     * verdict reaches the room. Runs on the broker loop.
+     */
+    private static void routeVerdict(RoomBroker broker, RelayRoomManager relays,
+                                     VerificationJobQueue.Job job, boolean pass) {
+        if (!pass) {
+            broker.revokeSanctioned(job.identityFingerprint());
+            broker.enforceSoftBan(job.identityFingerprint());
+        }
+        relays.onVerdict(job, pass);
     }
 
     /** Start-up waits until every configured official room is listed. */
@@ -351,6 +361,62 @@ public final class MasterServer implements AutoCloseable {
     /** Every recorded verifier enrollment, active and revoked; invoked on the broker loop. */
     List<IdentityStore.VerifierEnrollmentRecord> verifierEnrollments() {
         return store.verifierEnrollments();
+    }
+
+    /** Every moderation item, open and decided; invoked on the broker loop. */
+    List<IdentityStore.ModerationItemRecord> moderationItems() {
+        return verdictConsequences.moderation().items();
+    }
+
+    /** Every soft ban, active and lifted; invoked on the broker loop. */
+    List<IdentityStore.SoftBanRecord> softBans() {
+        return verdictConsequences.moderation().softBans();
+    }
+
+    /** Whether the identity is soft-banned now; invoked on the broker loop. */
+    boolean isSoftBanned(String fingerprint) {
+        return ladder.isSoftBanned(fingerprint);
+    }
+
+    /**
+     * A moderator's decision on one item, invoked on the broker loop. A confirmation bans the
+     * identity and disconnects it.
+     */
+    ModerationQueue.Decision decideModeration(long itemId, ModerationQueue.Outcome outcome,
+                                              String decidedBy, String reason) {
+        ModerationQueue.Decision decision = verdictConsequences.moderation()
+                .decide(itemId, outcome, decidedBy, reason);
+        if (outcome == ModerationQueue.Outcome.CONFIRM) {
+            broker.revokeSanctioned(decision.item().fingerprint());
+        }
+        return decision;
+    }
+
+    /** Lifts an identity's active bans and restores its tier; invoked on the broker loop. */
+    TrustLadder.BanLift liftBan(String fingerprint, String liftedBy, String reason) {
+        return verdictConsequences.moderation().liftBan(fingerprint, liftedBy, reason);
+    }
+
+    /** Whether the identity has an active BAN; invoked on the broker loop. */
+    boolean hasActiveBan(String fingerprint) {
+        return ladder.hasActiveBan(fingerprint);
+    }
+
+    /** The identity's tier now; invoked on the broker loop. */
+    TrustLadder.Tier tierOf(String fingerprint) {
+        return ladder.tierOf(fingerprint);
+    }
+
+    /**
+     * Test-only: records a worker's failed verdict on {@code job} exactly as the verdict route
+     * does, then routes it; invoked on the broker loop.
+     */
+    public void failCheckForTest(VerificationJobQueue.Job job, String workerId) {
+        boolean pass = verdictConsequences.apply(new IdentityStore.VerdictRecord(
+                job.identityFingerprint(), job.attemptRef(), job.inputRecordingHashHex(),
+                com.openggf.net.protocol.VerdictCodec.RESULT_FAIL_DIVERGENT, "test-signature",
+                System.currentTimeMillis()), workerId, job);
+        routeVerdict(broker, relays, job, pass);
     }
 
     /** Test-only deterministic promotion, invoked on the broker loop. */

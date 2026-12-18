@@ -43,6 +43,32 @@ public interface IdentityStore extends AutoCloseable {
         }
     }
 
+    /**
+     * One failed verification check waiting for, or given, a moderator's decision. The item is
+     * open while {@code decidedAtMillis} is zero; a decision stamps it and the row stays as
+     * history. {@code outcome} is {@code CLEAR} or {@code CONFIRM} once decided.
+     */
+    record ModerationItemRecord(long id, String fingerprint, String roomId, String trackKey,
+                                String jobId, String attemptRef, String recordingHash,
+                                String result, String workerId, long openedAtMillis,
+                                long decidedAtMillis, String outcome, String decidedBy,
+                                String decisionReason) {
+        public boolean open() {
+            return decidedAtMillis == 0;
+        }
+    }
+
+    /**
+     * A soft ban: the identity may connect and browse but not create, join or ready in a room.
+     * It is active while {@code liftedAtMillis} is zero; lifting stamps the row.
+     */
+    record SoftBanRecord(long id, String fingerprint, long startedAtMillis, long triggerItemId,
+                         long liftedAtMillis, String liftedBy, String liftReason) {
+        public boolean active() {
+            return liftedAtMillis == 0;
+        }
+    }
+
     Optional<IdentityRecord> find(String fingerprint);
 
     void persistOnDurableEvent(String fingerprint, long firstSeenMillis, long nowMillis);
@@ -88,6 +114,46 @@ public interface IdentityStore extends AutoCloseable {
 
     /** Every enrollment, active and revoked, oldest first. */
     List<VerifierEnrollmentRecord> verifierEnrollments();
+
+    /**
+     * Stamps every active BAN of {@code fingerprint} as lifted, keeping the sanction rows; a
+     * lifted ban no longer counts as active. Returns how many bans were lifted.
+     */
+    int liftActiveBans(String fingerprint, String liftedBy, String reason, long nowMillis);
+
+    /**
+     * Moves the identity's clean rounds into an open hold for {@code cause}, leaving it with
+     * none. Returns the rounds held; nothing is recorded when it had none.
+     */
+    int holdCleanRounds(String fingerprint, String cause, long nowMillis);
+
+    /** Returns every open hold's rounds to the identity, stamping the holds; returns the total. */
+    int releaseCleanRoundHolds(String fingerprint, String releasedBy, String reason,
+                               long nowMillis);
+
+    /** Records an open moderation item and returns its id. */
+    long openModerationItem(ModerationItemRecord item);
+
+    Optional<ModerationItemRecord> moderationItem(long id);
+
+    /** Every moderation item, open and decided, oldest first. */
+    List<ModerationItemRecord> moderationItems();
+
+    /** Open items of {@code fingerprint} opened at or after {@code sinceMillis}. */
+    int openModerationItemsSince(String fingerprint, long sinceMillis);
+
+    /** Stamps an open item with its decision; returns false when it was not open. */
+    boolean decideModerationItem(long id, String outcome, String decidedBy, String reason,
+                                 long nowMillis);
+
+    /** Starts a soft ban; returns false when the identity already has an active one. */
+    boolean startSoftBan(String fingerprint, long triggerItemId, long nowMillis);
+
+    /** Lifts the active soft ban, keeping it as history; returns false when none is active. */
+    boolean liftSoftBan(String fingerprint, String liftedBy, String reason, long nowMillis);
+
+    /** Every soft ban, active and lifted, oldest first. */
+    List<SoftBanRecord> softBans();
 
     @Override
     void close();

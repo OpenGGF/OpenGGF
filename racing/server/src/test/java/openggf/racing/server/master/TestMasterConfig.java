@@ -36,6 +36,24 @@ class TestMasterConfig {
     }
 
     @Test
+    void oneFailedCheckNeverSoftBansAndTheWindowIsConfigurable(@TempDir Path dir) throws Exception {
+        MasterConfig defaults = MasterConfig.defaults();
+        assertEquals(2, defaults.softBanFailedChecks());
+        assertEquals(30, defaults.softBanWindowDays());
+        Path yaml = dir.resolve("master.yaml");
+        Files.writeString(yaml, "softBanFailedChecks: 3\nsoftBanWindowDays: 7\n");
+        MasterConfig custom = MasterConfig.load(yaml);
+        assertEquals(3, custom.softBanFailedChecks());
+        assertEquals(7, custom.softBanWindowDays());
+        assertEquals(3, custom.withOfficialRooms(java.util.List.of()).softBanFailedChecks());
+        Files.writeString(yaml, "softBanFailedChecks: 0\nsoftBanWindowDays: -1\n");
+        assertEquals(2, MasterConfig.load(yaml).softBanFailedChecks());
+        assertEquals(30, MasterConfig.load(yaml).softBanWindowDays());
+        Files.writeString(yaml, "softBanFailedChecks: 1\n");
+        assertThrows(IOException.class, () -> MasterConfig.load(yaml));
+    }
+
+    @Test
     void shippedExampleIsTheCasualRelayLaunchModeWithTlsAndNoWorkers(@TempDir Path dir)
             throws Exception {
         MasterConfig defaults = MasterConfig.defaults();
