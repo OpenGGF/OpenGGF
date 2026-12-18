@@ -126,8 +126,11 @@ public final class MasterServer implements AutoCloseable {
             BundledProfileSource profiles = new BundledProfileSource();
             RecordingBlobStore recordingBlobs = new RecordingBlobStore(
                     dataDir.resolve("recordings"));
+            SqliteIdentityStore enrollments = store;
+            // Only operator-enrolled keys register as workers; see enrollVerifier.
             VerifierRegistry verifiers = new VerifierRegistry(clock,
-                    config.verifierStaleSeconds() * 1000L);
+                    config.verifierStaleSeconds() * 1000L,
+                    workerId -> enrollments.activeVerifierEnrollment(workerId).isPresent());
             VerificationJobQueue verificationJobs = new VerificationJobQueue(clock,
                     config.verifierLeaseSeconds() * 1000L);
             VerdictConsequences verdictConsequences = new VerdictConsequences(
@@ -278,6 +281,34 @@ public final class MasterServer implements AutoCloseable {
     /** Every recorded host admission, active and withdrawn; invoked on the broker loop. */
     List<IdentityStore.HostAdmissionRecord> hostAdmissions() {
         return store.hostAdmissions();
+    }
+
+    /**
+     * Operator enrollment of one verifier key; invoked on the broker loop by the admin
+     * endpoint. Returns false when the key is already enrolled.
+     */
+    boolean enrollVerifier(String workerId, String enrolledBy, String operatedBy, String reason) {
+        return store.addVerifierEnrollment(new IdentityStore.VerifierEnrollmentRecord(workerId,
+                enrolledBy, operatedBy, reason, System.currentTimeMillis(), 0, null, null));
+    }
+
+    /**
+     * Revokes a verifier key, invoked on the broker loop. Its token stops working at once and
+     * its leased jobs return to the queue for another worker. Returns the number of released
+     * leases, or -1 when the key had no active enrollment.
+     */
+    int revokeVerifier(String workerId, String revokedBy, String reason) {
+        if (!store.revokeVerifierEnrollment(workerId, revokedBy, reason,
+                System.currentTimeMillis())) {
+            return -1;
+        }
+        verifiers.revoke(workerId);
+        return verificationJobs.releaseLeasesOf(workerId);
+    }
+
+    /** Every recorded verifier enrollment, active and revoked; invoked on the broker loop. */
+    List<IdentityStore.VerifierEnrollmentRecord> verifierEnrollments() {
+        return store.verifierEnrollments();
     }
 
     /** Test-only deterministic promotion, invoked on the broker loop. */

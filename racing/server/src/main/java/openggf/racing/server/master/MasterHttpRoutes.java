@@ -45,7 +45,8 @@ public final class MasterHttpRoutes extends SimpleChannelInboundHandler<FullHttp
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final System.Logger LOG = System.getLogger(MasterHttpRoutes.class.getName());
 
-    private record RegisterRequest(String pubKeyBase64, Set<String> fingerprints) { }
+    private record RegisterRequest(String pubKeyBase64, Set<String> fingerprints,
+                                   Long issuedAtMillis, String proofBase64) { }
     private record RegisterResponse(String workerId, String workerToken) { }
     private record VerdictRequest(String jobId, String result, String signatureBase64) { }
     private record RequestData(HttpMethod method, String path, String authorization,
@@ -394,6 +395,11 @@ public final class MasterHttpRoutes extends SimpleChannelInboundHandler<FullHttp
         if (request.method().equals(HttpMethod.GET)
                 && request.path().startsWith("/recordings/")) {
             String hash = recordingHash(request.path());
+            if (!jobs.holdsLease(worker.orElseThrow().workerId(), hash)) {
+                // Workers handle identifiable attempts: a worker reads only the recording of
+                // a job it currently leases, never retained recordings by hash.
+                return response(HttpResponseStatus.FORBIDDEN);
+            }
             Optional<byte[]> recording = blobs.get(hash);
             if (recording.isEmpty()) {
                 return response(HttpResponseStatus.NOT_FOUND);
@@ -460,16 +466,33 @@ public final class MasterHttpRoutes extends SimpleChannelInboundHandler<FullHttp
         if (!registrationToken.equals(bearer(request.authorization()))) {
             return response(HttpResponseStatus.UNAUTHORIZED);
         }
+        final byte[] publicKey;
+        final Set<String> fingerprints;
+        final long issuedAtMillis;
+        final byte[] proof;
         try {
             RegisterRequest registration = JSON.readValue(request.body(), RegisterRequest.class);
-            byte[] publicKey = Base64.getDecoder().decode(registration.pubKeyBase64());
-            VerifierRegistry.Worker worker = verifiers.register(publicKey,
-                    registration.fingerprints() == null ? Set.of()
-                            : registration.fingerprints());
-            return json(HttpResponseStatus.OK,
-                    new RegisterResponse(worker.workerId(), worker.workerToken()));
+            publicKey = Base64.getDecoder().decode(registration.pubKeyBase64());
+            fingerprints = registration.fingerprints() == null ? Set.of()
+                    : Set.copyOf(registration.fingerprints());
+            issuedAtMillis = registration.issuedAtMillis() == null ? Long.MIN_VALUE
+                    : registration.issuedAtMillis();
+            proof = registration.proofBase64() == null ? new byte[0]
+                    : Base64.getDecoder().decode(registration.proofBase64());
         } catch (Exception invalid) {
             return response(HttpResponseStatus.BAD_REQUEST);
+        }
+        if (!VerifierRegistrationProof.verify(publicKey, fingerprints, issuedAtMillis, proof,
+                clock.getAsLong())) {
+            // No proof of the private key, a replayed proof or a skewed worker clock.
+            return response(HttpResponseStatus.UNAUTHORIZED);
+        }
+        try {
+            VerifierRegistry.Worker worker = verifiers.register(publicKey, fingerprints);
+            return json(HttpResponseStatus.OK,
+                    new RegisterResponse(worker.workerId(), worker.workerToken()));
+        } catch (VerifierRegistry.NotEnrolledException notEnrolled) {
+            return response(HttpResponseStatus.FORBIDDEN);
         }
     }
 

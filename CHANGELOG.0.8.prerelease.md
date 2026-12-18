@@ -464,6 +464,15 @@ under the matching area heading; see the
   passwords, a stopped service, LAN and solo play against a staging master.
   The server distribution no longer ships JUnit, Mockito, ArchUnit or Byte
   Buddy, and its build refuses a runtime library that contains them.
+  Verification workers are now admitted one at a time. The shared
+  registration token no longer admits a worker by itself: the operator
+  enrolls each worker's key with `racing-server verifier-enrollment`, and the
+  worker proves it holds that key when it registers. `racing-server verifier
+  --print-identity` shows the key to enroll. Revoking one worker stops its
+  access at once and hands its unfinished jobs to another worker. A worker
+  can download only the recording of the job it is checking right now, not
+  any other stored recording. Production still runs with no workers; see the
+  [official-room verification plan](docs/architecture/plans/2026-12-18-official-room-verification.md).
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the

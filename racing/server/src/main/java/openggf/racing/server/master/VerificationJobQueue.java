@@ -164,6 +164,39 @@ public final class VerificationJobQueue {
         return Optional.empty();
     }
 
+    /**
+     * Whether {@code workerId} holds an unexpired lease on a job for this recording. A worker
+     * may read only the recordings of the jobs it is currently replaying.
+     */
+    public boolean holdsLease(String workerId, String recordingHashHex) {
+        long now = clock.getAsLong();
+        for (Entry entry : entries.values()) {
+            if (entry.state == State.LEASED && now < entry.leaseExpiresAtMillis
+                    && java.util.Objects.equals(entry.leasedWorkerId, workerId)
+                    && entry.job.inputRecordingHashHex().equalsIgnoreCase(recordingHashHex)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns every job leased to {@code workerId} to the queue at once, for a revoked worker.
+     * The jobs stay valid evidence; another worker replays them. Returns how many moved.
+     */
+    public int releaseLeasesOf(String workerId) {
+        int released = 0;
+        for (Entry entry : entries.values()) {
+            if (entry.state == State.LEASED
+                    && java.util.Objects.equals(entry.leasedWorkerId, workerId)) {
+                entry.state = State.QUEUED;
+                entry.leasedWorkerId = null;
+                released++;
+            }
+        }
+        return released;
+    }
+
     public Optional<Job> complete(String jobId, String workerId) {
         Entry entry = entries.get(jobId);
         if (entry == null || entry.state != State.LEASED

@@ -70,6 +70,26 @@ class TestVerifierMain {
     }
 
     @Test
+    void printIdentityShowsTheKeyFingerprintTheMasterEnrollsWithoutContactingIt(
+            @TempDir Path dir) throws Exception {
+        Path data = dir.resolve("worker-data");
+        var out = new java.io.ByteArrayOutputStream();
+        VerifierMain.printIdentity(new String[] {"--print-identity", "--data", data.toString()},
+                new java.io.PrintStream(out, true));
+        String printed = out.toString().strip();
+        assertEquals(com.openggf.net.identity.PlayerIdentity.loadOrCreate(data).fingerprint(),
+                printed);
+        assertTrue(printed.matches("[0-9a-f]{64}"), printed);
+        out.reset();
+        VerifierMain.printIdentity(new String[] {"--data", data.toString(), "--print-identity"},
+                new java.io.PrintStream(out, true));
+        assertEquals(printed, out.toString().strip(), "the existing key is reused");
+        assertThrows(IllegalArgumentException.class, () -> VerifierMain.printIdentity(
+                new String[] {"--print-identity", "--master", "https://race.example"},
+                new java.io.PrintStream(out, true)));
+    }
+
+    @Test
     void stoppingDuringRegistrationPreventsLeasingAJob() {
         boolean[] stopping = {false};
         VerifierLoop.Cycle cycle = VerifierMain.registeringCycle(() -> stopping[0] = true,

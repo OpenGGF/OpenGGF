@@ -1033,7 +1033,7 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `trustedAgeDays` / `trustedCleanRounds` | `14` / `50` | Both requirements apply to creating and joining verified rooms. Non-positive values for either tier's age or round count restore the corresponding default. |
 | `newIdentityCacheSize` | `10000` | Maximum entries in each of the anonymous identity-age cache and the creation-proof reconnect-stamp LRU cache. Stamp eviction requires another creation proof for identities without a durable row. |
 | `newIdentityCacheTtlMinutes` | `60` | Anonymous identity-age cache idle TTL and creation-proof reconnect-stamp lifetime from proof completion. Reconnects update stamp recency without extending its expiry. |
-| `verifierRegistrationToken` | disabled | Shared bootstrap token required by `openggf-verifier` workers. Keep it secret and rotate it if disclosed. Leave both forms unset for the casual relay [launch mode](racing/deploy/README.md#launch-mode); registration then answers 404. |
+| `verifierRegistrationToken` | disabled | Turns worker registration on. A worker needs this shared token **and** an operator enrollment of its own key (see below); the token alone admits nobody. Keep it secret and rotate it if disclosed. Leave both forms unset for the casual relay [launch mode](racing/deploy/README.md#launch-mode); registration then answers 404. |
 | `verifierRegistrationTokenFile` | unset | File-backed alternative to `verifierRegistrationToken`, resolved like `adminTokenFile`. |
 | `maxRecordingBytes` | `65536` | Maximum accepted input-only attempt recording size. |
 | `maxRecordingStorageBytes` | `536870912` | Maximum total bytes retained in the content-addressed recording store; new uploads receive HTTP 507 when full. |
@@ -1063,6 +1063,16 @@ Operator host admissions use `POST /admin/host-admission/grant` (`fingerprint`,
 `racing-server host-admission --config master.yaml grant|withdraw|list ...` calls
 them the same way; see [admit the first host](racing/deploy/README.md#admit-the-first-host).
 Grants and withdrawals are kept in the identity database and `admin-audit.jsonl`.
+Verifier enrollments use `POST /admin/verifier-enrollment/enroll` (`fingerprint`,
+`enrolledBy`, `operatedBy`, `reason`), `POST /admin/verifier-enrollment/revoke`
+(`fingerprint`, `revokedBy`, `reason`) and `GET /admin/verifier-enrollment/list`,
+or `racing-server verifier-enrollment --config master.yaml enroll|revoke|list ...`.
+Only an enrolled worker key registers, and the worker signs its registration with
+that key; its clock must be within five minutes of the master's. Revoking a key
+stops its token at once and returns its leased jobs to the queue. The list shows
+whether each enrolled worker is registered now and which builds it advertises.
+Enrollments and revocations are kept in the identity database and `admin-audit.jsonl`.
+A worker reads a stored recording only while it holds the lease on that recording's job.
 
 The verifier CLI takes `--master https://host:27900`, repeated `--rom /path/game.gen`,
 `--data /path/worker-identity`, and either `--registration-token-file /path/token`
@@ -1072,6 +1082,9 @@ transport failures. `--shutdown-grace-seconds` (default 30, range 1–300) stops
 polls on shutdown and bounds the wait for an active cycle to finish; allow a longer
 container stop timeout. `--once` performs one registration/poll cycle and reports
 failure instead of retrying indefinitely. Heartbeats do not renew job leases.
+`racing-server verifier --data /path/worker-identity --print-identity` creates the
+worker key if needed and prints the fingerprint the master's operator enrolls; it
+contacts nothing.
 See [Docker deployment](racing/deploy/README.md) for the same configuration with
 standalone images or Compose, including TLS, mounts, restart limits and backups.
 
