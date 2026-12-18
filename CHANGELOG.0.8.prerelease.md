@@ -480,14 +480,20 @@ under the matching area heading; see the
   named by `officialRoomsFile`): game, tracks, room size, round length,
   determinism fingerprint, and whether the next track follows the list or a
   vote. The master opens them at start, keeps them listed while empty, reopens
-  one that stops, and refuses to start on an invalid entry. Nobody holds host
-  controls: a round starts once everyone is ready, or 30 seconds after the
-  first player readies. The browser lists official rooms first with an
-  OFFICIAL tag, and the lobby shows when the next round starts in place of a
+  one that stops, and refuses to start on an invalid entry, including a
+  determinism fingerprint that is not what `racing-server fingerprint` prints
+  (such as a placeholder), which would otherwise refuse every player. Nobody
+  holds host controls: a round starts once everyone is ready, or 30 seconds
+  after the first player readies. The browser lists official rooms first with
+  an OFFICIAL tag and shows the track a room races next as soon as its lobby
+  announces it, and the lobby shows when the next round starts in place of a
   Start button. Trust is unchanged: they are casual, unverified Quick Chat
   relay rooms, NEW players join them under the usual rules, and clean rounds
   count towards hosting. `racing-server official-rooms` lists, closes and
-  reopens them through the admin listener, with each change audited.
+  reopens them through the admin listener, with each change audited; players
+  in a room an operator closes are told the server closed it. Any relay room
+  now closes with its reason, so its players read "The server closed this
+  room" or "The host left and the room closed" instead of a lost connection.
   `racing-server fingerprint` prints a ROM's fingerprint for the configuration,
   and the production pre-start reads `ops/official-rooms.yaml` when present.
   The protocol and Mod API are unchanged.

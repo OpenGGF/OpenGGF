@@ -773,6 +773,35 @@ class TestRaceSession {
     }
 
     @Test
+    void aRoomThatClosesOnPurposeSaysWhyInWordsThatFitTheBrowser() {
+        RaceSession session = session("guest", settings(27888), new MemoryModStorage(), new Launches(), () -> 0);
+        // The reasons relay rooms close with: an operator's close and the host leaving. Anything
+        // else (a raw or local reason) still reads as a lost connection.
+        String[][] cases = {
+                {RoomCloseNotice.OPERATOR_CLOSED_REASON, "The server closed this room", "ROOM CLOSED"},
+                {RoomCloseNotice.RELAY_HOST_LEFT_REASON, "The host left and the room closed", "ROOM CLOSED"},
+                {"connection closed", "Connection to the room was lost", "CONNECTION LOST"},
+                {"official room restarting", "Connection to the room was lost", "CONNECTION LOST"}};
+        for (String[] closing : cases) {
+            FakeConnection connection = new FakeConnection();
+            session.enterLobbyForTest(connection, false, ROUND, "sonic");
+            connection.inbound.add(new RaceClient.Disconnected(closing[0]));
+            session.coordinator().pump();
+            String plate = MultiplayerHudRenderer.layout(320, 224, session.coordinator().hudState(), 160, false)
+                    .lines().getFirst().text();
+            assertEquals(closing[2], plate, closing[0]);
+            session.poll();
+            assertEquals(RaceSession.State.IDLE, session.state());
+            assertFalse(connection.open);
+            String notice = session.consumeNotice();
+            assertEquals(closing[1], notice, closing[0]);
+            // The browser's one-line status at 320 px (the menu's wrapped paragraph is wider).
+            int browserLine = 320 - 2 * openggf.timeattack.ui.MenuPage.MARGIN - 18;
+            assertTrue(com.openggf.mods.ui.NameFont.width(notice) <= browserLine, notice);
+        }
+    }
+
+    @Test
     void closingWhileRacingEndsTheRunAndRefusesNewWork() {
         Launches launches = new Launches();
         RaceSession session = session("guest", settings(27888), new MemoryModStorage(), launches, () -> 0);

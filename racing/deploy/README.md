@@ -283,8 +283,10 @@ track it has no profile for, or a room that fails to open within 10 seconds.
 The error names the field, never the file's contents.
 
 `determinismFingerprint` must equal what the players' build computes for its
-ROM, or their joins are refused. Compute it with the release's version on a
-verified ROM:
+ROM, or their joins are refused. The master checks its shape at start: the
+engine version, a colon and the ROM checksum in lowercase hex without leading
+zeros (`0.8.0:afc7`), so a placeholder stops the master instead of refusing every
+player. Compute it with the release's version on a verified ROM:
 
 ```bash
 bin/racing-server fingerprint --version 0.8.0 /path/to/sonic1.gen
@@ -295,7 +297,7 @@ ready rule or chat mode, invite or kick. A round starts once every player is
 ready (with up to 5 players; from 6 nobody needs to ready), or 30 seconds after
 the first player readies, whichever comes first. After the results and the vote,
 `ROTATION` moves to the next track in the list and `VOTE` uses the players'
-vote. Trust and chat follow the ordinary relay rules: casual, unverified, the
+vote; the browser lists that next track as soon as the lobby announces it. Trust and chat follow the ordinary relay rules: casual, unverified, the
 master's chat limit, and the same admission rules for NEW players. Clean rounds
 count towards hosting trust as in any relay room. Moderation is by sanction.
 
@@ -303,7 +305,7 @@ If a room stops, the master reopens it after 5 seconds, doubling the wait to a
 minute while it keeps failing. A restart reopens every room.
 `racing-server official-rooms` lists, closes and reopens them by their configured
 `id`. A close removes the room from the browser and returns its players to the menu
-with a fixed message. It lasts until `reopen` or the next restart. Both record the
+with a fixed message ("The server closed this room"). It lasts until `reopen` or the next restart. Both record the
 reason in `admin-audit.jsonl`. Like [host admission](#admit-the-first-host), the
 command reads the admin port and token from the master YAML and reaches only the
 loopback admin listener, so run it where the master runs:

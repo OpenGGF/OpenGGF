@@ -1,5 +1,6 @@
 package openggf.racing.server.master;
 
+import com.openggf.mods.run.DeterminismFingerprint;
 import openggf.timeattack.mp.OfficialRooms;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -91,6 +92,59 @@ class TestOfficialRooms {
         assertThrows(IllegalArgumentException.class, () -> new OfficialRoomConfig("x", "X", "s2",
                 List.of("s2:8:0"), 16, 5, OfficialRoomConfig.NextTrack.ROTATION, FP),
                 "Sky Chase ends on its own exit and races solo only");
+    }
+
+    @Test
+    void determinismFingerprintMustHaveTheShapePlayersReport(@TempDir Path dir) throws Exception {
+        // DeterminismFingerprint is what players report and 'racing-server fingerprint' prints:
+        // every readable ROM's fingerprint, release or prerelease build, opens a room.
+        for (int checksum = 1; checksum <= 0xFFFF; checksum++) {
+            room(new DeterminismFingerprint("0.8.0", checksum).asString());
+        }
+        for (String version : List.of("0.8.prerelease-99887ce01", "0.8.prerelease-99887ce01-dirty", "dev")) {
+            for (int checksum : new int[] {1, 0xf, 0x10, 0xfff, 0x1000, 0xafc7, 0xd951, 0x98af, 0xffff}) {
+                room(new DeterminismFingerprint(version, checksum).asString());
+            }
+        }
+
+        // Anything else would start the master and then refuse every player.
+        List<String> refused = List.of(
+                "0.8.0:xxxx",                                   // a placeholder
+                "regenerate at cutover (S1, checksum afc7)",    // the launch template's placeholder
+                "0.8.0:0",                                      // a player whose ROM checksum failed
+                "0.8.0:0afc",                                   // the engine never pads the checksum
+                "0.8.0:AFC7",                                   // nor writes it in capitals
+                "0.8.0:afc71",                                  // a checksum is 16 bits
+                "0.8.0:afc7:1", "0.8.0", ":afc7", "0.8.0 :afc7", "0.8.0:afc7 ", "afc7");
+        for (String fingerprint : refused) {
+            IllegalArgumentException invalid = assertThrows(IllegalArgumentException.class,
+                    () -> room(fingerprint), fingerprint);
+            assertTrue(invalid.getMessage().contains("racing-server fingerprint"), invalid.getMessage());
+        }
+        assertFalse(assertThrows(IllegalArgumentException.class, () -> room("0.8.0:xxxx")).getMessage()
+                .contains("xxxx"), "the message never echoes the value");
+
+        // The 0.8 launch template stops the master at start until each value is regenerated.
+        Files.writeString(dir.resolve("official-rooms.yaml"), """
+                # Template only: replace every determinismFingerprint at cutover.
+                - id: s1-rotation
+                  name: Sonic 1 Act Rotation
+                  game: s1
+                  tracks: ["s1:0:0", "s1:2:0", "s1:4:0", "s1:5:0"]
+                  determinismFingerprint: "regenerate at cutover (S1, checksum afc7)"
+                  maxPlayers: 16
+                  windowMinutes: 5
+                  nextTrack: ROTATION
+                """);
+        Path yaml = write(dir, "officialRoomsFile: official-rooms.yaml\n");
+        IOException template = assertThrows(IOException.class, () -> MasterConfig.load(yaml));
+        assertTrue(template.getMessage().contains("entry 1: official room s1-rotation: determinismFingerprint"),
+                template.getMessage());
+    }
+
+    private static OfficialRoomConfig room(String fingerprint) {
+        return new OfficialRoomConfig("s1-rotation", "Sonic 1 Act Rotation", "s1", List.of("s1:0:0"), 16, 5,
+                OfficialRoomConfig.NextTrack.ROTATION, fingerprint);
     }
 
     @Test

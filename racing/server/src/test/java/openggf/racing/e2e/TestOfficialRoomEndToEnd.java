@@ -13,11 +13,16 @@ import openggf.racing.server.master.MasterServer;
 import openggf.racing.server.master.OfficialRoomConfig;
 import openggf.racing.server.master.TestMasterServer;
 import openggf.timeattack.mp.OfficialRooms;
+import openggf.timeattack.mp.RoomCloseNotice;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -34,7 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Real-loopback acceptance gate for an official room: it is listed first from start-up, a NEW
  * player joins it, readies and races with nobody hosting, earns a clean round, the next track of
- * the rotation follows, and the room outlives everyone leaving for a rejoin.
+ * the rotation follows (and the browser lists it from the announcement), the room outlives
+ * everyone leaving for a rejoin, and an operator's close tells its players why they left.
  */
 @Timeout(120)
 class TestOfficialRoomEndToEnd {
@@ -120,11 +126,17 @@ class TestOfficialRoomEndToEnd {
         ControlMessage.TrackVoteResult planned = (ControlMessage.TrackVoteResult)
                 awaitControl(player, ControlMessage.TrackVoteResult.class, 10_000);
         assertEquals("s3k:1:0", planned.trackKey());
+        // The browser lists the announced track while the lobby waits, not the one just raced.
+        controlled.tick(ROOM_ID);
+        assertListedTrack(browser, 1, 0, "the browser lists the track the lobby announced");
         player.sendControl(new ControlMessage.SetReady(true));
         ControlMessage.RoundStart second = (ControlMessage.RoundStart)
                 awaitControl(player, ControlMessage.RoundStart.class, 10_000);
         assertEquals(1, second.config().zone());
         assertEquals(0, second.config().act());
+        controlled.tick(ROOM_ID);
+        controlled.advance(2_000);
+        assertListedTrack(browser, 1, 0, "the browser lists the track the room races now");
 
         // Everyone leaves: the room stays open and listed, and the player can come back.
         player.close();
@@ -177,6 +189,41 @@ class TestOfficialRoomEndToEnd {
         awaitControl(idle, ControlMessage.RoundStart.class, 10_000);
         ready.close();
         idle.close();
+    }
+
+    @Test
+    void anOperatorCloseTellsItsPlayersTheServerClosedTheRoom(@TempDir Path dir) throws Exception {
+        server = new ControlledMasterServer().start(
+                TestMasterServer.testConfig().withOfficialRooms(List.of(ROOM)), dir);
+        PlayerIdentity identity = PlayerIdentity.loadOrCreate(dir.resolve("player"));
+        RaceConnection player = connect(identity, "PLAYER").joinRoom(ROOM_ID, identity, "PLAYER", FP)
+                .get(15, TimeUnit.SECONDS);
+        assertNotNull(player.joinAccepted());
+
+        // racing-server official-rooms close: the admin endpoint the command calls.
+        URI close = URI.create("http://127.0.0.1:" + server.adminPort() + "/admin/official-room/close");
+        try (HttpClient http = HttpClient.newHttpClient()) {
+            HttpResponse<String> response = http.send(HttpRequest.newBuilder(close)
+                    .header("Authorization", "Bearer secret-admin-token")
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                            "{\"id\":\"s3k-classics\",\"reason\":\"maintenance\"}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, response.statusCode(), response.body());
+        }
+        RaceClient.Disconnected closed = (RaceClient.Disconnected)
+                await(player, RaceClient.Disconnected.class::isInstance, 10_000);
+        assertEquals(RoomCloseNotice.OPERATOR_CLOSED_REASON, closed.reason(),
+                "the relay closes with the room's reason, not a bare socket close");
+        assertEquals(RoomCloseNotice.OPERATOR_CLOSED, RoomCloseNotice.notice(closed.reason()));
+    }
+
+    /** Lists the browser's first page (rate-limited per member) and checks the official room's track. */
+    private void assertListedTrack(MasterClient browser, int zone, int act, String message) throws Exception {
+        ControlMessage.RoomSummary listed = browser.listRooms("s3k", 0).get(10, TimeUnit.SECONDS)
+                .rooms().getFirst();
+        assertEquals(ROOM_ID, listed.roomId());
+        assertEquals(zone + ":" + act, listed.zone() + ":" + listed.act(), message);
     }
 
     private MasterClient connect(PlayerIdentity identity, String name) throws Exception {
