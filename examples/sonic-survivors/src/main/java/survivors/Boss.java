@@ -484,7 +484,7 @@ public final class Boss extends AbstractObjectInstance
         var frames = services().gameService(Definitions.class).stage(stage).bossFrames();
         var renderer = getRenderer(Stages.bossKey(stage));
         if (state == DEFEATED) {
-            var boom = getRenderer("boss_explosion");
+            var boom = getRenderer(SurvivorsMod.ID + ":" + SurvivorsMod.BOSS_EXPLOSION_ART);
             if (boom != null) {
                 for (int i = 0; i < 3; i++) {
                     int seed = (timer / 6 + i * 3) * 2654435;

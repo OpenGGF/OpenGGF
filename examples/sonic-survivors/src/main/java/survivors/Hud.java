@@ -62,15 +62,19 @@ final class Hud {
             switch (kind) {
                 case Stage.E_NUMBER -> { } // Damage numbers retired: health bars and the boss gauge carry damage.
                 case Stage.E_SHOCK, Stage.E_POUND -> {
-                    // One thin ring that expands and is gone in a third of a second.
-                    if (age >= 12) break;
-                    int radius = stage.eA[i] * Math.min(age + 3, 8) / 8;
-                    Draw.circleWorld(s, stage.eX[i], stage.eY[i], radius, 1, Draw.WHITE, 0.55f * (1f - age / 12f));
+                    // The blast's coloured ring and its white inner edge.
+                    int radius = stage.eA[i] * Math.min(age + 2, 10) / 10;
+                    float alpha = Math.max(0f, 1f - age / 16f);
+                    Draw.circleWorld(s, stage.eX[i], stage.eY[i], radius, 3, stage.eB[i], alpha);
+                    Draw.circleWorld(s, stage.eX[i], stage.eY[i], Math.max(1, radius - 6), 1, Draw.WHITE, alpha * 0.7f);
                 }
                 case Stage.E_BOLT -> {
-                    float alpha = Math.max(0f, 1f - age / 8f);
+                    // A coloured bolt with a white core on a second path.
+                    float alpha = Math.max(0f, 1f - age / 10f);
                     Draw.boltWorld(s, stage.eX[i], stage.eY[i], stage.eA[i], stage.eC[i], stage.eD[i] + age / 3,
-                            Draw.WHITE, alpha * 0.8f);
+                            stage.eB[i], alpha);
+                    Draw.boltWorld(s, stage.eX[i], stage.eY[i], stage.eA[i], stage.eC[i], stage.eD[i] + 7,
+                            Draw.WHITE, alpha * 0.6f);
                 }
                 case Stage.E_WARN -> {
                     // A falling hazard's landing spot: a blinking chevron that tightens as it nears.

@@ -189,8 +189,11 @@ use the title-card letters. All of it is decoded from the ROM through the Mod AP
 `NativeLettering`. In play the HUD keeps to the clock, rings, the level and Fever meters, KOs and
 the live combo. Elites alone show a health bar, and a boss's bar sits top centre. Announcements
 appear one at a time in a fixed slot under the HUD and clear within a second and a half. Hits show
-no damage numbers; stock badnik score popups are hidden, and explosions, freed animals and ring
-rewards remain. Level-up, camp, results and Game Over screens use title-card headings over the
+no damage numbers; stock badnik score popups are hidden. Weapon effects (shockwave and pound
+rings, Chain Zap bolts and the evolved forms) draw at full weight, and explosions, freed animals
+and ring rewards remain. The boss explodes with its own copy of Sonic 2's fiery explosion art,
+registered through `registerRomObjectArt`, because the stock renderer shares VRAM `$580` with the
+animals that arenas keep freeing. Level-up, camp, results and Game Over screens use title-card headings over the
 level's own palette.
 
 ## Bouncing and the combo

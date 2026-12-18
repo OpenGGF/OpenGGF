@@ -2916,8 +2916,9 @@ under the matching area heading; see the
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one
   at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card
-  headings and the level-select font. Damage numbers, shockwave rings and extra effects are
-  gone or thinned, and gameplay is unchanged. The new `NativeLettering` candidate API lets
+  headings and the level-select font. Damage numbers are gone; weapon effects keep their full
+  weight, and gameplay is unchanged. Eggman's defeat now explodes with Sonic 2's fiery
+  explosion art instead of the freed-animal tiles that share its VRAM slot. The new `NativeLettering` candidate API lets
   level mods draw the host's ROM menu, title-card and HUD fonts on overlay canvases, with the
   stock cards' own letter spacing. Sonic 2 supplies all four faces; other games return none
   for now.
