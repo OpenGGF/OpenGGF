@@ -450,6 +450,13 @@ under the matching area heading; see the
   the usual thresholds. The example master configuration and Compose file now
   match the launch: relay rooms with Quick Chat, TLS and no verifier workers.
   Verification workers move to an optional Compose overlay for isolated pilots.
+  The production master for `multi.openggf.com` now has its own AMP instance,
+  certificate, data and admin token. It runs only a pinned server and Java
+  build, keeps the previous build for rollback, and never downloads a
+  rolling build. `racing/deploy/amp_production.py` installs, verifies, rolls
+  back, backs up and restores it. `racing-server rehearse` drives two real
+  clients through create, browse, join, race, leave, rejoin, private
+  passwords, a stopped service, LAN and solo play against a staging master.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
