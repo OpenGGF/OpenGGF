@@ -722,7 +722,7 @@ public final class RaceSession implements AutoCloseable {
         MultiplayerHudState hud = coordinator.hudState();
         if (hud.connectionLost() || hud.kickReason() != null) {
             String reason = hud.kickReason() != null ? "Kicked from the room: " + hud.kickReason()
-                    : "Connection to the room was lost";
+                    : RoomCloseNotice.notice(hud.closeReason());
             leave();
             notice = reason;
             return;

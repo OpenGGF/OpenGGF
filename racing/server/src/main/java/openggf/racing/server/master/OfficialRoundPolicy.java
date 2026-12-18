@@ -37,6 +37,23 @@ final class OfficialRoundPolicy {
         return config;
     }
 
+    /**
+     * The room as the browser lists it: the track it races now or, once the lobby has announced
+     * the next round (a rotation's next track or a closed vote's winner), that track. The room's
+     * own descriptor changes only when a round starts, and an official room can wait in its lobby
+     * with the next track announced and nobody ready for as long as it stays empty.
+     */
+    ControlMessage.RoomDescriptor listing(RoomHost room) {
+        ControlMessage.RoomDescriptor current = room.descriptor();
+        ControlMessage.RoundConfig next = room.round().phase() == HostRoundEngine.Phase.LOBBY
+                ? room.round().votedNextConfig() : null;
+        if (next == null) return current;
+        return new ControlMessage.RoomDescriptor(current.name(), next.gameId(), next.zone(), next.act(),
+                current.characterPolicy(), current.lockedCharacter(), current.maxPlayers(),
+                current.verified(), current.accessPolicy(), current.chatMode(), next.trackKind(),
+                next.mode());
+    }
+
     void afterTick(RoomHost room) {
         HostRoundEngine.Phase phase = room.round().phase();
         if (phase == HostRoundEngine.Phase.COUNTDOWN || phase == HostRoundEngine.Phase.RUNNING) {

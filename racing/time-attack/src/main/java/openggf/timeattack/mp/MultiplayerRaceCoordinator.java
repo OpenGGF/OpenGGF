@@ -74,6 +74,8 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     private int pendingAttemptOrdinal = -1;
     private List<GhostPose> remoteGhosts = List.of();
     private boolean connectionLost;
+    /** The reason the room's connection closed with (a room that closed on purpose), or null. */
+    private String closeReason;
     private boolean terminal;
     private long lastPingAtMillis = Long.MIN_VALUE;
     private long lastStandingsPageRequestAt = Long.MIN_VALUE;
@@ -328,8 +330,9 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                 }
                 case RaceClient.LobbyGhostData lobby -> lobbyRegistry.onAggregate(lobby.aggregate());
                 case RaceClient.Roster roster -> registry.onRoster(roster.entries());
-                case RaceClient.Disconnected ignored -> {
+                case RaceClient.Disconnected disconnected -> {
                     connectionLost = true;
+                    closeReason = disconnected.reason();
                     retireConnection();
                 }
             }
@@ -623,7 +626,8 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                 session.voteOptions(), session.voteCounts(), session.voteRemainingMillis(),
                 session.lastVoteResultTrackKey(), session.podiumTop(3),
                 local == null ? localRank : local.rank(), nameColours(), session.localSlot(), hudTick,
-                hurtFlash, runtime == null ? idleCompetitionHud() : runtime.competitionHudState());
+                hurtFlash, runtime == null ? idleCompetitionHud() : runtime.competitionHudState(),
+                closeReason);
     }
 
     private openggf.timeattack.CompetitionHudState idleCompetitionHud() {

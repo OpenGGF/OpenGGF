@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * One official room from the master's configuration: a public relay Time Attack room the master
@@ -33,7 +34,9 @@ import java.util.Set;
  * </pre>
  *
  * The determinism fingerprint is required: the master has no ROMs, and only players whose build
- * and ROM match it can join, exactly as in a player's room.
+ * and ROM match it can join, exactly as in a player's room. It must have the shape players report
+ * ({@code DeterminismFingerprint.asString()}, printed by {@code racing-server fingerprint}), so a
+ * placeholder stops the master at start instead of refusing every player.
  */
 public record OfficialRoomConfig(String id, String name, String game, List<String> tracks,
                                  int maxPlayers, int windowMinutes, NextTrack nextTrack,
@@ -51,6 +54,13 @@ public record OfficialRoomConfig(String id, String name, String game, List<Strin
     private static final String MODE = "TIME_ATTACK";
     private static final Set<String> FIELDS = Set.of("id", "name", "game", "tracks", "maxPlayers",
             "windowMinutes", "nextTrack", "determinismFingerprint");
+    /**
+     * What {@code DeterminismFingerprint.asString()} produces: the engine version (no spaces or
+     * colons), a colon and the ROM's 16-bit checksum from {@code Integer.toHexString}, so lowercase
+     * hex with no leading zeros. A zero checksum is what a player whose ROM checksum failed reports,
+     * so it never identifies a ROM.
+     */
+    private static final Pattern FINGERPRINT = Pattern.compile("[^\\s:]+:[1-9a-f][0-9a-f]{0,3}");
 
     public OfficialRoomConfig {
         if (id == null || !id.matches("[a-z0-9][a-z0-9-]{0,31}")) {
@@ -86,9 +96,10 @@ public record OfficialRoomConfig(String id, String name, String game, List<Strin
             throw new IllegalArgumentException(where + ": nextTrack VOTE needs at least "
                     + MIN_VOTE_TRACKS + " tracks");
         }
-        if (!bounded(determinismFingerprint, 128) || determinismFingerprint.indexOf(' ') >= 0) {
-            throw new IllegalArgumentException(where
-                    + ": determinismFingerprint is required (engine version:ROM checksum, as players report it)");
+        if (!bounded(determinismFingerprint, 128) || !FINGERPRINT.matcher(determinismFingerprint).matches()) {
+            throw new IllegalArgumentException(where + ": determinismFingerprint must be what "
+                    + "'racing-server fingerprint' prints for this game's ROM: the engine version, a colon "
+                    + "and the ROM checksum in lowercase hex, such as 0.8.0:afc7");
         }
     }
 

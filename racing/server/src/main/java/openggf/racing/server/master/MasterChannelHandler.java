@@ -12,10 +12,13 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.util.ReferenceCountUtil;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
+import io.netty.handler.codec.http.websocketx.CloseWebSocketFrame;
 import io.netty.handler.codec.http.websocketx.TextWebSocketFrame;
+import io.netty.handler.codec.http.websocketx.WebSocketCloseStatus;
 import io.netty.handler.codec.http.websocketx.WebSocketFrame;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import io.netty.handler.timeout.IdleStateEvent;
@@ -622,6 +625,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
         private record DeferredWrite(long bytes, Supplier<WebSocketFrame> encoding,
                                      WorkBudget.Reservation reservation) { }
         private static final long WRITE_STALL_MILLIS = 2_000;
+        private static final int MAX_CLOSE_REASON_BYTES = 123;
         private final Channel channel;
         private final String remoteHost;
         private final WorkBudget.Account outboundWork = WorkBudget.PROCESS.account(512,
@@ -793,7 +797,37 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
             write((long) owned.length + 16,
                     () -> new BinaryWebSocketFrame(Unpooled.wrappedBuffer(owned)));
         }
-        @Override public void close(String reason) { channel.close(); }
+        /**
+         * Closes with a normal WebSocket close frame carrying {@code reason}, as the direct room
+         * host does, so a player can tell a room that closed (its host left, an operator closed
+         * it) from a lost connection. The peer's answering close frame ends the connection; one
+         * that does not answer within the write-stall grace is cut off.
+         */
+        @Override public void close(String reason) {
+            if (pressureRetired.get() || !channel.isActive()) {
+                channel.close();
+                return;
+            }
+            channel.eventLoop().schedule(() -> { channel.close(); }, WRITE_STALL_MILLIS,
+                    TimeUnit.MILLISECONDS);
+            channel.writeAndFlush(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE.code(),
+                    closeReason(reason))).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+        }
+
+        /** {@code reason} cut on a code point to fit a close frame's 123-byte limit. */
+        static String closeReason(String reason) {
+            if (reason == null) return "";
+            int used = 0;
+            int end = 0;
+            while (end < reason.length()) {
+                int codePoint = reason.codePointAt(end);
+                int bytes = codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4;
+                if (used + bytes > MAX_CLOSE_REASON_BYTES) break;
+                used += bytes;
+                end += Character.charCount(codePoint);
+            }
+            return reason.substring(0, end);
+        }
         @Override public String remoteHost() { return remoteHost; }
         @Override public int queuedBytes() {
             var buffer = channel.unsafe().outboundBuffer();

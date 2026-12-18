@@ -363,11 +363,15 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
 
     private void readyUp() throws Exception {
         capture.tap(GLFW_KEY_ENTER);                   // focus starts on READY
+        // A lone player's ready can start an official room's round at once, and a round start
+        // clears every ready flag: a started round is the proof that the ready landed.
         await(() -> {
             try {
                 Object coordinator = coordinator();
                 Object race = field(coordinator, "session");
-                return (boolean) race.getClass().getMethod("isReady", int.class)
+                String phase = String.valueOf(call(race, "phase"));
+                return phase.equals("COUNTDOWN") || phase.equals("RUNNING")
+                        || (boolean) race.getClass().getMethod("isReady", int.class)
                         .invoke(race, (int) call(race, "localSlot"));
             } catch (Exception failure) { throw new RuntimeException(failure); }
         }, 10 * SECOND, "local ready");

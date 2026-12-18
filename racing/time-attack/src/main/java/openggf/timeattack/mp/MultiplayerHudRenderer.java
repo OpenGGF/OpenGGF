@@ -117,7 +117,7 @@ public final class MultiplayerHudRenderer {
             return competitionLayout(width, height, state, localFinished);
         }
         if (state.connectionLost() || state.kickReason() != null) {
-            lines.add(new HudTextLayout.Line(state.connectionLost() ? "CONNECTION LOST"
+            lines.add(new HudTextLayout.Line(state.connectionLost() ? RoomCloseNotice.plate(state.closeReason())
                     : "KICKED: " + state.kickReason(), 0xFFFF8E83));
             accent = 0xFFFF8E83;
             desiredWidth = 220;

@@ -580,7 +580,9 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                         selectSpotChecks(lifetime);
                     }
                     if (lifetime.policy != null) lifetime.policy.afterTick(access.room());
-                    ControlMessage.RoomDescriptor descriptor = access.room().descriptor();
+                    // An official room lists the track it races next once its lobby announces it.
+                    ControlMessage.RoomDescriptor descriptor = lifetime.policy != null
+                            ? lifetime.policy.listing(access.room()) : access.room().descriptor();
                     String previousMode = lifetime.lastChatMode;
                     if (!descriptor.chatMode().equals(previousMode)) {
                         String owner = lifetime.entry.hostFingerprint();

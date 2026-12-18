@@ -10,6 +10,7 @@ import com.openggf.net.protocol.GhostPackets;
 import openggf.racing.server.master.MasterServer;
 import openggf.racing.server.master.ControlledMasterServer;
 import openggf.racing.server.master.TestMasterServer;
+import openggf.timeattack.mp.RoomCloseNotice;
 import com.openggf.net.protocol.ControlMessage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -125,7 +126,11 @@ class TestMasterEndToEnd {
                 "sanctioning the attacker must not disturb healthy racers");
 
         host.close();
-        await(guest1, RaceClient.Disconnected.class::isInstance, 10_000);
+        RaceClient.Disconnected dissolved = (RaceClient.Disconnected)
+                await(guest1, RaceClient.Disconnected.class::isInstance, 10_000);
+        // The relay closes with the room's reason, so a guest reads it as the host leaving.
+        assertEquals(RoomCloseNotice.RELAY_HOST_LEFT_REASON, dissolved.reason());
+        assertEquals(RoomCloseNotice.HOST_LEFT, RoomCloseNotice.notice(dissolved.reason()));
         MasterClient after = connect(
                 PlayerIdentity.loadOrCreate(dir.resolve("after")), "AFTER");
         assertTrue(after.listRooms("s3k", 0).get(10, TimeUnit.SECONDS).rooms().isEmpty());
