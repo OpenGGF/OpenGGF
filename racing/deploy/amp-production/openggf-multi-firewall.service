@@ -1,0 +1,17 @@
+# OpenGGF multiplayer firewall rules; see openggf-multi-firewall.sh and
+# racing/deploy/README.md "Host notes". Install as
+# /etc/systemd/system/openggf-multi-firewall.service.
+[Unit]
+Description=OpenGGF multiplayer firewall rules
+Wants=network-online.target
+After=netfilter-persistent.service network-online.target
+Before=ampinstmgr.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/default/openggf-multi-firewall
+ExecStart=/usr/local/sbin/openggf-multi-firewall
+
+[Install]
+WantedBy=multi-user.target

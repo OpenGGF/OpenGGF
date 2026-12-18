@@ -596,11 +596,18 @@ commit. Do this only after the lead approves opening the service.
    404 check above. Then run the certificate-validated check, using
    `-Pexternal-master -Dopenggf.externalMaster=multi.openggf.com` (see
    [below](#opt-in-live-master-check)).
-6. [Admit](#admit-the-first-host) the first host and a substitute with the AMP
-   command above, and record both.
-7. With the lead's approval, remove the pre-launch firewall rule on 27900 and
-   turn on Start on boot. Repeat create and join with the release build from two
-   networks.
+6. Confirm the first host is still admitted: `host-admission list` with the
+   AMP command above must show the shared official host identity (fingerprint
+   `18e5a798…5ae8`, granted 2026-12-18) as active. Both operators use that
+   identity, so it needs no substitute. To admit another host, use
+   [`grant`](#admit-the-first-host) and record it.
+7. With the lead's approval, set `PROD_PRELAUNCH=open` in
+   `/etc/default/openggf-multi-firewall` and run
+   `systemctl restart openggf-multi-firewall`. This removes the pre-launch rule
+   on 27900 now and stops the unit adding it back at boot. Check that
+   `iptables -S INPUT` no longer lists `openggf-prod: closed until cutover`.
+   Then turn on Start on boot. Repeat create and join with the release build
+   from two networks.
 
 ### Rollback
 
@@ -665,10 +672,25 @@ Close port 27900 again (or stop production) and report when any of these happens
 
 ### Host notes
 
-- **Firewall.** Until cutover, an iptables rule drops TCP 27900 except from the
-  operator, and an ip6tables rule drops 27900 and 27930. They are runtime rules,
-  not in `/etc/iptables/`. Production does not start on boot, so a reboot before
-  cutover leaves nothing listening.
+- **Firewall.** [`openggf-multi-firewall.service`](amp-production/openggf-multi-firewall.service)
+  adds OpenGGF's rules at boot, after `netfilter-persistent` and before AMP
+  starts its instances. It runs [`openggf-multi-firewall`](amp-production/openggf-multi-firewall.sh),
+  which puts each rule at the top of `INPUT` only if it is not already there:
+  - IPv6: drop TCP 27900 and 27930.
+  - IPv4: drop TCP 27930 except from the operator.
+  - IPv4, until cutover: drop TCP 27900 except from the operator.
+
+  `/etc/default/openggf-multi-firewall` sets `OPERATOR_IPV4` and
+  `PROD_PRELAUNCH` (`closed` until cutover). Install the script as
+  `/usr/local/sbin/openggf-multi-firewall` (root, 0755) and the unit in
+  `/etc/systemd/system/`, then run `systemctl enable --now openggf-multi-firewall`.
+  Restarting the unit prints the OpenGGF rules and adds no duplicates. Before
+  changing `OPERATOR_IPV4`, delete the rules that name the old address
+  (`iptables -D INPUT ...`, copied from `iptables -S INPUT`). The unit only adds
+  missing rules, so an old `! -s <old address>` rule would stay and lock the
+  operator out. Never
+  run `iptables-save > /etc/iptables/rules.v4` or `netfilter-persistent save`
+  for these rules: both capture Docker's chains and the other tenants' rules.
 - **IPv6.** The master also listens on the host's IPv6 address, but there is no
   AAAA record. Keep IPv6 closed until the per-address limits are reviewed for
   IPv6, where every address counts separately.
