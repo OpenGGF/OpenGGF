@@ -520,7 +520,7 @@ public final class MasterHttpRoutes extends SimpleChannelInboundHandler<FullHttp
             boolean pass = consequences.apply(new IdentityStore.VerdictRecord(
                     job.identityFingerprint(), job.attemptRef(),
                     job.inputRecordingHashHex(), verdict.result(),
-                    verdict.signatureBase64(), clock.getAsLong()), worker.workerId());
+                    verdict.signatureBase64(), clock.getAsLong()), worker.workerId(), job);
             verdictRouter.accept(job, pass);
             return response(HttpResponseStatus.NO_CONTENT);
         } catch (IllegalArgumentException invalid) {

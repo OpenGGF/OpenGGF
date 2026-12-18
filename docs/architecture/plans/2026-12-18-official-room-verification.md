@@ -18,6 +18,15 @@ access" risk on the verifier side. Two High risks remain: a wrongful ban, and
 spot checks that reach every room. Both need owner decisions and changes in
 other files.
 
+**Status, 18 December 2026.** The owner took decisions 3 and 4 below, and
+`feature/ai-multiplayer-moderation-queue` implements them (§4, *Owner decisions*).
+A failed check now opens a moderation item instead of banning; a second within
+30 days soft-bans until a moderator decides; moderators clear, confirm or lift
+bans with `racing-server moderation`. Spot checks reach official rooms only, and
+an official-room finish earns a clean round only when two admitted players
+finished. Verifier registration stays off in production, and `prestart.sh` is
+unchanged.
+
 ## 1. What "validation against official rooms" should mean
 
 What runs today:
@@ -170,8 +179,8 @@ on the old build advertise old fingerprints and get no jobs.
 | Risk | State after this branch | Fix and cost | Owner of the files |
 | --- | --- | --- | --- |
 | **High · worker access** | **Fixed on the verifier side:** one enrollment per worker, proof of the key at registration, reads limited to the lease, revocation of one worker at a time. | Still open: a worker keeps any recording it already downloaded. A leased job still shows the player's fingerprint and room. Moving the shared registration token is a restart. There is no admin query for sanctions by `verifier:<fingerprint>`; add one with the review queue below (about half a day). | Done here |
-| **High · wrongful ban** | **Open.** One worker's failure is a permanent ban and wipes clean rounds. The admin service cannot reverse a ban ([AdminEndpoint.java:57–62](../../../racing/server/src/main/java/openggf/racing/server/master/AdminEndpoint.java#L57)). | (a) A failure records the verdict, turns down the time and opens a moderation item. A moderator confirms or clears it; there is no automatic ban. About 1–2 days with tests (`VerdictConsequences`, `IdentityStore`, `AdminEndpoint`). (b) An admin action to lift a ban and restore clean rounds: about 1 day (`TrustLadder`, `AdminEndpoint`). (c) Later, have a second worker confirm a failure: about 2 days, and it needs two matching workers. **Both (a) and (b) are needed before any production worker.** | Not the official-rooms lane's files. Needs an owner decision on the policy first. |
-| **High · spot checks reach every room** | **Open.** One registered worker means spot checks and bans in every casual relay room ([RelayRoomManager.java:565–570](../../../racing/server/src/main/java/openggf/racing/server/master/RelayRoomManager.java#L565)). | Make `selectSpotChecks` return early unless the room is master-owned and official. About half a day with tests, after the official-rooms PR merges. | `RelayRoomManager` belongs to the official-rooms lane |
+| **High · wrongful ban** | **Fixed (a) and (b)** on `feature/ai-multiplayer-moderation-queue`. A failure rejects the time and opens a moderation item (`ModerationQueue`); it never bans or wipes clean rounds. Two undecided items within 30 days soft-ban: no create, join or ready, browsing allowed, clean rounds held. `racing-server moderation decide --outcome clear\|confirm` and `lift-ban` reverse or confirm, with audit; `list --worker` answers the sanctions-by-worker query. (c) is still open. Before this change: one worker's failure was a permanent ban and wiped clean rounds, and the admin service could not reverse a ban. | (a) A failure records the verdict, turns down the time and opens a moderation item. A moderator confirms or clears it; there is no automatic ban. About 1–2 days with tests (`VerdictConsequences`, `IdentityStore`, `AdminEndpoint`). (b) An admin action to lift a ban and restore clean rounds: about 1 day (`TrustLadder`, `AdminEndpoint`). (c) Later, have a second worker confirm a failure: about 2 days, and it needs two matching workers. **Both (a) and (b) are needed before any production worker.** | Not the official-rooms lane's files. Needs an owner decision on the policy first. |
+| **High · spot checks reach every room** | **Fixed** on `feature/ai-multiplayer-moderation-queue`: `selectSpotChecks` and the job sink return early unless the room is master-owned and official. Before: one registered worker meant spot checks and bans in every casual relay room. | Make `selectSpotChecks` return early unless the room is master-owned and official. About half a day with tests, after the official-rooms PR merges. | `RelayRoomManager` belongs to the official-rooms lane |
 | **High · wrong build** | Process only (§3). | Enroll a worker only after checking the build and ROM. Re-check after every release. Putting the commit in the fingerprint would change clients and the protocol, so it waits until after 0.8. | Operator |
 | **High · availability** | Unmeasured for workers. | The pilot measures replay time, queue age and peak resources, with one worker down, against the tenants. | Operator |
 | **Medium · misleading disclosure** | Open. | Official room details should say that a top time may ask for the player's input recording, and what happens if a check fails. Small UI and i18n change. | Time Attack client (official-rooms lane) |
@@ -190,7 +199,7 @@ official-rooms lane:
 | When | What |
 | --- | --- |
 | By 25 Dec (launch) | This branch is merged, so the release master already has enrollment, lease-limited reads and revocation. **Production runs no workers.** Official rooms launch casual and UNVERIFIED, with Quick Chat and relay. |
-| 28 Dec – 3 Jan | Owner decisions (below). Review-before-sanction and the lift-ban action. Spot checks limited to official rooms once the official-rooms PR is merged. Disclosure text. |
+| 28 Dec – 3 Jan | Owner decisions (below). Disclosure text. (Review-before-sanction, the lift-ban action and official-only spot checks were brought forward: implemented 18 December.) |
 | First week of January | Pilot on the isolated staging instance with fresh data and its own token. One enrolled remote worker, then a second. Run the deployment smoke test and simultaneous finishes. Stop a worker in the middle of a lease. Measure replay time, queue age and resources. Rehearse a disputed verdict from review to correction. |
 | After the pilot passes | Turn on spot checks in production official rooms through the reviewed `prestart.sh` change, with enrolled workers. |
 | 8 Jan at the earliest, realistically mid-January | Verified official rooms (option A) once players are TRUSTED and the pilot shows the workers keep up. |
@@ -204,8 +213,18 @@ official-rooms lane:
 3. **What a failed check does:** send it to a moderator and ban only on
    confirmation, with a lift-ban action (recommended); or keep the automatic
    permanent ban, which the audit advises against.
+   **Decided 18 December:** moderator review. A second undecided failure
+   within 30 days (configurable) soft-bans until every item is decided.
+   `clear` restores held clean rounds; `confirm` bans through the sanction
+   path; `lift-ban` lifts any ban, older ones included. Rows are stamped,
+   never deleted.
 4. **Spot checks in player-made casual rooms:** keep them off and check official
    rooms only (recommended); or check all relay rooms.
+   **Decided 18 December:** official rooms only. Verified rooms are unchanged.
+   Also decided: an official-room finish earns a clean round only when at
+   least two admitted players finished that round; player rooms keep the old
+   rule, and pacing stays one credit per five minutes. TRUSTED and the other
+   thresholds are unchanged.
 5. **Where the first worker runs:** remotely, by the owner with their own dumps
    (recommended). Or on the Düsseldorf host, which needs James's agreement on
    ROM placement and capacity.

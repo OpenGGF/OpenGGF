@@ -24,7 +24,7 @@ class TestVerdictPersistence {
     }
 
     @Test
-    void failVerdictSanctionsAndDemotes(@TempDir Path dir) {
+    void failVerdictOpensModerationItemWithoutSanction(@TempDir Path dir) {
         long[] now = {1_000_000};
         try (SqliteIdentityStore store = new SqliteIdentityStore(dir.resolve("ids.db"))) {
             store.establishForTest("fp", 0, now[0], 10);
@@ -35,11 +35,18 @@ class TestVerdictPersistence {
             assertEquals(TrustLadder.Tier.ESTABLISHED, ladder.tierOf("fp"));
             VerdictConsequences consequences = new VerdictConsequences(
                     store, ladder, () -> now[0], 0);
+            VerificationJobQueue.Job job = new VerificationJobQueue.Job("vj-1",
+                    "official-s3k", 0, "fp", "r#1#1", "0.6:cafe", "s3k:0:0", "sonic",
+                    100, 1, 101, "aa", "bb", true, now[0]);
             assertFalse(consequences.apply(new IdentityStore.VerdictRecord(
                     "fp", "r#1#1", "aa", VerdictCodec.RESULT_FAIL_DIVERGENT,
-                    "sig", now[0]), "worker-1"));
-            assertEquals(TrustLadder.Tier.SANCTIONED, ladder.tierOf("fp"));
+                    "sig", now[0]), "worker-1", job));
+            assertEquals(TrustLadder.Tier.ESTABLISHED, ladder.tierOf("fp"));
+            assertEquals(0, store.activeSanctions("fp", now[0]).size());
             assertEquals(1, store.verdictsFor("fp").size());
+            assertEquals(1, store.moderationItems().size());
+            assertEquals("vj-1", store.moderationItems().getFirst().jobId());
+            assertEquals(10, store.find("fp").orElseThrow().cleanRounds());
         }
     }
 

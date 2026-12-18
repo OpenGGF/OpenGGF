@@ -124,6 +124,9 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
 
         boolean current() { return !closing.get() && rooms.get(entry.roomId()) == this; }
 
+        /** Master-owned official room: only these are spot-checked and need company for credit. */
+        boolean official() { return policy != null; }
+
         void retire(String reason) {
             synchronized (this) {
                 if (!closing.compareAndSet(false, true)) return;
@@ -433,11 +436,18 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                         !isNewPlayer(fingerprint)
                                 || clock.getAsLong() - memberSince
                                 > TrustLadder.NEW_CHAT_MUTE_MILLIS,
-                (fingerprint, clean) -> toBroker(lifetime.get(), retainedBytes(fingerprint), () -> {
-                    if (clean) {
-                        ladder.onCleanRound(fingerprint);
-                    }
-                }), entry.hostFingerprint(), fingerprint ->
+                (fingerprint, clean) -> {
+                    // In an official room nobody hosts, so one player alone could farm trust from
+                    // an empty room: a finish earns credit only when another admitted player
+                    // finished the same round too. Player rooms keep the plain rule.
+                    boolean credited = clean && (officialPolicy == null
+                            || admittedFinishers(lifetime.get().access.room()) >= 2);
+                    toBroker(lifetime.get(), retainedBytes(fingerprint), () -> {
+                        if (credited) {
+                            ladder.onCleanRound(fingerprint);
+                        }
+                    });
+                }, entry.hostFingerprint(), fingerprint ->
                 isNewPlayer(fingerprint),
                 this::knownVoteTrack, entry.roomId(), new RoomHostHooks.VerificationHooks() {
                     @Override
@@ -455,6 +465,11 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                 com.openggf.net.protocol.ChatMode.parse(policy.chatModeLimit()));
         RoomHost room = new RoomHost(config, masterIdentity, clock, profiles, hooks);
         RoomRoundAccess.configureIdentity(room, descriptor);
+        // A soft-banned identity may not ready in a master room (see TrustLadder).
+        if (ladder != null) {
+            RoomRoundAccess.refuseParticipation(room, fingerprint ->
+                    ladder.isSoftBanned(fingerprint) ? TrustLadder.SOFT_BAN_REFUSAL : null);
+        }
         RoomRoundAccess.onPendingResultExpiry(room, result -> toBroker(lifetime.get(),
                 retainedBytes(entry.roomId(), result.participantId(),
                         result.finish().inputRecordingHashHex()), () ->
@@ -506,6 +521,29 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         if (lifetime == null) return false;
         lifetime.retire(reason);
         return true;
+    }
+
+    /**
+     * Kicks every connection of {@code fingerprint} from relay room {@code roomId} with
+     * {@code reason}, on the room's own loop; false when the room is gone or busy.
+     */
+    @Override
+    public boolean removeIdentity(String roomId, String fingerprint, String reason) {
+        RelayLifetime lifetime = rooms.get(roomId);
+        return lifetime != null && toRoom(lifetime, retainedBytes(fingerprint, reason),
+                () -> RoomRoundAccess.removeIdentity(lifetime.access.room(), fingerprint, reason),
+                () -> { });
+    }
+
+    /** Distinct admitted identities with a finish this round; read on the room's loop. */
+    private static long admittedFinishers(RoomHost room) {
+        Set<String> admitted = new java.util.HashSet<>();
+        for (ControlMessage.PlayerInfo player : room.players()) admitted.add(player.fingerprint());
+        return RoomRoundAccess.results(room).stream()
+                .map(RoomRoundAccess.Result::fingerprint)
+                .filter(admitted::contains)
+                .distinct()
+                .count();
     }
 
     public Optional<RoomAccess> find(String roomId) {
@@ -598,8 +636,10 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
     private void selectSpotChecks(RelayLifetime lifetime) {
         RoomHost room = lifetime.access.room();
         String roomId = lifetime.entry.roomId();
-        if (lifetime.closing.get() || verificationConfig == null || verificationJobs == null || verifiers == null
-                || room.descriptor().verified()) {
+        // Spot checks are for master-owned official rooms only: a player's own casual room is
+        // never checked. Verified rooms verify every finish instead.
+        if (lifetime.closing.get() || !lifetime.official() || verificationConfig == null
+                || verificationJobs == null || verifiers == null || room.descriptor().verified()) {
             return;
         }
         WorkBudget.Reservation reserved = reserveBroker(lifetime,
@@ -768,6 +808,11 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                                     boolean spotCheck, List<VerificationJobQueue.SwapReceipt> swaps,
                                     VerificationJobQueue.LaunchPolicy launchPolicy) {
         if (closed || verificationConfig == null || verificationJobs == null) {
+            return;
+        }
+        RelayLifetime checked = rooms.get(roomId);
+        if (spotCheck && (checked == null || !checked.official())) {
+            // Whatever asked, a casual finish is checked only in an official room.
             return;
         }
         long deadlineSeconds = spotCheck ? verificationConfig.uploadDeadlineSeconds()
