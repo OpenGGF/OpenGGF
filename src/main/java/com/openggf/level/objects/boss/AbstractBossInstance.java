@@ -193,6 +193,18 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         return 0xC0 | (getCollisionSizeIndex() & 0x3F); // Category BOSS (0xC0)
     }
 
+    /**
+     * Whether this boss's own state would accept a player attack now: its live collision is an
+     * attackable category (enemy or boss, not hurt-only) rather than cleared, as the routines
+     * leave it during post-hit invulnerability, entry, defeat and escape. Bosses struck through
+     * solid contact instead of a touch box override this with their own hit window.
+     */
+    public boolean acceptsPlayerAttack() {
+        int flags = getCollisionFlags();
+        int category = flags & 0xC0;
+        return flags != 0 && (category == 0x00 || category == 0xC0);
+    }
+
     /** Native multi-sprite boss-hit paths reflect velocity without leaving an active ability. */
     protected com.openggf.level.objects.TouchAttackBouncePolicy getAttackBouncePolicy() {
         return com.openggf.level.objects.TouchAttackBouncePolicy.STANDARD_ENEMY_KILL;

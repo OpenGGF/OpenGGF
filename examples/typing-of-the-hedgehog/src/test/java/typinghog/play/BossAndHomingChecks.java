@@ -10,9 +10,10 @@ public final class BossAndHomingChecks {
     public static void main(String[] args) {
         dodgeCurlsDuringHopsAndStandsOnGround();
         evadeStaysCurledWhileHeldAndLandsStanding();
+        strikeWaitsForTheBossesOwnAttackWindowOnScreen();
         allFiveBossKindsFrameAndImpactAt320And400();
         finalZoneAlignsStockChamberAndScalesElsewhere();
-        System.out.println("4 boss and homing checks passed");
+        System.out.println("5 boss and homing checks passed");
     }
 
     private static void yes(boolean ok, String what) {
@@ -74,6 +75,48 @@ public final class BossAndHomingChecks {
         rows = 0;
         while (homing.busy() && rows < 400) { homing.advance(null); rows++; }
         yes(rows <= Homing.EVADE_RISE_ROWS + 31 + Homing.EVADE_FALL_ROWS + 1, "evade hold is bounded: " + rows);
+    }
+
+    /**
+     * A word completed while the stock boss is flashing (its routine reports no attack window) or
+     * off screen does not launch the strike; it launches on the first row the window clears and the
+     * boss is in view. A boss struck through its body (no touch box) is aimed only in its own window.
+     */
+    public static void strikeWaitsForTheBossesOwnAttackWindowOnScreen() {
+        int camX = 1000, camY = 200, camW = 400, camH = 224, homeX = 1300, homeY = 360;
+        var box = new com.openggf.game.mode.CourseControl.TouchBox(16,
+                com.openggf.game.mode.CourseControl.TouchRole.BOSS, 1100, 340, 24, 16);
+        var offBox = new com.openggf.game.mode.CourseControl.TouchBox(16,
+                com.openggf.game.mode.CourseControl.TouchRole.BOSS, camX + 10, 340, 24, 16);
+        java.util.function.IntFunction<com.openggf.game.mode.CourseControl.BossState> boss = row ->
+                new com.openggf.game.mode.CourseControl.BossState(16, 1100, 340, 7, false, false, row >= 32);
+
+        // Rows 0-31: the boss flashes after a hit (collision off); rows 32-39: it is ready but has
+        // driven to the edge of the view; from row 40 it is ready and in view.
+        boolean pending = true; // the word completed on row 0
+        int launchRow = -1;
+        for (int row = 0; row < 60 && launchRow < 0; row++) {
+            var live = row < 40 ? offBox : box;
+            var aim = GenuineBoss.strikeAim(boss.apply(row), java.util.List.of(live), camX, camY, camW, camH, homeX, homeY);
+            if (pending && aim != null) { launchRow = row; pending = false; }
+        }
+        eq(40, launchRow, "strike waits out the flash and the off-screen stretch, then launches");
+        yes(GenuineBoss.strikeAim(boss.apply(0), java.util.List.of(box), camX, camY, camW, camH, homeX, homeY) == null,
+                "no strike at an in-view boss during its own invulnerability");
+
+        // Body-struck boss (no touch box): only in its window, in view and within a jump.
+        var eggman = new com.openggf.game.mode.CourseControl.BossState(33, 1150, 300, 8, false, false, true);
+        var cooling = new com.openggf.game.mode.CourseControl.BossState(33, 1150, 300, 7, false, false, false);
+        var aim = GenuineBoss.strikeAim(eggman, java.util.List.of(), camX, camY, camW, camH, homeX, homeY);
+        yes(aim != null && aim.x() == 1150 + GenuineBoss.BODY_FLANK, "body strike meets the flank on Sonic's side");
+        yes(GenuineBoss.strikeAim(cooling, java.util.List.of(), camX, camY, camW, camH, homeX, homeY) == null,
+                "no body strike while the boss's hit flash runs");
+        var high = new com.openggf.game.mode.CourseControl.BossState(33, 1150, homeY - 200, 8, false, false, true);
+        yes(GenuineBoss.strikeAim(high, java.util.List.of(), camX, camY, camW, camH, homeX, homeY) == null,
+                "no body strike out of a jump's reach");
+        // A touch-box boss whose box went off screen is never struck at its body instead.
+        yes(GenuineBoss.strikeAim(boss.apply(40), java.util.List.of(offBox), camX, camY, camW, camH, homeX, homeY) == null,
+                "an off-screen box is not replaced by a body strike");
     }
 
     /** Every boss kind fits inside 320 and 400 viewports, grounds properly, and triggers attack impact. */

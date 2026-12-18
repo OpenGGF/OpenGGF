@@ -61,6 +61,8 @@ final class GenuineBoss implements BossFight {
     private int bossX;
     private int bossY;
     private boolean bossSeen;
+    /** The primary boss as its routine reported it this row (null before it appears). */
+    private CourseControl.BossState primary;
 
     private List<CourseControl.TouchBox> boxes = List.of();
     private CourseControl.TouchBox aim;
@@ -172,6 +174,7 @@ final class GenuineBoss implements BossFight {
     private int camX;
     private int camY;
     private int camW = 320;
+    private int camH = 224;
 
     // ---- per row -------------------------------------------------------------------------------
 
@@ -184,9 +187,10 @@ final class GenuineBoss implements BossFight {
         camX = camera.getX();
         camY = camera.getY();
         camW = camera.getWidth();
+        camH = camera.getHeight();
         boxes = control.touchBoxes();
         observeBoss(control);
-        aim = nearestBossBox();
+        aim = beaten ? null : strikeAim(primary, boxes, camX, camY, camW, camH, course.anchorX(), course.anchorY());
         if (entrance != Entrance.DONE) {
             walkIn(course, camera.getX());
             return;
@@ -226,6 +230,7 @@ final class GenuineBoss implements BossFight {
             if (boss.slot() == bossSlot) { primary = boss; break; }
             if (primary == null && !boss.defeated()) primary = boss;
         }
+        this.primary = primary;
         if (primary == null) {
             if (bossSeen && !beaten && lastRemaining == 0) beat(course);
             return;
@@ -255,34 +260,57 @@ final class GenuineBoss implements BossFight {
     static final int BODY_REACH_DOWN = 16;
     /** A body strike arrives this far from the body's centre, on Sonic's side, so it meets its flank. */
     static final int BODY_FLANK = 24;
-    /** True while {@link #aim} is a boss body struck through its solid contact rather than a touch box. */
-    private boolean aimBody;
+    /** Half-extent a body struck without a touch box must keep inside the view. */
+    static final int BODY_HALF = 32;
+    /** A target must sit this far inside every edge of the view: no leaps at a boss off screen. */
+    static final int VIEW_MARGIN = 8;
 
-    private CourseControl.TouchBox nearestBossBox() {
-        aimBody = false;
-        CourseControl.TouchBox best = touchBossBox();
-        if (best != null || !bossSeen || beaten) return best;
+    /**
+     * Where Sonic's strike may go this row, or null while the boss cannot be struck. The boss's own
+     * routine decides first: while it reports no attack window ({@link CourseControl.BossState#attackReady()},
+     * false through its post-hit flash, entry, escape and any collision-off phase) a completed word
+     * waits. The target must then be inside the view: the nearest live boss touch box, or, for a
+     * boss struck through its solid body (no boss touch box at all), its flank within a jump.
+     */
+    static CourseControl.TouchBox strikeAim(CourseControl.BossState boss, List<CourseControl.TouchBox> boxes,
+            int camX, int camY, int camW, int camH, int anchorX, int anchorY) {
+        if (boss == null || boss.defeated() || !boss.attackReady()) return null;
+        CourseControl.TouchBox best = null;
+        boolean anyBossBox = false;
+        for (var box : boxes) {
+            if (box.role() != CourseControl.TouchRole.BOSS) continue;
+            anyBossBox = true;
+            if (!inView(box.x(), box.y(), box.widthRadius(), box.heightRadius(), camX, camY, camW, camH)) continue;
+            if (best == null || Math.abs(box.x() - anchorX) + Math.abs(box.y() - anchorY)
+                    < Math.abs(best.x() - anchorX) + Math.abs(best.y() - anchorY)) best = box;
+        }
+        if (best != null || anyBossBox) return best;
         // A boss struck through its solid body (S1 Final Zone's Eggman, BossFinal_Eggman_Crush)
-        // shows no touch box: aim at its flank while it is within a jump of Sonic's spot.
-        int rise = course.anchorY() - bossY;
-        if (rise > BODY_REACH_UP || rise < -BODY_REACH_DOWN || bossX < camX || bossX > camX + camW) return null;
-        aimBody = true;
-        return new CourseControl.TouchBox(bossSlot, CourseControl.TouchRole.BOSS, bodyFlankX(), bossY, 16, 16);
+        // shows no touch box: aim at its flank while it is in view and within a jump of his spot.
+        int rise = anchorY - boss.y();
+        if (rise > BODY_REACH_UP || rise < -BODY_REACH_DOWN
+                || !inView(boss.x(), boss.y(), BODY_HALF, BODY_HALF, camX, camY, camW, camH)) return null;
+        return new CourseControl.TouchBox(boss.slot(), CourseControl.TouchRole.BOSS,
+                flankX(boss.x(), anchorX), boss.y(), 16, 16);
+    }
+
+    static boolean inView(int x, int y, int halfW, int halfH, int camX, int camY, int camW, int camH) {
+        return x - halfW >= camX + VIEW_MARGIN && x + halfW <= camX + camW - VIEW_MARGIN
+                && y - halfH >= camY + VIEW_MARGIN && y + halfH <= camY + camH - VIEW_MARGIN;
+    }
+
+    static int flankX(int bodyX, int anchorX) {
+        return bodyX + (anchorX >= bodyX ? BODY_FLANK : -BODY_FLANK);
     }
 
     private int bodyFlankX() {
-        return bossX + (course.anchorX() >= bossX ? BODY_FLANK : -BODY_FLANK);
+        return flankX(bossX, course.anchorX());
     }
 
-    private CourseControl.TouchBox touchBossBox() {
-        CourseControl.TouchBox best = null;
-        int hx = course.anchorX(), hy = course.anchorY();
-        for (var box : boxes) {
-            if (box.role() != CourseControl.TouchRole.BOSS) continue;
-            if (best == null || Math.abs(box.x() - hx) + Math.abs(box.y() - hy)
-                    < Math.abs(best.x() - hx) + Math.abs(best.y() - hy)) best = box;
-        }
-        return best;
+    /** True while {@link #aim} is a boss body struck through its solid contact rather than a touch box. */
+    private boolean aimBody() {
+        return aim != null && primary != null && aim.slot() == primary.slot() && aim.widthRadius() == 16
+                && boxes.stream().noneMatch(b -> b.role() == CourseControl.TouchRole.BOSS);
     }
 
     private void introduce(Course course) {
@@ -454,7 +482,7 @@ final class GenuineBoss implements BossFight {
     private void launchStrike(Course course) {
         strikePending = false;
         final int[] last = {aim.x(), aim.y()};
-        final boolean body = aimBody;
+        final boolean body = aimBody();
         course.homing().strike(() -> {
             if (body) {
                 // Follow the body itself: it moves with its cylinder and shows no touch box.

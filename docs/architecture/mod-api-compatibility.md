@@ -1110,7 +1110,12 @@ candidate `0.7.0`; the mutable `0.7` pin is regenerated without published baseli
 
 `CourseControl.bosses()` lists the row's live hit-counting bosses by slot as
 `BossState` values: centre position, remaining hits, whether the boss is beaten,
-and whether its native defeat presentation is still playing.
+whether its native defeat presentation is still playing, and `attackReady`.
+`attackReady` is true only while the boss's own state accepts a player attack.
+For touch-hit bosses that means a live attackable collision category, which their
+routines clear through post-hit invulnerability, entry, defeat and escape. Bosses
+struck through solid contact report their own hit window instead, such as Final
+Zone's cylinder phase with `BossFinal_HitFlash` clear.
 `CourseControl.touchBoxes()` lists the row's live touch boxes that the native
 touch pass would test against the main player. Each `TouchBox` is a slot, a
 semantic `TouchRole` (`BOSS`, `BADNIK` or `HAZARD`), a centre and half-sizes.

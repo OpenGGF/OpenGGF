@@ -1527,3 +1527,12 @@ Rejected approaches, with evidence:
 - Arming only `blocksSolidContacts`. `isSignedObjectControlNewSolidContactRejected` still
   returned no contact for the held player (probe: geometry inside the box, `result=null`).
   With both gates open, all eight Final Zone hits landed.
+
+The Door 18 v5 cut showed Sonic leaping at bosses that were off screen or still flashing.
+His strike had aimed at the boss body whenever its touch box disappeared, which is exactly
+when the boss's routine clears collision after a hit. Strikes now wait for
+`CourseControl.BossState.attackReady`. For touch-hit bosses this is a live attackable
+collision category (`AbstractBossInstance.acceptsPlayerAttack`). Final Zone reports
+`STATE_CYLINDER_ATTACK` with `BossFinal_HitFlash` clear instead. The target must also be in
+view with an 8-pixel margin. Body strikes are used only by bosses that never show a boss
+touch box.

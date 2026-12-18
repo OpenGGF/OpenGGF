@@ -63,7 +63,9 @@ light up on the keyboard Sonic wears as you type: gold for a hit, red for a miss
   native routine: its art, animation, attacks and children, palette hit flash, hit sound,
   invulnerability window, hit count, explosions and escape. A completed word (phrase, talk-back
   or trivia answer) sends Sonic's homing strike at the boss's live attackable box, and the
-  boss's own hit check decides whether it lands. Final Zone's Eggman is struck through his
+  boss's own hit check decides whether it lands. While the boss is flashing after a hit,
+  entering, escaping, off screen or otherwise not hittable by its own routine, Sonic holds
+  his stance and leaps the moment it can be struck. Final Zone's Eggman is struck through his
   solid body as in the original. A hazard closing on Sonic raises a short dodge word: type it
   and he hops or steps clear, curled, until it passes; miss it and he loses rings. Hit counts
   are the boss's own: eight for each, and at Death Egg, Silver Sonic (eight) and then the Death
@@ -147,7 +149,7 @@ continuous stock-start route or reproduce the stock boss's AI.
   once, held, retried and from another clock phase, and compares the native state.
 - **Stock bosses.** On a continuous course the arena fight is the stock boss object
   (`GenuineBoss`). The course reads it through the Mod API: `CourseControl.bosses()` gives each
-  live boss's position, remaining hits and defeat state, and `CourseControl.touchBoxes()` gives
+  live boss's position, remaining hits, defeat state and own attack window, and `CourseControl.touchBoxes()` gives
   the row's live touch boxes as boss, badnik or hazard. A landed homing strike calls
   `CourseControl.directAttack()`: for that row the held player meets the native touch response
   and solid contacts as an attacking free player would, so the boss's own hit routine runs
