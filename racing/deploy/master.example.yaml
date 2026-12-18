@@ -21,6 +21,15 @@ adminTokenFile: /run/secrets/admin_token
 # Blank means clients resolve recording upload paths against their master URL.
 # If overridden, use a public HTTPS URL reachable by players, never a Docker name.
 publicBaseUrl: ""
+# Official rooms (README "Official rooms"): public relay rooms the master runs itself, with
+# no player host. The fingerprint must match the players' build and ROM; compute it with
+# `racing-server fingerprint <rom>`. Or keep the list in its own file: officialRoomsFile.
+# officialRooms:
+#   - id: s1-classics
+#     name: Sonic 1 Classics
+#     game: s1
+#     tracks: ["s1:0:0", "s1:1:0", "s1:2:0"]
+#     determinismFingerprint: "0.8.0:afc7"
 verifierStaleSeconds: 120
 verifierLeaseSeconds: 300
 maxRecordingStorageBytes: 536870912

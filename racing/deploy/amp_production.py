@@ -400,6 +400,7 @@ def status(instance):
         text = yaml.read_text()
         out["verifierRegistration"] = "verifierRegistrationToken" in text
         out["plaintextForTest"] = "plaintextForTest: true" in text
+        out["officialRoomsFile"] = "\nofficialRoomsFile:" in text
     print(json.dumps(out, indent=2))
     return out
 

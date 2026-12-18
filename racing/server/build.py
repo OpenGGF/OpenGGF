@@ -43,6 +43,7 @@ TOOLS = {
     "healthcheck": "openggf.racing.server.master.MasterHealthCheckMain",
     "host-admission": "openggf.racing.server.master.HostAdmissionMain",
     "verifier-enrollment": "openggf.racing.server.master.VerifierEnrollmentMain",
+    "official-rooms": "openggf.racing.server.master.OfficialRoomsMain",
     "deployment-smoke": "openggf.racing.server.tools.RacingDeploymentSmokeTool",
     "load-test": "openggf.racing.server.tools.GhostLoadTestTool",
     "socket-stress": "openggf.racing.server.tools.RacingSocketStressTool",
@@ -51,6 +52,7 @@ TOOLS = {
     "capture-lobby": "openggf.racing.server.tools.TimeAttackLobbyVideoTool",
     "rehearse": "openggf.racing.server.tools.MultiplayerRehearsalTool",
     "track-profiles": "openggf.racing.server.tools.TrackProfileExportTool",
+    "fingerprint": "openggf.racing.server.tools.DeterminismFingerprintTool",
 }
 # Package roots of test frameworks that must never reach a server runtime. Maven's runtime scope
 # keeps them out; this check makes a regression (a stale or test-scope classpath) fail loudly.

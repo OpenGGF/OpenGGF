@@ -38,6 +38,14 @@ Master server > Off (LAN only)** for manual LAN only. DIRECT joins share
 the host address with the joining player. For a public room without
 direct peer connections, choose RELAY in Browse.
 
+The browser lists the master's **official rooms** first, tagged OFFICIAL. The server runs
+them itself: they stay open when empty, and nobody hosts them, so no player can start a
+round, change the ready rule or chat mode, or invite. A round starts as soon as everyone
+present is ready, or 30 seconds after the first player readies; the lobby shows which. After
+the results the room moves to its next track, by rotation or by the usual vote. Joining,
+readying, racing, leaving and rejoining work as in a player's room, and a NEW player may join
+one. Operators configure them as described in [official rooms](deploy/README.md#official-rooms).
+
 Room members see one another's names and finish times. Rooms label this
 **Times shared in this room · Unverified** (compactly **SHARED TIMES · UNVERIFIED**):
 the times stay in the room and the server has not verified them.
@@ -292,7 +300,12 @@ target/racing-server/racing-server master --config master.yaml
 target/racing-server/racing-server verifier --master https://host:27900 --registration-token-file /path/to/verifier-token --rom s3k.gen --data ./verifier-data
 target/racing-server/racing-server load-test --n 256 --duration 30 --mix adversarial
 target/racing-server/racing-server socket-stress --transport relay --players 4 --duration 1 --mix mixed
+target/racing-server/racing-server fingerprint s1.gen s2.gen s3k.gen
 ```
+
+`fingerprint` prints the determinism fingerprint players report for each ROM with this build
+(`--version <engine version>` names another build), for an official room's
+`determinismFingerprint`.
 
 The verifier embeds the engine to replay attempts, so build it from the same engine commit as the
 clients it verifies. Master settings are documented in
@@ -389,7 +402,8 @@ records the architecture, validation and remaining coverage limits.
 `racing-server rehearse OUTPUT REPOSITORY_ROOT ROLE SCENARIO SIGNAL_DIR [MASTER]` runs one
 real display-free client through the shipped Time Attack menus. It is the launch
 rehearsal for a [production master](deploy/README.md#production-master-amp). Start two
-processes, `host` and `guest`, with the same `SCENARIO` and `SIGNAL_DIR`. They wait
+processes, `host` and `guest`, with the same `SCENARIO` and `SIGNAL_DIR` (`official` and
+`down` need only the guest). They wait
 for each other through marker files in that directory. The scenarios are:
 
 - `relay`: the guest's room creation is refused while its identity is NEW. The host
@@ -399,6 +413,10 @@ for each other through marker files in that directory. The scenarios are:
 - `private`: the host creates a password room and passes its invite code. The guest
   checks that the room is not listed, joins by code, is refused with a wrong
   password and is admitted with the right one.
+- `official` (role `guest`): the master must list an official room first, with S1 GHZ1 as
+  its first track and this build's [fingerprint](#running-the-server-tools). A NEW guest
+  joins it, readies, and the round starts with nobody hosting. The guest races to a natural
+  finish, waits for the results, leaves, and finds the room still listed to rejoin.
 - `down` (role `guest`): browsing a master that is not running must end in an error.
 - `lan`: with the master Off, Host LAN and Join LAN by invite.
 - `solo`: with the master Off, a solo run to the finish (role `solo`).

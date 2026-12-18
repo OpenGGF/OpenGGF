@@ -65,6 +65,7 @@ public final class MasterServer implements AutoCloseable {
     private final VerdictConsequences verdictConsequences;
     private final AtomicBoolean closed = new AtomicBoolean();
     private AdminEndpoint admin;
+    private OfficialRoomDirector officialRooms;
 
     private MasterServer(MasterConfig config, Path dataDir,
                          NioEventLoopGroup brokerGroup, NioEventLoopGroup relayGroup,
@@ -124,6 +125,7 @@ public final class MasterServer implements AutoCloseable {
             PlayerIdentity masterIdentity = PlayerIdentity.loadOrCreate(
                     dataDir.resolve("master-identity"));
             BundledProfileSource profiles = new BundledProfileSource();
+            requireOfficialTrackProfiles(config, profiles);
             RecordingBlobStore recordingBlobs = new RecordingBlobStore(
                     dataDir.resolve("recordings"));
             SqliteIdentityStore enrollments = store;
@@ -217,10 +219,18 @@ public final class MasterServer implements AutoCloseable {
                 recordingBlobs.deleteOlderThan(cutoffMillis);
                 verificationJobs.pruneTerminalBefore(cutoffMillis);
             }, 1, 1, TimeUnit.HOURS));
+            OfficialRoomDirector director = new OfficialRoomDirector(config.officialRooms(),
+                    registry, relays, masterIdentity.fingerprint(), config.chatModeLimit(),
+                    brokerLoop, clock);
+            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(director::tick,
+                    1, 1, TimeUnit.SECONDS));
+            brokerLoop.execute(director::openAll);
+            awaitOfficialRooms(brokerGroup, director);
             MasterServer server = new MasterServer(config, dataDir, brokerGroup,
                     relayGroup, channel, clientChannels, List.copyOf(scheduledTasks),
                     store, ladder, registry, tunnels, relays, broker,
                     recordingBlobs, verifiers, verificationJobs, verdictConsequences);
+            server.officialRooms = director;
             server.admin = AdminEndpoint.start(config, server, dataDir);
             return server;
         } catch (Throwable failure) {
@@ -234,6 +244,36 @@ public final class MasterServer implements AutoCloseable {
             relayGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
             brokerGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
             throw failure;
+        }
+    }
+
+    /** Start-up waits until every configured official room is listed. */
+    private static final long OFFICIAL_ROOM_OPEN_TIMEOUT_MILLIS = 10_000;
+
+    private static void awaitOfficialRooms(NioEventLoopGroup brokerGroup,
+                                           OfficialRoomDirector director) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(OFFICIAL_ROOM_OPEN_TIMEOUT_MILLIS);
+        while (!brokerGroup.next().submit(director::allOpen).get()) {
+            if (System.nanoTime() - deadline > 0) {
+                List<OfficialRoomDirector.Status> status = brokerGroup.next().submit(director::status).get();
+                throw new IllegalStateException("official rooms did not open: " + status.stream()
+                        .filter(room -> !room.open()).map(room -> room.id() + " ("
+                                + (room.lastProblem() == null ? "still opening" : room.lastProblem()) + ")")
+                        .toList());
+            }
+            Thread.sleep(20);
+        }
+    }
+
+    /** Every official track needs the bounds the master checks a relay round against. */
+    private static void requireOfficialTrackProfiles(MasterConfig config, BundledProfileSource profiles) {
+        for (OfficialRoomConfig room : config.officialRooms()) {
+            for (String track : room.tracks()) {
+                if (!profileExists(profiles, track)) {
+                    throw new IllegalArgumentException("official room " + room.id() + ": track "
+                            + track + " has no track validation profile on this master");
+                }
+            }
         }
     }
 
@@ -254,6 +294,8 @@ public final class MasterServer implements AutoCloseable {
 
     public RoomBroker broker() { return broker; }
     public RelayRoomManager relays() { return relays; }
+    /** The official-room supervisor; use it on the broker loop ({@link #execute}). */
+    OfficialRoomDirector officialRooms() { return officialRooms; }
     public VerifierRegistry verifiers() { return verifiers; }
     public VerificationJobQueue verificationJobs() { return verificationJobs; }
     public RecordingBlobStore recordingBlobs() { return recordingBlobs; }
@@ -329,6 +371,11 @@ public final class MasterServer implements AutoCloseable {
         ladder.tierOf(fingerprint);
     }
 
+    /** Test-only: the identity's recorded clean rounds; invoked on the broker loop. */
+    public int cleanRoundsForTest(String fingerprint) {
+        return store.find(fingerprint).map(IdentityStore.IdentityRecord::cleanRounds).orElse(0);
+    }
+
     public List<IdentityStore.VerdictRecord> verdictsForTest(String fingerprint) {
         return store.verdictsFor(fingerprint);
     }
@@ -342,6 +389,7 @@ public final class MasterServer implements AutoCloseable {
             admin.close();
         }
         scheduledTasks.forEach(task -> task.cancel(false));
+        if (officialRooms != null) brokerGroup.next().execute(officialRooms::close);
         serverChannel.close().syncUninterruptibly();
         clientChannels.close().syncUninterruptibly();
         drain(brokerGroup);

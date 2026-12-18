@@ -261,6 +261,20 @@ public final class HostRoundEngine {
         return List.copyOf(voteOptions);
     }
 
+    /**
+     * Announces the next round's track between rounds exactly as a closed vote does, for a room
+     * whose next track a server policy chooses. Only the lobby may change the plan.
+     */
+    boolean planNextRound(ControlMessage.RoundConfig next) {
+        if (phase != Phase.LOBBY || next == null || !trackRules.monitorsLegal(next)) return false;
+        TrackKey track = new TrackKey(next.gameId(), next.trackKind(), next.zone(), next.act());
+        if (!trackRules.legal(track, next.mode())) return false;
+        votedNextConfig = next;
+        planRevision++;
+        broadcaster.accept(new ControlMessage.TrackVoteResult(track.format(), next, planRevision));
+        return true;
+    }
+
     public ControlMessage.RoundConfig votedNextConfig() {
         return votedNextConfig;
     }

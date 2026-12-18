@@ -391,4 +391,26 @@ class TestServerBrowserView {
                 view::detailsVisibleLines, view::detailsFirstLine);
         assertTrue(details.contains("Competition") && details.contains("Chrome Gadget"), details);
     }
+
+    @Test
+    void officialRoomsCarryAnOfficialTagAndSayNobodyHostsThem() {
+        ControlMessage.RoomSummary official = new ControlMessage.RoomSummary(OfficialRooms.roomId("s2-classics"),
+                "Official Sonic 2 Classics Room", "s2", 0, 0, "OPEN", 3, 16, "RELAY", false, "QUICK_CHAT");
+        ControlMessage.RoomSummary mine = new ControlMessage.RoomSummary("r-7", "Mine", "s2", 1, 0, "OPEN", 1, 8,
+                "RELAY", false, "QUICK_CHAT");
+        ServerBrowserView view = browser(new Directory(List.of(official, mine)));
+        input.idle(view::update);
+        for (int width : new int[] {320, 400}) {
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+            view.draw(canvas);
+            assertTrue(canvas.shows("OFFICIAL"), "the official room is marked at " + width);
+            assertTrue(canvas.shows("3/16"), "its player count still shows at " + width);
+            canvas.assertFillsOnScreen();
+        }
+        input.tapKey(view::update, SceneKeys.F1);
+        String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
+                view::detailsVisibleLines, view::detailsFirstLine);
+        assertTrue(details.contains("Official Sonic 2 Classics Room") && details.contains("official room"), details);
+        assertTrue(details.contains("Rounds start on their own"), details);
+    }
 }

@@ -15,6 +15,14 @@ public final class RoomRoundAccess {
     public static void configureIdentity(RoomHost room, ControlMessage.RoomDescriptor descriptor) {
         room.configureIdentity(descriptor);
     }
+    /**
+     * Plans the next round's track as a closed vote would and tells the room; only between rounds
+     * in the lobby. Read and called on the owning room thread.
+     */
+    public static boolean planNextRound(RoomHost room, ControlMessage.RoundConfig next) {
+        return room.round().planNextRound(next);
+    }
+
     public static void publishUnverifiedTimeAttack(RoomHost room, boolean publish) {
         room.round().setPublishUnverifiedStandings(publish);
     }

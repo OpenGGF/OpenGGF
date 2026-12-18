@@ -499,7 +499,9 @@ public final class TimeAttackScene implements ModScene {
             invites = new LobbyInviteController(session.coordinator(), session.isHosting(),
                     session::manualInviteFallback, this::cue, System::currentTimeMillis);
             lobby.setCompetitionSource(raceSession.coordinator()::competitionHudState);
-            lobby.setInviteAction(invites::open);
+            // An official room is listed for everyone and has no host to issue invites.
+            if (session.inOfficialRoom()) lobby.setOfficialRoom(System::currentTimeMillis);
+            else lobby.setInviteAction(invites::open);
             lobby.setReadyRuleListener(rule -> {
                 settings.setReadyRule(rule);
                 settingsChanged();

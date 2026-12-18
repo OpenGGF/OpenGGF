@@ -922,4 +922,35 @@ class TestRaceLobbyView {
             assertTrue(card.y() > 40, "below the room's plates in the top band");
         }
     }
+
+    @Test
+    void anOfficialRoomShowsWhenTheMasterStartsTheRoundAndHasNoHost() {
+        long[] now = {1_000};
+        for (int width : new int[] {320, 400}) {
+            ClientRaceSession session = joinedSession(1);
+            session.onControl(new ControlMessage.RoomState(List.of(
+                    new ControlMessage.PlayerInfo(0, "abcdef", "Sid", "sonic"),
+                    new ControlMessage.PlayerInfo(1, "123456", "You", "tails"))));
+            RaceLobbyView lobby = view(session, false, null);
+            lobby.setOfficialRoom(() -> now[0]);
+            input.idle(lobby::update);
+            String plain = lobby.screen(width, 224).plain();
+            assertTrue(plain.contains("| Ready up to start |"), plain);
+            assertFalse(plain.contains("HOST"), "nobody hosts an official room: " + plain);
+            assertFalse(plain.contains("Start round"), plain);
+
+            session.onControl(new ControlMessage.PlayerReady(0, true));
+            input.idle(lobby::update);
+            now[0] += 10_000;
+            assertTrue(lobby.screen(width, 224).plain().contains("Starts in 20 s"), lobby.screen(width, 224).plain());
+            session.onControl(new ControlMessage.PlayerReady(1, true));
+            assertTrue(lobby.screen(width, 224).plain().contains("Starting now"));
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+            lobby.draw(canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(String.join(" ", lobby.detailLines(width).stream().map(RaceLobbyView.DetailLine::text)
+                    .toList()).contains("the server starts each round"));
+            now[0] = 1_000;
+        }
+    }
 }

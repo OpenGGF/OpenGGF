@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Loopback-only operator endpoint for readiness, sanctions, host admissions, verifier
- * enrollments, attack mode, and audit access.
+ * enrollments, official rooms, attack mode, and audit access.
  */
 final class AdminEndpoint implements AutoCloseable {
     private static final int MAX_BODY_BYTES = 64 * 1024;
@@ -58,6 +58,7 @@ final class AdminEndpoint implements AutoCloseable {
         http.createContext("/admin/attack-mode", endpoint::attackMode);
         http.createContext("/admin/host-admission/", endpoint::hostAdmission);
         http.createContext("/admin/verifier-enrollment/", endpoint::verifierEnrollment);
+        http.createContext("/admin/official-room/", endpoint::officialRoom);
         http.createContext("/admin/audit", endpoint::audit);
         http.createContext("/admin/health", endpoint::health);
         http.setExecutor(executor);
@@ -104,6 +105,82 @@ final class AdminEndpoint implements AutoCloseable {
             respond(exchange, 200, "ok");
         } catch (IllegalArgumentException | ArithmeticException e) {
             respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    /**
+     * Official rooms: {@code list} shows each configured room, {@code close} closes one (its
+     * players are told an operator closed it) until {@code reopen} or a master restart. Close and reopen are
+     * audited and run on the broker loop.
+     */
+    private void officialRoom(HttpExchange exchange) throws IOException {
+        if (!authorize(exchange)) {
+            return;
+        }
+        switch (exchange.getRequestURI().getPath()) {
+            case "/admin/official-room/list" -> listOfficialRooms(exchange);
+            case "/admin/official-room/close" -> changeOfficialRoom(exchange, true);
+            case "/admin/official-room/reopen" -> changeOfficialRoom(exchange, false);
+            default -> respond(exchange, 404, "not found");
+        }
+    }
+
+    private void changeOfficialRoom(HttpExchange exchange, boolean close) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        try {
+            Map<String, Object> body = body(exchange);
+            String id = requiredString(body, "id");
+            String reason = operatorText(body, "reason");
+            runBroker(() -> {
+                OfficialRoomDirector rooms = master.officialRooms();
+                if (rooms.status().stream().noneMatch(room -> room.id().equals(id))) {
+                    throw new Refused(404, "no official room with this id");
+                }
+                appendAudit(close ? "official-room:close" : "official-room:reopen", reason,
+                        System.currentTimeMillis(), Map.of("id", id));
+                // Players see a fixed notice; the operator's reason stays in the audit log.
+                if (close) rooms.close(id, "official room closed by the server operator");
+                else rooms.reopen(id);
+            });
+            respond(exchange, 200, "ok");
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void listOfficialRooms(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "GET")) {
+            return;
+        }
+        try {
+            AtomicReference<java.util.List<OfficialRoomDirector.Status>> rooms = new AtomicReference<>();
+            runBroker(() -> rooms.set(master.officialRooms().status()));
+            java.util.List<Map<String, Object>> rows = new java.util.ArrayList<>();
+            for (OfficialRoomDirector.Status room : rooms.get()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("id", room.id());
+                row.put("roomId", room.roomId());
+                row.put("name", room.name());
+                row.put("game", room.game());
+                row.put("open", room.open());
+                row.put("closedByAdmin", room.closedByAdmin());
+                row.put("playerCount", room.playerCount());
+                row.put("lastProblem", room.lastProblem());
+                rows.add(row);
+            }
+            byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(rows);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, json.length);
+            exchange.getResponseBody().write(json);
+            exchange.close();
         } catch (RuntimeException e) {
             respond(exchange, 500, "admin action failed");
         }
