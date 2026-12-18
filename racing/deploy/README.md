@@ -380,23 +380,29 @@ an SNI or HTTP reverse proxy in front of it would hide client addresses.
 
 | Branch | Player address | Endpoint (from SRV) | AMP instance | Rolling prerelease |
 |---|---|---|---|---|
-| master | `multi.openggf.com` | `wss://multi.openggf.com:27900/master` | production; confirm with operator | `multi-latest` (planned) |
+| master | `multi.openggf.com` | `wss://multi.openggf.com:27900/master` | OpenGGF Multi (Production); see [production master](#production-master-amp) | none: the operator pins each release |
 | develop | `multi-dev.openggf.com` | `wss://multi-dev.openggf.com:27910/master` | OpenGGF Multi-Dev | `multi-dev-latest` |
 | next | `multi-next.openggf.com` | `wss://multi-next.openggf.com:27920/master` | OpenGGF Multi-Next | `multi-next-latest` |
 
-All three names share one Let's Encrypt certificate; a certbot deploy hook on the host
-copies it into each instance's `openggf-multi/tls/`, and a master loads it at its
-next start. Each instance reserves Master Port + 1 for the loopback-only admin
-listener.
+The testbed names share the `openggf-multi-testbed` Let's Encrypt certificate
+(`multi-dev` and `multi-next`); production has its own `openggf-multi-prod`
+certificate for `multi.openggf.com` alone, so the two never share a key. A certbot
+deploy hook ([copy](amp-production/certbot-deploy-hook.sh)) copies each certificate
+only into its own instances' `openggf-multi/tls/`, and a master loads it at its next
+start. Each instance reserves Master Port + 1 for the loopback-only admin listener.
 
-The template's pre-start script regenerates each master's YAML on every start.
-For the production instance it must produce the [launch mode](#launch-mode):
-TLS, `plaintextForTest: false`, `chatModeLimit: QUICK_CHAT`, default trust
-thresholds and **no** verifier registration setting. Check the generated file
-after a restart, not only the template. To
-[admit the first host](#admit-the-first-host), run the instance's
-`bin/racing-server host-admission --config <generated master YAML> ...` on the
-AMP host as the instance's user.
+The template's pre-start script regenerates each testbed master's YAML on every
+start. Production replaces that script; see below. AMP runs every instance in a
+container that sees the instance's `openggf-multi/` as `/AMP/openggf-multi/`, and
+the generated YAML uses those paths. To [admit a host](#admit-the-first-host) on
+an AMP master, run the command inside that container:
+
+```bash
+sudo docker exec -e JAVA_HOME=/AMP/openggf-multi/java -e JAVA_TOOL_OPTIONS=-Xmx64m \
+  AMP_<instance name> /AMP/openggf-multi/server/bin/racing-server host-admission \
+  --config /AMP/openggf-multi/master.yaml grant --fingerprint <64 lowercase hex> \
+  --approved-by "<name>" --identity-check "<how confirmed>" --reason "<why>"
+```
 
 ### Hostname discovery (SRV records)
 
@@ -469,6 +475,192 @@ start/stop/restart/update and console reading. The branch's GitHub environment
 `AMP_INSTANCE_ID`, `RELEASE_TAG` and the `AMP_PASSWORD` secret. The endpoint comes from
 the catalogue; an old `MULTI_ENDPOINT` environment variable is no longer read.
 Every deploy restarts the master, which disconnects rooms (see below).
+
+## Production master (AMP)
+
+The 0.8 public service runs as the AMP instance **OpenGGF Multi (Production)**
+(`OpenGGFMulti-Prod01`) on the testbed host. It shares only the machine with the
+testbed. It has its own data directory, trust database, master identity, admin
+token, TLS certificate and key. CI never deploys it: the CI account has no
+permission on it and no GitHub environment names it.
+
+A second instance, **OpenGGF Multi-Staging (isolated)** (`OpenGGFMulti-Staging01`),
+runs the same production stages on port 27930 with the testbed certificate. It
+serves rehearsals and restore drills at `wss://multi-dev.openggf.com:27930/master`.
+It has no SRV record. Keep it firewalled to the operator, and delete its `data/`
+after each drill.
+
+| Item | Production |
+|---|---|
+| Player endpoint | `multi.openggf.com`, SRV `_openggf._tcp` → `wss://multi.openggf.com:27900/master` |
+| Admin listener | `127.0.0.1:27901` (host networking); token in `secrets/admin-token` |
+| Container | 2 vCPU, 2048 MB, heap 1024 MB; **Start on boot** off until cutover |
+| Mode | [Launch mode](#launch-mode): TLS, Quick Chat, no verifier registration, default trust thresholds |
+| Certificate | certbot lineage `openggf-multi-prod`, `multi.openggf.com` only |
+
+### Layout and production stages
+
+Paths are under the instance's `openggf-multi/` (`/AMP/openggf-multi/` in its container):
+
+| Path | Contents |
+|---|---|
+| `releases/<version>-<commit>-<zip digest>/` | One unpacked server distribution with `RELEASE.json` (archive digest, source, engine version and commit, build identity) and `SHA256SUMS` |
+| `runtimes/<java version>-<digest>/` | One Temurin 25 JRE with the same two records |
+| `server`, `java` | Symlinks to the active release and runtime |
+| `server.previous`, `java.previous` | What each replaced. `rollback` swaps `server` and `server.previous` |
+| `ops/prestart.sh` | The [production pre-start](amp-production/prestart.sh), installed by the operator |
+| `master.yaml` | Rewritten by `ops/prestart.sh` at every start |
+| `secrets/admin-token` | Generated at first start. Never backed up |
+| `tls/` | Written by the deploy hook. Never backed up |
+| `data/` | Master identity, `master-identities.db` (trust, sanctions, verdicts, host admissions), recordings, `admin-audit.jsonl` |
+
+The instance replaces two template stages:
+
+- **Update.** Its only update stage, *Verify pinned release (never downloads)*,
+  runs `sha256sum --strict -c SHA256SUMS` in `server` and `java` and prints both
+  `RELEASE.json` files. AMP's Update button cannot fetch a rolling build.
+- **Pre-start.** It runs `ops/prestart.sh` with the template's arguments. The
+  script refuses to start unless `server` and `java` are pinned symlinks whose
+  files match their sums and both TLS files exist. It then deletes any verifier
+  token and writes `master.yaml` with no verifier setting.
+
+After every start, the console prints `verifier registration off` with the
+release and runtime IDs. `POST https://multi.openggf.com:27900/verifier/register`
+must answer 404.
+
+[`amp_production.py`](amp_production.py) manages the pinned files. Install it on the host as
+`/usr/local/sbin/openggf-amp-production` (root, 0755) and run it as root. Installs,
+rollbacks, backups and restores refuse while the instance's master port accepts
+connections, so stop the application in AMP first:
+
+```bash
+openggf-amp-production status OpenGGFMulti-Prod01        # links, listening, effective YAML flags
+openggf-amp-production verify OpenGGFMulti-Prod01        # every pinned file against its sums
+openggf-amp-production install-server OpenGGFMulti-Prod01 <zip> --sha256 <hex> --source "<build record>"
+openggf-amp-production install-java OpenGGFMulti-Prod01 <tar.gz> --sha256 <hex> --source "<URL>"
+openggf-amp-production rollback OpenGGFMulti-Prod01
+openggf-amp-production backup OpenGGFMulti-Prod01 --dest /var/backups/openggf-multi/OpenGGFMulti-Prod01
+openggf-amp-production restore OpenGGFMulti-Staging01 <backup.tar.gz> --sha256 <hex>
+```
+
+`install-server` checks the expected digest, every file against the archive's
+`distribution.json` and the engine build identity. It refuses a dirty build. Keep
+the source archives in `/var/lib/openggf-multi/artefacts/` (root, 0700).
+
+### Cutover to the release build
+
+Release CI builds no server archive, so the operator builds one from the release
+commit. Do this only after the lead approves opening the service.
+
+1. In a clean, detached checkout of the release commit, with Java 25, run
+   `python3 racing/server/build.py --distribution`. Then zip the result the
+   way CI does:
+   `cd target/racing-server/dist && python3 -m zipfile -c ../../openggf-racing-server.zip bin lib distribution.json`.
+   Record the commit and the archive's `sha256sum`.
+2. Copy the archive to `/var/lib/openggf-multi/artefacts/openggf-racing-server-<commit>.zip`
+   and compute its SHA-256 again on the host. The two digests must match.
+3. Rehearse on Staging. Run `install-server OpenGGFMulti-Staging01 ...`, start
+   Staging, and run the [rehearsal](#rehearsal) with the release player build.
+   Then stop Staging and delete its `data/`.
+4. Stop production in AMP. Run `backup`, then
+   `install-server OpenGGFMulti-Prod01 <zip> --sha256 <hex> --source "<tag, commit, builder>"`,
+   then `verify`.
+5. Start production. Its console must show the new release ID and
+   `verifier registration off`. From outside, run
+   `python3 racing/deploy/master_channels.py check-srv master` and repeat the
+   404 check above. Then run the certificate-validated check, using
+   `-Pexternal-master -Dopenggf.externalMaster=multi.openggf.com` (see
+   [below](#opt-in-live-master-check)).
+6. [Admit](#admit-the-first-host) the first host and a substitute with the AMP
+   command above, and record both.
+7. With the lead's approval, remove the pre-launch firewall rule on 27900 and
+   turn on Start on boot. Repeat create and join with the release build from two
+   networks.
+
+### Rollback
+
+1. Stop production.
+2. Run `rollback OpenGGFMulti-Prod01`, which swaps `server` and `server.previous`.
+3. Run `verify`, then start production.
+
+An older server may not read data written by a newer one. If the release changed
+the database, also `restore` the backup from step 4 of the cutover. `restore`
+keeps the replaced directory as `data.replaced-<time>`. Rollback leaves the Java
+runtime alone; to change it, run `install-java` with the earlier archive.
+
+### Backup and restore
+
+Stop the application before a backup; the tool refuses otherwise. It does five
+things:
+
+- copies `data/`
+- checks the SQLite store with `integrity_check`
+- records the identity digests, file digests and row counts in `MANIFEST.json`
+- writes a 0600 `.tar.gz`
+- writes a `.sha256` beside it
+
+Copy each archive off the host. `restore` checks the digest, the member paths,
+every file against the manifest and the store summary. Only then does it swap
+the directory in.
+
+Restore drills go into Staging, never into a second production master that is
+running: the restored master identity is production's. Start Staging, then
+check two things. `data/master-identity/player-identity.pub` must keep its
+digest after start (a changed digest means the master made a new identity), and
+the health check must pass. Then stop Staging and delete its `data/`.
+
+### Rehearsal
+
+`racing-server rehearse` (see the [racing README](../README.md#rehearsing-a-master)) drives
+two real clients against Staging:
+
+- **Relay.** A NEW guest's room creation is refused. The admitted host creates
+  a public relay room. The guest finds it in the browser, joins and readies.
+  Both race GHZ1 to a natural finish, and the guest leaves and rejoins.
+- **Private.** A wrong password is refused and the right one admitted.
+- **Down.** Browsing a stopped master shows an error.
+- **LAN and solo.** Manual LAN and offline solo work with the master Off.
+
+The host role stops after its first browse and writes its fingerprint to
+`host.identity` in the signal directory. Admit it with `host-admission grant` in
+the Staging container, then create `operator.admitted` there.
+
+### Stop conditions
+
+Close port 27900 again (or stop production) and report when any of these happens:
+
+- `verify` fails, the console lacks `verifier registration off`, or
+  `/verifier/register` answers anything but 404.
+- Port 27900 serves any certificate but `openggf-multi-prod`, or `check-srv master` fails.
+- A NEW identity creates a room, or the admitted host cannot.
+- A wrong private-room password is admitted.
+- The master identity's digest changes across a restart, update or restore.
+  Clients pin the master key.
+- The other tenants on the host lose CPU, memory or uplink.
+
+### Host notes
+
+- **Firewall.** Until cutover, an iptables rule drops TCP 27900 except from the
+  operator, and an ip6tables rule drops 27900 and 27930. They are runtime rules,
+  not in `/etc/iptables/`. Production does not start on boot, so a reboot before
+  cutover leaves nothing listening.
+- **IPv6.** The master also listens on the host's IPv6 address, but there is no
+  AAAA record. Keep IPv6 closed until the per-address limits are reviewed for
+  IPv6, where every address counts separately.
+- **Client addresses.** Nothing proxies 27900, so the master sees each player's
+  own address. The master admits at most 4 concurrent connections per address,
+  and that number is hard-coded. In the rehearsal, each client held one
+  connection while browsing, racing or in a lobby: two clients behind one
+  address never held more than two. A fifth connection from one address is
+  closed during the TLS handshake (checked on Staging). A fifth player behind
+  one shared address, such as a household or carrier-grade NAT, therefore
+  cannot connect.
+- **Certificates.** Renewal installs new files, but the master loads them only
+  when it restarts. Restart it in a maintenance window within 30 days of renewal.
+- **Capacity.** The host has 8 vCPU and 23 GiB of RAM. Its measured uplink is at
+  least 400 Mbit/s. The other tenants averaged about 1.5 Mbit/s of upload over 64
+  days. The [scale study](../../docs/architecture/audits/performance/2026-10-21-multiplayer-component-performance.md)
+  measured about 41 Mbit/s of relay payload for 1,024 racers.
 
 ## Operation and updates
 

@@ -46,6 +46,7 @@ TOOLS = {
     "scale-test": "openggf.racing.server.tools.RacingScaleTool",
     "capture-video": "openggf.racing.server.tools.TimeAttackCapacityVideoTool",
     "capture-lobby": "openggf.racing.server.tools.TimeAttackLobbyVideoTool",
+    "rehearse": "openggf.racing.server.tools.MultiplayerRehearsalTool",
     "track-profiles": "openggf.racing.server.tools.TrackProfileExportTool",
 }
 

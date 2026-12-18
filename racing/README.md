@@ -382,6 +382,37 @@ reports the largest emitted packet, not transport queue depth. It cannot establi
 socket throughput. The [design and delivery record](../docs/architecture/plans/2026-10-21-racing-stress-system.md)
 records the architecture, validation and remaining coverage limits.
 
+### Rehearsing a master
+
+`racing-server rehearse OUTPUT REPOSITORY_ROOT ROLE SCENARIO SIGNAL_DIR [MASTER]` runs one
+real display-free client through the shipped Time Attack menus. It is the launch
+rehearsal for a [production master](deploy/README.md#production-master-amp). Start two
+processes, `host` and `guest`, with the same `SCENARIO` and `SIGNAL_DIR`. They wait
+for each other through marker files in that directory. The scenarios are:
+
+- `relay`: the guest's room creation is refused while its identity is NEW. The host
+  creates a public relay room, and the guest finds it in the browser and joins.
+  Both ready up and race S1 GHZ1 from the maintained controller movie to a natural
+  finish, and both standings must arrive. Then the guest leaves and rejoins.
+- `private`: the host creates a password room and passes its invite code. The guest
+  checks that the room is not listed, joins by code, is refused with a wrong
+  password and is admitted with the right one.
+- `down` (role `guest`): browsing a master that is not running must end in an error.
+- `lan`: with the master Off, Host LAN and Join LAN by invite.
+- `solo`: with the master Off, a solo run to the finish (role `solo`).
+
+`MASTER` is `wss://host:port/master` or a bare name. Each `OUTPUT` becomes that
+client's working directory, holding its `identity/`, settings, `events.jsonl` and
+PNG stills. The tool paces itself at 60 Hz, because room presence and countdowns
+use wall-clock time. It never prepares trust. A client creates its identity when it
+first connects, so after its first browse the host writes its fingerprint (the
+SHA-256 of `identity/player-identity.pub`) to `SIGNAL_DIR/host.identity` and waits.
+The operator then [admits](deploy/README.md#admit-the-first-host) that fingerprint,
+or confirms an earlier admission, and creates `SIGNAL_DIR/operator.admitted`. The launch rules match the lobby
+recording below: build the bundled mod, set `-Dopenggf.installDir` to `target`,
+leave `DISPLAY` and `WAYLAND_DISPLAY` unset, and use a fresh directory outside
+the repository.
+
 ### Recording a lobby demonstration
 
 `racing-server capture-lobby OUTPUT REPOSITORY_ROOT GAME` (GAME `s1`, `s2` or `s3k`) drives the
