@@ -13,7 +13,10 @@ public final class BossAndHomingChecks {
         strikeWaitsForTheBossesOwnAttackWindowOnScreen();
         allFiveBossKindsFrameAndImpactAt320And400();
         finalZoneAlignsStockChamberAndScalesElsewhere();
-        System.out.println("5 boss and homing checks passed");
+        evadeRunsAwayFromTheThreatAndNeverPastTheBoss();
+        fightSpotStaysOnHisSideWithRoomToRetreat();
+        oneDodgePerBossAttackCycle();
+        System.out.println("8 boss and homing checks passed");
     }
 
     private static void yes(boolean ok, String what) {
@@ -89,7 +92,7 @@ public final class BossAndHomingChecks {
         var offBox = new com.openggf.game.mode.CourseControl.TouchBox(16,
                 com.openggf.game.mode.CourseControl.TouchRole.BOSS, camX + 10, 340, 24, 16);
         java.util.function.IntFunction<com.openggf.game.mode.CourseControl.BossState> boss = row ->
-                new com.openggf.game.mode.CourseControl.BossState(16, 1100, 340, 7, false, false, row >= 32);
+                new com.openggf.game.mode.CourseControl.BossState(16, 1100, 340, 7, false, false, row >= 32, 0);
 
         // Rows 0-31: the boss flashes after a hit (collision off); rows 32-39: it is ready but has
         // driven to the edge of the view; from row 40 it is ready and in view.
@@ -105,13 +108,13 @@ public final class BossAndHomingChecks {
                 "no strike at an in-view boss during its own invulnerability");
 
         // Body-struck boss (no touch box): only in its window, in view and within a jump.
-        var eggman = new com.openggf.game.mode.CourseControl.BossState(33, 1150, 300, 8, false, false, true);
-        var cooling = new com.openggf.game.mode.CourseControl.BossState(33, 1150, 300, 7, false, false, false);
+        var eggman = new com.openggf.game.mode.CourseControl.BossState(33, 1150, 300, 8, false, false, true, 0);
+        var cooling = new com.openggf.game.mode.CourseControl.BossState(33, 1150, 300, 7, false, false, false, 0);
         var aim = GenuineBoss.strikeAim(eggman, java.util.List.of(), camX, camY, camW, camH, homeX, homeY);
         yes(aim != null && aim.x() == 1150 + GenuineBoss.BODY_FLANK, "body strike meets the flank on Sonic's side");
         yes(GenuineBoss.strikeAim(cooling, java.util.List.of(), camX, camY, camW, camH, homeX, homeY) == null,
                 "no body strike while the boss's hit flash runs");
-        var high = new com.openggf.game.mode.CourseControl.BossState(33, 1150, homeY - 200, 8, false, false, true);
+        var high = new com.openggf.game.mode.CourseControl.BossState(33, 1150, homeY - 200, 8, false, false, true, 0);
         yes(GenuineBoss.strikeAim(high, java.util.List.of(), camX, camY, camW, camH, homeX, homeY) == null,
                 "no body strike out of a jump's reach");
         // A touch-box boss whose box went off screen is never struck at its body instead.
@@ -192,5 +195,92 @@ public final class BossAndHomingChecks {
         yes(!fz.inStockFzArena(), "Boss Rush act-start FZ uses viewport scaling");
         eq(80, fz.pillarX(2), "scaled lane 1");
         eq(320, fz.pillarX(1), "scaled lane 4");
+    }
+
+    /**
+     * An evasive run goes away from the threat (from one straight above, away from the boss) and
+     * stays on Sonic's side of the boss for its whole length; with no room it is a jump in place.
+     */
+    public static void evadeRunsAwayFromTheThreatAndNeverPastTheBoss() {
+        int runs = 0;
+        int jumps = 0;
+        for (int camW : new int[] {320, 400}) {
+            int camX = 1000;
+            for (int sx = camX + 8; sx <= camX + camW - 8; sx += 6) {
+                for (int bossX = camX - 40; bossX <= camX + camW + 40; bossX += 10) {
+                    for (int threatX = camX - 40; threatX <= camX + camW + 40; threatX += 14) {
+                        int limit = GenuineBoss.evadeLimit(sx, threatX, bossX, camX, camW);
+                        if (limit == sx) { jumps++; continue; }
+                        runs++;
+                        int dir = Integer.signum(limit - sx);
+                        String at = " (sx " + sx + ", threat " + threatX + ", boss " + bossX + ", width " + camW + ")";
+                        if (threatX != sx) yes(dir == Integer.signum(sx - threatX), "evade runs away from the threat" + at);
+                        else if (bossX != sx) yes(dir == Integer.signum(sx - bossX), "evade from above runs away from the boss" + at);
+                        // The run is a straight line from sx to limit: it never reaches or crosses the boss.
+                        if (bossX != sx) {
+                            int side = Integer.signum(sx - bossX);
+                            yes(Integer.signum(limit - bossX) == side
+                                    && Math.abs(limit - bossX) >= Math.min(Math.abs(sx - bossX), GenuineBoss.BOSS_CLEAR),
+                                    "evade never reaches or crosses the boss" + at);
+                        }
+                        yes(limit >= camX + GenuineBoss.EDGE_MARGIN && limit <= camX + camW - GenuineBoss.EDGE_MARGIN,
+                                "evade stays inside the view" + at);
+                        yes(Math.abs(limit - sx) >= GenuineBoss.MIN_RUN_ROOM, "a run has room" + at);
+                    }
+                }
+            }
+        }
+        yes(runs > 0 && jumps > 0, "both runs and pinned jumps were exercised");
+        // Pinned against the left edge with the robot closing from the right: jump in place.
+        eq(1010, GenuineBoss.evadeLimit(1010, 1060, 1070, 1000, 320), "pinned evade is a jump in place");
+        // Robot closing from the right with open arena behind: run left to the edge margin.
+        eq(1000 + GenuineBoss.EDGE_MARGIN, GenuineBoss.evadeLimit(1200, 1260, 1270, 1000, 320), "run to open arena");
+    }
+
+    /** The fight spot keeps Sonic on his own side of the boss, clear of it, with arena behind him. */
+    public static void fightSpotStaysOnHisSideWithRoomToRetreat() {
+        for (int camW : new int[] {320, 400}) {
+            int camX = 2000;
+            for (int sx = camX + 8; sx <= camX + camW - 8; sx += 4) {
+                for (int bossX = camX; bossX <= camX + camW; bossX += 8) {
+                    if (bossX == sx) continue;
+                    int spot = GenuineBoss.fightSpot(sx, bossX, camX, camW);
+                    int side = Integer.signum(sx - bossX);
+                    String at = " (sx " + sx + ", boss " + bossX + ", width " + camW + ")";
+                    yes(Integer.signum(spot - bossX) == side, "fight spot is on his side of the boss" + at);
+                    if (spot == sx) continue; // no arena on his side: he stays put
+                    yes(spot >= camX + GenuineBoss.EDGE_MARGIN && spot <= camX + camW - GenuineBoss.EDGE_MARGIN,
+                            "fight spot is inside the view" + at);
+                    int behind = side > 0 ? camX + camW - GenuineBoss.EDGE_MARGIN - spot : spot - camX - GenuineBoss.EDGE_MARGIN;
+                    int gap = Math.abs(spot - bossX);
+                    // Either the full retreat room is kept, or the spot gives up room only to stay clear of the boss.
+                    yes(behind >= GenuineBoss.RETREAT_ROOM || gap <= GenuineBoss.FIGHT_GAP,
+                            "fight spot leaves room to retreat" + at);
+                }
+            }
+        }
+        eq(2000 + 320 - GenuineBoss.EDGE_MARGIN - GenuineBoss.RETREAT_ROOM, GenuineBoss.fightSpot(2290, 2060, 2000, 320),
+                "pinned at the right edge, the fight spot is back off the wall");
+    }
+
+    /** After an evade no dodge reopens until the boss's own attack cycle moves on: one per attack. */
+    public static void oneDodgePerBossAttackCycle() {
+        int[] cycles = {0x0C00, 0x0C00, 0x0C00, 0x0C00, 0x0C00, 0x0A00, 0x0C01, 0x0C01, 0x0C01, 0x0C02, 0x0C02};
+        var lock = new GenuineBoss.DodgeLock();
+        java.util.Map<Integer, Integer> perCycle = new java.util.HashMap<>();
+        int opened = 0;
+        for (int cycle : cycles) {
+            lock.observe(cycle);
+            // A threat is closing on every row: the dodge word opens whenever the lock allows it, and is typed at once.
+            if (lock.mayOpen()) {
+                opened++;
+                perCycle.merge(cycle, 1, Integer::sum);
+                lock.evaded(cycle);
+            }
+        }
+        for (var entry : perCycle.entrySet()) {
+            yes(entry.getValue() <= 1, "at most one dodge in attack cycle 0x" + Integer.toHexString(entry.getKey()));
+        }
+        eq(4, opened, "one dodge for each attack cycle the boss started");
     }
 }

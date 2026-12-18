@@ -189,7 +189,8 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
             return false;
         }
         phaseRows++;
-        typeRow(typed + demoTyped(), backspace);
+        boolean demoRelease = demoRelease();
+        typeRow(typed + (demoRelease ? "" : demoTyped()), backspace || demoRelease);
         if (invincibleRows > 0) invincibleRows--;
         if (slowRows > 0 || intent.slowMotion()) {
             if (slowRows > 0) slowRows--;
@@ -235,6 +236,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         int mask = railed ? cursor.next() & PAD_BITS : 0;
         // A stock boss's arena is entered on foot: the walk-in holds right, then coasts to a stop.
         if (phase == Phase.BOSS && bossWalk == Walk.RIGHT) mask = AbstractPlayableSprite.INPUT_RIGHT;
+        if (phase == Phase.BOSS && bossWalk == Walk.LEFT) mask = AbstractPlayableSprite.INPUT_LEFT;
         boolean jumpHeld = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         boolean jumpPrev = (previousMask & AbstractPlayableSprite.INPUT_JUMP) != 0;
         var p1 = PlayerInputState.of(mask, mask & ~previousMask, 0, 0, false, false)
@@ -353,6 +355,17 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
      * second (the locked word's next letter, else the boss quiz's answer, else the most urgent
      * word). It draws on its own random stream so a demo plays the same course a player would.
      */
+    /**
+     * The demo typist backs off a half-typed word (Backspace) once the fight wants another target
+     * typed first, such as a dodge word opening mid-taunt, as a player switching to it would.
+     */
+    private boolean demoRelease() {
+        if (!intent.demo() || field == null || encounter == null || field.locked() < 0) return false;
+        int preferred = encounter.preferredTarget();
+        if (preferred < 0 || preferred == field.locked() || field.target(preferred) == null) return false;
+        return rows - demoSeen.getOrDefault(preferred, rows) >= DEMO_REACTION_ROWS;
+    }
+
     private String demoTyped() {
         if (!intent.demo() || field == null || demoRandom == null) return "";
         if (encounter != null) {
@@ -423,18 +436,27 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
     }
 
-    /** A genuine boss's walk-in: Sonic is released to native control while it lasts. */
-    enum Walk { HELD, RIGHT, COAST }
+    /** A genuine boss's walk-in or evasive run: Sonic is released to native control while it lasts. */
+    enum Walk { HELD, RIGHT, LEFT, COAST }
     private Walk bossWalk = Walk.HELD;
 
     /** Sets the genuine boss's walk-in state (held between walks). */
-    void walk(Walk walk) { bossWalk = walk; }
+    void walk(Walk walk) { walk(walk, false); }
+
+    /**
+     * Sets the walk state; a guarded walk (an evasive run, or the walk back to the fight spot) arms
+     * the course's directed row on each native step, so boss contact cannot hurt Sonic while he is
+     * on native control. He runs upright, so the row never turns contact into an attack.
+     */
+    void walk(Walk walk, boolean guarded) { bossWalk = walk; bossWalkGuarded = guarded && walk != Walk.HELD; }
+    private boolean bossWalkGuarded;
 
     private boolean stand(CourseControl course) {
         if (!guardFightWorld(course)) return false;
         if (phase == Phase.BOSS && genuineBoss() && bossWalk != Walk.HELD) {
             if (camera().getFocusedSprite() instanceof AbstractPlayableSprite sonic) sonic.setObjectControlled(false);
             homing.release();
+            if (bossWalkGuarded) course.directAttack();
             return fightAdvances();
         }
         if (phase == Phase.BOSS) {

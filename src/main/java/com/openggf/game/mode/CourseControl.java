@@ -356,11 +356,12 @@ public final class CourseControl {
      * A live boss as its own routine counts it: remaining hits, its defeat flag, whether its
      * native defeat presentation (explosions, escape) is still playing, and whether its own state
      * accepts a player attack this row ({@code attackReady}: false during its post-hit
-     * invulnerability, entry, escape or any phase in which its routine turns collision off).
+     * invulnerability, entry, escape or any phase in which its routine turns collision off), and
+     * which attack its routine is running ({@code attackCycle}: changes when a new attack begins).
      */
     @ModApi
     public record BossState(int slot, int x, int y, int hitsRemaining, boolean defeated, boolean defeatPlaying,
-            boolean attackReady) { }
+            boolean attackReady, int attackCycle) { }
 
     /** Every live object that reports boss hit points, in native slot order. */
     public java.util.List<BossState> bosses() {
@@ -373,10 +374,10 @@ public final class CourseControl {
                             || object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation)) continue;
             boolean playing = object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation owner
                     && owner.playingDefeat();
-            boolean ready = object instanceof com.openggf.level.objects.boss.AbstractBossInstance boss
-                    && !hits.defeated() && boss.acceptsPlayerAttack();
+            var boss = object instanceof com.openggf.level.objects.boss.AbstractBossInstance b ? b : null;
+            boolean ready = boss != null && !hits.defeated() && boss.acceptsPlayerAttack();
             out.add(new BossState(body.getSlotIndex(), body.getX(), body.getY(),
-                    hits.hitsRemaining(), hits.defeated(), playing, ready));
+                    hits.hitsRemaining(), hits.defeated(), playing, ready, boss != null ? boss.attackCycle() : 0));
         }
         out.sort(java.util.Comparator.comparingInt(BossState::slot));
         return java.util.List.copyOf(out);

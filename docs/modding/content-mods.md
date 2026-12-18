@@ -560,7 +560,9 @@ the host. A controller with its own pause should offer it on a key it reads itse
 A controller that holds its player through a stock boss fight can read the fight
 without reaching into objects. `CourseControl.bosses()` reports each live boss's
 position, remaining hits, defeat state and `attackReady`, which is the boss's own
-attack window. Wait for it rather than timing invulnerability yourself. `CourseControl.touchBoxes()` reports the
+attack window. Wait for it rather than timing invulnerability yourself. Its
+`attackCycle` changes when the boss's routine starts its next attack, so a controller
+can react once per attack without timing the boss itself. `CourseControl.touchBoxes()` reports the
 row's live boss, badnik and hazard touch boxes. To land an attack, place the held
 player against the boss and call `CourseControl.directAttack()` in the same row,
 before the native step runs. The native touch and solid passes then treat him as an

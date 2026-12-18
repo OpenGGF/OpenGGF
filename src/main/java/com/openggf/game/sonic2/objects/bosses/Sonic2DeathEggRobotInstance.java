@@ -702,6 +702,15 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         }
     }
 
+    /**
+     * One attack per selection: loc_3D640 (s2.asm:82804-82821) advances angle(a0) as it picks
+     * each attack from byte_3D680, then the body runs it under routine_secondary $C.
+     */
+    @Override
+    public int attackCycle() {
+        return (bodyRoutine << 8) | attackIndex;
+    }
+
     /** State A: SelectAttack - pick next attack from pattern {2,0,2,4} */
     private void updateSelectAttack() {
         checkHit();

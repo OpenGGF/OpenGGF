@@ -2965,9 +2965,14 @@ under the matching area heading; see the
   A completed word waits until the boss can actually be struck. That means it is in
   view and its routine reports an attack window (`BossState.attackReady`), which is
   closed through the post-hit flash, entry, escape and collision-off phases. Typed
-  dodge words hop or step Sonic clear of a closing hazard, curled, until it has passed. Hit counts are the boss's own: Death Egg is Silver Sonic (eight) and then the
+  dodge words make Sonic run away from the approaching boss on native input, toward open
+  arena, and never past or through it. He jumps in place only when the attack is faster
+  than his run or he has no room, and lands where he took off. Each boss attack gets one
+  dodge word: the next opens only when the boss's own routine starts its next attack
+  (`BossState.attackCycle`). Between attacks he walks back to a fight spot on his own side
+  with room behind him to retreat. Hit counts are the boss's own: Death Egg is Silver Sonic (eight) and then the
   Death Egg Robot (twelve). Selected sections and Boss Rush keep the puppet fights. The
-  Mod API's `CourseControl` adds read-only `bosses()` (with each boss's own `attackReady` window) and `touchBoxes()` and a one-row
+  Mod API's `CourseControl` adds read-only `bosses()` (with each boss's own `attackReady` window and `attackCycle`) and `touchBoxes()` and a one-row
   `directAttack()`. With it, a held player meets the native touch response and new solid
   contacts as an attacking free player, and harmful contact cannot hurt him.
   Dodge hops in `Homing` curl Sonic into a ball on both arcs and land him standing.

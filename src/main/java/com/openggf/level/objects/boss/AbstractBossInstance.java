@@ -205,6 +205,16 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         return flags != 0 && (category == 0x00 || category == 0xC0);
     }
 
+    /**
+     * Identifies the attack this boss's own routine is running: the value changes when a new
+     * attack begins and holds for as long as one attack lasts. The default is the routine and
+     * secondary routine; a boss whose attacks repeat inside one routine overrides it with the state
+     * its routine advances per attack.
+     */
+    public int attackCycle() {
+        return (state.routine << 16) | (state.routineSecondary << 8);
+    }
+
     /** Native multi-sprite boss-hit paths reflect velocity without leaving an active ability. */
     protected com.openggf.level.objects.TouchAttackBouncePolicy getAttackBouncePolicy() {
         return com.openggf.level.objects.TouchAttackBouncePolicy.STANDARD_ENEMY_KILL;

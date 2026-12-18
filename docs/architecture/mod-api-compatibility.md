@@ -1115,7 +1115,12 @@ whether its native defeat presentation is still playing, and `attackReady`.
 For touch-hit bosses that means a live attackable collision category, which their
 routines clear through post-hit invulnerability, entry, defeat and escape. Bosses
 struck through solid contact report their own hit window instead, such as Final
-Zone's cylinder phase with `BossFinal_HitFlash` clear.
+Zone's cylinder phase with `BossFinal_HitFlash` clear. `attackCycle` identifies the
+attack the boss's own routine is running and changes when the next one begins. By
+default it packs `routine` and `routineSecondary`. Emerald Hill's drill car adds its
+facing, which `loc_2F484` flips at each turn. The Death Egg Robot reports its body
+routine and attack index, which `loc_3D640` advances once per attack. A controller can
+use it to allow one reaction per attack without a timer of its own.
 `CourseControl.touchBoxes()` lists the row's live touch boxes that the native
 touch pass would test against the main player. Each `TouchBox` is a slot, a
 semantic `TouchRole` (`BOSS`, `BADNIK` or `HAZARD`), a centre and half-sizes.

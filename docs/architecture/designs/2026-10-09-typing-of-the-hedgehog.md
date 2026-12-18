@@ -1536,3 +1536,32 @@ collision category (`AbstractBossInstance.acceptsPlayerAttack`). Final Zone repo
 `STATE_CYLINDER_ATTACK` with `BossFinal_HitFlash` clear instead. The target must also be in
 view with an 8-pixel margin. Body strikes are used only by bosses that never show a boss
 touch box.
+
+Farrell's review of the Door 18 multiplex clip rejected the dodge legs: several hops in a
+row, and Sonic ending behind the boss. A dodge is now an evade on native input, like
+outrunning the Death Egg Robot. `GenuineBoss.evadeLimit` runs him away from the closing box
+(or the boss) toward open arena. It stops 24 pixels inside the view and 48 pixels short of
+the boss when the boss lies ahead. He releases to native control through a guarded
+`Course.walk`, which calls `directAttack()` on each released row so upright contact cannot
+hurt him. He jumps in place only when there is less than 40 pixels of room or the threat
+closes at 2 pixels a row or more, faster than his run can open a gap (Emerald Hill's drill
+charge). The jump waits for the threat to arrive and holds while any touch box is over his
+spot, so he lands where he took off. One dodge word opens per boss attack. `DodgeLock`
+closes after an evade until `BossState.attackCycle` changes. That value comes from the boss's
+own routine: by default routine and secondary routine, plus Emerald Hill's facing flipped at
+`loc_2F484 (s2.asm:63732-63745)`, and the Death Egg Robot's attack index advanced at
+`loc_3D640 (s2.asm:82804-82821)`. Between attacks he walks back to a fight spot 112 pixels
+inside the arena edge on his own side, at least 88 pixels from the boss. The entrance now
+brakes on native input to stop short of a boss that has no touch box yet, which is how he
+had walked past the Death Egg Robot while Eggman boarded it.
+
+Limits seen in the v5 captures: the robot's forward walk spans most of its arena, so at
+Death Egg Sonic is often pinned at the left gate and jumps in place. At Final Zone he ends
+against the right edge and jumps the plasma. A car or robot may pass under a jump; Sonic
+himself never crosses it.
+
+The Death Egg Robot's jet stomp is not yet evaded. The robot hovers above the view, then
+snaps to Sonic's x and drops onto his spot in about 34 rows. From a standstill his run covers
+only about 27 pixels in that time. He is usually pinned at the left gate, so the only open
+side would take him under the hovering robot and onto its far side. A probe that opened the
+dodge word when a box dropped onto his spot arrived too late to help and was not kept.

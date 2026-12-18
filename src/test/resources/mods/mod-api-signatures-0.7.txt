@@ -2043,7 +2043,7 @@ CONSTRUCTOR com.openggf.game.dataselect.DataSelectPresentationProvider public  <
 CONSTRUCTOR com.openggf.game.dataselect.DataSelectSessionController public  <init>(com.openggf.game.dataselect.DataSelectHostProfile)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String)
 CONSTRUCTOR com.openggf.game.dataselect.HostSlotPreview public  <init>(com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType,java.lang.String,java.lang.Integer)
-CONSTRUCTOR com.openggf.game.mode.CourseControl$BossState public  <init>(int,int,int,int,boolean,boolean,boolean)
+CONSTRUCTOR com.openggf.game.mode.CourseControl$BossState public  <init>(int,int,int,int,boolean,boolean,boolean,int)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$FloorDistance public  <init>(int,int,boolean)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$PlayerState public  <init>(java.lang.String,int,int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,int,int,int,int,int)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$TouchBox public  <init>(int,com.openggf.game.mode.CourseControl$TouchRole,int,int,int,int)
@@ -8123,6 +8123,7 @@ METHOD com.openggf.game.mode.CourseControl public  void settle()
 METHOD com.openggf.game.mode.CourseControl$BossState public  boolean attackReady()
 METHOD com.openggf.game.mode.CourseControl$BossState public  boolean defeatPlaying()
 METHOD com.openggf.game.mode.CourseControl$BossState public  boolean defeated()
+METHOD com.openggf.game.mode.CourseControl$BossState public  int attackCycle()
 METHOD com.openggf.game.mode.CourseControl$BossState public  int hitsRemaining()
 METHOD com.openggf.game.mode.CourseControl$BossState public  int slot()
 METHOD com.openggf.game.mode.CourseControl$BossState public  int x()
@@ -17565,6 +17566,7 @@ RECORD-COMPONENT com.openggf.game.dataselect.DataSelectExitTransition revealTerm
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview type com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneDisplayNumber java.lang.Integer
 RECORD-COMPONENT com.openggf.game.dataselect.HostSlotPreview zoneLabelText java.lang.String
+RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState attackCycle int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState attackReady boolean
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState defeatPlaying boolean
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$BossState defeated boolean

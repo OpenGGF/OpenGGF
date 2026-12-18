@@ -67,7 +67,11 @@ light up on the keyboard Sonic wears as you type: gold for a hit, red for a miss
   entering, escaping, off screen or otherwise not hittable by its own routine, Sonic holds
   his stance and leaps the moment it can be struck. Final Zone's Eggman is struck through his
   solid body as in the original. A hazard closing on Sonic raises a short dodge word: type it
-  and he hops or steps clear, curled, until it passes; miss it and he loses rings. Hit counts
+  and he runs away from the boss's advance toward open arena, the way you would outrun the
+  Death Egg Robot. When the attack is faster than his run or he has no room, he jumps in place
+  and lands where he took off. He never passes through or behind the boss. Each boss attack
+  raises one dodge word, and the next waits for the boss's own next attack. Between attacks he
+  walks back to a spot on his side with room to retreat. Miss the word and he loses rings. Hit counts
   are the boss's own: eight for each, and at Death Egg, Silver Sonic (eight) and then the Death
   Egg Robot (twelve). Talk-back speaks and displays the whole taunt while you echo a short clause
   or quotation. Acts without a forward rail, and Boss Rush, keep ROM-art puppet fights with
