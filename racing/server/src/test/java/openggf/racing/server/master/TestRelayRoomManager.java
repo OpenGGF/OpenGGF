@@ -792,10 +792,10 @@ class TestRelayRoomManager {
                     Runnable::run, () -> now[0], (roomId, count) -> { },
                     (roomId, owner, zone, act) -> { }, MasterConfig.defaults(),
                     jobs, consequences));
-            manager.requestVerification("r-1", 1, "player",
-                    new ControlMessage.AttemptFinish(1, 100, 1, 101,
-                            "aa".repeat(32), "bb".repeat(32), null),
-                    "s3k:0:0", "sonic", "0.6:cafe", true);
+            // Spot checks only reach official rooms, so queue the stalled job directly.
+            jobs.submit(new VerificationJobQueue.Job(null, "r-1", 1, "player", "r-1#1#1",
+                    "0.6:cafe", "s3k:0:0", "sonic", 100, 1, 101, "aa".repeat(32),
+                    "bb".repeat(32), true, now[0]), now[0] + 60_000);
             assertEquals(true, jobs.onRecordingUploaded("aa".repeat(32), "player"));
             jobs.lease("worker", java.util.Set.of("0.6:cafe")).orElseThrow();
             now[0] += 3_600_001;

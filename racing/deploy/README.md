@@ -54,8 +54,9 @@ to choose a launch mode and record the checks for the actual deployment.
   [host admission](#admit-the-first-host); the deployment witness uses a
   prepared test identity and cannot qualify this step.
 - Keep verifier registration disabled for the launch. With a matching worker
-  online the master can request an input recording even for a casual result,
-  and by default a single accepted failure can permanently ban a player.
+  online the master can request an input recording of an official-room result.
+  A failed check never bans on its own: it goes to [moderation](#moderation),
+  and a second failed check within 30 days puts the player on hold.
   Check the master's *effective* YAML: AMP regenerates it at startup.
 - Confirm the production server build independently of the player release.
   The automatic AMP deployments below cover develop and next. Verify the
@@ -75,7 +76,7 @@ verification workers. The shipped inputs express exactly that:
 | [`master-channels.properties`](master-channels.properties) | Discovery only: `master=multi.openggf.com:27900` is the release clients' service. It carries no mode settings. |
 
 With both registration-token settings absent, `POST /verifier/register` answers
-404, so no worker can join, and casual results are never spot-checked. Relay
+404, so no worker can join, and no result is ever spot-checked. Relay
 rooms cap chat at Quick Chat whatever the owner requests. Do not lower the
 trust thresholds to open the service; admit the first host instead.
 
@@ -296,8 +297,11 @@ ready (with up to 5 players; from 6 nobody needs to ready), or 30 seconds after
 the first player readies, whichever comes first. After the results and the vote,
 `ROTATION` moves to the next track in the list and `VOTE` uses the players'
 vote. Trust and chat follow the ordinary relay rules: casual, unverified, the
-master's chat limit, and the same admission rules for NEW players. Clean rounds
-count towards hosting trust as in any relay room. Moderation is by sanction.
+master's chat limit, and the same admission rules for NEW players. A finish earns
+a clean round towards hosting trust only when at least two admitted players
+finished that round (a player's own room also counts a solo finish), at most one
+every five minutes as in any relay room. Official rooms are the only rooms the
+master spot-checks; see [moderation](#moderation).
 
 If a room stops, the master reopens it after 5 seconds, doubling the wait to a
 minute while it keeps failing. A restart reopens every room.
@@ -338,8 +342,9 @@ listed room with a NEW guest; it expects S1 GHZ1 (`s1:0:0`) as that room's first
 
 Not part of the 0.8 launch. Rehearse workers only on an isolated master with
 test identities, fresh data and secrets distinct from production. A matching
-worker enables casual spot checks, and by default one accepted failure bans a
-player permanently. Read the [verifier decision](../../docs/architecture/audits/2026-12-16-multiplayer-security-08.md#verifier-decision)
+worker enables spot checks of official-room results (never of rooms players
+create). A failed check rejects the time and opens a [moderation](#moderation)
+item; it does not ban. Read the [verifier decision](../../docs/architecture/audits/2026-12-16-multiplayer-security-08.md#verifier-decision)
 and the [official-room verification plan](../../docs/architecture/plans/2026-12-18-official-room-verification.md)
 first.
 
@@ -428,6 +433,57 @@ the master's TLS private key nor the admin token. No shared filesystem or
 Compose installation is required.
 Transfer built images through a private registry or `docker save`/`docker load`.
 If using a registry with Compose, change the image prefix and pull policy explicitly.
+
+## Moderation
+
+A failed verification check rejects that time and opens a moderation item with
+the identity, room, track, job, recording hash, worker key and time. One failed
+check changes nothing else: no ban, and the player keeps their clean rounds.
+
+A *soft ban* starts when an identity has `softBanFailedChecks` (default 2)
+undecided items opened within `softBanWindowDays` (default 30). While it lasts:
+
+- the master removes the player from relay rooms and tunnels, closes rooms they
+  host and cancels room creation in progress;
+- create, join and ready in any room are refused with "account on hold while a
+  moderator reviews failed verification checks";
+- the player can still connect and browse rooms;
+- their clean rounds are held and they earn none.
+
+It has no expiry and is separate from the permanent ban (the `SANCTIONED` tier):
+it ends only when a moderator has decided every open item for that identity. The
+items, soft bans, holds and lifts are kept in the identity database and survive a
+restart. Decisions stamp rows; nothing is deleted.
+
+Like [host admission](#admit-the-first-host), the command reads the admin port and
+token from the master YAML and reaches only the loopback admin listener:
+
+```bash
+racing-server moderation --config <master.yaml> list [--fingerprint <hex>] [--worker <hex>]
+racing-server moderation --config <master.yaml> decide --item <id> --outcome clear \
+  --by "<moderator>" --reason "<why>"
+racing-server moderation --config <master.yaml> decide --item <id> --outcome confirm \
+  --by "<moderator>" --reason "<why>"
+racing-server moderation --config <master.yaml> lift-ban --fingerprint <hex> \
+  --by "<moderator>" --reason "<why>"
+```
+
+- `list` prints every item (open or decided) and every soft ban as JSON.
+- `clear` dismisses the item. When no item is left open, the soft ban lifts and
+  the held clean rounds return.
+- `confirm` bans the identity through the ordinary sanction path, for
+  `cheatBanDays` (0, the default, is permanent). It also withdraws any host
+  admission and disconnects the identity's master sessions.
+- `lift-ban` lifts the identity's active bans, including bans from before
+  moderation existed, and recomputes its tier. Clean rounds held by a ban return;
+  bans from before moderation discarded theirs, so only account age and later
+  rounds count. A withdrawn host admission stays withdrawn; grant it again if needed.
+
+Every decision and lift is written to `admin-audit.jsonl` with the moderator and
+reason. An unknown item or a fingerprint with no active ban is refused (404), a
+decided item cannot be decided again (409), and both exit with status 1. Usage
+errors exit with 2. On an AMP instance, run it inside the container as shown for
+`official-rooms`.
 
 ## Deployment witness
 

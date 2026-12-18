@@ -60,6 +60,21 @@ public final class RoomRoundAccess {
         return room.participantIdForSlot(slot, fingerprint);
     }
 
+    /**
+     * Lets the master refuse readying to identities it no longer lets race: {@code refusal}
+     * returns the reason, or null to allow. Called before the room is published; the
+     * function is read on the owning room thread.
+     */
+    public static void refuseParticipation(RoomHost room,
+                                           java.util.function.Function<String, String> refusal) {
+        room.setParticipationRefusal(refusal);
+    }
+
+    /** Kicks every connection of {@code fingerprint} with {@code reason}; on the room thread. */
+    public static int removeIdentity(RoomHost room, String fingerprint, String reason) {
+        return room.removeIdentity(fingerprint, reason);
+    }
+
     public static void sendToParticipantInSlot(RoomHost room, int slot,
                                                 String participantId,
                                                 ControlMessage message) {

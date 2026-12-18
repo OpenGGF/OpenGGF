@@ -12,6 +12,8 @@ import openggf.racing.server.master.ControlledMasterServer;
 import openggf.racing.server.master.MasterServer;
 import openggf.racing.server.master.OfficialRoomConfig;
 import openggf.racing.server.master.TestMasterServer;
+import openggf.racing.server.master.TrustLadder;
+import openggf.racing.server.master.VerificationJobQueue;
 import openggf.timeattack.mp.OfficialRooms;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -29,12 +31,15 @@ import java.util.function.Predicate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Real-loopback acceptance gate for an official room: it is listed first from start-up, a NEW
- * player joins it, readies and races with nobody hosting, earns a clean round, the next track of
- * the rotation follows, and the room outlives everyone leaving for a rejoin.
+ * player joins it, readies and races with nobody hosting, earns no clean round for finishing
+ * alone, the next track of the rotation follows, and the room outlives everyone leaving for a
+ * rejoin. A player soft-banned by repeated failed checks is removed, can still browse, and is
+ * refused when joining or creating a room.
  */
 @Timeout(120)
 class TestOfficialRoomEndToEnd {
@@ -112,8 +117,11 @@ class TestOfficialRoomEndToEnd {
         runAttempt(player, controlled, 22, 100);
         controlled.advanceRaceTime(ROOM_ID, 60_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1);
         awaitControl(player, ControlMessage.RoundEnd.class, 10_000);
-        awaitBroker(() -> server.cleanRoundsForTest(newIdentity.fingerprint()) == 1,
-                "a NEW player's clean relay round counts toward trust");
+        // Any credit is handed to the broker from the round's tick, so once the room loop and
+        // then the broker have drained, a missing credit is final.
+        drainRoomLoop();
+        assertEquals(0, onBrokerValue(() -> server.cleanRoundsForTest(newIdentity.fingerprint())),
+                "a solo finish in an official room earns no clean round");
 
         // After the results the rotation announces the next track, and the next ready starts it.
         controlled.advance(HostRoundEngine.ROUND_END_LINGER_MILLIS);
@@ -179,6 +187,87 @@ class TestOfficialRoomEndToEnd {
         idle.close();
     }
 
+    @Test
+    void aSoftBannedPlayerIsRemovedAndRefusedButCanStillBrowse(@TempDir Path dir) throws Exception {
+        ControlledMasterServer controlled = new ControlledMasterServer();
+        server = controlled.start(TestMasterServer.testConfig().withOfficialRooms(List.of(ROOM)), dir);
+        PlayerIdentity suspect = PlayerIdentity.loadOrCreate(dir.resolve("suspect"));
+        PlayerIdentity friend = PlayerIdentity.loadOrCreate(dir.resolve("friend"));
+        onBroker(() -> server.establishForTest(suspect.fingerprint()));
+        RaceConnection suspectRoom = connect(suspect, "SUSPECT")
+                .joinRoom(ROOM_ID, suspect, "SUSPECT", FP).get(15, TimeUnit.SECONDS);
+        RaceConnection friendRoom = connect(friend, "FRIEND")
+                .joinRoom(ROOM_ID, friend, "FRIEND", FP).get(15, TimeUnit.SECONDS);
+
+        // One failed check opens a moderation item and changes nothing for the player.
+        onBroker(() -> server.failCheckForTest(job(suspect, 1), WORKER));
+        suspectRoom.sendControl(new ControlMessage.SetReady(true));
+        suspectRoom.sendControl(new ControlMessage.Ping(1));
+        List<RaceClient.InboundEvent> afterFirst = new ArrayList<>();
+        await(suspectRoom, event -> {
+            afterFirst.add(event);
+            return event instanceof RaceClient.Control control
+                    && control.message() instanceof ControlMessage.Pong pong && pong.t0ClientMillis() == 1;
+        }, 10_000);
+        assertTrue(afterFirst.stream().noneMatch(event -> event instanceof RaceClient.Disconnected
+                || event instanceof RaceClient.Control control
+                && control.message() instanceof ControlMessage.Kick), "one failed check is no ban");
+        suspectRoom.sendControl(new ControlMessage.SetReady(false));
+
+        // A second inside the window soft-bans: the master removes the player and says why.
+        onBroker(() -> server.failCheckForTest(job(suspect, 2), WORKER));
+        ControlMessage.Kick kick = (ControlMessage.Kick)
+                awaitControl(suspectRoom, ControlMessage.Kick.class, 10_000);
+        assertEquals(TrustLadder.SOFT_BAN_REFUSAL, kick.reason());
+        friendRoom.sendControl(new ControlMessage.Ping(3));
+        await(friendRoom, event -> event instanceof RaceClient.Control control
+                && control.message() instanceof ControlMessage.Pong pong && pong.t0ClientMillis() == 3, 10_000);
+
+        // Browsing still works; joining and creating are refused with the same reason.
+        MasterClient browsing = connect(suspect, "SUSPECT");
+        assertEquals(ROOM_ID, browsing.listRooms("s3k", 0).get(10, TimeUnit.SECONDS)
+                .rooms().getFirst().roomId());
+        assertEquals(TrustLadder.SOFT_BAN_REFUSAL, rejection(() -> browsing.createRoom(
+                new ControlMessage.RoomDescriptor("Mine", "s3k", 0, 0, "OPEN", null, 8, false),
+                "RELAY", 0, FP).get(10, TimeUnit.SECONDS)));
+        assertEquals(TrustLadder.SOFT_BAN_REFUSAL, rejection(() -> browsing.joinRoom(
+                ROOM_ID, suspect, "SUSPECT", FP).get(15, TimeUnit.SECONDS)));
+        assertEquals(ROOM_ID, connect(suspect, "SUSPECT").listRooms("s3k", 0)
+                .get(10, TimeUnit.SECONDS).rooms().getFirst().roomId(), "browsing survives a refusal");
+        friendRoom.close();
+    }
+
+    private static final String WORKER = "cd".repeat(32);
+
+    private static VerificationJobQueue.Job job(PlayerIdentity identity, int attempt) {
+        return new VerificationJobQueue.Job("vj-" + attempt, ROOM_ID, 0, identity.fingerprint(),
+                ROOM_ID + "#1#" + attempt, FP, "s3k:0:0", "sonic", 100, 1, 101,
+                String.format("%064x", attempt), "ee".repeat(32), true, System.currentTimeMillis());
+    }
+
+    /** The refusal reason a client request failed with. */
+    private static String rejection(java.util.concurrent.Callable<?> request) {
+        Throwable failure = assertThrows(java.util.concurrent.ExecutionException.class, request::call);
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof RaceClient.JoinRejectedException rejected) return rejected.getMessage();
+        }
+        throw new AssertionError("not a refusal", failure);
+    }
+
+    /** Runs an empty task on the official room's loop, so everything queued before it has run. */
+    private void drainRoomLoop() throws Exception {
+        var access = server.relays().find(ROOM_ID).orElseThrow();
+        CompletableFuture<Void> drained = new CompletableFuture<>();
+        access.loop().execute(() -> drained.complete(null));
+        drained.get(5, TimeUnit.SECONDS);
+    }
+
+    private <T> T onBrokerValue(java.util.function.Supplier<T> query) throws Exception {
+        CompletableFuture<T> result = new CompletableFuture<>();
+        server.execute(() -> result.complete(query.get()));
+        return result.get(5, TimeUnit.SECONDS);
+    }
+
     private MasterClient connect(PlayerIdentity identity, String name) throws Exception {
         MasterClient client = MasterClient.connect("ws://127.0.0.1:" + server.port() + "/master",
                 identity, name, FP, null).get(15, TimeUnit.SECONDS);
@@ -206,17 +295,6 @@ class TestOfficialRoomEndToEnd {
             Thread.sleep(20);
         }
         throw new AssertionError("the player never left the room");
-    }
-
-    private void awaitBroker(java.util.function.BooleanSupplier condition, String message) throws Exception {
-        long deadline = System.currentTimeMillis() + 10_000;
-        while (System.currentTimeMillis() < deadline) {
-            CompletableFuture<Boolean> met = new CompletableFuture<>();
-            server.execute(() -> met.complete(condition.getAsBoolean()));
-            if (met.get(5, TimeUnit.SECONDS)) return;
-            Thread.sleep(20);
-        }
-        throw new AssertionError(message);
     }
 
     private static void runAttempt(RaceConnection connection, ControlledMasterServer controlled,
