@@ -297,16 +297,17 @@ ready rule or chat mode, invite or kick. A round starts once every player is
 ready (with up to 5 players; from 6 nobody needs to ready), or 30 seconds after
 the first player readies, whichever comes first. After the results and the vote,
 `ROTATION` moves to the next track in the list and `VOTE` uses the players'
-vote; the browser lists that next track as soon as the lobby announces it. Trust and chat follow the ordinary relay rules: casual, unverified, the
-master's chat limit, and the same admission rules for NEW players. Clean rounds
-count towards hosting trust as in any relay room. Moderation is by sanction.
+vote; the browser lists that next track as soon as the lobby announces it.
+Trust and chat follow the ordinary relay rules: casual, unverified, the master's
+chat limit, and the same admission rules for NEW players. Clean rounds count
+towards hosting trust as in any relay room. Moderation is by sanction.
 
 If a room stops, the master reopens it after 5 seconds, doubling the wait to a
 minute while it keeps failing. A restart reopens every room.
 `racing-server official-rooms` lists, closes and reopens them by their configured
 `id`. A close removes the room from the browser and returns its players to the menu
-with a fixed message ("The server closed this room"). It lasts until `reopen` or the next restart. Both record the
-reason in `admin-audit.jsonl`. Like [host admission](#admit-the-first-host), the
+with a fixed message ("The server closed this room"). It lasts until `reopen` or
+the next restart. Both record the reason in `admin-audit.jsonl`. Like [host admission](#admit-the-first-host), the
 command reads the admin port and token from the master YAML and reaches only the
 loopback admin listener, so run it where the master runs:
 
@@ -671,8 +672,8 @@ commit. Do this only after the lead approves opening the service.
    one room each for S1, S2 and S3K. Every `determinismFingerprint` includes the
    engine version, so a list made for another build refuses every player, and a
    bad list stops the master from starting. The template's values say
-   `regenerate at cutover` and contain spaces, so an unedited copy stops the
-   master. With the release's distribution, run
+   `regenerate at cutover` and are not fingerprints, so an unedited copy stops
+   the master. With the release's distribution, run
    `bin/racing-server fingerprint --version <version> <verified ROM>` for each
    game, using the version the release player build reports (for example
    `0.8.0`). Put each result in place of that room's value and save the list as

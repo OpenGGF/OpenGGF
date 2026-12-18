@@ -124,22 +124,20 @@ class TestOfficialRooms {
         assertFalse(assertThrows(IllegalArgumentException.class, () -> room("0.8.0:xxxx")).getMessage()
                 .contains("xxxx"), "the message never echoes the value");
 
-        // The 0.8 launch template stops the master at start until each value is regenerated.
-        Files.writeString(dir.resolve("official-rooms.yaml"), """
-                # Template only: replace every determinismFingerprint at cutover.
-                - id: s1-rotation
-                  name: Sonic 1 Act Rotation
-                  game: s1
-                  tracks: ["s1:0:0", "s1:2:0", "s1:4:0", "s1:5:0"]
-                  determinismFingerprint: "regenerate at cutover (S1, checksum afc7)"
-                  maxPlayers: 16
-                  windowMinutes: 5
-                  nextTrack: ROTATION
-                """);
+        // The 0.8 launch template stops the master at start until each value is regenerated, and
+        // opens once each room has its game's fingerprint (racing/deploy/README.md, cutover step 3).
+        String template = Files.readString(Path.of("racing/deploy/amp-production/official-rooms.launch.yaml"));
+        Files.writeString(dir.resolve("official-rooms.yaml"), template);
         Path yaml = write(dir, "officialRoomsFile: official-rooms.yaml\n");
-        IOException template = assertThrows(IOException.class, () -> MasterConfig.load(yaml));
-        assertTrue(template.getMessage().contains("entry 1: official room s1-rotation: determinismFingerprint"),
-                template.getMessage());
+        IOException unedited = assertThrows(IOException.class, () -> MasterConfig.load(yaml));
+        assertTrue(unedited.getMessage().contains("entry 1: official room s1-rotation: determinismFingerprint"),
+                unedited.getMessage());
+        String regenerated = template.replaceAll("\"regenerate at cutover \\(S1[^\"]*\"", "\"0.8.0:afc7\"")
+                .replaceAll("\"regenerate at cutover \\(S2[^\"]*\"", "\"0.8.0:d951\"")
+                .replaceAll("\"regenerate at cutover \\(S3K[^\"]*\"", "\"0.8.0:98af\"");
+        Files.writeString(dir.resolve("official-rooms.yaml"), regenerated);
+        assertEquals(List.of("s1-rotation", "s2-rotation", "s3k-rotation"),
+                MasterConfig.load(yaml).officialRooms().stream().map(OfficialRoomConfig::id).toList());
     }
 
     private static OfficialRoomConfig room(String fingerprint) {
