@@ -440,6 +440,11 @@ under the matching area heading; see the
   The browser, lobby and room creation page label casual results
   "Times shared in this room · Unverified": room members see names and
   finish times, and nothing implies a global leaderboard.
+  When the master refuses a new player's room, the browser says that new
+  players can't host yet but can join and race, and keeps that message until
+  the player acts. An unreachable master gets its own one-line message. The
+  Create row names the chat a relay room will actually get (at most Quick
+  Chat, the master's limit) instead of promising Full Chat.
 
 - **Multiplayer servers** can open their first room. On a fresh master nobody
   has the 48 hours and 10 clean rounds needed to host, so the operator can now
@@ -457,6 +462,8 @@ under the matching area heading; see the
   back, backs up and restores it. `racing-server rehearse` drives two real
   clients through create, browse, join, race, leave, rejoin, private
   passwords, a stopped service, LAN and solo play against a staging master.
+  The server distribution no longer ships JUnit, Mockito, ArchUnit or Byte
+  Buddy, and its build refuses a runtime library that contains them.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the

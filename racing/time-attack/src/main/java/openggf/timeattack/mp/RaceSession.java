@@ -484,6 +484,10 @@ public final class RaceSession implements AutoCloseable {
                         MasterClient.CONNECT_DEADLINE_MILLIS + 2000, MasterClient::close), MasterClient::close);
             } catch (IllegalArgumentException invalid) {
                 throw new InvalidMasterAddressException(invalid);
+            } catch (CancellationException left) {
+                throw left;
+            } catch (Exception unreachable) {
+                throw new MasterUnreachableException(unreachable);
             }
             return () -> {
                 master = client;
@@ -1274,6 +1278,18 @@ public final class RaceSession implements AutoCloseable {
     }
 
     static final String INVALID_MASTER_ADDRESS = "Invalid master server address";
+    /**
+     * The master refused a NEW identity's room. Both notices fit one browser or menu status line
+     * at 320 pixels; Details repeats them whole.
+     */
+    public static final String NEW_PLAYER_CANNOT_HOST = "New players can't host rooms yet, but can join and race.";
+    /** Browsing could not connect to the configured master (not a refusal from it). */
+    public static final String MASTER_UNREACHABLE = "Can't reach the master server. Check Settings or retry.";
+    /**
+     * RoomBroker's exact refusal for a NEW identity. RoomCreateRejected carries only text, so the
+     * client recognises it verbatim; TestRaceSession drives the real broker to keep both in step.
+     */
+    static final String NEW_IDENTITY_CREATE_REFUSAL = "new identities cannot create rooms";
 
     /**
      * Pure admission before any connect worker or DNS: URL forms pass the mod's endpoint policy,
@@ -1297,20 +1313,30 @@ public final class RaceSession implements AutoCloseable {
         InvalidMasterAddressException(Throwable cause) { super(INVALID_MASTER_ADDRESS, cause); }
     }
 
+    /** Browsing never reached an admitted master connection; shown as {@link #MASTER_UNREACHABLE}. */
+    private static final class MasterUnreachableException extends Exception {
+        MasterUnreachableException(Throwable cause) { super(MASTER_UNREACHABLE, cause); }
+    }
+
     private static String failureNotice(Throwable failure) {
+        boolean masterUnreachable = false;
         for (Throwable current = failure; current != null; current = current.getCause() == current ? null : current.getCause()) {
             if (current instanceof InvalidMasterAddressException) return INVALID_MASTER_ADDRESS;
             // "No master server is published at ...", "Could not look up ...", "...points to another host".
             if (current instanceof MasterDiscoveryException discovery) return discovery.getMessage();
+            if (current instanceof RaceClient.JoinRejectedException rejected
+                    && NEW_IDENTITY_CREATE_REFUSAL.equals(rejected.getMessage())) return NEW_PLAYER_CANNOT_HOST;
+            masterUnreachable |= current instanceof MasterUnreachableException;
         }
         Throwable cause = failure;
         while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
         if (cause instanceof RoomInviteRejectedException limited && limited.retryAfterMillis() > 0) {
             return "Invite unavailable. Try again in " + Math.max(1, (limited.retryAfterMillis() + 999) / 1000) + " seconds.";
         }
-        if (cause instanceof TimeoutException) return "Connection timed out";
         if (cause instanceof RaceClient.JoinRejectedException || cause instanceof RoomAccessRequiredException)
             return "Room access unavailable. Check the password or request a fresh invitation.";
+        if (masterUnreachable) return MASTER_UNREACHABLE;
+        if (cause instanceof TimeoutException) return "Connection timed out";
         return "Connection unavailable. Check the invite and connection settings.";
     }
 

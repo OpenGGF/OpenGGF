@@ -684,6 +684,63 @@ class TestTimeAttackScene {
     }
 
     @Test
+    void aNewPlayersRefusedRoomReadsWholeInTheBrowserWithTheChatItWouldHaveHad() throws Exception {
+        try (var master = openggf.racing.server.master.MasterServer.start(
+                openggf.racing.server.master.TestMasterServer.testConfig(), temp.resolve("refusing-master"))) {
+            fingerprint = Optional.of(FP);
+            open(List.of("s2"));
+            scene.settings().setMasterSelection(new MasterSelection.Custom("ws://127.0.0.1:" + master.port() + "/master"));
+            chooseMode(3);
+            for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+            idleUntil("browser", () -> scene.raceSession().state() == openggf.timeattack.mp.RaceSession.State.BROWSING);
+            var browser = new openggf.timeattack.ui.RecordingSceneCanvas(320);
+            scene.draw(null, browser);
+            assertEquals(com.openggf.net.protocol.ChatMode.FULL_CHAT, scene.settings().chatMode());
+            assertTrue(browser.shows("Relay, quick chat") && !browser.shows("full chat"),
+                    "the master caps relay chat at Quick Chat");
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_C);
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // members may invite
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // CREATE ROOM
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+            // This fresh identity is NEW: the real broker refuses the room.
+            idleUntil("the refusal", () -> scene.raceSession().state() == openggf.timeattack.mp.RaceSession.State.BROWSING
+                    && !scene.raceSession().connectingFromBrowser());
+            idle();
+            for (int width : new int[] {320, 400}) {
+                var canvas = new openggf.timeattack.ui.RecordingSceneCanvas(width);
+                scene.draw(null, canvas);
+                canvas.assertFillsOnScreen();
+                assertTrue(canvas.shows(openggf.timeattack.mp.RaceSession.NEW_PLAYER_CANNOT_HOST),
+                        "the whole refusal is drawn at " + width);
+            }
+        }
+    }
+
+    @Test
+    void anUnreachableMasterReadsWholeInTheMenuStatus() throws Exception {
+        int closed;
+        try (var socket = new java.net.ServerSocket(0)) {
+            closed = socket.getLocalPort();
+        }
+        fingerprint = Optional.of(FP);
+        open(List.of("s2"));
+        scene.settings().setMasterSelection(new MasterSelection.Custom("ws://127.0.0.1:" + closed + "/master"));
+        chooseMode(3);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        idleUntil("the browse to fail", () -> !scene.status().isEmpty());
+        assertEquals(openggf.timeattack.mp.RaceSession.MASTER_UNREACHABLE, scene.status());
+        for (int width : new int[] {320, 400}) {
+            var canvas = new openggf.timeattack.ui.RecordingSceneCanvas(width);
+            scene.draw(null, canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(canvas.shows(openggf.timeattack.mp.RaceSession.MASTER_UNREACHABLE),
+                    "the whole message is drawn at " + width);
+        }
+    }
+
+    @Test
     void browserCodeAndCreationModalsCaptureTextAndDrawBeforeTheBrowser() throws Exception {
         try (var master = openggf.racing.server.master.MasterServer.start(
                 openggf.racing.server.master.TestMasterServer.testConfig(), temp.resolve("browser-master"))) {

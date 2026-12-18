@@ -689,6 +689,7 @@ public final class RoomBroker {
             return;
         }
         if (!ladder.canCreateRoom(member.fingerprint)) {
+            // Clients recognise this exact text (RaceSession.NEW_IDENTITY_CREATE_REFUSAL): keep it stable.
             refused.accept(
                     "new identities cannot create rooms");
             return;

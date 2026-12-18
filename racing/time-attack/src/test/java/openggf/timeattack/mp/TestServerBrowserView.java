@@ -240,7 +240,7 @@ class TestServerBrowserView {
     }
 
     @Test
-    void browserShowsEffectiveRoomModeAndTheRequestedCreationMode() {
+    void browserShowsEffectiveRoomMode() {
         ControlMessage.RoomSummary room = new ControlMessage.RoomSummary("room", "Room", "s2", 0, 0,
                 "OPEN", 1, 8, "RELAY", true, "QUICK_CHAT");
         ServerBrowserView view = new ServerBrowserView(new Directory(List.of(room)), "s2", actions,
@@ -254,12 +254,68 @@ class TestServerBrowserView {
         RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
         view.draw(canvas);
         assertTrue(canvas.shows("RELAY") && canvas.shows("SHARED TIMES"), canvas.joined());
-        assertTrue(canvas.shows("full chat"), "the requested creation mode is shown");
         canvas.assertFillsOnScreen();
         input.tapKey(view::update, SceneKeys.F1);
         String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
                 view::detailsVisibleLines, view::detailsFirstLine);
         assertTrue(details.contains(com.openggf.net.protocol.ChatMode.QUICK_CHAT.label()), details);
+    }
+
+    @Test
+    void theCreateRowNeverPromisesRelayFullChatTheMasterWillNotGrant() {
+        // The master caps relay chat (production: Quick Chat) without announcing it; direct rooms keep the choice.
+        ServerBrowserView view = new ServerBrowserView(new Directory(List.of()), "s2", actions,
+                cues::add, () -> 0L, com.openggf.net.protocol.ChatMode.FULL_CHAT);
+        input.idle(view::update);
+        for (int width : new int[] {320, 400}) {
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+            view.draw(canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(canvas.shows("Relay, quick chat"), canvas.joined());
+            assertFalse(canvas.shows("full chat"), "a relay room is never promised Full Chat");
+        }
+        input.tapRight(view::update);
+        RecordingSceneCanvas direct = new RecordingSceneCanvas(320);
+        view.draw(direct);
+        assertTrue(direct.shows("Direct, full chat"), "the player's own host keeps Full Chat");
+        input.tapKey(view::update, SceneKeys.F1);
+        String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
+                view::detailsVisibleLines, view::detailsFirstLine);
+        assertTrue(details.contains("Direct, full chat"), details);
+
+        ServerBrowserView off = new ServerBrowserView(new Directory(List.of()), "s2", actions,
+                cues::add, () -> 0L, com.openggf.net.protocol.ChatMode.OFF);
+        input.idle(off::update);
+        RecordingSceneCanvas quiet = new RecordingSceneCanvas(320);
+        off.draw(quiet);
+        assertTrue(quiet.shows("Relay, chat off"), "a stricter request is kept");
+    }
+
+    @Test
+    void aRefusedCreateStaysWholeOverAnEmptyListUntilThePlayerActs() {
+        long[] now = {0};
+        Directory directory = new Directory(List.of());
+        ServerBrowserView view = new ServerBrowserView(directory, "s2", actions, cues::add, () -> now[0]);
+        input.idle(view::update);
+        view.showStatus(RaceSession.NEW_PLAYER_CANNOT_HOST);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int width : new int[] {320, 400}) {
+                RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+                view.draw(canvas);
+                canvas.assertFillsOnScreen();
+                assertTrue(canvas.shows(RaceSession.NEW_PLAYER_CANNOT_HOST), "the whole refusal is drawn at " + width);
+            }
+            // The next automatic refresh must not replace the refusal.
+            int requests = directory.requestedPages.size();
+            now[0] += 2100;
+            input.idle(view::update);
+            input.idle(view::update);
+            assertTrue(directory.requestedPages.size() > requests, "the room list refreshed");
+        }
+        input.tapDown(view::update);
+        RecordingSceneCanvas moved = new RecordingSceneCanvas(320);
+        view.draw(moved);
+        assertFalse(moved.shows(RaceSession.NEW_PLAYER_CANNOT_HOST), "moving on clears the report");
     }
 
     @Test

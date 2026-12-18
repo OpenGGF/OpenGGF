@@ -107,7 +107,9 @@ disables both. A player's new rooms request Full Chat by default; change **Setti
 Room chat** before creating one, or use the owner's **CHAT** rule in the lobby.
 The browser and lobby show the effective mode. Public master-hosted relay rooms
 default to a Quick Chat maximum; their owners can restrict further. Player-hosted
-direct rooms follow their owner's choice.
+direct rooms follow their owner's choice. The master does not announce its limit,
+so the browser's Create row offers a relay room at most Quick Chat; the lobby
+shows the mode the room received.
 
 Choose **QUICK CHAT** in the lobby, or press **Q** during a race and then **1–8**
 to send a phrase. Press Q again to close the race chooser. If Q is the retry key,
