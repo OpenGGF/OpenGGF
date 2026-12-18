@@ -486,7 +486,8 @@ under the matching area heading; see the
   OFFICIAL tag, and the lobby shows when the next round starts in place of a
   Start button. Trust is unchanged: they are casual, unverified Quick Chat
   relay rooms, NEW players join them under the usual rules, and clean rounds
-  count towards hosting. The admin listener can list, close and reopen them.
+  count towards hosting. `racing-server official-rooms` lists, closes and
+  reopens them through the admin listener, with each change audited.
   `racing-server fingerprint` prints a ROM's fingerprint for the configuration,
   and the production pre-start reads `ops/official-rooms.yaml` when present.
   The protocol and Mod API are unchanged.

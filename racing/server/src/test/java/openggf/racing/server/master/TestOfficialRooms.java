@@ -7,10 +7,6 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -24,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Official rooms on a real master: configuration, supervision, restarts and the admin actions. */
+/** Official rooms on a real master: configuration, supervision, restarts and the operator command. */
 @Timeout(60)
 class TestOfficialRooms {
     private static final String FP = "0.8.0:beef";
@@ -120,36 +116,54 @@ class TestOfficialRooms {
         controlled.advance(OfficialRoomDirector.REOPEN_DELAY_MILLIS);
         awaitStatus(OfficialRoomDirector.Status::open);
 
-        try (HttpClient http = HttpClient.newHttpClient()) {
-            assertEquals(404, admin(http, "close", "{\"id\":\"nope\",\"reason\":\"test\"}").statusCode());
-            assertEquals(200, admin(http, "close", "{\"id\":\"s2-classics\",\"reason\":\"maintenance\"}").statusCode());
-            assertTrue(server.relays().find(S2.roomId()).isEmpty());
-            controlled.advance(OfficialRoomDirector.MAX_REOPEN_DELAY_MILLIS);
-            Thread.sleep(1_500);
-            OfficialRoomDirector.Status closed = onBroker(() -> server.officialRooms().status().getFirst());
-            assertTrue(closed.closedByAdmin());
-            assertFalse(closed.open(), "an operator's close outlasts the reopen delay");
-            HttpResponse<String> list = http.send(HttpRequest.newBuilder(adminUri("list"))
-                    .header("Authorization", "Bearer secret-admin-token").GET().build(),
-                    HttpResponse.BodyHandlers.ofString());
-            assertTrue(list.body().contains("\"closedByAdmin\" : true"), list.body());
+        Path config = operatorConfig(dir.resolve("operator"));
+        StringBuilder output = new StringBuilder();
+        assertEquals(2, officialRooms(config, output, "close", "--id", "s2-classics"), output.toString());
+        assertTrue(output.toString().contains("Missing --reason"), output.toString());
+        assertEquals(1, officialRooms(config, output, "close", "--id", "nope", "--reason", "test"));
+        assertTrue(output.toString().contains("Refused (404)"), output.toString());
+        assertEquals(0, officialRooms(config, output, "close", "--id", "s2-classics",
+                "--reason", "maintenance"), output.toString());
+        assertTrue(server.relays().find(S2.roomId()).isEmpty());
+        controlled.advance(OfficialRoomDirector.MAX_REOPEN_DELAY_MILLIS);
+        Thread.sleep(1_500);
+        OfficialRoomDirector.Status closed = onBroker(() -> server.officialRooms().status().getFirst());
+        assertTrue(closed.closedByAdmin());
+        assertFalse(closed.open(), "an operator's close outlasts the reopen delay");
+        assertEquals(0, officialRooms(config, output, "list"), output.toString());
+        assertTrue(output.toString().contains("\"closedByAdmin\" : true"), output.toString());
+        assertFalse(output.toString().contains("secret-admin-token"), "the command never prints the token");
 
-            assertEquals(200, admin(http, "reopen", "{\"id\":\"s2-classics\",\"reason\":\"done\"}").statusCode());
-            awaitStatus(OfficialRoomDirector.Status::open);
-        }
+        assertEquals(0, officialRooms(config, output, "reopen", "--id", "s2-classics", "--reason", "done"),
+                output.toString());
+        awaitStatus(OfficialRoomDirector.Status::open);
         String audit = Files.readString(dir.resolve("admin-audit.jsonl"));
         assertTrue(audit.contains("official-room:close") && audit.contains("maintenance")
                 && audit.contains("official-room:reopen"));
     }
 
-    private HttpResponse<String> admin(HttpClient http, String action, String body) throws Exception {
-        return http.send(HttpRequest.newBuilder(adminUri(action))
-                .header("Authorization", "Bearer secret-admin-token")
-                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+    /** The operator's view: the admin port and token come from a master YAML, as on the host. */
+    private Path operatorConfig(Path dir) throws IOException {
+        Files.createDirectories(dir);
+        Files.writeString(dir.resolve("operator-admin.secret"), "secret-admin-token\n");
+        Path config = dir.resolve("operator.yaml");
+        Files.writeString(config, "adminPort: " + server.adminPort()
+                + "\nadminTokenFile: operator-admin.secret\n");
+        return config;
     }
 
-    private URI adminUri(String action) {
-        return URI.create("http://127.0.0.1:" + server.adminPort() + "/admin/official-room/" + action);
+    private static int officialRooms(Path config, StringBuilder output, String... command) {
+        var out = new java.io.ByteArrayOutputStream();
+        var err = new java.io.ByteArrayOutputStream();
+        String[] args = new String[command.length + 2];
+        args[0] = "--config";
+        args[1] = config.toString();
+        System.arraycopy(command, 0, args, 2, command.length);
+        int status = OfficialRoomsMain.run(args, new java.io.PrintStream(out, true),
+                new java.io.PrintStream(err, true));
+        output.setLength(0);
+        output.append(out).append(err);
+        return status;
     }
 
     private void awaitStatus(Predicate<OfficialRoomDirector.Status> condition) throws Exception {

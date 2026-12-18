@@ -300,18 +300,28 @@ master's chat limit, and the same admission rules for NEW players. Clean rounds
 count towards hosting trust as in any relay room. Moderation is by sanction.
 
 If a room stops, the master reopens it after 5 seconds, doubling the wait to a
-minute while it keeps failing. A restart reopens every room. The admin listener
-lists, closes and reopens them by ID. A close kicks the players with a fixed
-message and lasts until `reopen` or the next restart; both are recorded in
-`admin-audit.jsonl`. From the production instance's `openggf-multi/` directory:
+minute while it keeps failing. A restart reopens every room.
+`racing-server official-rooms` lists, closes and reopens them by their configured
+`id`. A close removes the room from the browser and returns its players to the menu
+with a fixed message. It lasts until `reopen` or the next restart. Both record the
+reason in `admin-audit.jsonl`. Like [host admission](#admit-the-first-host), the
+command reads the admin port and token from the master YAML and reaches only the
+loopback admin listener, so run it where the master runs:
 
 ```bash
-auth() { printf 'header = "Authorization: Bearer %s"\n' "$(cat secrets/admin-token)"; }
-auth | curl -sS -K - http://127.0.0.1:27901/admin/official-room/list
-auth | curl -sS -K - -d '{"id":"s1-classics","reason":"<why>"}' \
-  http://127.0.0.1:27901/admin/official-room/close
-auth | curl -sS -K - -d '{"id":"s1-classics","reason":"<why>"}' \
-  http://127.0.0.1:27901/admin/official-room/reopen
+racing-server official-rooms --config <master.yaml> list
+racing-server official-rooms --config <master.yaml> close --id s1-classics --reason "<why>"
+racing-server official-rooms --config <master.yaml> reopen --id s1-classics --reason "<why>"
+```
+
+`list` prints each room with `open`, `closedByAdmin`, `playerCount` and its
+`lastProblem`. Refusals, such as an unknown ID, exit with status 1 and usage
+errors with 2. On an AMP instance, run it inside the container:
+
+```bash
+sudo docker exec -e JAVA_HOME=/AMP/openggf-multi/java -e JAVA_TOOL_OPTIONS=-Xmx64m \
+  AMP_<instance name> /AMP/openggf-multi/server/bin/racing-server official-rooms \
+  --config /AMP/openggf-multi/master.yaml list
 ```
 
 On production, `ops/prestart.sh` passes `ops/official-rooms.yaml` (the list
@@ -650,24 +660,36 @@ commit. Do this only after the lead approves opening the service.
    Record the commit and the archive's `sha256sum`.
 2. Copy the archive to `/var/lib/openggf-multi/artefacts/openggf-racing-server-<commit>.zip`
    and compute its SHA-256 again on the host. The two digests must match.
-3. Rehearse on Staging. Run `install-server OpenGGFMulti-Staging01 ...`, start
-   Staging, and run the [rehearsal](#rehearsal) with the release player build.
-   Then stop Staging and delete its `data/`.
-4. Stop production in AMP. Run `backup`, then
+3. Regenerate the [official rooms](#official-rooms) list for this release. Every
+   `determinismFingerprint` includes the engine version, so a list made for
+   another build refuses every player, and a bad list stops the master from
+   starting. With the release's distribution, run
+   `bin/racing-server fingerprint --version <version> <verified ROM>` for each
+   game in the list, using the version the release player build reports (for
+   example `0.8.0`). Write the results into a new `official-rooms.yaml` and copy
+   it to Staging's `ops/official-rooms.yaml`.
+4. Rehearse on Staging. Run `install-server OpenGGFMulti-Staging01 ...` and start
+   Staging. Its console must say `official rooms from ops/official-rooms.yaml`,
+   and `racing-server official-rooms ... list` must show every room `open` with
+   no `lastProblem`. Run the [rehearsal](#rehearsal), including `official`, with
+   the release player build. Then stop Staging and delete its `data/`.
+5. Stop production in AMP. Run `backup`, then
    `install-server OpenGGFMulti-Prod01 <zip> --sha256 <hex> --source "<tag, commit, builder>"`,
-   then `verify`.
-5. Start production. Its console must show the new release ID and
-   `verifier registration off`. From outside, run
+   then `verify`. Copy the list that passed on Staging to production's
+   `ops/official-rooms.yaml`.
+6. Start production. Its console must show the new release ID,
+   `verifier registration off` and `official rooms from ops/official-rooms.yaml`,
+   and `official-rooms list` must show every room `open`. From outside, run
    `python3 racing/deploy/master_channels.py check-srv master` and repeat the
    404 check above. Then run the certificate-validated check, using
    `-Pexternal-master -Dopenggf.externalMaster=multi.openggf.com` (see
    [below](#opt-in-live-master-check)).
-6. Confirm the first host is still admitted: `host-admission list` with the
+7. Confirm the first host is still admitted: `host-admission list` with the
    AMP command above must show the shared official host identity (fingerprint
    `18e5a798…5ae8`, granted 2026-12-18) as active. Both operators use that
    identity, so it needs no substitute. To admit another host, use
    [`grant`](#admit-the-first-host) and record it.
-7. With the lead's approval, set `PROD_PRELAUNCH=open` in
+8. With the lead's approval, set `PROD_PRELAUNCH=open` in
    `/etc/default/openggf-multi-firewall` and run
    `systemctl restart openggf-multi-firewall`. This removes the pre-launch rule
    on 27900 now and stops the unit adding it back at boot. Check that
@@ -682,7 +704,7 @@ commit. Do this only after the lead approves opening the service.
 3. Run `verify`, then start production.
 
 An older server may not read data written by a newer one. If the release changed
-the database, also `restore` the backup from step 4 of the cutover. `restore`
+the database, also `restore` the backup from step 5 of the cutover. `restore`
 keeps the replaced directory as `data.replaced-<time>`. Rollback leaves the Java
 runtime alone; to change it, run `install-java` with the earlier archive.
 
@@ -716,6 +738,8 @@ two real clients against Staging:
   a public relay room. The guest finds it in the browser, joins and readies.
   Both race GHZ1 to a natural finish, and the guest leaves and rejoins.
 - **Private.** A wrong password is refused and the right one admitted.
+- **Official.** The first listed [official room](#official-rooms) is S1 GHZ1. A NEW
+  guest joins it, readies and races with nobody hosting, then leaves and rejoins.
 - **Down.** Browsing a stopped master shows an error.
 - **LAN and solo.** Manual LAN and offline solo work with the master Off.
 
@@ -731,6 +755,7 @@ Close port 27900 again (or stop production) and report when any of these happens
   `/verifier/register` answers anything but 404.
 - Port 27900 serves any certificate but `openggf-multi-prod`, or `check-srv master` fails.
 - A NEW identity creates a room, or the admitted host cannot.
+- An official room is not `open` in `official-rooms list`, or its players are refused.
 - A wrong private-room password is admitted.
 - The master identity's digest changes across a restart, update or restore.
   Clients pin the master key.
