@@ -576,6 +576,37 @@ class TestRaceSession {
         assertTrue(guest.masterClient().isOpen());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"RELAY", "DIRECT"})
+    void aNewIdentitysRefusedCreateSaysNewPlayersCanJoinButNotHost(String routing) throws Exception {
+        // A fresh trust store leaves this identity NEW; the real broker refuses its create.
+        masterServer = MasterServer.start(TestMasterServer.testConfig(), dir.resolve("master"));
+        TimeAttackSettings settings = settings(freePort());
+        settings.setMasterSelection(new openggf.timeattack.MasterSelection.Custom(
+                "ws://127.0.0.1:" + masterServer.port() + "/master"));
+        RaceSession newcomer = session("newcomer", settings, new MemoryModStorage(), new Launches());
+        newcomer.browse(SETUP, FP);
+        pollUntil("the browser", () -> newcomer.state() == RaceSession.State.BROWSING, newcomer);
+        newcomer.createMasterRoom(routing);
+        assertTrue(newcomer.connectingFromBrowser());
+        pollUntil("the create to be refused", () -> newcomer.state() == RaceSession.State.BROWSING, newcomer);
+        assertEquals(RaceSession.NEW_PLAYER_CANNOT_HOST, newcomer.consumeNotice());
+        assertTrue(newcomer.masterClient().isOpen(), "the refused player keeps browsing to join a room");
+        assertNull(newcomer.hostServer());
+    }
+
+    @Test
+    void anUnreachableMasterKeepsAConnectionMessage() throws Exception {
+        int closed = freePort();
+        TimeAttackSettings settings = settings(freePort());
+        settings.setMasterSelection(new openggf.timeattack.MasterSelection.Custom(
+                "ws://127.0.0.1:" + closed + "/master"));
+        RaceSession player = session("unreachable", settings, new MemoryModStorage(), new Launches());
+        player.browse(SETUP, FP);
+        pollUntil("the browse to fail", () -> player.state() == RaceSession.State.IDLE, player);
+        assertEquals(RaceSession.MASTER_UNREACHABLE, player.consumeNotice());
+    }
+
     // ── Fake-transport lobby behaviour ───────────────────────────────────
 
     /** A room connection whose inbound events the test feeds. */

@@ -56,6 +56,11 @@ public final class ServerBrowserView {
     private Focus focus = Focus.ROOMS;
     private List<ControlMessage.RoomSummary> rooms = List.of();
     private String status = "Loading rooms...";
+    /**
+     * The status is a failed join or create the owner reported: it stays until the player acts,
+     * so refreshes cannot hide it.
+     */
+    private boolean ownerReport;
     private boolean refreshInFlight;
     private int selected;
     private boolean selectedRoomClosed;
@@ -89,6 +94,7 @@ public final class ServerBrowserView {
         applyPendingRefresh();
         long now = clockMillis.getAsLong();
         if (!directory.isOpen()) {
+            ownerReport = false;
             status = "Master connection lost";
         } else if (lastRefreshAt == Long.MIN_VALUE || now - lastRefreshAt >= REFRESH_INTERVAL_MILLIS) {
             refresh(now);
@@ -117,15 +123,18 @@ public final class ServerBrowserView {
                 selectedRoomClosed = false;
                 status = roomStatus();
             }
+            dropReport();
             cues.accept(MenuCue.NAVIGATE);
         }
         if (input.keyPressed(SceneKeys.R)) manualRefresh(now);
         if (input.keyPressed(SceneKeys.J)) {
+            dropReport();
             actions.joinCode();
             cues.accept(MenuCue.CONFIRM);
             return;
         }
         if (input.keyPressed(SceneKeys.C)) {
+            dropReport();
             actions.create(createRouting);
             cues.accept(MenuCue.CONFIRM);
             return;
@@ -135,6 +144,7 @@ public final class ServerBrowserView {
                 case ROOMS -> {
                     List<ControlMessage.RoomSummary> snapshot = rooms;
                     if (selected < snapshot.size()) {
+                        dropReport();
                         actions.join(snapshot.get(selected));
                         cues.accept(MenuCue.CONFIRM);
                     } else {
@@ -142,10 +152,11 @@ public final class ServerBrowserView {
                     }
                 }
                 case CREATE -> {
+                    dropReport();
                     actions.create(createRouting);
                     cues.accept(MenuCue.CONFIRM);
                 }
-                case CODE -> { actions.joinCode(); cues.accept(MenuCue.CONFIRM); }
+                case CODE -> { dropReport(); actions.joinCode(); cues.accept(MenuCue.CONFIRM); }
                 case REFRESH -> manualRefresh(now);
                 case PAGE -> {
                     int previousPage = page;
@@ -162,11 +173,22 @@ public final class ServerBrowserView {
         pendingRefresh.set(null);
     }
 
-    /** A status line from the owner (a failed join or create), shown until the next refresh. */
+    /**
+     * A status line from the owner (a failed join or create). It stays, even over an empty room
+     * list and through refreshes, until the player moves, refreshes, joins or creates.
+     */
     public void showStatus(String message) {
         if (message != null && !message.isBlank()) {
             status = message;
+            ownerReport = true;
         }
+    }
+
+    /** The player acted: the owner's report gives way to the browser's own status. */
+    private void dropReport() {
+        if (!ownerReport) return;
+        ownerReport = false;
+        status = roomStatus();
     }
 
     private void manualRefresh(long now) {
@@ -175,6 +197,7 @@ public final class ServerBrowserView {
             return;
         }
         if (refreshInFlight) return;
+        dropReport();
         refresh(now);
         cues.accept(MenuCue.CONFIRM);
     }
@@ -261,7 +284,8 @@ public final class ServerBrowserView {
         }
         int statusY = top + VISIBLE_ROOMS * CARD_PITCH;
         // The Page row already says which page shows; only other reports take this line.
-        if (!status.isEmpty() && !snapshot.isEmpty() && !status.equals(roomStatus()) || isProblem(status)) {
+        if (ownerReport || !status.isEmpty() && !snapshot.isEmpty() && !status.equals(roomStatus())
+                || isProblem(status)) {
             MenuPage.Tone tone = isProblem(status) ? MenuPage.Tone.WARNING : MenuPage.Tone.INFO;
             MenuPage.icon(canvas, tone, MenuPage.MARGIN + 6, statusY + 3);
             NameFont.draw(canvas, NameFont.fit(status, width - 2 * MenuPage.MARGIN - 18), MenuPage.MARGIN + 16, statusY,
@@ -269,8 +293,7 @@ public final class ServerBrowserView {
         }
         int y = statusY + NameFont.LINE_HEIGHT + 1;
         int valueX = MenuPage.MARGIN + 6 + MenuPage.labelColumn(List.of("Create room", "Page"));
-        rowField(canvas, y, valueX, Focus.CREATE, "Create room", MenuPage.words(createRouting) + ", "
-                + requestedChatMode.label().toLowerCase(java.util.Locale.ROOT));
+        rowField(canvas, y, valueX, Focus.CREATE, "Create room", createLabel());
         y += ACTION_PITCH;
         rowAction(canvas, y, Focus.CODE, "Join by code");
         y += ACTION_PITCH;
@@ -299,7 +322,21 @@ public final class ServerBrowserView {
 
     private static boolean isProblem(String status) {
         return status.contains("unavailable") || status.contains("lost") || status.contains("closed")
-                || status.contains("Cannot") || status.contains("could not") || status.contains("rejected");
+                || status.contains("Cannot") || status.contains("can't") || status.contains("could not")
+                || status.contains("rejected");
+    }
+
+    /**
+     * The Create row's value: the route and the chat the new room will get. The master caps relay
+     * chat at its {@code chatModeLimit} (Quick Chat unless its operator allows more) and does not
+     * announce the cap, so a relay room is promised at most Quick Chat; the lobby then shows the
+     * room's actual mode. Direct rooms keep the player's choice.
+     */
+    String createLabel() {
+        ChatMode chat = "RELAY".equals(createRouting) ? requestedChatMode.intersect(ChatMode.QUICK_CHAT)
+                : requestedChatMode;
+        return MenuPage.words(createRouting) + ", "
+                + (chat == ChatMode.OFF ? "chat off" : chat.label().toLowerCase(java.util.Locale.ROOT));
     }
 
     /** A compact capital fact with a dot after it; returns where the next one starts. */
@@ -357,8 +394,7 @@ public final class ServerBrowserView {
             }
         }
         return text.section("Actions")
-                .field("Create room", MenuPage.words(createRouting) + ", "
-                        + requestedChatMode.label().toLowerCase(java.util.Locale.ROOT))
+                .field("Create room", createLabel())
                 .field("Page", (page + 1) + " of " + Math.max(1, totalPages));
     }
 
@@ -388,7 +424,7 @@ public final class ServerBrowserView {
         if (completion == null) return;
         refreshInFlight = false;
         if (completion.error() != null) {
-            status = "Room list unavailable";
+            if (!ownerReport) status = "Room list unavailable";
             cues.accept(MenuCue.ERROR);
             return;
         }
@@ -410,7 +446,7 @@ public final class ServerBrowserView {
             focus = Focus.CREATE;
         }
         totalPages = result.totalPages();
-        status = selectedRoomClosed ? "Selected room closed" : roomStatus();
+        if (!ownerReport) status = selectedRoomClosed ? "Selected room closed" : roomStatus();
     }
 
     private String roomStatus() {
