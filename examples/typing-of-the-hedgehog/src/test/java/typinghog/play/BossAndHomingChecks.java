@@ -20,7 +20,8 @@ public final class BossAndHomingChecks {
         oneDodgePerBossAttackCycle();
         evadeFromFallingHazardsIsFarthestFromEveryLanding();
         dodgeWordSelectionIsShortAndAvoidsLockedNextAndLeadsInUse();
-        System.out.println("10 boss and homing checks passed");
+        dodgePlateOffsetsClearOfParkedBossPlate();
+        System.out.println("11 boss and homing checks passed");
     }
 
     private static void yes(boolean ok, String what) {
@@ -377,5 +378,31 @@ public final class BossAndHomingChecks {
             String picked = BossFight.pickDodgeWord(field, rng, "run hop zip dip", false);
             yes(picked.equals("run") || picked.equals("zip"), "3-letter pool avoids 'd' and 'h': " + picked);
         }
+    }
+
+    /** A dodge plate sharing an anchor with a parked boss plate shifts clear and stays on screen. */
+    public static void dodgePlateOffsetsClearOfParkedBossPlate() {
+        int minTop = 64, maxBottom = 200, viewW = 400;
+        int minSpan = typinghog.art.Plates.HEIGHT + 2 + Hud.PLATE_CLEARANCE;
+
+        // Same anchor as parked phrase (e.g. boss body is both aim and threat): shifts above with clearance.
+        int resolved = Hud.resolveDodgeBottom(300, 30, 128, new int[] {300}, new int[] {84}, new int[] {128},
+                viewW, minTop, maxBottom);
+        yes(resolved >= minTop + typinghog.art.Plates.HEIGHT && resolved <= maxBottom,
+                "dodge plate stays in vertical bounds: " + resolved);
+        yes(Math.abs(resolved - 128) >= minSpan, "dodge plate clears parked plate: " + resolved);
+        yes(resolved < 128, "prefers above when clear of HUD/question box: " + resolved);
+
+        // Parked phrase right below question box: dodge cannot go above, so it shifts below instead.
+        int below = Hud.resolveDodgeBottom(200, 30, 82, new int[] {200}, new int[] {84}, new int[] {82},
+                viewW, minTop, maxBottom);
+        yes(below >= minTop + typinghog.art.Plates.HEIGHT && below <= maxBottom,
+                "below fallback stays on screen: " + below);
+        yes(below - 82 >= minSpan, "below fallback clears parked plate: " + below);
+
+        // Horizontally separated plates keep their natural anchor untouched.
+        int separated = Hud.resolveDodgeBottom(100, 30, 128, new int[] {300}, new int[] {84}, new int[] {128},
+                viewW, minTop, maxBottom);
+        eq(128, separated, "non-overlapping dodge keeps natural bottom");
     }
 }

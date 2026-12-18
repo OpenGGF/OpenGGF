@@ -274,36 +274,126 @@ public final class Hud {
     /** A key the player pressed lights on Sonic's keyboard. */
     void keyPressed(int codePoint, boolean hit) { keyboard.press(codePoint, hit); }
 
+    /** Vertical margin between stacked boss/dodge plates so rims and pointers never collide. */
+    static final int PLATE_CLEARANCE = 5;
+
+    /**
+     * Resolves a dodge plate's bottom Y so it never overlaps any other open boss plate and stays
+     * inside {@code [minTop + Plates.HEIGHT, maxBottom]}. Prefers its natural anchor when clear,
+     * else the nearest non-colliding offset above (preferred on ties) or below the colliding plate.
+     */
+    static int resolveDodgeBottom(int dodgeCx, int dodgeW, int dodgeBottom, int[] otherCx, int[] otherW,
+                                  int[] otherBottom, int viewW, int minTop, int maxBottom) {
+        int minBottom = minTop + Plates.HEIGHT;
+        int clamped = Math.max(minBottom, Math.min(maxBottom, dodgeBottom));
+        if (otherCx.length == 0) return clamped;
+        int dx = Math.max(4, Math.min(viewW - dodgeW - 4, dodgeCx - dodgeW / 2));
+        int step = Plates.HEIGHT + 2 + PLATE_CLEARANCE;
+        if (!plateOverlapsAny(dx, dodgeW, clamped, otherCx, otherW, otherBottom, viewW, step)) return clamped;
+
+        java.util.List<Integer> candidates = new java.util.ArrayList<>();
+        for (int ob : otherBottom) {
+            for (int k = 1; k <= 3; k++) {
+                candidates.add(ob - k * step);
+                candidates.add(ob + k * step);
+            }
+        }
+        candidates.add(minBottom);
+        candidates.add(maxBottom);
+
+        int best = clamped;
+        int bestDist = Integer.MAX_VALUE;
+        for (int cand : candidates) {
+            if (cand < minBottom || cand > maxBottom) continue;
+            if (plateOverlapsAny(dx, dodgeW, cand, otherCx, otherW, otherBottom, viewW, step)) continue;
+            int dist = Math.abs(cand - dodgeBottom);
+            if (dist < bestDist || (dist == bestDist && cand < best)) {
+                bestDist = dist;
+                best = cand;
+            }
+        }
+        return best;
+    }
+
+    private static boolean plateOverlapsAny(int dx, int dodgeW, int dBottom, int[] otherCx, int[] otherW,
+                                            int[] otherBottom, int viewW, int verticalSpan) {
+        for (int i = 0; i < otherCx.length; i++) {
+            int ox = Math.max(4, Math.min(viewW - otherW[i] - 4, otherCx[i] - otherW[i] / 2));
+            boolean xOverlap = dx - 2 < ox + otherW[i] && ox < dx + dodgeW + 2;
+            boolean yOverlap = Math.abs(dBottom - otherBottom[i]) < verticalSpan;
+            if (xOverlap && yOverlap) return true;
+        }
+        return false;
+    }
+
     private void drawBoss(PixelCanvas canvas, Course course, BossFight boss, int width, int cameraX, int cameraY) {
         TypingField field = course.field();
         boolean punctuation = course.intent().punctuation();
         int[] targets = boss.openTargets();
+        int questionBottom = 42;
         if (!boss.question().isEmpty()) {
             // Below the score panel, wrapped to the screen: trivia can run longer than the viewport.
             java.util.List<String> lines = wrap(boss.question(), width - 32);
             int lineHeight = PlateFont.HEIGHT + 3;
             int top = 46;
-            canvas.fill(10, top - 4, width - 20, lines.size() * lineHeight + 6, 0xC0201040);
+            int boxH = lines.size() * lineHeight + 6;
+            canvas.fill(10, top - 4, width - 20, boxH, 0xC0201040);
+            questionBottom = top - 4 + boxH;
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
                 font.shadowed(canvas, line, (width - font.width(line)) / 2, top + i * lineHeight, WHITE, SHADOW);
             }
         }
+        int n = targets.length;
+        TypingField.Target[] live = new TypingField.Target[n];
+        int[] cxs = new int[n];
+        int[] ws = new int[n];
+        int[] bottoms = new int[n];
+        int otherCount = 0;
+        for (int i = 0; i < n; i++) {
+            var target = field.target(targets[i]);
+            if (target == null) continue;
+            live[i] = target;
+            cxs[i] = boss.targetX(targets[i], i, n) - cameraX;
+            ws[i] = plates.width(target.prompt());
+            bottoms[i] = boss.targetBottom(targets[i], i, n) - cameraY;
+            if (!target.interrupt()) otherCount++;
+        }
+        if (otherCount > 0) {
+            int[] otherCx = new int[otherCount];
+            int[] otherW = new int[otherCount];
+            int[] otherBottom = new int[otherCount];
+            int k = 0;
+            for (int i = 0; i < n; i++) {
+                if (live[i] != null && !live[i].interrupt()) {
+                    otherCx[k] = cxs[i];
+                    otherW[k] = ws[i];
+                    otherBottom[k] = bottoms[i];
+                    k++;
+                }
+            }
+            int minTop = questionBottom + 4;
+            int maxBottom = canvas.height() - 24;
+            for (int i = 0; i < n; i++) {
+                if (live[i] != null && live[i].interrupt()) {
+                    bottoms[i] = resolveDodgeBottom(cxs[i], ws[i], bottoms[i], otherCx, otherW, otherBottom,
+                            width, minTop, maxBottom);
+                }
+            }
+        }
         // Draw parked/inactive plates first so the locked active plate (e.g. a dodge word) renders on top.
         for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < targets.length; i++) {
+            for (int i = 0; i < n; i++) {
+                var target = live[i];
+                if (target == null) continue;
                 int id = targets[i];
                 boolean locked = field.locked() == id;
                 if ((pass == 1) != locked) continue;
-                var target = field.target(id);
-                if (target == null) continue;
-                int cx = boss.targetX(id, i, targets.length) - cameraX;
-                int bottom = boss.targetBottom(id, i, targets.length) - cameraY;
                 Plates.Style style = locked ? Plates.Style.LOCKED
                         : field.parked() == id ? Plates.Style.PARKED
                         : target.interrupt() ? Plates.Style.DODGE
                         : Plates.Style.BOSS;
-                plates.draw(canvas, target.prompt(), target.progress(), style, cx, bottom, punctuation,
+                plates.draw(canvas, target.prompt(), target.progress(), style, cxs[i], bottoms[i], punctuation,
                         locked && shakeRows > 0 ? (shakeRows % 2 == 0 ? 2 : -2) : 0);
             }
         }
