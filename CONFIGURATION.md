@@ -947,7 +947,9 @@ and, for a host, the room.
 Choose **Off (LAN only)** for the master server to stop automatic registration.
 A public DIRECT room can appear in the browser when registration succeeds.
 Room members see one another's names and finish times, including in
-private rooms. **UNVERIFIED TIMES** refers to the accuracy of the results.
+private rooms. **Times shared in this room · Unverified** (**SHARED TIMES ·
+UNVERIFIED** in the browser) means the times stay in the room and nobody has
+verified them.
 A relay server can request a recording of your inputs for a spot check.
 
 Room creation offers **Public** and **Private**. Listed public rooms appear in the browser.
@@ -1022,15 +1024,16 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `port` | `27900` | Public TLS WebSocket and HTTPS listener for the browser, relay rooms, recordings and verifier API. |
 | `chatModeLimit` | `QUICK_CHAT` | Maximum communication in master-hosted relay rooms. `FULL_CHAT` permits typed and quick messages, `QUICK_CHAT` permits quick only, and `"OFF"` disables both. Quote `"OFF"` in YAML. Initial and later owner choices may restrict further. Direct player hosts retain their own policy. |
 | `tlsCertPath` / `tlsKeyPath` | required | PEM certificate chain and private key paths. Remote deployments require normal TLS validation. |
+| `plaintextForTest` | `false` | Loopback tests only: skip TLS on the public listener. Never set it on a reachable master. |
 | `dbPath` | `master-identities.db` | Identity database path; a relative path is beneath the master's `--data` directory. |
 | `adminPort` | `27901` | HTTP administration/readiness listener, bound to loopback. Do not publish it from a container. |
 | `adminToken` | required | Literal admin bearer token. Prefer `adminTokenFile` for deployment. |
 | `adminTokenFile` | unset | Read the admin token from a UTF-8 file instead of `adminToken`. Relative file paths resolve against the YAML directory. |
-| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. Plan for the [first host](docs/architecture/audits/2026-12-16-multiplayer-security-08.md#why-an-empty-server-stays-empty) on a fresh installation. |
+| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. On a fresh installation, [admit the first host](racing/deploy/README.md#admit-the-first-host) instead of lowering them. |
 | `trustedAgeDays` / `trustedCleanRounds` | `14` / `50` | Both requirements apply to creating and joining verified rooms. Non-positive values for either tier's age or round count restore the corresponding default. |
 | `newIdentityCacheSize` | `10000` | Maximum entries in each of the anonymous identity-age cache and the creation-proof reconnect-stamp LRU cache. Stamp eviction requires another creation proof for identities without a durable row. |
 | `newIdentityCacheTtlMinutes` | `60` | Anonymous identity-age cache idle TTL and creation-proof reconnect-stamp lifetime from proof completion. Reconnects update stamp recency without extending its expiry. |
-| `verifierRegistrationToken` | disabled | Shared bootstrap token required by `openggf-verifier` workers. Keep it secret and rotate it if disclosed. |
+| `verifierRegistrationToken` | disabled | Shared bootstrap token required by `openggf-verifier` workers. Keep it secret and rotate it if disclosed. Leave both forms unset for the casual relay [launch mode](racing/deploy/README.md#launch-mode); registration then answers 404. |
 | `verifierRegistrationTokenFile` | unset | File-backed alternative to `verifierRegistrationToken`, resolved like `adminTokenFile`. |
 | `maxRecordingBytes` | `65536` | Maximum accepted input-only attempt recording size. |
 | `maxRecordingStorageBytes` | `536870912` | Maximum total bytes retained in the content-addressed recording store; new uploads receive HTTP 507 when full. |
@@ -1054,6 +1057,12 @@ startup; recreate services after rotating files.
 The authenticated `GET /admin/health` endpoint returns 204 when the master's
 listeners are running. `racing-server healthcheck --config master.yaml` checks it
 with bounded HTTP timeouts, without exposing the token in its arguments.
+Operator host admissions use `POST /admin/host-admission/grant` (`fingerprint`,
+`approvedBy`, `identityCheck`, `reason`), `POST /admin/host-admission/withdraw`
+(`fingerprint`, `withdrawnBy`, `reason`) and `GET /admin/host-admission/list`.
+`racing-server host-admission --config master.yaml grant|withdraw|list ...` calls
+them the same way; see [admit the first host](racing/deploy/README.md#admit-the-first-host).
+Grants and withdrawals are kept in the identity database and `admin-audit.jsonl`.
 
 The verifier CLI takes `--master https://host:27900`, repeated `--rom /path/game.gen`,
 `--data /path/worker-identity`, and either `--registration-token-file /path/token`

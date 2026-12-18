@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.sql.DriverManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSqliteIdentityStore {
@@ -94,6 +95,39 @@ class TestSqliteIdentityStore {
             store.persistOnDurableEvent("noob", 1000, 1000);
             assertEquals(1, store.gcInactiveNewIdentities(999_999));
             assertTrue(store.find("vet").isPresent());
+        }
+    }
+
+    @Test
+    void hostAdmissionsKeepOneActiveRecordAndTheirHistoryAcrossReopen(@TempDir Path dir) {
+        Path db = dir.resolve("ids.db");
+        String host = "a".repeat(64);
+        try (SqliteIdentityStore store = new SqliteIdentityStore(db)) {
+            assertTrue(store.addHostAdmission(new IdentityStore.HostAdmissionRecord(host,
+                    "Operator A", "key read back on a call", "first room", 1000, 0, null, null)));
+            assertFalse(store.addHostAdmission(new IdentityStore.HostAdmissionRecord(host,
+                    "Operator B", "duplicate", "second grant", 2000, 0, null, null)),
+                    "one identity holds at most one active admission");
+        }
+        try (SqliteIdentityStore store = new SqliteIdentityStore(db)) {
+            IdentityStore.HostAdmissionRecord active = store.activeHostAdmission(host).orElseThrow();
+            assertEquals("Operator A", active.approvedBy());
+            assertEquals("key read back on a call", active.identityCheck());
+            assertEquals(1000, active.grantedAtMillis());
+            assertTrue(store.withdrawHostAdmission(host, "Operator B", "players can host", 3000));
+            assertFalse(store.withdrawHostAdmission(host, "Operator B", "again", 4000));
+            assertTrue(store.activeHostAdmission(host).isEmpty());
+            assertTrue(store.addHostAdmission(new IdentityStore.HostAdmissionRecord(host,
+                    "Operator A", "key read back again", "substitute needed", 5000, 0, null, null)));
+        }
+        try (SqliteIdentityStore store = new SqliteIdentityStore(db)) {
+            var history = store.hostAdmissions();
+            assertEquals(2, history.size());
+            assertFalse(history.getFirst().active());
+            assertEquals(3000, history.getFirst().withdrawnAtMillis());
+            assertEquals("Operator B", history.getFirst().withdrawnBy());
+            assertEquals("players can host", history.getFirst().withdrawalReason());
+            assertTrue(history.getLast().active());
         }
     }
 

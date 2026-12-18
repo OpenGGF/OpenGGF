@@ -18,6 +18,18 @@ public interface IdentityStore extends AutoCloseable {
                          String verifierSignatureBase64, long timestampMillis) {
     }
 
+    /**
+     * An operator's audited admission of one identity as a room host. A record is active
+     * while {@code withdrawnAtMillis} is zero; withdrawn records stay as history.
+     */
+    record HostAdmissionRecord(String fingerprint, String approvedBy, String identityCheck,
+                               String reason, long grantedAtMillis, long withdrawnAtMillis,
+                               String withdrawnBy, String withdrawalReason) {
+        public boolean active() {
+            return withdrawnAtMillis == 0;
+        }
+    }
+
     Optional<IdentityRecord> find(String fingerprint);
 
     void persistOnDurableEvent(String fingerprint, long firstSeenMillis, long nowMillis);
@@ -39,6 +51,18 @@ public interface IdentityStore extends AutoCloseable {
     List<VerdictRecord> verdictsFor(String fingerprint);
 
     int gcInactiveNewIdentities(long inactiveSinceMillis);
+
+    /** Records an active admission; returns false when the identity already has one. */
+    boolean addHostAdmission(HostAdmissionRecord admission);
+
+    Optional<HostAdmissionRecord> activeHostAdmission(String fingerprint);
+
+    /** Withdraws the active admission, keeping it as history; returns false when none is active. */
+    boolean withdrawHostAdmission(String fingerprint, String withdrawnBy, String reason,
+                                  long nowMillis);
+
+    /** Every admission, active and withdrawn, oldest first. */
+    List<HostAdmissionRecord> hostAdmissions();
 
     @Override
     void close();

@@ -19,9 +19,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Loopback-only operator endpoint for readiness, sanctions, attack mode, and audit access. */
+/**
+ * Loopback-only operator endpoint for readiness, sanctions, host admissions, attack mode,
+ * and audit access.
+ */
 final class AdminEndpoint implements AutoCloseable {
     private static final int MAX_BODY_BYTES = 64 * 1024;
+    private static final int MAX_OPERATOR_TEXT = 500;
+    private static final java.util.regex.Pattern FINGERPRINT =
+            java.util.regex.Pattern.compile("[0-9a-f]{64}");
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final MasterConfig config;
@@ -50,6 +56,7 @@ final class AdminEndpoint implements AutoCloseable {
         AdminEndpoint endpoint = new AdminEndpoint(config, master, dataDir, http, executor);
         http.createContext("/admin/sanction", endpoint::sanction);
         http.createContext("/admin/attack-mode", endpoint::attackMode);
+        http.createContext("/admin/host-admission/", endpoint::hostAdmission);
         http.createContext("/admin/audit", endpoint::audit);
         http.createContext("/admin/health", endpoint::health);
         http.setExecutor(executor);
@@ -90,7 +97,7 @@ final class AdminEndpoint implements AutoCloseable {
             // Refuse the action before it can affect the player when its durable
             // operator evidence cannot be written. Once this succeeds, a later
             // broker failure still leaves an attributable audit record to inspect.
-            appendAudit("sanction:" + type, reason, now);
+            appendAudit("sanction:" + type, reason, now, Map.of("fingerprint", fingerprint));
             runBroker(() -> master.sanction(new IdentityStore.SanctionRecord(
                     fingerprint, type, reason, actor(), now, expiry)));
             respond(exchange, 200, "ok");
@@ -98,6 +105,150 @@ final class AdminEndpoint implements AutoCloseable {
             respond(exchange, 400, e.getMessage());
         } catch (RuntimeException e) {
             respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    /**
+     * Operator host admission for a fresh service (see {@link TrustLadder}). The check, the
+     * audit record and the change run together on the broker loop: a refused request leaves
+     * no record, and an unwritable audit log refuses the change.
+     */
+    private void hostAdmission(HttpExchange exchange) throws IOException {
+        if (!authorize(exchange)) {
+            return;
+        }
+        switch (exchange.getRequestURI().getPath()) {
+            case "/admin/host-admission/grant" -> grantHost(exchange);
+            case "/admin/host-admission/withdraw" -> withdrawHost(exchange);
+            case "/admin/host-admission/list" -> listHosts(exchange);
+            default -> respond(exchange, 404, "not found");
+        }
+    }
+
+    private void grantHost(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        try {
+            Map<String, Object> body = body(exchange);
+            String fingerprint = fingerprint(body);
+            String approvedBy = operatorText(body, "approvedBy");
+            String identityCheck = operatorText(body, "identityCheck");
+            String reason = operatorText(body, "reason");
+            runBroker(() -> {
+                String problem = master.hostAdmissionProblem(fingerprint);
+                if (problem != null) {
+                    throw new Refused(409, problem);
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("fingerprint", fingerprint);
+                details.put("approvedBy", approvedBy);
+                details.put("identityCheck", identityCheck);
+                appendAudit("host-admission:grant", reason, System.currentTimeMillis(), details);
+                master.admitHost(fingerprint, approvedBy, identityCheck, reason);
+            });
+            respond(exchange, 200, "ok");
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void withdrawHost(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        try {
+            Map<String, Object> body = body(exchange);
+            String fingerprint = fingerprint(body);
+            String withdrawnBy = operatorText(body, "withdrawnBy");
+            String reason = operatorText(body, "reason");
+            runBroker(() -> {
+                boolean active = master.hostAdmissions().stream().anyMatch(admission ->
+                        admission.active() && admission.fingerprint().equals(fingerprint));
+                if (!active) {
+                    throw new Refused(404, "no active host admission for this identity");
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("fingerprint", fingerprint);
+                details.put("withdrawnBy", withdrawnBy);
+                appendAudit("host-admission:withdraw", reason, System.currentTimeMillis(),
+                        details);
+                master.withdrawHostAdmission(fingerprint, withdrawnBy, reason);
+            });
+            respond(exchange, 200, "ok");
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void listHosts(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "GET")) {
+            return;
+        }
+        try {
+            AtomicReference<java.util.List<IdentityStore.HostAdmissionRecord>> admissions =
+                    new AtomicReference<>();
+            runBroker(() -> admissions.set(master.hostAdmissions()));
+            java.util.List<Map<String, Object>> rows = new java.util.ArrayList<>();
+            for (IdentityStore.HostAdmissionRecord admission : admissions.get()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("fingerprint", admission.fingerprint());
+                row.put("active", admission.active());
+                row.put("approvedBy", admission.approvedBy());
+                row.put("identityCheck", admission.identityCheck());
+                row.put("reason", admission.reason());
+                row.put("grantedAt", java.time.Instant.ofEpochMilli(
+                        admission.grantedAtMillis()).toString());
+                row.put("withdrawnAt", admission.active() ? null : java.time.Instant
+                        .ofEpochMilli(admission.withdrawnAtMillis()).toString());
+                row.put("withdrawnBy", admission.withdrawnBy());
+                row.put("withdrawalReason", admission.withdrawalReason());
+                rows.add(row);
+            }
+            byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(rows);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, json.length);
+            exchange.getResponseBody().write(json);
+            exchange.close();
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private static String fingerprint(Map<String, Object> body) {
+        String fingerprint = requiredString(body, "fingerprint");
+        if (!FINGERPRINT.matcher(fingerprint).matches()) {
+            throw new IllegalArgumentException(
+                    "fingerprint must be 64 lowercase hexadecimal characters");
+        }
+        return fingerprint;
+    }
+
+    /** A named operator's single-line statement, kept short enough to read in the audit log. */
+    private static String operatorText(Map<String, Object> body, String key) {
+        String text = requiredString(body, key).strip();
+        if (text.length() > MAX_OPERATOR_TEXT || text.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException(key + " must be one line of at most "
+                    + MAX_OPERATOR_TEXT + " characters");
+        }
+        return text;
+    }
+
+    /** A request the operator must correct; carries its HTTP status. */
+    private static final class Refused extends RuntimeException {
+        private final int status;
+
+        Refused(int status, String message) {
+            super(message, null, false, false);
+            this.status = status;
         }
     }
 
@@ -200,13 +351,19 @@ final class AdminEndpoint implements AutoCloseable {
         }
     }
 
-    private synchronized void appendAudit(String action, String reason, long timestamp) {
+    private void appendAudit(String action, String reason, long timestamp) {
+        appendAudit(action, reason, timestamp, Map.of());
+    }
+
+    private synchronized void appendAudit(String action, String reason, long timestamp,
+                                          Map<String, Object> details) {
         try {
             Map<String, Object> line = new LinkedHashMap<>();
             line.put("actor", actor());
             line.put("action", action);
             line.put("reason", reason);
             line.put("timestamp", timestamp);
+            line.putAll(details);
             Files.writeString(auditPath, JSON.writeValueAsString(line)
                             + System.lineSeparator(), StandardOpenOption.CREATE,
                     StandardOpenOption.APPEND);

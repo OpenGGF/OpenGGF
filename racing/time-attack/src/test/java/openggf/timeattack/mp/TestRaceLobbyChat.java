@@ -84,7 +84,7 @@ class TestRaceLobbyChat {
 
         var screen = RaceLobbyScreen.layout(unverified, 320, 224);
 
-        assertTrue(screen.plain().contains("UNVERIFIED TIMES"), screen.plain());
+        assertTrue(screen.plain().contains("SHARED TIMES  UNVERIFIED"), screen.plain());
     }
 
     @Test

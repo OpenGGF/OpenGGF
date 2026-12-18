@@ -38,8 +38,9 @@ Master server > Off (LAN only)** for manual LAN only. DIRECT joins share
 the host address with the joining player. For a public room without
 direct peer connections, choose RELAY in Browse.
 
-Room members see one another's names and finish times. **UNVERIFIED TIMES**
-means the server has not verified the standings.
+Room members see one another's names and finish times. Rooms label this
+**Times shared in this room · Unverified** (compactly **SHARED TIMES · UNVERIFIED**):
+the times stay in the room and the server has not verified them.
 A relay with an available matching verifier can request an input recording
 for a spot check. See the [service assessment](../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
 for operator controls.
@@ -297,7 +298,8 @@ clients it verifies. Master settings are documented in
 
 For Linux servers, [Docker deployment](deploy/README.md) provides separate
 master/relay and verifier images, standalone `docker run` commands and an optional
-single-host Compose setup. Both deployment styles use the same images, TLS and
+single-host Compose setup. It also describes the 0.8 launch mode (relay rooms,
+Quick Chat, no workers) and how an operator admits the first host on a fresh master. Both deployment styles use the same images, TLS and
 file-backed secrets. Verifiers can move to separate machines without changing the
 service protocol. Source and packaging remain here because verification shares the
 client engine build identity.

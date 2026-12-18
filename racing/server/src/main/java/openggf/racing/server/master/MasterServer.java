@@ -260,6 +260,26 @@ public final class MasterServer implements AutoCloseable {
         broker.revokeSanctioned(sanction.fingerprint());
     }
 
+    /** Operator host admission; invoked on the broker loop by the admin endpoint. */
+    void admitHost(String fingerprint, String approvedBy, String identityCheck, String reason) {
+        ladder.admitHost(fingerprint, approvedBy, identityCheck, reason);
+    }
+
+    /** Why a host admission would be refused now, or null; invoked on the broker loop. */
+    String hostAdmissionProblem(String fingerprint) {
+        return ladder.hostAdmissionProblem(fingerprint);
+    }
+
+    /** Withdraws an operator host admission; invoked on the broker loop. */
+    boolean withdrawHostAdmission(String fingerprint, String withdrawnBy, String reason) {
+        return ladder.withdrawHostAdmission(fingerprint, withdrawnBy, reason);
+    }
+
+    /** Every recorded host admission, active and withdrawn; invoked on the broker loop. */
+    List<IdentityStore.HostAdmissionRecord> hostAdmissions() {
+        return store.hostAdmissions();
+    }
+
     /** Test-only deterministic promotion, invoked on the broker loop. */
     public void establishForTest(String fingerprint) {
         long now = System.currentTimeMillis();

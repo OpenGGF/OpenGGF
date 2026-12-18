@@ -615,6 +615,7 @@ class TestTimeAttackScene {
             page.assertFillsOnScreen();
             assertTrue(page.shows("The master can list this room"));
             assertTrue(page.shows("Guests can see your IP address"));
+            assertTrue(page.shows("Times shared in this room · Unverified"));
             assertTrue(page.shows("Room members see names and times"));
         }
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);

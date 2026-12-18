@@ -10,6 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTrustLadder {
@@ -118,6 +119,71 @@ class TestTrustLadder {
         now += 10_001;
         assertEquals(TrustLadder.Tier.ESTABLISHED, ladder.tierOf("fp"));
         assertTrue(ladder.canCreateRoom("fp"));
+    }
+
+    private static final String HOST = "1".repeat(64);
+    private static final String OTHER = "2".repeat(64);
+
+    @Test
+    void operatorAdmissionLetsOneIdentityHostAndSurvivesRestartUntilWithdrawn(@TempDir Path dir) {
+        TrustLadder ladder = ladder(dir);
+        assertFalse(ladder.canCreateRoom(HOST));
+        assertEquals("fingerprint must be 64 lowercase hexadecimal characters",
+                ladder.hostAdmissionProblem("ABC"));
+        assertNull(ladder.hostAdmissionProblem(HOST));
+        ladder.admitHost(HOST, "Operator A", "fingerprint read back on a call", "first room");
+        assertEquals(TrustLadder.Tier.ESTABLISHED, ladder.tierOf(HOST));
+        assertTrue(ladder.canCreateRoom(HOST));
+        assertEquals("identity already has an active host admission",
+                ladder.hostAdmissionProblem(HOST));
+        assertEquals(TrustLadder.Tier.NEW, ladder.tierOf(OTHER), "the defaults still apply to everyone else");
+        assertFalse(ladder.canCreateRoom(OTHER));
+
+        // The floor is ESTABLISHED only: verified rooms still need earned TRUSTED standing.
+        now += TrustLadder.Thresholds.defaults().trustedAgeMillis() + 1;
+        assertEquals(TrustLadder.Tier.ESTABLISHED, ladder.tierOf(HOST));
+
+        // A restarted master reopens the same database.
+        stores.getFirst().close();
+        TrustLadder restarted = ladder(dir);
+        assertTrue(restarted.canCreateRoom(HOST));
+        assertTrue(restarted.withdrawHostAdmission(HOST, "Operator B", "players can host now"));
+        assertFalse(restarted.withdrawHostAdmission(HOST, "Operator B", "again"));
+        assertFalse(restarted.canCreateRoom(HOST));
+        assertFalse(ladder(dir).canCreateRoom(HOST), "withdrawal also survives restart");
+
+        // An identity that earned ESTABLISHED needs no admission.
+        restarted.onCleanRound(OTHER);
+        now += TrustLadder.Thresholds.defaults().establishedAgeMillis() + 1;
+        for (int i = 0; i < 9; i++) {
+            now += TrustLadder.ACCRUAL_MIN_INTERVAL_MILLIS + 1;
+            restarted.onCleanRound(OTHER);
+        }
+        assertEquals("identity can already create rooms", restarted.hostAdmissionProblem(OTHER));
+    }
+
+    @Test
+    void sanctionsOverrideAnAdmissionAndABanWithdrawsIt(@TempDir Path dir) {
+        TrustLadder ladder = ladder(dir);
+        ladder.admitHost(HOST, "Operator A", "checked", "first room");
+        ladder.sanction(new IdentityStore.SanctionRecord(HOST, "TIMEOUT", "spam",
+                "operator", now, now + 10_000));
+        assertFalse(ladder.canCreateRoom(HOST));
+        assertEquals("identity is sanctioned", ladder.hostAdmissionProblem(HOST));
+        now += 10_001;
+        assertTrue(ladder.canCreateRoom(HOST), "a timeout pauses the admission");
+
+        ladder.sanction(new IdentityStore.SanctionRecord(HOST, "BAN", "abuse",
+                "operator", now, now + 10_000));
+        assertFalse(ladder.canCreateRoom(HOST));
+        now += 10_001;
+        assertEquals(TrustLadder.Tier.NEW, ladder.tierOf(HOST), "a ban ends the admission");
+        assertFalse(ladder.canCreateRoom(HOST));
+        IdentityStore store = stores.getFirst();
+        IdentityStore.HostAdmissionRecord ended = store.hostAdmissions().getFirst();
+        assertFalse(ended.active());
+        assertEquals("operator", ended.withdrawnBy());
+        assertEquals("BAN: abuse", ended.withdrawalReason());
     }
 
     @Test
