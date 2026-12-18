@@ -571,8 +571,11 @@ commit. Do this only after the lead approves opening the service.
    404 check above. Then run the certificate-validated check, using
    `-Pexternal-master -Dopenggf.externalMaster=multi.openggf.com` (see
    [below](#opt-in-live-master-check)).
-6. [Admit](#admit-the-first-host) the first host and a substitute with the AMP
-   command above, and record both.
+6. Confirm the first host is still admitted: `host-admission list` with the
+   AMP command above must show the shared official host identity (fingerprint
+   `18e5a798…5ae8`, granted 2026-12-18) as active. Both operators use that
+   identity, so it needs no substitute. To admit another host, use
+   [`grant`](#admit-the-first-host) and record it.
 7. With the lead's approval, set `PROD_PRELAUNCH=open` in
    `/etc/default/openggf-multi-firewall` and run
    `systemctl restart openggf-multi-firewall`. This removes the pre-launch rule
@@ -656,7 +659,11 @@ Close port 27900 again (or stop production) and report when any of these happens
   `PROD_PRELAUNCH` (`closed` until cutover). Install the script as
   `/usr/local/sbin/openggf-multi-firewall` (root, 0755) and the unit in
   `/etc/systemd/system/`, then run `systemctl enable --now openggf-multi-firewall`.
-  Restarting the unit prints the OpenGGF rules and adds no duplicates. Never
+  Restarting the unit prints the OpenGGF rules and adds no duplicates. Before
+  changing `OPERATOR_IPV4`, delete the rules that name the old address
+  (`iptables -D INPUT ...`, copied from `iptables -S INPUT`). The unit only adds
+  missing rules, so an old `! -s <old address>` rule would stay and lock the
+  operator out. Never
   run `iptables-save > /etc/iptables/rules.v4` or `netfilter-persistent save`
   for these rules: both capture Docker's chains and the other tenants' rules.
 - **IPv6.** The master also listens on the host's IPv6 address, but there is no
