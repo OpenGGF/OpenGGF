@@ -42,6 +42,21 @@ public final class RoomAccessView {
 
     static final String SHARING = "Room members see names and times.";
     static final String SPOT_CHECK = "The server may request recorded inputs.";
+    /** The capitals-font form of {@link #timesShared}; the verification state follows it as its own fact. */
+    static final String SHARED_TIMES = "SHARED TIMES";
+
+    /**
+     * Who sees a room's results, in full: its members see named times, labelled by verification.
+     * Nothing leaves the room, so no global leaderboard is implied.
+     */
+    static String timesShared(boolean verified) {
+        return "Times shared in this room · " + (verified ? "Verified" : "Unverified");
+    }
+
+    /** The capitals-font verification fact that follows {@link #SHARED_TIMES}. */
+    static String verificationFact(boolean verified) {
+        return verified ? "VERIFIED" : "UNVERIFIED";
+    }
 
     private enum Focus { ACCESS, PASSWORD, INVITES, CREATE, BACK }
 
@@ -262,8 +277,9 @@ public final class RoomAccessView {
                 : "Hidden from the room browser. Password required.";
     }
 
+    /** Created rooms are casual, so their times are shared unverified. */
     private String sharingText() {
-        return route == Route.RELAY ? SHARING + "\n" + SPOT_CHECK : SHARING;
+        return timesShared(false) + "\n" + (route == Route.RELAY ? SPOT_CHECK : SHARING);
     }
 
     private static final int OPTION_H = 2 * NameFont.LINE_HEIGHT + 4;
@@ -282,7 +298,7 @@ public final class RoomAccessView {
         return FullTextReader.Text.of("CREATE ROOM", "Choose who can join before the room opens")
                 .field("Connection", route.summary)
                 .field("Who can join", (privateRoom ? "Private. " : "Public. ") + accessText())
-                .field("Results", SHARING)
+                .field("Results", timesShared(false) + ". " + SHARING)
                 .field("Checks", route == Route.RELAY ? SPOT_CHECK : "")
                 .field("Password", !privateRoom ? "Not needed for a public room"
                         : problem == null ? "Set. Choose to change it" : problem)

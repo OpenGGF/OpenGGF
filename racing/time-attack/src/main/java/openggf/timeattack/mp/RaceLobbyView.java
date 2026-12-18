@@ -761,7 +761,7 @@ public final class RaceLobbyView {
 
     /** The room facts' labels, which set their value column. */
     private static List<String> factLabels() {
-        return List.of("Room", "Next", "Phase", "Ready rule", "Room chat", "Times", "Ready", "Notice");
+        return List.of("Room", "Next", "Phase", "Ready rule", "Room chat", "Results", "Ready", "Notice");
     }
 
     List<DetailLine> detailLines(int width) {
@@ -777,7 +777,7 @@ public final class RaceLobbyView {
         fact(lines, "Ready rule", MenuPage.sentence(ruleLabel(race.readyRule())), factRoom);
         fact(lines, "Room chat", MenuPage.sentence(race.chatMode().label()), factRoom);
         if (race.room() != null) {
-            fact(lines, "Times", (race.room().verified() ? "Verified. " : "Unverified. ")
+            fact(lines, "Results", RoomAccessView.timesShared(race.room().verified()) + ". "
                     + RoomAccessView.SHARING, factRoom);
         }
         fact(lines, "Ready", readiness(race).text(), factRoom);

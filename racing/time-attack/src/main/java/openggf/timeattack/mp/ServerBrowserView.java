@@ -240,13 +240,19 @@ public final class ServerBrowserView {
             int x = MenuPage.MARGIN + 6;
             String track = MultiplayerHudRenderer.trackLabel(trackKey(room));
             String chat = chatLabel(room.chatMode()).toUpperCase(java.util.Locale.ROOT);
-            String times = timesFact(room);
-            // The chat mode gives way first on a narrow page; Details names it.
-            boolean chatFits = factsWidth(List.of(track, room.routing(), chat, times)) <= cardWidth - 12;
+            String verification = RoomAccessView.verificationFact(room.verified());
+            int timesColour = room.verified() ? MenuPage.GREEN : MenuPage.AMBER;
+            // On a narrow page the chat mode gives way first, then "shared times"; Details names both.
+            int factRoom = cardWidth - 12;
+            boolean chatFits = factsWidth(List.of(track, room.routing(), chat,
+                    RoomAccessView.SHARED_TIMES, verification)) <= factRoom;
+            boolean sharedFits = chatFits || factsWidth(List.of(track, room.routing(),
+                    RoomAccessView.SHARED_TIMES, verification)) <= factRoom;
             x = fact(canvas, x, y + 13, track, MenuPage.TEXT);
             x = fact(canvas, x, y + 13, room.routing(), MenuPage.CYAN);
             if (chatFits) x = fact(canvas, x, y + 13, chat, MenuPage.DIM);
-            fact(canvas, x, y + 13, times, room.verified() ? MenuPage.GREEN : MenuPage.AMBER);
+            if (sharedFits) x = fact(canvas, x, y + 13, RoomAccessView.SHARED_TIMES, timesColour);
+            fact(canvas, x, y + 13, verification, timesColour);
         }
         int pages = Math.max(1, totalPages);
         if (pages > 1 || snapshot.size() > VISIBLE_ROOMS) {
@@ -318,12 +324,6 @@ public final class ServerBrowserView {
         return RaceLobbyView.trackKey(room.gameId(), room.trackKind(), room.zone(), room.act());
     }
 
-    /** A Competition room without verification publishes unverified times (design D17). */
-    private static String timesFact(ControlMessage.RoomSummary room) {
-        if (room.verified()) return "VERIFIED TIMES";
-        return "COMPETITION".equals(room.mode()) ? "UNVERIFIED" : "UNVERIFIED TIMES";
-    }
-
     private void rowAction(SceneCanvas canvas, int y, Focus item, String label) {
         MenuPage.action(canvas, y, label, focus == item, true);
     }
@@ -348,7 +348,8 @@ public final class ServerBrowserView {
                     .field("Players", room.playerCount() + " of " + room.maxPlayers())
                     .field("Routing", MenuPage.words(room.routing()))
                     .field("Chat", chatLabel(room.chatMode()))
-                    .field("Times", (room.verified() ? "Verified. " : "Unverified. ") + RoomAccessView.SHARING);
+                    .field("Results", RoomAccessView.timesShared(room.verified()) + ". "
+                            + RoomAccessView.SHARING);
             if ("RELAY".equals(room.routing())) {
                 text.field("Checks", RoomAccessView.SPOT_CHECK);
             } else if ("DIRECT".equals(room.routing())) {

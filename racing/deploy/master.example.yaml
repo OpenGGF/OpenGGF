@@ -1,7 +1,13 @@
 # Copy outside the source checkout and mount at /config/master.yaml.
+#
+# Launch mode: casual RELAY rooms with Quick Chat and no verifier workers.
+# Verifier registration stays disabled while neither verifierRegistrationToken nor
+# verifierRegistrationTokenFile is set. Add one only on an isolated verification
+# pilot master (README "Optional verification workers").
 port: 27900
 tlsCertPath: /config/fullchain.pem
 tlsKeyPath: /run/secrets/tls_key
+# Loopback tests only. A public master always terminates TLS itself.
 plaintextForTest: false
 # Maximum player communication in master-hosted relay rooms; owners may restrict further.
 # FULL_CHAT permits typed and quick messages; QUICK_CHAT permits quick messages only.
@@ -9,7 +15,8 @@ chatModeLimit: QUICK_CHAT
 dbPath: master-identities.db
 adminPort: 27901
 adminTokenFile: /run/secrets/admin_token
-verifierRegistrationTokenFile: /run/secrets/verifier_registration_token
+# Trust thresholds keep their defaults (48 hours and 10 clean rounds to host).
+# Admit the first host with `racing-server host-admission`, never by lowering them.
 
 # Blank means clients resolve recording upload paths against their master URL.
 # If overridden, use a public HTTPS URL reachable by players, never a Docker name.

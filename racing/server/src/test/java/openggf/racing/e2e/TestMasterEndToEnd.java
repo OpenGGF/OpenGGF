@@ -99,6 +99,10 @@ class TestMasterEndToEnd {
         ControlMessage.StandingsPage page = (ControlMessage.StandingsPage)
                 awaitControl(host, ControlMessage.StandingsPage.class, 10_000);
         assertEquals(4,page.rows().size());
+        // "Times shared in this room · Unverified": members see every racer's name and time.
+        assertEquals(java.util.Set.of("HOST", "G1", "G2", "G3"), page.rows().stream()
+                .map(ControlMessage.StandingsRow::displayName)
+                .collect(java.util.stream.Collectors.toSet()));
         assertTrue(page.rows().stream().allMatch(row -> "UNVERIFIED".equals(row.verifyState())));
         assertEquals(1, page.totalPages());
 

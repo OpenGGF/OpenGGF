@@ -83,7 +83,7 @@ class TestRoomHostGhostLifecycle {
     }
 
     @Test
-    void unverifiedRoomPublishesLabelledClientClaimedStandings() throws Exception {
+    void unverifiedRoomSharesNamedClaimedTimesWithItsMembers() throws Exception {
         FakeHubConnection runner = new FakeHubConnection();
         FakeHubConnection watcher = new FakeHubConnection();
         ControlMessage.JoinAccepted runnerJoin = admit(runner, "A", dir.resolve("a"));
@@ -100,23 +100,37 @@ class TestRoomHostGhostLifecycle {
                         "ab".repeat(32),
                         HexFormat.of().formatHex(publisher.streamHashSha256()), null)));
 
-        assertTrue(watcher.text.stream()
+        // What the client labels "Times shared in this room · Unverified": another member
+        // receives the runner's named time, and every shared row says it is unverified.
+        List<ControlMessage.StandingsRow> shared = watcher.text.stream()
                 .map(text -> ControlCodec.decode(text).message())
                 .filter(ControlMessage.StandingsDelta.class::isInstance)
                 .map(ControlMessage.StandingsDelta.class::cast)
-                .allMatch(delta -> delta.rows().stream().allMatch(row -> "UNVERIFIED".equals(row.verifyState()))),
+                .flatMap(delta -> delta.rows().stream())
+                .toList();
+        assertTrue(shared.stream().anyMatch(row -> "A".equals(row.displayName())), shared.toString());
+        assertTrue(shared.stream().allMatch(row -> "UNVERIFIED".equals(row.verifyState())),
                 "published claims must be labelled unverified");
         assertEquals("UNVERIFIED", room.round().standings().getFirst().verifyState());
         assertEquals(1, room.round().results().size(),
                 "the operator may retain the claim for a bounded spot check");
 
-        now += 300_001;
+        // End the round after the deadline the room announced, plus its finish grace.
+        now = watcher.text.stream()
+                .map(text -> ControlCodec.decode(text).message())
+                .filter(ControlMessage.RoundStart.class::isInstance)
+                .map(ControlMessage.RoundStart.class::cast)
+                .reduce((first, second) -> second).orElseThrow().deadlineHubMillis()
+                + HostRoundEngine.FINISH_GRACE_MILLIS + 1;
         room.tick();
-        assertTrue(watcher.text.stream()
+        List<ControlMessage.StandingsRow> last = watcher.text.stream()
                 .map(text -> ControlCodec.decode(text).message())
                 .filter(ControlMessage.RoundEnd.class::isInstance)
                 .map(ControlMessage.RoundEnd.class::cast)
-                .allMatch(end -> end.finalStandings().stream().allMatch(row -> "UNVERIFIED".equals(row.verifyState()))),
+                .flatMap(end -> end.finalStandings().stream())
+                .toList();
+        assertTrue(last.stream().anyMatch(row -> "A".equals(row.displayName())), last.toString());
+        assertTrue(last.stream().allMatch(row -> "UNVERIFIED".equals(row.verifyState())),
                 "final claims must retain the unverified label");
     }
 

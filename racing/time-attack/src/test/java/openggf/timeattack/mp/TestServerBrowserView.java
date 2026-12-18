@@ -246,11 +246,20 @@ class TestServerBrowserView {
         ServerBrowserView view = new ServerBrowserView(new Directory(List.of(room)), "s2", actions,
                 cues::add, () -> 0L, com.openggf.net.protocol.ChatMode.FULL_CHAT);
         input.idle(view::update);
+        RecordingSceneCanvas wide = new RecordingSceneCanvas(400);
+        view.draw(wide);
+        assertTrue(wide.shows("RELAY") && wide.shows("QUICK CHAT"), wide.joined());
+        wide.assertFillsOnScreen();
+        // A 320-pixel row gives the chat mode way to the sharing label; Details names it.
         RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
         view.draw(canvas);
-        assertTrue(canvas.shows("RELAY") && canvas.shows("QUICK CHAT"), canvas.joined());
+        assertTrue(canvas.shows("RELAY") && canvas.shows("SHARED TIMES"), canvas.joined());
         assertTrue(canvas.shows("full chat"), "the requested creation mode is shown");
         canvas.assertFillsOnScreen();
+        input.tapKey(view::update, SceneKeys.F1);
+        String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
+                view::detailsVisibleLines, view::detailsFirstLine);
+        assertTrue(details.contains(com.openggf.net.protocol.ChatMode.QUICK_CHAT.label()), details);
     }
 
     @Test
@@ -260,15 +269,17 @@ class TestServerBrowserView {
         ServerBrowserView view = browser(new Directory(List.of(room)));
         input.idle(view::update);
 
-        RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
-        view.draw(canvas);
-
-        canvas.assertFillsOnScreen();
-        assertTrue(canvas.shows("UNVERIFIED TIMES"), canvas.joined());
+        for (int width : new int[] {320, 400}) {
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(width);
+            view.draw(canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(canvas.shows("SHARED TIMES") && canvas.shows("UNVERIFIED"), canvas.joined());
+            assertFalse(canvas.shows("NO SHARED TIMES"), "casual hosts send named standings to the room");
+        }
         input.tapKey(view::update, SceneKeys.F1);
         String details = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
-                view::detailsVisibleLines, view::detailsFirstLine);
-        assertTrue(details.contains("Unverified"), details);
+                view::detailsVisibleLines, view::detailsFirstLine).replaceAll("\\s+", " ");
+        assertTrue(details.contains("Times shared in this room · Unverified"), details);
         assertTrue(details.contains("Room members see names and times"), details);
         assertTrue(details.contains("recorded inputs"), details);
     }
@@ -316,7 +327,7 @@ class TestServerBrowserView {
             assertTrue(canvas.shows("COMPETITION") && canvas.shows("TIME ATTACK"),
                     "listed modes differ, so every room carries its mode tag");
             assertTrue(canvas.shows("UNVERIFIED"), "an unverified Competition room publishes labelled times");
-            assertTrue(canvas.shows("VERIFIED TIMES"));
+            assertTrue(canvas.shows("SHARED TIMES"), "both rooms say their times stay in the room");
             canvas.assertFillsOnScreen();
         }
         input.tapKey(view::update, SceneKeys.F1);

@@ -437,8 +437,19 @@ under the matching area heading; see the
   The Hidden Palace lobby keeps the player at the spawn while the menu
   holds the controls. The automatic run into the room stays in campaign play.
   Hosts can see when a public room can appear in the browser.
-  The lobby and browser now explain that room members see names and
-  finish times, even when the results are unverified.
+  The browser, lobby and room creation page label casual results
+  "Times shared in this room · Unverified": room members see names and
+  finish times, and nothing implies a global leaderboard.
+
+- **Multiplayer servers** can open their first room. On a fresh master nobody
+  has the 48 hours and 10 clean rounds needed to host, so the operator can now
+  admit one reviewed player with `racing-server host-admission`. The command
+  records who approved it, how the player's key was checked and why. The
+  player can host casual rooms but not verified ones. The admission survives
+  restarts until it is withdrawn, and a ban also ends it. Everyone else keeps
+  the usual thresholds. The example master configuration and Compose file now
+  match the launch: relay rooms with Quick Chat, TLS and no verifier workers.
+  Verification workers move to an optional Compose overlay for isolated pilots.
 
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the

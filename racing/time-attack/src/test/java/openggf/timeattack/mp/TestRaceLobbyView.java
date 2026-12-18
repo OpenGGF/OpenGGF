@@ -780,7 +780,7 @@ class TestRaceLobbyView {
         for (int i = 24 - com.openggf.net.client.ClientRaceSession.CHAT_LINES_KEPT; i < 24; i++) assertTrue(read.contains("CHAT_TAIL_" + i), "message " + i);
         assertTrue(read.contains(openggf.timeattack.ui.FullTextReader.readable(roomName)));
         assertTrue(read.contains("STATUS_TAIL"));
-        assertTrue(read.contains("Unverified"), read);
+        assertTrue(read.replace(" ", "").contains("Timessharedinthisroom·Unverified"), read);
         assertTrue(read.replace(" ", "").contains("Roommembersseenamesandtimes"), read);
         assertFalse(read.contains("SECRET_INVITE"));
         assertTrue(sent.isEmpty(), sent.toString());

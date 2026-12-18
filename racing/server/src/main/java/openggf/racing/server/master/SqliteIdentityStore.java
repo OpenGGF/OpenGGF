@@ -45,6 +45,17 @@ public final class SqliteIdentityStore implements IdentityStore {
                 statement.execute("""
                         CREATE INDEX IF NOT EXISTS identities_new_last_seen
                         ON identities(last_seen) WHERE tier = 'NEW'""");
+                // Operator host admissions are audit history: rows are never deleted, and a
+                // withdrawal only stamps them. At most one admission per identity is active.
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS host_admissions (
+                          id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL,
+                          approved_by TEXT NOT NULL, identity_check TEXT NOT NULL,
+                          reason TEXT NOT NULL, granted_at INTEGER NOT NULL,
+                          withdrawn_at INTEGER, withdrawn_by TEXT, withdrawal_reason TEXT)""");
+                statement.execute("""
+                        CREATE UNIQUE INDEX IF NOT EXISTS host_admissions_active
+                        ON host_admissions(fingerprint) WHERE withdrawn_at IS NULL""");
             }
         } catch (SQLException | IOException e) {
             throw new IllegalStateException("failed to open identity store at " + dbFile, e);
@@ -171,6 +182,81 @@ public final class SqliteIdentityStore implements IdentityStore {
                 "DELETE FROM identities WHERE tier = 'NEW' AND last_seen < ?")) {
             statement.setLong(1, inactiveSinceMillis);
             return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public boolean addHostAdmission(HostAdmissionRecord admission) {
+        if (!admission.active()) {
+            throw new IllegalArgumentException("a new host admission must be active");
+        }
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO host_admissions
+                  (fingerprint, approved_by, identity_check, reason, granted_at)
+                SELECT ?, ?, ?, ?, ?
+                WHERE NOT EXISTS (SELECT 1 FROM host_admissions
+                                  WHERE fingerprint = ? AND withdrawn_at IS NULL)""")) {
+            statement.setString(1, admission.fingerprint());
+            statement.setString(2, admission.approvedBy());
+            statement.setString(3, admission.identityCheck());
+            statement.setString(4, admission.reason());
+            statement.setLong(5, admission.grantedAtMillis());
+            statement.setString(6, admission.fingerprint());
+            return statement.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public Optional<HostAdmissionRecord> activeHostAdmission(String fingerprint) {
+        List<HostAdmissionRecord> active = hostAdmissions(
+                " WHERE fingerprint = ? AND withdrawn_at IS NULL", fingerprint);
+        return active.isEmpty() ? Optional.empty() : Optional.of(active.getFirst());
+    }
+
+    @Override
+    public boolean withdrawHostAdmission(String fingerprint, String withdrawnBy, String reason,
+                                         long nowMillis) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                UPDATE host_admissions
+                SET withdrawn_at = ?, withdrawn_by = ?, withdrawal_reason = ?
+                WHERE fingerprint = ? AND withdrawn_at IS NULL""")) {
+            // A zero stamp would read back as active; withdrawal times are wall-clock.
+            statement.setLong(1, Math.max(1, nowMillis));
+            statement.setString(2, withdrawnBy);
+            statement.setString(3, reason);
+            statement.setString(4, fingerprint);
+            return statement.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    @Override
+    public List<HostAdmissionRecord> hostAdmissions() {
+        return hostAdmissions("");
+    }
+
+    private List<HostAdmissionRecord> hostAdmissions(String where, String... arguments) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT fingerprint, approved_by, identity_check, reason, granted_at,
+                       withdrawn_at, withdrawn_by, withdrawal_reason
+                FROM host_admissions""" + where + " ORDER BY id")) {
+            for (int i = 0; i < arguments.length; i++) {
+                statement.setString(i + 1, arguments[i]);
+            }
+            try (ResultSet row = statement.executeQuery()) {
+                List<HostAdmissionRecord> admissions = new ArrayList<>();
+                while (row.next()) {
+                    admissions.add(new HostAdmissionRecord(row.getString(1), row.getString(2),
+                            row.getString(3), row.getString(4), row.getLong(5),
+                            row.getLong(6), row.getString(7), row.getString(8)));
+                }
+                return List.copyOf(admissions);
+            }
         } catch (SQLException e) {
             throw databaseFailure(e);
         }
