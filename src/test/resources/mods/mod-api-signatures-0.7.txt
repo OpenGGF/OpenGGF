@@ -1059,6 +1059,8 @@ CF-ANNOTATION TYPE com.openggf.mods.ui.LevelOverlayCanvas visible @com.openggf.g
 CF-ANNOTATION TYPE com.openggf.mods.ui.MenuSounds visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.MenuTheme visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.NameFont visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.ui.NativeLettering visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.ui.NativeLettering$Face visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.PixelCanvas visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.SceneCanvasTransform visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.ui.SceneMenuChrome visible @com.openggf.game.ModApi
@@ -4536,6 +4538,10 @@ FIELD com.openggf.mods.ui.MenuTheme public,static,final int TEXT
 FIELD com.openggf.mods.ui.MenuTheme public,static,final java.lang.String ARROWS_LR
 FIELD com.openggf.mods.ui.NameFont public,static,final int BASELINE
 FIELD com.openggf.mods.ui.NameFont public,static,final int LINE_HEIGHT
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face HUD_DIGITS
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face HUD_LABELS
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face MENU
+FIELD com.openggf.mods.ui.NativeLettering$Face public,static,final com.openggf.mods.ui.NativeLettering$Face TITLE_CARD
 FIELD com.openggf.mods.ui.SceneMenuChrome$Tone public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone ERROR
 FIELD com.openggf.mods.ui.SceneMenuChrome$Tone public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone GOOD
 FIELD com.openggf.mods.ui.SceneMenuChrome$Tone public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone INFO
@@ -13784,6 +13790,16 @@ METHOD com.openggf.mods.ui.NameFont public,static  java.lang.String fit(java.lan
 METHOD com.openggf.mods.ui.NameFont public,static  void draw(com.openggf.mods.ui.PixelCanvas,java.lang.String,int,int,int)
 METHOD com.openggf.mods.ui.NameFont public,static  void glyphs(java.lang.String,int,int,com.openggf.mods.ui.CompactFont$RunSink)
 METHOD com.openggf.mods.ui.NameFont public,static  void preload()
+METHOD com.openggf.mods.ui.NativeLettering public  boolean has(char)
+METHOD com.openggf.mods.ui.NativeLettering public  com.openggf.mods.ui.NativeLettering$Face face()
+METHOD com.openggf.mods.ui.NativeLettering public  int height()
+METHOD com.openggf.mods.ui.NativeLettering public  int width(java.lang.String)
+METHOD com.openggf.mods.ui.NativeLettering public  int[] levelColours(com.openggf.level.objects.ObjectServices)
+METHOD com.openggf.mods.ui.NativeLettering public  void draw(com.openggf.mods.ui.PixelCanvas,java.lang.String,int,int,int,int[])
+METHOD com.openggf.mods.ui.NativeLettering public,static  com.openggf.mods.ui.NativeLettering load(com.openggf.level.objects.ObjectServices,com.openggf.mods.ui.NativeLettering$Face)
+METHOD com.openggf.mods.ui.NativeLettering public,static  int[] levelColours(com.openggf.level.objects.ObjectServices,int)
+METHOD com.openggf.mods.ui.NativeLettering$Face public,static  com.openggf.mods.ui.NativeLettering$Face valueOf(java.lang.String)
+METHOD com.openggf.mods.ui.NativeLettering$Face public,static  com.openggf.mods.ui.NativeLettering$Face[] values()
 METHOD com.openggf.mods.ui.PixelCanvas public,abstract  int height()
 METHOD com.openggf.mods.ui.PixelCanvas public,abstract  int width()
 METHOD com.openggf.mods.ui.PixelCanvas public,abstract  void fill(int,int,int,int,int)
@@ -16613,6 +16629,7 @@ NESTED com.openggf.mods.ui.AtlasFont com.openggf.mods.ui.AtlasFont$GlyphCase
 NESTED com.openggf.mods.ui.CompactFont com.openggf.mods.ui.CompactFont$RunSink
 NESTED com.openggf.mods.ui.FocusRegions com.openggf.mods.ui.FocusRegions$Direction
 NESTED com.openggf.mods.ui.FocusRegions com.openggf.mods.ui.FocusRegions$Region
+NESTED com.openggf.mods.ui.NativeLettering com.openggf.mods.ui.NativeLettering$Face
 NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$Hint
 NESTED com.openggf.mods.ui.SceneMenuChrome com.openggf.mods.ui.SceneMenuChrome$Tone
 NESTED com.openggf.mods.ui.TextLayout com.openggf.mods.ui.TextLayout$Alignment
@@ -20132,6 +20149,7 @@ TYPE class public,final com.openggf.mods.ui.LevelOverlayCanvas SUPER java.lang.O
 TYPE class public,final com.openggf.mods.ui.MenuSounds SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.MenuTheme SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.NameFont SUPER java.lang.Object
+TYPE class public,final com.openggf.mods.ui.NativeLettering SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.SceneCanvasTransform SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.SceneMenuChrome SUPER java.lang.Object
 TYPE class public,final com.openggf.mods.ui.TextLayout SUPER java.lang.Object
@@ -20429,6 +20447,7 @@ TYPE enum public,static,final com.openggf.mods.scene.ScenePeer$State SUPER java.
 TYPE enum public,static,final com.openggf.mods.state.ModSaveLoadResult$Status SUPER java.lang.Enum<com.openggf.mods.state.ModSaveLoadResult$Status>
 TYPE enum public,static,final com.openggf.mods.ui.AtlasFont$GlyphCase SUPER java.lang.Enum<com.openggf.mods.ui.AtlasFont$GlyphCase>
 TYPE enum public,static,final com.openggf.mods.ui.FocusRegions$Direction SUPER java.lang.Enum<com.openggf.mods.ui.FocusRegions$Direction>
+TYPE enum public,static,final com.openggf.mods.ui.NativeLettering$Face SUPER java.lang.Enum<com.openggf.mods.ui.NativeLettering$Face>
 TYPE enum public,static,final com.openggf.mods.ui.SceneMenuChrome$Tone SUPER java.lang.Enum<com.openggf.mods.ui.SceneMenuChrome$Tone>
 TYPE enum public,static,final com.openggf.mods.ui.TextLayout$Alignment SUPER java.lang.Enum<com.openggf.mods.ui.TextLayout$Alignment>
 TYPE enum public,static,final com.openggf.net.client.ClientRaceSession$Phase SUPER java.lang.Enum<com.openggf.net.client.ClientRaceSession$Phase>
@@ -22296,6 +22315,8 @@ TYPE-ANNOTATION com.openggf.mods.ui.LevelOverlayCanvas @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.MenuSounds @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.MenuTheme @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.NameFont @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.ui.NativeLettering @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.ui.NativeLettering$Face @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.PixelCanvas @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.SceneCanvasTransform @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.ui.SceneMenuChrome @com.openggf.game.ModApi

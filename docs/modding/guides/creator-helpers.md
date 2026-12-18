@@ -28,6 +28,20 @@ UiPrimitives.meter(ui, 8, 36, 120, 6, health, maximumHealth,
         0xFF222222, 0xFF44DD66);
 ```
 
+`NativeLettering` draws the host game's own lettering from the ROM onto any
+`PixelCanvas` inside a level. Pick a face: `MENU` (the 8x8 level-select font:
+digits, `*`, `:`, `.` and A–Z, with `@` for the copyright sign), `TITLE_CARD`
+(16-tall title-card letters), `HUD_DIGITS` (the 8x16 counter digits and colon) or
+`HUD_LABELS` (the letters of SCORE, TIME and RINGS). `load` returns null when the
+host supplies no lettering; Sonic 2 supplies all four faces. Glyph pixels are palette
+indices. Pass sixteen ARGB colours (index 0 is always transparent, and alpha-0 entries
+are skipped); `levelColours` reads a live palette line of the current level.
+
+```java
+NativeLettering menu = NativeLettering.load(services, NativeLettering.Face.MENU);
+if (menu != null) menu.draw(canvas, "WAVE 3", 16, 40, 1, menu.levelColours(services));
+```
+
 `CompactFont` is a code-drawn 5×7 font with six-pixel advance and scale 1–8.
 `width`, `fit` and `glyphs` share the same metrics. It draws `A`–`Z`, `0`–`9` and
 ``. : - _ / + = > < ! ? % [ ] ( ) * , ' & ; @ $ #``; lowercase uses uppercase glyphs

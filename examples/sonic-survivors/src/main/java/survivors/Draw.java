@@ -3,13 +3,13 @@ package survivors;
 import com.openggf.graphics.GLCommand;
 import com.openggf.mods.ui.BitmapFont;
 import com.openggf.mods.ui.LevelOverlayCanvas;
-import com.openggf.mods.ui.UiPrimitives;
 import com.openggf.level.objects.ObjectServices;
 
 /**
- * Code-drawn screen-space text and panels: a 5x7 font (plus a 3x5 one for damage numbers),
- * filled rectangles, outlines and circles. Screen overlays use a camera-independent canvas;
- * world-space weapon effects keep their native coordinates.
+ * Code-drawn geometry for weapon effects (rectangles, thin circles, bolts) and the title
+ * screen's small 5x7 wordmark font. All in-level text uses Sonic 2's own ROM lettering
+ * ({@link Text}). Screen overlays use a camera-independent canvas; world-space weapon effects
+ * keep their native coordinates.
  */
 final class Draw {
     private Draw() { }
@@ -71,19 +71,11 @@ final class Draw {
             + "00000101010111011111011101010100000" // *
             + "00000000001111100000111110000000000"; // =
 
-    static final String SMALL_CHARS = "0123456789+-x";
-    static final String SMALL_GLYPHS =
-            "111101101101111" + "010110010010111" + "111001111100111" + "111001111001111"
-            + "101101111001001" + "111100111001111" + "111100111101111" + "111001010010010"
-            + "111101111101111" + "111101111001111" + "000010111010000" + "000000111000000"
-            + "000101010101000";
-
     static final int WHITE = 0xFFFFFF, GOLD = 0xFFD030, YELLOW = 0xFFF060, RED = 0xFF4030,
             CYAN = 0x60E8FF, GREEN = 0x60FF60, NAVY = 0x101848, GREY = 0xA0A0B0, ORANGE = 0xFF9020,
             PINK = 0xFF70D0, BLUE = 0x4070FF, BLACK = 0x000000, PURPLE = 0xB070FF;
 
     static BitmapFont createFont() { return BitmapFont.binary(CHARS, GLYPHS, 5, 7, 6); }
-    static BitmapFont createSmallFont() { return BitmapFont.binary(SMALL_CHARS, SMALL_GLYPHS, 3, 5, 4); }
     private static LevelOverlayCanvas canvas(ObjectServices services) {
         return new LevelOverlayCanvas(services.graphicsManager(), services.camera().getWidth(), services.camera().getHeight());
     }
@@ -94,38 +86,6 @@ final class Draw {
     /** Width in pixels of {@code text} at {@code scale} (6px advance per glyph at scale 1). */
     static int width(String text, int scale) {
         return text.isEmpty() ? 0 : text.length() * 6 * scale - scale;
-    }
-
-    static void text(ObjectServices s, String text, int x, int y, int scale, int rgb, float alpha) {
-        String upper = text.toUpperCase(java.util.Locale.ROOT);
-        var glyphText = new StringBuilder(upper);
-        for (int i = 0; i < upper.length() && i < text.length(); i++) {
-            if (upper.charAt(i) == 'X' && text.charAt(i) == 'x') glyphText.setCharAt(i, 'x');
-        }
-        s.gameService(MenuArt.class).font.draw(canvas(s), glyphText.toString(), x, y, scale, colour(rgb, alpha));
-    }
-
-    /** Text with a one-pixel dark drop shadow. */
-    static void shadow(ObjectServices s, String text, int x, int y, int scale, int rgb, float alpha) {
-        text(s, text, x + scale, y + scale, scale, NAVY, alpha * 0.85f);
-        text(s, text, x, y, scale, rgb, alpha);
-    }
-
-    static void centred(ObjectServices s, String text, int y, int scale, int rgb, float alpha) {
-        shadow(s, text, (s.camera().getWidth() - width(text, scale)) / 2, y, scale, rgb, alpha);
-    }
-
-    /** Full alphabet labels anchored to world objects (the small font contains digits only). */
-    static void labelWorld(ObjectServices s, String text, int x, int y, int rgb) {
-        shadow(s, text, x - s.camera().getX(), y - s.camera().getY(), 1, rgb, 1f);
-    }
-
-    /** 3x5 digits in world coordinates, for floating damage numbers. */
-    static void smallWorld(ObjectServices s, String text, int x, int y, int scale, int rgb, float alpha) {
-        s.gameService(MenuArt.class).smallFont.glyphs(text, x, y, scale, (px, py, w, h) -> {
-            rectWorld(s, px + scale, py + scale, w, h, NAVY, alpha);
-            rectWorld(s, px, py, w, h, rgb, alpha);
-        });
     }
 
     static void rect(ObjectServices s, int x, int y, int w, int h, int rgb, float alpha) {
@@ -139,25 +99,6 @@ final class Draw {
                 ? new GLCommand(GLCommand.CommandType.RECTI, 0, r, g, b, x, y, x + w, y + h)
                 : new GLCommand(GLCommand.CommandType.RECTI, 0, GLCommand.BlendType.ONE_MINUS_SRC_ALPHA,
                         r, g, b, alpha, x, y, x + w, y + h));
-    }
-
-    /** A translucent panel with a two-tone rim. */
-    static void panel(ObjectServices s, int x, int y, int w, int h, float alpha) {
-        rect(s, x - 2, y - 2, w + 4, h + 4, NAVY, alpha);
-        rect(s, x - 1, y - 1, w + 2, 1, 0x6890E0, alpha);
-        rect(s, x - 1, y + h, w + 2, 1, 0x284080, alpha);
-        rect(s, x, y, w, h, 0x0A1440, alpha * 0.86f);
-    }
-
-    static void outline(ObjectServices s, int x, int y, int w, int h, int rgb, float alpha) {
-        UiPrimitives.frame(canvas(s), x, y, w, h, colour(rgb, alpha));
-    }
-
-    /** A filled bar: frame, background and a {@code fraction} fill. */
-    static void bar(ObjectServices s, int x, int y, int w, int h, double fraction, int rgb, float alpha) {
-        rect(s, x - 1, y - 1, w + 2, h + 2, NAVY, alpha);
-        rect(s, x, y, w, h, 0x202840, alpha);
-        rect(s, x, y, (int) Math.round(w * Math.max(0, Math.min(1, fraction))), h, rgb, alpha);
     }
 
     /** A ring outline of the given thickness, in world coordinates, drawn as short spans. */

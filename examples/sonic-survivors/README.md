@@ -92,9 +92,9 @@ leaving just before a fatal hit is never better than playing on.
 Every 30 seconds brings a new encounter: **Crossfire**, **Air Raid**, then **Stampede**,
 repeating with increasing pressure. Air Raids favour the zone's flyers; Stampedes favour
 its ground badniks (zones without one group use their available enemies). At 15 seconds a
-**SURGE IN 3...** warning announces seven seconds of faster, larger waves starting at 18.
+**SURGE** callout announces seven seconds of faster, larger waves starting at 18.
 The last five seconds are **REGROUP**: ordinary reinforcements stop so you can clean up and
-collect rewards. Scheduled elites can still arrive. The HUD shows the wave, phase and progress.
+collect rewards. Scheduled elites can still arrive. Each wave opens with a short callout naming it.
 Boss fights use mixed reinforcements without the surge cycle, a third as often and one smaller
 per batch, so weapons can reach the boss.
 
@@ -153,8 +153,8 @@ second of protection, with no knockback; half the toll scatters as rings you can
 all magnets, award no new experience or collected-ring credit, fade smoothly from gold to transparent over **0.75 seconds**, then disappear; reward rings remain magnetic. A shield absorbs a hit instead.
 Runs start with **50 rings** and a base toll of 8, six hits of grace. Rings are a health bar: **a hit whose toll would take your last rings ends the run** (unlike
 stock Sonic, where a single ring survives anything), unless a revive remains (Revival shop item,
-Oil Ocean's emerald), which restores three hits at the base toll (at least 20 rings). Rings and
-the HIT cost flash red on the HUD while the next hit would be fatal. Ring pickup chimes are grouped: the first pickup after half a second without a chime is
+Oil Ocean's emerald), which restores three hits at the base toll (at least 20 rings). The RINGS
+label flashes red while the next hit would be fatal. Ring pickup chimes are grouped: the first pickup after half a second without a chime is
 immediately audible, while rapid collections chime roughly every ten rings, at most five
 times per second. Every ring still grants its full health and, for reward rings, experience.
 
@@ -181,12 +181,17 @@ Red piles can keep combining. Consolidation pauses with menus. Hit-spilled rings
 Merged rewards keep the youngest constituent's remaining lifetime, rather than refreshing
 old piles indefinitely.
 
-## Damage feedback
+## Screen and feedback
 
-Hits show the actual HP removed, including the finishing hit (overkill is excluded).
-Small hits (1–9) float up in red, 10–49 in larger orange digits, and 50+ in the
-largest pink-red digits. Bosses use the same scale. Stock badnik score popups are
-hidden; explosions, freed animals and ring rewards remain.
+The screen speaks Sonic 2. The HUD uses the game's own yellow TIME and RINGS labels and counter
+digits; the level, Fever and revive lines use the level-select font, and banners and menu headings
+use the title-card letters. All of it is decoded from the ROM through the Mod API's
+`NativeLettering`. In play the HUD keeps to the clock, rings, the level and Fever meters, KOs and
+the live combo. Elites alone show a health bar, and a boss's bar sits top centre. Announcements
+appear one at a time in a fixed slot under the HUD and clear within a second and a half. Hits show
+no damage numbers; stock badnik score popups are hidden, and explosions, freed animals and ring
+rewards remain. Level-up, camp, results and Game Over screens use title-card headings over the
+level's own palette.
 
 ## Bouncing and the combo
 
@@ -201,7 +206,7 @@ gain only 10% of the multiplier's extra portion.
 
 **Fever** charges over ten bounces (Tails twelve), across chains. It grants six seconds of
 invincibility, then needs eighteen seconds of active play to recover before charging again.
-Bounces while invincible, Super, or recharging do not charge or refresh it. The HUD shows charge,
+Bounces while invincible, Super, or recharging do not charge or refresh it. The Fever meter shows charge,
 remaining Fever time and recovery. Card menus and chests freeze these timers; rewind restores
 them. Fever and invincibility monitors leave arena and boss music playing continuously.
 
@@ -214,8 +219,8 @@ Ranks do not consume extra slots. Homing Dash and Ground Pound count as weapons;
 Air Jump and all passives count as buffs. Full categories offer only upgrades to
 owned types, including on rerolls. Once your six equipped types are maxed, each level offers
 **OVERDRIVE** (all damage +3%, stacking without limit) or a ring bonus (three hits at the base
-toll). Shop upgrades, emerald relics and temporary monitors use no build slots. The HUD shows both
-slot counts and the owned ranks (an evolved weapon shows `*`). **Reroll** deals again (one per zone,
+toll). Shop upgrades, emerald relics and temporary monitors use no build slots. The level-up screen shows both
+slot counts (W and B) and each card's next rank. **Reroll** deals again (one per zone,
 plus the shop and Chemical Plant's emerald). Up/down chooses and **Enter** (keypad Enter also works) or **gamepad Start** confirms.
 Jump never selects a card. Camp, cards, chests and results own Enter/Start, so confirming does not
 also toggle the engine pause. During ordinary play the usual pause controls still work.
@@ -266,8 +271,8 @@ full reveal; closing the chest restores the zone or boss music. Each prize, in o
 one can grow); otherwise pays a ring hoard (two hits at the base toll). Bosses drop three-prize
 chests (one in five has five prizes, glowing pink); every fourth elite and each warden squad drop
 one-prize chests. A weapon is **ready** when it is at its maximum rank and you own its partner buff
-(any rank); the HUD flashes EVOLUTION READY, and cards for either half show the pairing in pink.
-An evolved weapon keeps its slot and is shown with `*`.
+(any rank); the HUD shows EVOLUTION READY, and cards for either half name the pairing.
+An evolved weapon keeps its slot.
 
 | Evolution | Weapon (max) | Partner buff | Effect |
 | --- | --- | --- | --- |
@@ -394,7 +399,7 @@ seconds and `sonic-survivors.bossHp=N` sets every boss's hitpoints.
   and menus. The captured `FrameControl` admits menus before world stepping and resolves the
   current Stage on each row, including after rewind recreation. Modal rows hold native timers,
   power-up duration, physics, animation and object lifetimes; active rows retain normal player
-  input. Menu reveal/input clocks advance separately. `Hud` draws everything with a code-drawn font.
+  input. Menu reveal/input clocks advance separately. `Hud` draws everything with Sonic 2's ROM lettering (`Text`, over `NativeLettering`).
 - `Enemy` (one class, seven AI archetypes over `Species`), `Boss`, `Shot` and `Pickup` are mod
   objects drawn with the ROM art the zone already loads; frames were picked with the
   `ObjectArtContactSheetProbe`. `Guard` turns hits into ring tolls.

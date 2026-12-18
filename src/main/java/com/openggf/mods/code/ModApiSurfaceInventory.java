@@ -155,6 +155,7 @@ public final class ModApiSurfaceInventory {
             "com.openggf.mods.objects.AuxiliaryObjectCollection",
             "com.openggf.mods.ui.FocusRegions",
             "com.openggf.mods.ui.LevelOverlayCanvas",
+            "com.openggf.mods.ui.NativeLettering",
             "com.openggf.control.ActionReducer",
             "com.openggf.control.ActionMap",
             "com.openggf.control.PhysicalBinding",

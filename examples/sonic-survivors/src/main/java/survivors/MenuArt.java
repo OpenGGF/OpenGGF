@@ -5,10 +5,36 @@ package survivors;
 final class MenuArt {
     // Immutable faces and rectangle geometry are built once per module. Every lit
     // pixel is covered once, retaining translucent text and shadow appearance.
-    final com.openggf.mods.ui.BitmapFont font = Draw.createFont();
-    final com.openggf.mods.ui.BitmapFont smallFont = Draw.createSmallFont();
 
     final int[][] ringShapes = ringShapes();
+
+    // Sonic 2's own lettering, decoded from the player's ROM on first use (see Text).
+    private final com.openggf.mods.ui.NativeLettering[] lettering =
+            new com.openggf.mods.ui.NativeLettering[com.openggf.mods.ui.NativeLettering.Face.values().length];
+    private final boolean[] letteringTried = new boolean[lettering.length];
+
+    private com.openggf.mods.ui.NativeLettering lettering(com.openggf.level.objects.ObjectServices s,
+                                                          com.openggf.mods.ui.NativeLettering.Face face) {
+        int i = face.ordinal();
+        if (!letteringTried[i]) {
+            letteringTried[i] = true;
+            lettering[i] = com.openggf.mods.ui.NativeLettering.load(s, face);
+        }
+        return lettering[i];
+    }
+
+    com.openggf.mods.ui.NativeLettering menu(com.openggf.level.objects.ObjectServices s) {
+        return lettering(s, com.openggf.mods.ui.NativeLettering.Face.MENU);
+    }
+    com.openggf.mods.ui.NativeLettering card(com.openggf.level.objects.ObjectServices s) {
+        return lettering(s, com.openggf.mods.ui.NativeLettering.Face.TITLE_CARD);
+    }
+    com.openggf.mods.ui.NativeLettering digits(com.openggf.level.objects.ObjectServices s) {
+        return lettering(s, com.openggf.mods.ui.NativeLettering.Face.HUD_DIGITS);
+    }
+    com.openggf.mods.ui.NativeLettering labels(com.openggf.level.objects.ObjectServices s) {
+        return lettering(s, com.openggf.mods.ui.NativeLettering.Face.HUD_LABELS);
+    }
 
     private static int[][] ringShapes() {
         int[][] shapes = new int[3][];

@@ -438,7 +438,6 @@ public final class Boss extends AbstractObjectInstance
         services().playSfx(0xAC); // sfx_HitBoss.
         Stage stage = Stage.find(services());
         if (stage != null) stage.statDamage += dealt;
-        if (stage != null) stage.popup(x, y - 24, dealt);
         if (hp <= 0) {
             hp = 0;
             state = DEFEATED;
@@ -479,7 +478,8 @@ public final class Boss extends AbstractObjectInstance
         if (isDestroyed()) return;
         int stage = stage();
         if (state == SWOOP && timer <= 24 && !tank()) {
-            Draw.labelWorld(services(), "DIVE!", x - 14, y - 48, Draw.RED);
+            var camera = services().camera();
+            Text.menu(services(), "DIVE", x - camera.getX() - 16, y - camera.getY() - 48, Text.RED, 1f);
         }
         var frames = services().gameService(Definitions.class).stage(stage).bossFrames();
         var renderer = getRenderer(Stages.bossKey(stage));
