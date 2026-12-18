@@ -327,6 +327,10 @@ sudo docker exec -e JAVA_HOME=/AMP/openggf-multi/java -e JAVA_TOOL_OPTIONS=-Xmx6
 On production, `ops/prestart.sh` passes `ops/official-rooms.yaml` (the list
 alone, with no `officialRooms:` key) when it exists, and no official rooms when
 it does not. Change the file and restart the instance; check it on Staging first.
+The 0.8 launch list is [`official-rooms.launch.yaml`](amp-production/official-rooms.launch.yaml):
+one room per game, rotating Green Hill, Spring Yard, Star Light and Scrap Brain 1;
+Emerald Hill, Chemical Plant and Aquatic Ruin 1; and Angel Island 1 and 2 and
+Hydrocity 1. Cutover step 3 fills in its fingerprints.
 The `official` [rehearsal](../README.md#rehearsing-a-master) checks the first
 listed room with a NEW guest; it expects S1 GHZ1 (`s1:0:0`) as that room's first track.
 
@@ -660,22 +664,29 @@ commit. Do this only after the lead approves opening the service.
    Record the commit and the archive's `sha256sum`.
 2. Copy the archive to `/var/lib/openggf-multi/artefacts/openggf-racing-server-<commit>.zip`
    and compute its SHA-256 again on the host. The two digests must match.
-3. Regenerate the [official rooms](#official-rooms) list for this release. Every
-   `determinismFingerprint` includes the engine version, so a list made for
-   another build refuses every player, and a bad list stops the master from
-   starting. With the release's distribution, run
+3. Make the [official rooms](#official-rooms) list for this release from the
+   launch template, [`official-rooms.launch.yaml`](amp-production/official-rooms.launch.yaml):
+   one room each for S1, S2 and S3K. Every `determinismFingerprint` includes the
+   engine version, so a list made for another build refuses every player, and a
+   bad list stops the master from starting. The template's values say
+   `regenerate at cutover` and contain spaces, so an unedited copy stops the
+   master. With the release's distribution, run
    `bin/racing-server fingerprint --version <version> <verified ROM>` for each
-   game in the list, using the version the release player build reports (for
-   example `0.8.0`). Write the results into a new `official-rooms.yaml` and copy
-   it to Staging's `ops/official-rooms.yaml`.
-4. Rehearse on Staging. Run `install-server OpenGGFMulti-Staging01 ...` and start
+   game, using the version the release player build reports (for example
+   `0.8.0`). Put each result in place of that room's value and save the list as
+   `official-rooms.yaml`. Copy it to Staging's `ops/official-rooms.yaml`.
+4. Rehearse on Staging. Install the release's
+   [`amp-production/prestart.sh`](amp-production/prestart.sh) as Staging's
+   `ops/prestart.sh`; the copy from before official rooms ignores the list. Run
+   `install-server OpenGGFMulti-Staging01 ...` and start
    Staging. Its console must say `official rooms from ops/official-rooms.yaml`,
    and `racing-server official-rooms ... list` must show every room `open` with
    no `lastProblem`. Run the [rehearsal](#rehearsal), including `official`, with
    the release player build. Then stop Staging and delete its `data/`.
 5. Stop production in AMP. Run `backup`, then
    `install-server OpenGGFMulti-Prod01 <zip> --sha256 <hex> --source "<tag, commit, builder>"`,
-   then `verify`. Copy the list that passed on Staging to production's
+   then `verify`. Install the release's `prestart.sh` as production's
+   `ops/prestart.sh`, and copy the list that passed on Staging to production's
    `ops/official-rooms.yaml`.
 6. Start production. Its console must show the new release ID,
    `verifier registration off` and `official rooms from ops/official-rooms.yaml`,
@@ -746,6 +757,31 @@ two real clients against Staging:
 The host role stops after its first browse and writes its fingerprint to
 `host.identity` in the signal directory. Admit it with `host-admission grant` in
 the Staging container, then create `operator.admitted` there.
+
+Run the clients from a checkout of the release commit after
+`python3 racing/server/build.py` and `mvn -Dmse=off -DskipTests package`: the
+client needs the bundled Time Attack in `target/`. A lone `official` guest can
+stop at `local ready`, because its own ready starts the round at once; run it
+again, or run two guests together.
+
+**Launch list, 2026-12-18.** The [launch template](amp-production/official-rooms.launch.yaml)
+ran on Staging with develop `99887ce015` (version `0.8.prerelease-99887ce01`;
+fingerprints S1 `afc7`, S2 `d951`, S3K `98af` after the version):
+
+- All three rooms opened at start, and `official-rooms list` showed each one
+  `open` with no `lastProblem`.
+- Two NEW `official` guests joined the S1 room together, readied and raced Green
+  Hill 1 in one round with nobody hosting. Both finished and saw both
+  standings, then left and rejoined.
+- When the lobby reopened after the results, it announced Spring Yard 1, and
+  the next round loaded Spring Yard 1.
+- A NEW player joined the S2 and S3K rooms with that build's fingerprints.
+- `close` took the S1 room out of the browser and sent its player back to the
+  menu. `reopen` listed it again, starting from Green Hill 1. Both are recorded
+  in `admin-audit.jsonl`, and an unknown ID exits with status 1.
+- Two gaps remain. The browser row keeps showing a room's first track after the
+  room moves on. A closed room's players see the generic "Connection to the
+  room was lost", not the close reason.
 
 ### Stop conditions
 
