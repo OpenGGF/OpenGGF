@@ -371,7 +371,9 @@ class TestJdkRaceHostServer {
             Socket midTlsHandshake = new Socket("127.0.0.1", port);
             peers.add(midTlsHandshake);
             awaitTrue(() -> server.openConnections() == 3, "three peers accepted");
-            assertTrue(server.liveIoThreads() >= 6, "acceptor plus reader/writer threads");
+            // admit() counts a connection before it registers that connection's I/O thread,
+            // so the third peer's thread may still be starting when the count reaches three.
+            awaitTrue(() -> server.liveIoThreads() >= 6, "acceptor plus reader/writer threads");
 
             server.close();
 
