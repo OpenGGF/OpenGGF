@@ -1,6 +1,8 @@
 package typinghog.play;
 
 import java.util.SplittableRandom;
+import typinghog.core.Prompt;
+import typinghog.core.TypingField;
 
 /**
  * Behavioral checks for Typing of the Hedgehog's dodge ball-hop ({@link Homing}) and all five
@@ -17,7 +19,8 @@ public final class BossAndHomingChecks {
         fightSpotStaysOnHisSideWithRoomToRetreat();
         oneDodgePerBossAttackCycle();
         evadeFromFallingHazardsIsFarthestFromEveryLanding();
-        System.out.println("9 boss and homing checks passed");
+        dodgeWordSelectionIsShortAndAvoidsLockedNextAndLeadsInUse();
+        System.out.println("10 boss and homing checks passed");
     }
 
     private static void yes(boolean ok, String what) {
@@ -351,5 +354,28 @@ public final class BossAndHomingChecks {
             yes(entry.getValue() <= 1, "at most one dodge in attack cycle 0x" + Integer.toHexString(entry.getKey()));
         }
         eq(4, opened, "one dodge for each attack cycle the boss started");
+    }
+
+    /** Dodge words stay 3-5 letters and avoid the locked phrase's next char and leads in use. */
+    public static void dodgeWordSelectionIsShortAndAvoidsLockedNextAndLeadsInUse() {
+        for (String word : BossFight.DODGE_WORDS.split(" ")) {
+            yes(word.length() >= 3 && word.length() <= 5, "dodge word length 3..5: " + word);
+        }
+        var field = new TypingField(false);
+        field.add(Prompt.of("spin dash", false, false), 100);
+        field.add(Prompt.of("hop", false, false), 90);
+        field.type("spin "); // locked next char is 'd'; 'h' is leadInUse
+        var rng = new SplittableRandom(7);
+        for (int i = 0; i < 40; i++) {
+            String picked = BossFight.pickDodgeWord(field, rng, "duck", false);
+            yes(picked.length() >= 3 && picked.length() <= 5, "picked length 3..5: " + picked);
+            int lead = Prompt.of(picked, false, false).lead();
+            yes(lead != 'd', "picked dodge word avoids locked next char 'd': " + picked);
+            yes(lead != 'h', "picked dodge word avoids leadInUse 'h': " + picked);
+        }
+        for (int i = 0; i < 40; i++) {
+            String picked = BossFight.pickDodgeWord(field, rng, "run hop zip dip", false);
+            yes(picked.equals("run") || picked.equals("zip"), "3-letter pool avoids 'd' and 'h': " + picked);
+        }
     }
 }

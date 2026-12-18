@@ -2954,6 +2954,20 @@ under the matching area heading; see the
   Sonic's feet. A mod can ask the game to create a stock fan without taking
   ownership of the fan, its platform or the bubbles it blows underwater.
 
+- **Typing of the Hedgehog dodge multiplexing & cross-act PERFECT combo:**
+  Boss dodge words (`GenuineBoss` and puppet `Boss`) now register as interrupt targets on
+  `TypingField` so a player locked mid-phrase can multiplex into an incoming 3–5 letter dodge
+  word by typing its opening letter without raising an error or breaking their chain; the
+  locked phrase parks with its progress saved (dimmed on the HUD while the dodge word draws
+  active on top) and re-locks automatically once the dodge completes, is cancelled with
+  Backspace, or leaves the field, with ties going to the locked prompt and dodge leads
+  avoiding the locked prompt's next expected character and leads already in use. Added a
+  session-wide **PERFECT** combo counting consecutive error- and Backspace-free words across
+  field badniks, bosses, dodges, pickups and Typing School drills: it carries across acts
+  and relaunches within a play session, survives hits taken, awards a score bonus and short
+  HUD callout every ten words (`PERFECT x10`, `x20`, …), displays live beside `CHAIN` and on
+  the act tally and hub results screens, and saves the best perfect combo in `profile.txt`.
+
 - **Typing of the Hedgehog stock bosses, boss framing & dodge ball-hops (0.7 regression):**
   The four continuous courses (Green Hill 3, Final Zone, Emerald Hill 2 and Death Egg)
   now fight the game's own boss objects instead of ROM-art puppets. Sonic walks into

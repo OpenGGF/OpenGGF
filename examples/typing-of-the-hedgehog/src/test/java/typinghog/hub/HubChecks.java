@@ -42,7 +42,8 @@ public final class HubChecks {
         weakKeysFollowLifetimeMisses();
         lessonsUseTheirRows();
         textArtParses();
-        System.out.println("17 hub checks passed");
+        perfectComboPersistsInProfileAndCarriesThroughSchool();
+        System.out.println("18 hub checks passed");
     }
 
     private static void eq(Object expected, Object actual) {
@@ -454,6 +455,49 @@ public final class HubChecks {
         for (String file : List.of("hub/art.txt", "hub/logo.txt")) {
             yes(!TextArt.parse(read(file)).isEmpty(), file + " has sprites");
         }
+    }
+
+    public static void perfectComboPersistsInProfileAndCarriesThroughSchool() {
+        // ActResult -> Profile persistence & LaunchIntent/Pending carry across acts.
+        ActResult r = new ActResult(LaunchIntent.Mode.STORY, "s1", 0, 2, true, 12000, 50.0, 0.99, 10, 20, 1, 1, 10,
+                "A", 5000, true, "a:50", "", 14, 18);
+        ActResult decoded = ActResult.decode(r.encode());
+        eq(14, decoded.perfectCombo());
+        eq(18, decoded.bestPerfectCombo());
+
+        Profile p = new Profile();
+        ResultMerge.merge(p, decoded, null);
+        eq(18, p.bestPerfectCombo());
+        eq(18, Profile.decode(p.encode()).bestPerfectCombo());
+        yes(!p.recordPerfectCombo(12), "lower combo never overwrites saved best");
+
+        LaunchIntent intent = Handoff.intent(LaunchIntent.Mode.STORY, "s2", 0, 1, p, 1, 7, decoded.perfectCombo());
+        eq(14, LaunchIntent.decode(intent.encode()).perfectCombo());
+        var pending = new Handoff.Pending(LaunchIntent.Mode.STORY, "s2", 0, 1, false, decoded.perfectCombo());
+        eq(14, Handoff.Pending.decode(pending.encode()).perfectCombo());
+
+        // School DrillSession carries initial combo across boundary, triggers tier at 10, breaks on Backspace.
+        DrillSession s = new DrillSession(Drill.HOME_ROW, words("asdf", "jkl", "flash", "dash"), 42, 8);
+        for (int i = 0; i < DrillSession.READY_ROWS; i++) s.tick();
+        s.type("asdf"); // 9
+        eq(9, s.card().perfectCombo());
+        var tierEvents = s.type("jkl"); // 10 -> PERFECT x10
+        yes(tierEvents.stream().anyMatch(e -> e.signal() == DrillSession.Signal.PERFECT_TIER && e.codePoint() == 10),
+                "school drill emits PERFECT_TIER at 10");
+        eq(10, s.card().perfectCombo());
+        s.type("fl");
+        s.backspace();
+        eq(0, s.card().perfectCombo());
+        s.type("flash");
+        eq(0, s.card().perfectCombo()); // backspaced word is flawed
+        s.type("dash");
+        eq(1, s.card().perfectCombo());
+        eq(DrillSession.Phase.FINISHED, s.phase());
+        eq(10, s.result().bestPerfectCombo());
+        eq(1, s.result().perfectCombo());
+        Profile school = new Profile();
+        School.record(school, s);
+        eq(10, school.bestPerfectCombo());
     }
 
     /** A resource from the mod's source tree (run from the repository or the example's folder). */

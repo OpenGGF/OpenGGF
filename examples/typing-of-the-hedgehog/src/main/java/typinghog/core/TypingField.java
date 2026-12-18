@@ -15,32 +15,56 @@ import java.util.Objects;
  * does not advance and is reported so the caller can break the chain. Backspace releases the
  * lock and starts that prompt over. A completed prompt reports {@link Kind#COMPLETE} and leaves
  * the field.
+ *
+ * <p>An {@linkplain #addInterrupt interrupt target} (such as a boss dodge word) can be
+ * multiplexed into mid-phrase: while locked on a normal prompt, typing a character that is not
+ * its next expected character but leads a typeable interrupt target at progress 0 parks the
+ * locked prompt (keeping its progress) and locks the interrupt without raising an error. Ties
+ * go to the locked prompt. When the interrupt completes, is removed, becomes untypeable, or is
+ * released with Backspace, the parked prompt is re-locked automatically at its saved progress.
  */
 public final class TypingField {
     /** What one typed character did. */
     public enum Kind { LOCK, HIT, COMPLETE, ERROR, RELEASE, IGNORED }
 
-    /** One outcome; {@code target} is -1 for errors with nothing locked and for ignored input. */
-    public record Event(Kind kind, int target, int index) { }
+    /**
+     * One outcome; {@code target} is -1 for errors with nothing locked and for ignored input.
+     * On {@link Kind#COMPLETE}, {@code perfect} is true when the target had no errors or
+     * Backspace releases while being typed.
+     */
+    public record Event(Kind kind, int target, int index, boolean perfect) {
+        public Event(Kind kind, int target, int index) {
+            this(kind, target, index, false);
+        }
+    }
 
     /** A target's live typing state. */
     public static final class Target {
         final int id;
         final Prompt prompt;
+        final boolean interrupt;
         int urgency;
         int progress;
         boolean typeable = true;
-        Target(int id, Prompt prompt, int urgency) { this.id = id; this.prompt = prompt; this.urgency = urgency; }
+        boolean flawed;
+        Target(int id, Prompt prompt, int urgency, boolean interrupt) {
+            this.id = id;
+            this.prompt = prompt;
+            this.urgency = urgency;
+            this.interrupt = interrupt;
+        }
         public int id() { return id; }
         public Prompt prompt() { return prompt; }
         public int progress() { return progress; }
         public int urgency() { return urgency; }
         public boolean typeable() { return typeable; }
+        public boolean interrupt() { return interrupt; }
     }
 
     private final Map<Integer, Target> targets = new LinkedHashMap<>();
     private final boolean capitals;
     private int locked = -1;
+    private int parked = -1;
     private int nextId = 1;
 
     public TypingField(boolean capitals) {
@@ -49,9 +73,18 @@ public final class TypingField {
 
     /** Adds a target and returns its id. */
     public int add(Prompt prompt, int urgency) {
+        return add(prompt, urgency, false);
+    }
+
+    /** Adds an interrupt target (e.g. a dodge word that can be multiplexed into mid-phrase). */
+    public int addInterrupt(Prompt prompt, int urgency) {
+        return add(prompt, urgency, true);
+    }
+
+    private int add(Prompt prompt, int urgency, boolean interrupt) {
         Objects.requireNonNull(prompt, "prompt");
         int id = nextId++;
-        targets.put(id, new Target(id, prompt, urgency));
+        targets.put(id, new Target(id, prompt, urgency, interrupt));
         return id;
     }
 
@@ -66,9 +99,15 @@ public final class TypingField {
         Target target = targets.get(id);
         if (target == null) return;
         target.typeable = typeable;
-        if (!typeable && locked == id) {
-            locked = -1;
-            target.progress = 0;
+        if (!typeable) {
+            if (locked == id) {
+                locked = -1;
+                target.progress = 0;
+                resumeParked();
+            } else if (parked == id) {
+                parked = -1;
+                target.progress = 0;
+            }
         }
     }
 
@@ -89,17 +128,41 @@ public final class TypingField {
     /** Removes a target that left without being typed (it struck, fled or was destroyed). */
     public void remove(int id) {
         targets.remove(id);
-        if (locked == id) locked = -1;
+        if (locked == id) {
+            locked = -1;
+            resumeParked();
+        } else if (parked == id) {
+            parked = -1;
+        }
     }
 
     public void clear() {
         targets.clear();
         locked = -1;
+        parked = -1;
     }
 
     public int locked() { return locked; }
+    public int parked() { return parked; }
     public Target target(int id) { return targets.get(id); }
     public List<Target> targets() { return List.copyOf(targets.values()); }
+
+    /** Next expected normalised code point of the locked target, or -1 when nothing is locked. */
+    public int expectedChar() {
+        return expectedCharOf(locked);
+    }
+
+    /** Next expected normalised code point of the parked target, or -1 when nothing is parked. */
+    public int parkedExpectedChar() {
+        return expectedCharOf(parked);
+    }
+
+    private int expectedCharOf(int id) {
+        if (id < 0) return -1;
+        Target target = targets.get(id);
+        if (target == null || !target.typeable || target.progress >= target.prompt.typed().length()) return -1;
+        return target.prompt.typed().codePointAt(target.progress);
+    }
 
     /** True when some visible target's prompt already starts with this character. */
     public boolean leadInUse(int lead) {
@@ -109,13 +172,18 @@ public final class TypingField {
         return false;
     }
 
-    /** Releases the current lock (Backspace). */
+    /** Releases the current lock (Backspace). Re-locks any parked prompt at its saved progress. */
     public Event release() {
         if (locked < 0) return new Event(Kind.IGNORED, -1, 0);
         int id = locked;
         locked = -1;
         Target target = targets.get(id);
-        if (target != null) target.progress = 0;
+        if (target != null) {
+            target.progress = 0;
+            target.flawed = true;
+        }
+        Target resumed = resumeParked();
+        if (resumed != null) resumed.flawed = true;
         return new Event(Kind.RELEASE, id, 0);
     }
 
@@ -126,10 +194,21 @@ public final class TypingField {
             Target target = targets.get(locked);
             if (target == null || !target.typeable) {
                 locked = -1;
+                resumeParked();
             } else {
                 int expected = target.prompt.typed().codePointAt(target.progress);
-                if (expected != typed) return new Event(Kind.ERROR, target.id, target.progress);
-                return advance(target);
+                if (expected == typed) return advance(target);
+                if (!target.interrupt && typed != ' ') {
+                    Target interrupt = matchInterrupt(typed);
+                    if (interrupt != null) {
+                        parked = locked;
+                        locked = interrupt.id;
+                        Event step = advance(interrupt);
+                        return step.kind() == Kind.COMPLETE ? step : new Event(Kind.LOCK, interrupt.id, step.index());
+                    }
+                }
+                target.flawed = true;
+                return new Event(Kind.ERROR, target.id, target.progress);
             }
         }
         if (typed == ' ') return new Event(Kind.IGNORED, -1, 0);
@@ -142,6 +221,27 @@ public final class TypingField {
         locked = best.id;
         Event step = advance(best);
         return step.kind() == Kind.COMPLETE ? step : new Event(Kind.LOCK, best.id, step.index());
+    }
+
+    private Target matchInterrupt(int typed) {
+        Target best = null;
+        for (Target candidate : targets.values()) {
+            if (!candidate.typeable || !candidate.interrupt || candidate.progress != 0) continue;
+            if (candidate.prompt.lead() != typed) continue;
+            if (best == null || candidate.urgency < best.urgency) best = candidate;
+        }
+        return best;
+    }
+
+    private Target resumeParked() {
+        if (parked < 0) return null;
+        Target target = targets.get(parked);
+        parked = -1;
+        if (target != null && target.typeable) {
+            locked = target.id;
+            return target;
+        }
+        return null;
     }
 
     /** Applies a run of typed characters, in order. */
@@ -157,7 +257,8 @@ public final class TypingField {
         if (target.progress >= target.prompt.typed().length()) {
             targets.remove(target.id);
             locked = -1;
-            return new Event(Kind.COMPLETE, target.id, index);
+            resumeParked();
+            return new Event(Kind.COMPLETE, target.id, index, !target.flawed);
         }
         return new Event(Kind.HIT, target.id, index);
     }

@@ -423,6 +423,7 @@ public final class Encounter {
             case COMPLETE -> {
                 card.keystroke();
                 course.keyStats().hit(codePoint);
+                if (event.perfect()) course.recordPerfectWord();
                 if (bossFight != null && bossFight.owns(event.target())) {
                     bossFight.onComplete(course, this, event.target());
                     return;
@@ -495,6 +496,7 @@ public final class Encounter {
     /** The plate style a part's target should draw with. */
     typinghog.art.Plates.Style styleFor(Course course, Enemy enemy, Enemy.Part part) {
         if (course.field().locked() == part.targetId) return typinghog.art.Plates.Style.LOCKED;
+        if (course.field().parked() == part.targetId) return typinghog.art.Plates.Style.PARKED;
         return enemy.elite ? typinghog.art.Plates.Style.ELITE : typinghog.art.Plates.Style.NORMAL;
     }
 

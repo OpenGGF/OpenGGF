@@ -303,7 +303,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         cursor = rail == null ? null : new Rail.Cursor(rail);
         nextStand = 0;
         field = new TypingField(intent.capitals());
-        card = new Scorecard();
+        card = new Scorecard(intent.demo() ? 0 : intent.perfectCombo());
         random = new SplittableRandom(intent.seed());
         demoRandom = new SplittableRandom(intent.seed() ^ 0xDE30L);
         demoWait = 30;
@@ -359,14 +359,21 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
      * second (the locked word's next letter, else the boss quiz's answer, else the most urgent
      * word). It draws on its own random stream so a demo plays the same course a player would.
      */
+    /** True when the demo typist can multiplex from {@code locked} into {@code pref} without Backspace. */
+    private boolean canMultiplex(TypingField.Target locked, TypingField.Target pref) {
+        return locked != null && !locked.interrupt() && pref != null && pref.typeable()
+                && pref.interrupt() && pref.progress() == 0 && pref.prompt().lead() != field.expectedChar();
+    }
+
     /**
      * The demo typist backs off a half-typed word (Backspace) once the fight wants another target
-     * typed first, such as a dodge word opening mid-taunt, as a player switching to it would.
+     * typed first that cannot be multiplexed into.
      */
     private boolean demoRelease() {
         if (!intent.demo() || field == null || encounter == null || field.locked() < 0) return false;
         int preferred = encounter.preferredTarget();
         if (preferred < 0 || preferred == field.locked() || field.target(preferred) == null) return false;
+        if (canMultiplex(field.target(field.locked()), field.target(preferred))) return false;
         int reaction = preferred == encounter.dodgeTarget() ? DEMO_DODGE_REACTION_ROWS : DEMO_REACTION_ROWS;
         return rows - demoSeen.getOrDefault(preferred, rows) >= reaction;
     }
@@ -381,10 +388,22 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
         TypingField.Target target = field.locked() >= 0 ? field.target(field.locked()) : null;
         int preferred = encounter == null ? -1 : encounter.preferredTarget();
-        if (target == null && preferred >= 0) target = field.target(preferred);
+        if (preferred >= 0) {
+            TypingField.Target pref = field.target(preferred);
+            if (pref != null && pref.typeable()) {
+                if (target == null) {
+                    target = pref;
+                } else if (canMultiplex(target, pref)
+                        && rows - demoSeen.getOrDefault(preferred, rows) >= DEMO_DODGE_REACTION_ROWS) {
+                    // Multiplex into an incoming dodge word mid-phrase without breaking the phrase.
+                    target = pref;
+                }
+            }
+        }
         // A dodge word is typed at reflex speed (a player's hands are already on the keys); every
         // other word keeps the demo's steady pace. The real player's rules are unchanged.
-        boolean dodge = target != null && encounter != null && target.id() == encounter.dodgeTarget();
+        boolean dodge = target != null && (target.interrupt()
+                || (encounter != null && target.id() == encounter.dodgeTarget()));
         if (dodge && demoWait > 3) demoWait = 3;
         if (--demoWait > 0) return "";
         demoWait = dodge ? 2 + demoRandom.nextInt(2) : 9 + demoRandom.nextInt(7);
@@ -974,7 +993,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         var result = new ActResult(intent.mode(), intent.game(), intent.zone(), intent.act(), cleared, card.score(),
                 card.wpm(), card.accuracy(), card.bestChain(), card.kills(), card.hitsTaken(), card.rescues(),
                 Math.max(0, rings), tally.grade(), tally.total(), cleared && bossDefeated && intent.mode() == LaunchIntent.Mode.STORY,
-                keyStats.hits(), keyStats.misses());
+                keyStats.hits(), keyStats.misses(), card.perfectCombo(), card.bestPerfectCombo());
         if (!intent.demo()) storage.write(ActResult.FILE, result.encode());
         releaseSection();
         enter(Phase.LEAVING);
@@ -1066,6 +1085,17 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Queues a voice line through the shared announcer (silent when voice is off). */
     void say(VoiceLine line) {
         if (line != null) announcer.say(line.clip());
+    }
+
+    /** Records one cleanly completed word (badnik, boss, dodge or pickup) and rewards every tenth. */
+    void recordPerfectWord() {
+        int bonus = card.perfectWord();
+        if (bonus > 0) {
+            hud.perfectCallout(card.perfectCombo(), bonus);
+            play(Sounds.Cue.RING);
+            // ANNOUNCER_PERFECT speaks "Perfect! Not a single hit!", so only play it while hitless.
+            if (card.hitsTaken() == 0) say(VoiceLine.ANNOUNCER_PERFECT);
+        }
     }
 
     /** Calls chain milestones once each as the chain climbs. */

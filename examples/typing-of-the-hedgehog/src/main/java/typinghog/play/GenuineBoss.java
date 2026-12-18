@@ -68,7 +68,6 @@ final class GenuineBoss implements BossFight {
      * read as a move, because a stock boss's attack gives a second or less from its first sign.
      */
     private static final String DODGE_WORDS = "run hop zip dip";
-
     private final Boss.Style style;
     private final Course course;
     private int row;
@@ -866,9 +865,8 @@ final class GenuineBoss implements BossFight {
     }
 
     private void openDodge(Course course) {
-        String[] words = DODGE_WORDS.split(" ");
-        String word = words[course.random().nextInt(words.length)];
-        dodgeId = course.field().add(Prompt.of(word, course.intent().capitals(), false), 60);
+        String word = BossFight.pickDodgeWord(course.field(), course.random(), DODGE_WORDS, course.intent().capitals());
+        dodgeId = course.field().addInterrupt(Prompt.of(word, course.intent().capitals(), false), 60);
         dodgeCycle = primary != null ? primary.attackCycle() : -1;
         stompWord = false;
     }
