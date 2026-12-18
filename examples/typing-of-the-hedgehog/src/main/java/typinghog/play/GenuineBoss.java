@@ -164,6 +164,8 @@ final class GenuineBoss implements BossFight {
     /** Rows a waiting jump's threat must keep moving away before the jump is called off. */
     static final int JUMP_AWAY_ROWS = 8;
     private int jumpAway;
+    /** Set when a jump takes off: once down he walks back to his fight spot without waiting. */
+    private boolean returnAfterJump;
     /** False while a typed evade watches a threat that has not started toward him yet. */
     private boolean jumpDecided;
     /** Rows a watched threat must keep coming before its pace decides run or jump. */
@@ -834,6 +836,10 @@ final class GenuineBoss implements BossFight {
         if (!jumpDecided || gapX > Math.max(8, closing * JUMP_LEAD_ROWS)) { jumpWait++; return; }
         final int slot = jumpSlot;
         jumpSlot = -1;
+        // An attack he cannot outrun passes under the jump, as in the stock fight; once down he
+        // walks straight back to a fight spot on his side of the boss before its next attack.
+        returnAfterJump = true;
+        spotX = NO_SPOT;
         course.homing().evade(new Homing.Evade(0, jumpRise, () -> stillOver(slot), EVADE_HOLD_ROWS));
     }
 
@@ -874,7 +880,8 @@ final class GenuineBoss implements BossFight {
      */
     private void returnToFightSpot(Course course) {
         if (primary == null || !bossSeen || dodgeId >= 0 || strikePending || jumpSlot >= 0 || course.homing().busy()
-                || !(dodgeLock.mayOpen() || returnAfterStomp) || aloft() || threatNear()) return;
+                || !mayReturn(dodgeLock.mayOpen(), returnAfterStomp, returnAfterJump) || aloft()
+                || (!returnAfterJump && threatNear())) return;
         int sx = course.anchorX(), sy = course.anchorY();
         // Picked once per boss attack from where the boss is, and again if the boss has moved
         // across him (the EHZ car passing under a jump): always on his own side. A boss out of his
@@ -888,8 +895,17 @@ final class GenuineBoss implements BossFight {
         }
         int spot = spotX;
         returnAfterStomp = false;
+        returnAfterJump = false;
         if (Math.abs(spot - sx) <= RETURN_SLACK) return;
         startMove(course, Integer.signum(spot - sx), spot, -1);
+    }
+
+    /**
+     * Whether Sonic may walk back to his fight spot: once the boss's attack is over, or straight
+     * after a stomp escape or a jump the attack passed under (he never waits behind the boss).
+     */
+    static boolean mayReturn(boolean attackOver, boolean afterStomp, boolean afterJump) {
+        return attackOver || afterStomp || afterJump;
     }
 
     /**

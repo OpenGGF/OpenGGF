@@ -24,6 +24,10 @@ public final class BossAndHomingChecks {
         if (!ok) throw new AssertionError(what);
     }
 
+    private static void eq(boolean expected, boolean actual, String what) {
+        if (expected != actual) throw new AssertionError(what + ": expected " + expected + " got " + actual);
+    }
+
     private static void eq(int expected, int actual, String what) {
         if (expected != actual) throw new AssertionError(what + ": expected " + expected + " got " + actual);
     }
@@ -264,6 +268,8 @@ public final class BossAndHomingChecks {
         eq(1750, GenuineBoss.fightSpot(1725, 1900, 1664, 320), "pinned at the left gate, the fight spot is back off the gate");
         eq(1, GenuineBoss.stompDir(1725, 1664, 320), "a stomp escape heads for the open side");
         eq(-1, GenuineBoss.stompDir(1900, 1664, 320), "a stomp escape heads for the open side");
+        eq(true, GenuineBoss.mayReturn(false, false, true), "after a jump he walks back before the next attack");
+        eq(false, GenuineBoss.mayReturn(false, false, false), "mid-attack, with no evade done, he holds his spot");
     }
 
     /** Falling hazards: he runs to the spot farthest from every landing point, never nearer to any. */

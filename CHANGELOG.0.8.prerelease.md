@@ -2971,7 +2971,8 @@ under the matching area heading; see the
   dodge word: the next opens only when the boss's own routine starts its next attack
   (`BossState.attackCycle`). Each cycle he walks back to a fight spot re-picked from the
   boss's position, with retreat room on both sides. At Death Egg the robot's jet stomp is
-  escaped by a native spindash out from under it while it is airborne. A plasma ball falling
+  escaped by a native spindash out from under it while it is airborne. An attack he cannot outrun (Silver Sonic's dash, the Emerald Hill
+  drill car) passes under a jump, and once down he walks straight back to his fight spot. A plasma ball falling
   near him sends him to the spot farthest from every landing. Dodge words are three letters,
   and the demo typist types them at reflex speed. Hit counts are the boss's own: Death Egg is Silver Sonic (eight) and then the
   Death Egg Robot (twelve). Selected sections and Boss Rush keep the puppet fights. The
