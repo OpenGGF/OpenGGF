@@ -2972,8 +2972,13 @@ under the matching area heading; see the
   (`BossState.attackCycle`). Each cycle he walks back to a fight spot re-picked from the
   boss's position, with retreat room on both sides. At Death Egg the robot's jet stomp is
   escaped by a native spindash out from under it while it is airborne. An attack he cannot outrun (Silver Sonic's dash, the Emerald Hill
-  drill car) passes under a jump, and once down he walks straight back to his fight spot. A plasma ball falling
-  near him sends him to the spot farthest from every landing. Dodge words are three letters,
+  drill car) passes under a jump, and once down he walks straight back to his fight spot,
+  giving way (and getting a fresh dodge word) if a new attack comes at him. A second attack
+  in the same boss attack (the robot's other arm) gets its own word once the first has drawn
+  back. The fight spot stays out of the boss's reach and, with the boss overhead, out from
+  under any column it has come through (Final Zone's cylinders). A plasma ball falling near
+  him sends him to the spot farthest from every landing, watched until it drops; threats
+  moving off or swinging up away from him raise no word. Dodge words are three letters,
   and the demo typist types them at reflex speed. Hit counts are the boss's own: Death Egg is Silver Sonic (eight) and then the
   Death Egg Robot (twelve). Selected sections and Boss Rush keep the puppet fights. The
   Mod API's `CourseControl` adds read-only `bosses()` (with each boss's own `attackReady` window and `attackCycle`) and `touchBoxes()` and a one-row

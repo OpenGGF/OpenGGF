@@ -270,6 +270,48 @@ public final class BossAndHomingChecks {
         eq(-1, GenuineBoss.stompDir(1900, 1664, 320), "a stomp escape heads for the open side");
         eq(true, GenuineBoss.mayReturn(false, false, true), "after a jump he walks back before the next attack");
         eq(false, GenuineBoss.mayReturn(false, false, false), "mid-attack, with no evade done, he holds his spot");
+        // A walk back gives way to an attack coming at him, never to one moving off or far away.
+        eq(true, GenuineBoss.walkBackGivesWay(50, 3), "a walk back gives way to a dash coming at him");
+        eq(false, GenuineBoss.walkBackGivesWay(50, -3), "a walk back carries on past an attack moving away");
+        eq(false, GenuineBoss.walkBackGivesWay(300, 1), "a slow box far off does not stop a walk back");
+        eq(true, GenuineBoss.walkBackGivesWay(200, 3), "a fast charge from across the arena stops a walk back");
+        // The fight spot keeps out of the boss's reach (the Death Egg Robot's arm), or he stays put (an arena gate may stand inside the view).
+        for (int boss = 1760; boss <= 2040; boss += 8) {
+            int spot = GenuineBoss.fightSpot(1700, boss, 144, 1664, 400);
+            if (!(boss - spot >= 144 + 8 || spot == 1700))
+                throw new AssertionError("fight spot " + spot + " is inside the reach of a boss at " + boss);
+        }
+        eq(1710, GenuineBoss.fightSpot(1700, 1900, 144, 1664, 400), "fight spot outside the arm, room both sides");
+        // No dodge word for a box moving off from beside him (Green Hill's ball at either end of its swing).
+        eq(true, GenuineBoss.movingOff(10, -2, 30, true, 1), "a box moving off across the arena is no threat");
+        eq(true, GenuineBoss.movingOff(10, 2, 30, true, -3), "a box swinging back up beside him is no threat");
+        eq(true, GenuineBoss.movingOff(0, 0, 24, true, -2), "the ball rising over his head at the end of its swing is no threat");
+        eq(false, GenuineBoss.movingOff(0, -2, 0, false, 0), "a box on him still is");
+        eq(false, GenuineBoss.movingOff(10, 2, 30, true, 3), "a box coming down at him still is");
+        eq(false, GenuineBoss.movingOff(10, 2, 0, false, -1), "a charge at his height still is");
+        // With the boss overhead, his spot keeps out from under every column it has come through,
+        // and he never walks under one to reach it (Final Zone's crushing cylinders, 9360 and 9488).
+        eq(9544, GenuineBoss.clearSpot(9607, new int[] {9360, 9488}, 9288, 9616, 9464), "spot clear of the cylinders on his side");
+        eq(9432, GenuineBoss.clearSpot(9420, new int[] {9360, 9488}, 9288, 9616, 9464), "between the columns he stays between them");
+        eq(9464, GenuineBoss.clearSpot(9607, new int[0], 9288, 9616, 9464), "with no column seen, the middle of the view");
+        // A strike waits while a charge would reach him before it is back (Emerald Hill's drill car).
+        eq(true, GenuineBoss.arrivesFirst(60, 2), "a charge 30 rows off arrives before the strike is back");
+        eq(false, GenuineBoss.arrivesFirst(120, 2), "one 60 rows off does not");
+        eq(false, GenuineBoss.arrivesFirst(20, 1), "a walk is no charge");
+        // Once the attack he evaded has drawn back, a second charge at his level gets its own word
+        // (the Death Egg Robot's second arm); while the first is still coming, it does not.
+        eq(true, GenuineBoss.freshAttack(GenuineBoss.JUMP_AWAY_ROWS, 0, 8), "the second arm gets its own word");
+        eq(false, GenuineBoss.freshAttack(GenuineBoss.JUMP_AWAY_ROWS - 1, 0, 8), "not while the first attack is still on him");
+        eq(false, GenuineBoss.freshAttack(GenuineBoss.JUMP_AWAY_ROWS, 0, 1), "a walk is no fresh attack");
+        eq(false, GenuineBoss.freshAttack(GenuineBoss.JUMP_AWAY_ROWS, 80, 8), "nor a box passing high above him");
+        // Hit by a passing dash, he never runs ahead of it into the corner where it stops.
+        eq(true, GenuineBoss.escapeAhead(-1, -8), "running left ahead of a dash going left");
+        eq(false, GenuineBoss.escapeAhead(-1, 8), "running left away from a dash going right");
+        eq(false, GenuineBoss.escapeAhead(-1, 0), "out from under a boss standing on him");
+        // A hazard coming down raises a word only if its fall lands on him.
+        eq(true, GenuineBoss.fallsNear(9500, 9510, 8, 0, 100, 4), "a plasma ball dropping on him");
+        eq(true, GenuineBoss.fallsNear(9500, 9420, 8, 3, 100, 4), "a plasma ball angling in on him");
+        eq(false, GenuineBoss.fallsNear(10623, 10864, 16, -1, 103, 3), "the ball sweeping down under the ship");
     }
 
     /** Falling hazards: he runs to the spot farthest from every landing point, never nearer to any. */
