@@ -266,6 +266,100 @@ public class TestMasterServer {
     }
 
     @Test
+    void operatorVerifierEnrollmentIsAuditedSurvivesRestartAndRevokesOneWorker(
+            @TempDir Path dir) throws Exception {
+        server = MasterServer.start(testConfig(), dir);
+        PlayerIdentity worker = PlayerIdentity.loadOrCreate(dir.resolve("worker"));
+        String fingerprint = worker.fingerprint();
+        Path audit = dir.resolve("admin-audit.jsonl");
+        Path config = operatorConfig(dir);
+        StringBuilder output = new StringBuilder();
+
+        assertEquals(2, verifierEnrollment(config, output, "enroll", "--fingerprint", fingerprint,
+                "--enrolled-by", "Operator A", "--reason", "no operator named"));
+        assertEquals(1, verifierEnrollment(config, output, "revoke", "--fingerprint", fingerprint,
+                "--revoked-by", "Operator A", "--reason", "nothing to revoke"));
+        assertFalse(Files.exists(audit), "refused requests leave no audit record");
+        assertThrows(VerifierRegistry.NotEnrolledException.class, () -> onBroker(() ->
+                server.verifiers().register(worker.publicKeyEncoded(), java.util.Set.of("fp"))));
+
+        assertEquals(0, verifierEnrollment(config, output, "enroll", "--fingerprint", fingerprint,
+                "--enrolled-by", "Operator A", "--operated-by", "pilot NAS",
+                "--reason", "first worker"), output.toString());
+        assertEquals(1, verifierEnrollment(config, output, "enroll", "--fingerprint", fingerprint,
+                "--enrolled-by", "Operator A", "--operated-by", "pilot NAS", "--reason", "again"));
+        assertTrue(output.toString().contains("already enrolled"), output.toString());
+
+        server.close();
+        server = MasterServer.start(testConfig(), dir);
+        config = operatorConfig(dir);
+        String jobId = onBroker(() -> {
+            server.verifiers().register(worker.publicKeyEncoded(), java.util.Set.of("fp"));
+            String id = server.verificationJobs().submit(new VerificationJobQueue.Job(null, "r", 1,
+                    "player", "r#1#2", "fp", "s3k:0:0", "sonic", 100, 1, 101,
+                    "aa", "bb", false, 0), Long.MAX_VALUE);
+            server.verificationJobs().onRecordingUploaded("aa", "player");
+            server.verificationJobs().lease(fingerprint, java.util.Set.of("fp")).orElseThrow();
+            return id;
+        });
+        assertEquals(0, verifierEnrollment(config, output, "list"));
+        assertTrue(output.toString().contains(fingerprint)
+                && output.toString().contains("\"active\" : true")
+                && output.toString().contains("\"registered\" : true")
+                && output.toString().contains("pilot NAS"), output.toString());
+
+        assertEquals(0, verifierEnrollment(config, output, "revoke", "--fingerprint", fingerprint,
+                "--revoked-by", "Operator B", "--reason", "host decommissioned"), output.toString());
+        assertTrue(output.toString().contains("returned 1 leased job"), output.toString());
+        assertEquals(VerificationJobQueue.State.QUEUED,
+                onBroker(() -> server.verificationJobs().stateOf(jobId)),
+                "a revoked worker's lease returns to the queue at once");
+        assertTrue(onBroker(() -> server.verifiers().registered(fingerprint)).isEmpty());
+        String log = Files.readString(audit);
+        for (String field : List.of("\"action\":\"verifier-enrollment:enroll\"",
+                "\"action\":\"verifier-enrollment:revoke\"", "pilot NAS", "host decommissioned")) {
+            assertTrue(log.contains(field), log);
+        }
+
+        server.close();
+        server = MasterServer.start(testConfig(), dir);
+        assertThrows(VerifierRegistry.NotEnrolledException.class, () -> onBroker(() ->
+                server.verifiers().register(worker.publicKeyEncoded(), java.util.Set.of("fp"))),
+                "revocation survives a restart");
+    }
+
+    private <T> T onBroker(java.util.concurrent.Callable<T> action) throws Exception {
+        var result = new java.util.concurrent.CompletableFuture<T>();
+        server.execute(() -> {
+            try {
+                result.complete(action.call());
+            } catch (Throwable failure) {
+                result.completeExceptionally(failure);
+            }
+        });
+        try {
+            return result.get(10, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException failure) {
+            if (failure.getCause() instanceof RuntimeException runtime) throw runtime;
+            throw failure;
+        }
+    }
+
+    private static int verifierEnrollment(Path config, StringBuilder output, String... command) {
+        var out = new java.io.ByteArrayOutputStream();
+        var err = new java.io.ByteArrayOutputStream();
+        String[] args = new String[command.length + 2];
+        args[0] = "--config";
+        args[1] = config.toString();
+        System.arraycopy(command, 0, args, 2, command.length);
+        int status = VerifierEnrollmentMain.run(args, new java.io.PrintStream(out, true),
+                new java.io.PrintStream(err, true));
+        output.setLength(0);
+        output.append(out).append(err);
+        return status;
+    }
+
+    @Test
     void failedAdminAuditDoesNotCommitSanction(@TempDir Path dir) throws Exception {
         server = MasterServer.start(testConfig(), dir);
         Files.createDirectory(dir.resolve("admin-audit.jsonl"));

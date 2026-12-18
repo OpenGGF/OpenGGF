@@ -261,6 +261,7 @@ Not part of the 0.8 launch. Rehearse workers only on an isolated master with
 test identities, fresh data and secrets distinct from production. A matching
 worker enables casual spot checks, and by default one accepted failure bans a
 player permanently. Read the [verifier decision](../../docs/architecture/audits/2026-12-16-multiplayer-security-08.md#verifier-decision)
+and the [official-room verification plan](../../docs/architecture/plans/2026-12-18-official-room-verification.md)
 first.
 
 Create the registration token, add
@@ -288,8 +289,31 @@ docker compose --env-file "$OPERATOR_DIR/deployment.env" -f racing/deploy/compos
 
 Do not use `--scale verifier-1=2`: replicas would share one signing identity.
 Add explicit services with unique data volumes, or run standalone workers.
+
 `service_healthy` gates initial startup; workers also retry registration and later
 connection failures. Each verifier is capped at two CPUs/4 GiB with a 2 GiB heap.
+
+The registration token only turns registration on. Each worker also needs its
+own enrollment, so it can be admitted and revoked on its own. Print the
+worker's key fingerprint from its data volume, then enroll it on the master's
+host with the operator's name, who runs the worker, and why:
+
+```bash
+# Standalone worker volume (with Compose: ... run --rm --no-deps verifier-1 --data /data --print-identity)
+docker run --rm --mount type=volume,src=openggf-verifier-1-data,dst=/data \
+  "openggf-racing-verifier:$IMAGE_TAG" --data /data --print-identity
+docker exec -e JAVA_TOOL_OPTIONS=-Xmx64m openggf-master \
+  /opt/openggf/bin/racing-server verifier-enrollment --config /config/master.yaml \
+  enroll --fingerprint <hex> --enrolled-by "<operator>" --operated-by "<worker host and admin>" \
+  --reason "<why>"
+```
+
+A worker that is not enrolled logs its fingerprint and keeps retrying. To
+remove one worker, `verifier-enrollment ... revoke --fingerprint <hex>
+--revoked-by "<operator>" --reason "<why>"`: its token stops working at once
+and its unfinished jobs go back to the queue for another worker. `list` shows
+each enrollment and whether that worker is registered now. A worker can
+download only the recording of a job it currently leases.
 
 For standalone containers, also mount the token into the master
 (`--mount "type=bind,src=$OPERATOR_DIR/verifier-token,dst=/run/secrets/verifier_registration_token,readonly"`),
@@ -349,7 +373,8 @@ verified room can be exercised without waiting weeks for normal trust promotion.
 Use that `master/` as the isolated master's writable `/data`, with permissions for
 UID 10001; keep `client/` outside its mount. Never use a production data directory.
 Configure TLS and start a separately running verifier with the S1 ROM and matching
-build. Then, from the repository root:
+build, and [enroll its key](#optional-verification-workers) on the fixture master.
+Then, from the repository root:
 
 ```bash
 target/racing-server/dist/bin/racing-server deployment-smoke run \

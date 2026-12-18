@@ -132,6 +132,37 @@ class TestSqliteIdentityStore {
     }
 
     @Test
+    void verifierEnrollmentsKeepOneActiveRecordAndTheirHistoryAcrossReopen(@TempDir Path dir) {
+        Path db = dir.resolve("ids.db");
+        String worker = "b".repeat(64);
+        try (SqliteIdentityStore store = new SqliteIdentityStore(db)) {
+            assertTrue(store.addVerifierEnrollment(new IdentityStore.VerifierEnrollmentRecord(
+                    worker, "Operator A", "worker host 1", "pilot", 1000, 0, null, null)));
+            assertFalse(store.addVerifierEnrollment(new IdentityStore.VerifierEnrollmentRecord(
+                    worker, "Operator B", "worker host 2", "duplicate", 2000, 0, null, null)),
+                    "one worker key holds at most one active enrollment");
+            assertTrue(store.activeVerifierEnrollment("c".repeat(64)).isEmpty());
+        }
+        try (SqliteIdentityStore store = new SqliteIdentityStore(db)) {
+            var active = store.activeVerifierEnrollment(worker).orElseThrow();
+            assertEquals("Operator A", active.enrolledBy());
+            assertEquals("worker host 1", active.operatedBy());
+            assertTrue(store.revokeVerifierEnrollment(worker, "Operator B", "key exposed", 3000));
+            assertFalse(store.revokeVerifierEnrollment(worker, "Operator B", "again", 4000));
+            assertTrue(store.activeVerifierEnrollment(worker).isEmpty());
+        }
+        try (SqliteIdentityStore store = new SqliteIdentityStore(db)) {
+            var history = store.verifierEnrollments();
+            assertEquals(1, history.size());
+            assertFalse(history.getFirst().active());
+            assertEquals(3000, history.getFirst().revokedAtMillis());
+            assertEquals("key exposed", history.getFirst().revocationReason());
+            assertTrue(store.activeVerifierEnrollment(worker).isEmpty(),
+                    "revocation survives a restart");
+        }
+    }
+
+    @Test
     void newIdentityCacheBoundsAndResetsOnEviction() {
         long[] now = {1000};
         NewIdentityCache cache = new NewIdentityCache(2, 10_000, () -> now[0]);

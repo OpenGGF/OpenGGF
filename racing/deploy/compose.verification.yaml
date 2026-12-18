@@ -4,6 +4,9 @@
 #     -f racing/deploy/compose.yaml -f racing/deploy/compose.verification.yaml up -d --wait
 # That master's master.yaml also needs
 #   verifierRegistrationTokenFile: /run/secrets/verifier_registration_token
+# The token only turns registration on: enroll each worker's key with
+#   racing-server verifier-enrollment ... enroll --fingerprint <hex> ...
+# (print it with: verifier --data /data --print-identity).
 # A matching worker enables casual spot checks, and one accepted failure can ban a
 # player. See README "Optional verification workers" before enabling it.
 

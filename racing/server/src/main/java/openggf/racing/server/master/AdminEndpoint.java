@@ -20,8 +20,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Loopback-only operator endpoint for readiness, sanctions, host admissions, attack mode,
- * and audit access.
+ * Loopback-only operator endpoint for readiness, sanctions, host admissions, verifier
+ * enrollments, attack mode, and audit access.
  */
 final class AdminEndpoint implements AutoCloseable {
     private static final int MAX_BODY_BYTES = 64 * 1024;
@@ -57,6 +57,7 @@ final class AdminEndpoint implements AutoCloseable {
         http.createContext("/admin/sanction", endpoint::sanction);
         http.createContext("/admin/attack-mode", endpoint::attackMode);
         http.createContext("/admin/host-admission/", endpoint::hostAdmission);
+        http.createContext("/admin/verifier-enrollment/", endpoint::verifierEnrollment);
         http.createContext("/admin/audit", endpoint::audit);
         http.createContext("/admin/health", endpoint::health);
         http.setExecutor(executor);
@@ -213,6 +214,131 @@ final class AdminEndpoint implements AutoCloseable {
                 row.put("withdrawalReason", admission.withdrawalReason());
                 rows.add(row);
             }
+            byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(rows);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, json.length);
+            exchange.getResponseBody().write(json);
+            exchange.close();
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    /**
+     * Operator enrollment of verifier signing keys. Like host admissions, the check, the audit
+     * record and the change run together on the broker loop.
+     */
+    private void verifierEnrollment(HttpExchange exchange) throws IOException {
+        if (!authorize(exchange)) {
+            return;
+        }
+        switch (exchange.getRequestURI().getPath()) {
+            case "/admin/verifier-enrollment/enroll" -> enrollVerifier(exchange);
+            case "/admin/verifier-enrollment/revoke" -> revokeVerifier(exchange);
+            case "/admin/verifier-enrollment/list" -> listVerifiers(exchange);
+            default -> respond(exchange, 404, "not found");
+        }
+    }
+
+    private void enrollVerifier(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        try {
+            Map<String, Object> body = body(exchange);
+            String fingerprint = fingerprint(body);
+            String enrolledBy = operatorText(body, "enrolledBy");
+            String operatedBy = operatorText(body, "operatedBy");
+            String reason = operatorText(body, "reason");
+            runBroker(() -> {
+                boolean active = master.verifierEnrollments().stream().anyMatch(enrollment ->
+                        enrollment.active() && enrollment.workerId().equals(fingerprint));
+                if (active) {
+                    throw new Refused(409, "verifier key is already enrolled");
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("fingerprint", fingerprint);
+                details.put("enrolledBy", enrolledBy);
+                details.put("operatedBy", operatedBy);
+                appendAudit("verifier-enrollment:enroll", reason, System.currentTimeMillis(),
+                        details);
+                master.enrollVerifier(fingerprint, enrolledBy, operatedBy, reason);
+            });
+            respond(exchange, 200, "ok");
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void revokeVerifier(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        try {
+            Map<String, Object> body = body(exchange);
+            String fingerprint = fingerprint(body);
+            String revokedBy = operatorText(body, "revokedBy");
+            String reason = operatorText(body, "reason");
+            AtomicReference<Integer> released = new AtomicReference<>();
+            runBroker(() -> {
+                boolean active = master.verifierEnrollments().stream().anyMatch(enrollment ->
+                        enrollment.active() && enrollment.workerId().equals(fingerprint));
+                if (!active) {
+                    throw new Refused(404, "no active enrollment for this verifier key");
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("fingerprint", fingerprint);
+                details.put("revokedBy", revokedBy);
+                appendAudit("verifier-enrollment:revoke", reason, System.currentTimeMillis(),
+                        details);
+                released.set(master.revokeVerifier(fingerprint, revokedBy, reason));
+            });
+            respond(exchange, 200, "ok: returned " + released.get()
+                    + " leased job(s) to the queue");
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void listVerifiers(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "GET")) {
+            return;
+        }
+        try {
+            java.util.List<Map<String, Object>> rows = new java.util.ArrayList<>();
+            runBroker(() -> {
+                for (IdentityStore.VerifierEnrollmentRecord enrollment
+                        : master.verifierEnrollments()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("fingerprint", enrollment.workerId());
+                    row.put("active", enrollment.active());
+                    row.put("enrolledBy", enrollment.enrolledBy());
+                    row.put("operatedBy", enrollment.operatedBy());
+                    row.put("reason", enrollment.reason());
+                    row.put("enrolledAt", java.time.Instant.ofEpochMilli(
+                            enrollment.enrolledAtMillis()).toString());
+                    row.put("revokedAt", enrollment.active() ? null : java.time.Instant
+                            .ofEpochMilli(enrollment.revokedAtMillis()).toString());
+                    row.put("revokedBy", enrollment.revokedBy());
+                    row.put("revocationReason", enrollment.revocationReason());
+                    // Live state: whether the worker is registered now, and for which builds.
+                    var live = enrollment.active()
+                            ? master.verifiers().registered(enrollment.workerId())
+                            : java.util.Optional.<VerifierRegistry.Worker>empty();
+                    row.put("registered", live.isPresent());
+                    row.put("buildFingerprints", live.map(worker ->
+                            worker.fingerprints().stream().sorted().toList()).orElse(null));
+                    rows.add(row);
+                }
+            });
             byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(rows);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, json.length);

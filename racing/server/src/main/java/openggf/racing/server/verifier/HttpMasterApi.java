@@ -3,6 +3,7 @@ package openggf.racing.server.verifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import openggf.racing.server.config.SecretFile;
+import openggf.racing.server.master.VerifierRegistrationProof;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
@@ -18,6 +19,7 @@ import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongSupplier;
 
 /** HTTP(S) transport from {@link VerifierWorker} to the master's verifier routes. */
 final class HttpMasterApi implements VerifierWorker.MasterApi {
@@ -25,23 +27,39 @@ final class HttpMasterApi implements VerifierWorker.MasterApi {
     private static final int OK = 200;
     private static final int NO_CONTENT = 204;
     private static final int UNAUTHORIZED = 401;
+    private static final int FORBIDDEN = 403;
     private static final int CONFLICT = 409;
 
     private record Credentials(String workerId, String workerToken) { }
 
     private record Registration(byte[] publicKeyEncoded, Set<String> fingerprints) { }
 
+    /** Signs with the private half of the worker key the master has enrolled. */
+    @FunctionalInterface
+    interface Signer {
+        byte[] sign(byte[] message) throws Exception;
+    }
+
     private final String base;
     private final String registrationToken;
+    private final Signer signer;
+    private final LongSupplier clock;
     private final HttpClient client;
     // The replay heartbeat thread reads credentials while the cycle thread may re-register.
     private volatile Credentials credentials;
     private volatile Registration registration;
     private volatile boolean credentialsRejected;
 
-    HttpMasterApi(String base, String registrationToken, boolean trustInsecure) {
+    HttpMasterApi(String base, String registrationToken, boolean trustInsecure, Signer signer) {
+        this(base, registrationToken, trustInsecure, signer, System::currentTimeMillis);
+    }
+
+    HttpMasterApi(String base, String registrationToken, boolean trustInsecure, Signer signer,
+                  LongSupplier clock) {
         this.base = base;
         this.registrationToken = SecretFile.requireToken(registrationToken);
+        this.signer = java.util.Objects.requireNonNull(signer, "signer");
+        this.clock = java.util.Objects.requireNonNull(clock, "clock");
         HttpClient.Builder builder = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10));
         if (trustInsecure) builder.sslContext(insecureSslContext());
@@ -50,10 +68,16 @@ final class HttpMasterApi implements VerifierWorker.MasterApi {
 
     @Override
     public String register(byte[] publicKeyEncoded, Set<String> fingerprints) {
+        String workerId = com.openggf.net.identity.PlayerIdentity.fingerprintOf(publicKeyEncoded);
         try {
+            long issuedAt = clock.getAsLong();
+            byte[] proof = signer.sign(VerifierRegistrationProof.canonicalBytes(
+                    publicKeyEncoded, fingerprints, issuedAt));
             byte[] body = JSON.writeValueAsBytes(Map.of(
                     "pubKeyBase64", Base64.getEncoder().encodeToString(publicKeyEncoded),
-                    "fingerprints", fingerprints));
+                    "fingerprints", fingerprints,
+                    "issuedAtMillis", issuedAt,
+                    "proofBase64", Base64.getEncoder().encodeToString(proof)));
             HttpResponse<String> response = send(HttpRequest.newBuilder(
                             URI.create(base + "/verifier/register"))
                     .header("Authorization", "Bearer " + registrationToken)
@@ -61,6 +85,17 @@ final class HttpMasterApi implements VerifierWorker.MasterApi {
                     .timeout(Duration.ofSeconds(30))
                     .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(),
                     HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == FORBIDDEN) {
+                throw new IllegalStateException("verifier " + workerId
+                        + " is not enrolled on this master; its operator must run"
+                        + " racing-server verifier-enrollment enroll --fingerprint " + workerId);
+            }
+            if (response.statusCode() == UNAUTHORIZED) {
+                throw new IllegalStateException("verifier registration refused: check the"
+                        + " registration token and that this machine's clock is within "
+                        + VerifierRegistrationProof.MAX_SKEW_MILLIS / 60_000
+                        + " minutes of the master's");
+            }
             requireStatus(response.statusCode(), OK);
             JsonNode json = JSON.readTree(response.body());
             credentials = new Credentials(json.get("workerId").asText(),
@@ -68,6 +103,8 @@ final class HttpMasterApi implements VerifierWorker.MasterApi {
             registration = new Registration(publicKeyEncoded.clone(), Set.copyOf(fingerprints));
             credentialsRejected = false;
             return credentials.workerToken();
+        } catch (IllegalStateException refused) {
+            throw refused;
         } catch (Exception failure) {
             throw new IllegalStateException("verifier registration failed", failure);
         }
