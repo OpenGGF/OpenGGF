@@ -51,6 +51,7 @@ TOOLS = {
     "capture-lobby": "openggf.racing.server.tools.TimeAttackLobbyVideoTool",
     "rehearse": "openggf.racing.server.tools.MultiplayerRehearsalTool",
     "track-profiles": "openggf.racing.server.tools.TrackProfileExportTool",
+    "fingerprint": "openggf.racing.server.tools.DeterminismFingerprintTool",
 }
 # Package roots of test frameworks that must never reach a server runtime. Maven's runtime scope
 # keeps them out; this check makes a regression (a stale or test-scope classpath) fail loudly.

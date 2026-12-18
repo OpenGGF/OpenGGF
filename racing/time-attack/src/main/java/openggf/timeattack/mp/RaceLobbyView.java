@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -74,6 +75,10 @@ public final class RaceLobbyView {
     private int resultsScroll;
     private int resultsVisible = 1;
     private int resultsTotal;
+    /** An official room's clock (the master starts its rounds); null in a player's room. */
+    private LongSupplier officialClock;
+    /** When this client first saw a player ready between rounds, for the auto-start estimate. */
+    private long officialReadySince = -1;
     /** Players on one page of the roster card, from the last drawn screen height. */
     private int playersPerPage = RaceLobbyScreen.playersPerPage(224, true);
 
@@ -122,6 +127,15 @@ public final class RaceLobbyView {
         chatModeChosen = Objects.requireNonNull(listener, "listener");
     }
 
+    /**
+     * Marks the room as official: the master starts its rounds (see {@link OfficialRooms}), so the
+     * lobby shows when the next one starts instead of a host, and {@code clockMillis} times the
+     * estimate from when this client saw the first player ready.
+     */
+    public void setOfficialRoom(LongSupplier clockMillis) {
+        officialClock = Objects.requireNonNull(clockMillis, "clockMillis");
+    }
+
     /** The view is drawn over the lobby level: its hint says how to play once ready. */
     public void setLevelBehind(boolean behind) {
         levelBehind = behind;
@@ -160,6 +174,7 @@ public final class RaceLobbyView {
     public void update(ViewInput input) {
         keys = MenuPage.Keys.of(input, keys);
         reconcileChatMode();
+        observeOfficialReadiness();
         if (quickChat.isOpen()) {
             quickChat.update(input, phrase -> {
                 coordinator.sendQuickChat(phrase);
@@ -346,6 +361,34 @@ public final class RaceLobbyView {
                 || phase == ClientRaceSession.Phase.VOTE;
     }
 
+    /** Mirrors the master's auto-start clock: it runs from the first ready between rounds. */
+    private void observeOfficialReadiness() {
+        if (officialClock == null) return;
+        ClientRaceSession race = coordinator.session();
+        boolean anyoneReady = betweenRounds() && race.players().stream().anyMatch(player -> race.isReady(player.slot()));
+        if (!anyoneReady) officialReadySince = -1;
+        else if (officialReadySince < 0) officialReadySince = officialClock.getAsLong();
+    }
+
+    /**
+     * When an official room's next round starts, as this client can tell: the master starts it once
+     * everyone present is ready, or {@link OfficialRooms#AUTO_START_WAIT_MILLIS} after the first ready.
+     */
+    private RaceLobbyScreen.Note officialStart(ClientRaceSession race) {
+        if (race.phase() == ClientRaceSession.Phase.ROUND_END)
+            return new RaceLobbyScreen.Note("Next round after the results", HudTextLayout.MUTED, true);
+        if (race.phase() == ClientRaceSession.Phase.VOTE)
+            return new RaceLobbyScreen.Note("Next round after the vote", HudTextLayout.MUTED, true);
+        boolean anyoneReady = race.players().stream().anyMatch(player -> race.isReady(player.slot()));
+        if (!anyoneReady) return new RaceLobbyScreen.Note("Ready up to start", HudTextLayout.MUTED, true);
+        if (everyoneReadyEnough()) return new RaceLobbyScreen.Note("Starting now", RaceLobbyScreen.READY, true);
+        long now = officialClock.getAsLong();
+        long since = officialReadySince < 0 ? now : officialReadySince;
+        long left = Math.max(0, since + OfficialRooms.AUTO_START_WAIT_MILLIS - now);
+        return new RaceLobbyScreen.Note(left == 0 ? "Starting now" : "Starts in " + (left + 999) / 1000 + " s",
+                HudTextLayout.GOLD, true);
+    }
+
     /** The room's rule does not wait, or every present player is ready. */
     private boolean everyoneReadyEnough() {
         return !coordinator.session().readyRequired() || coordinator.session().playersNotReady().isEmpty();
@@ -463,7 +506,8 @@ public final class RaceLobbyView {
                     : player.character().toUpperCase(java.util.Locale.ROOT);
             rows.add(new RaceLobbyScreen.Player(player.displayName(), nameColour(player.slot()),
                     race.isReady(player.slot()), player.slot() == race.localSlot(),
-                    i == 0 ? "HOST" : player.newPlayer() ? "NEW" : "", character));
+                    // An official room has no host: the master runs it.
+                    i == 0 && officialClock == null ? "HOST" : player.newPlayer() ? "NEW" : "", character));
         }
         boolean secondaryCard = true;
         playersPerPage = RaceLobbyScreen.playersPerPage(height, secondaryCard);
@@ -484,6 +528,7 @@ public final class RaceLobbyView {
                     HudTextLayout.GOLD, true));
         }
         status.add(readiness(race));
+        if (officialClock != null && betweenRounds()) status.add(officialStart(race));
         if (notice != null) status.add(new RaceLobbyScreen.Note(notice, HudTextLayout.GOLD, true));
 
         boolean ready = race.isLocalReady();
@@ -761,7 +806,7 @@ public final class RaceLobbyView {
 
     /** The room facts' labels, which set their value column. */
     private static List<String> factLabels() {
-        return List.of("Room", "Next", "Phase", "Ready rule", "Room chat", "Results", "Ready", "Notice");
+        return List.of("Room", "Next", "Phase", "Start", "Ready rule", "Room chat", "Results", "Ready", "Notice");
     }
 
     List<DetailLine> detailLines(int width) {
@@ -774,6 +819,10 @@ public final class RaceLobbyView {
         fact(lines, "Room", race.room() == null ? "Connecting..." : race.room().name(), factRoom);
         fact(lines, "Next", nextTrackWords(race.room()), factRoom);
         fact(lines, "Phase", MenuPage.sentence(phaseLabel()), factRoom);
+        if (officialClock != null) {
+            fact(lines, "Start", "Official room: the server starts each round once everyone is ready, or "
+                    + OfficialRooms.AUTO_START_WAIT_MILLIS / 1000 + " s after the first player readies", factRoom);
+        }
         fact(lines, "Ready rule", MenuPage.sentence(ruleLabel(race.readyRule())), factRoom);
         fact(lines, "Room chat", MenuPage.sentence(race.chatMode().label()), factRoom);
         if (race.room() != null) {

@@ -107,14 +107,17 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         final AtomicBoolean countPublishPending = new AtomicBoolean();
         final ArrayDeque<WorkBudget.Task> pendingVerdicts = new ArrayDeque<>();
         final ArrayDeque<WorkBudget.Task> pendingBroker = new ArrayDeque<>();
+        // Official rooms only: starts rounds in place of a host, on the room's loop.
+        final OfficialRoundPolicy policy;
         String lastTrack;
         String lastChatMode;
 
         RelayLifetime(SessionRegistry.RoomEntry entry, RoomAccess access,
-                      WorkBudget.Reservation retirement) {
+                      WorkBudget.Reservation retirement, OfficialRoundPolicy policy) {
             this.entry = entry;
             this.access = access;
             this.retirement = retirement;
+            this.policy = policy;
             lastTrack = trackKey(entry.descriptor()) + "|" + entry.descriptor().mode();
             lastChatMode = access.room().descriptor().chatMode();
         }
@@ -335,11 +338,26 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
     @Override
     public CompletableFuture<PreparedRoom> prepareRelayRoom(SessionRegistry.RoomEntry entry,
                                                            RoomPassword password) {
+        return prepare(entry, password, null);
+    }
+
+    /**
+     * Prepares an official room: a public relay room with no owner whose rounds
+     * {@link OfficialRoundPolicy} starts. Publish it with no invite service.
+     */
+    public CompletableFuture<PreparedRoom> prepareOfficialRoom(SessionRegistry.RoomEntry entry,
+                                                              OfficialRoomConfig official) {
+        return prepare(entry, null, new OfficialRoundPolicy(official, clock));
+    }
+
+    private CompletableFuture<PreparedRoom> prepare(SessionRegistry.RoomEntry entry,
+                                                    RoomPassword password,
+                                                    OfficialRoundPolicy policy) {
         RelayLifetime lifetime;
         synchronized (lifetimes) {
             if (closed) return CompletableFuture.failedFuture(
                     new IllegalStateException("relay manager is closed"));
-            lifetime = buildRoom(entry, password);
+            lifetime = buildRoom(entry, password, policy);
         }
         RoomAccess access = lifetime.access;
         return access.room().ready().handle((ignored, failure) -> {
@@ -382,12 +400,13 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         }
     }
 
-    private RelayLifetime buildRoom(SessionRegistry.RoomEntry entry, RoomPassword password) {
+    private RelayLifetime buildRoom(SessionRegistry.RoomEntry entry, RoomPassword password,
+                                    OfficialRoundPolicy policy) {
         WorkBudget.Reservation retirement = WorkBudget.PROCESS.tryReserve(lifecycleWork,
                 lifecycleWork, new WorkBudget.Cost(1, 0)).orElseThrow(
                         () -> new IllegalStateException("relay retirement capacity unavailable"));
         try {
-            return buildRoom(entry, password, retirement);
+            return buildRoom(entry, password, policy, retirement);
         } catch (RuntimeException | Error failure) {
             retirement.close();
             throw failure;
@@ -395,6 +414,7 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
     }
 
     private RelayLifetime buildRoom(SessionRegistry.RoomEntry entry, RoomPassword password,
+                                    OfficialRoundPolicy officialPolicy,
                                     WorkBudget.Reservation retirement) {
         AtomicReference<RelayLifetime> lifetime = new AtomicReference<>();
         ControlMessage.RoomDescriptor descriptor = entry.descriptor();
@@ -405,6 +425,9 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                 entry.determinismFingerprint(), entry.voteTrackKeys(),
                 descriptor.verified(), descriptor.accessPolicy(), password, entry.instanceId(),
                 policy.relayChatMode(descriptor.chatMode()));
+        // The round owner is the room's registered host. An official room registers the master's
+        // own fingerprint, which no member can prove, so nobody in it holds owner powers (start,
+        // rules, chat mode, invites); OfficialRoundPolicy starts its rounds instead.
         RoomHostHooks hooks = new RoomHostHooks(descriptor.maxPlayers() > 8,
                 (fingerprint, memberSince) ->
                         !isNewPlayer(fingerprint)
@@ -448,7 +471,7 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         RoomAccess access = new RoomAccess(room, loop);
         if (!retirement.transfer(access.lifecycleWork()))
             throw new IllegalStateException("relay retirement destination unavailable");
-        RelayLifetime owned = new RelayLifetime(entry, access, retirement);
+        RelayLifetime owned = new RelayLifetime(entry, access, retirement, officialPolicy);
         lifetime.set(owned);
         lifetimes.add(owned);
         return owned;
@@ -474,8 +497,15 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
 
     @Override
     public void hostLeft(String roomId) {
+        retire(roomId, "relay host left");
+    }
+
+    /** Closes a live relay room, telling its members {@code reason}; false when none is open. */
+    public boolean retire(String roomId, String reason) {
         RelayLifetime lifetime = rooms.get(roomId);
-        if (lifetime != null) lifetime.retire("relay host left");
+        if (lifetime == null) return false;
+        lifetime.retire(reason);
+        return true;
     }
 
     public Optional<RoomAccess> find(String roomId) {
@@ -511,6 +541,7 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                             == com.openggf.net.hub.HostRoundEngine.Phase.ROUND_END) {
                         selectSpotChecks(lifetime);
                     }
+                    if (lifetime.policy != null) lifetime.policy.afterTick(access.room());
                     ControlMessage.RoomDescriptor descriptor = access.room().descriptor();
                     String previousMode = lifetime.lastChatMode;
                     if (!descriptor.chatMode().equals(previousMode)) {

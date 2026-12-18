@@ -255,6 +255,71 @@ or a missing or malformed field. Refusals exit with status 1 and usage errors
 with 2. Plan one admitted host and a substitute. Never use
 `deployment-smoke prepare`, a copied test database or lower thresholds for this.
 
+## Official rooms
+
+Official rooms are public Time Attack relay rooms that the master opens and runs
+itself. No player hosts them, so nobody needs host admission for them, and they
+stay listed while empty. The room browser lists them first, marked `OFFICIAL`.
+
+List them in the master YAML as `officialRooms`, or put the same list in its own
+file and name it with `officialRoomsFile` (resolved beside the YAML). Use one or
+the other, not both:
+
+```yaml
+officialRooms:
+  - id: s1-classics                  # lowercase letters, digits and dashes, at most 32
+    name: Sonic 1 Classics           # browser name, at most 64 bytes
+    game: s1                         # s1, s2 or s3k
+    tracks: ["s1:0:0", "s1:1:0", "s1:2:0"]   # game:zone:act, distinct, at most 32
+    determinismFingerprint: "0.8.0:afc7"
+    maxPlayers: 16                   # optional, 1-256, default 16
+    windowMinutes: 5                 # optional round length, 1-10, default 5
+    nextTrack: ROTATION              # optional: ROTATION (default) or VOTE (needs 3 tracks)
+```
+
+At most 16 rooms. Each track must be a Time Attack track of the room's game.
+The master refuses to start on an unknown field, a bad value, a duplicate ID, a
+track it has no profile for, or a room that fails to open within 10 seconds.
+The error names the field, never the file's contents.
+
+`determinismFingerprint` must equal what the players' build computes for its
+ROM, or their joins are refused. Compute it with the release's version on a
+verified ROM:
+
+```bash
+bin/racing-server fingerprint --version 0.8.0 /path/to/sonic1.gen
+```
+
+Rounds start on their own. Nobody in the room can start a round, change the
+ready rule or chat mode, invite or kick. A round starts once every player is
+ready (with up to 5 players; from 6 nobody needs to ready), or 30 seconds after
+the first player readies, whichever comes first. After the results and the vote,
+`ROTATION` moves to the next track in the list and `VOTE` uses the players'
+vote. Trust and chat follow the ordinary relay rules: casual, unverified, the
+master's chat limit, and the same admission rules for NEW players. Clean rounds
+count towards hosting trust as in any relay room. Moderation is by sanction.
+
+If a room stops, the master reopens it after 5 seconds, doubling the wait to a
+minute while it keeps failing. A restart reopens every room. The admin listener
+lists, closes and reopens them by ID. A close kicks the players with a fixed
+message and lasts until `reopen` or the next restart; both are recorded in
+`admin-audit.jsonl`. From the production instance's `openggf-multi/` directory:
+
+```bash
+auth() { printf 'header = "Authorization: Bearer %s"\n' "$(cat secrets/admin-token)"; }
+auth | curl -sS -K - http://127.0.0.1:27901/admin/official-room/list
+auth | curl -sS -K - -d '{"id":"s1-classics","reason":"<why>"}' \
+  http://127.0.0.1:27901/admin/official-room/close
+auth | curl -sS -K - -d '{"id":"s1-classics","reason":"<why>"}' \
+  http://127.0.0.1:27901/admin/official-room/reopen
+```
+
+On production, `ops/prestart.sh` passes `ops/official-rooms.yaml` (the list
+alone, with no `officialRooms:` key) when it exists, and no official rooms when
+it does not. Change the file and restart the instance; check it on Staging first.
+The `official` [rehearsal](../README.md#rehearsing-a-master) checks the first
+listed room with a NEW guest; it expects S1 GHZ1 (`s1:0:0`) as that room's first track.
+
 ## Optional verification workers
 
 Not part of the 0.8 launch. Rehearse workers only on an isolated master with
@@ -534,6 +599,7 @@ Paths are under the instance's `openggf-multi/` (`/AMP/openggf-multi/` in its co
 | `server`, `java` | Symlinks to the active release and runtime |
 | `server.previous`, `java.previous` | What each replaced. `rollback` swaps `server` and `server.previous` |
 | `ops/prestart.sh` | The [production pre-start](amp-production/prestart.sh), installed by the operator |
+| `ops/official-rooms.yaml` | Optional [official rooms](#official-rooms) list, written by the operator |
 | `master.yaml` | Rewritten by `ops/prestart.sh` at every start |
 | `secrets/admin-token` | Generated at first start. Never backed up |
 | `tls/` | Written by the deploy hook. Never backed up |
@@ -549,8 +615,8 @@ The instance replaces two template stages:
   files match their sums and both TLS files exist. It then deletes any verifier
   token and writes `master.yaml` with no verifier setting.
 
-After every start, the console prints `verifier registration off` with the
-release and runtime IDs. `POST https://multi.openggf.com:27900/verifier/register`
+After every start, the console prints `verifier registration off`, whether
+official rooms come from `ops/official-rooms.yaml`, and the release and runtime IDs. `POST https://multi.openggf.com:27900/verifier/register`
 must answer 404.
 
 [`amp_production.py`](amp_production.py) manages the pinned files. Install it on the host as

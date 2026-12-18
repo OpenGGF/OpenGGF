@@ -255,10 +255,15 @@ public final class ServerBrowserView {
             boolean competition = "COMPETITION".equals(room.mode());
             String mode = competition ? "COMPETITION" : "TIME ATTACK";
             int modeWidth = mixedModes || focused ? MenuPage.tagWidth(mode) + 6 : 0;
+            // The server's own rooms (listed first) say so on every row: other rows are players' rooms.
+            boolean official = OfficialRooms.isOfficial(room.roomId());
+            int officialWidth = official ? MenuPage.tagWidth(OFFICIAL_TAG) + 6 : 0;
             // Room names carry the host's display name, in any script.
-            NameFont.draw(canvas, NameFont.fit(room.name(), countX - 8 - MenuPage.MARGIN - 6 - modeWidth),
+            NameFont.draw(canvas, NameFont.fit(room.name(),
+                            countX - 8 - MenuPage.MARGIN - 6 - modeWidth - officialWidth),
                     MenuPage.MARGIN + 6, y, focused ? MenuPage.TEXT : MenuPage.MUTED);
             if (modeWidth > 0) MenuPage.tag(canvas, countX - modeWidth, y + 1, mode, competition ? MenuPage.CYAN : MenuPage.DIM);
+            if (official) MenuPage.tag(canvas, countX - modeWidth - officialWidth, y + 1, OFFICIAL_TAG, MenuPage.GOLD);
             CompactFont.draw(canvas, count, countX, y + 4, 1, MenuPage.TEXT);
             int x = MenuPage.MARGIN + 6;
             String track = MultiplayerHudRenderer.trackLabel(trackKey(room));
@@ -318,6 +323,7 @@ public final class ServerBrowserView {
     }
 
     private static final int CARD_PITCH = 23;
+    private static final String OFFICIAL_TAG = "OFFICIAL";
     private static final int ACTION_PITCH = 12;
 
     private static boolean isProblem(String status) {
@@ -379,8 +385,11 @@ public final class ServerBrowserView {
         if (selected < rooms.size()) {
             ControlMessage.RoomSummary room = rooms.get(selected);
             text.section("Selected room")
-                    .field("Name", room.name())
-                    .field("Mode", "COMPETITION".equals(room.mode()) ? "Competition" : "Time Attack")
+                    .field("Name", room.name());
+            if (OfficialRooms.isOfficial(room.roomId())) {
+                text.field("Host", "None: an official room the server runs. Rounds start on their own.");
+            }
+            text.field("Mode", "COMPETITION".equals(room.mode()) ? "Competition" : "Time Attack")
                     .field("Track", MenuPage.words(MultiplayerHudRenderer.trackLabel(trackKey(room))))
                     .field("Players", room.playerCount() + " of " + room.maxPlayers())
                     .field("Routing", MenuPage.words(room.routing()))

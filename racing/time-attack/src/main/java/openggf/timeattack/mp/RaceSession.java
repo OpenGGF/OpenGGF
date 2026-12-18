@@ -1000,6 +1000,11 @@ public final class RaceSession implements AutoCloseable {
         return hosting;
     }
 
+    /** Whether the room joined is one the master server runs itself (it starts the rounds). */
+    public boolean inOfficialRoom() {
+        return OfficialRooms.isOfficial(masterRoomId);
+    }
+
     /** The committed next round after a vote, or the lobby's current configuration. */
     public ControlMessage.RoundConfig roundConfig() {
         ControlMessage.RoundConfig committed = coordinator == null ? null

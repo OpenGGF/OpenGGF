@@ -474,6 +474,23 @@ under the matching area heading; see the
   any other stored recording. Production still runs with no workers; see the
   [official-room verification plan](docs/architecture/plans/2026-12-18-official-room-verification.md).
 
+- **Multiplayer official rooms** are public rooms that the master runs itself,
+  so there is always somewhere to race even when nobody can host yet. The
+  operator lists them in the master configuration (`officialRooms`, or a file
+  named by `officialRoomsFile`): game, tracks, room size, round length,
+  determinism fingerprint, and whether the next track follows the list or a
+  vote. The master opens them at start, keeps them listed while empty, reopens
+  one that stops, and refuses to start on an invalid entry. Nobody holds host
+  controls: a round starts once everyone is ready, or 30 seconds after the
+  first player readies. The browser lists official rooms first with an
+  OFFICIAL tag, and the lobby shows when the next round starts in place of a
+  Start button. Trust is unchanged: they are casual, unverified Quick Chat
+  relay rooms, NEW players join them under the usual rules, and clean rounds
+  count towards hosting. The admin listener can list, close and reopen them.
+  `racing-server fingerprint` prints a ROM's fingerprint for the configuration,
+  and the production pre-start reads `ops/official-rooms.yaml` when present.
+  The protocol and Mod API are unchanged.
+
 - **Time Attack (Sonic 3 & Knuckles)** adds the acts that end without a results
   tally: Lava Reef 2, Hidden Palace, Sky Sanctuary 2 (Knuckles), Death Egg 2, the
   Death Egg boss act and Doomsday. Each run finishes on the frame the act reaches

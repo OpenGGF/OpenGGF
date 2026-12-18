@@ -33,6 +33,8 @@ import static org.lwjgl.glfw.GLFW.*;
  * room; the guest discovers and joins it; both ready, race S1 GHZ1 from the maintained controller
  * movie to a natural finish and see both standings; the guest leaves and rejoins), {@code private}
  * (password room joined by code: a wrong password is refused, the right one admitted),
+ * {@code official} (one NEW guest: the master's configured official room lists first and is
+ * joined, readied, started with nobody hosting, raced, left and rejoined),
  * {@code down} (browsing a master that is not running shows an error), {@code lan} (master Off,
  * Host LAN and Join LAN by invite) and {@code solo} (master Off, a solo run to the finish).
  *
@@ -480,6 +482,48 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         leaveRoom();
     }
 
+    /**
+     * One NEW guest and an official room the master was configured with (S1 GHZ1 first, the
+     * player build's fingerprint): it is listed first, joined, started by readying with nobody
+     * hosting, raced to a natural finish, and still listed to rejoin after the player leaves.
+     */
+    private void officialGuest() throws Exception {
+        openMenu();
+        browse();
+        awaitListedRoom("official room listed");
+        Object first = ((List<?>) field(field(scene, "browser"), "rooms")).getFirst();
+        String roomId = (String) first.getClass().getMethod("roomId").invoke(first);
+        if (!openggf.timeattack.mp.OfficialRooms.isOfficial(roomId)) {
+            throw new IllegalStateException("the first listed room is not an official room: " + roomId);
+        }
+        event("official-listed", roomId);
+        still("browser-official-listed");
+        selectFirstRoom();
+        capture.tap(GLFW_KEY_ENTER);
+        await(() -> state().equals("LOBBY"), 30 * SECOND, "joined official lobby");
+        chapter("Joined official room");
+        still("official-lobby");
+        readyUp();
+        chapter("Round starts with nobody hosting");
+        raceToFinish();
+        await(() -> !standings().isEmpty(), 60 * SECOND, "own standing");
+        event("standings", String.valueOf(standings()));
+        // The round runs to the room's configured window (at most ten minutes), then its results.
+        await(() -> state().equals("LOBBY"), 12 * 60 * SECOND, "lobby after round");
+        event("round-closed", "state=" + state());
+        still("official-after-round");
+        leaveRoom();
+        capture.frames(2 * SECOND);
+        if (!state().equals("BROWSING")) browse();
+        awaitListedRoom("official room listed after leaving");
+        selectFirstRoom();
+        capture.tap(GLFW_KEY_ENTER);
+        await(() -> state().equals("LOBBY"), 30 * SECOND, "rejoined official lobby");
+        chapter("Rejoined official room");
+        still("official-rejoined");
+        leaveRoom();
+    }
+
     private void privateHost() throws Exception {
         openMenu();
         browse();
@@ -631,6 +675,7 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         switch (scenario + ":" + role) {
             case "relay:host" -> relayHost();
             case "relay:guest" -> relayGuest();
+            case "official:guest" -> officialGuest();
             case "private:host" -> privateHost();
             case "private:guest" -> privateGuest();
             case "down:guest" -> serviceDown();

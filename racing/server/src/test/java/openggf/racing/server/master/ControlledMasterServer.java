@@ -65,6 +65,29 @@ public final class ControlledMasterServer {
         completed.get(5, TimeUnit.SECONDS);
     }
 
+    /**
+     * Runs one relay tick and waits until the room has ticked after everything it had already
+     * handled, so a test can rely on the room having seen messages it observed on the wire.
+     */
+    public void tick(String roomId) throws Exception {
+        CompletableFuture<Void> completed = new CompletableFuture<>();
+        server.execute(() -> {
+            try {
+                RelayRoomManager.RoomAccess access = server.relays().find(roomId).orElseThrow();
+                server.relays().tickAll();
+                access.loop().execute(() -> server.execute(() -> completed.complete(null)));
+            } catch (Throwable failure) {
+                completed.completeExceptionally(failure);
+            }
+        });
+        completed.get(5, TimeUnit.SECONDS);
+    }
+
+    /** Advances the server clock; scheduled ticks observe it on their next run. */
+    public void advance(long millis) {
+        offsetMillis.addAndGet(millis);
+    }
+
     /** Advances race wall time after a client-side attempt-start barrier. */
     public void advanceRaceTime(String roomId, long millis) throws Exception {
         CompletableFuture<Void> completed = new CompletableFuture<>();

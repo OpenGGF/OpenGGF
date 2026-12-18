@@ -79,6 +79,32 @@ class ProductionToolTests(unittest.TestCase):
         with self.assertRaisesRegex(ap.OpsError, "does not match its recorded digest"):
             ap.verify(self.instance)
 
+    def prestart(self):
+        """Runs the shipped pre-start against the pinned test install and returns master.yaml."""
+        import subprocess
+        (self.base / "tls").mkdir(exist_ok=True)
+        for pem in ("fullchain.pem", "privkey.pem"):
+            (self.base / "tls" / pem).write_text("pem")
+        script = Path(__file__).resolve().parent / "amp-production" / "prestart.sh"
+        result = subprocess.run(["bash", str(script), f"{self.base}/", "27900", "27901", "QUICK_CHAT", "3", "512"],
+                                capture_output=True, text=True, check=True)
+        return result.stdout, (self.base / "master.yaml").read_text()
+
+    def test_prestart_passes_official_rooms_only_when_the_operator_list_exists(self):
+        self.install()
+        self.install_runtime()
+        console, yaml = self.prestart()
+        self.assertNotIn("\nofficialRoomsFile:", yaml)
+        self.assertIn("no official rooms", console)
+        self.assertFalse(ap.status(self.instance)["officialRoomsFile"])
+        (self.base / "ops").mkdir()
+        (self.base / "ops" / "official-rooms.yaml").write_text("[]\n")
+        console, yaml = self.prestart()
+        self.assertIn(f"\nofficialRoomsFile: {self.base}/ops/official-rooms.yaml\n", yaml)
+        self.assertIn("official rooms from ops/official-rooms.yaml", console)
+        self.assertIn("verifier registration off", console)
+        self.assertTrue(ap.status(self.instance)["officialRoomsFile"])
+
     def test_verify_rejects_an_added_file(self):
         self.install()
         self.install_runtime()
