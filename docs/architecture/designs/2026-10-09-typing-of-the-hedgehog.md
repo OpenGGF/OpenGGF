@@ -1565,3 +1565,12 @@ snaps to Sonic's x and drops onto his spot in about 34 rows. From a standstill h
 only about 27 pixels in that time. He is usually pinned at the left gate, so the only open
 side would take him under the hovering robot and onto its far side. A probe that opened the
 dodge word when a box dropped onto his spot arrived too late to help and was not kept.
+
+A completed dodge word is never dropped: if Sonic is mid-strike it waits, and a walk back to
+his fight spot gives way. An open word stays up until the boss's attack cycle ends, so a threat
+drifting out of range does not swap it for a fresh one. A hit uses up that attack's dodge, as
+an evade does. A hazard coming down from above (Final Zone's plasma) opens the word by its time
+to reach his height as well as by its horizontal approach. With that, five of Final Zone's seven
+plasma drops were dodged in the v5 capture, up from two. The rest of the misses are the
+pacing of the stock attacks: Silver Sonic's dash, Green Hill's swing and the plasma drop give
+about 27 to 60 rows from the first sign to contact, and the 60 WPM demo typist needs 40 to 70.

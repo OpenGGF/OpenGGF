@@ -88,10 +88,15 @@ final class GenuineBoss implements BossFight {
     private int windowRows;
 
     private int dodgeId = -1;
+    /** The boss attack cycle the open dodge word answers; it stays up until that attack ends. */
+    private int dodgeCycle = -1;
     private java.util.Map<Integer, Integer> lastGaps = new java.util.HashMap<>();
     /** Each touch box's centre x on the previous row, by slot: how fast a threat is closing. */
     private java.util.Map<Integer, Integer> lastBoxX = new java.util.HashMap<>();
     private java.util.Map<Integer, Integer> boxX = new java.util.HashMap<>();
+    /** Each touch box's centre y on the previous row, by slot: a hazard coming down on him. */
+    private java.util.Map<Integer, Integer> lastBoxY = new java.util.HashMap<>();
+    private java.util.Map<Integer, Integer> boxY = new java.util.HashMap<>();
     /** Rows the dodge word has stayed open without a closing threat. */
     private int openRows;
     /** Rows a dodge word stays open after its threat stops closing in. */
@@ -119,6 +124,8 @@ final class GenuineBoss implements BossFight {
     private int moveRows;
     /** The evaded threat's slot (or -1 for a walk back to the fight spot). */
     private int moveThreat = -1;
+    /** A typed dodge word waiting for Sonic to finish a strike before he evades. */
+    private boolean evadePending;
     private final DodgeLock dodgeLock = new DodgeLock();
     /** A typed jump waiting for its threat to arrive: the threat's slot (-1: none), rise and rows waited. */
     private int jumpSlot = -1;
@@ -255,6 +262,9 @@ final class GenuineBoss implements BossFight {
         lastBoxX = boxX;
         boxX = new java.util.HashMap<>();
         for (var box : boxes) boxX.merge(box.slot(), box.x(), (a, b) -> a);
+        lastBoxY = boxY;
+        boxY = new java.util.HashMap<>();
+        for (var box : boxes) boxY.merge(box.slot(), box.y(), (a, b) -> a);
         observeBoss(control);
         aim = beaten ? null : strikeAim(primary, boxes, camX, camY, camW, camH, course.anchorX(), course.anchorY());
         if (entrance != Entrance.DONE) {
@@ -263,6 +273,7 @@ final class GenuineBoss implements BossFight {
         }
         if (move != Move.NONE) advanceMove(course);
         if (jumpSlot >= 0) awaitJump(course);
+        if (evadePending) evadeWhenFree(course);
         if (primary != null) dodgeLock.observe(primary.attackCycle());
         if (beaten) {
             defeatRows++;
@@ -500,7 +511,14 @@ final class GenuineBoss implements BossFight {
             Integer seen = lastBoxX.get(box.slot());
             int closingX = seen == null ? 0 : Math.abs(seen - sx) - Math.abs(box.x() - sx);
             boolean soon = closingX > 0 && gapX <= closingX * DODGE_LEAD_ROWS;
-            if (gapY > DODGE_RANGE_Y || (gapX > DODGE_RANGE_X && !soon)) continue;
+            // A hazard coming down on him from above (Final Zone's plasma, Green Hill's swinging
+            // ball) counts by its time to reach his height too, so the word opens while there is
+            // time to type it.
+            Integer seenY = lastBoxY.get(box.slot());
+            int closingY = seenY == null ? 0 : box.y() - seenY;
+            boolean descending = box.role() == CourseControl.TouchRole.HAZARD && box.y() < sy
+                    && closingY > 0 && gapY <= closingY * DODGE_LEAD_ROWS;
+            if ((gapY > DODGE_RANGE_Y && !descending) || (gapX > DODGE_RANGE_X && !soon)) continue;
             int gap = Math.max(gapX, 0) + Math.max(gapY, 0);
             if (gap == 0) touching = box;
             gaps.merge(box.slot(), gap, Math::min);
@@ -519,6 +537,8 @@ final class GenuineBoss implements BossFight {
         if (!homing.busy() && graceRows == 0 && closest != null && overlaps(closest, 0)) {
             graceRows = GRACE_ROWS;
             removeDodge(course);
+            // The hit answers this attack: no second dodge word until the boss's next one.
+            if (primary != null) dodgeLock.evaded(primary.attackCycle());
             course.hitSonic();
             return;
         }
@@ -526,9 +546,27 @@ final class GenuineBoss implements BossFight {
             String[] words = DODGE_WORDS.split(" ");
             String word = words[course.random().nextInt(words.length)];
             dodgeId = course.field().add(Prompt.of(word, course.intent().capitals(), false), 60);
-        } else if (dodgeId >= 0 && closest == null) {
+            dodgeCycle = primary != null ? primary.attackCycle() : -1;
+        } else if (dodgeId >= 0 && closest == null
+                && (primary == null || primary.attackCycle() != dodgeCycle)) {
+            // A threat drifting out of range mid-attack (Final Zone's plasma volley regrouping)
+            // keeps its word: swapping it for a fresh one would make the player start over.
             removeDodge(course);
         }
+    }
+
+    /**
+     * Evades for a typed dodge word once Sonic is free: a walk back to his fight spot gives way at
+     * once, a strike or an evade already under way finishes first.
+     */
+    private void evadeWhenFree(Course course) {
+        if (course.homing().busy() || jumpSlot >= 0 || (move != Move.NONE && moveThreat >= 0)) return;
+        evadePending = false;
+        if (move != Move.NONE) {
+            move = Move.NONE;
+            course.walk(Course.Walk.HELD);
+        }
+        evade(course);
     }
 
     private void removeDodge(Course course) {
@@ -776,6 +814,7 @@ final class GenuineBoss implements BossFight {
 
     private void beat(Course course) {
         beaten = true;
+        evadePending = false;
         defeatRows = 0;
         lastRemaining = 0;
         closeWords(course);
@@ -852,7 +891,8 @@ final class GenuineBoss implements BossFight {
     @Override public void onComplete(Course course, Encounter encounter, int target) {
         if (target == dodgeId) {
             dodgeId = -1;
-            if (!course.homing().busy() && move == Move.NONE && jumpSlot < 0) evade(course);
+            evadePending = true;
+            evadeWhenFree(course);
             return;
         }
         boolean right = target == wordId || target == correctId;
