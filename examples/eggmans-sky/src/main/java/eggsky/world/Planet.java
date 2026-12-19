@@ -51,11 +51,22 @@ public final class Planet {
     public final Terrain terrain;
     public final SceneImage backdrop;
     public final List<SceneBackdrop.Band> bands;
+    /** Sea worlds: the act's own background, drawn below the waterline; null elsewhere. */
+    public final SceneImage deepBackdrop;
+    public final List<SceneBackdrop.Band> deepBands;
     public final int skyTop;
+    /**
+     * Leading rows of the backdrop that are one flat colour: the empty sky above a zone's scenery.
+     * The surface draws its own graded sky there instead of a recoloured flat block.
+     */
+    public final int skyRows;
     /** Rows of the backdrop with content (below them it is one flat colour). */
     public final int contentHeight;
     /** The typical height of the top floor, where the backdrop's bottom is anchored. */
     public final int groundLevel;
+    /** World y of an ocean's surface (aquatic worlds only), or {@link #NO_SEA}. */
+    public final int seaLevel;
+    public static final int NO_SEA = Integer.MAX_VALUE;
     public final int skyBottom;
     public final int[] palette;
     public final List<Species> fauna = new ArrayList<>();
@@ -81,11 +92,28 @@ public final class Planet {
         TerrainGen.Layout layout = TerrainGen.generate(kit, Rng.hash(spec.seed, 0x5445525AL), columns);
         this.terrain = new Terrain(kit, layout, spec.ground);
         // Keep the source artwork's band boundaries: arbitrary cuts shear connected scenery.
-        SceneBackdrop source = spec.biome.plainSky() ? proceduralSky(spec) : kit.backdrop();
+        // Sea worlds keep the act's own background for the deep (it is Hydrocity's and Labyrinth's
+        // underwater scenery) and open a sky above the waves.
+        boolean sea = spec.biome.flora() == Biome.FLORA_CORAL;
+        SceneBackdrop source = sea ? proceduralSky(spec)
+                : spec.biome.plainSky() ? sandopolisSky(spec, kit) : kit.backdrop();
         this.backdrop = spec.sky.apply(source.image());
-        this.bands = source.bands();
+        this.bands = source.bands().size() == 1 ? depthBands(source.image(), source.bands().get(0).speed()) : source.bands();
+        if (sea) {
+            SceneBackdrop deep = kit.backdrop();
+            this.deepBackdrop = spec.sky.apply(deep.image());
+            this.deepBands = deep.bands();
+        } else {
+            this.deepBackdrop = null;
+            this.deepBands = List.of();
+        }
         this.contentHeight = contentHeight(backdrop);
         this.skyTop = averageRow(backdrop, 0);
+        int flatTop = 0;
+        while (flatTop < contentHeight - 1 && flat(backdrop.pixels(), backdrop.width(), flatTop)) {
+            flatTop++;
+        }
+        this.skyRows = flatTop;
         this.skyBottom = averageRow(backdrop, contentHeight - 1);
         int[] tops = new int[64];
         int n = 0;
@@ -96,7 +124,16 @@ public final class Planet {
             }
         }
         java.util.Arrays.sort(tops, 0, n);
-        this.groundLevel = n == 0 ? terrain.height() / 2 : tops[n / 2];
+        // The typical open floor. Columns capped by a ceiling at the top of the map report a floor
+        // near 0 (all of Hydrocity's ceilings did, putting its ground line at the top of the world),
+        // so they are skipped while any open column remains.
+        int open = 0;
+        while (open < n && tops[open] < 60) {
+            open++;
+        }
+        this.groundLevel = n == 0 ? terrain.height() / 2 : open < n ? tops[open + (n - open) / 2] : tops[n / 2];
+        // Coral worlds (Hydrocity, Labyrinth) are seas: the water stands well over the typical floor.
+        this.seaLevel = spec.biome.flora() == Biome.FLORA_CORAL ? groundLevel - 140 : NO_SEA;
         int[] pal = kit.palette();
         this.palette = pal;
         Rng rng = new Rng(Rng.hash(spec.seed, 0x53504543L));
@@ -137,6 +174,83 @@ public final class Planet {
      * far and a near skyline shaped by the climate (dunes, snowy peaks, factory towers, rolling
      * hills or alien spires), recoloured later with the rest of the sky.
      */
+    /**
+     * Parallax for a background plane the kit supplies as one band: each run of scenery between
+     * rows of a single flat colour becomes its own band, scrolling faster the lower it sits.
+     * Cuts fall only on flat rows, so no connected scenery is sheared.
+     */
+    static List<SceneBackdrop.Band> depthBands(SceneImage image, double speed) {
+        int w = image.width();
+        int h = image.height();
+        int[] px = image.pixels();
+        List<SceneBackdrop.Band> out = new java.util.ArrayList<>();
+        int start = 0;
+        boolean flatRun = flat(px, w, 0);
+        for (int y = 1; y <= h; y++) {
+            boolean f = y < h && flat(px, w, y);
+            if (y == h || f != flatRun) {
+                // Higher scenery is farther away: from a tenth of the plane's speed at the top to its full speed at the bottom.
+                double depth = (start + (y - start) / 2.0) / h;
+                out.add(new SceneBackdrop.Band(start, y - start, speed * (0.1 + 0.9 * depth), 0));
+                start = y;
+                flatRun = f;
+            }
+        }
+        return out;
+    }
+
+    private static boolean flat(int[] px, int w, int y) {
+        int first = px[y * w];
+        for (int x = 1; x < w; x++) {
+            if (px[y * w + x] != first) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A 4x4 ordered-dither matrix, row by row, as hex digits. */
+    private static final String BAYER = "082AC4E63B19F7D5";
+
+    /** Rows of Sandopolis 1's background plane that hold its sunset sky, then its dunes. */
+    private static final int SOZ_SKY_ROWS = 230;
+    private static final int SOZ_DUNES_TOP = 256;
+    private static final int SOZ_DUNES_BOTTOM = 372;
+    private static final int SOZ_PLANE_WIDTH = 512;
+
+    /**
+     * Sandopolis 1's own sunset and dunes. Its events upload the pyramid band's art, so in the
+     * detached plane that band shows stray digit tiles: it is cut out, and only the 512-pixel
+     * plane the act scrolls is kept. Every other plain-sky act gets the procedural sky.
+     */
+    private static SceneBackdrop sandopolisSky(PlanetSpec spec, SceneLevelKit kit) {
+        Biome b = spec.biome;
+        if (!"s3k".equals(b.game()) || b.zone() != 8 || b.act() != 0) {
+            return proceduralSky(spec);
+        }
+        SceneImage plane = kit.backdrop().image();
+        if (plane.width() < SOZ_PLANE_WIDTH || plane.height() < SOZ_DUNES_BOTTOM) {
+            return proceduralSky(spec);
+        }
+        int w = SOZ_PLANE_WIDTH;
+        int dunes = SOZ_DUNES_BOTTOM - SOZ_DUNES_TOP;
+        int h = SOZ_SKY_ROWS + dunes;
+        int[] px = new int[w * h];
+        int[] src = plane.pixels();
+        for (int y = 0; y < h; y++) {
+            int sy = y < SOZ_SKY_ROWS ? y : SOZ_DUNES_TOP + (y - SOZ_SKY_ROWS);
+            System.arraycopy(src, sy * plane.width(), px, y * w, w);
+        }
+        return new SceneBackdrop(new SceneImage(w, h, px), List.of(new SceneBackdrop.Band(0, h, 0.2, 0)));
+    }
+
+    /** Shifts each channel by up to half a Mega Drive colour step either way before quantising. */
+    private static int dither(int c, float d) {
+        int k = Math.round(d * 36);
+        return Colour.rgb(Math.max(0, Math.min(255, Colour.r(c) + k)), Math.max(0, Math.min(255, Colour.g(c) + k)),
+                Math.max(0, Math.min(255, Colour.b(c) + k)));
+    }
+
     private static SceneBackdrop proceduralSky(PlanetSpec spec) {
         int w = 512;
         int h = 256;
@@ -205,7 +319,10 @@ public final class Planet {
         }
         for (int x = 0; x < w; x++) {
             for (int y = 0; y < h; y++) {
-                int c = Colour.lerp(top, horizon, Math.min(1, y / 170f));
+                // Ordered dither across the gradient, so the Mega Drive's 3-bit channels blend
+                // instead of stepping in flat stripes.
+                float d = (Character.digit(BAYER.charAt((y & 3) * 4 + (x & 3)), 16) + 0.5f) / 16f - 0.5f;
+                int c = dither(Colour.lerp(top, horizon, Math.min(1, y / 170f)), d);
                 if (y >= farLine[x]) {
                     c = Colour.lerp(far, Colour.scale(far, 0.8f), (y - farLine[x]) / 60f);
                     if (style == 1 && y < farLine[x] + 6) {

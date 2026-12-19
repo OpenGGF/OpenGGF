@@ -159,7 +159,7 @@ public final class JournalMode implements Mode {
         }
         int y = 118;
         for (String detail : details) {
-            for (String line : Ui.wrap(detail, 30)) {
+            for (String line : Ui.wrap(detail, g.font.fit(30))) {
                 if (y > 188) break;
                 f.draw(c, line, 190, y, y == 118 ? Ui.GOLD : Ui.GREY);
                 y += 10;

@@ -14,6 +14,11 @@ public interface Mode {
     default void exit(Game g) {
     }
 
+    /** A debug staging command for this screen ({@link Game#debug}); false when unknown. */
+    default boolean debug(Game g, String[] command) {
+        return false;
+    }
+
     /** Whether gameplay time (vitals, day cycle) runs while this mode is on top. */
     default boolean live() {
         return true;

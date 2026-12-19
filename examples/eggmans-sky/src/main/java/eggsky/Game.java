@@ -70,12 +70,18 @@ public final class Game {
     public float shake;
     public int flashColour;
     public int flashTicks;
+    /**
+     * Cinematic presentation (debug {@code cine}): HUD, toasts, prompts and system voice are hidden
+     * so a capture can frame the world like a film. Gameplay is unchanged.
+     */
+    public boolean cinema;
 
     public void start(SceneContext ctx) {
         this.ctx = ctx;
         width = ctx.width();
         height = ctx.height();
         art = new Art(ctx);
+        font.useNative(art.s3k());
         // Biomes whose game is supplied and whose act has a level kit.
         usableBiomes.clear();
         for (Biome b : biomes.available(art.games())) {
@@ -141,10 +147,12 @@ public final class Game {
         if (mode != null) {
             mode.draw(this, c);
         }
-        if (player != null && player.pinned != 0 && (mode instanceof SurfaceMode || mode instanceof SpaceMode)) {
+        if (!cinema && player != null && player.pinned != 0 && (mode instanceof SurfaceMode || mode instanceof SpaceMode)) {
             eggsky.ui.PinnedHud.draw(this, c);
         }
-        toasts.draw(this, c);
+        if (!cinema) {
+            toasts.draw(this, c);
+        }
         if (flashTicks > 0) {
             int a = Math.min(255, flashTicks * 24);
             c.fill(0, 0, width, height, (a << 24) | (flashColour & 0xFFFFFF));
@@ -265,6 +273,8 @@ public final class Game {
     public void launch() {
         int from = player.planet;
         player.planet = -1;
+        // Surface banners (a discovery, a warning) belong to the planet left behind.
+        toasts.clear();
         save();
         setMode(new SpaceMode(SpaceMode.ARRIVE_LAUNCH, from));
     }
@@ -433,6 +443,7 @@ public final class Game {
                 if (player == null) {
                     newExpedition(42, 1, null);
                     player.tutorial = 99;
+                    player.launchFuel = 100;
                 }
                 debugBiome = biomes.all().stream().filter(b -> b.game().equals(p[1])
                         && b.zone() == Integer.parseInt(p[2]) && b.act() == Integer.parseInt(p[3])).findFirst()
@@ -515,8 +526,16 @@ public final class Game {
                 setMode(new TitleMode());
                 return true;
             }
+            case "cine" -> {
+                cinema = p.length < 2 || p[1].equals("on");
+                voice.enabled(!cinema);
+                toasts.clear();
+                return true;
+            }
             default -> {
-                return false;
+                // Staging commands of the current screen (camera, spawns, encounters).
+                Mode target = pending != null ? pending : mode;
+                return target != null && target.debug(this, p);
             }
         }
     }

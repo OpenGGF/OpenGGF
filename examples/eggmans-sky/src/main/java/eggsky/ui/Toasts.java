@@ -117,7 +117,7 @@ public final class Toasts {
 
     public void draw(Game g, SceneCanvas c) {
         if (warning != null) {
-            java.util.List<String> lines = Ui.wrap(warning.text, 56);
+            java.util.List<String> lines = Ui.wrap(warning.text, g.font.fit(56));
             int wy = 38;
             Ui.panel(c, 22, wy - 4, g.width - 44, lines.size() * 10 + 6, 0xF0301020);
             for (String line : lines) {
@@ -128,27 +128,30 @@ public final class Toasts {
         int y = 90;
         for (Toast t : toasts) {
             float a = t.age[0] < 10 ? t.age[0] / 10f : t.age[0] > TOAST_TICKS - 20 ? (TOAST_TICKS - t.age[0]) / 20f : 1;
-            int w = Font.width(t.text) + 10;
+            int w = g.font.width(t.text) + 10;
             int slide = t.age[0] < 10 ? (10 - t.age[0]) * 6 : 0;
             int x = g.width - w - 4 + slide;
-            c.fill(x, y, w, 11, Colour.fade(0xC0081028, a));
-            c.fill(x, y, 2, 11, Colour.fade(t.colour, a));
+            int th = g.font.height() + 4;
+            c.fill(x, y, w, th, Colour.fade(0xC0081028, a));
+            c.fill(x, y, 2, th, Colour.fade(t.colour, a));
             g.font.draw(c, t.text, x + 6, y + 2, Colour.fade(t.colour, a));
-            y += 13;
+            y += th + 2;
         }
         if (bannerAge >= 0 && warning == null && g.mode() != null && g.mode().live()) {
             int age = bannerAge;
             float a = age < 12 ? age / 12f : age > BANNER_TICKS - 30 ? (BANNER_TICKS - age) / 30f : 1;
             int alpha = Math.round(255 * a);
             int cy = 46;
-            int bw = Math.max(Font.width(bannerTitle) * 2, Font.width(bannerSub)) + 40;
+            int bw = Math.max(g.font.bigWidth(bannerTitle, 2), g.font.width(bannerSub)) + 40;
+            int th = g.font.bigHeight(bannerTitle, 2);
+            int bh = th + g.font.height() + 20;
             int open = age < 12 ? bw * age / 12 : bw;
-            c.fill(g.width / 2 - open / 2, cy - 6, open, 34, Colour.fade(0xC0080818, a));
+            c.fill(g.width / 2 - open / 2, cy - 6, open, bh, Colour.fade(0xC0080818, a));
             c.fill(g.width / 2 - open / 2, cy - 6, open, 1, Colour.fade(bannerColour, a));
-            c.fill(g.width / 2 - open / 2, cy + 27, open, 1, Colour.fade(bannerColour, a));
+            c.fill(g.width / 2 - open / 2, cy - 7 + bh, open, 1, Colour.fade(bannerColour, a));
             if (age >= 8) {
                 g.font.drawBig(c, bannerTitle, g.width / 2f, cy, 2, 0xFFFFFFFF, bannerColour, alpha);
-                g.font.centre(c, bannerSub, g.width / 2, cy + 17, Colour.fade(0xFFE0E8FF, a));
+                g.font.centre(c, bannerSub, g.width / 2, cy + th + 4, Colour.fade(0xFFE0E8FF, a));
             }
         }
     }
