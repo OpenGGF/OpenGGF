@@ -481,8 +481,13 @@ final class SitarScreens {
         if (s.autoplay) SitarUi.text(c, "DEMO", 14, 185, CYAN);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
         c.fill(0, 197, c.width(), 2, INK); c.fill(0, 197, (int) (c.width() * progress), 2, GOLD);
-        footer(s, c, s.session2 == null ? "STREAK " + session.streak() + " / BEST " + session.bestStreak() : s.role.drums() ? "P1: ASDF + SPACE / P2: JKL; + P" : "P1: ASDFG / P2: JKL;' / REMAP IN SETTINGS",
-                s.mode == Mode.PRACTICE ? "PRACTICE / RECORDS DISABLED / ESC: PAUSE" : "ESC / START: PAUSE / STAR POWER DOUBLES SCORE");
+        // Two players: the status line carries both streaks and their bindings go on the key-help line,
+        // so nohelp footage drops them like every other footer's controls.
+        footer(s, c, s.session2 == null ? "STREAK " + session.streak() + " / BEST " + session.bestStreak()
+                        : "P1 STREAK " + session.streak() + " / P2 STREAK " + s.session2.streak(),
+                s.mode == Mode.PRACTICE ? "PRACTICE / RECORDS DISABLED / ESC: PAUSE"
+                        : s.session2 != null ? (s.role.drums() ? "P1: ASDF + SPACE / P2: JKL; + P / ESC: PAUSE" : "P1: ASDFG / P2: JKL;' / ESC: PAUSE")
+                        : "ESC / START: PAUSE / STAR POWER DOUBLES SCORE");
     }
 
     /** Highway placement on the native performance screen. */
