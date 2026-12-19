@@ -269,7 +269,7 @@ public final class SelectScreen implements Screen {
         g.menuBackground(c, 0);
         g.bigCentered(c, "CHOOSE YOUR FIGHTER", 2, w / 2, 5, 0xFFFFFFFF, 0xFFFFC040);
         String rule = g.rules.describe() + (g.rules.teams ? "  TEAMS" : "") + (g.rules.itemFrequency == 0 ? "  NO ITEMS" : "");
-        g.font.draw(c, rule, w - 4 - g.font.width(rule), 2, 0xA0FFFFFF);
+        g.font.draw(c, rule, 4, 2, 0xA0FFFFFF);
         drawRoster(c);
         for (int i = 0; i < 4; i++) drawPanel(c, i);
         if (ready()) {

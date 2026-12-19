@@ -32,7 +32,6 @@ public final class BattleScreen implements Screen {
     private String pausedBy;
     private int pauseCursor;
     private boolean finished;
-    private int introHold;
     private long t;
 
     /** Called with the decided match instead of opening the results (Classic mode). */
@@ -75,7 +74,6 @@ public final class BattleScreen implements Screen {
             slotOfPort.add(i);
         }
         match = new Match(rules != null ? rules : g.rules, built.arena(), entrants, g.seed ^ g.ticks * 0x9E3779B97F4A7C15L);
-        introHold = match.fighters.size() * 120;
         for (int p = 0; p < slotOfPort.size(); p++) {
             int st = g.slots[slotOfPort.get(p)].stocks;
             if (st > 0 && match.rules.mode == sonicbros.sim.Rules.Mode.STOCK) match.fighters.get(p).stocks = st;
@@ -121,11 +119,6 @@ public final class BattleScreen implements Screen {
             }
         }
         boolean wasOver = match.over;
-        if (introHold > 0) {
-            introHold--;
-            view.update(List.of(), g.width(), g.height(), false);
-            return;
-        }
         if (match.countdown == 160) g.voiceCue("ann-three");
         else if (match.countdown == 110) g.voiceCue("ann-two");
         else if (match.countdown == 60) g.voiceCue("ann-one");
@@ -135,6 +128,7 @@ public final class BattleScreen implements Screen {
         if (!beforeSuddenDeath && match.suddenDeath) g.voiceCue("ann-sudden-death");
         if (!wasOver && match.over) g.voiceCue(match.rules.mode == Rules.Mode.TIME ? "ann-time" : "ann-game");
         playSounds(match.events);
+        if (g.debugLog) logMoments();
         view.update(match.events, g.width(), g.height(), true);
         music();
         if (!wasOver && match.over) g.ctx.audio().fadeOutMusic();
@@ -169,6 +163,32 @@ public final class BattleScreen implements Screen {
         Set<Integer> played = new HashSet<>();
         for (Event e : events) {
             if (e.type() == Event.SOUND && played.add(e.a())) g.sfx(e.a());
+        }
+    }
+
+    private final StringBuilder log = new StringBuilder();
+    private boolean loggedOver;
+
+    /** Capture scouting: one line per KO, star KO and monitor, and everyone's damage each second. */
+    private void logMoments() {
+        for (Event e : match.events) {
+            String what = switch (e.type()) {
+                case Event.KO -> "KO side=" + e.a();
+                case Event.STAR_KO -> "STAR_KO";
+                case Event.ITEM -> "ITEM kind=" + e.a();
+                default -> null;
+            };
+            if (what != null) log.append(t).append(' ').append(what).append(" port=").append(e.port()).append('\n');
+        }
+        if (t % 60 == 0 || match.over && !loggedOver) {
+            loggedOver = match.over;
+            log.append(t).append(" STATE");
+            for (Fighter f : match.fighters) {
+                log.append(' ').append(f.def.id).append(':').append((int) f.damage).append('%')
+                        .append('/').append(f.stocks).append(f.superTimer > 0 ? "S" : "");
+            }
+            log.append(match.over ? " OVER" : "").append('\n');
+            g.ctx.storage().write("matchlog.txt", log.toString());
         }
     }
 

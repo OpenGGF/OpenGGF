@@ -2961,6 +2961,16 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
+  use the level-select font, the wordmark, song cards and callouts use title-card letters on
+  the card's blue band, and a song shows the stock HUD's SCORE and TIME (the song's clock)
+  with its counter digits, all through `NativeLettering.load(SceneRomArt, Face)`. Struck notes
+  burst with a collected ring's sparkle, and Star Power circles the performer with the
+  invincibility stars. Songs from Sonic 1 and Sonic 2 acts that have no zone pictures, such as
+  Emerald Hill, now play in their own act, built from its level kit with the zone's scrolling
+  background, instead of on Chemical Plant. The song list opens on the running game's songs.
+  With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
+
 - **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
   host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`
   and draw it on their canvas in ROM palette colours. Sonic 3 & Knuckles supplies all four faces:
@@ -2990,6 +3000,23 @@ under the matching area heading; see the
   announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
   letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
   and field control hints fade after a few seconds.
+
+- **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
+  Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
+  count as ground), with drag, an underwater tint, bubbles, caustics and a splash at the
+  surface. Desert worlds can wake a giant Sandworm. Landing starts high with a re-entry glow;
+  launch climbs through a darkening sky instead of fading to a flat colour. Space lasers draw
+  as streaks, and kills burst with Sonic 3 & Knuckles' boss explosions. Holding Up on the hover
+  cushion now climbs off it (the cushion spring used to cancel Up about 28 pixels above the
+  ground), and the "planet discovered" banner no longer follows you into orbit. New staging
+  debug commands (`cine`, `cam`, `ship:flat`, `spawn`, `worm`, `wing`, `face`, `dive`) let
+  capture tools film the Door 24 trailer from real gameplay. Its wordmark, HUD, menus and station screens now
+  use Sonic 3 & Knuckles' own title-card and level-select lettering. Sea worlds open a sky above
+  the water and show the act's own underwater scenery below it, where Hydrocity used to show a
+  dark wall. Sandopolis worlds use the zone's own sunset and dunes, and procedural skies are
+  dithered rather than banded. Landing seeks open ground with sky above (it used to set down
+  inside Aquatic Ruin's waterfalls), and the launch keeps the planet in view on the way out. A
+  distant Sandworm can burrow along the horizon behind the colossus (`farworm`).
 
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one
@@ -3252,6 +3279,16 @@ under the matching area heading; see the
   - **Valley:** the floating diagonal log stairs over the totem ledge and the loop are gone. Neighbours walk the ground, and a pit would get a level Green Hill bridge that sags under Sonic.
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
+
+- **Super Sonic Bros.** now uses Sonic 3 & Knuckles' own lettering at its native size. Menus,
+  names and tallies use the level-select font with proportional spacing; headings, the
+  countdown words, GAME! and the winner line use the title-card letters; percents and results
+  numbers use the HUD's counter digits. Matches start their 3-2-1 countdown at once instead of
+  holding a frozen "3" for two seconds per fighter, left over from the removed intro voices. The
+  match HUD floats over the stage like the game's own, without grey plates; every fighter,
+  CPU or not, keeps its slot colour on its pointer, HUD and stocks, and CPU fighters no longer
+  carry a CPU label in play. Monitor and shield-break names no longer float over the fighters.
+  Debug battles accept `seed<n>` for reproducible captures and `log` to write a match event log.
 
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
   the countdown no longer stack voice clips on top of each other: lines wait

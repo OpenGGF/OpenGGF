@@ -44,13 +44,20 @@ public final class TitleStage {
     public static List<Venue> venues(SceneArt art, List<String> games) {
         List<Venue> all = List.of(new Venue("s3k", 0, 0, "Angel Island"), new Venue("s1", 0, 0, "Green Hill"),
                 new Venue("s2", 1, 0, "Chemical Plant"), new Venue("s3k", 6, 0, "Launch Base"),
-                new Venue("s3k", 0, 1, "Angel Island Act 2"));
+                new Venue("s3k", 0, 1, "Angel Island Act 2"), new Venue("s2", 0, 0, "Emerald Hill"));
         List<Venue> available = new ArrayList<>();
         for (Venue venue : all) {
             if (!games.contains(venue.game())) continue;
             SceneRomArt rom = art.rom(venue.game());
-            if (rom != null && rom.hasZonePictures(venue.zone(), venue.act())) available.add(venue);
+            // Emerald Hill has no zone pictures; ConcertStage builds it from its level kit.
+            if (rom != null && (rom.hasZonePictures(venue.zone(), venue.act()) || venue.game().equals("s2") && venue.zone() == 0))
+                available.add(venue);
         }
+        // The running game's own acts open the title, Emerald Hill first for Sonic 2.
+        SceneRomArt running = art.rom();
+        String home = running == null ? "" : running.gameId();
+        available.sort(java.util.Comparator.comparingInt((Venue v) -> v.game().equals(home) ? 0 : 1)
+                .thenComparingInt(v -> v.game().equals("s2") && v.zone() == 0 ? 0 : 1));
         return List.copyOf(available);
     }
 
@@ -159,7 +166,7 @@ public final class TitleStage {
         }
         if (venue != null) {
             String caption = "LIVE AT " + venue.name().toUpperCase(java.util.Locale.ROOT);
-            SitarUi.text(c, caption, c.width() - 12 - SitarUi.width(caption, 1), 188, SitarUi.GOLD);
+            SitarUi.text(c, caption, c.width() - 12 - SitarUi.width(c, caption), 188, SitarUi.GOLD);
         }
     }
 

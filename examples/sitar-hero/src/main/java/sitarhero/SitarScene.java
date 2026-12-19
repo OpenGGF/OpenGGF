@@ -1,5 +1,7 @@
 package sitarhero;
 
+import sitarhero.ui.NativeType;
+
 import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
@@ -32,7 +34,9 @@ import java.util.Map;
  * {@link #present}, so they never delay input or touch the music clock.
  *
  * <p>Debug capture commands ({@link #debugJump}): perform:SONG:ROLE:PERFORMER[:DIFFICULTY],
- * practice:..., local:SONG:ROLE:PERFORMER:DIFFICULTY:coop|versus, autoplay, pause, resume,
+ * practice:..., local:SONG:ROLE:PERFORMER:DIFFICULTY:coop|versus, autoplay, rest:FROM:TO (the
+ * autoplay demo leaves the notes between those song seconds unplayed), nohelp (footers drop
+ * their key-help line, for footage; the status line stays), pause, resume,
  * retry, settings, menu/title, career, quick, records, help. Autoplay is a labelled
  * tool-only performance, never a menu mode, and saves nothing.
  */
@@ -48,6 +52,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
     List<String> games = List.of();
     List<Roster> roster = List.of();
     List<SongSpec> songs = List.of();
+    /** The running game's id, whose songs lead the local setlist. */
+    String runningGame;
     private final SongCatalog.Prepared catalogue = new SongCatalog.Prepared();
     final Map<String, PerformerArt> actors = new HashMap<>();
     final ControlSettings settings = new ControlSettings();
@@ -101,6 +107,13 @@ public final class SitarScene implements ModScene, DebuggableScene {
     long underruns;
     long best;
     boolean autoplay;
+    /**
+     * Tool-only: song seconds {@code [restFrom, restTo)} in which the autoplay demo lets notes
+     * pass unplayed, so a capture shows the part drop out. Still a demo; it saves nothing.
+     */
+    double restFrom = -1, restTo = -1;
+    /** Whether footers show their key-help line; the tool-only {@code nohelp} turns it off for footage. */
+    boolean keyHelp = true;
     boolean settingsDrums;
     boolean settingsPad;
     boolean capturingBinding;
@@ -123,6 +136,10 @@ public final class SitarScene implements ModScene, DebuggableScene {
     final Map<String, PerformerArt> band = new HashMap<>();
     HouseAudio house;
     final SitarScreens screens = new SitarScreens(this);
+    /** The game's own ROM lettering, or null to keep the mod's font (see {@link NativeType}). */
+    NativeType type;
+    /** The running game's ROM effect sprites for the highway and Star Power, or null. */
+    sitarhero.stage.StageEffects effects;
     /** Tick the current screen opened, the screen before it, and whether Back opened it.
      *  The cursor glides in sixteenths of a row so the highlight moves smoothly. */
     long screenTick;
@@ -139,8 +156,9 @@ public final class SitarScene implements ModScene, DebuggableScene {
         context = ctx;
         games = ctx.art().availableGames();
         roster = Roster.availablePerformers(games);
-        songs = catalogue.available(games);
-        tours = CareerTours.available(songs);
+        tours = CareerTours.available(catalogue.available(games));
+        runningGame = ctx.art().rom() == null ? null : ctx.art().rom().gameId();
+        songs = localSongs();
         loadFile("settings.txt", settings::read, settings::encode);
         loadFile("settings-p2.txt", settings2::read, settings2::encode);
         loadFile("profile.txt", profile::read, profile::encode);
@@ -150,6 +168,9 @@ public final class SitarScene implements ModScene, DebuggableScene {
         onlineAddress = ctx.storage().read("online-address.txt").filter(t -> t.length() <= 128).orElse(onlineAddress);
         // House cues use the running game's driver, whichever ROM supplies a song or scenery.
         SceneRomArt running = ctx.art().rom();
+        type = NativeType.load(ctx.art());
+        effects = type == null ? null : sitarhero.stage.StageEffects.load(running);
+        highway.effects(effects); highway2.effects(effects);
         house = new HouseAudio(ctx.audio(), running == null ? null : running.gameId());
         ctx.audio().stopMusic();
         if (roster.isEmpty() || songs.isEmpty()) { error = "Supply a supported Sonic ROM"; screen = Screen.ERROR; return; }
@@ -165,7 +186,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     /** The song's own act when its ROM pictures it, else another pictured act from that same ROM. */
     private void stage(SongSpec source) {
         SceneRomArt rom = context.art().rom(source.game());
-        SongSpec scenery = rom.hasZonePictures(source.zone(), source.act()) ? source
+        SongSpec scenery = rom.hasZonePictures(source.zone(), source.act()) || rom.hasLevelKit(source.zone(), source.act()) ? source
                 : catalogue.available(List.of(source.game())).stream()
                 .filter(candidate -> rom.hasZonePictures(candidate.zone(), candidate.act()))
                 .findFirst().orElse(source);
@@ -459,9 +480,15 @@ public final class SitarScene implements ModScene, DebuggableScene {
     int loadingProgress() {
         return preparation == null ? (preparingPart ? 100 : 0) : (preparingPart ? 50 : 0) + preparation.progressPercent() / 2;
     }
+    /** The setlist on this machine: the running game's songs first, then the others in catalogue order. */
+    private List<SongSpec> localSongs() {
+        var all = new ArrayList<>(catalogue.available(games));
+        all.sort(java.util.Comparator.comparing(spec -> !spec.game().equals(runningGame)));
+        return List.copyOf(all);
+    }
     boolean local() { return mode == Mode.LOCAL_COOP || mode == Mode.LOCAL_VERSUS; }
     private void home() {
-        stop(); if (online != null) online.close(); online = null; songs = catalogue.available(games);
+        stop(); if (online != null) online.close(); online = null; songs = localSongs();
         screen = Screen.TITLE; selected = 0; autoplay = false; choosingSecond = false; notice = "";
         careerRoleReturn = false;
         // Each return to the title stages the band on the next installed venue.
@@ -720,6 +747,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
             while (session.nextNote() < session.chart().notes().size()) {
                 ChartNote note = session.chart().notes().get(session.nextNote());
                 if (note.onset() > now) break;
+                double second = note.onset() / (double) prepared.sampleRate();
+                if (second >= restFrom && second < restTo) break;
                 performanceInput(session, note.onset(), note.lanes(), role.drums() ? note.lanes() : 0,
                         !role.drums(), session.starCharge() >= .5, false);
             }
@@ -982,7 +1011,9 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (up != down) selected = Math.floorMod(selected + (up ? -1 : 1), count);
     }
 
-    @Override public void draw(SceneContext ctx, SceneCanvas c) { screens.draw(c, ctx.ticks()); }
+    @Override public void draw(SceneContext ctx, SceneCanvas c) {
+        screens.draw(type == null ? c : type.wrap(c), ctx.ticks());
+    }
 
     String shortRole() { return role.instrument(); }
     String modeLabel() {
@@ -1010,6 +1041,13 @@ public final class SitarScene implements ModScene, DebuggableScene {
 
     @Override public boolean debugJump(String command) {
         if (context == null) return false;
+        if (command.startsWith("rest:")) {
+            String[] fields = command.split(":");
+            if (fields.length != 3) return false;
+            try { restFrom = Double.parseDouble(fields[1]); restTo = Double.parseDouble(fields[2]); }
+            catch (NumberFormatException ignored) { return false; }
+            return true;
+        }
         if (command.startsWith("perform:") || command.startsWith("practice:") || command.startsWith("local:")) {
             String[] fields = command.split(":"); if (fields.length < 4 || fields.length > 6) return false;
             SongSpec source = songs.stream().filter(s -> s.id().equals(fields[1])).findFirst().orElse(null);
@@ -1023,10 +1061,11 @@ public final class SitarScene implements ModScene, DebuggableScene {
             if (fields[0].equals("local") && (fields.length != 6 || !List.of("coop", "versus").contains(fields[5]))) return false;
             mode = fields[0].equals("practice") ? Mode.PRACTICE : fields[0].equals("local")
                     ? fields[5].equals("coop") ? Mode.LOCAL_COOP : Mode.LOCAL_VERSUS : Mode.QUICK_PLAY;
-            song = source; role = chosen; performer = who; difficulty = level; autoplay = false; load(false); return true;
+            song = source; role = chosen; performer = who; difficulty = level; autoplay = false; restFrom = -1; restTo = -1; load(false); return true;
         }
         return switch (command) {
             case "autoplay" -> { autoplay = true; yield true; }
+            case "nohelp" -> { keyHelp = false; yield true; }
             case "pause" -> { if (player == null) yield false; pause(); yield true; }
             case "resume" -> { if (screen != Screen.PAUSED) yield false; resume(); yield true; }
             case "retry" -> { retry(); yield true; }
