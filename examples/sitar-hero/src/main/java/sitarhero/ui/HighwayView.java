@@ -10,11 +10,24 @@ import java.util.List;
 public final class HighwayView {
     /** Ticks a struck lane's burst lasts, and a streak milestone's banner. */
     private static final int BURST_TICKS = 10, MILESTONE_TICKS = 60;
+    /** Native callouts sit below the HUD's rows, over the highway's middle distance. */
+    private static final int CALLOUT_Y = 130;
     private int hits, misses;
     private long feedbackUntil;
     private boolean good;
     private int judged, burstLanes, lastStreak, milestone;
     private long burstAt = Long.MIN_VALUE / 2, milestoneAt = Long.MIN_VALUE / 2;
+    private boolean starWasActive;
+    private long starAt = Long.MIN_VALUE / 2;
+    /** Per-lane tick of the last struck note, for the ROM ring sparkle. */
+    private final long[] struckAt = new long[5];
+    private sitarhero.stage.StageEffects effects;
+
+    /** The game's own sparkle for hits, or null to keep the drawn rings. */
+    public void effects(sitarhero.stage.StageEffects effects) { this.effects = effects; }
+
+    /** Tick Star Power last switched on. */
+    public long starAt() { return starAt; }
 
     public void observe(RhythmSession session, long ticks) {
         if (session.hits() != hits || session.misses() != misses) {
@@ -27,7 +40,12 @@ public final class HighwayView {
         for (int i = judged; i < session.nextNote(); i++)
             if (session.status(i) == 1) struck |= session.chart().notes().get(i).lanes();
         judged = session.nextNote();
-        if (struck != 0) { burstLanes = struck; burstAt = ticks; }
+        if (struck != 0) {
+            burstLanes = struck; burstAt = ticks;
+            for (int lane = 0; lane < struckAt.length; lane++) if ((struck & 1 << lane) != 0) struckAt[lane] = ticks;
+        }
+        if (session.starActive() && !starWasActive) starAt = ticks;
+        starWasActive = session.starActive();
         int streak = session.streak();
         if (streak >= 50 && streak / 50 > lastStreak / 50) { milestone = streak / 50 * 50; milestoneAt = ticks; }
         lastStreak = streak;
@@ -35,6 +53,8 @@ public final class HighwayView {
     public void reset() {
         hits = 0; misses = 0; feedbackUntil = 0; judged = 0; burstLanes = 0; lastStreak = 0; milestone = 0;
         burstAt = Long.MIN_VALUE / 2; milestoneAt = Long.MIN_VALUE / 2;
+        starWasActive = false; starAt = Long.MIN_VALUE / 2;
+        java.util.Arrays.fill(struckAt, Long.MIN_VALUE / 2);
     }
 
     public void draw(SceneCanvas c, RhythmSession session, long position, int rate,
@@ -85,7 +105,11 @@ public final class HighwayView {
         if (drums) c.fill(x + 8, bottom + 10, width - 16, 5,
                 (session.held() & 16) != 0 ? SitarUi.CREAM : SitarUi.GOLD);
         long burst = ticks - burstAt;
-        if (burst >= 0 && burst < BURST_TICKS) {
+        if (effects != null && !settings.reducedFlashes()) {
+            // A collected ring's sparkle on each struck target.
+            for (int lane = 0; lane < lanes; lane++)
+                effects.sparkle(c, laneX(mid, bottom, lane, lanes, settings.lefty(), top, height, width), bottom, ticks - struckAt[lane]);
+        } else if (burst >= 0 && burst < BURST_TICKS) {
             // A ring opens from each struck target; reduced flashes keeps it dim and small.
             int alpha = (int) ((BURST_TICKS - burst) * (settings.reducedFlashes() ? 90 : 200) / BURST_TICKS);
             int radius = 7 + (int) (settings.reducedFlashes() ? burst / 3 : burst);
@@ -95,6 +119,17 @@ public final class HighwayView {
             if (drums && (burstLanes & 16) != 0) c.fill(x + 8, bottom + 9, width - 16, 7, alpha / 2 << 24 | 0xFFF3CB);
         }
         long shown = ticks - milestoneAt;
+        boolean nativeType = SitarUi.nativeType(c);
+        if (nativeType) {
+            // Callouts on title-card bands: a streak milestone, or Star Power switching on.
+            long star = ticks - starAt;
+            if (star >= 0 && star < MILESTONE_TICKS)
+                SitarUi.callout(c, "", "STAR POWER", mid, CALLOUT_Y, Math.min(1, (star + 1) / 6.0), false);
+            else if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS)
+                SitarUi.callout(c, Integer.toString(milestone), "NOTE STREAK", mid, CALLOUT_Y, Math.min(1, (shown + 1) / 6.0), false);
+            if (ticks < feedbackUntil && !good) SitarUi.center(c, "MISS", x, top + 8, width, SitarUi.RED);
+            return;
+        }
         if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS) {
             double fade = shown < MILESTONE_TICKS - 20 ? 1 : (MILESTONE_TICKS - shown) / 20.0;
             try (var view = new com.openggf.mods.ui.SceneCanvasTransform(c, 0, 0, (float)fade)) {

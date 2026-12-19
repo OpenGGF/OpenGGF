@@ -90,8 +90,17 @@ F (gamepad X) replays the finale. Winning a concert as Robotnik is still a win, 
 his offstage scheme fails.
 
 Only completed career performances advance the story. Quick play records never skip
-worlds. Captures and tools may run an autoplay performance; it is labelled **DEMO** and
-saves nothing.
+worlds. Captures and tools may run an autoplay performance; it is labelled **AUTOPLAY**
+(**DEMO** on the results) and saves nothing.
+
+### Looks like the game it runs on
+
+With Sonic 2 as the running game, the mod speaks Sonic 2's screen language, all of it read
+from the ROM: the level-select font for menus, title-card letters on the card's blue band
+for the wordmark, song cards and callouts, and the stock HUD's yellow SCORE and TIME with
+its counter digits during a song (TIME is the song's clock). Struck notes burst with a
+collected ring's sparkle, and Star Power circles the performer with the invincibility
+stars. Reduced flashes turns the sparkles and stars off.
 
 ### Instruments and difficulty
 
@@ -231,6 +240,7 @@ Read these in order; each builds on the one before.
 | 6 | [stage/PerformerArt](src/main/java/sitarhero/stage/PerformerArt.java) | Native ROM sprites cut into body, arms and hands around a pixel-art prop |
 | 7 | [audio/HouseAudio](src/main/java/sitarhero/audio/HouseAudio.java) | Menu music and cues from the running game's driver, and when not to play them |
 | 8 | [ui/Motion](src/main/java/sitarhero/ui/Motion.java) | Draw-only easing: transitions that never delay input |
+| 8a | [ui/NativeType](src/main/java/sitarhero/ui/NativeType.java) and [stage/StageEffects](src/main/java/sitarhero/stage/StageEffects.java) | The running game's own lettering and effect sprites, read from its ROM |
 | 9 | [model/RhythmSession](src/main/java/sitarhero/model/RhythmSession.java) | Judging inputs in audio-sample time, independent of drawing |
 | 10 | [chart/ChartCurator](src/main/java/sitarhero/chart/ChartCurator.java) | Turning the ROM's note events into a playable chart |
 | 11 | [model/CareerTours](src/main/java/sitarhero/model/CareerTours.java) and [story/CareerStory](src/main/java/sitarhero/story/CareerStory.java) | The career route and its scenes |
@@ -250,6 +260,7 @@ which channels each instrument plays, with evidence in the
 | Judgment windows, scoring, Star Power, rock meter | `ctx.physicalInput()`: timestamped key, button and axis events |
 | Which ROM sprites form each performer, and how arms move | `SceneRomArt`: sprites, palettes, characters, zone pictures, title cards |
 | Instrument, riser and light props (original pixel art) | `SceneCanvas`: fills, images, sprites, backdrops, text |
+| Which words use which face, and their colours | `NativeLettering.load(SceneRomArt, Face)`: the game's menu, title-card and HUD fonts |
 | Fumble presets, cooldowns and multiplayer mix policy | `ctx.music()`: bounded, pitch-gliding ROM-part cues without exposing PCM |
 | Menu music and cue choices | `ctx.audio()`: the running game's music and SFX by driver ID |
 | Save file contents | `ctx.storage()`: small owner-scoped text files |
@@ -351,6 +362,10 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
   --out /abs/out --script "120:down 150:enter" --audio /abs/out/menu.wav --video /abs/out/menu.mp4
 ```
 
+Besides `perform:...` and `autoplay`, the capture command `rest:FROM:TO` makes the autoplay
+demo leave the notes between those song seconds unplayed, so a capture can show the part
+drop out of the mix while the band plays on.
+
 `ExampleModCapture` runs ticks as fast as it can rather than in real time, while ROM
 music renders on a worker thread at its own pace. A capture without `--video` or frequent
 PNGs can therefore finish before a song has loaded; give it frames or plenty of ticks.
@@ -382,14 +397,20 @@ copying this pattern; the engine only owns bounded text transport and PCM mixing
   attack can therefore be heard before the fumble; muting never predicts a miss.
   Queued audio adds output-buffer delay to muting, fumbles and whammy.
   Calibration corrects judgment, not that feedback.
-- Stages are still pictures of a real act (animated tiles show their first frame).
-  Supported acts are those `hasZonePictures` lists; others use another act from the same
-  ROM.
+- Stages are pictures of a real act (animated tiles show their first frame). Acts with zone
+  pictures use them; other Sonic 1 and Sonic 2 acts are assembled from the act's level kit,
+  with the zone's own scrolling background, so Emerald Hill plays in Emerald Hill. Acts with
+  neither (Sonic 2's Hill Top and Wing Fortress) use another act from the same ROM.
 - Menu cues and music come from the running game only, and are silent while a song plays.
   The driver is stopped (music and sound effects) just before a song starts, so when a
   song is already prepared and starts at once, the giant-ring start cue is cut short.
-- Title cards appear for Sonic 3 & Knuckles zone themes only; the other games' cards are
-  not yet in the API.
+- Sonic 3 & Knuckles zone themes show the ROM's own title card. When Sonic 2 is the running
+  game, every song gets a card in Sonic 2's title-card style (the card's colours and its
+  ROM letters); Sonic 1's cards are not yet in the API.
+- The game's own screen language (ROM lettering, HUD, ring sparkle, invincibility stars)
+  needs Sonic 2 as the running game. With Sonic 1 or Sonic 3 & Knuckles running, the mod
+  keeps its own 5x7 font and drawn effects: Sonic 1 has no lettering in the API, and Sonic 3
+  & Knuckles' title-card letters lack J, Q, W and X (STAR POWER needs W).
 - Direct-connect is unencrypted, has no discovery and needs a reachable port.
 
 The [full-version design and verification record](../../docs/architecture/designs/2026-10-07-sitar-hero-full-version.md)
