@@ -45,7 +45,8 @@ import java.util.stream.Stream;
  * can never shadow the build's value.
  *
  * <p>Project-specific generated assets are read from
- * {@code target/bundled-mod-resources/<project>}. Optional {@code bundled.properties}
+ * {@code bundled-mod-resources/<project>} beside the bundled jar output directory.
+ * Optional {@code bundled.properties}
  * in the project sets {@code enabledByDefault=true|false}. The fallback is true
  * and can be overridden with {@code --default-enabled=false}.
  *
@@ -141,7 +142,7 @@ public final class BundledModPackager {
             Path classes = Files.createDirectories(work.resolve(root.getFileName().toString()).resolve("classes"));
             compile(root.resolve("src/main/java"), classes, classpath);
             copyTree(resources, classes);
-            Path generated = base.resolve("target/bundled-mod-resources").resolve(project);
+            Path generated = output.resolveSibling("bundled-mod-resources").resolve(project);
             if (Files.isDirectory(generated)) applyOverlay(generated, classes);
             if (overlay != null) applyOverlay(overlay, classes);
             ModManifest manifest;

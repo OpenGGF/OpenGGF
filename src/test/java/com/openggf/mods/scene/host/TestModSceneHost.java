@@ -15,6 +15,8 @@ import com.openggf.audio.AudioManager;
 import com.openggf.audio.StreamedMusicPort;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchMenuPointer;
+import com.openggf.platform.HostWindow.TouchAction;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameModule;
@@ -465,6 +467,23 @@ class TestModSceneHost {
         assertTrue(seen.get(2).rightDown() && !seen.get(2).rightPressed(), "held, not pressed again");
         assertTrue(seen.get(3).rightReleased() && !seen.get(3).rightDown());
         assertFalse(seen.get(4).lastInputWasMouse(), "a key press hands the last input back to the keyboard");
+
+        var touch = new TouchMenuPointer();
+        touch.touchScene(input, 1, TouchAction.DOWN, 200, 80);
+        touch.touchScene(input, 1, TouchAction.UP, 200, 80);
+        tick.run();
+        tick.run();
+        assertTrue(seen.get(5).leftPressed() && seen.get(5).leftDown(), "quick taps survive until the scene tick");
+        assertTrue(seen.get(6).leftReleased());
+        touch.touchScene(input, 2, TouchAction.DOWN, 100, 80);
+        tick.run();
+        touch.touchScene(input, 2, TouchAction.MOVE, 160, 80);
+        tick.run();
+        assertEquals(80, seen.get(8).x());
+        assertTrue(seen.get(8).leftDown() && !seen.get(8).leftPressed());
+        touch.cancel();
+        tick.run();
+        assertTrue(seen.get(9).leftReleased());
         host.close();
     }
 

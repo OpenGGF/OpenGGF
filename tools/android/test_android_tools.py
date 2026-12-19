@@ -1,5 +1,7 @@
 """Run with python3 -m unittest discover -s tools/android."""
 
+import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -15,7 +17,7 @@ import check_portability
 from check_portability import (api_failures, compare_exceptions, d8_library, dependency_failures,
                                dex_references, shader_failures)
 from common import HERE, ROOT, java_source, jdk, tool
-from package_engine import (JACKSON_DATABIND_METADATA, merge, package_engine,
+from package_engine import (BUNDLED_MANIFEST, JACKSON_DATABIND_METADATA, merge, package_engine,
                             require_jackson_record_accessor_version, runtime_jars)
 
 
@@ -24,6 +26,34 @@ def rewrite_classpath():
 
 
 class PackagingTest(unittest.TestCase):
+    def test_examples_link_classes_and_keep_each_verified_asset_archive_private(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            classes = work / "classes"
+            manifest = classes / BUNDLED_MANIFEST
+            manifest.parent.mkdir(parents=True)
+            jar = work / "bundled" / "example.jar"
+            jar.parent.mkdir()
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("example/Game.class", b"code")
+                archive.writestr("art.png", b"asset")
+            data = jar.read_bytes()
+            manifest.write_text(json.dumps({"mods": [{"file": jar.name, "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(), "enabledByDefault": False}]}))
+            destination = work / "merged.jar"
+            merge(classes, [], destination, with_example_mods=True)
+            with ZipFile(destination) as result:
+                self.assertEqual(result.read(BUNDLED_MANIFEST), manifest.read_bytes())
+                self.assertEqual(result.read("openggf-bundled/example.jar"), data)
+                self.assertEqual(result.read("example/Game.class"), b"code")
+                self.assertNotIn("art.png", result.namelist())
+            merge(classes, [], destination)
+            with ZipFile(destination) as result:
+                self.assertEqual(result.namelist(), [])
+            jar.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                merge(classes, [], destination, with_example_mods=True)
+
     def test_runtime_filter_and_resources(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -320,6 +350,7 @@ class PackagingTest(unittest.TestCase):
             record.write_text("""
                 public record Payload(int count) {
                     public static Object virtualThread() { return Thread.ofVirtual(); }
+                    public static boolean unsupported(Thread worker) { return worker.isVirtual(); }
                 }
                 """)
             subprocess.run([jdk("javac"), "-d", str(work), str(record)], check=True)
@@ -338,8 +369,10 @@ class PackagingTest(unittest.TestCase):
             self.assertNotIn(b"Ldalvik/annotation/Record;\x00", dex)
             references = set(dex_references(dex))
             self.assertNotIn(("type", "java/lang/Record"), references)
-            self.assertIn("jdk method java/lang/Thread ofVirtual ()Ljava/lang/Thread$Builder$OfVirtual;",
-                          api_failures(references, work, 29))
+            # The example worker builder is portable. Retain a real unhandled API as a negative control.
+            failures = api_failures(references, work, 29)
+            self.assertNotIn("jdk method java/lang/Thread ofVirtual ()Ljava/lang/Thread$Builder$OfVirtual;", failures)
+            self.assertIn("jdk method java/lang/Thread isVirtual ()Z", failures)
 
 
 class PortabilityTest(unittest.TestCase):

@@ -6,7 +6,6 @@ import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.architecture.CompositionRoot;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
-import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModClassResolver;
 import com.openggf.mods.code.ModRuntime;
 import com.openggf.mods.code.ModFaultBoundary;
@@ -579,7 +578,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					}
 					public boolean allowedToInstallMods() {
 						return getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
-								&& ModSubsystem.current().policy().mayScanAtBoot();
+								&& ModSubsystem.current().policy().mayImportMods();
 					}
 					public void modInstalled(Path installed) {
 						reloadExternalContentAtTitle();
@@ -979,7 +978,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (action == HostWindow.TouchAction.UP) touchPadContacts.remove(pointer);
 			return;
 		}
-		if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
+		if (context == TouchControlContext.SCENE) {
+			touchPointer.touchScene(inputHandler, pointer, action, x, y);
+		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
 				|| context == TouchControlContext.MENU) {
 			touchPointer.touch(inputHandler, pointer, action, x, y,
 					size.height() * layout.scale() / windowHeight,
@@ -2534,20 +2535,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 	}
 
+	private java.util.function.Supplier<ModSubsystem> modCatalogLoader() {
+		return ModSubsystem.normalBootLoader(
+				() -> PlatformRuntime.storage().mods().toAbsolutePath().normalize(),
+				ModInputLimits.production(), StockMusicDomains::containsSupported,
+				ModSubsystem.SessionAudioBoundary.audioManager(audioManager),
+				com.openggf.mods.BundledModSource.Locator.production(), romManager::loadedRom);
+	}
+
 	private void initializeExternalContentAtBoot() {
 		ExternalContentPolicy policy = new ExternalContentPolicy(PlatformRuntime.capabilities().codeMods()
 				? externalContentBootMode(configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED))
 				: ExternalContentMode.STARTUP_DETERMINISTIC);
-		ModSubsystem.installAtBoot(policy, ModSubsystem.normalBootLoader(
-				() -> PlatformRuntime.storage().mods().toAbsolutePath().normalize(),
-				ModInputLimits.production(), StockMusicDomains::containsSupported,
-				ModSubsystem.SessionAudioBoundary.audioManager(audioManager),
-				com.openggf.mods.BundledModSource.Locator.production(), romManager::loadedRom));
+		ModSubsystem.installAtBoot(policy, modCatalogLoader());
 		try {
-			var effectiveMods = ModSubsystem.current().processCatalog().effective();
-			ModSubsystem.current().transferDevelopmentSourceOwnership();
-			installModRuntime(ModSubsystem.current(), new ModClassLoaderFactory(Engine.class.getClassLoader())
-					.create(effectiveMods, ModSubsystem.current().trustedCodeOwners()));
+			ModSubsystem subsystem = ModSubsystem.current();
+			installModRuntime(subsystem, subsystem.createRuntime());
 		} catch (IOException error) {
 			LOGGER.log(java.util.logging.Level.WARNING, "Compiled-mod runtime initialization failed", error);
 		}
@@ -2556,15 +2559,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	/** Rebuilds the catalog and code owners while the title owns no gameplay session. */
 	private void reloadExternalContentAtTitle() {
 		suspension.discardSuspendedGame(suspensionEffects);
-		ModSubsystem candidate = ModSubsystem.normalBootLoader(
-				() -> PlatformRuntime.storage().mods().toAbsolutePath().normalize(),
-				ModInputLimits.production(), StockMusicDomains::containsSupported,
-				ModSubsystem.SessionAudioBoundary.audioManager(audioManager),
-				com.openggf.mods.BundledModSource.Locator.NONE, romManager::loadedRom).get();
+		ModSubsystem candidate = modCatalogLoader().get();
 		ModRuntime replacement;
 		try {
-			replacement = new ModClassLoaderFactory(Engine.class.getClassLoader())
-					.create(candidate.processCatalog().effective(), candidate.trustedCodeOwners());
+			replacement = candidate.createRuntime();
 		} catch (IOException | RuntimeException failure) {
 			candidate.close();
 			throw new IllegalStateException("Unable to prepare mods", failure);
@@ -2628,7 +2626,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		screen.setPlaybackSelectionMemory(playbackSelection);
 		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openMenu);
 		suspension.installCard(screen, suspensionEffects);
-		if (ModSubsystem.current().policy().mayScanAtBoot())
+		if (ModSubsystem.current().policy().mayImportMods())
 			TitleContentImportAccess.bind(screen, this::openContentImport);
 		screen.setEnabledModsByGame(enabledTitleModsByGame());
 		com.openggf.game.MasterTitleCatalog.bind(screen, this::masterTitleEntries);
@@ -4660,7 +4658,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			editorInputHandler.finishPendingEdits();
 			return null;
 		}
-		if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN && ModSubsystem.current().policy().mayScanAtBoot()
+		if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN && ModSubsystem.current().policy().mayImportMods()
 				&& TitleContentImportAccess.acceptsDrop(masterTitleScreen)) return null;
 		return "Return to the master title or editor and close other dialogs to import content.";
 	}

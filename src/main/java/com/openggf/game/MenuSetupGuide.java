@@ -673,6 +673,8 @@ public final class MenuSetupGuide {
             case TOGETHER -> renderTogether(font);
             case READY -> renderReady(font);
         }
+        // Only the modal owns taps. The games rows can sit directly under both choices.
+        if (prompt != Prompt.NONE) targets.clear();
         switch (prompt) {
             case LEAVE -> renderChoice(font, UiMessages.text("menu.setup.leave.title_caps"),
                     List.of(UiMessages.text("menu.setup.leave.detail")), null,

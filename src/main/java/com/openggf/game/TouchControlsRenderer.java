@@ -51,6 +51,14 @@ public final class TouchControlsRenderer {
                 case JUMP -> drawControl(font, jump, appearance.jump(), MenuChrome.Icon.UP,
                         Math.max(1, jump.radius() / 12), opacity);
                 case OK -> drawMenuAction(font, jump, MenuChrome.Icon.CHECK, true, appearance.jump());
+                case ABC -> {
+                    var buttons = layout.scene();
+                    drawLabel(font, jump, appearance.jump(), "A", MenuChrome.Icon.CHECK, opacity);
+                    drawLabel(font, buttons.b(), appearance.b(), "B", MenuChrome.Icon.LEFT, opacity);
+                    drawLabel(font, buttons.c(), appearance.c(), "C", MenuChrome.Icon.CHECK, opacity);
+                    drawLabel(font, buttons.start(), appearance.start(), UiMessages.text("menu.text.start_caps"),
+                            MenuChrome.Icon.PLAY, opacity);
+                }
                 default -> { }
             }
             Disc secondary = layout.pause();

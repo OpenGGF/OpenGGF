@@ -12,6 +12,11 @@ public record ExternalContentPolicy(ExternalContentMode mode) {
         return mode != ExternalContentMode.STARTUP_DETERMINISTIC;
     }
 
+    /** A host with only prelinked mods can manage its bundle but cannot import other code. */
+    public boolean mayImportMods() {
+        return mayScanAtBoot() && com.openggf.game.session.EngineCallerInspectionBootstrap.allowsExternalCode();
+    }
+
     public boolean mayUseInSession() {
         return mode == ExternalContentMode.NORMAL;
     }

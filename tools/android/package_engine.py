@@ -6,6 +6,9 @@ and writes target/android/openggf-engine-android.jar.
 
 import argparse
 from collections import defaultdict
+import hashlib
+from io import BytesIO
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -17,6 +20,8 @@ from common import HERE, JAR, OUTPUT, ROOT, java_source, jdk, tool
 
 JACKSON_DATABIND_VERSION = "2.22.4"
 JACKSON_DATABIND_METADATA = "META-INF/maven/com.fasterxml.jackson.core/jackson-databind/pom.properties"
+BUNDLED_MANIFEST = "META-INF/openggf/bundled-mods.json"
+EXAMPLES_JAR = OUTPUT / "openggf-engine-android-examples.jar"
 
 
 def require_jackson_record_accessor_version(libraries):
@@ -48,11 +53,38 @@ def runtime_jars(classpath):
             yield jar
 
 
-def merge(classes, libraries, destination):
+def add_example_mods(output, classes, seen):
+    # Retain each validated archive as the bounded asset root and ownership inventory.
+    # Only the classes join the engine's API rewrite, record index and DEX compilation.
+    manifest = (classes / BUNDLED_MANIFEST).read_bytes()
+    mods = json.loads(manifest)["mods"]
+    if not mods or any(mod.get("enabledByDefault", True) for mod in mods):
+        raise ValueError("Expected a nonempty, disabled-by-default example mod catalog")
+    output.writestr(BUNDLED_MANIFEST, manifest)
+    for mod in mods:
+        jar = classes.parent / "bundled" / mod["file"]
+        data = jar.read_bytes()
+        if len(data) != mod["size"] or hashlib.sha256(data).hexdigest() != mod["sha256"]:
+            raise ValueError(f"Bundled mod does not match the build manifest: {jar.name}")
+        output.writestr("openggf-bundled/" + jar.name, data)
+        with ZipFile(BytesIO(data)) as archive:
+            for name in archive.namelist():
+                if not name.endswith(".class"):
+                    continue
+                if name in seen:
+                    raise ValueError(f"Duplicate prelinked class in {jar.name}: {name}")
+                output.writestr(name, archive.read(name))
+                seen.add(name)
+
+
+def merge(classes, libraries, destination, *, with_example_mods=False):
     seen = set()
     services = defaultdict(dict)
 
     def add(name, data):
+        # A desktop package left in target/classes must never enable Android mods.
+        if name == BUNDLED_MANIFEST or name.startswith("openggf-bundled/"):
+            return
         # javac discovers this desktop mod compiler plugin from its compile classpath.
         # It is not an Android runtime service.
         if name in {"META-INF/services/com.sun.source.util.Plugin",
@@ -87,9 +119,11 @@ def merge(classes, libraries, destination):
                         add(name, archive.read(name))
         for name, providers in sorted(services.items()):
             output.writestr(name, "".join(provider + "\n" for provider in providers))
+        if with_example_mods:
+            add_example_mods(output, classes, seen)
 
 
-def package_engine(build_dir):
+def package_engine(build_dir, *, with_example_mods=False):
     classes = build_dir / "classes"
     if not classes.is_dir():
         raise SystemExit("Compile the engine before packaging.")
@@ -101,11 +135,13 @@ def package_engine(build_dir):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUTPUT) as directory:
         work = Path(directory)
-        subprocess.run([jdk("javac"), "--release", "17", "-d", str(work / "helper"),
+        subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(classes),
+                        "-d", str(work / "helper"),
                         str(HERE / "AndroidCompat.java"),
+                        str(HERE / "AndroidModCompat.java"),
                         str(HERE / "AndroidScopedValue.java"),
                         str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
-        merge(classes, libraries, work / "merged.jar")
+        merge(classes, libraries, work / "merged.jar", with_example_mods=with_example_mods)
         java_source("Rewrite.java", [tool("asm.jar"), tool("asm-commons.jar")], work / "merged.jar",
                     work / "helper", work / "engine.jar")
         subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(work / "engine.jar"),
@@ -113,8 +149,9 @@ def package_engine(build_dir):
                        check=True)
         java_source("PackageRecords.java", [tool("asm.jar")], work / "engine.jar",
                     work / "jackson", work / "indexed.jar")
-        (work / "indexed.jar").replace(JAR)
-    print(f"{JAR.relative_to(ROOT)}: {JAR.stat().st_size:,} bytes")
+        destination = EXAMPLES_JAR if with_example_mods else JAR
+        (work / "indexed.jar").replace(destination)
+    print(f"{destination.relative_to(ROOT)}: {destination.stat().st_size:,} bytes")
 
 
 if __name__ == "__main__":

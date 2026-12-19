@@ -38,6 +38,7 @@ public class PackageRecords implements Opcodes {
         Path bridgeClasses = Path.of(args[1]);
         Path outputJar = Path.of(args[2]);
         var index = new TreeMap<String, List<Component>>();
+        var sealed = new java.util.TreeSet<String>();
         var installed = new HashSet<String>();
         try (var input = new ZipFile(inputJar.toFile());
              var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(outputJar)))) {
@@ -52,7 +53,7 @@ public class PackageRecords implements Opcodes {
                 }
                 if (name.endsWith(".class")) {
                     var reader = new ClassReader(bytes);
-                    indexRecord(reader, index);
+                    indexTypes(reader, index, sealed);
                     if (name.equals(RECORDS + ".class") || name.equals(CLASS_UTIL + ".class")) {
                         bytes = routeMetadata(reader);
                         installed.add(reader.getClassName());
@@ -67,14 +68,15 @@ public class PackageRecords implements Opcodes {
                 throw new IllegalStateException("Missing record binding classes, found " + installed);
             }
             put(output, "META-INF/openggf/records-v1.bin", encode(index));
-            put(output, "META-INF/proguard/openggf-records.pro", keepRules(index));
+            put(output, "META-INF/openggf/sealed-types.txt", String.join("\n", sealed).getBytes(StandardCharsets.UTF_8));
+            put(output, "META-INF/proguard/openggf-records.pro", keepRules(index, sealed));
         }
         System.out.println("Indexed " + index.size() + " packaged records");
     }
 
     private record Component(String name, String type) {}
 
-    private static void indexRecord(ClassReader reader, Map<String, List<Component>> index) {
+    private static void indexTypes(ClassReader reader, Map<String, List<Component>> index, Set<String> sealed) {
         reader.accept(new ClassVisitor(ASM9) {
             private final List<Component> components = new ArrayList<>();
 
@@ -84,6 +86,11 @@ public class PackageRecords implements Opcodes {
                 if ((access & ACC_RECORD) != 0) {
                     index.put(name.replace('/', '.'), components);
                 }
+            }
+
+            @Override
+            public void visitPermittedSubclass(String permitted) {
+                sealed.add(reader.getClassName().replace('/', '.'));
             }
 
             @Override
@@ -170,9 +177,10 @@ public class PackageRecords implements Opcodes {
         return bytes.toByteArray();
     }
 
-    private static byte[] keepRules(Map<String, List<Component>> index) {
+    private static byte[] keepRules(Map<String, List<Component>> index, Set<String> sealed) {
         var rules = new StringBuilder("# IndexedRecords looks up class and accessor names at runtime.\n");
         rules.append("-keepattributes Signature,InnerClasses,EnclosingMethod\n");
+        sealed.forEach(name -> rules.append("-keepnames class ").append(name).append('\n'));
         index.forEach((name, components) -> {
             rules.append("-keep class ").append(name).append(" {\n");
             for (Component component : components) {

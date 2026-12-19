@@ -3,6 +3,7 @@ plugins {
 }
 
 def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
+def examplesJar = rootProject.file('../target/android/openggf-engine-android-examples.jar')
 def setting = { String property, String environment ->
     providers.gradleProperty(property).orElse(providers.environmentVariable(environment))
 }
@@ -15,11 +16,13 @@ android {
 
     // Omit the desktop window icons bundled in the engine JAR.
     packaging.resources.excludes += 'icon/openggf-*.png'
+    buildFeatures.buildConfig = true
 
     defaultConfig {
         applicationId 'com.openggf.android'
         minSdk 29
         targetSdk 37
+        buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
         versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.9.0-prerelease').get()
     }
@@ -56,6 +59,11 @@ android {
             debuggable false
             signingConfig signingConfigs.debug
         }
+        exampleMods {
+            initWith localRelease
+            buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'
+            versionNameSuffix '-examples'
+        }
         release {
             debuggable false
             minifyEnabled true
@@ -85,16 +93,22 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
         icon.set(rootProject.file('../src/main/resources/icon/openggf-256.png'))
     }
     variant.sources.res.addGeneratedSourceDirectory(prepareIcon) { it.resDir }
-}
 
-tasks.named('preBuild').configure {
-    doFirst {
-        if (!engineJar.isFile()) {
-            throw new GradleException('Build the engine and APK with python3 tools/android/build_apk.py.')
+    def examples = variant.buildType == 'exampleMods'
+    def artifact = examples ? examplesJar : engineJar
+    tasks.matching { it.name == "pre${variant.name.capitalize()}Build" }.configureEach {
+        doFirst {
+            if (!artifact.isFile()) {
+                def flag = examples ? ' --with-example-mods' : ''
+                throw new GradleException("Build the engine and APK with python3 tools/android/build_apk.py${flag}.")
+            }
         }
     }
 }
 
 dependencies {
-    implementation files(engineJar)
+    debugImplementation files(engineJar)
+    localReleaseImplementation files(engineJar)
+    releaseImplementation files(engineJar)
+    exampleModsImplementation files(examplesJar)
 }

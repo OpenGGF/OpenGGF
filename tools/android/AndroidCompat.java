@@ -687,11 +687,34 @@ public final class AndroidCompat {
         return Paths.get(uri);
     }
 
+    public static long toSeconds(java.time.Duration duration) {
+        return duration.getSeconds();
+    }
+
     public static String getPackageName(Class<?> type) {
         while (type.isArray()) type = type.getComponentType();
         if (type.isPrimitive()) return "java.lang";
         String name = type.getName();
         return name.substring(0, Math.max(0, name.lastIndexOf('.'))).intern();
+    }
+
+    // Mod callback proxies must exclude sealed interfaces even on ART without Class.isSealed.
+    public static boolean isSealed(Class<?> type) {
+        return type.getClassLoader() == AndroidCompat.class.getClassLoader()
+                && SealedTypes.NAMES.contains(type.getName());
+    }
+
+    private static final class SealedTypes {
+        static final Set<String> NAMES = read();
+
+        private static Set<String> read() {
+            try (var in = AndroidCompat.class.getResourceAsStream("/META-INF/openggf/sealed-types.txt")) {
+                if (in == null) throw new IllegalStateException("Missing packaged sealed type index");
+                return Set.of(new String(readAllBytes(in), StandardCharsets.UTF_8).split("\n"));
+            } catch (IOException error) {
+                throw new IllegalStateException("Cannot read packaged sealed type index", error);
+            }
+        }
     }
 
     public static String formatted(String pattern, Object... arguments) {

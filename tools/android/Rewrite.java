@@ -24,6 +24,7 @@ import static org.objectweb.asm.Opcodes.*;
 
 class Rewrite {
     private static final String HELPER = "com/openggf/platform/android/AndroidCompat";
+    private static final String MOD_HELPER = "com/openggf/platform/android/AndroidModCompat";
     private static final Set<String> LIST_METHODS = Set.of(
             "getFirst()Ljava/lang/Object;", "getLast()Ljava/lang/Object;",
             "removeFirst()Ljava/lang/Object;", "removeLast()Ljava/lang/Object;",
@@ -67,7 +68,8 @@ class Rewrite {
     private static final Map<String, Set<String>> INSTANCE_API29 = Map.ofEntries(
             Map.entry("java/lang/String", Set.of("formatted([Ljava/lang/Object;)Ljava/lang/String;",
                     "lines()Ljava/util/stream/Stream;")),
-            Map.entry("java/lang/Class", Set.of("getPackageName()Ljava/lang/String;")),
+            Map.entry("java/lang/Class", Set.of("getPackageName()Ljava/lang/String;", "isSealed()Z")),
+            Map.entry("java/time/Duration", Set.of("toSeconds()J")),
             Map.entry("java/nio/ByteBuffer", Set.of("slice(II)Ljava/nio/ByteBuffer;")),
             Map.entry("java/nio/MappedByteBuffer", Set.of("slice(II)Ljava/nio/MappedByteBuffer;")),
             Map.entry("java/io/ByteArrayOutputStream", Set.of("writeBytes([B)V",
@@ -168,6 +170,10 @@ class Rewrite {
         String name = call.getName();
         String desc = call.getDesc();
         if (call.getTag() == Opcodes.H_INVOKESTATIC) {
+            if (owner.equals("java/lang/Thread") && name.equals("ofVirtual")
+                    && desc.equals("()Ljava/lang/Thread$Builder$OfVirtual;")) {
+                return new Handle(H_INVOKESTATIC, MOD_HELPER, name, desc, false);
+            }
             if (STATIC_API29.getOrDefault(owner, Set.of()).contains(name + desc)
                     || (owner.equals("java/nio/file/Files") && Set.of("readString", "writeString").contains(name))
                     || (owner.equals("java/lang/Math") && name.equals("clamp") && CLAMPS.contains(desc))) {
@@ -439,12 +445,14 @@ class Rewrite {
 
     private record Bridge(Handle target, String descriptor) {}
 
-    private static final Remapper SCOPED_VALUE_REMAPPER = new Remapper(ASM9) {
+    private static final Remapper ANDROID_TYPES = new Remapper(ASM9) {
         @Override public String map(String internalName) {
             return switch (internalName) {
                 case "java/lang/ScopedValue" -> "com/openggf/platform/android/AndroidScopedValue";
                 case "java/lang/ScopedValue$Carrier" -> "com/openggf/platform/android/AndroidScopedValue$Carrier";
                 case "java/lang/ScopedValue$CallableOp" -> "com/openggf/platform/android/AndroidScopedValue$CallableOp";
+                case "java/util/HexFormat" -> MOD_HELPER + "$Hex";
+                case "java/lang/Thread$Builder$OfVirtual" -> MOD_HELPER + "$Worker";
                 default -> internalName;
             };
         }
@@ -452,7 +460,7 @@ class Rewrite {
 
     private static byte[] rewrite(ClassReader reader, Hierarchy hierarchy) {
         var writer = new ClassWriter(0);
-        var remapped = new ClassRemapper(writer, SCOPED_VALUE_REMAPPER);
+        var remapped = new ClassRemapper(writer, ANDROID_TYPES);
         boolean isInterface = (reader.getAccess() & Opcodes.ACC_INTERFACE) != 0;
         Map<Bridge, Handle> bridges = new LinkedHashMap<>();
         Map<RecordMethod, String> recordMethods = new LinkedHashMap<>();

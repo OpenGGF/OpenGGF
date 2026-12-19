@@ -24,6 +24,8 @@ import com.openggf.mods.ModCatalogValidator;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateSaveResult;
+import com.openggf.mods.code.ModClassLoaderFactory;
+import com.openggf.mods.code.ModRuntime;
 import com.openggf.graphics.PixelFont;
 import com.openggf.mods.ui.ModManagerScreen;
 import com.openggf.audio.AudioManager;
@@ -67,7 +69,6 @@ public final class ModSubsystem implements AutoCloseable {
     private long sessionEpoch;
     private RewindClassResolver rewindClassResolver = RewindClassResolver.ENGINE_ONLY;
     private AutoCloseable bootResource = () -> { };
-    private Set<Path> bundledSourcePaths = Set.of();
     private final ModState startupModState;
 
     public ModSubsystem(ModCatalog processCatalog, ModRuntimeFindingStore runtimeFindings,
@@ -204,6 +205,16 @@ public final class ModSubsystem implements AutoCloseable {
     public ModState startupModState() { return startupModState; }
 
     public Set<String> trustedCodeOwners() { return trustedCodeOwners; }
+
+    ModRuntime createRuntime() throws java.io.IOException {
+        transferDevelopmentSourceOwnership();
+        return new ModClassLoaderFactory(ModSubsystem.class.getClassLoader())
+                .create(processCatalog.effective(), trustedCodeOwners, bundledSource());
+    }
+
+    private BundledModSource bundledSource() {
+        return bootResource instanceof BundledModSource source ? source : BundledModSource.EMPTY;
+    }
 
     public synchronized RewindClassResolver rewindClassResolver() { return rewindClassResolver; }
 
@@ -349,11 +360,11 @@ public final class ModSubsystem implements AutoCloseable {
         ModManagerScreen.TextSink text = font == null ? null : ModManagerScreenHost.textSink(font);
         return new ModManagerScreenHost(new ModManagerScreen(
                 processCatalog, managerEditor, runtimeFindings, text, patternWindowAllocator,
-                bundledSourcePaths));
+                bundledSourcePaths()));
     }
 
     /** Catalog source paths of mods bundled with this engine build, for presentation. */
-    public synchronized Set<Path> bundledSourcePaths() { return bundledSourcePaths; }
+    public synchronized Set<Path> bundledSourcePaths() { return bundledSource().sourcePaths(); }
 
     public synchronized SessionExternalContentView sessionView() { return sessionView; }
 
@@ -534,7 +545,9 @@ public final class ModSubsystem implements AutoCloseable {
                 throw new IllegalArgumentException("Mod root supplier must return an absolute normalized path");
             }
             DevelopmentModSource development = null;
-            java.util.Optional<Path> developmentPath = DevelopmentModSource.configuredPath();
+            boolean external = com.openggf.game.session.EngineCallerInspectionBootstrap.allowsExternalCode();
+            java.util.Optional<Path> developmentPath = external
+                    ? DevelopmentModSource.configuredPath() : java.util.Optional.empty();
             if (developmentPath.isPresent()) {
                 try {
                     development = DevelopmentModSource.snapshot(developmentPath.orElseThrow(), limits);
@@ -548,9 +561,9 @@ public final class ModSubsystem implements AutoCloseable {
             if (development == null) {
                 bundled = Objects.requireNonNull(bundledLocator.open(limits), "bundled mod source");
             }
-            var scanned = development == null
-                    ? bundled.withUserEntries(new DefaultModRepositoryScanner(limits).scan(root))
-                    : development.scan();
+            var scanned = development != null ? development.scan()
+                    : external ? bundled.withUserEntries(new DefaultModRepositoryScanner(limits).scan(root))
+                    : bundled.entries();
             ModCatalogValidator.ValidationResult validated = new ModCatalogValidator(
                     root, limits, stockMusicDomain).validate(scanned);
             ModStateStore stateStore = development == null ? new ModStateStore(root, limits) : null;
@@ -590,11 +603,7 @@ public final class ModSubsystem implements AutoCloseable {
                             validated.sfxRegistry(), loadedRom),
                     audioBoundary, new ExternalContentPolicy(ExternalContentMode.NORMAL),
                     trustedOwners, startup);
-            if (development != null) subsystem.bootResource = development;
-            else {
-                subsystem.bootResource = bundled;
-                subsystem.bundledSourcePaths = bundled.sourcePaths();
-            }
+            subsystem.bootResource = development != null ? development : bundled;
             completed=true;
             return subsystem;
             } finally {
