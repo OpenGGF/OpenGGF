@@ -26,9 +26,11 @@ four members.
 
 `NativeLettering` (with its `Face` enum) draws the host's ROM menu, title-card and HUD
 lettering on a `PixelCanvas` during a level. A module supplies faces through the internal
-`NativeLetteringSource` game service; only Sonic 2 does so far, and `load` returns null
-elsewhere. It extends the unpublished candidate `0.7.0`, and the signature pin includes the
-class, the enum and their members.
+`NativeLetteringSource` game service; Sonic 2 and Sonic 3 & Knuckles do, and `load` returns
+null elsewhere. It extends the unpublished candidate `0.7.0`, and the signature pin includes the
+class, the enum and their members. `load(SceneRomArt, Face)` gives mod scenes the same faces
+through the scene host's ROM art (internal `NativeLetteringHost`); it returns null for ROM art
+the host did not build from a game module.
 
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused

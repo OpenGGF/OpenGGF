@@ -2961,6 +2961,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
+  host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`
+  and draw it on their canvas in ROM palette colours. Sonic 3 & Knuckles supplies all four faces:
+  the level-select font, the act title cards' letters (J, Q, W and X appear on no card), and the
+  HUD's counter digits and SCORE/TIME/RINGS letters.
+
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one
   at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card
