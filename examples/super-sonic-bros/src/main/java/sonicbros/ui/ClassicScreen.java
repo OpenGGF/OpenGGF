@@ -303,7 +303,7 @@ public final class ClassicScreen implements Screen {
         long best = g.records.get("classic." + g.roster.get(fighter).id + ".best");
         String rec = best > 0 ? "CLEARED ON " + difficulties[(int) best - 1] : "NOT YET CLEARED";
         g.font.drawCentered(c, rec + "   HIGH SCORE " + g.records.get("classic.hiscore"), w / 2, h - 22, 0xA0FFFFFF);
-        g.font.drawCentered(c, "LEFT/RIGHT CHOOSE   UP/DOWN FIGHTER/DIFFICULTY   ATTACK START", w / 2, h - 11, 0x90FFFFFF);
+        g.font.drawCentered(c, "LEFT/RIGHT CHOOSE   UP/DOWN ROW   ATTACK START", w / 2, h - 11, 0x90FFFFFF);
     }
 
     private void drawIntro(SceneCanvas c, int w, int h) {

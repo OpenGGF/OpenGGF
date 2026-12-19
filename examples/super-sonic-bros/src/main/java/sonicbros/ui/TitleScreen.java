@@ -2,6 +2,7 @@ package sonicbros.ui;
 
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.scene.SceneImage;
 import sonicbros.sim.Pad;
 import sonicbros.view.StageBuilder;
 
@@ -55,15 +56,18 @@ public final class TitleScreen implements Screen {
         } else {
             g.menuBackground(c, 0);
         }
-        // Logo: drops in, then settles with a shine.
-        int drop = Math.max(0, 40 - t);
-        int y = 22 - drop * drop / 20;
-        g.bigCentered(c, "SUPER SONIC", 4, w / 2, y, 0xFFFFF060, 0xFFF06010);
-        g.bigCentered(c, "BROS.", 6, w / 2, y + 40, 0xFF80D0FF, 0xFF2050F0);
+        // Logo in the title card's own letters at their native size, sliding in from the right
+        // 16 pixels a frame as an act card's words do.
+        SceneImage top = g.font.text("SUPER SONIC", 1, 0xFFFFFFFF, 0xFFB4B4D8);
+        SceneImage bros = g.font.text("BROS", 1, 0xFFFFE040, 0xFFF08010);
+        int gap = 10;
+        int lx = (w - top.width() - gap - bros.width()) / 2;
+        c.draw(top, Math.max(lx, w + 40 - t * 16), 40);
+        c.draw(bros, Math.max(lx + top.width() + gap, w + 120 - t * 16), 40);
         if (t > 40 && (t / 30) % 2 == 0) {
-            g.bigCentered(c, "PRESS START", 2, w / 2, h - 30, 0xFFFFFFFF, 0xFFA0C0FF);
+            g.textCentered(c, "PRESS START", w / 2, h - 24, 0xFFFFFFFF);
         }
-        g.textCentered(c, "A FAN-MADE FIGHTER  -  ALL ART AND MUSIC FROM YOUR SONIC 3 & KNUCKLES ROM", w / 2, h - 11, 0x80FFFFFF);
+        g.textCentered(c, "A FAN-MADE FIGHTER. EVERY SPRITE AND SONG FROM YOUR ROM", w / 2, h - 11, 0x80FFFFFF);
     }
 
     @Override public String name() { return "title"; }

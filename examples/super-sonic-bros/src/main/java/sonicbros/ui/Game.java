@@ -59,6 +59,8 @@ public final class Game {
     private long goTick;
     /** Debug: fighters start in Super form (captures of the Super sprites). */
     public boolean debugSuper;
+    /** Debug: battles write a log of their big moments to {@code matchlog.txt} (capture scouting). */
+    public boolean debugLog;
 
     public Game(SceneContext ctx) {
         this(ctx, VoiceClips.none());
@@ -68,6 +70,7 @@ public final class Game {
         this.ctx = ctx;
         this.voices = new VoiceChannel(clips::ticks, id -> ctx.audio().playSfx(id));
         this.art = new Art(ctx.art().rom());
+        font.useRom(ctx.art().rom());
         this.fighterArt = new FighterArt(art);
         for (int i = 0; i < 4; i++) slots[i] = new Slot();
         rules.load(ctx.storage().read("rules.txt").orElse(null));

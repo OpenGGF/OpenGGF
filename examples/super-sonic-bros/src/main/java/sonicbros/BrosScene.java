@@ -29,7 +29,9 @@ import sonicbros.ui.VoiceClips;
  *   <li>{@code battle:<stage>:<fighter>[/c<level>],...[:<rule>...]}: start a battle at once on
  *       stage index {@code stage} with the listed fighters (roster ids; {@code /c5} makes a level
  *       5 CPU, otherwise a human on the next logical pad). Rules: {@code stock3}, {@code time2},
- *       {@code stamina150}, {@code items0..3}, {@code teams}.</li>
+ *       {@code stamina150}, {@code items0..3}, {@code teams}, {@code super} (everyone starts
+ *       Super), {@code seed<n>} (a fixed match seed, so a capture can be repeated) and {@code log}
+ *       (write the match's KOs, monitors and damage to {@code matchlog.txt}).</li>
  * </ul>
  */
 public final class BrosScene implements ModScene, DebuggableScene {
@@ -132,6 +134,8 @@ public final class BrosScene implements ModScene, DebuggableScene {
             else if (r.startsWith("items")) game.rules.itemFrequency = Integer.parseInt(r.substring(5));
             else if (r.equals("teams")) game.rules.teams = true;
             else if (r.equals("super")) game.debugSuper = true;
+            else if (r.startsWith("seed")) game.seed = Long.parseLong(r.substring(4));
+            else if (r.equals("log")) game.debugLog = true;
         }
         game.jump(new BattleScreen(game, stage));
         return true;
