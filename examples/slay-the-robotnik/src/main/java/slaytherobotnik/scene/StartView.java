@@ -32,18 +32,35 @@ final class StartView implements RunScreen.RoomView {
         return true;
     }
 
+    /** The Tornado's height: low enough that the rider stands clear of the HUD. */
+    private static final int PLANE_Y = RunScreen.HUD_HEIGHT + 62;
+    /** The cargo hold panel's top, under the plane. */
+    private static final int PANEL_Y = PLANE_Y + 30;
+    private static final int ROW_H = 20;
+    private static final int ROW_H_ONE = 13;
+
+    /** Whether an option's label and detail share one row. */
+    private static boolean oneLine(Shell shell, StartRoom.Option o, int rowW) {
+        return TitleWords.labelWidth(shell, TitleWords.optionLabel(o.label())) + 6 + shell.font.width(o.detail()) + 12 <= rowW;
+    }
+
+    private List<String> speech(Shell shell) {
+        return shell.font.wrap(room.done() ? "\"Hold on tight - we're going in!\"" : room.speech(), shell.width() - 80);
+    }
+
     private void layout(Shell shell) {
         spots.clear();
         int w = shell.width();
+        int y = PANEL_Y + 6 + speech(shell).size() * SmallFont.LINE + 3;
         if (room.done()) {
-            spots.add("go", w / 2 - 50, 196, 100, 16);
+            spots.add("go", w / 2 - 50, y, 100, 16);
             return;
         }
         List<StartRoom.Option> options = room.options();
-        int y = 104;
         for (int i = 0; i < options.size(); i++) {
-            spots.add("opt" + i, 40, y, w - 80, 20);
-            y += 22;
+            int h = oneLine(shell, options.get(i), w - 72) ? ROW_H_ONE : ROW_H;
+            spots.add("opt" + i, 36, y, w - 72, h);
+            y += h + 1;
         }
     }
 
@@ -98,7 +115,7 @@ final class StartView implements RunScreen.RoomView {
         // The Tornado crossing the sky, with the hero standing on the wing.
         float bob = (float) Math.sin(t * 0.06) * 3;
         int px = 110 + (int) (Math.sin(t * 0.013) * 30);
-        int py = 71 + Math.round(bob);
+        int py = PLANE_Y + Math.round(bob);
         String who = shell.run.state().character().id();
         // The plane art has Tails at the controls. In a Tails run Sonic takes them and Tails
         // rides the wing; otherwise the chosen hero rides the wing.
@@ -135,22 +152,22 @@ final class StartView implements RunScreen.RoomView {
         if (!holdOpen()) {
             return;
         }
-        Gfx.panel(c, 30, 82, w - 60, room.done() ? 36 : 26 + room.options().size() * 22);
-        List<String> speech = f.wrap(room.done() ? "\"Hold on tight - we're going in!\"" : room.speech(), w - 80);
-        int y = 87;
+        layout(shell);
+        List<String> speech = speech(shell);
+        Hotspots.Spot last = room.done() ? spots.spot("go") : spots.spot("opt" + (room.options().size() - 1));
+        int bottom = last.y() + last.h();
+        Gfx.panel(c, 30, PANEL_Y, w - 60, bottom + 4 - PANEL_Y);
+        int y = PANEL_Y + 6;
         for (String line : speech) {
             f.drawShadowed(c, line, 40, y, Colors.TEXT);
             y += SmallFont.LINE;
         }
-        layout(shell);
         if (!room.done()) {
             for (int i = 0; i < room.options().size(); i++) {
                 Hotspots.Spot s = spots.spot("opt" + i);
                 StartRoom.Option o = room.options().get(i);
-                boolean focus = spots.isFocused(s.id());
-                Gfx.button(c, f, "", s.x(), s.y(), s.w(), s.h(), focus, true, t);
-                f.drawShadowed(c, o.label().toUpperCase(), s.x() + 6, s.y() + 4, Colors.GOLD);
-                f.drawShadowed(c, o.detail().toUpperCase(), s.x() + 6, s.y() + 12, Colors.TEXT);
+                TitleWords.option(shell, c, o.label(), o.detail(), s.x(), s.y(), s.w(), s.h(),
+                        spots.isFocused(s.id()), true, s.h() == ROW_H);
             }
         } else {
             Hotspots.Spot go = spots.spot("go");

@@ -193,7 +193,10 @@ Game rules remain plain Java. The pictures come from the ROM through `SceneRomAr
 - `scene/LevelStages` stands each room on a stretch of the act's real floor (`levelStages`,
   `levelForeground`);
 - `scene/Backdrops`, `scene/MapView` and `scene/TitleCard` use the zone backgrounds, the
-  level overview and the act title cards.
+  level overview and the act title cards;
+- `ui/Lettering` loads the game's own lettering through `NativeLettering.load(SceneRomArt, Face)`:
+  the HUD's RINGS label and digits, the title-card letters behind `scene/TitleWords` headings and
+  turn banners, and the level-select font for menus and buttons.
 
 See the [mod scene guide](../../docs/modding/guides/mod-scenes.md) for the API itself.
 
@@ -248,7 +251,8 @@ and `*Keyword*` colour text, and keywords get tips. `ContentIntegrityTest` and
   `TestSlayTheRobotnikScene` (needs the S3K ROM) opens every fight and event through the
   real scene and checks nothing faults.
 - `SlayScene.debugJump` (the scene's `DebuggableScene` entry) jumps straight into any room,
-  fight, event or compendium tab; its Javadoc has the command grammar.
+  fight, event or compendium tab, optionally with a set-up deck and relics and at a floor of an
+  act; its Javadoc has the command grammar.
 - The engine's `ExampleModCapture` records the scene headless to PNGs, an MP4 and a WAV from
   an input script, using those jumps
   (`--jump "tails:7:fight:hcz:big_shaker" --script "150:enter +30:enter"`); see the

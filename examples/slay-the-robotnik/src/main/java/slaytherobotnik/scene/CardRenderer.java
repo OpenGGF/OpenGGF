@@ -82,11 +82,18 @@ public final class CardRenderer {
         if (cost == null) {
             return;
         }
-        int fill = playable ? 0xFF24B66C : 0xFF485048;
-        c.fill(x + 1, y, size - 2, size, Colors.BLACK);
-        c.fill(x, y + 1, size, size - 2, Colors.BLACK);
-        c.fill(x + 1, y + 1, size - 2, size - 2, fill);
-        c.fill(x + 2, y + 1, size - 4, 1, Colors.alpha(Colors.WHITE, 0.5f));
+        // The same ROM Chaos Emerald as the fight's energy counter, greyed when unaffordable.
+        com.openggf.mods.scene.SceneSprite gem = shell.art.romFrame("intro_emeralds", 0);
+        if (gem != null) {
+            float scale = (size + 3) / (float) Math.max(gem.width(), gem.height());
+            Poses.centre(c, gem, x + size / 2f, y + size / 2f, com.openggf.mods.scene.SceneDraw.plain()
+                    .withScale(scale).withTint(playable ? Colors.WHITE : 0xFF686868));
+        } else {
+            int fill = playable ? 0xFF24B66C : 0xFF485048;
+            c.fill(x + 1, y, size - 2, size, Colors.BLACK);
+            c.fill(x, y + 1, size, size - 2, Colors.BLACK);
+            c.fill(x + 1, y + 1, size - 2, size - 2, fill);
+        }
         SmallFont f = shell.font;
         f.drawOutlined(c, cost, x + (size - f.width(cost)) / 2, y + (size - SmallFont.HEIGHT) / 2,
                 costColor(card, combat), 1);
@@ -110,6 +117,7 @@ public final class CardRenderer {
 
     /** A hand card. {@code playable} brightens the cost gem; {@code dim} greys it out. */
     public void drawSmall(SceneCanvas c, Card card, Combat combat, int x, int y, boolean playable, boolean dim) {
+        shell.keepClear(x, y, SMALL_W, SMALL_H, 3);
         frame(c, card, x, y, SMALL_W, SMALL_H, false);
         art.draw(c, card, x + 4, y + 9, SMALL_W - 8, 28);
         int stripe = switch (card.type()) {
@@ -185,33 +193,47 @@ public final class CardRenderer {
 
     /** A full-size card with text; numbers reflect {@code combat} and {@code target} when given. */
     public void drawBig(SceneCanvas c, Card card, Combat combat, Enemy target, int x, int y, boolean dim) {
+        shell.keepClear(x, y, BIG_W, 18, 10);
+        shell.keepClear(x, y + 18, BIG_W, BIG_H - 18, 1);
         frame(c, card, x, y, BIG_W, BIG_H, false);
         SmallFont f = shell.font;
-        // Name banner.
-        int bannerColor = Colors.mix(frameColor(card), Colors.BLACK, 0.25f);
-        c.fill(x + 4, y + 4, BIG_W - 8, 10, Colors.BLACK);
-        c.fill(x + 5, y + 5, BIG_W - 10, 8, bannerColor);
-        String name = card.name().toUpperCase();
-        int nameWidth = f.width(name);
-        int nameX = x + Math.max(14, (BIG_W - nameWidth) / 2);
-        f.drawShadowed(c, name, Math.min(nameX, x + BIG_W - 5 - nameWidth), y + 7,
-                card.upgraded() ? Colors.TEXT_GOOD : Colors.WHITE);
-        // Art window.
-        c.fill(x + 5, y + 16, BIG_W - 10, 44, Colors.BLACK);
-        art.draw(c, card, x + 6, y + 17, BIG_W - 12, 42);
-        // Type ribbon.
-        String type = card.type().toString().toUpperCase(java.util.Locale.ROOT);
-        int tw = f.width(type) + 8;
-        c.fill(x + (BIG_W - tw) / 2, y + 59, tw, 8, Colors.BLACK);
-        c.fill(x + (BIG_W - tw) / 2 + 1, y + 60, tw - 2, 6, Colors.mix(frameColor(card), Colors.BLACK, 0.4f));
-        f.draw(c, type, x + (BIG_W - f.width(type)) / 2, y + 60, Colors.TEXT_DIM);
-        // Description.
-        // The font draws lowercase as capitals, so the markup tags can stay lowercase.
+        // The text first: it decides how much of the card the picture gets, so a short
+        // description leaves no empty box and a long one still fits.
         String text = Cards.describe(card, combat, target);
         List<String> lines = f.wrap(text, BIG_W - 12);
-        int textTop = y + 71;
-        int textHeight = lines.size() * SmallFont.LINE;
-        int ty = textTop + Math.max(0, (BIG_H - 75 - textHeight) / 2);
+        int textH = Math.max(2, lines.size()) * SmallFont.LINE + 4;
+        // Name banner, right of the cost gem; a long name takes two lines.
+        String name = card.name().toUpperCase();
+        int nameLeft = x + 14;
+        int nameRoom = BIG_W - 14 - 5;
+        List<String> nameLines = f.width(name) <= nameRoom ? List.of(name) : f.wrap(name, nameRoom);
+        int bannerH = nameLines.size() > 1 ? 16 : 10;
+        int bannerColor = Colors.mix(frameColor(card), Colors.BLACK, 0.25f);
+        c.fill(x + 4, y + 4, BIG_W - 8, bannerH, Colors.BLACK);
+        c.fill(x + 5, y + 5, BIG_W - 10, bannerH - 2, bannerColor);
+        int ny = y + 7;
+        for (String line : nameLines) {
+            int lx = nameLeft + Math.max(0, (nameRoom - f.width(line)) / 2);
+            f.drawShadowed(c, line, lx, ny, card.upgraded() ? Colors.TEXT_GOOD : Colors.WHITE);
+            ny += SmallFont.LINE;
+        }
+        // Art window, then the type tag under it, then the text.
+        int artTop = y + 4 + bannerH + 2;
+        int typeH = 9;
+        int artH = Math.max(30, (y + BIG_H - 4) - artTop - typeH - textH - 1);
+        c.fill(x + 5, artTop, BIG_W - 10, artH, Colors.BLACK);
+        art.draw(c, card, x + 6, artTop + 1, BIG_W - 12, artH - 2);
+        String type = card.type().toString().toUpperCase(java.util.Locale.ROOT);
+        int tw = f.width(type) + 8;
+        int typeY = artTop + artH + 1;
+        c.fill(x + (BIG_W - tw) / 2, typeY, tw, 8, Colors.BLACK);
+        c.fill(x + (BIG_W - tw) / 2 + 1, typeY + 1, tw - 2, 6, Colors.mix(frameColor(card), Colors.BLACK, 0.4f));
+        f.draw(c, type, x + (BIG_W - f.width(type)) / 2, typeY + 1, Colors.TEXT_DIM);
+        // Description, centred in the space left.
+        // The font draws lowercase as capitals, so the markup tags can stay lowercase.
+        int textTop = typeY + typeH;
+        int textBottom = y + BIG_H - 5;
+        int ty = textTop + Math.max(0, (textBottom - textTop - lines.size() * SmallFont.LINE) / 2);
         f.drawParagraphCentered(c, lines, x + BIG_W / 2, ty, Colors.TEXT);
         costGem(c, card, combat, x - 3, y - 3, 14, combat == null || combat.canPlay(card));
         if (dim) {

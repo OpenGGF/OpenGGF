@@ -17,19 +17,25 @@ public final class Gfx {
         }
     }
 
-    /** A framed panel: dark fill, light outer edge, dark inner edge. */
+    /**
+     * A framed panel in the spirit of the Sonic 3 data select's windows: a deep navy pane in a
+     * steel bevel (light top-left, dark bottom-right) of Pal_S2Menu's greys, outlined in black.
+     */
     public static void panel(SceneCanvas c, int x, int y, int w, int h) {
         panel(c, x, y, w, h, Colors.PANEL, Colors.PANEL_EDGE);
     }
 
     public static void panel(SceneCanvas c, int x, int y, int w, int h, int fill, int edge) {
-        c.fill(x + 1, y + 1, w - 2, h - 2, fill);
-        c.fill(x + 1, y, w - 2, 1, edge);
-        c.fill(x + 1, y + h - 1, w - 2, 1, edge);
-        c.fill(x, y + 1, 1, h - 2, edge);
-        c.fill(x + w - 1, y + 1, 1, h - 2, edge);
-        c.fill(x + 1, y + 1, w - 2, 1, Colors.alpha(Colors.WHITE, 0.15f));
-        c.fill(x + 1, y + h - 2, w - 2, 1, Colors.alpha(Colors.BLACK, 0.35f));
+        c.fill(x, y, w, h, Colors.BLACK);
+        c.fill(x + 1, y + 1, w - 2, 1, Colors.STEEL_LIGHT);
+        c.fill(x + 1, y + 1, 1, h - 2, Colors.STEEL_LIGHT);
+        c.fill(x + 1, y + h - 2, w - 2, 1, Colors.STEEL_DARK);
+        c.fill(x + w - 2, y + 2, 1, h - 3, Colors.STEEL_DARK);
+        c.fill(x + 2, y + 2, w - 4, h - 4, Colors.BLACK);
+        c.fill(x + 3, y + 3, w - 6, h - 6, fill);
+        if (edge != Colors.PANEL_EDGE) {
+            outline(c, x + 2, y + 2, w - 4, h - 4, edge);
+        }
     }
 
     /** A rectangle outline. */
@@ -47,19 +53,36 @@ public final class Gfx {
         outline(c, x - 1, y - 1, w + 2, h + 2, Colors.alpha(Colors.BLACK, 0.6f));
     }
 
-    /** A button with a centred label. */
+    /**
+     * A button with a centred label: a steel-framed pane like {@link #panel}, its label in the
+     * level select's own font where it fits (yellow when focused, as the level select highlights
+     * its row) and the small font otherwise. Focus flashes the frame yellow.
+     */
     public static void button(SceneCanvas c, SmallFont font, String label, int x, int y, int w, int h,
             boolean focused, boolean enabled, long ticks) {
-        int top = enabled ? (focused ? 0xFF3C6CDA : 0xFF24489C) : 0xFF303040;
-        int bottom = enabled ? (focused ? 0xFF1C3C90 : 0xFF14285C) : 0xFF202028;
-        gradient(c, x + 1, y + 1, w - 2, h - 2, top, bottom);
-        outline(c, x, y, w, h, enabled ? (focused ? Colors.FOCUS : Colors.PANEL_EDGE) : 0xFF505060);
+        c.fill(x, y, w, h, Colors.BLACK);
+        int light = enabled ? (focused ? Colors.FOCUS : Colors.STEEL_LIGHT) : Colors.STEEL_DARK;
+        int dark = enabled ? (focused ? Colors.mix(Colors.FOCUS, Colors.BLACK, 0.45f) : Colors.STEEL_DARK)
+                : Colors.STEEL_DARK;
+        if (focused && enabled && (ticks / 8) % 2 == 1) {
+            light = Colors.STEEL_LIGHT;
+        }
+        c.fill(x + 1, y + 1, w - 2, 1, light);
+        c.fill(x + 1, y + 1, 1, h - 2, light);
+        c.fill(x + 1, y + h - 2, w - 2, 1, dark);
+        c.fill(x + w - 2, y + 2, 1, h - 3, dark);
+        c.fill(x + 2, y + 2, w - 4, h - 4, enabled ? (focused ? Colors.BUTTON_FOCUS : Colors.BUTTON) : 0xFF181820);
+        if (label.isEmpty()) {
+            return;
+        }
+        Lettering text = font.lettering();
+        if (text != null && text.menuFits(label) && text.menuWidth(label) <= w - 6 && h >= Lettering.CELL + 4) {
+            Lettering.Tone tone = !enabled ? Lettering.Tone.GREY : focused ? Lettering.Tone.YELLOW : Lettering.Tone.WHITE;
+            text.menu(c, label, x + (w - text.menuWidth(label)) / 2, y + (h - Lettering.CELL) / 2, tone);
+            return;
+        }
         int textColor = enabled ? (focused ? Colors.GOLD : Colors.TEXT) : Colors.TEXT_DIM;
         font.drawShadowed(c, label, x + (w - font.width(label)) / 2, y + (h - SmallFont.HEIGHT) / 2, textColor);
-        if (focused && enabled) {
-            float pulse = 0.25f + 0.2f * (float) Math.sin(ticks * 0.2);
-            c.fill(x + 1, y + 1, w - 2, 1, Colors.alpha(Colors.WHITE, pulse));
-        }
     }
 
     /** A health bar with an optional Block overlay. */

@@ -4,6 +4,7 @@ import com.openggf.mods.scene.DebuggableScene;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
+import java.util.List;
 import slaytherobotnik.art.Art;
 import slaytherobotnik.content.Content;
 import slaytherobotnik.run.Run;
@@ -57,7 +58,11 @@ public final class SlayScene implements ModScene, DebuggableScene {
      * Starts a run and jumps straight into one room, for screenshot tools and debugging:
      * {@code "sonic:42:fight:hcz:big_shaker"} or {@code "tails:7:event:event:slot_machine"}
      * (character, seed, then {@code fight} or {@code event} and the id, or {@code room} and a
-     * room type such as {@code Shop:2} for a shop in act 2), {@code "compendium:2"},
+     * room type such as {@code Shop:2} for a shop in act 2). A fight or event id may be followed
+     * by {@code +}-separated set-up: card ids (a trailing {@code *} upgrades a fight's card),
+     * {@code relic:} ids, and for a fight {@code deck} to empty the starting deck first; a
+     * trailing {@code @act:floor:column} places the room that far into an act.
+     * Also {@code "compendium:2"},
      * {@code "kill"} to defeat every enemy in the current fight, or {@code "die"} to lose it.
      * Returns false, changing nothing, for a command it cannot read.
      */
@@ -91,11 +96,37 @@ public final class SlayScene implements ModScene, DebuggableScene {
             shell.goNow(new CompendiumScreen(c.length > 1 ? Integer.parseInt(c[1]) : 0));
             return true;
         }
+        // "...@3:14:2" stands the room 14 floors into act 3, column 2 (HUD floor and map position).
+        int[] at = null;
+        int split = command.indexOf('@');
+        if (split > 0 && command.substring(split + 1).matches("\\d+:\\d+:\\d+")) {
+            String[] a = command.substring(split + 1).split(":");
+            at = new int[] {Integer.parseInt(a[0]), Integer.parseInt(a[1]), Integer.parseInt(a[2])};
+            command = command.substring(0, split);
+        }
         String[] parts = command.split(":", 4);
         Run run = Run.start(shell.catalog, parts[0], Long.parseLong(parts[1]));
         shell.attach(run);
         if (parts[2].equals("fight")) {
-            run.enterFight(parts[3]);
+            // "knuckles:7:fight:hcz:big_shaker+deck+knuckles:echidna_pride*+relic:chaos_emerald" sets the
+            // run up first: "deck" empties the starting deck, a card id adds that card (upgraded
+            // with a trailing '*') and "relic:" ids are obtained. For staged screenshots and footage.
+            String[] extras = parts[3].split("\\+");
+            for (int i = 1; i < extras.length; i++) {
+                String extra = extras[i];
+                if (extra.equals("deck")) {
+                    for (slaytherobotnik.core.Card card : List.copyOf(run.state().deck())) {
+                        run.state().deck().remove(card);
+                    }
+                } else if (extra.startsWith("relic:")) {
+                    run.state().obtainRelic(extra);
+                } else {
+                    boolean upgraded = extra.endsWith("*");
+                    String id = upgraded ? extra.substring(0, extra.length() - 1) : extra;
+                    run.state().addCard(new slaytherobotnik.core.Card(shell.catalog.card(id), upgraded));
+                }
+            }
+            run.enterFight(extras[0]);
         } else if (parts[2].equals("start")) {
             // "tails:7:start:" is the new run's Tornado start, where Run.start leaves it.
             run.room();
@@ -124,6 +155,9 @@ public final class SlayScene implements ModScene, DebuggableScene {
             run.state().setPosition(shell.catalog.event(extras[0]).acts().stream().min(Integer::compare).orElse(1),
                     run.state().floor(), run.state().actFloor(), run.state().nodeX());
             run.enterEvent(extras[0]);
+        }
+        if (at != null) {
+            run.state().setPosition(at[0], (at[0] - 1) * 16 + at[1], at[1], at[2]);
         }
         shell.goNow(new RunScreen());
         return true;

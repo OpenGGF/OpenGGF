@@ -80,6 +80,7 @@ final class CombatView implements RunScreen.RoomView {
     private CombatLayout layout;
     private String banner;
     private int bannerTicks;
+    private int bannerLife;
     private String message;
     private int messageTicks;
 
@@ -355,7 +356,7 @@ final class CombatView implements RunScreen.RoomView {
             if (combat.roomType().equals("Boss")) {
                 shell.music(Sounds.MUSIC_ACT_CLEAR);
             }
-            showBanner("VICTORY!", 70);
+            showBanner("VICTORY", 70);
             shell.sfx(Sounds.SFX_PERFECT);
         } else {
             showBanner("DEFEATED", 90);
@@ -662,6 +663,7 @@ final class CombatView implements RunScreen.RoomView {
     private void showBanner(String text, int ticks) {
         banner = text;
         bannerTicks = ticks;
+        bannerLife = ticks;
     }
 
     private void showMessage(String text) {
@@ -692,10 +694,17 @@ final class CombatView implements RunScreen.RoomView {
         return centre - spacing * (n - 1) / 2 + index * spacing;
     }
 
+    /**
+     * Hand slots between the energy emerald and the END TURN button (which sit 34 pixels from
+     * the left and 66 from the right), overlapping only when the hand is too big to sit side by side.
+     */
     private int handX(int index, int count, int width) {
-        int spacing = Math.min(CardRenderer.SMALL_W + 4, 250 / Math.max(1, count));
+        int left = 36;
+        int right = width - 68;
+        int area = right - left;
+        int spacing = count <= 1 ? 0 : Math.min(CardRenderer.SMALL_W + 4, (area - CardRenderer.SMALL_W) / (count - 1));
         int total = spacing * (count - 1) + CardRenderer.SMALL_W;
-        return (width - total) / 2 + index * spacing;
+        return left + (area - total) / 2 + index * spacing;
     }
 
     private void layout(Shell shell) {
@@ -977,15 +986,8 @@ final class CombatView implements RunScreen.RoomView {
             shell.font.drawOutlined(c, hint, (w - shell.font.width(hint)) / 2, RunScreen.HUD_HEIGHT + 4, Colors.GOLD, 1);
         }
         if (bannerTicks > 0 && banner != null) {
-            float t = Math.min(1f, bannerTicks / 10f);
-            int scale = shell.font.width(banner) * 3 + 24 <= w ? 3 : 2;
-            int bw = shell.font.width(banner) * scale + 24;
-            int bx = (w - bw) / 2;
-            int by = 70;
-            c.fill(0, by - 6, w, 27, Colors.alpha(0xFF000020, 0.7f * t));
-            c.fill(0, by - 6, w, 1, Colors.alpha(Colors.GOLD, t));
-            c.fill(0, by + 20, w, 1, Colors.alpha(Colors.GOLD, t));
-            shell.font.drawOutlined(c, banner, bx + 12, by + (3 - scale) * 3, Colors.alpha(Colors.GOLD, t), scale);
+            // The act title card's letters, entering and leaving as its zone name does.
+            TitleWords.announce(shell, c, banner, bannerLife - bannerTicks, bannerLife, 64);
         }
         if (messageTicks > 0 && message != null) {
             float t = Math.min(1f, messageTicks / 15f);
