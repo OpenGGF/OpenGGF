@@ -162,7 +162,8 @@ public final class TitleMode implements Mode {
         SceneSprite head = g.art.frame("ship", (age / 40) % 5 == 0 ? Art.SHIP_HEAD_LAUGH
                 : (age / 10) % 2 == 0 ? Art.SHIP_HEAD_IDLE0 : Art.SHIP_HEAD_IDLE1);
         SceneSprite flame = g.art.frame("ship", Art.SHIP_FLAME);
-        float sy = 112 + (float) Math.sin(age * 0.04) * 6;
+        // In a title shot the Egg Mobile cruises below the wordmark, where the menu would be.
+        float sy = (g.cinema ? 156 : 112) + (float) Math.sin(age * 0.04) * 6;
         if (flame != null && (age / 2) % 2 == 0) {
             c.draw(flame, shipX - 30, sy + 2, SceneDraw.plain().withFlipX(true).withScale(1.3f));
         }
@@ -175,10 +176,18 @@ public final class TitleMode implements Mode {
         // Logo.
         float drop = Math.min(1, age / 40f);
         float logoY = -50 + 66 * (1 - (1 - drop) * (1 - drop));
-        f.drawBig(c, "EGGMAN'S", g.width / 2f, logoY, 3, 0xFFFFF0A0, 0xFFE08020, 255);
-        f.drawBig(c, "SKY", g.width / 2f, logoY + 26, 7, 0xFFFFFFFF, 0xFF40A0FF, 255);
-        if (age > 40) {
-            f.centre(c, "A GALAXY OF WORLDS REMIXED FROM EVERY ZONE", g.width / 2, (int) logoY + 82, 0xFFC0D8FF);
+        if (f.titleWidth("EGGMAN'S") > 0) {
+            // Sonic 3 & Knuckles' own title-card letters, stacked as an act card stacks its name.
+            f.drawBig(c, "EGGMAN'S SKY", g.width / 2f, logoY + 6, 4, 0, 0, 255);
+            if (age > 40) {
+                f.centre(c, "A GALAXY OF WORLDS REMIXED FROM EVERY ZONE", g.width / 2, (int) logoY + 64, 0xFFFFFFFF);
+            }
+        } else {
+            f.drawBig(c, "EGGMAN'S", g.width / 2f, logoY, 3, 0xFFFFF0A0, 0xFFE08020, 255);
+            f.drawBig(c, "SKY", g.width / 2f, logoY + 26, 7, 0xFFFFFFFF, 0xFF40A0FF, 255);
+            if (age > 40) {
+                f.centre(c, "A GALAXY OF WORLDS REMIXED FROM EVERY ZONE", g.width / 2, (int) logoY + 82, 0xFFC0D8FF);
+            }
         }
         if (g.cinema) {
             // A title shot: the wordmark and tagline only.
@@ -194,24 +203,20 @@ public final class TitleMode implements Mode {
             if (text.equals("NEW EXPEDITION") && confirmNew && i == choice) {
                 text = "OVERWRITE SAVE? CONFIRM AGAIN";
             }
-            int w = Font.width(text) + 16;
+            int w = g.font.width(text) + 16;
             if (i == choice) {
                 Ui.focus(c, g.width / 2 - w / 2, y - 3, w, 13, g.ticks);
             }
             f.centre(c, text, g.width / 2, y, i == choice ? 0xFFFFFFFF : 0xFF90A0C8);
         }
-        f.draw(c, g.art.games().size() + " ROM" + (g.art.games().size() > 1 ? "S" : "") + ": "
-                + String.join(" ", g.art.games()).toUpperCase() + "   " + g.usableBiomes.size() + " BIOMES", 4,
-                g.height - 10, 0xFF606890);
-        f.right(c, "OPENGGF MOD", g.width - 4, g.height - 10, 0xFF606890);
     }
 
     private void drawHelp(Game g, SceneCanvas c) {
         Font f = g.font;
         int x = 30;
-        int y = 104;
+        int y = 104 - (h(g) - 112);
         int w = g.width - 60;
-        Ui.panel(c, x, y, w, 112);
+        Ui.panel(c, x, y, w, h(g));
         String[] lines = switch (helpPage) {
             case 0 -> new String[] {
                     "ON A PLANET",
@@ -242,9 +247,28 @@ public final class TitleMode implements Mode {
                     "SEVEN TO THE GALACTIC CORE. GLORY TO THE EGGMAN EMPIRE!"};
         };
         f.drawBig(c, lines[0], g.width / 2f, y + 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
+        // The page's lines rewrapped to the panel, so the wider native font still fits.
+        java.util.List<String> body = new java.util.ArrayList<>();
         for (int i = 1; i < lines.length; i++) {
-            f.draw(c, lines[i], x + 10, y + 16 + i * 11, 0xFFE0E8FF);
+            String line = lines[i].strip();
+            if (lines[i].startsWith("  ") || body.isEmpty()) {
+                body.add(line);
+            } else {
+                body.set(body.size() - 1, body.get(body.size() - 1) + " " + line);
+            }
         }
-        f.right(c, (helpPage + 1) + "/3  CONFIRM: NEXT", x + w - 6, y + 102, Ui.DIM);
+        int ly = y + 26;
+        for (String para : body) {
+            for (String line : Ui.wrap(para, (w - 20) / (f.width("MM") - f.width("M")))) {
+                f.draw(c, line, x + 10, ly, 0xFFE0E8FF);
+                ly += 10;
+            }
+        }
+        f.right(c, (helpPage + 1) + "/3  CONFIRM: NEXT", x + w - 6, y + h(g) - 10, Ui.DIM);
+    }
+
+    /** The help panel's height: taller for the native font's wider letters. */
+    private static int h(Game g) {
+        return g.font.isNative() ? 150 : 112;
     }
 }

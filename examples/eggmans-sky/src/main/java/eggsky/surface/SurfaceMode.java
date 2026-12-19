@@ -189,15 +189,59 @@ public final class SurfaceMode implements Mode {
         if (p.beaconPlanet == planet.spec.index && p.systemId == planet.system.id && p.beaconX > 0 && arrive == ARRIVE_RESUME) {
             return p.beaconX;
         }
-        // A clear patch of top floor with open sky above.
-        for (int attempt = 0; attempt < 40; attempt++) {
+        // A clear patch of top floor with open sky above: of sixty candidates, the one whose
+        // surroundings (a screen either way) are the most level and nearest the planet's usual
+        // ground, so the descent ends in the open rather than in a pit between walls.
+        float best = terrain.width() / 2f;
+        int bestScore = Integer.MAX_VALUE;
+        for (int attempt = 0; attempt < 60; attempt++) {
             float x = rng.range(0f, terrain.width());
             int floor = terrain.topFloor(x);
-            if (floor > 60) {
-                return x;
+            if (floor <= 60) {
+                continue;
+            }
+            int lo = floor;
+            int hi = floor;
+            for (int k = -12; k <= 12; k++) {
+                int f = terrain.topFloor(terrain.wrapX(x + k * 16f));
+                if (f < 0) {
+                    continue;
+                }
+                lo = Math.min(lo, f);
+                hi = Math.max(hi, f);
+            }
+            // Open sky above the landing: zones like the ruins wall whole screens with opaque art.
+            int score = hi - lo + Math.abs(floor - planet.groundLevel) / 2 + cover(x, floor) * 6;
+            if (score < bestScore) {
+                bestScore = score;
+                best = x;
             }
         }
-        return terrain.width() / 2f;
+        return best;
+    }
+
+    /** Opaque terrain art samples in the screen above a floor at {@code x}, out of 200. */
+    private int cover(float x, int floor) {
+        int size = terrain.blockSize();
+        int opaque = 0;
+        for (int sy = 0; sy < 10; sy++) {
+            int y = floor - 40 - sy * 16;
+            if (y < 0) {
+                break;
+            }
+            for (int sx = -10; sx < 10; sx++) {
+                // Two neighbouring pixels: dithered art (waterfalls) is opaque only on every other column.
+                for (int d = 0; d < 2; d++) {
+                    int wx = terrain.wrapX(Math.round(x) + sx * 16 + d);
+                    SceneImage img = terrain.image(Math.floorDiv(wx, size), y / size);
+                    if (img != null && (img.pixel(Math.floorMod(wx, size), y % size) >>> 24) != 0) {
+                        opaque++;
+                        break;
+                    }
+                }
+            }
+        }
+        return opaque;
     }
 
     private void placeOnSurface(float x) {
@@ -1623,7 +1667,7 @@ public final class SurfaceMode implements Mode {
         g.sound.sfx(Sound.GHOST_APPEAR);
         Rng r = new Rng(t.seed);
         String lore = pickLore(r);
-        List<String> lines = new ArrayList<>(eggsky.ui.Ui.wrap(lore, 50));
+        List<String> lines = new ArrayList<>(eggsky.ui.Ui.wrap(lore, g.font.fit(50)));
         lines.add("");
         if (p.emeraldCount() < 7 && (p.shrineSystem == Long.MIN_VALUE || r.chance(0.0))) {
             StarSystem target = revealShrine(g, r);
@@ -2109,7 +2153,7 @@ public final class SurfaceMode implements Mode {
         float cx = camX - shakeX;
         float cy = camY - shakeY;
         drawSky(g, c, tint, cx, cy);
-        sea.drawDepths(c, g, cy);
+        sea.drawDepths(c, g, cy, skyScrollX + terrain.dx(camX, cx), tint);
         drawTerrain(g, c, tint, cx, cy);
         int entityTint = tint;
         for (Thing t : things) {
@@ -2281,7 +2325,28 @@ public final class SurfaceMode implements Mode {
         // Higher means darker: the edge of space above the act.
         float space = Math.max(0, Math.min(1, -cy / 420f));
         top = Colour.lerp(top, 0xFF000010, space);
-        c.clear(top & 0xFFFFFF);
+        SceneImage bg = backdropImage;
+        int bgH = planet.contentHeight;
+        // The scenery's bottom sits at the screen's bottom when the camera is at the planet's usual
+        // ground level, and drifts slowly with altitude.
+        int bgY = Math.round(g.height - bgH + (planet.groundLevel - g.height * 0.62f - cy) * 0.12f);
+        int skyRows = planet.skyRows;
+        if (skyRows > 0) {
+            // Grade the open sky from the zenith to a paler horizon where the scenery starts.
+            int horizon = Math.min(g.height, bgY + skyRows);
+            int zenith = Colour.lerp(top, 0xFF000010, 0.45f);
+            int haze = Colour.lerp(top, 0xFFFFFFFF, 0.28f * (1 - space));
+            c.clear(zenith & 0xFFFFFF);
+            for (int y = 0; y < horizon; y += 2) {
+                float t = horizon <= 0 ? 1 : (float) y / horizon;
+                c.fill(0, y, g.width, 2, Colour.lerp(zenith, haze, t * t));
+            }
+            if (horizon < g.height) {
+                c.fill(0, horizon, g.width, g.height - horizon, haze);
+            }
+        } else {
+            c.clear(top & 0xFFFFFF);
+        }
         weather.drawStars(c, g, cx);
         if (space > 0.1f) {
             for (int i = 0; i < 40; i++) {
@@ -2289,21 +2354,17 @@ public final class SurfaceMode implements Mode {
                 c.fill((int) (h & 511) % g.width, (int) ((h >>> 9) % g.height), 1, 1, Colour.alpha(0xFFFFFFFF, Math.round(space * 200)));
             }
         }
-        SceneImage bg = backdropImage;
-        int bgH = planet.contentHeight;
-        // The scenery's bottom sits at the screen's bottom when the camera is at the planet's usual
-        // ground level, and drifts slowly with altitude.
-        int bgY = Math.round(g.height - bgH + (planet.groundLevel - g.height * 0.62f - cy) * 0.12f);
         // The scenery dims as the pod climbs toward space.
         int dim = Colour.lerp(tint, 0xFF101020, space * 0.85f);
         SceneDraw style = SceneDraw.plain().withTint(dim);
         int w = bg.width();
         for (SceneBackdrop.Band band : planet.bands) {
-            if (band.top() >= bgH) {
+            int bandTop = Math.max(band.top(), skyRows);
+            if (bandTop >= bgH || bandTop >= band.top() + band.height()) {
                 continue;
             }
-            int y0 = bgY + band.top();
-            int bandHeight = Math.min(band.height(), bgH - band.top());
+            int y0 = bgY + bandTop;
+            int bandHeight = Math.min(band.top() + band.height(), bgH) - bandTop;
             if (y0 > g.height || y0 + bandHeight < 0) {
                 continue;
             }
@@ -2312,7 +2373,7 @@ public final class SurfaceMode implements Mode {
             int done = 0;
             while (done < g.width) {
                 int run = Math.min(w - col, g.width - done);
-                c.drawRegion(bg, col, band.top(), run, bandHeight, done, y0, run, bandHeight, style);
+                c.drawRegion(bg, col, bandTop, run, bandHeight, done, y0, run, bandHeight, style);
                 done += run;
                 col = 0;
             }
@@ -2482,7 +2543,7 @@ public final class SurfaceMode implements Mode {
                     colour = eggsky.game.ShoppingList.wanted(g.player, t.yield) ? 0xFFFFE060 : item.colour();
                 }
             }
-            int w = eggsky.ui.Font.width(label) + 6;
+            int w = g.font.width(label) + 6;
             c.fill(Math.round(sx) - w / 2, Math.round(sy) - 5, w, 10, 0xA0000018);
             c.fill(Math.round(sx) - 1, Math.round(sy) + 5, 2, 4, colour);
             g.font.centre(c, label, Math.round(sx), Math.round(sy) - 3, colour);

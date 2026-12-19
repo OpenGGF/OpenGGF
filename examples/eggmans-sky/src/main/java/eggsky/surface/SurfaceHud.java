@@ -22,7 +22,8 @@ public final class SurfaceHud {
         Player p = g.player;
         Font f = g.font;
         // Currencies and vital systems, top left.
-        Ui.panel(c, 3, 3, 122, s.planet.spec.biome.hazardous() ? 74 : 64);
+        int rows = 4 + (s.planet.spec.biome.hazardous() ? 1 : 0) + (p.maxShield() > 0 ? 1 : 0);
+        Ui.panel(c, 3, 3, 122, 22 + rows * (f.height() + 2));
         SceneSprite ring = g.art.frame("ring", (int) ((g.ticks / 8) % 4));
         if (ring != null) {
             c.draw(ring, 12, 12, SceneDraw.plain());
@@ -63,16 +64,17 @@ public final class SurfaceHud {
         // Planet, time and weather, top right.
         String name = g.displayName(s.planet.spec);
         f.right(c, name.toUpperCase(), g.width - 5, 5, 0xFFFFFFFF);
-        f.right(c, s.planet.spec.summary().toUpperCase(), g.width - 5, 14, 0xFF80C0FF);
+        int lh = f.height() + 2;
+        f.right(c, s.planet.spec.summary().toUpperCase(), g.width - 5, 5 + lh, 0xFF80C0FF);
         String status = s.weather.timeOfDay() + (s.weather.stormActive ? "  STORM" : "");
-        f.right(c, status, g.width - 5, 23, s.weather.stormActive ? 0xFFFF8060 : 0xFFA0B0D0);
+        f.right(c, status, g.width - 5, 5 + lh * 2, s.weather.stormActive ? 0xFFFF8060 : 0xFFA0B0D0);
         if (s.sheltered() && s.hazardDrain() == 0 && s.planet.spec.biome.hazardous()) {
-            f.right(c, "SHELTERED", g.width - 5, 32, 0xFF80FF80);
+            f.right(c, "SHELTERED", g.width - 5, 5 + lh * 3, 0xFF80FF80);
         }
         // Objective, bottom left.
         String objective = s.objective();
         if (objective != null) {
-            int w = Math.min(g.width - 10, Font.width(objective) + 12);
+            int w = Math.min(g.width - 10, g.font.width(objective) + 12);
             Ui.panel(c, 4, g.height - 26, w, 21, 0xD0201040);
             f.draw(c, "OBJECTIVE", 9, g.height - 23, Ui.GOLD);
             f.draw(c, objective, 9, g.height - 14, 0xFFFFFFFF);
@@ -115,8 +117,9 @@ public final class SurfaceHud {
             boolean warn) {
         boolean flash = warn && (g.ticks / 8) % 2 == 0;
         f.draw(c, label, 8, y, flash ? 0xFFFF4040 : 0xFFC0C8E0);
-        Ui.bar(c, 36, y + 1, 84, 5, fraction, colour, false);
-        return y + 9;
+        int bx = 12 + f.width("MMMM");
+        Ui.bar(c, bx, y + 1, 120 - bx, 5, fraction, colour, false);
+        return y + f.height() + 2;
     }
 
     private static void star(SceneCanvas c, int x, int y, int col) {
@@ -189,7 +192,7 @@ public final class SurfaceHud {
             f.draw(c, known ? String.format("%.1fM  %.0fKG", sp.heightM, sp.weightKg) : "SIZE: ???", px + 5, ly, 0xFFC0D0F0);
             ly += 9;
             if (known) {
-                for (String line : Ui.wrap(sp.note, 23)) {
+                for (String line : Ui.wrap(sp.note, g.font.fit(23))) {
                     f.draw(c, line, px + 5, ly, 0xFF90A0C0);
                     ly += 9;
                 }
@@ -238,7 +241,7 @@ public final class SurfaceHud {
         }
         ly += 4;
         for (int i = 0; i < options.length; i++) {
-            int ow = Font.width(options[i]) + 16;
+            int ow = g.font.width(options[i]) + 16;
             int ox = g.width / 2 - ow / 2;
             if (i == choice) {
                 Ui.focus(c, ox, ly - 2, ow, 11, g.ticks);

@@ -145,9 +145,10 @@ public final class SpaceMode implements Mode {
                 double tl = Math.max(1e-6, Math.hypot(tx, tz));
                 tx /= tl;
                 tz /= tl;
-                double fx = tx * 0.75 - ux * 0.6;
-                double fy = -uy * 0.6;
-                double fz = tz * 0.75 - uz * 0.6;
+                // Tipped far enough that the planet fills the lower third while the ship climbs away.
+                double fx = tx * 0.75 - ux * 0.9;
+                double fy = -uy * 0.9;
+                double fz = tz * 0.75 - uz * 0.9;
                 double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
                 cam.yaw = Math.atan2(fx / fl, fz / fl);
                 cam.pitch = Math.asin(fy / fl);
@@ -1187,7 +1188,7 @@ public final class SpaceMode implements Mode {
                 c.fill(ex - 2, ey - 2, 5, 5, col);
                 c.fill(ex - 1, ey - 1, 3, 3, 0xFFFFFFFF);
                 String label = name.length() > 12 ? name.substring(0, 12) : name;
-                int lx = Math.max(Font.width(label) / 2 + 2, Math.min(g.width - Font.width(label) / 2 - 2, ex));
+                int lx = Math.max(g.font.width(label) / 2 + 2, Math.min(g.width - g.font.width(label) / 2 - 2, ex));
                 f.centre(c, label, lx, ey + 5, col);
                 f.centre(c, dist, lx, ey + 13, 0xFFA0B0D0);
             }
@@ -1273,12 +1274,13 @@ public final class SpaceMode implements Mode {
             c.fill(x, h - 3, 4, 3, 0xFFE0C020);
             c.fill(x + 4, h - 3, 4, 3, 0xFF181818);
         }
-        f.draw(c, "SHIELD", 8, top + 6, 0xFF80E8FF);
-        Ui.bar(c, 46, top + 7, 90, 5, p.shipShield / p.maxShipShield(), 0xFF40E8FF, false);
+        int bx = 12 + f.width("PULSE");
+        f.draw(c, "SHLD", 8, top + 6, 0xFF80E8FF);
+        Ui.bar(c, bx, top + 7, 136 - bx, 5, p.shipShield / p.maxShipShield(), 0xFF40E8FF, false);
         f.draw(c, "HULL", 8, top + 16, 0xFFFF9070);
-        Ui.bar(c, 46, top + 17, 90, 5, p.hull / p.maxHull(), 0xFFFF6040, p.hull < p.maxHull() * 0.25f && (g.ticks / 8) % 2 == 0);
+        Ui.bar(c, bx, top + 17, 136 - bx, 5, p.hull / p.maxHull(), 0xFFFF6040, p.hull < p.maxHull() * 0.25f && (g.ticks / 8) % 2 == 0);
         f.draw(c, "PULSE", 8, top + 26, 0xFFC0A0FF);
-        Ui.bar(c, 46, top + 27, 90, 5, p.pulse / 100f, pulsing ? 0xFFFFFFFF : 0xFFA080FF, false);
+        Ui.bar(c, bx, top + 27, 136 - bx, 5, p.pulse / 100f, pulsing ? 0xFFFFFFFF : 0xFFA080FF, false);
         // Eggman on the comm screen.
         int sx = w / 2 - 22;
         c.fill(sx - 2, top + 3, 48, 33, 0xFF0C1018);

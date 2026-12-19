@@ -1,6 +1,9 @@
 package eggsky.surface;
 
+import com.openggf.mods.scene.SceneBackdrop;
 import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.scene.SceneImage;
 import eggsky.Game;
 import eggsky.core.Colour;
 import eggsky.core.Rng;
@@ -17,6 +20,8 @@ final class Sea {
     private static final int WATER = 0x30002090;
     /** Open water behind the scenery: the deep blue of a flooded zone. */
     private static final int DEPTHS = 0xC0083C98;
+    /** A lighter deep-water wash over the act's own underwater scenery. */
+    private static final int DEPTHS_OVER_ART = 0x50083C98;
     /** Submerged art keeps its contrast but shifts toward blue, as a zone's underwater palette does. */
     private static final float SHIFT_R = 0.42f;
     private static final float SHIFT_G = 0.66f;
@@ -88,14 +93,50 @@ final class Sea {
     }
 
     /** Fills the open water behind the terrain. */
-    void drawDepths(SceneCanvas c, Game g, float cy) {
+    void drawDepths(SceneCanvas c, Game g, float cy, double scrollX, int tint) {
         if (!present()) {
             return;
         }
-        int top = Math.max(0, Math.round(planet.seaLevel - cy));
-        if (top < g.height) {
-            c.fill(0, top, g.width, g.height - top, DEPTHS);
+        int surface = Math.round(planet.seaLevel - cy);
+        int top = Math.max(0, surface);
+        if (top >= g.height) {
+            return;
         }
+        SceneImage bg = planet.deepBackdrop;
+        if (bg != null) {
+            // The act's underwater scenery, with its own parallax bands, sinking slowly as the
+            // camera dives. Rows come from the art's first band down, wrapping its height.
+            SceneDraw style = SceneDraw.plain().withTint(submerged(tint));
+            int first = planet.deepBands.isEmpty() ? 0 : planet.deepBands.get(0).height();
+            int origin = first + Math.round(Math.max(0, cy - planet.seaLevel) * 0.25f);
+            int y = top;
+            while (y < g.height) {
+                int src = Math.floorMod(origin + (y - surface), bg.height());
+                SceneBackdrop.Band band = bandAt(src);
+                int end = band == null ? bg.height() : band.top() + band.height();
+                int rows = Math.min(g.height - y, Math.min(end, bg.height()) - src);
+                double speed = band == null ? 0.25 : band.speed();
+                int col = (int) Math.floorMod((long) Math.floor(scrollX * speed), (long) bg.width());
+                int done = 0;
+                while (done < g.width) {
+                    int run = Math.min(bg.width() - col, g.width - done);
+                    c.drawRegion(bg, col, src, run, rows, done, y, run, rows, style);
+                    done += run;
+                    col = 0;
+                }
+                y += Math.max(1, rows);
+            }
+        }
+        c.fill(0, top, g.width, g.height - top, bg != null ? DEPTHS_OVER_ART : DEPTHS);
+    }
+
+    private SceneBackdrop.Band bandAt(int row) {
+        for (SceneBackdrop.Band b : planet.deepBands) {
+            if (row >= b.top() && row < b.top() + b.height()) {
+                return b;
+            }
+        }
+        return null;
     }
 
     /** Hazes the submerged part of the view and draws the moving surface. */

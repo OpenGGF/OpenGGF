@@ -81,6 +81,7 @@ public final class Game {
         width = ctx.width();
         height = ctx.height();
         art = new Art(ctx);
+        font.useNative(art.s3k());
         // Biomes whose game is supplied and whose act has a level kit.
         usableBiomes.clear();
         for (Biome b : biomes.available(art.games())) {

@@ -2987,7 +2987,12 @@ under the matching area heading; see the
   cushion now climbs off it (the cushion spring used to cancel Up about 28 pixels above the
   ground), and the "planet discovered" banner no longer follows you into orbit. New staging
   debug commands (`cine`, `cam`, `ship:flat`, `spawn`, `worm`, `wing`, `face`, `dive`) let
-  capture tools film the Door 24 trailer from real gameplay.
+  capture tools film the Door 24 trailer from real gameplay. Its wordmark, HUD, menus and station screens now
+  use Sonic 3 & Knuckles' own title-card and level-select lettering. Sea worlds open a sky above
+  the water and show the act's own underwater scenery below it, where Hydrocity used to show a
+  dark wall. Sandopolis worlds use the zone's own sunset and dunes, and procedural skies are
+  dithered rather than banded. Landing seeks open ground with sky above (it used to set down
+  inside Aquatic Ruin's waterfalls), and the launch keeps the planet in view on the way out.
 
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one

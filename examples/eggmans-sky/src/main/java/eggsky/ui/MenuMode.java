@@ -280,12 +280,13 @@ public final class MenuMode implements Mode {
         // Tabs.
         int tx = x0 + 6;
         for (int i = 0; i < tabs.length; i++) {
-            int tw = Font.width(tabs[i]) + 10;
+            int pad = f.isNative() ? 3 : 5;
+            int tw = g.font.width(tabs[i]) + pad * 2;
             if (i == tab) {
                 Ui.focus(c, tx, y0 + 5, tw, 11, g.ticks);
             }
-            f.draw(c, tabs[i], tx + 5, y0 + 7, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + 3;
+            f.draw(c, tabs[i], tx + pad, y0 + 7, i == tab ? Ui.WHITE : Ui.DIM);
+            tx += tw + (f.isNative() ? 1 : 3);
         }
         f.right(c, "< >", x0 + w - 6, y0 + 7, Ui.DIM);
         Ui.rule(c, x0 + 6, y0 + 20, w - 12);
@@ -339,7 +340,7 @@ public final class MenuMode implements Mode {
             Catalog.Item item = g.catalog.item(p.cargo.itemAt(row - 1));
             f.draw(c, item.name().toUpperCase(), dx, y, item.colour());
             int ly = y + 12;
-            for (String line : Ui.wrap(item.info(), 28)) {
+            for (String line : Ui.wrap(item.info(), Math.min(g.font.fit(28), g.font.chars(x0 + w - 8 - dx)))) {
                 f.draw(c, line, dx, ly, Ui.GREY);
                 ly += 9;
             }
@@ -357,9 +358,12 @@ public final class MenuMode implements Mode {
             f.draw(c, confirmDiscard == row - 1 ? "CONFIRM AGAIN TO DISCARD" : "CONFIRM: DISCARD", dx, ly,
                     confirmDiscard == row - 1 ? Ui.RED : Ui.DIM);
         } else {
-            f.draw(c, "Mine, harvest and loot to fill", dx, y, Ui.GREY);
-            f.draw(c, "your cargo. Capsules and", dx, y + 9, Ui.GREY);
-            f.draw(c, "stations add more slots.", dx, y + 18, Ui.GREY);
+            int hy = y;
+            for (String line : Ui.wrap("Mine, harvest and loot to fill your cargo. Capsules and stations add more slots.",
+                    g.font.chars(x0 + w - 8 - dx))) {
+                f.draw(c, line, dx, hy, Ui.GREY);
+                hy += 9;
+            }
         }
     }
 
@@ -418,7 +422,8 @@ public final class MenuMode implements Mode {
     private void drawRecharge(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
-        f.draw(c, "RECHARGE SYSTEMS   (KEYS 1-4 WORK WHILE FLYING)", x0 + 8, y, Ui.GOLD);
+        f.draw(c, f.isNative() ? "RECHARGE SYSTEMS" : "RECHARGE SYSTEMS   (KEYS 1-4 WORK WHILE FLYING)", x0 + 8, y, Ui.GOLD);
+        int barX = f.isNative() ? x0 + 16 + f.width("HAZARD PROTECTION") : x0 + 140;
         y += 14;
         int[] which = {Vitals.LIFE, Vitals.HAZARD, Vitals.LAUNCH, Vitals.HULL, Vitals.SHIP_SHIELD};
         String[] uses = {"Oxygen / Life Support Gel", "Sodium / Ion Battery", "Di-hydrogen, Jelly / Egg Fuel",
@@ -430,7 +435,7 @@ public final class MenuMode implements Mode {
             float cur = Vitals.current(p, which[i]);
             float max = Vitals.max(p, which[i]);
             f.draw(c, Vitals.name(which[i]).toUpperCase(), x0 + 10, ry, Ui.WHITE);
-            Ui.bar(c, x0 + 140, ry + 1, 120, 5, cur / max, colours[i], false);
+            Ui.bar(c, barX, ry + 1, x0 + 260 - barX, 5, cur / max, colours[i], false);
             f.right(c, Math.round(cur) + "/" + Math.round(max), x0 + w - 12, ry, Ui.GREY);
             f.draw(c, "uses " + uses[i], x0 + 18, ry + 10, Vitals.canRecharge(p, which[i]) ? 0xFF80FF80 : Ui.DIM);
         }
@@ -447,10 +452,21 @@ public final class MenuMode implements Mode {
             listRow(g, c, i, x0 + 6, ry, w - 12);
             int lvl = p.level(i);
             f.draw(c, t.name(), x0 + 10, ry, lvl > 0 ? Ui.WHITE : Ui.DIM);
+            int pipX = f.isNative() ? x0 + 16 + f.width("LIFE SUPPORT TANK") : x0 + 130;
             for (int k = 0; k < t.max(); k++) {
-                c.fill(x0 + 130 + k * 7, ry + 1, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
+                c.fill(pipX + k * 7, ry + 1, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
-            f.draw(c, t.info(), x0 + 180, ry, Ui.GREY);
+            if (!f.isNative()) {
+                f.draw(c, t.info(), x0 + 180, ry, Ui.GREY);
+            } else if (i == row) {
+                // The native letters are wider: the selected upgrade's effect sits beside the list.
+                int ix = pipX + 7 * 6 + 8;
+                int iy = y;
+                for (String line : Ui.wrap(t.info(), f.chars(x0 + w - 8 - ix))) {
+                    f.draw(c, line, ix, iy, Ui.GREY);
+                    iy += 9;
+                }
+            }
         }
     }
 
@@ -464,7 +480,7 @@ public final class MenuMode implements Mode {
         for (int i = 0; i < 7; i++) {
             boolean have = (p.emeralds & (1 << i)) != 0;
             int col = emerald(i);
-            int ex = x0 + 110 + i * 16;
+            int ex = (f.isNative() ? x0 + 18 + f.width("CHAOS EMERALDS") : x0 + 110) + i * 16;
             c.fill(ex, y, 10, 8, have ? col : 0xFF303848);
             c.fill(ex + 2, y + 1, 4, 2, have ? 0xFFFFFFFF : 0xFF404858);
         }
@@ -472,8 +488,11 @@ public final class MenuMode implements Mode {
         String signal = p.shrineSystem == Long.MIN_VALUE ? "None. Read echidna ruins to find one."
                 : g.galaxy.system(p.shrineSystem) == null ? "?" : g.galaxy.system(p.shrineSystem).name + ", planet "
                 + (p.shrinePlanet + 1);
-        f.draw(c, "EMERALD SIGNAL: " + signal, x0 + 10, y, 0xFF80FF90);
-        y += 13;
+        for (String line : Ui.wrap("EMERALD SIGNAL: " + signal, f.chars(w - 20))) {
+            f.draw(c, line, x0 + 10, y, 0xFF80FF90);
+            y += 9;
+        }
+        y += 4;
         String[][] stats = {
                 {"Species discovered", Integer.toString(p.statSpecies)},
                 {"Planets visited", Integer.toString(p.statPlanets)},
@@ -487,20 +506,22 @@ public final class MenuMode implements Mode {
                 {"Distance to core", Ui.num((long) g.system().distanceToCore()) + " ly"},
                 {"Time played", (p.playTicks / 3600) + " min"},
         };
+        int valueX = f.isNative() ? x0 + 16 + f.width("DISTANCE TO CORE 99,999 LY") : x0 + 200;
         for (String[] s : stats) {
             f.draw(c, s[0], x0 + 10, y, Ui.GREY);
-            f.right(c, s[1], x0 + 200, y, Ui.WHITE);
+            f.right(c, s[1], valueX, y, Ui.WHITE);
             y += 9;
         }
-        drawMission(g, c, x0 + 214, y - 9 * stats.length);
+        drawMission(g, c, valueX + 14, y - 9 * stats.length, x0 + w - 8);
     }
 
-    private void drawMission(Game g, SceneCanvas c, int x, int y) {
+    private void drawMission(Game g, SceneCanvas c, int x, int y, int right) {
         Font f = g.font;
         f.draw(c, "MISSION", x, y, Ui.GOLD);
         String text = Missions.describeActive(g);
         int ly = y + 11;
-        for (String line : Ui.wrap(text == null ? "None. Take one at an Egg Station." : text, 26)) {
+        for (String line : Ui.wrap(text == null ? "None. Take one at an Egg Station." : text,
+                Math.min(g.font.fit(26), g.font.chars(right - x)))) {
             f.draw(c, line, x, ly, Ui.WHITE);
             ly += 9;
         }
@@ -524,12 +545,13 @@ public final class MenuMode implements Mode {
         y += 10;
         for (int i = 0; i < options.size(); i++) {
             int ry = y + i * 16;
-            int ow = Font.width(options.get(i)) + 20;
+            int ow = g.font.width(options.get(i)) + 20;
             if (i == row) {
                 Ui.focus(c, g.width / 2 - ow / 2, ry - 3, ow, 13, g.ticks);
             }
             f.centre(c, options.get(i), g.width / 2, ry, i == row ? Ui.WHITE : Ui.GREY);
         }
-        f.centre(c, "The game also saves at Starposts, landings, launches and docking.", g.width / 2, y + 110, Ui.DIM);
+        f.centre(c, f.isNative() ? "Also saves at Starposts, landings and docking."
+                : "The game also saves at Starposts, landings, launches and docking.", g.width / 2, y + 110, Ui.DIM);
     }
 }

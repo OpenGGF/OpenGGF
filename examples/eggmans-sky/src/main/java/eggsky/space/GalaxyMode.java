@@ -311,10 +311,11 @@ public final class GalaxyMode implements Mode {
         int ay = (int) (g.height / 2 + Math.sin(toCore) * 90);
         f.centre(c, "CORE", ax, ay, 0xFFFFE0C0);
         // Info panel.
-        int px = g.width - 128;
-        Ui.panel(c, px, 6, 122, 148);
+        int pw = f.isNative() ? 156 : 122;
+        int px = g.width - pw - 6;
+        Ui.panel(c, px, 6, pw, 148);
         f.draw(c, selected.name.toUpperCase(), px + 6, 11, Ui.WHITE);
-        Ui.rule(c, px + 6, 20, 110);
+        Ui.rule(c, px + 6, 20, pw - 12);
         int ly = 25;
         f.draw(c, selected.className(), px + 6, ly, selected.colour());
         ly += 10;
@@ -348,7 +349,7 @@ public final class GalaxyMode implements Mode {
         f.draw(c, "GALAXY MAP", 6, 6, Ui.GOLD);
         f.draw(c, "ARROWS SELECT  ENTER WARP  WHEEL/+- ZOOM  X BACK", 6, g.height - 10, Ui.DIM);
         if (messageTicks > 0) {
-            int w = Font.width(message) + 12;
+            int w = g.font.width(message) + 12;
             Ui.panel(c, (g.width - w) / 2 - 60, g.height - 34, w, 14, 0xE0401018);
             f.centre(c, message, g.width / 2 - 60, g.height - 31, 0xFFFFA0A0);
         }

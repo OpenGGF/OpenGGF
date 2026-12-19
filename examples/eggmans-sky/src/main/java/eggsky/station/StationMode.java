@@ -29,6 +29,8 @@ import java.util.List;
  */
 public final class StationMode implements Mode {
     private final String[] tabs = {"SELL", "BUY", "TECH", "JOBS", "REPAIR", "LEAVE"};
+    /** The same tabs, short enough for the native font's wider letters. */
+    private final String[] nativeTabs = {"SELL", "BUY", "TECH", "JOBS", "FIX", "GO"};
     private int tab;
     private int row;
     private int scroll;
@@ -415,10 +417,10 @@ public final class StationMode implements Mode {
         c.fill(120, 140, 70, 12, 0xFF505C78);
         c.fill(120, 140, 70, 1, 0xFFA0B0D0);
         if (quipTicks > 0 && quip != null) {
-            List<String> lines = Ui.wrap(quip, 22);
+            List<String> lines = Ui.wrap(quip, g.font.fit(22));
             int w = 0;
             for (String line : lines) {
-                w = Math.max(w, Font.width(line));
+                w = Math.max(w, g.font.width(line));
             }
             int bx = 196 - w - 10;
             int by = 60;
@@ -430,10 +432,12 @@ public final class StationMode implements Mode {
                 ly += 9;
             }
         }
-        f.drawBig(c, "EGG STATION", 70, 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
-        f.draw(c, system.name.toUpperCase(), 8, 24, Ui.GREY);
-        f.draw(c, system.wealthName().toUpperCase() + " ECONOMY", 8, 33, Ui.GREY);
-        f.draw(c, "WANTS: " + g.catalog.name(system.demand).toUpperCase(), 8, 42, 0xFF80FF80);
+        f.drawBig(c, "EGG STATION", 8 + f.bigWidth("EGG STATION", 2) / 2f + (f.isNative() ? 8 : 0), 6, 2, 0xFFFFFFFF, Ui.GOLD, 255);
+        int hy = 10 + f.bigHeight("EGG STATION", 2);
+        int lh = f.height() + 1;
+        f.draw(c, system.name.toUpperCase(), 8, hy, Ui.GREY);
+        f.draw(c, system.wealthName().toUpperCase() + " ECONOMY", 8, hy + lh, Ui.GREY);
+        f.draw(c, "WANTS: " + g.catalog.name(system.demand).toUpperCase(), 8, hy + lh * 2, 0xFF80FF80);
         // Menu panel.
         int px = 206;
         int py = 6;
@@ -442,12 +446,13 @@ public final class StationMode implements Mode {
         Ui.panel(c, px, py, pw, ph);
         int tx = px + 5;
         for (int i = 0; i < tabs.length; i++) {
-            int tw = Font.width(tabs[i]) + 4;
+            String label = f.isNative() ? nativeTabs[i] : tabs[i];
+            int tw = g.font.width(label) + 4;
             if (i == tab) {
                 Ui.focus(c, tx - 1, py + 4, tw, 10, g.ticks);
             }
-            f.draw(c, tabs[i], tx + 1, py + 6, i == tab ? Ui.WHITE : Ui.DIM);
-            tx += tw + 2;
+            f.draw(c, label, tx + 1, py + 6, i == tab ? Ui.WHITE : Ui.DIM);
+            tx += tw + (f.isNative() ? 0 : 2);
         }
         Ui.rule(c, px + 4, py + 17, pw - 8);
         int ly = py + 22;
@@ -458,8 +463,10 @@ public final class StationMode implements Mode {
             case 3 -> drawMissions(g, c, px, ly, pw);
             case 4 -> drawServices(g, c, px, ly, pw);
             default -> {
-                f.centre(c, "PRESS CONFIRM TO LAUNCH", px + pw / 2, ly + 40, Ui.WHITE);
-                f.centre(c, "BACK ALSO SELECTS LAUNCH", px + pw / 2, ly + 52, Ui.DIM);
+                f.centre(c, f.isNative() ? "CONFIRM: LAUNCH" : "PRESS CONFIRM TO LAUNCH", px + pw / 2, ly + 40, Ui.WHITE);
+                if (!f.isNative()) {
+                    f.centre(c, "BACK ALSO SELECTS LAUNCH", px + pw / 2, ly + 52, Ui.DIM);
+                }
             }
         }
         Ui.panel(c, 6, g.height - 22, 194, 16, 0xE0081020);
@@ -503,7 +510,7 @@ public final class StationMode implements Mode {
             f.draw(c, item.name(), px + 16, ry, Ui.WHITE);
             f.right(c, Ui.num(price(g, id, false)), px + pw - 6, ry, Ui.GOLD);
         }
-        f.draw(c, "CONFIRM: BUY 25 (SHIFT: 100) / 1", px + 8, y + 126, Ui.DIM);
+        f.draw(c, f.isNative() ? "CONFIRM: BUY 25" : "CONFIRM: BUY 25 (SHIFT: 100) / 1", px + 8, y + 126, Ui.DIM);
     }
 
     private void drawTech(Game g, SceneCanvas c, int px, int y, int pw) {
@@ -550,7 +557,7 @@ public final class StationMode implements Mode {
             long[] m = offers.get(i);
             cursor(g, c, i + 1, px + 4, ly, pw - 8);
             int line = ly;
-            for (String s : Ui.wrap(Missions.describe(g, m), 30)) {
+            for (String s : Ui.wrap(Missions.describe(g, m), g.font.fit(30))) {
                 f.draw(c, s, px + 8, line, Ui.WHITE);
                 line += 9;
             }
@@ -562,7 +569,9 @@ public final class StationMode implements Mode {
     private void drawServices(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
         Player p = g.player;
-        String[] names = {"REPAIR HULL", "FILL LAUNCH THRUSTERS", "RECHARGE SHIELD & LIFE", "SELL ALL VALUABLES"};
+        String[] names = g.font.isNative()
+                ? new String[] {"REPAIR HULL", "FILL LAUNCH FUEL", "SHIELD + LIFE", "SELL VALUABLES"}
+                : new String[] {"REPAIR HULL", "FILL LAUNCH THRUSTERS", "RECHARGE SHIELD & LIFE", "SELL ALL VALUABLES"};
         String[] costs = {Ui.num(repairCost(p)), Ui.num(Math.round((100 - p.launchFuel) * 18)), "FREE", ""};
         for (int i = 0; i < names.length; i++) {
             int ry = y + i * 14;

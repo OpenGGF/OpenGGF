@@ -211,17 +211,27 @@ masters stay in the cache; they are excluded from the jar.
   four neighbours. `world/Terrain` reads collision from the kit's block masks, wraps around the
   planet and supports carving (the terrain shaper).
 - `world/Biomes` lists the 55 acts used, each with a climate, weather, music and flora style.
-  Sandopolis, Mushroom Hill, IceCap 2, Chemical Plant, Oil Ocean and Metropolis draw a
-  procedural climate sky because their detached background art is incomplete; Hydrocity 2 is
-  left out for the same reason in its foreground.
+  Mushroom Hill, IceCap 2, Chemical Plant, Oil Ocean, Metropolis and Sandopolis 2 draw a
+  procedural, ordered-dithered climate sky because their detached background art is incomplete;
+  Sandopolis 1 keeps its own sunset and dunes with the event-uploaded pyramid band cut out.
+  Hydrocity 2 is left out for the same reason in its foreground. Sea worlds draw an open sky
+  above the water and the act's own background (Hydrocity's and Labyrinth's underwater scenery)
+  below it.
 - `art/FaunaCatalog` lists 83 creature bodies (badniks and animals from all three games) by ROM
   label, using each animal species’ own ROM mapping table; `art/PixelArt` grows outlined, lit, Genesis-quantised flora, crystals and boulders.
   Flora includes ferns, succulent rosettes, reeds, fan leaves, bell flowers and shelf fungi,
   with six seeded specimens per species and climate-specific shape pools. These are visual
   variations of the existing resources; material types, yields and discovery IDs are unchanged.
-- Backgrounds retain their source artwork's parallax boundaries. Single-layer ROM planes and
-  generated skies scroll as intact pictures, and background motion stays continuous when the
-  camera crosses the planet's looping seam.
+- Backgrounds retain their source artwork's parallax boundaries. A single-layer ROM plane is
+  split only at rows of one flat colour, and each run of scenery scrolls faster the lower it
+  sits; empty sky rows above a zone's scenery become a graded sky. Background motion stays
+  continuous when the camera crosses the planet's looping seam.
+- Text uses the host game's own lettering through `NativeLettering`: the Sonic 3 & Knuckles
+  title-card face for the wordmark, banners and station header, and the level-select face for
+  the HUD, menus and labels, in the Sonic and Tails palette. Characters a face lacks fall back to
+  the mod's small font.
+- Landing picks, of sixty spots, level top floor near the planet's usual ground with open sky
+  above it (opaque or dithered foreground art counts against a spot).
 - `space/SpaceRenderer` ray traces the sky, sun, planets, rings and the station into one
   half-resolution streaming image each frame and keeps a depth buffer so sprites hide behind
   planets; `space/PlanetTexture` builds each planet's orbital map from shrunken layout blocks.
