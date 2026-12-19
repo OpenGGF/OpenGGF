@@ -47,10 +47,12 @@ class TestBundledModPackager {
             }
         }
         Files.writeString(project.resolve("bundled.properties"), "enabledByDefault=false\n");
-        Path generated = Files.createDirectories(checkout.resolve(
-                "target/bundled-mod-resources/examples/hello-scene"));
+        // Android uses an isolated Maven build directory, with its own generated art.
+        Path build = temp.resolve("isolated-build");
+        Path generated = Files.createDirectories(build.resolve(
+                "bundled-mod-resources/examples/hello-scene"));
         Files.writeString(generated.resolve("bundled-art.txt"), "prepared art");
-        Path output = temp.resolve("out");
+        Path output = build.resolve("bundled");
         BundledModManifest manifest = BundledModPackager.packageProjects(checkout, output,
                 temp.resolve("manifest.json"), List.of("examples/hello-scene"),
                 System.getProperty("java.class.path"), System.out);

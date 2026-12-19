@@ -7,6 +7,7 @@ public enum TouchControlContext {
     TRANSITION(false, Action.NONE, Action.NONE, false),
     CINEMATIC(false, Action.NONE, Action.PAUSE, false),
     MENU(true, Action.OK, Action.BACK, false),
+    SCENE(true, Action.ABC, Action.PAUSE, false),
     CONFIRM(false, Action.OK, Action.NONE, false),
     GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
     COMPETITION(true, Action.JUMP, Action.PAUSE, false),
@@ -14,7 +15,7 @@ public enum TouchControlContext {
     BONUS(true, Action.JUMP, Action.PAUSE, true),
     SKIP(false, Action.NONE, Action.SKIP, false);
 
-    public enum Action { NONE, JUMP, OK, PAUSE, BACK, SKIP }
+    public enum Action { NONE, JUMP, ABC, OK, PAUSE, BACK, SKIP }
 
     public final boolean pad;
     public final Action primary;

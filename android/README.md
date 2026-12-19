@@ -30,7 +30,7 @@ For attaching a debugger, build the debuggable variant:
 python3 tools/android/build_apk.py
 ```
 
-Both variants compile the engine with Maven in a fresh directory under
+All local variants compile the engine with Maven in a fresh directory under
 `target/android/`. This keeps obsolete classes from earlier desktop builds
 out of the APK. The Gradle wrapper writes the debuggable build to
 `android/app/build/outputs/apk/debug/app-debug.apk`.
@@ -44,9 +44,36 @@ The packager rewrites newer Java calls against the APIs available on Android
 the resulting DEX against the app's minimum API. Add `--min-api 34` to check
 the Android 14 baseline. Pass `--apk PATH` to inspect an assembled app.
 
-Android runs only prelinked Java code. The caller inspection bridge resolves
-stack frame names against the APK's loader on older ART, so the engine does
-not admit JARs with creator code on Android.
+## Build with example mods
+
+To try the example mods on a phone, run these commands from the repository root.
+
+```sh
+python3 tools/android/build_apk.py --with-example-mods
+adb install -r android/app/build/outputs/apk/exampleMods/app-exampleMods.apk
+```
+
+This non-debuggable APK uses the same `com.openggf.android.dev` ID and debug
+signing key as the other local builds. It can replace a local build signed
+with that key while keeping your games, settings and saves.
+
+Open **Mods** on the game shelf, swipe up or down to browse, tap an example
+to switch it on and choose **Apply**. The app remembers your choices.
+For example, **Act Practice** appears under **Extras**. **Flappy Tails**
+launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
+time for each game. Mods still require their usual games and play settings.
+
+In mod scenes, steer with the directional pad and use **A**, **B**, **C**
+and **Start**. Tap or drag on the picture for mouse controls. Android Back
+opens the pause menu. Keyboard-specific actions still need a keyboard.
+Android's multiplayer restrictions still apply.
+
+The build discovers complete projects at
+`examples/*/src/main/resources/META-INF/openggf-mod.yaml`. It validates and
+compiles their Java code into the APK and keeps each mod's assets in its
+own verified archive. Examples start switched off. Android runs only code
+linked into the APK at build time and skips external mod discovery and
+installation. The ordinary Android builds omit the example catalog.
 
 ## Run in an emulator window
 

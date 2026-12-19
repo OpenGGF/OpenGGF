@@ -738,7 +738,9 @@ public final class ModSceneHost {
                 return SceneMouse.none();
             }
             int wheel = MouseWheel.of(handler).notches();
-            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            // A touch can begin and end between ticks. Keep its latched click for one sample.
+            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                    || handler.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             boolean right = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             int[] p = handler.hasMouseInputSeen()
                     ? services.mouse().map(handler.getMouseX(), handler.getMouseY())

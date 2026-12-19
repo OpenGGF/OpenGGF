@@ -3,6 +3,7 @@ package com.openggf.control;
 /** Window input and standard pad values shared by hosts, using GLFW's numbering. */
 final class WindowInputCodes {
     static final int RELEASE = 0;
+    static final int PRESS = 1;
     static final int MOUSE_BUTTON_LEFT = 0;
     static final int MOUSE_BUTTON_RIGHT = 1;
 

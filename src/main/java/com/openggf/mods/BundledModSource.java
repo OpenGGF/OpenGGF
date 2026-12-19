@@ -30,7 +30,7 @@ import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
- * First-party mods shipped with this engine build, enabled and trusted by default.
+ * First-party mods shipped with this engine build, trusted with per-mod enable defaults.
  *
  * <p>The trust anchor is the {@link BundledModManifest} on the engine's own classpath, written
  * by the build. Jar bytes come from resources embedded in the universal JVM jar, extracted to a
@@ -95,7 +95,9 @@ public final class BundledModSource implements AutoCloseable {
             return limits -> {
                 ClassLoader resources = BundledModSource.class.getClassLoader();
                 if (resources.getResource(BundledModManifest.RESOURCE) == null) return EMPTY;
-                return BundledModSource.open(resources, installDirectory(), com.openggf.game.save.SavePaths
+                Optional<Path> install = com.openggf.game.session.EngineCallerInspectionBootstrap.allowsExternalCode()
+                        ? installDirectory() : Optional.empty();
+                return BundledModSource.open(resources, install, com.openggf.game.save.SavePaths
                         .root().resolve(CACHE_DIRECTORY).toAbsolutePath().normalize(), limits);
             };
         }
@@ -377,6 +379,14 @@ public final class BundledModSource implements AutoCloseable {
 
     /** Verified bundled ids and the exact hashes the build manifest trusts for them. */
     public Map<String, String> trustedSha256ById() { return trustedSha256ById; }
+
+    /** Catalog validation can replace a descriptor's findings, but never its verified snapshot. */
+    public boolean owns(ModDescriptor descriptor) {
+        return descriptor.sha256().equals(trustedSha256ById.get(descriptor.manifest().id()))
+                && entries.stream().anyMatch(entry -> entry instanceof ModDescriptor verified
+                        && verified.manifest().equals(descriptor.manifest())
+                        && verified.retainedSource() == descriptor.retainedSource());
+    }
 
     /** Every id the build manifest lists, whether or not its jar verified. */
     public Set<String> reservedIds() { return reservedIds; }

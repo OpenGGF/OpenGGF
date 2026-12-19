@@ -99,8 +99,7 @@
   },
   "29": {
     "jdk field java/net/StandardProtocolFamily UNIX Ljava/net/StandardProtocolFamily;": "Discord IPC uses Unix-domain sockets on desktop and is disabled by the Android host.",
-    "jdk method java/lang/Class getPermittedSubclasses ()[Ljava/lang/Class;": "Desktop Mod SDK signature inspection and multiplayer protocol discovery inspect sealed types.",
-    "jdk method java/lang/Class isSealed ()Z": "Desktop creator code admission and Mod SDK signature inspection inspect sealed types. Android does not load creator classes."
+    "jdk method java/lang/Class getPermittedSubclasses ()[Ljava/lang/Class;": "Desktop Mod SDK signature inspection and multiplayer protocol discovery inspect sealed types."
   },
   "34": {},
   "d8": {

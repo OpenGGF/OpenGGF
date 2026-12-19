@@ -8,12 +8,30 @@ import static com.openggf.control.WindowInputCodes.MOUSE_BUTTON_LEFT;
 public final class TouchMenuPointer {
     private enum Gesture { TAP, SCROLL, SWIPE }
     private Integer owner;
+    private InputHandler scenePointer;
     private double startX, startY, lastY, drag;
     private Gesture gesture = Gesture.TAP;
 
     /** Signed travel of a completed swipe, available to the current menu for one input pass. */
     public static int horizontalSwipe(InputHandler input) {
         return input.hasLogicalOverride() ? 0 : input.touchSwipe;
+    }
+
+    /** A scene can use the picture for continuous aiming or dragging as well as clicks. */
+    public void touchScene(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y) {
+        if (input.exclusiveHeldInput != null || action == HostWindow.TouchAction.CANCEL) {
+            cancel();
+            return;
+        }
+        if (action == HostWindow.TouchAction.DOWN && owner == null) {
+            owner = pointer;
+            scenePointer = input;
+            input.handleMouseButton(MOUSE_BUTTON_LEFT, WindowInputCodes.PRESS);
+            input.latchPointerPress(MOUSE_BUTTON_LEFT);
+        }
+        if (owner == null || owner != pointer) return;
+        input.handleMouseMove(x, y);
+        if (action == HostWindow.TouchAction.UP) cancel();
     }
 
     public void touch(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y,
@@ -59,6 +77,14 @@ public final class TouchMenuPointer {
         }
     }
 
-    public void cancel() { owner = null; gesture = Gesture.TAP; drag = 0; }
+    public void cancel() {
+        if (scenePointer != null) {
+            scenePointer.handleMouseButton(MOUSE_BUTTON_LEFT, WindowInputCodes.RELEASE);
+            scenePointer = null;
+        }
+        owner = null;
+        gesture = Gesture.TAP;
+        drag = 0;
+    }
 
 }

@@ -53,10 +53,15 @@ matching area heading; see the
   layouts carry over. Size, opacity and vibration remain adjustable.
   The Android setup guide leads with individual ROM
   import and explains the Download folder restriction before opening the folder picker.
+  Tapping a setup confirmation selects the visible choice even when it overlaps a game row.
   Keyboard and controller input restores their prompts.
 
 ## Modding and tools
 
+- The [Android example build](android/README.md#build-with-example-mods) includes
+  all 22 example mods. Switch them on in **Mods** and choose **Apply**.
+  Mod scenes have touch controls for A, B, C and Start, and Android plays
+  the bundled Vorbis voice clips.
 - The all-mods Java download includes [Post Two Ambush](examples/hardened-s3k/README.md).
   Enable it in the Mod Manager. The standard download still includes three mods.
 - Three Openings uses the desktop host for controller input and its window

@@ -173,6 +173,35 @@ class TestTouchControls {
     }
 
     @Test
+    void modScenePadSendsDistinctActionsAndStartWithoutTakingOverThePicture() {
+        var controls = enabledControls();
+        controls.context(TouchControlContext.SCENE);
+        for (var preferences : List.of(TouchPreferences.DEFAULT,
+                new TouchPreferences(125, 100, Set.of(Control.JUMP, Control.MOVEMENT), true))) {
+            var layout = TouchControls.Layout.fit(1520, 720, 117, 1286, 720,
+                    HostWindow.Insets.NONE, 300 / 25.4, TouchControlContext.SCENE, false, preferences);
+            assertFalse(layout.contains(layout.width() / 2, layout.height() / 2, false));
+            var discs = List.of(layout.jump(), layout.scene().b(), layout.scene().c(), layout.scene().start());
+            int[] actions = {GamepadInputManager.ACTION_A_BUTTON, GamepadInputManager.ACTION_B_BUTTON,
+                    GamepadInputManager.ACTION_C_BUTTON, GamepadInputManager.START_BUTTON};
+            var pad = layout.pad();
+            controls.touch(1, DOWN, layout, pad.x() + pad.radius() / 2, pad.y(), false);
+            for (int i = 0; i < actions.length; i++) {
+                var disc = discs.get(i);
+                assertTrue(layout.contains(disc.x(), disc.y(), false));
+                assertFalse(layout.secondaryAt(disc.x(), disc.y()));
+                controls.touch(2, DOWN, layout, disc.x(), disc.y(), false);
+                controls.touch(2, UP, layout, disc.x(), disc.y(), false);
+                var state = sample(controls);
+                assertTrue(state.buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT));
+                for (int j = 0; j < actions.length; j++) assertEquals(i == j, state.buttonDown(actions[j]));
+                controls.acknowledge();
+            }
+            controls.cancel();
+        }
+    }
+
+    @Test
     void floatingPadHasNeutralCentreEightDirectionsAndAWiderDownSector() {
         var controls = enabledControls();
         var layout = geometry(true);
