@@ -22,8 +22,7 @@ public final class SurfaceHud {
         Player p = g.player;
         Font f = g.font;
         // Currencies and vital systems, top left.
-        int rows = 4 + (s.planet.spec.biome.hazardous() ? 1 : 0) + (p.maxShield() > 0 ? 1 : 0);
-        Ui.panel(c, 3, 3, 122, 22 + rows * (f.height() + 2));
+        Ui.panel(c, 3, 3, 122, vitalsBottom(s, g) - 3);
         SceneSprite ring = g.art.frame("ring", (int) ((g.ticks / 8) % 4));
         if (ring != null) {
             c.draw(ring, 12, 12, SceneDraw.plain());
@@ -146,10 +145,11 @@ public final class SurfaceHud {
         c.fill(0, sweep, g.width, 2, 0x5080FFFF);
         Font f = g.font;
         // Above the two-row controls reminder the level-select font needs.
-        f.draw(c, "ANALYSIS VISOR", 6, g.height - 58, 0xFF80FFFF);
+        String label = "ANALYSIS VISOR";
         Object target = s.visorTarget;
         Species sp = s.speciesOf(target);
         if (target == null || sp == null) {
+            f.draw(c, label, 6, g.height - 58, 0xFF80FFFF);
             f.centre(c, "NO TARGET - POINT AT A CREATURE, PLANT OR ROCK", g.width / 2, g.height / 2 + 40, 0xFFA0F0FF);
             return;
         }
@@ -181,8 +181,10 @@ public final class SurfaceHud {
         // Catalogue card.
         // Wide enough for 23 characters of the current font (the 5x7 font's original 146 pixels).
         int cardW = Math.max(146, f.width("M".repeat(23)) + 11);
-        int px = g.width - cardW - 4;
-        int py = 40;
+        int px = visorCardX(g.width, cardW, sx);
+        int py = visorCardY(g.width, sx, vitalsBottom(s, g));
+        // The label moves to the bottom-right corner when the card takes the left side.
+        f.draw(c, label, px == 4 ? g.width - 6 - f.width(label) : 6, g.height - 58, 0xFF80FFFF);
         Ui.panel(c, px, py, cardW, 92, 0xD0081830);
         f.draw(c, known ? sp.name.toUpperCase() : "UNKNOWN " + (sp.kind == Species.FAUNA ? "CREATURE" :
                 sp.kind == Species.FLORA ? "FLORA" : "MINERAL"), px + 5, py + 5, col);
@@ -215,6 +217,25 @@ public final class SurfaceHud {
         if (known) {
             f.centre(c, "DISCOVERED", Math.round(sx), Math.round(sy - hh - 12), 0xFF80FF80);
         }
+    }
+
+    /** Bottom edge of the top-left vitals panel. */
+    private static int vitalsBottom(SurfaceMode s, Game g) {
+        int rows = 4 + (s.planet.spec.biome.hazardous() ? 1 : 0) + (g.player.maxShield() > 0 ? 1 : 0);
+        return 3 + 22 + rows * (g.font.height() + 2);
+    }
+
+    /**
+     * Left edge of the visor catalogue card. The card sits on the half of the screen away from the analysed target, so it
+     * never covers the creature, plant or rock being scanned (it used to stay on the right and hid any target there).
+     */
+    static int visorCardX(int width, int cardW, float targetSx) {
+        return targetSx > width / 2f ? 4 : width - cardW - 4;
+    }
+
+    /** Top of the visor catalogue card: on the left it starts below the vitals panel instead of over it. */
+    static int visorCardY(int width, float targetSx, int vitalsBottom) {
+        return targetSx > width / 2f ? Math.max(40, vitalsBottom + 4) : 40;
     }
 
     private static void bracket(SceneCanvas c, float x0, float y0, float x1, float y1, int col) {

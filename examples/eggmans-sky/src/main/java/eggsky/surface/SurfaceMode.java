@@ -2125,14 +2125,24 @@ public final class SurfaceMode implements Mode {
     public SceneSpriteSet creatureArt(Species s) {
         String key = planet.generationKey + ":" + s.body.key();
         if (creatureSets.get(key) == null) {
-            int[] palette = s.body.game().equals(planet.spec.biome.game()) ? planet.palette : null;
-            if (palette == null) {
-                palette = new int[64];
-            }
+            int[] palette = s.body.game().equals(planet.spec.biome.game()) ? planet.palette : homePalette(s.body);
             SceneSpriteSet set = game.art.creature(s.body, palette, key);
             if (set != null) creatureSets.put(key, set);
         }
         return creatureSets.get(key);
+    }
+
+    /**
+     * Colours for a body from another game than this planet's (only the {@code spawn} staging command puts one here:
+     * generated planets draw fauna from their own game). The body's art indexes its home zone's palette, so it takes
+     * that zone's level palette; the planet's palette would recolour it with unrelated lines, and the old all-zero
+     * fallback made every pixel transparent, so a staged Pointdexter or Jawz on a Labyrinth world was invisible.
+     */
+    private int[] homePalette(eggsky.art.FaunaDef body) {
+        int zone = Long.numberOfTrailingZeros(body.zones());
+        com.openggf.mods.scene.SceneLevelKit home = zone < 64 ? game.art.levelKit(body.game(), zone, 0) : null;
+        int[] palette = home == null ? null : home.palette();
+        return palette != null && palette.length > 0 ? palette : new int[64];
     }
 
     public SceneSprite creatureFrame(Species s, int frame) {
