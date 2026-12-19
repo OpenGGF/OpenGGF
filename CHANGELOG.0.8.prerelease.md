@@ -2986,9 +2986,12 @@ under the matching area heading; see the
   the enlarged card fits its name, art, type and text without gaps, map room details sit in the
   legend strip, and the hero stands on the map at full size. The scene's debug jump can set up a
   fight's deck and relics and place a room in an act (`...+deck+knuckles:echidna_pride*@2:15:0`).
-  Monkey Dudes cling to Angel Island Act 1's own palm trunk, each on its own, and moving along
-  the hand plays the title menu's short cursor blip instead of the slot machine's reel clatter.
-  Gameplay is unchanged.
+  Monkey Dudes cling to Angel Island Act 1's own palm trunk, each on its own: they climb down it
+  as a fight starts and attack by whipping up an arm and throwing a coconut, never sliding or
+  lunging off the tree. Moving along the hand plays the title menu's short cursor blip instead of
+  the slot machine's reel clatter. Enemies whose flames blink or whose parts orbit (the Big
+  Shaker, the Egg Robo Squad) hold still instead of shaking every other frame. Gameplay is
+  unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
   flat, open stretch of the zone's real act with its native parallax background, and boss
