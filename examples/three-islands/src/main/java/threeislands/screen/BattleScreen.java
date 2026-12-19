@@ -472,7 +472,7 @@ public final class BattleScreen implements Screen {
                 mode = Mode.COMMAND;
                 command = 0;
                 Combatant actor = battle.actor();
-                message = actor.name + "'s turn." + (actor.superForm ? " (Super: -" + Battle.SUPER_DRAIN + " rings a turn)" : "");
+                message = Battle.possessive(actor.name) + " turn." + (actor.superForm ? " (Super: -" + Battle.SUPER_DRAIN + " rings a turn)" : "");
             }
             case RESOLVE -> {
                 battle.advance();

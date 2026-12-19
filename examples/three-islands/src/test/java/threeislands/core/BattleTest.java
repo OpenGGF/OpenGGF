@@ -225,4 +225,10 @@ class BattleTest {
         }
     }
 
+    @Test
+    void possessivesOfNamesEndingInSTakeABareApostrophe() {
+        assertEquals("Sonic's", Battle.possessive("Sonic"));
+        assertEquals("Tails'", Battle.possessive("Tails"));
+        assertEquals("KNUCKLES'", Battle.possessive("KNUCKLES"));
+    }
 }
