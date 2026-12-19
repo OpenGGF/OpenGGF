@@ -2988,6 +2988,19 @@ under the matching area heading; see the
   fight's deck and relics and place a room in an act (`...+deck+knuckles:echidna_pride*@2:15:0`).
   Gameplay is unchanged.
 
+- **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
+  flat, open stretch of the zone's real act with its native parallax background, and boss
+  conversations play there before the first turn. Arrivals show the act from the side after
+  its title card (the ROM's own card for S3K zones, a composed one for Sonic 1 and 2). Dual and
+  Triple Techs charge in together with a screen shake and flash, bosses break apart in an
+  explosion chain, and victory counts down an S3K-style results tally with the tally and
+  register sounds. Battles and dialogue now speak S3K's screen language: compact plates in the level
+  select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
+  counter, and a results tally laid out as a centred block above the fighters. Sonic 2 zones
+  announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
+  letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
+  and field control hints fade after a few seconds.
+
 - **Eggman's Sky** gains oceans, a desert colossus and a cinematic mode. Hydrocity and
   Labyrinth worlds are seas that stand well over the seabed (ceiling-capped columns no longer
   count as ground), with drag, an underwater tint, bubbles, caustics and a splash at the

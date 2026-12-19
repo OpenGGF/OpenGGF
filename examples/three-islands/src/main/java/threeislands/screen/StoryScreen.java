@@ -69,6 +69,12 @@ public final class StoryScreen implements Screen {
         }
     }
 
+    @Override
+    public String probe() {
+        if (done) return "done";
+        return "line=" + index + (reveal >= lines.get(index).text().length() ? " ready" : " typing");
+    }
+
     private void finish() {
         if (done) return;
         done = true;
@@ -84,6 +90,10 @@ public final class StoryScreen implements Screen {
         if (index >= lines.size()) return;
         Story.Line line = lines.get(index);
         boolean narration = line.speaker() == null;
+        if (game.lettering.menuReady()) {
+            drawNative(game, c, line, narration, w, h);
+            return;
+        }
         if (!(background instanceof FieldScreen)) c.fill(0, 0, w, h, narration ? 0x90000000 : 0x40000000);
         int y = h - BOX_H - 6;
         game.ui.window(c, 6, y, w - 12, BOX_H);
@@ -111,7 +121,56 @@ public final class StoryScreen implements Screen {
             c.fill(w - 21, y + BOX_H - 9, 5, 2, Ui.GOLD);
             c.fill(w - 20, y + BOX_H - 7, 3, 1, Ui.GOLD);
         }
-        game.font.draw(c, "Start: skip", w - 66, 4, 0x80FFFFFF);
+        if (ticks < 150) {
+            int alpha = (int) Math.min(0x80, (150 - ticks) * 4);
+            game.font.draw(c, "Start: skip", w - 66, 4, alpha << 24 | 0xFFFFFF);
+        }
+    }
+
+    /**
+     * The line in S3K's screen language: the level-select font on a compact plate along the
+     * bottom, the speaker named in yellow beside a framed portrait, and the act left undimmed.
+     */
+    private void drawNative(Game game, SceneCanvas c, Story.Line line, boolean narration, int w, int h) {
+        threeislands.view.Lettering l = game.lettering;
+        if (narration) c.fill(0, 0, w, h, 0x50000000);
+        int textX = narration ? 16 : 62;
+        List<String> wrapped = l.wrap(line.text(), w - textX - 18);
+        int rows = Math.max(3, wrapped.size());
+        int textTop = narration ? 8 : 18;
+        int boxH = Math.max(narration ? 0 : 54, textTop + rows * threeislands.view.Lettering.MENU_PITCH + 6);
+        int y = h - boxH - 4;
+        l.plate(c, 4, y, w - 8, boxH);
+        if (!narration) {
+            c.fill(9, y + 5, 46, 46, 0xFF000000);
+            c.fill(10, y + 6, 44, 44, l.menuBlue());
+            c.clip(10, y + 6, 44, 44);
+            portrait(game, c, line.speaker(), 32, y + 48);
+            c.unclip();
+            l.text(c, line.speaker(), textX, y + 6, threeislands.view.Lettering.Ink.YELLOW);
+        }
+        int visible = (int) Math.min(line.text().length(), reveal);
+        int shown = 0;
+        for (int i = 0; i < wrapped.size(); i++) {
+            String row = wrapped.get(i);
+            int take = Math.max(0, Math.min(row.length(), visible - shown));
+            if (take > 0) l.text(c, row.substring(0, take), textX, y + textTop + i * threeislands.view.Lettering.MENU_PITCH,
+                    threeislands.view.Lettering.Ink.WHITE);
+            shown += row.length() + 1;
+        }
+        if (reveal >= line.text().length() && ticks / 16 % 2 == 0) {
+            int ax = w - 18;
+            int ay = y + boxH - 11;
+            c.fill(ax - 1, ay - 1, 9, 6, 0xFF000000);
+            c.fill(ax, ay, 7, 1, 0xFFFCFC00);
+            c.fill(ax + 1, ay + 1, 5, 1, 0xFFFCFC00);
+            c.fill(ax + 2, ay + 2, 3, 1, 0xFFFCFC00);
+            c.fill(ax + 3, ay + 3, 1, 1, 0xFFFCFC00);
+        }
+        if (ticks < 150 && !game.quiet()) {
+            String skip = "START: SKIP";
+            l.text(c, skip, w - 10 - l.textWidth(skip), 6, threeislands.view.Lettering.Ink.GREY);
+        }
     }
 
     private static int colour(String speaker) {

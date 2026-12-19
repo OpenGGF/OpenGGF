@@ -188,7 +188,7 @@ public final class Battle {
         if (c.heldBy != null) {
             if (c.heldBy.alive()) {
                 events.add(new BattleEvent(BattleEvent.STATUS, c.heldBy, c, 0, c.name + " struggles in "
-                        + c.heldBy.name + "'s grip!", Element.NONE, false));
+                        + possessive(c.heldBy.name) + " grip!", Element.NONE, false));
                 return true;
             }
             c.heldBy = null;
@@ -370,7 +370,7 @@ public final class Battle {
                     strike(striker, foe, power, element, false);
                     if (skill.effect == Kinds.BREAK && foe.alive()) {
                         foe.defDown = 3;
-                        events.add(new BattleEvent(BattleEvent.BUFF, hero, foe, 0, foe.name + "'s defence drops!",
+                        events.add(new BattleEvent(BattleEvent.BUFF, hero, foe, 0, possessive(foe.name) + " defence drops!",
                                 Element.NONE, false));
                     }
                 }
@@ -674,7 +674,7 @@ public final class Battle {
     }
 
     private void explode(Combatant bomb) {
-        events.add(new BattleEvent(BattleEvent.LUNGE, bomb, null, 1, bomb.name + "'s fuse runs out! It explodes!",
+        events.add(new BattleEvent(BattleEvent.LUNGE, bomb, null, 1, possessive(bomb.name) + " fuse runs out! It explodes!",
                 Element.FIRE, false));
         for (Combatant hero : livingParty()) strike(bomb, hero, 10, Element.FIRE, false);
         bomb.fuse = -1;
@@ -691,7 +691,7 @@ public final class Battle {
             strike(knuckles, target, 16, Element.NONE, false);
             if (target.alive()) {
                 target.defDown = 2;
-                events.add(new BattleEvent(BattleEvent.BUFF, knuckles, target, 0, target.name + "'s defence drops!",
+                events.add(new BattleEvent(BattleEvent.BUFF, knuckles, target, 0, possessive(target.name) + " defence drops!",
                         Element.NONE, false));
             }
         } else if (knuckles.turnsTaken % 4 == 0) {
@@ -740,7 +740,7 @@ public final class Battle {
         if (target.isHero() && target.shield != null && !attacker.isHero()) {
             Element shield = target.shield;
             target.shield = null;
-            events.add(new BattleEvent(BattleEvent.BLOCK, attacker, target, 0, target.name + "'s " + shield.label
+            events.add(new BattleEvent(BattleEvent.BLOCK, attacker, target, 0, possessive(target.name) + " " + shield.label
                     + " Shield absorbs the blow!", shield, false));
             return 0;
         }
@@ -841,7 +841,8 @@ public final class Battle {
         target.cure();
         target.heldBy = null;
         events.add(new BattleEvent(BattleEvent.KO, attacker, target, 0, target.isHero()
-                ? target.name + " is down!" : target.fuse < 0 ? target.name + " is gone!" : target.name + " is destroyed!",
+                ? target.name + " is down!" : target.fuse < 0 ? target.name + " is gone!"
+                : target.kind == EnemyKind.KNUCKLES_RIVAL ? target.name + " stands down!" : target.name + " is destroyed!",
                 element, false));
         if (target.isHero()) return;
         for (Combatant hero : party) if (hero.heldBy == target) hero.heldBy = null;
@@ -912,6 +913,11 @@ public final class Battle {
         if (bossBattle) progress.restAll();
         else progress.recoverAfterBattle();
         events.add(BattleEvent.message("Victory!"));
+    }
+
+    /** A name's possessive: "Sonic's", but "Tails'" and "Knuckles'" for names ending in S. */
+    public static String possessive(String name) {
+        return name + (name.endsWith("s") || name.endsWith("S") ? "'" : "'s");
     }
 
     private static String newSkills(Hero hero, int gained) {

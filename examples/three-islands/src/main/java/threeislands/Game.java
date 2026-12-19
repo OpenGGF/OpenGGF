@@ -31,6 +31,7 @@ import threeislands.screen.FieldScreen;
 import threeislands.screen.LoadingScreen;
 import threeislands.screen.Screen;
 import threeislands.screen.StoryScreen;
+import threeislands.screen.VistaScreen;
 import threeislands.screen.TitleScreen;
 import threeislands.view.Controls;
 import threeislands.view.Ui;
@@ -50,6 +51,8 @@ public final class Game {
     public final EnemyArt enemies;
     public final Ui ui;
     public final Font font;
+    public final threeislands.view.Results results;
+    public final threeislands.view.Lettering lettering;
     public final Audio audio;
     public final Controls controls = new Controls();
     public final Story story;
@@ -58,6 +61,8 @@ public final class Game {
     private Screen next;
     private int fade;
     private long ticks;
+    /** Per-tick screen states for capture scripting (debug jump {@code trace}); null when off. */
+    private StringBuilder trace;
     private final List<String> notices = new ArrayList<>();
     private Stage cachedStage;
     public enum SaveStatus { ABSENT, VALID, RECOVERED, INCOMPATIBLE, CORRUPT, UNREADABLE }
@@ -79,6 +84,9 @@ public final class Game {
         this.font = new Font(font);
         this.ui = new Ui(this.font);
         this.art = new Art(ctx.art(), this::ticks, ctx.ownerModId());
+        this.lettering = new threeislands.view.Lettering(art.has("s3k") ? art.rom("s3k") : null,
+                art.has("s2") ? art.rom("s2") : null);
+        this.results = new threeislands.view.Results(this.font, lettering);
         this.heroes = new Heroes(art);
         this.enemies = new EnemyArt(art, heroes);
         this.audio = new Audio(ctx);
@@ -103,6 +111,18 @@ public final class Game {
     public int width() { return ctx.width(); }
     public int height() { return ctx.height(); }
     public long ticks() { return ticks; }
+
+    /** Capture mode (debug jump {@code quiet}): control hints stay off screen. */
+    private boolean quiet;
+
+    public boolean quiet() { return quiet; }
+
+    public void setQuiet() { quiet = true; }
+
+    /** Starts the capture trace: each tick's screen and state, written to storage as trace.txt. */
+    public void startTrace() {
+        if (trace == null) trace = new StringBuilder();
+    }
     public Screen screen() { return screen; }
 
     /** Changes screen with a short fade through black. */
@@ -120,6 +140,10 @@ public final class Game {
 
     public void update() {
         ticks++;
+        if (trace != null) {
+            trace.append(ticks).append(' ').append(screen.name()).append(' ').append(screen.probe()).append('\n');
+            if (ticks % 10 == 0) ctx.storage().write("trace.txt", trace.toString());
+        }
         if (saveSlot.pending() && ticks % 120 == 0) flushSave();
         controls.bind(ctx);
         if (next != null) {
@@ -272,16 +296,28 @@ public final class Game {
     /** A short scene begins after the player walks into an arrival, over the live field. */
     public void fieldEntrance(FieldScreen field) {
         Zone zone = field.zone();
-        Runnable zoneScene = () -> playStory(zone.key + "-enter", field, () -> {
+        String arrive = zone.island().key() + "-arrive";
+        boolean arriving = !progress.seen(arrive) && story.has(arrive);
+        boolean scenes = arriving || (story.has(zone.key + "-enter") && !progress.seen(zone.key + "-enter"));
+        // Arrival scenes are staged side-on on the act itself, after its title card if it has one.
+        List<HeroId> cast = new ArrayList<>();
+        for (var hero : progress.party()) cast.add(hero.id);
+        if (arriving && zone.island() == Island.WEST && !cast.contains(HeroId.TAILS)) cast.add(HeroId.TAILS);
+        VistaScreen vista = VistaScreen.create(this, field, cast);
+        if (vista != null && !scenes && !vista.hasCard()) vista = null;
+        Screen stage = vista != null ? vista : field;
+        Runnable zoneScene = () -> playStory(zone.key + "-enter", stage, () -> {
             save();
             swap(field);
         });
-        if (!progress.seen(zone.island().key() + "-arrive")) {
-            playStory(zone.island().key() + "-arrive", field, () -> {
-                joinFor(zone.island());
-                zoneScene.run();
-            });
-        } else zoneScene.run();
+        Runnable run = arriving ? () -> playStory(arrive, stage, () -> {
+            joinFor(zone.island());
+            zoneScene.run();
+        }) : zoneScene;
+        if (vista != null) {
+            vista.then(run);
+            swap(vista);
+        } else run.run();
     }
 
     /** Tails joins on West Side Island; Knuckles joins after the Angel Island rivalry. */
@@ -348,6 +384,15 @@ public final class Game {
 
     /** A boss is beaten: return its emerald, play the clear scene, then move the story on. */
     public void zoneCleared(Zone zone, Screen background) {
+        zoneCleared(zone, background, background);
+    }
+
+    /**
+     * As {@link #zoneCleared(Zone, Screen)}, playing the clear scene over {@code stage} (the won
+     * battle's arena, so the cast stays on the act where they fought) and returning to
+     * {@code background} afterwards.
+     */
+    public void zoneCleared(Zone zone, Screen background, Screen stage) {
         boolean emerald = zone.emerald >= 0 && (progress.emeralds() & (1 << zone.emerald)) == 0;
         progress.addEmerald(zone.emerald);
         progress.completeChapter(zone);
@@ -357,11 +402,11 @@ public final class Game {
         progress.restAll();
         if (emerald) audio.jingle(threeislands.audio.Audio.MUS_EMERALD);
         save();
-        playStory(zone.key + "-clear", background, () -> {
+        playStory(zone.key + "-clear", stage, () -> {
             if (zone == Zone.DEATH_EGG) {
                 progress.setFinished(true);
                 save();
-                playStory("ending", background, () -> go(new EndingScreen(this)));
+                playStory("ending", stage, () -> go(new EndingScreen(this)));
             } else {
                 save();
                 swap(background);
@@ -371,7 +416,12 @@ public final class Game {
 
     /** Opens a battle against {@code group} where the party stands. */
     public void battle(FieldScreen field, Field.Spot spot, List<EnemyKind> group) {
-        swap(new BattleScreen(this, field, spot, group));
+        swap(new BattleScreen(this, field, spot, group, null));
+    }
+
+    /** A battle whose story scene {@code intro} plays on the battle's own stage before the first turn. */
+    public void battle(FieldScreen field, Field.Spot spot, List<EnemyKind> group, String intro) {
+        swap(new BattleScreen(this, field, spot, group, intro));
     }
 
     /** Each story landmark has an independent interior, with its own ROM artwork. */

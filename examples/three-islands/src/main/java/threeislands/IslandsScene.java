@@ -113,6 +113,12 @@ public final class IslandsScene implements ModScene, DebuggableScene {
                     if (field == null) return false;
                     game.swap(field);
                 }
+                case "travel" -> {
+                    // Arrive in a zone the way the trail does: loading screen, then its arrival scenes.
+                    Zone zone = zone(parts[1]);
+                    reach(zone, zone.island() != Island.WEST);
+                    game.enterZone(zone, 0);
+                }
                 case "dungeon" -> {
                     Zone zone = zone(parts[1]);
                     reach(zone);
@@ -140,7 +146,7 @@ public final class IslandsScene implements ModScene, DebuggableScene {
                     FieldScreen field = field(zone, fraction);
                     if (field == null) return false;
                     Field.Spot spot = verb.equals("boss") ? field.field().boss() : field.field().spots.stream().filter(s -> s.kind == Field.Kind.ENCOUNTER).findFirst().orElseThrow();
-                    game.battle(field, spot, group);
+                    game.battle(field, spot, group, verb.equals("boss") ? zone.key + "-boss" : null);
                 }
                 case "win" -> {
                     if (!(game.screen() instanceof BattleScreen battle)) return false;
@@ -150,6 +156,9 @@ public final class IslandsScene implements ModScene, DebuggableScene {
                     Screen under = game.screen();
                     game.replayStory(parts[1], under, () -> game.swap(under));
                 }
+                case "trace" -> game.startTrace();
+                case "quiet" -> game.setQuiet();
+                case "seed" -> game.progress.rng.restore(Long.parseLong(parts[1]));
                 case "level" -> {
                     int level = Integer.parseInt(parts[1]);
                     for (Hero hero : game.progress.party()) hero.setLevel(level);
@@ -207,6 +216,11 @@ public final class IslandsScene implements ModScene, DebuggableScene {
 
     /** Sets the party up as the story would have it on arriving at {@code zone}. */
     private void reach(Zone zone) {
+        reach(zone, true);
+    }
+
+    /** As {@link #reach(Zone)}; {@code joinTails} false leaves Tails to join in West Side's arrival scene. */
+    private void reach(Zone zone, boolean joinTails) {
         Progress progress = game.progress;
         progress.setIsland(zone.island());
         for (Zone earlier : Zone.values()) {
@@ -216,7 +230,7 @@ public final class IslandsScene implements ModScene, DebuggableScene {
             for (String scene : List.of(earlier.key + "-enter", earlier.key + "-mid", earlier.key + "-boss",
                     earlier.key + "-clear")) progress.markSeen(scene);
         }
-        if (zone.islandIndex >= Island.WEST.ordinal()) progress.join(HeroId.TAILS);
+        if (joinTails && zone.islandIndex >= Island.WEST.ordinal()) progress.join(HeroId.TAILS);
         if (zone.ordinal() > Zone.ANGEL_ISLAND.ordinal()) progress.join(HeroId.KNUCKLES);
         int level = zone.level;
         for (Hero hero : progress.party()) if (hero.level() < level) hero.setLevel(level);

@@ -153,9 +153,12 @@ made on the removed map are migrated into the world without losing party or chap
 | Angel Island (S3&K) | Angel Island, Hydrocity, Launch Base | Flame Craft and Knuckles, Screw Mobile, Beam Rocket |
 | The Death Egg (S3&K) | Death Egg | Mecha Sonic, the Convergence Engine |
 
-**Battles happen in the exploration field**, using the same scenery and camera, dimmed
-behind the fighters. The party steps into a staggered line on the left and the foes onto
-the right, then fully turn-based combat begins. At the start of each round every fighter is queued by speed
+**Battles are staged on the zone's real act.** Outdoors, a fight moves to a flat, open
+stretch of the act's own walking route (`field/BattleArena`), drawn with its native
+scanline-parallax background, so Green Hill fights happen on Green Hill and Emerald Hill
+fights by Emerald Hill's sea. Indoor fights stay in the dungeon room. The party stands on
+the act's floor on the left and the foes on the right, then fully turn-based combat begins.
+A boss's opening conversation plays on that stage before the first turn. At the start of each round every fighter is queued by speed
 (the strip under the message box shows the order), and the battle **waits indefinitely** on
 each hero's turn; nothing moves until you choose. Commands:
 
@@ -167,7 +170,18 @@ each hero's turn; nothing moves until you choose. Commands:
 - **Dual and Triple Techs** appear in the skill list once the partners have joined:
   Tornado Spin (Sonic + Tails), Double Spin Attack (Sonic + Knuckles), Thunder Glide
   (Tails + Knuckles) and Trinity Rush (all three). A tech needs every member alive and still
-  waiting to act this round; it spends their turns and EP too.
+  waiting to act this round; it spends their turns and EP too. Every member charges in
+  together, and the hit shakes the screen with a flash.
+
+When the last boss part falls it breaks apart in a chain of explosions; Knuckles is
+beaten but stays standing. Victory opens an S3K-style results tally: the heading is set
+in the act title card's own letters and the EXP, ring and total bonuses count down in the
+HUD digits with S3K's tally and register sounds, as `Obj_LevelResults` does.
+
+**Arriving on an island** shows the act from the side with the party standing in it,
+after its title card: S3K zones play their own card from the ROM; Sonic 1 and 2 zones get
+a card composed from the S3K banner and title-card letters. The arrival conversation
+plays on that view.
 - **Items** are the classic monitors: Super Ring, Ring Bundle, Blue Sphere (EP), Speed
   Shoes, Flame, Bubble and Lightning Shields, Invincibility and the 1-Up (revive).
 - **Guard** halves damage until your next turn. **Flee** always succeeds against ordinary foes; bosses cannot be escaped.
@@ -285,8 +299,11 @@ on the stock Sonic physics or the act's original horizontal route.
 ## Debug jumps
 
 `IslandsScene.debugJump` takes `title`, `new`, `shop`, `menu`,
-`field:<zone>[:<fraction>]`, `battle:<zone>[:KIND,...]`, `boss:<zone>`, `win`,
-`story:<scene>`, `level:<n>`, `emeralds`, `gameover`, `ending`, `audiostate` and `routestats`
+`field:<zone>[:<fraction>]`, `travel:<zone>` (arrive through the loading screen; walk to
+start the arrival), `battle:<zone>[:KIND,...]`, `boss:<zone>`, `win`,
+`story:<scene>`, `level:<n>`, `seed:<n>` (battle RNG), `emeralds`, `gameover`, `ending`, `audiostate`,
+`routestats`, `quiet` (capture mode: control hints stay off screen) and `trace` (each tick's screen and battle/dialogue state to storage as `trace.txt`, so
+capture scripts can press buttons when the game is waiting)
 (zones: `ghz slz syz ehz cpz mcz aiz hcz lbz dez`). For example:
 
 ```bash
@@ -319,6 +336,11 @@ java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$
   and the expanded eastern trail through real scene interactions.
 
 ## Known limits
+
+- Arrival cards: S3K zones play the ROM's own card; Sonic 2 zones set their name in Sonic 2's
+  title-card letters without a banner; Sonic 1 zones have none (the engine has no Sonic 1 lettering yet).
+- Battle, dialogue and results text uses S3K's level-select font, which has only capitals, digits
+  and `* : .`; the few other marks (! ? ' , - and so on) are drawn in its own stroke style.
 
 - Green Hill and Star Light are hand-drawn maps; other regions still use simpler ROM texture
   composition around their authored room graphs.
