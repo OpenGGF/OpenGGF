@@ -2990,8 +2990,14 @@ under the matching area heading; see the
   as a fight starts and attack by whipping up an arm and throwing a coconut, never sliding or
   lunging off the tree. Moving along the hand plays the title menu's short cursor blip instead of
   the slot machine's reel clatter. Enemies whose flames blink or whose parts orbit (the Big
-  Shaker, the Egg Robo Squad) hold still instead of shaking every other frame. Gameplay is
-  unchanged.
+  Shaker, the Egg Robo Squad) hold still instead of shaking every other frame.
+  The top bar is now a navy level-select pane: HP in the HUD digits over a red meter along its
+  edge, a spinning ROM ring beside the ring count, recessed item-monitor sockets, FLOOR in
+  yellow beside its digits, framed deck and map buttons and a relic tray beneath. Energy is a
+  gold ring set with one of the AIZ intro's seven Chaos Emeralds per point, dark once spent
+  (the ring's sparkle bursts as one goes), around the count in HUD digits; the draw, discard
+  and exhaust piles are small card stacks (backs, face-up cards, charred cards under an AIZ
+  bridge flame) with HUD-digit counts. Gameplay is unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
   flat, open stretch of the zone's real act with its native parallax background, and boss

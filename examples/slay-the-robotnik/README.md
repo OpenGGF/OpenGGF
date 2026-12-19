@@ -43,7 +43,7 @@ If you know *Slay the Spire*, you know the rules; the names are Sonic's.
 |---|---|
 | Gold | Rings |
 | Potions | Item monitors (three slots) |
-| Energy | Energy (shown as a Chaos Emerald) |
+| Energy | Energy (one Chaos Emerald per point, set in a gold ring) |
 | Neow | The Tornado's cargo hold at the start of each act |
 | Merchant | The Egg Robo ("Don't tell Robotnik, ya hear?!") |
 | Campfire | Starpost: rest (heal 30%) or smith (upgrade a card) |

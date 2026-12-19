@@ -219,20 +219,20 @@ final class RunScreen implements Screen {
         shownRings += Math.signum(diff) * Math.min(Math.abs(diff), step);
     }
 
-    /** HUD row geometry: x of the HP digits, the RINGS label, the ring digits and the first monitor slot. */
+    /** HUD row geometry: x of the HP digits, the ring icon, the ring digits and the first monitor slot. */
     private static int[] hudColumns(Shell shell) {
         RunState s = shell.run.state();
-        int hpX = 4 + 16 + 4;
+        int hpX = 2 + 16 + 3;
         int hpWidth = 8 * Integer.toString(s.maxHp()).length() + shell.font.width("/" + s.maxHp()) + 2;
         int ringsX = hpX + hpWidth + 10;
-        int ringDigitsX = ringsX + 40 + 4;
+        int ringDigitsX = ringsX + 16;
         int potionX = ringDigitsX + 8 * 3 + 10;
         return new int[] {hpX, ringsX, ringDigitsX, potionX};
     }
 
-    /** Where flying rings land: the middle of the ring count. */
+    /** Where flying rings land: on the HUD's ring, less the flyer's half-size. */
     private int ringIconX(Shell shell) {
-        return hudColumns(shell)[2] + 4;
+        return hudColumns(shell)[1] + 1;
     }
 
     /** Sends {@code count} rings from a point to the ring counter, which waits for them. */
@@ -310,25 +310,26 @@ final class RunScreen implements Screen {
     // ------------------------------------------------------------------ HUD
 
     /**
-     * The HUD in Sonic 3 &amp; Knuckles' manner: no bar, just the game's own letters floating over
-     * the picture, with a faint shade at the very top for bright skies. The hero's life icon and
-     * HP in the HUD's counter digits, the yellow RINGS label and count, the item-monitor slots,
-     * then the floor in the level-select font and the deck and map buttons; relics run below.
+     * The HUD: a navy bar in the level select's colours carrying Sonic 3 &amp; Knuckles' own HUD
+     * pieces. The hero's life icon and HP in the HUD's counter digits, the bar's lower edge under
+     * them filling red as an HP meter; a spinning ring and the ring count; the item-monitor
+     * sockets; then the floor (level-select label, HUD digits) and the deck and map buttons.
+     * Relics sit in a tray under the bar.
      */
     private void drawHud(Shell shell, SceneCanvas c) {
         RunState s = shell.run.state();
         int w = shell.width();
         SmallFont f = shell.font;
         var text = shell.text();
-        Gfx.gradient(c, 0, 0, w, HUD_HEIGHT + 4, 0x90000010, 0x00000010);
         var mouse = shell.in.mouse;
         int[] col = hudColumns(shell);
-        int y = 2;
-        // Life icon and HP.
+        HudArt.bar(c, w, TOP_BAR);
+        int y = 1;
+        // Life icon and HP, with the bar's edge under them as the HP meter.
         String heroId = s.character().id();
         SceneSprite face = shell.art.romFrame("life_icon_" + heroId, 2);
         if (face != null) {
-            Poses.centre(c, face, 12, y + 8, SceneDraw.plain());
+            Poses.centre(c, face, 11, y + 10, SceneDraw.plain());
         }
         String hero = s.character().name().toUpperCase();
         if (mouse.over(2, 0, 20, TOP_BAR)) {
@@ -341,34 +342,42 @@ final class RunScreen implements Screen {
             text.hudDigits(c, hp, x, y, low && (shell.ticks / 16) % 2 == 0);
             x += text.hudDigitsWidth(hp);
         } else {
-            f.drawShadowed(c, hp, x, y + 6, low ? Colors.TEXT_BAD : Colors.TEXT);
+            f.drawShadowed(c, hp, x, y + 5, low ? Colors.TEXT_BAD : Colors.TEXT);
             x += f.width(hp);
         }
-        f.drawOutlined(c, "/" + s.maxHp(), x + 1, y + 10, Colors.TEXT, 1);
+        f.drawOutlined(c, "/" + s.maxHp(), x + 1, y + 9, Colors.STEEL_LIGHT, 1);
+        int hpEnd = col[1] - 6;
+        HudArt.meter(c, 2, TOP_BAR - 3, hpEnd - 2, s.maxHp() <= 0 ? 0f : s.hp() / (float) s.maxHp(),
+                low ? 0xFFFC4848 : 0xFFDA2424);
+        HudArt.divider(c, hpEnd + 1, TOP_BAR);
         if (mouse.over(col[0], 0, col[1] - col[0] - 4, TOP_BAR)) {
             tooltip("HP " + s.hp() + "/" + s.maxHp(), "Your health, carried from room to room. The run ends if it "
                     + "reaches 0; rest at a Starpost to heal.", col[0], HUD_HEIGHT + 2);
         }
-        // Rings: the HUD's own label, flashing red at zero as the game's does.
+        // Rings: the ROM ring spinning beside the HUD's count, which flashes red at zero as the
+        // game's RINGS label does.
+        HudIcons.ring(shell, c, col[1], y + 1, 14, shell.ticks);
         String ringText = Integer.toString(shownRings < 0 ? s.rings() : Math.round(shownRings));
         boolean noRings = s.rings() == 0 && (shell.ticks / 8) % 2 == 0;
         if (text != null) {
-            if (!noRings) {
-                text.hudLabel(c, "RINGS", col[1], y);
-            }
-            text.hudDigits(c, ringText, col[2] + 8 * Math.max(0, 3 - ringText.length()), y, false);
+            text.hudDigits(c, ringText, col[2], y, noRings);
         } else {
-            f.drawShadowed(c, "RINGS " + ringText, col[1], y + 6, Colors.RING);
+            f.drawShadowed(c, ringText, col[2], y + 5, noRings ? Colors.TEXT_BAD : Colors.RING);
         }
+        HudArt.divider(c, col[3] - 6, TOP_BAR);
         if (mouse.over(col[1], 0, col[3] - col[1] - 4, TOP_BAR)) {
             tooltip("RINGS", "Won in fights and events. Spend them in the Egg Robo's shop on cards, relics and item "
                     + "monitors.", col[1], HUD_HEIGHT + 2);
         }
-        // Item monitors.
+        // Item monitors, in sockets.
         for (int i = 0; i < s.potionSlots(); i++) {
             int px = potionSlotX(shell, i);
             PotionDef potion = s.potionAt(i);
-            HudIcons.potion(shell, c, potion, px, y + 1, 14);
+            if (potion == null) {
+                HudArt.socket(c, px, y + 1, 14);
+            } else {
+                HudIcons.potion(shell, c, potion, px, y + 1, 14);
+            }
             if (shell.in.mouse.over(px, 0, 14, TOP_BAR)) {
                 if (potion != null) {
                     tooltip(potion.name().toUpperCase(), potion.describe(s.potionPotency(potion)), px, HUD_HEIGHT + 2);
@@ -380,29 +389,41 @@ final class RunScreen implements Screen {
         }
         // Right side: floor, deck, map.
         ActDef act = shell.run.act();
-        String where = "FLOOR " + Math.max(0, s.floor());
-        int whereW = text != null ? text.menuWidth(where) : f.width(where);
-        int whereX = w - 54 - whereW;
+        String floor = Integer.toString(Math.max(0, s.floor()));
+        int floorDigitsW = text != null ? text.hudDigitsWidth(floor) : f.width(floor);
+        int labelW = text != null ? text.menuWidth("FLOOR") : f.width("FLOOR");
+        int floorX = w - 54 - floorDigitsW;
+        int whereX = floorX - 4 - labelW;
         if (text != null) {
-            text.menu(c, where, whereX, y + 4, slaytherobotnik.ui.Lettering.Tone.WHITE);
+            text.menu(c, "FLOOR", whereX, y + 5, slaytherobotnik.ui.Lettering.Tone.YELLOW);
+            text.hudDigits(c, floor, floorX, y, false);
         } else {
-            f.drawShadowed(c, where, whereX, y + 6, Colors.TEXT);
+            f.drawShadowed(c, "FLOOR", whereX, y + 5, Colors.GOLD);
+            f.drawShadowed(c, floor, floorX, y + 5, Colors.TEXT);
         }
-        if (mouse.over(whereX - 2, 0, whereW + 4, TOP_BAR)) {
+        HudArt.divider(c, whereX - 7, TOP_BAR);
+        HudArt.divider(c, w - 50, TOP_BAR);
+        if (mouse.over(whereX - 2, 0, w - 50 - whereX, TOP_BAR)) {
             int acts = shell.catalog.actCount();
             tooltip(act.zoneName().toUpperCase(), "Act " + s.act() + " of " + acts + (s.act() >= acts ? ", the last" : "")
                     + ". The floor counts every room you have reached; the act's boss waits at the far end of its "
                     + "map (M).", w - 150, HUD_HEIGHT + 2);
         }
-        c.draw(shell.art.icon("ui_deck"), w - 46, y + 2);
-        f.drawOutlined(c, Integer.toString(s.deck().size()), w - 38, y + 7, Colors.WHITE, 1);
-        c.draw(shell.art.icon("ui_map"), w - 22, y + 3);
-        if (shell.in.mouse.over(w - 46, 0, 20, TOP_BAR)) {
+        boolean overDeck = shell.in.mouse.over(w - 46, 0, 20, TOP_BAR);
+        boolean overMap = shell.in.mouse.over(w - 24, 0, 20, TOP_BAR);
+        Gfx.button(c, f, "", w - 46, 1, 20, 16, overDeck, true, shell.ticks);
+        HudArt.pile(shell, c, HudArt.Pile.DECK, w - 45, 1, 18, 16, s.deck().size());
+        Gfx.button(c, f, "", w - 24, 1, 20, 16, overMap, !(shownRoom instanceof MapRoom), shell.ticks);
+        c.draw(shell.art.icon("ui_map"), w - 22, y + 2);
+        if (overDeck) {
             tooltip("DECK (D)", "View your deck.", w - 120, HUD_HEIGHT + 2);
-        } else if (shell.in.mouse.over(w - 24, 0, 20, TOP_BAR)) {
+        } else if (overMap) {
             tooltip("MAP (M)", "View the map.", w - 120, HUD_HEIGHT + 2);
         }
-        // Relic row.
+        // Relic tray.
+        if (!s.relics().isEmpty()) {
+            HudArt.tray(c, 0, TOP_BAR, 4 + s.relics().size() * 14 + 2, RELIC_BAR);
+        }
         int rx = 4;
         for (Relic relic : s.relics()) {
             HudIcons.relic(shell, c, relic, rx, TOP_BAR + 1);

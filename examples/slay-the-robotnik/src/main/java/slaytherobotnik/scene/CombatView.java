@@ -3,7 +3,6 @@ package slaytherobotnik.scene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
-import com.openggf.mods.scene.SceneSprite;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -1326,45 +1325,24 @@ final class CombatView implements RunScreen.RoomView {
         tooltipScreen = screen;
         int w = shell.width();
         SmallFont f = shell.font;
-        // Energy: the green Chaos Emerald (the AIZ intro's emerald art), pulsing when energy
-        // changes and dull when it runs out.
-        int ex = 6;
-        int ey = HAND_Y - 2;
+        // Energy: a gold ring set with one of the AIZ intro's Chaos Emeralds per point of Energy,
+        // dark once spent, round the Energy left in the HUD's digits; it flashes on a gain and
+        // the ring's sparkle bursts from an emerald as it is spent.
+        int ex = 2;
+        int ey = HAND_Y - 4;
         int max = combat.player().energyPerTurn();
         float pulse = energyPulse / (float) ENERGY_PULSE;
-        SceneSprite gem = shell.art.romFrame("intro_emeralds", 0);
-        if (gem != null) {
-            // A dark round backing with a thin gold rim keeps the emerald readable on any zone.
-            for (int dy = -14; dy <= 14; dy++) {
-                int half = (int) Math.round(Math.sqrt(14 * 14 - dy * dy));
-                c.fill(ex + 13 - half, ey + 13 + dy, half * 2 + 1, 1, Math.abs(dy) == 14 ? EventArt.GOLD_DARK : 0xE0081028);
-                c.fill(ex + 13 - half, ey + 13 + dy, 1, 1, EventArt.GOLD_DARK);
-                c.fill(ex + 13 + half, ey + 13 + dy, 1, 1, EventArt.GOLD_DARK);
-            }
-            float scale = 3f + (energyGained ? 0.6f : -0.4f) * pulse;
-            Poses.centre(c, gem, ex + 13, ey + 13, SceneDraw.plain().withScale(scale)
-                    .withTint(energy > 0 ? Colors.WHITE : 0xFF686868)
-                    .withFlash(energyGained && pulse > 0 ? Colors.alpha(Colors.WHITE, pulse * 0.8f) : 0));
-        } else {
-            c.fill(ex + 2, ey, 22, 26, Colors.BLACK);
-            c.fill(ex, ey + 2, 26, 22, Colors.BLACK);
-            c.fill(ex + 2, ey + 2, 22, 22, energy > 0 ? 0xFF24DA6C : 0xFF305040);
-        }
-        String en = energy + "/" + max;
-        f.drawOutlined(c, en, ex + 13 - f.width(en) / 2, ey + 11, Colors.WHITE, 1);
+        HudArt.energyOrb(shell, c, ex, ey, energy, max, energyGained ? pulse : 0f, energyGained ? 0f : pulse);
         var mouse = shell.in.mouse;
-        if (mouse.over(ex, ey, 26, 26)) {
-            screen.tooltipAbove("ENERGY", "Playing a card costs its number in Energy. You get " + max
-                    + " at the start of each turn; Energy left over is lost.", ex, ey);
+        if (mouse.over(ex, ey, HudArt.ORB, HudArt.ORB)) {
+            screen.tooltipAbove("ENERGY " + energy + "/" + max, "Playing a card costs its number in Energy. You get "
+                    + max + " at the start of each turn; Energy left over is lost.", ex, ey);
         }
-        // Draw and discard piles.
-        c.draw(shell.art.icon("ui_draw_pile"), 8, HAND_Y + 32);
-        f.drawOutlined(c, Integer.toString(drawCount), 20, HAND_Y + 42, Colors.WHITE, 1);
-        c.draw(shell.art.icon("ui_discard_pile"), w - 26, HAND_Y + 32);
-        f.drawOutlined(c, Integer.toString(discardCount), w - 14, HAND_Y + 42, Colors.WHITE, 1);
+        // Draw, discard and exhaust piles, each in its hotspot (see layout).
+        HudArt.pile(shell, c, HudArt.Pile.DRAW, 6, HAND_Y + 30, 22, 22, drawCount);
+        HudArt.pile(shell, c, HudArt.Pile.DISCARD, w - 30, HAND_Y + 30, 22, 22, discardCount);
         if (exhaustCount > 0) {
-            c.draw(shell.art.icon("ui_exhaust_pile"), w - 26, HAND_Y + 18);
-            f.drawOutlined(c, Integer.toString(exhaustCount), w - 14, HAND_Y + 26, Colors.WHITE, 1);
+            HudArt.pile(shell, c, HudArt.Pile.EXHAUST, w - 30, HAND_Y + 18, 22, 12, exhaustCount);
         }
         if (mouse.over(6, HAND_Y + 30, 22, 22)) {
             screen.tooltipAbove("DRAW PILE", "Each turn's hand is drawn from here. When it runs out, the discard "
