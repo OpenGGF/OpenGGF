@@ -553,7 +553,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             // Public zone 0 / act 0 is Green Hill 1; its ROM level index is $80.
             return (T) (com.openggf.level.render.ZonePictureSource.Factory) rom ->
                     new com.openggf.level.render.DetachedLevelPictures(0, 0,
-                            () -> new Sonic1(rom).buildDetachedLevel(
+                            () -> new Sonic1(rom).buildDetachedPictureLevel(
                                     com.openggf.level.LevelData.S1_GREEN_HILL_1.levelIndex()), 512, 512,
                     (zone, act) -> {
                         // Any act of the public zone registry, for SceneRomArt.levelKit.
@@ -561,7 +561,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                         var acts = zoneRegistry.getLevelDataForZone(zone);
                         if (act < 0 || act >= acts.size()) return null;
                         int levelIndex = acts.get(act).levelIndex();
-                        return () -> new Sonic1(rom).buildDetachedLevel(levelIndex);
+                        return () -> new Sonic1(rom).buildDetachedPictureLevel(levelIndex);
                     }).withBackgrounds((zone, act, kit) -> {
                         com.openggf.level.scroll.ZoneScrollHandler scroll = switch (zone) {
                             case 2 -> new com.openggf.game.sonic1.scroll.SwScrlSyz();

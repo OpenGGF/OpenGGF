@@ -34,7 +34,9 @@ public final class Biomes {
         plain("s3k", 8, 0, "Desert", Biome.CLIMATE_HOT, Biome.WEATHER_SAND, 0x11, Biome.FLORA_DESERT, 1);
         plain("s3k", 8, 1, "Tomb World", Biome.CLIMATE_BARREN, Biome.WEATHER_SAND, 0x12, Biome.FLORA_DESERT, 1);
         add("s3k", 9, 0, "Volcanic", Biome.CLIMATE_HOT, Biome.WEATHER_EMBERS, 0x13, Biome.FLORA_EMBER, 1);
-        add("s3k", 9, 1, "Magma Caverns", Biome.CLIMATE_HOT, Biome.WEATHER_ASH, 0x14, Biome.FLORA_EMBER, 1);
+        // Lava Reef act 2's background plane names tiles a detached build never loads (they draw as
+        // stray digit art across the top of the sky), so its skies are procedural.
+        plain("s3k", 9, 1, "Magma Caverns", Biome.CLIMATE_HOT, Biome.WEATHER_ASH, 0x14, Biome.FLORA_EMBER, 1);
         add("s3k", 10, 0, "Sky Islands", Biome.CLIMATE_EXOTIC, Biome.WEATHER_NONE, 0x15, Biome.FLORA_JUNGLE, 2);
         add("s3k", 11, 0, "Mechanical", Biome.CLIMATE_RADIOACTIVE, Biome.WEATHER_SPARKS, 0x16, Biome.FLORA_TECH, 0);
         add("s3k", 11, 1, "Mechanical", Biome.CLIMATE_RADIOACTIVE, Biome.WEATHER_SPARKS, 0x17, Biome.FLORA_TECH, 0);
