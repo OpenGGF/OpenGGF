@@ -12,4 +12,9 @@ public interface Screen {
 
     /** A short name for tests and debugging. */
     String name();
+
+    /** One line of state for the capture trace (debug jump {@code trace}); empty by default. */
+    default String probe() {
+        return "";
+    }
 }

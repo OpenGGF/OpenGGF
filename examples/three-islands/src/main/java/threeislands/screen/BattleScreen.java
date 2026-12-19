@@ -518,6 +518,21 @@ public final class BattleScreen implements Screen {
         return out;
     }
 
+    @Override
+    public String probe() {
+        StringBuilder out = new StringBuilder(mode.name());
+        if (mode == Mode.COMMAND || mode == Mode.SKILL) {
+            out.append(" actor=").append(battle.actor().name).append(" commands=").append(String.join("|", commands()));
+            out.append(" skills=");
+            List<Skill> skills = battle.availableSkills();
+            for (int i = 0; i < skills.size(); i++) out.append(i == 0 ? "" : "|").append(skills.get(i).name());
+            out.append(" command=").append(command).append(" skill=").append(skillIndex);
+        }
+        if (mode == Mode.TARGET_FOE) out.append(" foe=").append(foeIndex);
+        if (mode == Mode.RESULTS && resultsAge > TALLY_DELAY + 30 && tallied) out.append(" ready");
+        return out.toString();
+    }
+
     private void commandInput(Game game) {
         List<String> commands = commands();
         if (game.controls.up()) {
@@ -1027,10 +1042,10 @@ public final class BattleScreen implements Screen {
         String sub = heading.equals("VICTORY") ? "" : "DEFEATED";
         game.results.heading(c, heading, sub, w / 2 + slide, 52);
         int rowsSlide = Math.max(0, 30 - resultsAge) * 16;
-        int left = w / 2 - 96 + rowsSlide;
-        game.results.row(c, "EXP BONUS", tallyXp, left, 104);
-        game.results.row(c, "RING BONUS", tallyRings, left, 122);
-        game.results.row(c, "TOTAL", tallyTotal, left, 146);
+        int left = w / 2 - 72 + rowsSlide;
+        game.results.row(c, "EXP BONUS", tallyXp, left, 108);
+        game.results.row(c, "RING BONUS", tallyRings, left, 124);
+        game.results.row(c, "TOTAL", tallyTotal, left, 144);
         if (!tallied) return;
         List<String> lines = new ArrayList<>();
         for (Item item : battle.drops()) lines.add("Found a " + item.label + "!");

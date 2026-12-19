@@ -841,7 +841,8 @@ public final class Battle {
         target.cure();
         target.heldBy = null;
         events.add(new BattleEvent(BattleEvent.KO, attacker, target, 0, target.isHero()
-                ? target.name + " is down!" : target.fuse < 0 ? target.name + " is gone!" : target.name + " is destroyed!",
+                ? target.name + " is down!" : target.fuse < 0 ? target.name + " is gone!"
+                : target.kind == EnemyKind.KNUCKLES_RIVAL ? target.name + " stands down!" : target.name + " is destroyed!",
                 element, false));
         if (target.isHero()) return;
         for (Combatant hero : party) if (hero.heldBy == target) hero.heldBy = null;

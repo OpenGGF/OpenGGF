@@ -61,6 +61,8 @@ public final class Game {
     private Screen next;
     private int fade;
     private long ticks;
+    /** Per-tick screen states for capture scripting (debug jump {@code trace}); null when off. */
+    private StringBuilder trace;
     private final List<String> notices = new ArrayList<>();
     private Stage cachedStage;
     public enum SaveStatus { ABSENT, VALID, RECOVERED, INCOMPATIBLE, CORRUPT, UNREADABLE }
@@ -108,6 +110,11 @@ public final class Game {
     public int width() { return ctx.width(); }
     public int height() { return ctx.height(); }
     public long ticks() { return ticks; }
+
+    /** Starts the capture trace: each tick's screen and state, written to storage as trace.txt. */
+    public void startTrace() {
+        if (trace == null) trace = new StringBuilder();
+    }
     public Screen screen() { return screen; }
 
     /** Changes screen with a short fade through black. */
@@ -125,6 +132,10 @@ public final class Game {
 
     public void update() {
         ticks++;
+        if (trace != null) {
+            trace.append(ticks).append(' ').append(screen.name()).append(' ').append(screen.probe()).append('\n');
+            if (ticks % 10 == 0) ctx.storage().write("trace.txt", trace.toString());
+        }
         if (saveSlot.pending() && ticks % 120 == 0) flushSave();
         controls.bind(ctx);
         if (next != null) {

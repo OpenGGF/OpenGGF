@@ -8,7 +8,7 @@ import threeislands.art.Font;
  * and bonus rows (label left, count right) like the act results' TIME BONUS and RING BONUS.
  */
 public final class Results {
-    private static final int ROW_WIDTH = 192;
+    private static final int ROW_WIDTH = 144;
     private final Font font;
     private final Lettering lettering;
 
@@ -41,7 +41,7 @@ public final class Results {
     /** A bonus row: label in yellow at {@code x}, its count right-aligned {@value #ROW_WIDTH} pixels on. */
     public void row(SceneCanvas c, String label, int value, int x, int y) {
         if (lettering != null && lettering.menuFits(label) && lettering.digitsReady()) {
-            lettering.menu(c, label, x, y, 2, true);
+            lettering.menu(c, label, x, y, 1, true);
             String digits = String.valueOf(value);
             lettering.digits(c, digits, x + ROW_WIDTH - lettering.digitsWidth(digits), y, 0, 255);
             return;

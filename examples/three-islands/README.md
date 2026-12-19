@@ -301,7 +301,9 @@ on the stock Sonic physics or the act's original horizontal route.
 `IslandsScene.debugJump` takes `title`, `new`, `shop`, `menu`,
 `field:<zone>[:<fraction>]`, `travel:<zone>` (arrive through the loading screen; walk to
 start the arrival), `battle:<zone>[:KIND,...]`, `boss:<zone>`, `win`,
-`story:<scene>`, `level:<n>`, `emeralds`, `gameover`, `ending`, `audiostate` and `routestats`
+`story:<scene>`, `level:<n>`, `seed:<n>` (battle RNG), `emeralds`, `gameover`, `ending`, `audiostate`,
+`routestats` and `trace` (each tick's screen and battle/dialogue state to storage as `trace.txt`, so
+capture scripts can press buttons when the game is waiting)
 (zones: `ghz slz syz ehz cpz mcz aiz hcz lbz dez`). For example:
 
 ```bash

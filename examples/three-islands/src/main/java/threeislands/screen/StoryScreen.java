@@ -69,6 +69,12 @@ public final class StoryScreen implements Screen {
         }
     }
 
+    @Override
+    public String probe() {
+        if (done) return "done";
+        return "line=" + index + (reveal >= lines.get(index).text().length() ? " ready" : " typing");
+    }
+
     private void finish() {
         if (done) return;
         done = true;
