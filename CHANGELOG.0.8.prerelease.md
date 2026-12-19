@@ -3240,6 +3240,16 @@ under the matching area heading; see the
 
 - **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
+- **Super Sonic Bros.** now uses Sonic 3 & Knuckles' own lettering at its native size. Menus,
+  names and tallies use the level-select font with proportional spacing; headings, the
+  countdown words, GAME! and the winner line use the title-card letters; percents and results
+  numbers use the HUD's counter digits. Matches start their 3-2-1 countdown at once instead of
+  holding a frozen "3" for two seconds per fighter, left over from the removed intro voices. The
+  match HUD floats over the stage like the game's own, without grey plates; every fighter,
+  CPU or not, keeps its slot colour on its pointer, HUD and stocks, and CPU fighters no longer
+  carry a CPU label in play. Monitor and shield-break names no longer float over the fighters.
+  Debug battles accept `seed<n>` for reproducible captures and `log` to write a match event log.
+
 - **Super Sonic Bros.** says one voice line at a time. A fighter pick, a Classic round card and
   the countdown no longer stack voice clips on top of each other: lines wait
   for the one before to finish, using each clip's length read from its Ogg file when the mod

@@ -200,7 +200,10 @@ while it runs. Native builds cannot load code mods.
 
 Debug commands for tests and the capture tool (`BrosScene.debugJump`): `title`, `menu`,
 `rules`, `records`, `howto`, `select`, `stage`, `classic`, `moves:<fighter>[:<move>]`, and
-`battle:<stage>:<fighter>[/c<level>],...[:stock3|time2|stamina150|items0..3|teams]`, for example
+`battle:<stage>:<fighter>[/c<level>],...[:stock3|time2|stamina150|items0..3|teams|super|seed<n>|log]`.
+`seed<n>` fixes the match's random seed, so a capture reproduces exactly; `log` writes KOs,
+monitor breaks and a damage line every second to the mod's storage as `matchlog.txt`, which
+is how capture moments are found. For example
 
 ```bash
 java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED \
@@ -222,6 +225,8 @@ java -XstartOnFirstThread --enable-native-access=ALL-UNNAMED \
 - `view` — `StageCarver`/`StageBuilder` cut islands from `SceneLevelKit` blocks, `Art` and
   `FighterArt` decode and assemble the ROM sprites (with `Costumes` recolouring), `MatchView`
   draws the camera, effects and HUD, `BigFont` the lettering and `Gfx` the code-drawn props.
+  `Lettering` loads the ROM's level-select, title-card and HUD-digit faces through
+  `NativeLettering` and draws them at their native size.
 - `input/Controls` turns two keyboard layouts and every gamepad into separate controllers.
 - `ui` — the screens: title, main menu, Classic, rules, character select, stage select, battle
   (with pause), results, move list, records and how to play.

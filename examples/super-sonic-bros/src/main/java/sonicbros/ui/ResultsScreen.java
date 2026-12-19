@@ -101,10 +101,18 @@ public final class ResultsScreen implements Screen {
         order.sort(Comparator.comparingInt(f -> f.placement));
         int x0 = 136;
         int y0 = 50;
-        g.font.draw(c, "KO", x0 + 150, y0 - 12, 0xFFA0A0C0);
-        g.font.draw(c, "FALL", x0 + 170, y0 - 12, 0xFFA0A0C0);
-        g.font.draw(c, "SD", x0 + 204, y0 - 12, 0xFFA0A0C0);
-        g.font.draw(c, "DMG", x0 + 226, y0 - 12, 0xFFA0A0C0);
+        // A tally like the game's act results: yellow labels, HUD digits.
+        int label = 0xFFFFE040;
+        // Labels laid out from their measured widths, flush right to the row's end; each column of
+        // numbers is right-aligned under its label.
+        String[] heads = {"KO", "FALL", "SD", "DMG"};
+        int[] rights = new int[heads.length];
+        int right = x0 + 254;
+        for (int i = heads.length - 1; i >= 0; i--) {
+            rights[i] = right;
+            right -= g.font.width(heads[i]) + 8;
+        }
+        for (int i = 0; i < heads.length; i++) g.font.draw(c, heads[i], rights[i] - g.font.width(heads[i]), y0 - 11, label);
         for (int i = 0; i < order.size(); i++) {
             Fighter f = order.get(i);
             if (t < 20 + i * 10L) continue;
@@ -118,14 +126,22 @@ public final class ResultsScreen implements Screen {
             c.draw(g.art.portrait(f.def.id, f.costume, 24), x0 + 48, y + 3);
             int slot = slotOfPort.get(f.port);
             String who = g.slots[slot].kind == Slot.Kind.CPU ? "CPU" : "P" + (slot + 1);
-            g.font.draw(c, f.def.name, x0 + 76, y + 4, 0xFFFFFFFF);
+            // Long names keep their first word, as in the match HUD, clear of the KO column.
+            String name = f.def.name.length() > 8 && f.def.name.indexOf(' ') > 0 ? f.def.name.substring(0, f.def.name.indexOf(' ')) : f.def.name;
+            g.font.draw(c, name, x0 + 76, y + 4, 0xFFFFFFFF);
             g.font.draw(c, who, x0 + 76, y + 16, col);
-            g.font.draw(c, Integer.toString(f.kos), x0 + 152, y + 10, 0xFFA0FFA0);
-            g.font.draw(c, Integer.toString(f.falls), x0 + 176, y + 10, 0xFFFF9090);
-            g.font.draw(c, Integer.toString(f.selfDestructs), x0 + 204, y + 10, 0xFFFFC080);
-            g.font.draw(c, Integer.toString((int) Math.round(f.damageDealt)), x0 + 226, y + 10, 0xFFFFFFFF);
+            tally(c, f.kos, rights[0], y + 7);
+            tally(c, f.falls, rights[1], y + 7);
+            tally(c, f.selfDestructs, rights[2], y + 7);
+            tally(c, (int) Math.round(f.damageDealt), rights[3], y + 7);
         }
         if (t > 60 && (t / 30) % 2 == 0) g.textCentered(c, "PRESS ATTACK TO CONTINUE", w / 2, h - 13, 0xFFFFFFFF);
+    }
+
+    /** A count in the HUD's counter digits, right-aligned to {@code right}. */
+    private void tally(SceneCanvas c, int value, int right, int y) {
+        SceneImage digits = g.font.text(Integer.toString(value), 2, 0xFFFFFFFF, 0xFFFFFFFF);
+        c.draw(digits, right - digits.width(), y);
     }
 
     @Override public String name() { return "results"; }

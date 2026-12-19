@@ -7,19 +7,31 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Large display lettering ("GAME!", "3", "GO!", the title): a blocky 5x7 alphabet scaled up,
- * filled with a vertical gradient, outlined and drop-shadowed. Each string is rendered once and
- * cached.
+ * Every word the mod draws. With a Sonic 3 &amp; Knuckles ROM it is the game's own lettering
+ * ({@link Lettering}): the level-select font for small text, title-card letters and HUD digits
+ * for display text. Without one (unit tests, a ROM with no lettering) it falls back to a blocky
+ * 5x7 alphabet, outlined and drop-shadowed. Each string is rendered once and cached.
  */
 public final class BigFont {
     private final Map<String, SceneImage> cache = new HashMap<>();
     private final Map<String, SceneImage> small = new HashMap<>();
+    private Lettering lettering;
+
+    /** Switches to the ROM's own lettering when {@code rom} has it. */
+    public void useRom(com.openggf.mods.scene.SceneRomArt rom) {
+        lettering = Lettering.load(rom);
+        cache.clear();
+        small.clear();
+    }
 
     /** Advance of the small font, in pixels per character. */
     public static final int SMALL_ADVANCE = 6;
 
     /** Width of {@code text} in the small font. */
-    public int width(String text) { return text.isEmpty() ? 0 : text.length() * SMALL_ADVANCE + 1; }
+    public int width(String text) {
+        if (text.isEmpty()) return 0;
+        return lettering != null ? lettering.smallWidth(text) : text.length() * SMALL_ADVANCE + 1;
+    }
 
     /**
      * Draws {@code text} in the small outlined 5x7 font (white letters, dark outline) tinted
@@ -27,6 +39,11 @@ public final class BigFont {
      */
     public void draw(SceneCanvas c, String text, int x, int y, int argb) {
         if (text.isEmpty()) return;
+        if (lettering != null) {
+            SceneImage img = small.computeIfAbsent(text, lettering::smallImage);
+            c.draw(img, x, y - 1, SceneDraw.plain().withTint(argb));
+            return;
+        }
         SceneImage img = small.computeIfAbsent(text, this::renderSmall);
         c.draw(img, x - 1, y - 1, SceneDraw.plain().withTint(argb));
     }
@@ -136,6 +153,12 @@ public final class BigFont {
         String key = text + "|" + scale + "|" + top + "|" + bottom;
         SceneImage found = cache.get(key);
         if (found != null) return found;
+        if (lettering != null) {
+            // The game's glyphs keep their native size; scale only chooses the 5x7 fallback's size.
+            SceneImage img = lettering.display(text, 1, top, bottom);
+            cache.put(key, img);
+            return img;
+        }
         int glyphW = 5 * scale;
         int glyphH = 7 * scale;
         int gap = scale;
