@@ -48,8 +48,8 @@ Both build `target/examples/sitar-hero/sitar-hero.jar` and run it as a developme
 Code mods use the JVM engine's normal trust prompt.
 
 The library combines every ROM you supply: 11 Sonic 1, 22 Sonic 2 and 46 Sonic 3 &
-Knuckles songs. Any performer can play any game's songs. Sonic and Robotnik come from
-any ROM; Sonic 2 adds Tails and Silver Sonic; Sonic 3 & Knuckles adds Tails, Knuckles,
+Knuckles songs. The song list opens on the running game's songs, and any performer can
+play any game's songs. Sonic and Robotnik come from any ROM; Sonic 2 adds Tails and Silver Sonic; Sonic 3 & Knuckles adds Tails, Knuckles,
 Mecha Sonic and an Egg Robo.
 
 The game the mod launches with is the **running game**: `default` in `config.yaml` when
@@ -365,6 +365,9 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
 Besides `perform:...` and `autoplay`, the capture command `rest:FROM:TO` makes the autoplay
 demo leave the notes between those song seconds unplayed, so a capture can show the part
 drop out of the mix while the band plays on.
+`nohelp` drops the footers' key-help line (keyboard and pad prompts) for footage. The
+status line stays, including the loader's progress and the results' "DEMO / RECORD NOT
+SAVED".
 
 `ExampleModCapture` runs ticks as fast as it can rather than in real time, while ROM
 music renders on a worker thread at its own pace. A capture without `--video` or frequent

@@ -2968,8 +2968,8 @@ under the matching area heading; see the
   burst with a collected ring's sparkle, and Star Power circles the performer with the
   invincibility stars. Songs from Sonic 1 and Sonic 2 acts that have no zone pictures, such as
   Emerald Hill, now play in their own act, built from its level kit with the zone's scrolling
-  background, instead of on Chemical Plant. With Sonic 1 or Sonic 3 & Knuckles running, the
-  mod keeps its own font.
+  background, instead of on Chemical Plant. The song list opens on the running game's songs.
+  With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
 
 - **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
   host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`

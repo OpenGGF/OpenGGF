@@ -144,7 +144,28 @@ public final class SitarUi {
         c.fill(x, y + h - 3, w, 3, CARD_YELLOW);
         c.fill(x, y, 6, h - 3, CARD_RED);
     }
+    /** The bottom band: a status line, then a second line ({@code second} empty for a one-line band). */
     public static void footer(SceneCanvas c, String first, String second) {
+        if (second.isEmpty()) {
+            boolean nativeLook = nativeType(c);
+            int room = c.width() - 24;
+            if (nativeLook && width(c, first) > room) {
+                // A long status line takes the key-help line's place instead of being cut short.
+                int cut = first.lastIndexOf(' ', first.length() - 1);
+                while (cut > 0 && width(c, first.substring(0, cut)) > room) cut = first.lastIndexOf(' ', cut - 1);
+                if (cut > 0) {
+                    c.fill(0, 200, c.width(), 24, 0xE0000024); c.fill(0, 200, c.width(), 1, CARD_BLUE);
+                    text(c, first.substring(0, cut), 12, 203, DIM);
+                    text(c, fit(c, first.substring(cut + 1), room), 12, 213, DIM);
+                    return;
+                }
+            }
+            c.fill(0, 210, c.width(), 14, nativeLook ? 0xE0000024 : 0xF5030B22);
+            c.fill(0, 210, c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
+            if (nativeLook) text(c, fit(c, first, c.width() - 24), 12, 213, DIM);
+            else text(c, CompactFont.fit(first, c.width() - 24, 1), 12, 213, CYAN);
+            return;
+        }
         if (nativeType(c)) {
             c.fill(0, 200, c.width(), 24, 0xE0000024); c.fill(0, 200, c.width(), 1, CARD_BLUE);
             text(c, fit(c, first, c.width() - 24), 12, 203, DIM);

@@ -30,6 +30,11 @@ import static sitarhero.ui.SitarUi.*;
  * footers with the controls are drawn outside it, so they are readable from the first frame.
  */
 final class SitarScreens {
+    /** A footer: its status line, then its key help unless {@code nohelp} turned that off. */
+    private static void footer(SitarScene s, SceneCanvas c, String status, String keys) {
+        SitarUi.footer(c, status, s.keyHelp ? keys : "");
+    }
+
     /** The story dialogue box, shared with the scene's mouse hit-testing. */
     static final int STORY_TOP = 40, STORY_HEIGHT = 62;
     private final SitarScene s;
@@ -116,7 +121,7 @@ final class SitarScreens {
         SitarUi.highlight(c, x, top + glide(now) * row / 16, width, row - 1);
         for (int i = 0; i < items.size(); i++)
             SitarUi.choiceLabel(c, items.get(i), x - 6, top + i * row, width, row - 1, s.selected == i);
-        SitarUi.footer(base, s.titleHint(s.selected), "ARROWS / MOUSE: CHOOSE   ENTER / A: SELECT   ESC / B: EXIT");
+        footer(s, base, s.titleHint(s.selected), "ARROWS / MOUSE: CHOOSE   ENTER / A: SELECT   ESC / B: EXIT");
     }
 
     /**
@@ -140,7 +145,7 @@ final class SitarScreens {
         SitarUi.highlight(c, x - 6, top + glide(now) * row / 16, width + 18, row - 1);
         for (int i = 0; i < items.size(); i++)
             SitarUi.choiceLabel(c, items.get(i), x - 6, top + i * row, width + 18, row - 1, s.selected == i);
-        SitarUi.footer(base, s.titleHint(s.selected), "ENTER  A: SELECT      ESC  B: EXIT");
+        footer(s, base, s.titleHint(s.selected), "ENTER  A: SELECT      ESC  B: EXIT");
     }
 
     /**
@@ -186,13 +191,15 @@ final class SitarScreens {
             for (int row = 0; row < Math.min(4, choices.size()); row++) {
                 int i = first + row; SongSpec choice = choices.get(i); int y = 60 + row * 31;
                 boolean supported = choice.availableRoles().contains(s.role);
-                SitarUi.choiceLabel(c, !supported ? "CHANGE PART / " + choice.label() : choice.label(), 18, y, paneWidth - 12, 29, s.selected == i);
+                // Native rows set the name above its detail line, clear of the bar's yellow foot.
+                boolean nativeRow = SitarUi.nativeType(c);
+                SitarUi.choiceLabel(c, !supported ? "CHANGE PART / " + choice.label() : choice.label(), 18, y, paneWidth - 12, nativeRow ? 17 : 29, s.selected == i);
                 String detail = choice.game().toUpperCase(Locale.ROOT) + " / " + choice.durationFrames() / 60 + " SEC";
                 if (s.mode == Mode.CAREER) detail = (s.careerWorld.requiredSongIds().contains(choice.id()) ? "MAIN ACT" : "SIDE GIG")
                         + (s.career.cleared(choice.id()) ? " / CLEARED" : "") + " / " + choice.durationFrames() / 60 + " SEC";
-                SitarUi.text(c, SitarUi.fit(c, detail, paneWidth - 36), 39, y + 21, DIM);
+                SitarUi.text(c, SitarUi.fit(c, detail, paneWidth - 36), 39, nativeRow ? y + 17 : y + 21, DIM);
             }
-            if (choices.size() > 4) SitarUi.text(c, (s.selected + 1) + "/" + choices.size(), 18, 184, CYAN);
+            if (choices.size() > 4) SitarUi.text(c, (s.selected + 1) + " OF " + choices.size(), 18, 184, CYAN);
         }
         Roster preview = screen == Screen.CHARACTERS ? s.roster.get(s.selected) : s.performer;
         Role previewRole = screen == Screen.ROLES ? Role.values()[s.selected] : s.role;
@@ -209,7 +216,7 @@ final class SitarScreens {
             SitarUi.frame(c, previewX + 8, 171, 112, 18, CYAN);
             SitarUi.center(c, "PART & LEVEL", previewX, 177, 128, CREAM);
         } else SitarUi.center(c, s.difficulty.label(), previewX, 178, 128, DIM);
-        SitarUi.footer(base, s.notice.isEmpty() ? s.performer.label() + " / " + s.shortRole() + " / " + s.difficulty.label() : s.notice,
+        footer(s, base, s.notice.isEmpty() ? s.performer.label() + " / " + s.shortRole() + " / " + s.difficulty.label() : s.notice,
                 screen == Screen.SONGS && s.mode == Mode.CAREER ? "ENTER / A: PLAY / I / X: PART & LEVEL / ESC / B: WORLD BOARD" : "ENTER / A: SELECT / TAB: SETTINGS / ESC / B: BACK");
     }
 
@@ -272,7 +279,7 @@ final class SitarScreens {
                 SitarUi.frame(c, x + 8, 184, 112, 12, GOLD); SitarUi.center(c, "TOUR FINALE", x, 187, 128, GOLD);
             }
         }
-        SitarUi.footer(base, s.notice.isEmpty() ? s.performer.label() + " / " + s.shortRole() + " / " + s.difficulty.label() : s.notice,
+        footer(s, base, s.notice.isEmpty() ? s.performer.label() + " / " + s.shortRole() + " / " + s.difficulty.label() : s.notice,
                 tourMenu ? "ENTER / A: TOUR / ESC / B: LEVEL" : s.career.complete(s.careerTour)
                 ? "A: GIG / R Y: SCENE / F X: FINALE / B: TOURS" : "ENTER / A: GIG / R / Y: REPLAY SCENE / ESC / B: TOURS");
     }
@@ -321,7 +328,7 @@ final class SitarScreens {
         try (var words = new SceneCanvasTransform(c, 0, 0, (float)(t >= 1 ? 1 : 0.3 + 0.7 * t))) {
             SitarUi.wrapped(words, line.text(), 22, STORY_TOP + 20 + (int) Math.round(3 * (1 - t)), width - 44, line.action() ? CYAN : CREAM);
         }
-        SitarUi.footer(base, "Robotnik's world tour / " + s.performer.label() + " on " + s.shortRole(),
+        footer(s, base, "Robotnik's world tour / " + s.performer.label() + " on " + s.shortRole(),
                 "ENTER / A / CLICK: NEXT / ESC / B: SKIP / R ON BOARD: REPLAY");
     }
 
@@ -354,7 +361,7 @@ final class SitarScreens {
             int progress = s.loadingBar.at(now);
             base.fill(16, 196, width - 128, 4, 0xFF000000);
             base.fill(16, 196, (width - 128) * progress / 100, 3, SitarUi.CARD_YELLOW);
-            SitarUi.footer(base, (s.preparingPart ? "Isolating your part " : "Rendering ROM music ") + s.loadingProgress() + "%",
+            footer(s, base, (s.preparingPart ? "Isolating your part " : "Rendering ROM music ") + s.loadingProgress() + "%",
                     "ESC  B: CANCEL    COUNT IN WHEN READY");
             return;
         }
@@ -379,7 +386,7 @@ final class SitarScreens {
         int progress = s.loadingBar.at(now);
         base.fill(16, 186, width - 128, 6, INK);
         base.fill(17, 187, (width - 130) * progress / 100, 4, CYAN);
-        SitarUi.footer(base, (s.preparingPart ? "Isolating your part " : "Rendering ROM music ") + s.loadingProgress() + "%",
+        footer(s, base, (s.preparingPart ? "Isolating your part " : "Rendering ROM music ") + s.loadingProgress() + "%",
                 "ESC / B: CANCEL    THREE-SECOND COUNT-IN WHEN READY");
     }
 
@@ -474,7 +481,7 @@ final class SitarScreens {
         if (s.autoplay) SitarUi.text(c, "DEMO", 14, 185, CYAN);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
         c.fill(0, 197, c.width(), 2, INK); c.fill(0, 197, (int) (c.width() * progress), 2, GOLD);
-        SitarUi.footer(c, s.session2 == null ? "STREAK " + session.streak() + " / BEST " + session.bestStreak() : s.role.drums() ? "P1: ASDF + SPACE / P2: JKL; + P" : "P1: ASDFG / P2: JKL;' / REMAP IN SETTINGS",
+        footer(s, c, s.session2 == null ? "STREAK " + session.streak() + " / BEST " + session.bestStreak() : s.role.drums() ? "P1: ASDF + SPACE / P2: JKL; + P" : "P1: ASDFG / P2: JKL;' / REMAP IN SETTINGS",
                 s.mode == Mode.PRACTICE ? "PRACTICE / RECORDS DISABLED / ESC: PAUSE" : "ESC / START: PAUSE / STAR POWER DOUBLES SCORE");
     }
 
@@ -583,7 +590,7 @@ final class SitarScreens {
         List<String> items = List.of("Resume", "Retry", "Song select");
         for (int i = 0; i < 3; i++) SitarUi.choice(c, items.get(i), x + 10, 83 + i * 26, 228, 22, s.selected == i);
         SitarUi.wrapped(c, s.notice, x + 12, 166, 224, GOLD);
-        SitarUi.footer(base, "Performance clock and score are paused", "ENTER / A: SELECT    ESC: RESUME");
+        footer(s, base, "Performance clock and score are paused", "ENTER / A: SELECT    ESC: RESUME");
         }
     }
 
@@ -638,8 +645,9 @@ final class SitarScreens {
         else SitarUi.center(c, failed ? "TRY AGAIN!" : "GREAT SHOW!", x, 164, 128, GOLD);
         String recordNotice = s.saveBlocked ? "EXISTING SAVE PRESERVED / PROGRESS IN MEMORY" : s.saveFailed ? "SAVE FAILED / RECORDS REMAIN IN MEMORY" : s.autoplay ? "DEMO / RECORD NOT SAVED"
                 : s.saved ? "RECORD SAVED / " + s.profile.clears() + " CLEARS" : "PRACTICE / MULTIPLAYER / FAILED: NO SOLO RECORD";
-        SitarUi.footer(base, recordNotice, s.mode == Mode.CAREER ? failed ? CareerStory.retryQuip(s.performer) : CareerStory.successQuip(s.performer)
-                : "ENTER / A: SELECT / ESC / B: SONG SELECT");
+        if (s.mode == Mode.CAREER)
+            SitarUi.footer(base, recordNotice, failed ? CareerStory.retryQuip(s.performer) : CareerStory.successQuip(s.performer));
+        else footer(s, base, recordNotice, "ENTER / A: SELECT / ESC / B: SONG SELECT");
     }
 
     // ---------------------------------------------------------------- other menus
@@ -660,7 +668,7 @@ final class SitarScreens {
         }
         SitarUi.text(c, "MAIN ACT CLEARS " + s.tours.stream().mapToInt(s.career::cleared).sum() + "/"
                 + s.tours.stream().mapToInt(t -> t.worlds().stream().mapToInt(w -> w.requiredSongIds().size()).sum()).sum(), 24, 166, GOLD);
-        SitarUi.footer(base, "UP / DOWN: SONG / LEFT / RIGHT: DIFFICULTY", "TAB: INSTRUMENT / ESC / B: TITLE");
+        footer(s, base, "UP / DOWN: SONG / LEFT / RIGHT: DIFFICULTY", "TAB: INSTRUMENT / ESC / B: TITLE");
     }
     private void drawHelp(SceneCanvas c, SceneCanvas base) {
         SitarUi.text(c, "HOW TO PLAY", 12, 42, GOLD);
@@ -669,13 +677,13 @@ final class SitarScreens {
                 "MELODIC: hold the matching frets and strum at the line. Hold long tails. White centres can be hammered on after a successful chain.", 24, 65, c.width() - 48, CREAM);
         SitarUi.wrapped(c, "Complete bright phrases to charge Star Power. Activate at half a meter for double score. Misses lower ROCK and mute your part.", 24, 107, c.width() - 48, GOLD);
         SitarUi.wrapped(c, "Career: clear each world's main acts. Tour progress follows any instrument or level. Practice never saves. Co-op shares survival; duels compare scores.", 24, 149, c.width() - 48, CYAN);
-        SitarUi.footer(base, "REMAP CONTROLS AND CALIBRATE BOTH PLAYERS IN SETTINGS", "ESC / B: TITLE");
+        footer(s, base, "REMAP CONTROLS AND CALIBRATE BOTH PLAYERS IN SETTINGS", "ESC / B: TITLE");
     }
     private void drawError(SceneCanvas c, SceneCanvas base) {
         SitarUi.panel(c, 12, 52, c.width() - 24, 136);
         SitarUi.label(c, "UNABLE TO START", 24, 62, c.width() - 48, GOLD);
         SitarUi.wrapped(c, s.error, 24, 86, c.width() - 48, CREAM);
-        SitarUi.footer(base, "Your selection is preserved", "ENTER / A: RETURN");
+        footer(s, base, "Your selection is preserved", "ENTER / A: RETURN");
     }
     private void drawOnline(SceneCanvas c, SceneCanvas base) {
         SitarUi.text(c, "DIRECT-CONNECT", 12, 42, GOLD);
@@ -689,11 +697,11 @@ final class SitarScreens {
                 SitarUi.text(c, choice.role().label(), 24, 122, CREAM);
             }
             SitarUi.wrapped(c, online != null && online.host() ? "ENTER: choose song and performer after your peer connects" : "ENTER: choose performer, then confirm the host's offered song to ready up", 24, 152, c.width() - 48, CREAM);
-            SitarUi.footer(base, "Each player needs their own matching ROM and mod build", "ENTER / A: READY / ESC / B: DISCONNECT");
+            footer(s, base, "Each player needs their own matching ROM and mod build", "ENTER / A: READY / ESC / B: DISCONNECT");
         } else {
             List<String> items = List.of("Host co-op", "Host score duel", "Join host", "Address / " + s.onlineAddress, "Title");
             for (int i = 0; i < items.size(); i++) SitarUi.choice(c, SitarUi.fit(c, items.get(i), c.width() - 75), 18, 62 + i * 24, c.width() - 36, 22, s.selected == i);
-            SitarUi.footer(base, s.notice.isEmpty() ? "IP ADDRESS:PORT / LAN OR FORWARDED TCP PORT" : s.notice,
+            footer(s, base, s.notice.isEmpty() ? "IP ADDRESS:PORT / LAN OR FORWARDED TCP PORT" : s.notice,
                     s.editingAddress ? "TYPE / BACKSPACE / ; FOR COLON / ENTER: SAVE" : "ENTER / A: SELECT / ESC / B: TITLE");
         }
     }
@@ -721,7 +729,7 @@ final class SitarScreens {
             SitarUi.text(c, name, 29, y + 4, s.selected == i ? GOLD : CREAM);
             SitarUi.text(c, value, c.width() - 28 - SitarUi.width(c, value), y + 4, CYAN);
         }
-        SitarUi.footer(base, s.capturingBinding ? "Press a key, button or move an axis / ESC cancels" : "ENTER / A: REMAP    TAB: DEVICE    LEFT / RIGHT: ADJUST",
+        footer(s, base, s.capturingBinding ? "Press a key, button or move an axis / ESC cancels" : "ENTER / A: REMAP    TAB: DEVICE    LEFT / RIGHT: ADJUST",
                 s.capturingBinding ? "Waiting for your new binding..." : "DELETE: UNBIND    ESC / B: SAVE AND RETURN");
     }
     private void drawCalibration(SceneCanvas c, SceneCanvas base) {
@@ -737,7 +745,7 @@ final class SitarScreens {
             SitarUi.frame(c, x, 137, 14, 8, DIM);
         }
         SitarUi.center(c, s.calibration.size() >= 8 ? "READY TO SAVE" : "KEEP TAPPING", 0, 165, c.width(), CYAN);
-        SitarUi.footer(base, settings.binding(true, false, 4).label() + " / YOUR PAD A: TAP WITH THE DRUMS", "ENTER: SAVE OFFSET AFTER 8 TAPS    ESC / B: CANCEL");
+        footer(s, base, settings.binding(true, false, 4).label() + " / YOUR PAD A: TAP WITH THE DRUMS", "ENTER: SAVE OFFSET AFTER 8 TAPS    ESC / B: CANCEL");
     }
 
     private static void title(SceneCanvas c, String text, int y) {

@@ -35,7 +35,8 @@ import java.util.Map;
  *
  * <p>Debug capture commands ({@link #debugJump}): perform:SONG:ROLE:PERFORMER[:DIFFICULTY],
  * practice:..., local:SONG:ROLE:PERFORMER:DIFFICULTY:coop|versus, autoplay, rest:FROM:TO (the
- * autoplay demo leaves the notes between those song seconds unplayed), pause, resume,
+ * autoplay demo leaves the notes between those song seconds unplayed), nohelp (footers drop
+ * their key-help line, for footage; the status line stays), pause, resume,
  * retry, settings, menu/title, career, quick, records, help. Autoplay is a labelled
  * tool-only performance, never a menu mode, and saves nothing.
  */
@@ -51,6 +52,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
     List<String> games = List.of();
     List<Roster> roster = List.of();
     List<SongSpec> songs = List.of();
+    /** The running game's id, whose songs lead the local setlist. */
+    String runningGame;
     private final SongCatalog.Prepared catalogue = new SongCatalog.Prepared();
     final Map<String, PerformerArt> actors = new HashMap<>();
     final ControlSettings settings = new ControlSettings();
@@ -109,6 +112,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
      * pass unplayed, so a capture shows the part drop out. Still a demo; it saves nothing.
      */
     double restFrom = -1, restTo = -1;
+    /** Whether footers show their key-help line; the tool-only {@code nohelp} turns it off for footage. */
+    boolean keyHelp = true;
     boolean settingsDrums;
     boolean settingsPad;
     boolean capturingBinding;
@@ -151,8 +156,9 @@ public final class SitarScene implements ModScene, DebuggableScene {
         context = ctx;
         games = ctx.art().availableGames();
         roster = Roster.availablePerformers(games);
-        songs = catalogue.available(games);
-        tours = CareerTours.available(songs);
+        tours = CareerTours.available(catalogue.available(games));
+        runningGame = ctx.art().rom() == null ? null : ctx.art().rom().gameId();
+        songs = localSongs();
         loadFile("settings.txt", settings::read, settings::encode);
         loadFile("settings-p2.txt", settings2::read, settings2::encode);
         loadFile("profile.txt", profile::read, profile::encode);
@@ -474,9 +480,15 @@ public final class SitarScene implements ModScene, DebuggableScene {
     int loadingProgress() {
         return preparation == null ? (preparingPart ? 100 : 0) : (preparingPart ? 50 : 0) + preparation.progressPercent() / 2;
     }
+    /** The setlist on this machine: the running game's songs first, then the others in catalogue order. */
+    private List<SongSpec> localSongs() {
+        var all = new ArrayList<>(catalogue.available(games));
+        all.sort(java.util.Comparator.comparing(spec -> !spec.game().equals(runningGame)));
+        return List.copyOf(all);
+    }
     boolean local() { return mode == Mode.LOCAL_COOP || mode == Mode.LOCAL_VERSUS; }
     private void home() {
-        stop(); if (online != null) online.close(); online = null; songs = catalogue.available(games);
+        stop(); if (online != null) online.close(); online = null; songs = localSongs();
         screen = Screen.TITLE; selected = 0; autoplay = false; choosingSecond = false; notice = "";
         careerRoleReturn = false;
         // Each return to the title stages the band on the next installed venue.
@@ -1053,6 +1065,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         }
         return switch (command) {
             case "autoplay" -> { autoplay = true; yield true; }
+            case "nohelp" -> { keyHelp = false; yield true; }
             case "pause" -> { if (player == null) yield false; pause(); yield true; }
             case "resume" -> { if (screen != Screen.PAUSED) yield false; resume(); yield true; }
             case "retry" -> { retry(); yield true; }
