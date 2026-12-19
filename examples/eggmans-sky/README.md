@@ -244,6 +244,7 @@ planet remixed from every supplied biome, and a save round trip.
 
 Debug commands (for capture tools and tests, through `DebuggableScene`): `new[:seed]`,
 `planet:i[:seed]`, `biome:game:zone:act[:seed]`, `space[:i]`, `station`, `galaxy`, `rich`,
+`give:item[:n]` (one cargo item by its name in snake case, e.g. `give:warp_cell:1`; rings and shards unchanged),
 `wanted:n`, `storm` (`storm:warn` runs the natural approach: warning, then the announced storm),
 `night`, `pirates[:tornado][:alert]` (`alert` announces it like a natural encounter) and `title`.
 

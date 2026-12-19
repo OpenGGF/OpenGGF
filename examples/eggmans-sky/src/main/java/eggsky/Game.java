@@ -484,6 +484,20 @@ public final class Game {
                 setMode(new eggsky.space.GalaxyMode(new SpaceMode(SpaceMode.ARRIVE_UNDOCK, -1)));
                 return true;
             }
+            case "give" -> {
+                // give:<item>:<n> stages one cargo item by name (e.g. give:warp_cell:1) without touching rings
+                // or shards, so a capture can show a step such as a hyperdrive jump without a currency jump.
+                if (player == null || p.length < 2) {
+                    return false;
+                }
+                for (int id : catalog.itemIds()) {
+                    if (catalog.name(id).toLowerCase(java.util.Locale.ROOT).replace(' ', '_').equals(p[1])) {
+                        player.cargo.add(id, p.length > 2 ? Integer.parseInt(p[2]) : 1);
+                        return true;
+                    }
+                }
+                return false;
+            }
             case "rich" -> {
                 if (player != null) {
                     player.rings += 1_000_000;
