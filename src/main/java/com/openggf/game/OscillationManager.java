@@ -208,6 +208,21 @@ public final class OscillationManager {
     }
 
     /**
+     * The byte at {@code offset} into Oscillating_Data as Sonic 1's OscillateNumInit leaves it,
+     * before the first OscillateNumDo pass, without touching the live oscillators. Detached level
+     * pictures read it in place of the live state.
+     */
+    public static int sonic1InitialByte(int offset) {
+        if (offset < 0 || offset >= OSC_COUNT * 4) {
+            return 0;
+        }
+        int index = offset / 4;
+        int within = offset % 4;
+        int word = (within < 2 ? S1_INITIAL_VALUES[index] : S1_INITIAL_DELTAS[index]) & 0xFFFF;
+        return ((within & 1) == 0) ? ((word >> 8) & 0xFF) : (word & 0xFF);
+    }
+
+    /**
      * Returns the byte at the given offset into Oscillating_Data.
      * Offsets follow the ROM layout: value word then delta word per oscillator.
      */
