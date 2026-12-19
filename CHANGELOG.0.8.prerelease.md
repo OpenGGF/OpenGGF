@@ -2961,6 +2961,22 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
+  RINGS labels and counter digits, with short level and Fever meters. Announcements appear one
+  at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card
+  headings and the level-select font. Damage numbers are gone; weapon effects keep their full
+  weight, and gameplay is unchanged. Eggman's defeat now explodes with Sonic 2's fiery
+  explosion art instead of the freed-animal tiles that share its VRAM slot. Badnik kills no
+  longer feed Sonic 2's score, whose 50,000-point extra lives played the 1-up jingle every few
+  seconds in big hordes and shut out every sound effect while it played. Thunder Lattice now
+  draws heavy gold bolts, cross-links and sparks, chest cards keep an evolution's effect on its
+  own line, and the chest shows its prize's monitor icon. `PatternSpriteRenderer.drawFrameIndexScaled`
+  now stacks mapping pieces like a native frame (first piece in front), so a scaled monitor
+  shows its icon instead of the case's glass. The new `NativeLettering` candidate API lets
+  level mods draw the host's ROM menu, title-card and HUD fonts on overlay canvases, with the
+  stock cards' own letter spacing. Sonic 2 supplies all four faces; other games return none
+  for now.
+
 - **Mod API release checks** now build sample manifests for the current API
   and check retired and future versions separately. The catalog probe follows
   the starter range. Linux and Windows build the same runtime control for

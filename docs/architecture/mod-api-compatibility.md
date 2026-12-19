@@ -24,6 +24,12 @@ screen edges, `DEFAULT` keeps it in the centred native frame), matching what
 `ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes the
 four members.
 
+`NativeLettering` (with its `Face` enum) draws the host's ROM menu, title-card and HUD
+lettering on a `PixelCanvas` during a level. A module supplies faces through the internal
+`NativeLetteringSource` game service; only Sonic 2 does so far, and `load` returns null
+elsewhere. It extends the unpublished candidate `0.7.0`, and the signature pin includes the
+class, the enum and their members.
+
 `GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
 `requestsPresentationInterpolation` admits that render-only picture for unpaused
 forward level play, and `presentationRemainderHundredths` (0..99) is the blend

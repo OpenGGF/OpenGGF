@@ -214,7 +214,7 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
                 playRingSound(run, rings);
                 player.addRings(rings);
                 if (run != null) { run.ringsCollected += rings; run.gainXp((int) Math.round(rings * run.xpScale())); }
-                if (stage != null) stage.banner("SUPER RING +" + rings, 90);
+                if (stage != null) stage.banner("SUPER RING", rings + " RINGS", 75, Draw.GOLD);
                 return;
             }
             case MON_SHOES -> player.giveSpeedShoes();
@@ -226,7 +226,7 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
             case MON_EGGMAN -> { if (stage != null) stage.screenNuke(); }
             default -> { if (stage != null) stage.magnetSweep(); }
         }
-        if (stage != null) stage.banner(monitorName(value), 90);
+        if (stage != null) stage.banner(monitorName(value), "", 75, Draw.GOLD);
     }
 
     static int superRingValue(RunState run, AbstractPlayableSprite player) {
@@ -236,7 +236,7 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
 
     static String monitorName(int frame) {
         return switch (frame) {
-            case MON_RINGS -> "SUPER RING +10";
+            case MON_RINGS -> "SUPER RING";
             case MON_SHOES -> "SPEED SHOES";
             case MON_SHIELD -> "SHIELD";
             case MON_STARS -> "INVINCIBLE";
@@ -251,12 +251,13 @@ public final class Pickup extends AbstractObjectInstance implements ModRewindRec
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed()) return;
+        // Pickups hide behind a full menu (play is paused): its panels must stay clean.
+        if (Stage.menuShowing(services())) return;
         boolean blinking = !lostRing && rewardAge >= REWARD_LIFETIME - 60;
         if (collected < 0 && kind() != EMERALD && blinking && (age & 4) != 0) return;
         if (kind() == RING) {
             var rings = services().ringManager();
             if (rings == null) return;
-            if (ringTier() == 0 && !lostRing && Stage.menuShowing(services())) return;
             if (collected >= 0) {
                 rings.drawSparkleAt(x, y, collected / Math.max(1, rings.getSparkleFrameDelay()));
                 return;

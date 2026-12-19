@@ -19,6 +19,8 @@ import java.util.Set;
  */
 public final class SurvivorsMod implements GgfMod {
     static final String ID = "sonic-survivors";
+    /** Local name of the mod's own fiery boss-explosion sheet. */
+    static final String BOSS_EXPLOSION_ART = "boss-explosion";
     /** Set to pin every run's random stream (decimal or 0x hex), for tests and reproducing a run. */
     static final String SEED_PROPERTY = "sonic-survivors.seed";
 
@@ -28,6 +30,11 @@ public final class SurvivorsMod implements GgfMod {
         context.registerObject("boss", (spawn, registry) -> new Boss(spawn));
         context.registerObject("shot", (spawn, registry) -> new Shot(spawn));
         context.registerObject("pickup", (spawn, registry) -> new Pickup(spawn));
+        // Sonic 2's boss explosion owns VRAM $580 only after a boss PLC replaces the animal art there
+        // (PlrList_EhzBoss, s2.asm:89802-89807). Arenas keep freeing animals through the fight, so the
+        // boss explodes with its own copy: ArtNem_FieryExplosion and Obj58's mappings on palette line 0.
+        context.registerRomObjectArt(BOSS_EXPLOSION_ART, new RomArtRequest(
+                0x84890, RomArtCompression.NEMESIS, 0, 0x2D50A, 0, 0, 1));
         var storage = context.storage();
         context.registerServiceBundle("run", () -> {
             var profile = new Profile(storage).load();

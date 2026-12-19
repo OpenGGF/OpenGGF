@@ -15,6 +15,7 @@ public final class ModApiVersion {
     // Candidate 0.7: race observations/events/monitor policy are game.arena-owned.
     // Rebuild matching creator artifacts after this intentional package migration.
     /**
+     * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
      * Optional final-orientation stage drawings preserve native selectors, timing, priority and fades.
      * Racing round configs carry a room's arena lap total, and validation profiles scale swap budgets by it.
      * PowerUpRules.invincibilityTimerDecimation (8 in S3K) extends the unpublished candidate.
