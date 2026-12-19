@@ -88,15 +88,20 @@ final class EventView implements RunScreen.RoomView {
         c.fill(0, 0, w, shell.height(), 0x70000010);
         SmallFont f = shell.font;
         String title = room.def().title().toUpperCase();
-        f.drawOutlined(c, title, 150, 36, Colors.GOLD, 2);
+        int titleX = 146 + (w - 152) / 2;
+        if (TitleWords.width(shell, title) <= w - 152) {
+            TitleWords.heading(shell, c, title, titleX, 32);
+        } else {
+            f.drawOutlined(c, title, 150, 36, Colors.GOLD, 2);
+        }
         // Illustration panel.
         Gfx.panel(c, 10, 34, 130, 150);
         c.clip(12, 36, EventPicture.WIDTH, EventPicture.HEIGHT);
         picture(shell).draw(shell, c, 12, 36, EventPicture.WIDTH, EventPicture.HEIGHT);
         c.unclip();
-        Gfx.panel(c, 146, 52, w - 152, 94);
+        Gfx.panel(c, 146, 58, w - 152, 88);
         List<String> lines = f.wrap(room.text(), w - 166);
-        int y = 58;
+        int y = 64;
         for (String line : lines) {
             f.drawMarkup(c, line, 152, y, Colors.TEXT);
             y += SmallFont.LINE;
@@ -105,10 +110,8 @@ final class EventView implements RunScreen.RoomView {
         for (int i = 0; i < room.options().size(); i++) {
             EventOption o = room.options().get(i);
             Hotspots.Spot s = spots.spot("o" + i);
-            Gfx.button(c, f, "", s.x(), s.y(), s.w(), s.h(), spots.isFocused(s.id()), o.enabled(), shell.ticks);
-            f.drawShadowed(c, o.label().toUpperCase(), s.x() + 5, s.y() + 5, o.enabled() ? Colors.GOLD : Colors.TEXT_DIM);
-            f.drawMarkup(c, o.detail(), s.x() + 9 + f.width(o.label()), s.y() + 5,
-                    o.enabled() ? Colors.TEXT : Colors.TEXT_DIM);
+            TitleWords.option(shell, c, o.label(), o.detail(), s.x(), s.y(), s.w(), s.h(),
+                    spots.isFocused(s.id()), o.enabled(), false);
         }
         if (room.banner() != null) {
             lastBanner = room.banner();

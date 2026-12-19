@@ -2967,6 +2967,17 @@ under the matching area heading; see the
   the level-select font, the act title cards' letters (J, Q, W and X appear on no card), and the
   HUD's counter digits and SCORE/TIME/RINGS letters.
 
+- **Slay the Robotnik** now looks like a Sonic 3 & Knuckles mode. The HUD uses S3K's yellow
+  RINGS label and counter digits beside the hero's life icon, with the same ROM emerald for
+  Energy and card costs. Turn banners, VICTORY and screen headings use title-card letters that
+  slide in from the right; menus, buttons and event, Tornado and Starpost choices use the
+  level-select font in white and yellow rows. Keyword tips are placed where they cover the least
+  (never their own card, a card title, a heading or the HUD), END TURN stays clear of a full hand,
+  the enlarged card fits its name, art, type and text without gaps, map room details sit in the
+  legend strip, and the hero stands on the map at full size. The scene's debug jump can set up a
+  fight's deck and relics and place a room in an act (`...+deck+knuckles:echidna_pride*@2:15:0`).
+  Gameplay is unchanged.
+
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one
   at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card

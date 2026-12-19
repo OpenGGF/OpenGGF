@@ -4,12 +4,14 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneSprite;
+import com.openggf.mods.scene.SceneSpriteSet;
 import java.util.List;
 import slaytherobotnik.core.RoomType;
 import slaytherobotnik.map.ActMap;
 import slaytherobotnik.map.MapNode;
 import slaytherobotnik.run.Run;
 import slaytherobotnik.ui.Colors;
+import slaytherobotnik.ui.Lettering;
 import slaytherobotnik.ui.Ease;
 import slaytherobotnik.ui.Gfx;
 import slaytherobotnik.ui.Hotspots;
@@ -39,6 +41,8 @@ final class MapView implements RunScreen.RoomView {
     /** A picked room the hero is hopping to (its spot id), and how far through the hop it is. */
     private static final int HOP_TICKS = 26;
     private String hopTarget;
+    /** The room under the cursor this frame; the legend strip describes it instead of covering the map. */
+    private String focusRoom;
     private int hopTicks;
 
     MapView(boolean peek) {
@@ -176,6 +180,7 @@ final class MapView implements RunScreen.RoomView {
     public void draw(Shell shell, RunScreen screen, SceneCanvas c) {
         Run run = shell.run;
         ActMap map = run.map();
+        focusRoom = null;
         int w = shell.width();
         int h = shell.height();
         if (Float.isNaN(scroll)) {
@@ -227,8 +232,7 @@ final class MapView implements RunScreen.RoomView {
             String id = "node" + n.x() + "_" + n.y();
             if (spots.isFocused(id)) {
                 Gfx.focusFrame(c, x - 8, y - 8, 17, 17, shell.ticks);
-                screen.tooltip(RoomType.label(n.room()).toUpperCase(), roomHint(n.room()),
-                        Math.min(x + 14, w - 150), Math.max(RunScreen.HUD_HEIGHT + 2, y - 30));
+                focusRoom = n.room();
             }
         }
         drawBoss(shell, screen, c);
@@ -284,9 +288,11 @@ final class MapView implements RunScreen.RoomView {
         float e = Ease.inOutQuad(p);
         float x = fromX + (to[0] - fromX) * e;
         float y = fromY + (to[1] - fromY) * e - (float) Math.sin(p * Math.PI) * 22 - 10;
-        SceneSprite ball = Poses.frame(shell.art.character(shell.run.state().character().id()), Poses.ROLL, hopTicks);
+        // Sprung from room to room, arms up, as off a spring: a full-size hero, never a bare ball.
+        SceneSpriteSet set = shell.art.character(shell.run.state().character().id());
+        SceneSprite ball = Poses.still(set, Poses.SPRING);
         if (ball != null) {
-            c.draw(ball, x, y + 8, SceneDraw.plain().withScale(0.75f));
+            Poses.centre(c, ball, x, y, SceneDraw.plain());
         } else {
             c.fill(Math.round(x) - 3, Math.round(y) - 3, 7, 7, Colors.GOLD);
         }
@@ -295,7 +301,9 @@ final class MapView implements RunScreen.RoomView {
     private void drawHero(Shell shell, SceneCanvas c, int x, int y) {
         SceneSprite pose = Poses.still(shell.art.character(shell.run.state().character().id()), Poses.WAIT);
         if (pose != null) {
-            c.draw(pose, x, y + 8, SceneDraw.plain().withScale(0.75f));
+            // Full native size, feet on the node's top edge, with a contact shadow.
+            c.fill(x - 6, y + 1, 13, 2, 0x80000000);
+            Poses.stand(c, pose, x, y + 2, SceneDraw.plain());
         } else {
             c.fill(x - 3, y - 3, 7, 7, Colors.GOLD);
         }
@@ -317,6 +325,7 @@ final class MapView implements RunScreen.RoomView {
         shell.font.drawOutlined(c, name, bx - shell.font.width(name) / 2, by + 23, Colors.TEXT_BAD, 1);
         if (spots.isFocused("boss")) {
             Gfx.focusFrame(c, bx - 26, by - 20, 52, 40, shell.ticks);
+            focusRoom = RoomType.BOSS;
         }
     }
 
@@ -325,6 +334,17 @@ final class MapView implements RunScreen.RoomView {
         int y = shell.height() - LEGEND_H;
         c.fill(0, y, shell.width(), LEGEND_H, 0xE0081028);
         c.fill(0, y, shell.width(), 1, Colors.PANEL_EDGE_DARK);
+        if (focusRoom != null) {
+            // The focused room, named in the menu font with its icon and what it holds.
+            SceneImage icon = shell.art.icon(nodeIcon(focusRoom));
+            c.draw(icon, 6, y + 2, SceneDraw.plain().withScale(0.75f));
+            String name = RoomType.BOSS.equals(focusRoom) && shell.run.state().boss() != null
+                    ? shell.catalog.encounter(shell.run.state().boss()).name().toUpperCase()
+                    : RoomType.label(focusRoom).toUpperCase();
+            int nx = 20 + TitleWords.label(shell, c, name, 20, y + 5, Lettering.Tone.YELLOW, Colors.GOLD) + 8;
+            shell.font.drawShadowed(c, roomHint(focusRoom), nx, y + 5, Colors.TEXT);
+            return;
+        }
         String[][] rows = {
                 {RoomType.EVENT, "UNKNOWN"}, {RoomType.MONSTER, "BADNIKS"}, {RoomType.ELITE, "ELITE"},
                 {RoomType.REST, "STARPOST"}, {RoomType.SHOP, "SHOP"}, {RoomType.TREASURE, "TREASURE"}};
@@ -357,7 +377,7 @@ final class MapView implements RunScreen.RoomView {
             case RoomType.TREASURE -> "An item capsule with a relic inside.";
             case RoomType.SHOP -> "The Egg Robo sells cards, relics and potions for rings.";
             case RoomType.REST -> "Rest to heal, or tune up a card.";
-            default -> "";
+            default -> "The act's boss. Beat it to move on.";
         };
     }
 

@@ -200,7 +200,10 @@ final class RestView implements RunScreen.RoomView {
                 Hotspots.Spot s = spots.spot("o" + i);
                 boolean focus = spots.isFocused(s.id());
                 Gfx.button(c, f, "", s.x(), s.y(), s.w(), s.h(), focus, o.enabled(), shell.ticks);
-                f.drawCentered(c, o.label().toUpperCase(), s.x() + s.w() / 2, s.y() + 6,
+                String label = TitleWords.optionLabel(o.label());
+                TitleWords.label(shell, c, label, s.x() + (s.w() - TitleWords.labelWidth(shell, label)) / 2, s.y() + 5,
+                        !o.enabled() ? slaytherobotnik.ui.Lettering.Tone.GREY
+                                : focus ? slaytherobotnik.ui.Lettering.Tone.YELLOW : slaytherobotnik.ui.Lettering.Tone.WHITE,
                         o.enabled() ? Colors.GOLD : Colors.TEXT_DIM);
                 int ly = s.y() + 16;
                 for (String line : f.wrap(o.detail(), s.w() - 8)) {

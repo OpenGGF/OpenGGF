@@ -8,6 +8,7 @@ import slaytherobotnik.core.Relic;
 import slaytherobotnik.core.Reward;
 import slaytherobotnik.run.RewardRoom;
 import slaytherobotnik.ui.Colors;
+import slaytherobotnik.ui.Lettering;
 import slaytherobotnik.ui.Gfx;
 import slaytherobotnik.ui.Hotspots;
 import slaytherobotnik.ui.SmallFont;
@@ -36,14 +37,14 @@ final class RewardView implements RunScreen.RoomView {
             int gap = 12;
             int total = count * itemW + (count - 1) * gap;
             for (int i = 0; i < count; i++) {
-                spots.add("pick" + i, (w - total) / 2 + i * (itemW + gap), 50, itemW,
+                spots.add("pick" + i, (w - total) / 2 + i * (itemW + gap), 64, itemW,
                         r instanceof Reward.CardChoice ? CardRenderer.BIG_H : 70);
             }
             spots.add("skip", w / 2 - 40, 196, 80, 15, r instanceof Reward.CardChoice);
             return;
         }
         List<Reward> rewards = room.rewards();
-        int y = 66;
+        int y = 74;
         for (int i = 0; i < rewards.size(); i++) {
             if (!room.claimed(i)) {
                 spots.add("r" + i, w / 2 - 90, y, 180, 16);
@@ -137,16 +138,20 @@ final class RewardView implements RunScreen.RoomView {
         LevelStages.draw(shell, c, 134);
         c.fill(0, 0, w, shell.height(), 0x80000010);
         SmallFont f = shell.font;
-        String title = room.title().toUpperCase();
-        f.drawOutlined(c, title, (w - f.width(title) * 2) / 2, 38, Colors.GOLD, 2);
+        // A results-screen heading in the title card's letters: the room's title, or what to pick.
+        String title = room.title().toUpperCase().replace("!", "");
+        if (open >= 0) {
+            title = room.rewards().get(open) instanceof Reward.CardChoice ? "CHOOSE A CARD" : "CHOOSE A RELIC";
+        }
+        TitleWords.heading(shell, c, title, w / 2, 36);
         layout(shell);
         if (open >= 0) {
             drawPick(shell, screen, c);
             return;
         }
-        Gfx.panel(c, w / 2 - 100, 58, 200, Math.max(30, room.rewards().size() * 18 + 14));
+        Gfx.panel(c, w / 2 - 100, 66, 200, Math.max(30, room.rewards().size() * 18 + 14));
         List<Reward> rewards = room.rewards();
-        int y = 66;
+        int y = 74;
         for (int i = 0; i < rewards.size(); i++) {
             boolean done = room.claimed(i);
             boolean focus = spots.isFocused("r" + i);
@@ -163,29 +168,30 @@ final class RewardView implements RunScreen.RoomView {
     }
 
     private void drawRewardLine(Shell shell, SceneCanvas c, Reward r, int x, int y, boolean done) {
-        SmallFont f = shell.font;
         int color = done ? Colors.TEXT_DIM : Colors.TEXT;
+        Lettering.Tone plain = done ? Lettering.Tone.GREY : Lettering.Tone.WHITE;
+        Lettering.Tone bright = done ? Lettering.Tone.GREY : Lettering.Tone.YELLOW;
         switch (r) {
             case Reward.Rings rings -> {
                 HudIcons.ring(shell, c, x, y - 4, 12, shell.ticks);
-                f.drawShadowed(c, rings.amount() + " RINGS", x + 16, y, done ? color : Colors.RING);
+                TitleWords.label(shell, c, rings.amount() + " RINGS", x + 16, y, bright, done ? color : Colors.RING);
             }
             case Reward.Potion p -> {
                 HudIcons.potion(shell, c, p.potion(), x, y - 4, 12);
-                f.drawShadowed(c, p.potion().name().toUpperCase(), x + 16, y, color);
+                TitleWords.label(shell, c, p.potion().name(), x + 16, y, plain, color);
             }
             case Reward.RelicReward rr -> {
                 Relic relic = shell.catalog.newRelic(rr.relicId());
                 HudIcons.relic(shell, c, relic, x, y - 4);
-                f.drawShadowed(c, relic.name().toUpperCase(), x + 16, y, done ? color : Colors.GOLD);
+                TitleWords.label(shell, c, relic.name(), x + 16, y, bright, done ? color : Colors.GOLD);
             }
             case Reward.CardChoice cc -> {
                 c.draw(shell.art.icon("ui_deck"), x, y - 3);
-                f.drawShadowed(c, "ADD A CARD TO YOUR DECK", x + 16, y, color);
+                TitleWords.label(shell, c, "ADD A CARD TO YOUR DECK", x + 16, y, plain, color);
             }
             case Reward.BossRelicChoice b -> {
                 c.draw(shell.art.icon("node_boss"), x - 2, y - 5, com.openggf.mods.scene.SceneDraw.plain().withScale(0.8f));
-                f.drawShadowed(c, "CHOOSE A BOSS RELIC", x + 16, y, done ? color : Colors.GOLD);
+                TitleWords.label(shell, c, "CHOOSE A BOSS RELIC", x + 16, y, bright, done ? color : Colors.GOLD);
             }
         }
     }
@@ -205,6 +211,7 @@ final class RewardView implements RunScreen.RoomView {
                 }
             }
             Hotspots.Spot skip = spots.spot("skip");
+            shell.keepClear(skip.x(), skip.y(), skip.w(), skip.h(), 10);
             Gfx.button(c, f, "SKIP", skip.x(), skip.y(), skip.w(), skip.h(), spots.isFocused("skip"), true, shell.ticks);
         } else if (r instanceof Reward.BossRelicChoice b) {
             for (int i = 0; i < b.relicIds().size(); i++) {

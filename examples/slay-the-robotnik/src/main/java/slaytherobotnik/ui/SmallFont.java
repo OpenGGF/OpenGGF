@@ -25,6 +25,17 @@ public final class SmallFont {
     }
 
     /** Width in pixels of plain text (markup tags are ignored). */
+    private Lettering lettering;
+
+    /** The game's own lettering, once the ROM is open: buttons and labels use its menu font where it fits. */
+    public Lettering lettering() {
+        return lettering;
+    }
+
+    public void useLettering(Lettering lettering) {
+        this.lettering = lettering;
+    }
+
     public int width(String text) {
         return font.width(strip(text));
     }

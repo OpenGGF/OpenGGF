@@ -54,23 +54,23 @@ final class ShopView implements RunScreen.RoomView {
             boolean sold = room.sold(i);
             if (item.card() != null && item.kind().equals(ShopRoom.CARD)) {
                 if (!sold) {
-                    spots.add("i" + i, 104 + heroCards * 50, 36, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
+                    spots.add("i" + i, 104 + heroCards * 50, 48, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
                 }
                 heroCards++;
             } else if (item.card() != null) {
                 if (!sold) {
-                    spots.add("i" + i, 104 + lowerCards * 50, 114, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
+                    spots.add("i" + i, 104 + lowerCards * 50, 126, CardRenderer.SMALL_W, CardRenderer.SMALL_H);
                 }
                 lowerCards++;
             } else {
                 if (!sold) {
-                    spots.add("i" + i, 212 + others * 30, 124, 26, 26);
+                    spots.add("i" + i, 212 + others * 30, 136, 26, 26);
                 }
                 others++;
             }
         }
-        spots.add("remove", 104, 192, 120, 16, !room.removalUsed() && shell.run.state().rings() >= room.removalPrice());
-        spots.add("leave", shell.width() - 90, 196, 80, 16);
+        spots.add("remove", 104, 202, 150, 16, !room.removalUsed() && shell.run.state().rings() >= room.removalPrice());
+        spots.add("leave", shell.width() - 90, 202, 80, 16);
     }
 
     @Override
@@ -143,25 +143,26 @@ final class ShopView implements RunScreen.RoomView {
             }
         }
         // The shopkeeper, or the focused card at full size in his place.
-        Gfx.panel(c, 4, 32, 94, 160, 0xE0100820, 0xFF904890);
+        Gfx.panel(c, 4, 38, 94, 160, Colors.PANEL, Colors.PANEL_EDGE);
         if (hovered != null && hovered.card() != null) {
-            screen.cards.drawBig(c, hovered.card(), null, null, 7, 34, false);
-            shell.cardTips(hovered.card(), 4, 34, 94);
+            screen.cards.drawBig(c, hovered.card(), null, null, 7, 41, false);
+            shell.cardTips(hovered.card(), 7, 41, CardRenderer.BIG_W);
         } else {
-            drawEggRobo(shell, c, 51, 96);
-            f.drawCentered(c, "EGG ROBO", 51, 136, Colors.TEXT_BAD);
-            f.drawCentered(c, "(OFF DUTY)", 51, 144, Colors.TEXT_DIM);
+            drawEggRobo(shell, c, 51, 102);
+            TitleWords.label(shell, c, "EGG ROBO", 51 - TitleWords.labelWidth(shell, "EGG ROBO") / 2, 142, slaytherobotnik.ui.Lettering.Tone.RED, Colors.TEXT_BAD);
+            f.drawCentered(c, "(OFF DUTY)", 51, 152, Colors.TEXT_DIM);
         }
         if (line != null) {
-            Gfx.panel(c, 4, 160, 94, 32, 0xF0FFFFFF, Colors.BLACK);
-            int ly = 164;
+            Gfx.panel(c, 4, 166, 94, 32, 0xF0FFFFFF, Colors.BLACK);
+            int ly = 170;
             for (String l : f.wrap(line, 86)) {
                 f.draw(c, l, 8, ly, 0xFF101010);
                 ly += SmallFont.LINE;
             }
         }
-        f.drawShadowed(c, "CARDS", 104, 27, Colors.GOLD);
-        f.drawShadowed(c, "RELICS & MONITORS", 212, 114, Colors.GOLD);
+        TitleWords.label(shell, c, "CARDS", 104, 39, slaytherobotnik.ui.Lettering.Tone.YELLOW, Colors.GOLD);
+        TitleWords.label(shell, c, "ITEMS", 212, 125, slaytherobotnik.ui.Lettering.Tone.YELLOW, Colors.GOLD);
+        shell.keepClear(104, 36, 60, 10, 10);
         layout(shell);
         List<ShopRoom.Item> items = room.items();
         ShopRoom.Item focusItem = null;
@@ -198,6 +199,7 @@ final class ShopView implements RunScreen.RoomView {
             }
         }
         Hotspots.Spot remove = spots.spot("remove");
+        shell.keepClear(remove.x(), remove.y(), remove.w(), remove.h(), 10);
         Gfx.button(c, f, room.removalUsed() ? "REMOVAL SOLD OUT" : "REMOVE A CARD: " + room.removalPrice(), remove.x(),
                 remove.y(), remove.w(), remove.h(), spots.isFocused("remove"), remove.enabled(), shell.ticks);
         Hotspots.Spot leave = spots.spot("leave");

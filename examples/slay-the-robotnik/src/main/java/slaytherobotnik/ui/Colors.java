@@ -19,11 +19,16 @@ public final class Colors {
     public static final int HP_DARK = 0xFF481010;
     public static final int BLOCK_BLUE = 0xFF4890FF;
     public static final int ENERGY = 0xFF48FF90;
-    public static final int PANEL = 0xF0102048;
+    /** Pal_S2Menu's steel greys, the level select's frame and shadow tones. */
+    public static final int STEEL_LIGHT = 0xFFB4B4B4;
+    public static final int STEEL_DARK = 0xFF484848;
+    public static final int BUTTON = 0xF0001048;
+    public static final int BUTTON_FOCUS = 0xF0002490;
+    public static final int PANEL = 0xE8000024;
     public static final int PANEL_DARK = 0xF00A1028;
     public static final int PANEL_EDGE = 0xFF6C90DA;
     public static final int PANEL_EDGE_DARK = 0xFF243C6C;
-    public static final int FOCUS = 0xFFFFFF6C;
+    public static final int FOCUS = 0xFFFCFC00;
     public static final int OVERLAY = 0xB0000010;
 
     private Colors() {

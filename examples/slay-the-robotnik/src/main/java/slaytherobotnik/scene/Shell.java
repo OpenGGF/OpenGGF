@@ -8,6 +8,7 @@ import slaytherobotnik.core.Catalog;
 import slaytherobotnik.run.Run;
 import slaytherobotnik.run.SaveCodec;
 import slaytherobotnik.ui.Colors;
+import slaytherobotnik.ui.Lettering;
 import slaytherobotnik.ui.Controls;
 import slaytherobotnik.ui.SmallFont;
 
@@ -240,8 +241,20 @@ public final class Shell {
 
     // ----- loop -----
 
+    /**
+     * Sonic 3 &amp; Knuckles' own lettering (title-card letters, HUD, level-select font), decoded
+     * once the ROM is open; until then null, and every caller falls back to the small font.
+     */
+    public Lettering text() {
+        if (font.lettering() == null && art.hasRom()) {
+            font.useLettering(new Lettering(art.rom()));
+        }
+        return font.lettering();
+    }
+
     void update() {
         ticks++;
+        text();
         if (ticks % 120 == 0) flushPersistence();
         in.read(ctx);
         if (shake > 0) {
@@ -268,7 +281,23 @@ public final class Shell {
         }
     }
 
+    /** What this frame has drawn that a tip should not cover: {x, y, w, h, weight} per rectangle. */
+    private final java.util.List<int[]> keepClear = new java.util.ArrayList<>();
+
+    /**
+     * Notes a rectangle drawn this frame that tips should avoid covering; {@code weight} says how
+     * much covering it costs per pixel (card titles and headings 10, card bodies 1).
+     */
+    public void keepClear(int x, int y, int w, int h, int weight) {
+        keepClear.add(new int[] {x, y, w, h, weight});
+    }
+
+    java.util.List<int[]> keepClearRects() {
+        return keepClear;
+    }
+
     void draw(SceneCanvas canvas) {
+        keepClear.clear();
         if (screen != null) {
             screen.draw(this, canvas);
         }
