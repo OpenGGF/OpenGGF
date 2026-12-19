@@ -39,16 +39,22 @@ public final class TitleMode implements Mode {
         return false;
     }
 
+    /** The title menu: the mod's own entries only (Back leaves for the stock game, see {@link #update}). */
+    static List<String> menu(boolean hasSave) {
+        List<String> out = new ArrayList<>();
+        if (hasSave) {
+            out.add("CONTINUE");
+        }
+        out.add("NEW EXPEDITION");
+        out.add("HOW TO PLAY");
+        return out;
+    }
+
     @Override
     public void enter(Game g) {
         g.voice.reset();
         options.clear();
-        if (g.hasSave()) {
-            options.add("CONTINUE");
-        }
-        options.add("NEW EXPEDITION");
-        options.add("HOW TO PLAY");
-        options.add("PLAY SONIC 3 & KNUCKLES");
+        options.addAll(menu(g.hasSave()));
         choice = 0;
         g.sound.resetMusic();
         g.sound.music(Sound.M_DATA_SELECT);
@@ -102,6 +108,12 @@ public final class TitleMode implements Mode {
             }
             return;
         }
+        // The title menu offers only the mod. Back (B, X, Backspace or a right click) returns to the stock
+        // Sonic 3 & Knuckles title, and holding Escape reaches the master title from any scene.
+        if (in.backPressed && age > 10) {
+            g.ctx.exitToGameTitle();
+            return;
+        }
         if (in.upRepeat) {
             choice = Math.floorMod(choice - 1, options.size());
             confirmNew = false;
@@ -147,7 +159,8 @@ public final class TitleMode implements Mode {
                     help = true;
                     helpPage = 0;
                 }
-                default -> g.ctx.exitToGameTitle();
+                default -> {
+                }
             }
         }
     }

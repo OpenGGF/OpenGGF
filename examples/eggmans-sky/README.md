@@ -27,8 +27,9 @@ python3 examples/build_example.py eggmans-sky --run    # ...then launch the engi
 ```
 
 To install it, copy the jar into `mods/` and enable and trust it in the Mod Manager; then choose
-**Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). *Play Sonic 3 &
-Knuckles* on its title returns to the stock game; holding Escape returns to the master title.
+**Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). Back (B, X,
+Backspace or a right click) on its title returns to the stock game; holding Escape returns to the
+master title.
 
 ## Controls
 
