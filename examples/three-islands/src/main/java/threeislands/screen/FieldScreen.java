@@ -238,7 +238,7 @@ public final class FieldScreen implements Screen {
             }
             case MIDBOSS -> {
                 if (!field.anchorExposed()) { shielded(game); return; }
-                game.playStory(zone.key + "-mid", this, () -> game.battle(this, spot, spot.group));
+                game.battle(this, spot, spot.group, zone.key + "-mid");
             }
             case BOSS -> {
                 if (!field.anchorExposed()) { shielded(game); return; }
@@ -247,7 +247,7 @@ public final class FieldScreen implements Screen {
                     say("The shield pulses in time with the island's other anchors.");
                     return;
                 }
-                game.playStory(zone.key + "-boss", this, () -> game.battle(this, spot, spot.group));
+                game.battle(this, spot, spot.group, zone.key + "-boss");
             }
         }
     }
@@ -259,6 +259,11 @@ public final class FieldScreen implements Screen {
     }
     private void say(String text) { toast = text; toastTicks = 210; }
     public void afterBattle(Game game, Field.Spot spot, boolean won) {
+        afterBattle(game, spot, won, this);
+    }
+
+    /** As {@link #afterBattle(Game, Field.Spot, boolean)}; a boss's clear scene plays over {@code stage}. */
+    public void afterBattle(Game game, Field.Spot spot, boolean won, Screen stage) {
         if (won) {
             field.complete(game.progress, spot);
             if (field.dungeon != null) {
@@ -269,7 +274,7 @@ public final class FieldScreen implements Screen {
                 game.swap(this);
                 return;
             }
-            if (spot.kind == Field.Kind.BOSS) { game.zoneCleared(zone, this); return; }
+            if (spot.kind == Field.Kind.BOSS) { game.zoneCleared(zone, this, stage); return; }
             if (spot.kind == Field.Kind.ECHO) {
                 game.progress.addGear(spot.gear);
                 game.progress.addRings(300);
@@ -475,9 +480,12 @@ public final class FieldScreen implements Screen {
             py += 25;
         }
         Field.Spot nearby = field.nearby(ticks);
-        String prompt = nearby != null ? "A / Enter: " + nearby.label : "Arrows: explore   Shift: run   M: menu / journal";
-        c.fill(0, h - 17, w, 17, 0xE0102030);
-        game.font.centered(c, prompt, w / 2, h - 12, nearby != null ? Ui.GOLD : Ui.TEXT);
+        // The controls line shows for the first few seconds in an area, then only beside things to use.
+        if (nearby != null || ticks < 300) {
+            String prompt = nearby != null ? "A / Enter: " + nearby.label : "Arrows: explore   Shift: run   M: menu / journal";
+            c.fill(0, h - 17, w, 17, 0xE0102030);
+            game.font.centered(c, prompt, w / 2, h - 12, nearby != null ? Ui.GOLD : Ui.TEXT);
+        }
         if (toastTicks > 0 && toast != null) {
             List<String> lines = game.font.wrap(toast, w - 40);
             game.ui.window(c, 12, 35, w - 24, lines.size() * 11 + 12);

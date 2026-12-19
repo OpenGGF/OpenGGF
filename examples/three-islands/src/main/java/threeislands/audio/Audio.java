@@ -35,6 +35,8 @@ public final class Audio {
     public static final int SFX_DASH = 0xB6;
     public static final int SFX_CURSOR = 0xB7;
     public static final int SFX_SPINDASH = 0xAB;
+    /** Results tally tick, every four frames while a bonus counts (Obj_LevelResults, sonic3k.asm:62700). */
+    public static final int SFX_SWITCH = 0x5B;
 
     private final SceneContext ctx;
     private String wantGame, playingGame;

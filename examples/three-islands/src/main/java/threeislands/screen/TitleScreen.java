@@ -121,13 +121,27 @@ public final class TitleScreen implements Screen {
             c.fill(x, y, 1, 1, alpha << 24 | 0xB8D8FF);
         }
         String title = "THREE ISLANDS";
+        if (game.lettering.titleFits(title)) {
+            // The wordmark in the act title cards' own letters, on their own dark band, at native size.
+            int tw = game.lettering.titleWidth(title);
+            game.lettering.title(c, title, (w - tw) / 2, 18);
+        } else {
+            drawFallbackTitle(game, c, title, w);
+        }
+        game.font.centered(c, "Three shores. One adventure.", w / 2, 51, 0xFFB8CCE0);
+        drawPanels(game, c, w, h);
+    }
+
+    private void drawFallbackTitle(Game game, SceneCanvas c, String title, int w) {
         int scale = w >= 360 ? 3 : 2;
         int tw = game.font.width(title) * scale;
         int titleX = (w - tw) / 2;
         game.font.draw(c, title, titleX + 2, 23, 0xFF030812, scale);
         game.font.draw(c, title, titleX, 20, 0xFFB07838, scale);
         game.font.draw(c, title, titleX, 18, 0xFFFFE5A0, scale);
-        game.font.centered(c, "Three shores. One adventure.", w / 2, 51, 0xFFB8CCE0);
+    }
+
+    private void drawPanels(Game game, SceneCanvas c, int w, int h) {
         int panelWidth = Math.min(116, (w - 40) / 3);
         int left = (w - (panelWidth * 3 + 12)) / 2;
         String[] games = {"s1", "s2", "s3k"};

@@ -2978,6 +2978,15 @@ under the matching area heading; see the
   fight's deck and relics and place a room in an act (`...+deck+knuckles:echidna_pride*@2:15:0`).
   Gameplay is unchanged.
 
+- **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
+  flat, open stretch of the zone's real act with its native parallax background, and boss
+  conversations play there before the first turn. Arrivals show the act from the side after
+  its title card (the ROM's own card for S3K zones, a composed one for Sonic 1 and 2). Dual and
+  Triple Techs charge in together with a screen shake and flash, bosses break apart in an
+  explosion chain, and victory counts down an S3K-style results tally with the tally and
+  register sounds. The title wordmark, results and damage numbers use S3K's title-card, menu
+  and HUD lettering, and the "Start: skip" and field control hints now fade after a few seconds.
+
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one
   at a time in a fixed slot. Level-up, camp, results and Game Over screens use title-card

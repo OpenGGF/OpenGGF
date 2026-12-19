@@ -111,7 +111,10 @@ public final class StoryScreen implements Screen {
             c.fill(w - 21, y + BOX_H - 9, 5, 2, Ui.GOLD);
             c.fill(w - 20, y + BOX_H - 7, 3, 1, Ui.GOLD);
         }
-        game.font.draw(c, "Start: skip", w - 66, 4, 0x80FFFFFF);
+        if (ticks < 150) {
+            int alpha = (int) Math.min(0x80, (150 - ticks) * 4);
+            game.font.draw(c, "Start: skip", w - 66, 4, alpha << 24 | 0xFFFFFF);
+        }
     }
 
     private static int colour(String speaker) {
