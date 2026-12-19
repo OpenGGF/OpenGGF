@@ -709,6 +709,13 @@ public final class ObjectSolidContactController {
         if (!player.isObjectControlled()) {
             return false;
         }
+        // A controller-directed attack row (CourseControl#directAttack) meets solid bodies as a
+        // free player would, so a boss struck through its solid contact (S1 Final Zone's
+        // BossFinal_Eggman_Crush) resolves the attack itself.
+        if (player instanceof AbstractPlayableSprite directed
+                && com.openggf.sprites.playable.PlayableSpriteInternalAccess.isDirectedAttack(directed)) {
+            return false;
+        }
         if (candidate instanceof SolidObjectProvider provider
                 && InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidRoutineProfile()).allowsObjectControlledSolidContacts()) {
             // ROM SolidObject_ChkBounds uses a signed obj_control test before
@@ -2426,6 +2433,8 @@ public final class ObjectSolidContactController {
         if (!(player instanceof AbstractPlayableSprite sprite)
                 || !sprite.isObjectControlled()
                 || sprite.isObjectControlAllowsCpu()
+                // A directed-attack row meets new contacts as a free player (see blocksSolidContacts).
+                || com.openggf.sprites.playable.PlayableSpriteInternalAccess.isDirectedAttack(sprite)
                 || !(instance instanceof SolidObjectProvider provider)) {
             return false;
         }

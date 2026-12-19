@@ -237,7 +237,7 @@ public final class Hud {
     /** A key the player pressed lights on Sonic's keyboard. */
     void keyPressed(int codePoint, boolean hit) { keyboard.press(codePoint, hit); }
 
-    private void drawBoss(PixelCanvas canvas, Course course, Boss boss, int width, int cameraX, int cameraY) {
+    private void drawBoss(PixelCanvas canvas, Course course, BossFight boss, int width, int cameraX, int cameraY) {
         TypingField field = course.field();
         boolean punctuation = course.intent().punctuation();
         int[] targets = boss.openTargets();

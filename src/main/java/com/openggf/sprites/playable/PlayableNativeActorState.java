@@ -201,12 +201,12 @@ final class PlayableNativeActorState {
                 Boolean raw = sprite.nativeSecondaryInvincibility();
                 if (raw != null) {
                         // Touch_ChkHurt2 (s2.asm:29494-29501) reads status, timer and routine independently.
-                        return sprite.dead || sprite.debugMode || raw || sprite.invulnerableFrames > 0 || sprite.hurt
+                        return sprite.dead || sprite.debugMode || sprite.directedAttack || raw || sprite.invulnerableFrames > 0 || sprite.hurt
                                 || com.openggf.game.mutators.HomingAttackRuntime.invulnerable(sprite.mutatorPolicySource, sprite);
                 }
                 // Dead players cannot enter object-owned hurt/ring-loss paths.
                 // Debug mode and Super Sonic also make the player invulnerable
-                return sprite.dead || sprite.debugMode || sprite.superSonic || sprite.invulnerableFrames > 0 || sprite.invincibleFrames > 0 || sprite.hurt || com.openggf.game.mutators.HomingAttackRuntime.invulnerable(sprite.mutatorPolicySource, sprite);
+                return sprite.dead || sprite.debugMode || sprite.directedAttack || sprite.superSonic || sprite.invulnerableFrames > 0 || sprite.invincibleFrames > 0 || sprite.hurt || com.openggf.game.mutators.HomingAttackRuntime.invulnerable(sprite.mutatorPolicySource, sprite);
             }
     static boolean isDamageBlocked(AbstractPlayableSprite sprite, boolean ignoreIFrames) {
                 if (respawnEntryDamageImmune(sprite)) {
@@ -215,9 +215,9 @@ final class PlayableNativeActorState {
                 Boolean raw = sprite.nativeSecondaryInvincibility();
                 if (raw != null) {
                         // Touch_ChkHurt (s2.asm:85579-85595); HurtCharacter has no global Super test.
-                        return sprite.dead || sprite.debugMode || raw || (!ignoreIFrames && sprite.invulnerableFrames > 0);
+                        return sprite.dead || sprite.debugMode || sprite.directedAttack || raw || (!ignoreIFrames && sprite.invulnerableFrames > 0);
                 }
-                if (sprite.dead || sprite.debugMode || sprite.invincibleFrames > 0 || sprite.isSuperSonic()) {
+                if (sprite.dead || sprite.debugMode || sprite.directedAttack || sprite.invincibleFrames > 0 || sprite.isSuperSonic()) {
                         return true;
                 }
                 // ROM Touch_Hurt (sonic3k.asm:21086-21089, s2.asm Touch_Hurt) gates

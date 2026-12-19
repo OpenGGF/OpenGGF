@@ -66,6 +66,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Keep Sonic 2's player sprites intact when the animation changes. A new pose
+  could briefly show pieces of the previous one.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
   Knuckles, any combination you have installed, or **Custom**. The menu
   starts on the longest available run and shows its fight count. In
@@ -3026,6 +3028,41 @@ under the matching area heading; see the
 - Rewinding a modded Hydrocity course now restores the fan platform under
   Sonic's feet. A mod can ask the game to create a stock fan without taking
   ownership of the fan, its platform or the bubbles it blows underwater.
+
+- **Typing of the Hedgehog stock bosses, boss framing & dodge ball-hops (0.7 regression):**
+  The four continuous courses (Green Hill 3, Final Zone, Emerald Hill 2 and Death Egg)
+  now fight the game's own boss objects instead of ROM-art puppets. Sonic walks into
+  the stock arena on native input, and the boss keeps its native art, animation,
+  attacks, children, palette hit flash, hit sound, invulnerability window, hit count,
+  explosions and escape. A typed word sends Sonic's homing strike at the boss's live
+  attackable box, and the boss's own hit routine decides whether it lands. Final Zone's
+  Eggman takes it through his solid side contact, as `BossFinal_Eggman_Crush` does.
+  A completed word waits until the boss can actually be struck. That means it is in
+  view and its routine reports an attack window (`BossState.attackReady`), which is
+  closed through the post-hit flash, entry, escape and collision-off phases. Typed
+  dodge words make Sonic run away from the approaching boss on native input, toward open
+  arena, and never past or through it. He jumps in place only when the attack is faster
+  than his run or he has no room, and lands where he took off. Each boss attack gets one
+  dodge word: the next opens only when the boss's own routine starts its next attack
+  (`BossState.attackCycle`). Each cycle he walks back to a fight spot re-picked from the
+  boss's position, with retreat room on both sides. At Death Egg the robot's jet stomp is
+  escaped by a native spindash out from under it while it is airborne. An attack he cannot outrun (Silver Sonic's dash, the Emerald Hill
+  drill car) passes under a jump, and once down he walks straight back to his fight spot,
+  giving way (and getting a fresh dodge word) if a new attack comes at him. A second attack
+  in the same boss attack (the robot's other arm) gets its own word once the first has drawn
+  back. The fight spot stays out of the boss's reach and, with the boss overhead, out from
+  under any column it has come through (Final Zone's cylinders). A plasma ball falling near
+  him sends him to the spot farthest from every landing, watched until it drops; threats
+  moving off or swinging up away from him raise no word. Dodge words are three letters,
+  and the demo typist types them at reflex speed. Hit counts are the boss's own: Death Egg is Silver Sonic (eight) and then the
+  Death Egg Robot (twelve). Selected sections and Boss Rush keep the puppet fights. The
+  Mod API's `CourseControl` adds read-only `bosses()` (with each boss's own `attackReady` window and `attackCycle`) and `touchBoxes()` and a one-row
+  `directAttack()`. With it, a held player meets the native touch response and new solid
+  contacts as an attacking free player, and harmful contact cannot hurt him.
+  Dodge hops in `Homing` curl Sonic into a ball on both arcs and land him standing.
+  `ControlledFrameRuntime` drains queued playable DPLCs on held controlled frames, so the
+  Sonic 2 and S3K ball tiles match `mappingFrame`. Puppet boss framing (`BossMotion`,
+  `Boss`, `Course`, `Puppet`) fits all five boss kinds at 320 and 400 pixels wide.
 
 - **Supported Mod API world/rehearsal facades & Typing of the Hedgehog:** Added
   `@ModApi` `DirectedWorldPresenter`, `DetachedSectionArtBank`, `TerrainRehearsal`,

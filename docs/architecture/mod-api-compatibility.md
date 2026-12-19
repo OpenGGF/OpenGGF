@@ -1106,6 +1106,37 @@ all active disjoint plans atomically. Added native-ring identities are engine-al
 above the original decoded identity range, never supplied by creators. The descriptor and runtime version remain
 candidate `0.7.0`; the mutable `0.7` pin is regenerated without published baselines.
 
+### Controlled course boss reads and directed attacks
+
+`CourseControl.bosses()` lists the row's live hit-counting bosses by slot as
+`BossState` values: centre position, remaining hits, whether the boss is beaten,
+whether its native defeat presentation is still playing, and `attackReady`.
+`attackReady` is true only while the boss's own state accepts a player attack.
+For touch-hit bosses that means a live attackable collision category, which their
+routines clear through post-hit invulnerability, entry, defeat and escape. Bosses
+struck through solid contact report their own hit window instead, such as Final
+Zone's cylinder phase with `BossFinal_HitFlash` clear. `attackCycle` identifies the
+attack the boss's own routine is running and changes when the next one begins. By
+default it packs `routine` and `routineSecondary`. Emerald Hill's drill car adds its
+facing, which `loc_2F484` flips at each turn. The Death Egg Robot reports its body
+routine and attack index, which `loc_3D640` advances once per attack. A controller can
+use it to allow one reaction per attack without a timer of its own.
+`CourseControl.touchBoxes()` lists the row's live touch boxes that the native
+touch pass would test against the main player. Each `TouchBox` is a slot, a
+semantic `TouchRole` (`BOSS`, `BADNIK` or `HAZARD`), a centre and half-sizes.
+Special boxes are left out. Both are read-only views of the frame and expose
+no object instances.
+
+`CourseControl.directAttack()` arms one controlled row. The held main player
+then meets the native touch response and new solid contacts as an attacking free
+player would. Harmful contact cannot hurt him on that row, and the arm clears when
+the frame closes. A controller can therefore place its held player against a boss,
+and the boss's own hit routine decides the outcome (flash, sound, cooldown, count
+and defeat). Bosses whose hit is a solid side contact, such as Sonic 1 Final Zone's
+`BossFinal_Eggman_Crush`, take it through their solid routine. The change is
+additive to the mutable `0.7` pin. The descriptor and `ModApiVersion.CURRENT`
+remain candidate `0.7.0`, and no published baseline changes.
+
 ### Controlled course retries and entry art
 
 `CourseControl.restartFromCheckpoint()` runs the native checkpoint reload in

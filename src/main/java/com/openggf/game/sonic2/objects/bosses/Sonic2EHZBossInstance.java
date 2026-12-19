@@ -254,6 +254,16 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
         }
     }
 
+    /**
+     * The active battle is one routine (SUB4) of passes across the arena: each pass is an attack,
+     * and loc_2F484 (s2.asm:63732-63745) flips render_flags.x_flip as the vehicle turns at a
+     * boundary to start the next one.
+     */
+    @Override
+    public int attackCycle() {
+        return super.attackCycle() | (state.renderFlags & 1);
+    }
+
     // ROM: s2.asm:62972-62986 (loc_2F304 - SUB4: Moving back and forth)
     private void updateSub4ActiveBattle() {
         // ROM: s2.asm:62974 - bsr.w loc_2F484 (boundary check)
