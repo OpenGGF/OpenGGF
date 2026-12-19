@@ -288,9 +288,9 @@ final class MapView implements RunScreen.RoomView {
         float e = Ease.inOutQuad(p);
         float x = fromX + (to[0] - fromX) * e;
         float y = fromY + (to[1] - fromY) * e - (float) Math.sin(p * Math.PI) * 22 - 10;
-        // Springs up arms raised, then curls into the spin ball for the landing, as a jump does.
+        // Sprung from room to room, arms up, as off a spring: a full-size hero, never a bare ball.
         SceneSpriteSet set = shell.art.character(shell.run.state().character().id());
-        SceneSprite ball = p < 0.45f ? Poses.still(set, Poses.SPRING) : Poses.frame(set, Poses.ROLL, hopTicks);
+        SceneSprite ball = Poses.still(set, Poses.SPRING);
         if (ball != null) {
             Poses.centre(c, ball, x, y, SceneDraw.plain());
         } else {
