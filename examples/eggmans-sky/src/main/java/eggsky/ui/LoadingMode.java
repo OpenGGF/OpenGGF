@@ -37,6 +37,11 @@ public final class LoadingMode implements Mode {
 
     @Override
     public void draw(Game g, SceneCanvas c) {
+        if (g.cinema) {
+            // Film the build hitch as the white heat of re-entry rather than a caption card.
+            c.clear(0xFFF0D0);
+            return;
+        }
         c.clear(0x000008);
         // Streaks of re-entry fire converging on the centre.
         for (int i = 0; i < 40; i++) {

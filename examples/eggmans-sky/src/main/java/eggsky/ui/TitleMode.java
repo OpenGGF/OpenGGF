@@ -180,6 +180,10 @@ public final class TitleMode implements Mode {
         if (age > 40) {
             f.centre(c, "A GALAXY OF WORLDS REMIXED FROM EVERY ZONE", g.width / 2, (int) logoY + 82, 0xFFC0D8FF);
         }
+        if (g.cinema) {
+            // A title shot: the wordmark and tagline only.
+            return;
+        }
         if (help) {
             drawHelp(g, c);
             return;

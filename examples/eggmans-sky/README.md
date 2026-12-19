@@ -54,7 +54,12 @@ Knuckles* on its title returns to the stock game; holding Escape returns to the 
    remixed from one stock act, in its own Mega Drive palette, with a climate (temperate, lush,
    scorched, frozen, toxic, irradiated, exotic, barren, dead), storms, a day–night cycle,
    parallax sky, procedural flora and minerals, badnik and animal fauna, rings, monitors,
-   Egg Capsules, Starposts, echidna ruins, Giant Rings and badnik wrecks.
+   Egg Capsules, Starposts, echidna ruins, Giant Rings and badnik wrecks. Hydrocity and
+   Labyrinth worlds are oceans: the water stands well over the seabed, slows the Egg Mobile and
+   tints everything below the surface, with bubbles, caustics and a splash as you break it.
+   Desert worlds hide a colossus, a giant Sandworm that very rarely bursts out of the sand when
+   you fly low. Landing starts high in the dark with a re-entry glow, and launching climbs
+   through the sky as it darkens to space.
 3. **Survival.** Life support always drains; hazardous climates drain hazard protection
    (faster in storms — caves shelter you). Recharge from Oxygen and Sodium or crafted gels and
    batteries. The hull takes the rest; if it fails, the Egg Mobile is rebuilt at your last
@@ -230,6 +235,14 @@ planet remixed from every supplied biome, and a save round trip.
 Debug commands (for capture tools and tests, through `DebuggableScene`): `new[:seed]`,
 `planet:i[:seed]`, `biome:game:zone:act[:seed]`, `space[:i]`, `station`, `galaxy`, `rich`,
 `wanted:n`, `storm`, `night`, `pirates[:tornado]` and `title`.
+
+Staging commands for footage (positions are pixels from the centre of the view):
+`cine[:on|off]` hides the HUD, prompts, toasts and the system voice, and makes staged hazards
+harmless. On a planet: `cam:follow|hold`, `cam:ship:dx:dy`, `cam:sea:dx:dy` (water surface
+`dy` pixels below the top of the view), `cam:pan:dx:dy:ticks`, `ship:dx:dy`,
+`ship:flat[:dy[:sea]]` (park over the levellest open ground, or a shallow seabed),
+`spawn:fauna:count:scale:dx:dy[:vx]` (a herd, flock or school) and `worm[:dx[:dir]]`. In
+space: `wing[:n[:hull]]` (a pirate wing in formation), `face:i|station` and `dive:i`.
 
 ## Art failure classification
 

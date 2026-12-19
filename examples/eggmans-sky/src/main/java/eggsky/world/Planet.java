@@ -56,6 +56,9 @@ public final class Planet {
     public final int contentHeight;
     /** The typical height of the top floor, where the backdrop's bottom is anchored. */
     public final int groundLevel;
+    /** World y of an ocean's surface (aquatic worlds only), or {@link #NO_SEA}. */
+    public final int seaLevel;
+    public static final int NO_SEA = Integer.MAX_VALUE;
     public final int skyBottom;
     public final int[] palette;
     public final List<Species> fauna = new ArrayList<>();
@@ -97,6 +100,14 @@ public final class Planet {
         }
         java.util.Arrays.sort(tops, 0, n);
         this.groundLevel = n == 0 ? terrain.height() / 2 : tops[n / 2];
+        // Coral worlds (Hydrocity, Labyrinth) are seas: the water stands over the typical open floor.
+        // Columns capped by a ceiling at the top of the map report a floor of 0, so they are skipped.
+        int open = 0;
+        while (open < n && tops[open] < 60) {
+            open++;
+        }
+        int seabed = open < n ? tops[open + (n - open) / 2] : groundLevel;
+        this.seaLevel = spec.biome.flora() == Biome.FLORA_CORAL ? seabed - 140 : NO_SEA;
         int[] pal = kit.palette();
         this.palette = pal;
         Rng rng = new Rng(Rng.hash(spec.seed, 0x53504543L));
