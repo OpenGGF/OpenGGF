@@ -103,12 +103,28 @@ public final class IntroMode implements Mode {
                 c.fill((int) tx + 40 + (age - 300) * 3, (int) ty, 8, 2, 0xFFFFFF60);
             }
         }
+        // Each log entry wraps to the panel, so the wider level-select font never runs off screen.
+        int chars = g.font.chars(g.width - 32);
+        int rows = 0;
+        for (String entry : log) {
+            rows += Ui.wrap(entry, chars).size();
+        }
+        int panelH = rows * 10 + 6;
+        int panelY = g.height - 8 - panelH;
+        Ui.panel(c, 10, panelY, g.width - 20, panelH, 0xD0081020);
         int lines = Math.min(log.length, 1 + age / 80);
-        Ui.panel(c, 10, g.height - 54, g.width - 20, 46, 0xD0081020);
+        int row = 0;
         for (int i = 0; i < lines; i++) {
             String text = log[i];
             int shown = i == lines - 1 ? Math.min(text.length(), (age - i * 80) / 2) : text.length();
-            g.font.draw(c, text.substring(0, Math.max(0, shown)), 16, g.height - 49 + i * 10, i == 3 ? 0xFFFF8060 : 0xFFE0E8FF);
+            for (String part : Ui.wrap(text, chars)) {
+                int take = Math.min(part.length(), Math.max(0, shown));
+                if (take > 0) {
+                    g.font.draw(c, part.substring(0, take), 16, panelY + 5 + row * 10, i == 3 ? 0xFFFF8060 : 0xFFE0E8FF);
+                }
+                shown -= part.length() + 1;
+                row++;
+            }
         }
         g.font.right(c, "CONFIRM: SKIP", g.width - 6, 4, 0xFF606890);
     }
