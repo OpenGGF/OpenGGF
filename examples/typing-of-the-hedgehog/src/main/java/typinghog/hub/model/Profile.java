@@ -81,6 +81,7 @@ public final class Profile {
     private double lifeMinutes;
     private long actsPlayed;
     private long actsCleared;
+    private int bestPerfectCombo;
     private final Map<String, String> unknown = new LinkedHashMap<>();
 
     // ---- codec ------------------------------------------------------------------------------
@@ -131,6 +132,7 @@ public final class Profile {
             case "life.minutes" -> lifeMinutes = finite(Double.parseDouble(value));
             case "life.acts" -> actsPlayed = Math.max(0, Long.parseLong(value));
             case "life.cleared" -> actsCleared = Math.max(0, Long.parseLong(value));
+            case "best.perfectCombo" -> bestPerfectCombo = Math.max(0, Integer.parseInt(value));
             default -> {
                 if (key.startsWith("cleared.")) cleared.put(key.substring(8), acts(value));
                 else if (key.startsWith("emeralds.")) emeralds.put(key.substring(9), acts(value));
@@ -199,6 +201,7 @@ public final class Profile {
         put(out, "life.minutes", String.format(Locale.ROOT, "%.4f", lifeMinutes));
         put(out, "life.acts", actsPlayed);
         put(out, "life.cleared", actsCleared);
+        if (bestPerfectCombo > 0) put(out, "best.perfectCombo", bestPerfectCombo);
         unknown.forEach((k, v) -> put(out, k, v));
         return out.toString();
     }
@@ -358,6 +361,14 @@ public final class Profile {
     public double lifeMinutes() { return lifeMinutes; }
     public long actsPlayed() { return actsPlayed; }
     public long actsCleared() { return actsCleared; }
+    public int bestPerfectCombo() { return bestPerfectCombo; }
+
+    /** Records a perfect-word combo, keeping the best; true when it improved. */
+    public boolean recordPerfectCombo(int combo) {
+        if (combo <= bestPerfectCombo) return false;
+        bestPerfectCombo = combo;
+        return true;
+    }
 
     /** Lifetime words per minute (five characters a word), 0 before any typing. */
     public double lifetimeWpm() {

@@ -72,14 +72,20 @@ light up on the keyboard Sonic wears as you type: gold for a hit, red for a miss
   and lands where he took off. He never passes through or behind the boss. Each boss attack
   raises one dodge word, and the next waits for the boss's own next attack. Between attacks he
   walks back to a spot on his side with room to retreat both ways. When the Death Egg Robot
-rises for its jet stomp, the dodge word charges a spindash and he rolls out from under it as it
-drops. Dodge words are three letters, so you can react in time. Miss the word and he loses rings. Hit counts
+  rises for its jet stomp, the dodge word charges a spindash and he rolls out from under it as it
+  drops. Dodge words are three letters on stock bosses (3–5 letters on puppets) so you can react
+  in time, and you can multiplex into a dodge word mid-phrase by typing its opening letter (your
+  locked phrase parks with its progress saved and resumes automatically once the dodge finishes,
+  is cancelled with Backspace, or expires). Miss the word and he loses rings. Hit counts
   are the boss's own: eight for each, and at Death Egg, Silver Sonic (eight) and then the Death
   Egg Robot (twelve). Talk-back speaks and displays the whole taunt while you echo a short clause
   or quotation. Acts without a forward rail, and Boss Rush, keep ROM-art puppet fights with
   typing attack windows, because they have no live stock boss to fight.
-- **Scoring.** Kills chain into a multiplier; the tally adds speed, accuracy, ring and
-  perfect bonuses and grades the act S to E.
+- **Scoring.** Kills chain into a multiplier; consecutive words typed with zero wrong
+  characters and no Backspace across badniks, bosses, dodges and Typing School build a
+  session-wide **PERFECT** combo that survives hits and pays a tier bonus every ten words
+  (`PERFECT x10`, `x20`, …), with your best saved in your profile. The tally adds speed,
+  accuracy, ring and perfect bonuses and grades the act S to E.
 
 The menus take typed words too: type STORY, ARCADE, BOSS RUSH, ENDLESS, TYPING SCHOOL,
 RECORDS or OPTIONS, or use the arrows and Enter. Leave the title alone for twenty seconds

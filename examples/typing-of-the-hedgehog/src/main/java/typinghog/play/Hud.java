@@ -22,8 +22,10 @@ public final class Hud {
     static final int SHADOW = 0xFF000000;
     static final int RING = 0xFFFFC020;
     static final int RING_DARK = 0xFFB07000;
+    static final int CYAN = 0xFF80F0FF;
     private final String[] pauseItems = {"RESUME", "RETRY", "QUIT"};
     static final int TALLY_ROWS = 420;
+    static final int CALLOUT_ROWS = 90;
 
     private final CourseAssets assets;
     private final Plates plates;
@@ -33,6 +35,9 @@ public final class Hud {
     private boolean ready;
     private int bannerColour;
     private int bannerRows;
+    private String callout = "";
+    private String calloutSub = "";
+    private int calloutRows;
     private int flashColour;
     private int flashRows;
     private int shakeRows;
@@ -50,6 +55,13 @@ public final class Hud {
         banner = text;
         bannerColour = colour;
         bannerRows = 90;
+    }
+
+    /** Short callout for PERFECT x10/x20/... tiers; kept independent of wave/boss banners. */
+    void perfectCallout(int combo, int bonus) {
+        callout = "PERFECT x" + combo;
+        calloutSub = "BONUS " + bonus;
+        calloutRows = CALLOUT_ROWS;
     }
 
     /** Travel cue lasts for the RUN phase; fights and warnings clear it immediately. */
@@ -116,6 +128,7 @@ public final class Hud {
         drawBackpack(canvas, course, camera, cameraX, cameraY);
         drawPanel(canvas, course, width);
         drawCues(canvas, course.countdownBeat() != null);
+        if (course.phase() != Course.Phase.TALLY && course.countdownBeat() == null) drawCallout(canvas, course, width);
         if (course.phase() == Course.Phase.TALLY && tally != null) drawTally(canvas, course, width, course.phaseRows());
         drawCountdown(canvas, course, width);
         if (course.paused()) drawPause(canvas, width, height);
@@ -150,6 +163,29 @@ public final class Hud {
         drawScaled(canvas, text, (canvas.width() - width) / 2, y, scale, colour);
     }
 
+    private void drawCallout(PixelCanvas canvas, Course course, int width) {
+        if (calloutRows <= 0) return;
+        calloutRows--;
+        int mainScale = font.width(callout) * 2 + font.width(calloutSub) + 28 <= width ? 2 : 1;
+        int mainW = font.width(callout) * mainScale;
+        int subW = calloutSub.isEmpty() ? 0 : font.width(calloutSub) + 6;
+        int boxW = mainW + subW + 16;
+        int boxH = PlateFont.HEIGHT * mainScale + 8;
+        int x = (width - boxW) / 2;
+        boolean bossQuestion = course.encounter() != null && course.encounter().bossFight() != null
+                && !course.encounter().bossFight().question().isEmpty();
+        int baseY = bannerRows > 0 ? 38 : bossQuestion ? 174 : 44;
+        int y = baseY - Math.max(0, calloutRows - (CALLOUT_ROWS - 8));
+        canvas.fill(x, y, boxW, boxH, 0xD0101828);
+        canvas.fill(x, y, boxW, 1, GOLD);
+        canvas.fill(x, y + boxH - 1, boxW, 1, GOLD);
+        int colour = calloutRows > CALLOUT_ROWS - 16 && (calloutRows & 2) != 0 ? WHITE : GOLD;
+        drawScaled(canvas, callout, x + 8, y + 4, mainScale, colour);
+        if (!calloutSub.isEmpty()) {
+            font.shadowed(canvas, calloutSub, x + 8 + mainW + 6, y + boxH - 4 - PlateFont.HEIGHT, CYAN, SHADOW);
+        }
+    }
+
     private void drawPlates(PixelCanvas canvas, Course course, Encounter encounter, int cameraX, int cameraY) {
         TypingField field = course.field();
         boolean punctuation = course.intent().punctuation();
@@ -157,7 +193,8 @@ public final class Hud {
             var target = field.target(pickup.targetId);
             if (target == null) continue;
             boolean locked = field.locked() == pickup.targetId;
-            Plates.Style style = locked ? Plates.Style.LOCKED : switch (pickup.kind) {
+            boolean parked = field.parked() == pickup.targetId;
+            Plates.Style style = locked ? Plates.Style.LOCKED : parked ? Plates.Style.PARKED : switch (pickup.kind) {
                 case DECOY -> Plates.Style.DECOY;
                 case RESCUE -> Plates.Style.RESCUE;
                 default -> Plates.Style.POWER;
@@ -237,29 +274,128 @@ public final class Hud {
     /** A key the player pressed lights on Sonic's keyboard. */
     void keyPressed(int codePoint, boolean hit) { keyboard.press(codePoint, hit); }
 
+    /** Vertical margin between stacked boss/dodge plates so rims and pointers never collide. */
+    static final int PLATE_CLEARANCE = 5;
+
+    /**
+     * Resolves a dodge plate's bottom Y so it never overlaps any other open boss plate and stays
+     * inside {@code [minTop + Plates.HEIGHT, maxBottom]}. Prefers its natural anchor when clear,
+     * else the nearest non-colliding offset above (preferred on ties) or below the colliding plate.
+     */
+    static int resolveDodgeBottom(int dodgeCx, int dodgeW, int dodgeBottom, int[] otherCx, int[] otherW,
+                                  int[] otherBottom, int viewW, int minTop, int maxBottom) {
+        int minBottom = minTop + Plates.HEIGHT;
+        int clamped = Math.max(minBottom, Math.min(maxBottom, dodgeBottom));
+        if (otherCx.length == 0) return clamped;
+        int dx = Math.max(4, Math.min(viewW - dodgeW - 4, dodgeCx - dodgeW / 2));
+        int step = Plates.HEIGHT + 2 + PLATE_CLEARANCE;
+        if (!plateOverlapsAny(dx, dodgeW, clamped, otherCx, otherW, otherBottom, viewW, step)) return clamped;
+
+        java.util.List<Integer> candidates = new java.util.ArrayList<>();
+        for (int ob : otherBottom) {
+            for (int k = 1; k <= 3; k++) {
+                candidates.add(ob - k * step);
+                candidates.add(ob + k * step);
+            }
+        }
+        candidates.add(minBottom);
+        candidates.add(maxBottom);
+
+        int best = clamped;
+        int bestDist = Integer.MAX_VALUE;
+        for (int cand : candidates) {
+            if (cand < minBottom || cand > maxBottom) continue;
+            if (plateOverlapsAny(dx, dodgeW, cand, otherCx, otherW, otherBottom, viewW, step)) continue;
+            int dist = Math.abs(cand - dodgeBottom);
+            if (dist < bestDist || (dist == bestDist && cand < best)) {
+                bestDist = dist;
+                best = cand;
+            }
+        }
+        return best;
+    }
+
+    private static boolean plateOverlapsAny(int dx, int dodgeW, int dBottom, int[] otherCx, int[] otherW,
+                                            int[] otherBottom, int viewW, int verticalSpan) {
+        for (int i = 0; i < otherCx.length; i++) {
+            int ox = Math.max(4, Math.min(viewW - otherW[i] - 4, otherCx[i] - otherW[i] / 2));
+            boolean xOverlap = dx - 2 < ox + otherW[i] && ox < dx + dodgeW + 2;
+            boolean yOverlap = Math.abs(dBottom - otherBottom[i]) < verticalSpan;
+            if (xOverlap && yOverlap) return true;
+        }
+        return false;
+    }
+
     private void drawBoss(PixelCanvas canvas, Course course, BossFight boss, int width, int cameraX, int cameraY) {
         TypingField field = course.field();
         boolean punctuation = course.intent().punctuation();
         int[] targets = boss.openTargets();
+        int questionBottom = 42;
         if (!boss.question().isEmpty()) {
             // Below the score panel, wrapped to the screen: trivia can run longer than the viewport.
             java.util.List<String> lines = wrap(boss.question(), width - 32);
             int lineHeight = PlateFont.HEIGHT + 3;
             int top = 46;
-            canvas.fill(10, top - 4, width - 20, lines.size() * lineHeight + 6, 0xC0201040);
+            int boxH = lines.size() * lineHeight + 6;
+            canvas.fill(10, top - 4, width - 20, boxH, 0xC0201040);
+            questionBottom = top - 4 + boxH;
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
                 font.shadowed(canvas, line, (width - font.width(line)) / 2, top + i * lineHeight, WHITE, SHADOW);
             }
         }
-        for (int i = 0; i < targets.length; i++) {
+        int n = targets.length;
+        TypingField.Target[] live = new TypingField.Target[n];
+        int[] cxs = new int[n];
+        int[] ws = new int[n];
+        int[] bottoms = new int[n];
+        int otherCount = 0;
+        for (int i = 0; i < n; i++) {
             var target = field.target(targets[i]);
             if (target == null) continue;
-            int cx = boss.targetX(targets[i], i, targets.length) - cameraX;
-            int bottom = boss.targetBottom(targets[i], i, targets.length) - cameraY;
-            boolean locked = field.locked() == targets[i];
-            plates.draw(canvas, target.prompt(), target.progress(), locked ? Plates.Style.LOCKED : Plates.Style.BOSS,
-                    cx, bottom, punctuation, 0);
+            live[i] = target;
+            cxs[i] = boss.targetX(targets[i], i, n) - cameraX;
+            ws[i] = plates.width(target.prompt());
+            bottoms[i] = boss.targetBottom(targets[i], i, n) - cameraY;
+            if (!target.interrupt()) otherCount++;
+        }
+        if (otherCount > 0) {
+            int[] otherCx = new int[otherCount];
+            int[] otherW = new int[otherCount];
+            int[] otherBottom = new int[otherCount];
+            int k = 0;
+            for (int i = 0; i < n; i++) {
+                if (live[i] != null && !live[i].interrupt()) {
+                    otherCx[k] = cxs[i];
+                    otherW[k] = ws[i];
+                    otherBottom[k] = bottoms[i];
+                    k++;
+                }
+            }
+            int minTop = questionBottom + 4;
+            int maxBottom = canvas.height() - 24;
+            for (int i = 0; i < n; i++) {
+                if (live[i] != null && live[i].interrupt()) {
+                    bottoms[i] = resolveDodgeBottom(cxs[i], ws[i], bottoms[i], otherCx, otherW, otherBottom,
+                            width, minTop, maxBottom);
+                }
+            }
+        }
+        // Draw parked/inactive plates first so the locked active plate (e.g. a dodge word) renders on top.
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < n; i++) {
+                var target = live[i];
+                if (target == null) continue;
+                int id = targets[i];
+                boolean locked = field.locked() == id;
+                if ((pass == 1) != locked) continue;
+                Plates.Style style = locked ? Plates.Style.LOCKED
+                        : field.parked() == id ? Plates.Style.PARKED
+                        : target.interrupt() ? Plates.Style.DODGE
+                        : Plates.Style.BOSS;
+                plates.draw(canvas, target.prompt(), target.progress(), style, cxs[i], bottoms[i], punctuation,
+                        locked && shakeRows > 0 ? (shakeRows % 2 == 0 ? 2 : -2) : 0);
+            }
         }
         if (boss.windowRows() > 0 && targets.length > 0) {
             int bar = Math.min(width - 40, boss.windowRows() / 2);
@@ -321,6 +457,11 @@ public final class Hud {
         number(canvas, Integer.toString((int) Math.round(card.wpm())), 60, 32);
         String chain = card.chain() >= 2 ? card.chain() + " CHAIN  x" + String.format("%.2f", Scorecard.multiplier(card.chain())) : "";
         if (!chain.isEmpty()) font.shadowed(canvas, chain, width - font.width(chain) - 12, 8, GOLD, SHADOW);
+        if (card.perfectCombo() >= 2) {
+            String perfect = "PERFECT " + card.perfectCombo();
+            boolean boss = course.encounter() != null && course.encounter().bossFight() != null;
+            font.shadowed(canvas, perfect, width - font.width(perfect) - 12, boss ? 30 : 20, CYAN, SHADOW);
+        }
         String lives = "SONIC x" + Math.max(0, course.lives());
         font.shadowed(canvas, lives, 12, 206, WHITE, SHADOW);
         String accuracy = Math.round(card.accuracy() * 100) + "%";
@@ -361,18 +502,24 @@ public final class Hud {
     }
 
     private void drawTally(PixelCanvas canvas, Course course, int width, int rows) {
-        canvas.fill(0, 40, width, 140, 0xB0000020);
+        canvas.fill(0, 40, width, 150, 0xB0000020);
         String title = "SONIC TYPED THROUGH";
-        drawBig(canvas, title, (width - font.width(title) * 2) / 2, 50, GOLD);
+        drawBig(canvas, title, (width - font.width(title) * 2) / 2, 46, GOLD);
         String[] labels = {"SPEED BONUS", "ACCURACY BONUS", "RING BONUS", "RESCUE BONUS", "PERFECT BONUS"};
         long[] values = {tally.speedBonus(), tally.accuracyBonus(), tally.ringBonus(), tally.rescueBonus(), tally.perfectBonus()};
         for (int i = 0; i < labels.length; i++) {
             if (rows < 40 + i * 30) break;
-            int y = 80 + i * 14;
+            int y = 72 + i * 12;
             font.shadowed(canvas, labels[i], width / 2 - 110, y, GOLD, SHADOW);
             long shown = Math.min(values[i], Math.max(0, (rows - 40 - i * 30)) * Math.max(1, values[i] / 30));
             String v = Long.toString(shown);
             font.shadowed(canvas, v, width / 2 + 110 - font.width(v), y, WHITE, SHADOW);
+        }
+        if (rows >= 190) {
+            int y = 136;
+            font.shadowed(canvas, "BEST PERFECT", width / 2 - 110, y, CYAN, SHADOW);
+            String best = Integer.toString(course.card().bestPerfectCombo());
+            font.shadowed(canvas, best, width / 2 + 110 - font.width(best), y, WHITE, SHADOW);
         }
         if (rows > 220) {
             if (!rankCalled) {
@@ -388,7 +535,7 @@ public final class Hud {
                 if (tally.perfectBonus() > 0) course.say(typinghog.audio.VoiceLine.ANNOUNCER_PERFECT);
             }
             String grade = "RANK " + tally.grade();
-            drawBig(canvas, grade, (width - font.width(grade) * 2) / 2, 156, tally.grade().equals("S") ? GOLD : WHITE);
+            drawBig(canvas, grade, (width - font.width(grade) * 2) / 2, 160, tally.grade().equals("S") ? GOLD : WHITE);
         }
     }
 

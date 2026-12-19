@@ -65,6 +65,7 @@ public final class School {
         // Reflex letters measure reaction, not speed, so they stay out of lifetime WPM.
         boolean reflex = r.drill() == Drill.REFLEX;
         profile.addTyping(reflex ? 0 : r.chars(), r.errors(), r.completed(), reflex ? 0 : r.activeMinutes());
+        profile.recordPerfectCombo(r.bestPerfectCombo());
         return profile.recordGrade(r.drill().name(), r.grade());
     }
 }

@@ -187,5 +187,8 @@ final class RecordsScreen implements Screen {
             lx += 12;
         }
         hub.font.shadow(c, "MISSED  ...  CLEAN", lx + 4, ly, Gfx.DIM, 1);
+        if (p.bestPerfectCombo() > 0) {
+            hub.font.right(c, "BEST PERFECT  " + p.bestPerfectCombo(), w - 20, ly, Gfx.GOLD, 1);
+        }
     }
 }

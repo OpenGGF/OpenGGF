@@ -42,6 +42,7 @@ public final class ResultMerge {
         double minutes = result.wpm() > 0 ? chars / 5.0 / result.wpm() : 0;
         p.addTyping(chars, misses.total(), result.kills(), minutes);
         p.countAct(result.cleared());
+        p.recordPerfectCombo(result.bestPerfectCombo());
 
         boolean firstClear = false, newEmerald = false;
         int stars = 0;

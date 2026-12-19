@@ -1,6 +1,8 @@
 package typinghog.play;
 
 import java.util.SplittableRandom;
+import typinghog.core.Prompt;
+import typinghog.core.TypingField;
 
 /**
  * Behavioral checks for Typing of the Hedgehog's dodge ball-hop ({@link Homing}) and all five
@@ -17,7 +19,9 @@ public final class BossAndHomingChecks {
         fightSpotStaysOnHisSideWithRoomToRetreat();
         oneDodgePerBossAttackCycle();
         evadeFromFallingHazardsIsFarthestFromEveryLanding();
-        System.out.println("9 boss and homing checks passed");
+        dodgeWordSelectionIsShortAndAvoidsLockedNextAndLeadsInUse();
+        dodgePlateOffsetsClearOfParkedBossPlate();
+        System.out.println("11 boss and homing checks passed");
     }
 
     private static void yes(boolean ok, String what) {
@@ -351,5 +355,54 @@ public final class BossAndHomingChecks {
             yes(entry.getValue() <= 1, "at most one dodge in attack cycle 0x" + Integer.toHexString(entry.getKey()));
         }
         eq(4, opened, "one dodge for each attack cycle the boss started");
+    }
+
+    /** Dodge words stay 3-5 letters and avoid the locked phrase's next char and leads in use. */
+    public static void dodgeWordSelectionIsShortAndAvoidsLockedNextAndLeadsInUse() {
+        for (String word : BossFight.DODGE_WORDS.split(" ")) {
+            yes(word.length() >= 3 && word.length() <= 5, "dodge word length 3..5: " + word);
+        }
+        var field = new TypingField(false);
+        field.add(Prompt.of("spin dash", false, false), 100);
+        field.add(Prompt.of("hop", false, false), 90);
+        field.type("spin "); // locked next char is 'd'; 'h' is leadInUse
+        var rng = new SplittableRandom(7);
+        for (int i = 0; i < 40; i++) {
+            String picked = BossFight.pickDodgeWord(field, rng, "duck", false);
+            yes(picked.length() >= 3 && picked.length() <= 5, "picked length 3..5: " + picked);
+            int lead = Prompt.of(picked, false, false).lead();
+            yes(lead != 'd', "picked dodge word avoids locked next char 'd': " + picked);
+            yes(lead != 'h', "picked dodge word avoids leadInUse 'h': " + picked);
+        }
+        for (int i = 0; i < 40; i++) {
+            String picked = BossFight.pickDodgeWord(field, rng, "run hop zip dip", false);
+            yes(picked.equals("run") || picked.equals("zip"), "3-letter pool avoids 'd' and 'h': " + picked);
+        }
+    }
+
+    /** A dodge plate sharing an anchor with a parked boss plate shifts clear and stays on screen. */
+    public static void dodgePlateOffsetsClearOfParkedBossPlate() {
+        int minTop = 64, maxBottom = 200, viewW = 400;
+        int minSpan = typinghog.art.Plates.HEIGHT + 2 + Hud.PLATE_CLEARANCE;
+
+        // Same anchor as parked phrase (e.g. boss body is both aim and threat): shifts above with clearance.
+        int resolved = Hud.resolveDodgeBottom(300, 30, 128, new int[] {300}, new int[] {84}, new int[] {128},
+                viewW, minTop, maxBottom);
+        yes(resolved >= minTop + typinghog.art.Plates.HEIGHT && resolved <= maxBottom,
+                "dodge plate stays in vertical bounds: " + resolved);
+        yes(Math.abs(resolved - 128) >= minSpan, "dodge plate clears parked plate: " + resolved);
+        yes(resolved < 128, "prefers above when clear of HUD/question box: " + resolved);
+
+        // Parked phrase right below question box: dodge cannot go above, so it shifts below instead.
+        int below = Hud.resolveDodgeBottom(200, 30, 82, new int[] {200}, new int[] {84}, new int[] {82},
+                viewW, minTop, maxBottom);
+        yes(below >= minTop + typinghog.art.Plates.HEIGHT && below <= maxBottom,
+                "below fallback stays on screen: " + below);
+        yes(below - 82 >= minSpan, "below fallback clears parked plate: " + below);
+
+        // Horizontally separated plates keep their natural anchor untouched.
+        int separated = Hud.resolveDodgeBottom(100, 30, 128, new int[] {300}, new int[] {84}, new int[] {128},
+                viewW, minTop, maxBottom);
+        eq(128, separated, "non-overlapping dodge keeps natural bottom");
     }
 }

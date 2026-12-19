@@ -257,7 +257,7 @@ public final class Boss implements BossFight {
         phase = Phase.TELEGRAPH;
         stateRow = 0;
         windowRows = (int) (240 / course.intent().difficulty().speed);
-        String word = switch (motion.attack) {
+        String preferred = switch (motion.attack) {
             case BALL -> "duck";
             case CYLINDERS -> "clear";
             case PLASMA -> "spark";
@@ -267,7 +267,8 @@ public final class Boss implements BossFight {
             case PUNCH -> "fist";
             case DRILL -> "vault";
         };
-        dodgeId = course.field().add(Prompt.of(word, course.intent().capitals(), false), windowRows);
+        String word = BossFight.pickDodgeWord(course.field(), course.random(), preferred, course.intent().capitals());
+        dodgeId = course.field().addInterrupt(Prompt.of(word, course.intent().capitals(), false), windowRows);
     }
 
     private int motionRows() {
@@ -626,8 +627,10 @@ public final class Boss implements BossFight {
 
     /** Prompts the boss currently shows, for the HUD (empty while closed). */
     @Override public int[] openTargets() {
-        if (dodgeId >= 0) return new int[] {dodgeId};
-        if (targetId >= 0) return new int[] {targetId};
-        return answerIds.clone();
+        List<Integer> out = new ArrayList<>();
+        if (dodgeId >= 0) out.add(dodgeId);
+        if (targetId >= 0) out.add(targetId);
+        for (int id : answerIds) out.add(id);
+        return out.stream().mapToInt(Integer::intValue).toArray();
     }
 }

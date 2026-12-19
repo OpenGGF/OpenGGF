@@ -64,8 +64,15 @@ public final class Handoff {
     /** The intent for an act under the profile's options. */
     public static LaunchIntent intent(LaunchIntent.Mode mode, String game, int zone, int act, Profile p, int bossStars,
                                       long seed) {
+        return intent(mode, game, zone, act, p, bossStars, seed, 0);
+    }
+
+    /** The intent for an act under the profile's options, carrying the session's live perfect combo. */
+    public static LaunchIntent intent(LaunchIntent.Mode mode, String game, int zone, int act, Profile p, int bossStars,
+                                      long seed, int perfectCombo) {
         return new LaunchIntent(mode, game, zone, act, p.difficulty(), p.capitals(), p.punctuation(),
-                p.dictionaries(), seed, Math.max(1, bossStars), p.noFail(), p.slowMotion(), p.voice());
+                p.dictionaries(), seed, Math.max(1, bossStars), p.noFail(), p.slowMotion(), p.voice(), false,
+                LaunchIntent.DEFAULT_DEMO_ROWS, Math.max(0, perfectCombo));
     }
 
     // ---- attract demos -----------------------------------------------------------------------
@@ -95,14 +102,23 @@ public final class Handoff {
     // ---- pending selection ------------------------------------------------------------------
 
     /** An act to start as soon as the hub opens in {@code game}; {@code demo} for an attract demo. */
-    public record Pending(LaunchIntent.Mode mode, String game, int zone, int act, boolean demo) {
+    public record Pending(LaunchIntent.Mode mode, String game, int zone, int act, boolean demo, int perfectCombo) {
+        public Pending {
+            perfectCombo = Math.max(0, perfectCombo);
+        }
+
         public Pending(LaunchIntent.Mode mode, String game, int zone, int act) {
-            this(mode, game, zone, act, false);
+            this(mode, game, zone, act, false, 0);
+        }
+
+        public Pending(LaunchIntent.Mode mode, String game, int zone, int act, boolean demo) {
+            this(mode, game, zone, act, demo, 0);
         }
 
         public String encode() {
             return "mode=" + mode.name() + "\ngame=" + game + "\nzone=" + zone + "\nact=" + act + "\n"
-                    + (demo ? "demo=true\n" : "");
+                    + (demo ? "demo=true\n" : "")
+                    + (perfectCombo > 0 ? "perfectCombo=" + perfectCombo + "\n" : "");
         }
 
         /** Null for missing or damaged text. */
@@ -112,7 +128,8 @@ public final class Handoff {
                 String game = v.get("game");
                 if (!List.of("s1", "s2", "s3k").contains(game)) return null;
                 return new Pending(LaunchIntent.Mode.valueOf(v.get("mode")), game, Integer.parseInt(v.get("zone")),
-                        Integer.parseInt(v.get("act")), Boolean.parseBoolean(v.getOrDefault("demo", "false")));
+                        Integer.parseInt(v.get("act")), Boolean.parseBoolean(v.getOrDefault("demo", "false")),
+                        Math.max(0, Integer.parseInt(v.getOrDefault("perfectCombo", "0"))));
             } catch (RuntimeException damaged) {
                 return null;
             }

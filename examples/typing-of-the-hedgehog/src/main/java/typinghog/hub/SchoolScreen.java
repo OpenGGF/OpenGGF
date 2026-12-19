@@ -165,7 +165,7 @@ final class SchoolScreen implements Screen {
             hub.refuse("NO WORDS FOR THIS DRILL");
             return;
         }
-        session = new DrillSession(drill, items, seed);
+        session = new DrillSession(drill, items, seed, hub.sessionPerfectCombo);
         mode = Mode.PLAY;
         modeTick = hub.ticks;
         typed = "";
@@ -179,6 +179,8 @@ final class SchoolScreen implements Screen {
     private void play(HubScene hub) {
         Controls in = hub.controls;
         if (in.back()) {
+            hub.sessionPerfectCombo = session.card().perfectCombo();
+            if (hub.profile.recordPerfectCombo(session.card().bestPerfectCombo())) hub.save();
             session.abandon();
             mode = Mode.MENU;
             modeTick = hub.ticks;
@@ -209,6 +211,12 @@ final class SchoolScreen implements Screen {
                             : typinghog.audio.VoiceLine.TAILS_SLOW_DOWN);
                 }
             }
+            case PERFECT_TIER -> {
+                int combo = e.codePoint();
+                int bonus = typinghog.core.Scorecard.perfectTierBonus(combo);
+                hub.toast("PERFECT x" + combo + "  +" + bonus, Gfx.GOLD);
+                hub.audio.cue(HubAudio.Cue.REGISTER);
+            }
             case COMPLETE -> {
                 hub.audio.cue(HubAudio.Cue.CONFIRM);
                 int chain = session.card().chain();
@@ -233,6 +241,7 @@ final class SchoolScreen implements Screen {
         mode = Mode.RESULT;
         modeTick = hub.ticks;
         typed = "";
+        hub.sessionPerfectCombo = session.card().perfectCombo();
         boolean examWasOpen = School.examUnlocked(hub.profile);
         improved = School.record(hub.profile, session);
         hub.save();
@@ -381,6 +390,10 @@ final class SchoolScreen implements Screen {
         var card = session.card();
         String hud = String.format(java.util.Locale.ROOT, "WPM %d  ACC %.0f%%  CHAIN %d",
                 Math.round(card.wpm()), card.accuracy() * 100, card.chain());
+        if (card.perfectCombo() >= 2) {
+            String perf = "PERF " + card.perfectCombo();
+            if (hub.font.width(hud + "  " + perf, 1) <= w - ARENA_LEFT - 8) hud += "  " + perf;
+        }
         String score = "SCORE " + card.score();
         if (hub.font.width(hud + "  " + score, 1) <= w - ARENA_LEFT - 8) hud += "  " + score;
         hub.font.shadow(c, hud, ARENA_LEFT + 4, 28, Gfx.TEXT, 1);
@@ -501,10 +514,10 @@ final class SchoolScreen implements Screen {
         Hero.instructor(c, hub.art, hub.game, t, 30, 132, t - speechTick < 60);
         Hero.speech(c, hub.font, speech, 6, 30, Math.min(140, px - 12), 24, t - speechTick);
         Gfx.panel(c, px, 30, pw, 152);
-        String[] labels = {"SPEED", "ACCURACY", "WORDS", "BEST CHAIN", "SCORE"};
+        String[] labels = {"SPEED", "ACCURACY", "WORDS", "BEST CHAIN", "BEST PERFECT", "SCORE"};
         String[] values = {Math.round(r.wpm()) + " WPM", String.format(java.util.Locale.ROOT, "%.1f%%", r.accuracy() * 100),
                 r.completed() + (r.total() > 0 ? " / " + r.total() : ""), Integer.toString(r.bestChain()),
-                Long.toString(r.score())};
+                Integer.toString(r.bestPerfectCombo()), Long.toString(r.score())};
         if (r.drill() == Drill.REFLEX) {
             labels[0] = "REACTION";
             values[0] = Math.round(r.reactionMs()) + " MS";
@@ -517,8 +530,8 @@ final class SchoolScreen implements Screen {
         int tx = px + 8;
         for (int i = 0; i < labels.length; i++) {
             if (age < 6 + i * 4L) break;
-            hub.font.shadow(c, labels[i], tx, 40 + i * 14, Gfx.TEXT, 1);
-            hub.font.right(c, values[i], w - 70, 40 + i * 14, Gfx.WHITE, 1);
+            hub.font.shadow(c, labels[i], tx, 38 + i * 12, Gfx.TEXT, 1);
+            hub.font.right(c, values[i], w - 70, 38 + i * 12, Gfx.WHITE, 1);
         }
         if (r.failed()) hub.font.shadow(c, "ONE SLIP AND OUT!", tx, 112, Gfx.RED, 1);
         if (age >= 24) {

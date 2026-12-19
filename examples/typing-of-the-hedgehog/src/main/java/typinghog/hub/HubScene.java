@@ -66,6 +66,8 @@ public final class HubScene implements ModScene, DebuggableScene {
     private String toast = "";
     private int toastColour;
     private long toastTick = -1000;
+    /** Live perfect-word combo carried across acts, relaunches and school drills in this session. */
+    int sessionPerfectCombo;
 
     final TitleScreen title = new TitleScreen();
     final MenuScreen menu = new MenuScreen();
@@ -112,6 +114,7 @@ public final class HubScene implements ModScene, DebuggableScene {
         if (result != null) {
             LaunchIntent launched = ctx.storage().read(Handoff.LAUNCHED).map(HubScene::decodeIntent).orElse(null);
             ctx.storage().delete(Handoff.LAUNCHED);
+            sessionPerfectCombo = result.perfectCombo();
             ResultMerge.Outcome outcome = ResultMerge.merge(profile, result, launched);
             Handoff.Rush rushState = ctx.storage().read(Handoff.RUSH).map(Handoff.Rush::decode).orElse(null);
             save();
@@ -119,11 +122,13 @@ public final class HubScene implements ModScene, DebuggableScene {
             go(results);
         } else if (pending != null && pending.game().equals(game)) {
             // We relaunched for this act: open straight into it after a short card.
+            if (!pending.demo()) sessionPerfectCombo = pending.perfectCombo();
             pendingStart = pending;
             pendingAt = 50;
             title.skipIntro();
             go(title);
         } else {
+            sessionPerfectCombo = 0;
             go(title);
         }
     }
@@ -302,7 +307,8 @@ public final class HubScene implements ModScene, DebuggableScene {
                 refuse("COULD NOT SWITCH TO " + gameName(g) + " WITH THE RIGHT TEAM");
                 return false;
             }
-            ctx.storage().write(Handoff.PENDING, new Handoff.Pending(mode, g, zone, act, demo).encode());
+            ctx.storage().write(Handoff.PENDING,
+                    new Handoff.Pending(mode, g, zone, act, demo, demo ? 0 : sessionPerfectCombo).encode());
             save();
             if (ctx.relaunch(new SceneLaunch(g, Handoff.MAIN_CHARACTER, Handoff.sidekicks(g)))) {
                 leave();
@@ -317,7 +323,8 @@ public final class HubScene implements ModScene, DebuggableScene {
             intent = Handoff.demoIntent(mode, g, zone, act, profile, Handoff.seed(profile.demos() * 104729, ticks));
             ctx.storage().delete(Handoff.LAUNCHED);
         } else {
-            intent = Handoff.intent(mode, g, zone, act, profile, bossStars, Handoff.seed(profile.nextLaunch(), ticks));
+            intent = Handoff.intent(mode, g, zone, act, profile, bossStars, Handoff.seed(profile.nextLaunch(), ticks),
+                    sessionPerfectCombo);
             ctx.storage().write(Handoff.LAUNCHED, intent.encode());
         }
         ctx.storage().write(LaunchIntent.FILE, intent.encode());

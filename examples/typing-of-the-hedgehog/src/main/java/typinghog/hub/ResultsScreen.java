@@ -23,8 +23,8 @@ import typinghog.save.LaunchIntent;
  */
 final class ResultsScreen implements Screen {
     private static final int SLIDE = 16;
-    private static final int LINE = 26;
-    private static final int LINES = 5;
+    private static final int LINE = 22;
+    private static final int LINES = 6;
 
     private ResultMerge.Outcome outcome;
     private Handoff.Rush rushNext;
@@ -81,7 +81,7 @@ final class ResultsScreen implements Screen {
         boolean fail = kind.equals("fail");
         ActResult r = new ActResult(LaunchIntent.Mode.STORY, game, zone, act, !fail, fail ? 8150 : 48620,
                 fail ? 31.4 : 58.7, fail ? 0.88 : 0.973, fail ? 6 : 23, fail ? 21 : 64, fail ? 4 : 1, 3, fail ? 0 : 27,
-                fail ? "D" : "A", fail ? 0 : 21700, !fail, "", "");
+                fail ? "D" : "A", fail ? 0 : 21700, !fail, "", "", fail ? 4 : 18, fail ? 8 : 28);
         outcome = new ResultMerge.Outcome(r, hub.profile.difficulty(), "sample", fail ? 0 : 1, 41200, !fail,
                 kind.equals("emerald") || kind.equals("sample"), 0);
         rushNext = null;
@@ -234,21 +234,22 @@ final class ResultsScreen implements Screen {
                 0xFF0A1440, 2);
         hub.font.shadow(c, "ACT " + (r.act() + 1) + "   " + outcome.difficulty().name() + "   " + HubScene.gameName(r.game()),
                 px + 10, 52, Gfx.DIM, 1);
-        String[] labels = {"SCORE", "SPEED", "ACCURACY", "BEST CHAIN", "BADNIKS"};
+        String[] labels = {"SCORE", "SPEED", "ACCURACY", "BEST CHAIN", "BEST PERFECT", "BADNIKS"};
         for (int i = 0; i < LINES; i++) {
             long start = SLIDE + (long) i * LINE;
             if (age < start) break;
             float k = Math.min(1, (age - start) / (float) (LINE - 6));
-            int y = 68 + i * 16;
+            int y = 66 + i * 13;
             hub.font.shadow(c, labels[i], px + 10, y, Gfx.TEXT, 1);
             String value = switch (i) {
                 case 0 -> Long.toString(Math.round(r.score() * k));
                 case 1 -> Math.round(r.wpm() * k) + " WPM";
                 case 2 -> String.format(java.util.Locale.ROOT, "%.1f%%", r.accuracy() * 100 * k);
                 case 3 -> Integer.toString(Math.round(r.bestChain() * k));
+                case 4 -> Integer.toString(Math.round(r.bestPerfectCombo() * k));
                 default -> Math.round(r.kills() * k) + (r.rescues() > 0 ? "  +" + r.rescues() + " RESCUED" : "");
             };
-            hub.font.right(c, value, px + pw - 70, y, i == 0 ? Gfx.GOLD : Gfx.WHITE, i == 0 ? 1 : 1);
+            hub.font.right(c, value, px + pw - 70, y, i == 0 ? Gfx.GOLD : Gfx.WHITE, 1);
         }
         if (age >= rankTick()) rank(hub, c, r.grade(), px + pw - 38, 96, age - rankTick());
         if (age >= rankTick() + 20) extras(hub, c, px + 10, 152, pw - 20, t);
