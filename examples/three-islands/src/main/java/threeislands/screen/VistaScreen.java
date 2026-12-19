@@ -29,16 +29,12 @@ public final class VistaScreen implements Screen {
     /** Exit counter value at which each card object starts to leave: 1, 3, 5, 7. */
     private static int exitTick(int element) { return element * 2 + 1; }
     private static final int HOLD = 90;
-    /** Where the stock card's name and ZONE end, and their tops, on the 320-pixel screen. */
-    private static final int NAME_RIGHT = 286;
-    private static final int NAME_TOP = 84;
-    private static final int ZONE_TOP = 116;
 
     private final BattleArena arena;
     private final List<HeroId> cast;
     private final String game;
     private final SceneSpriteSet card;
-    /** For areas from Sonic 1 and 2: the zone's name set in the act cards' letters. */
+    /** For Sonic 2 areas: the zone's name, set in Sonic 2's own title-card letters (no S3K banner). */
     private final String composedName;
     private final threeislands.view.Lettering lettering;
     private Runnable then;
@@ -63,22 +59,18 @@ public final class VistaScreen implements Screen {
         if (arena == null) return null;
         SceneSpriteSet card = null;
         String composed = null;
+        String name = field.zone().label.toUpperCase(java.util.Locale.ROOT);
         if (rom != null && field.zone().game.equals("s3k") && rom.hasTitleCard(field.zone().zone, field.zone().act)) {
             card = rom.titleCard(field.zone().zone, field.zone().act);
-        } else {
-            // Sonic 1 and 2 areas get the same card: the stock red banner with their name set
-            // in the act cards' own letters.
-            SceneRomArt s3k = game.art.rom("s3k");
-            String name = field.zone().label.toUpperCase(java.util.Locale.ROOT);
-            if (s3k != null && s3k.hasTitleCard(0, 0) && game.lettering.titleFits(name + "ZONE")) {
-                card = s3k.titleCard(0, 0);
-                composed = name;
-            }
+        } else if (field.zone().game.equals("s2") && game.lettering.s2TitleFits(name + "ZONE")) {
+            // A Sonic 2 area announces itself in Sonic 2's own title-card letters; a Sonic 1 area,
+            // whose letters the engine cannot supply yet, has no card at all.
+            composed = name;
         }
         return new VistaScreen(arena, cast, field.zone().game, card, composed, game.lettering);
     }
 
-    public boolean hasCard() { return card != null; }
+    public boolean hasCard() { return card != null || composedName != null; }
 
     /** Runs {@code next} once the card has gone (at once when there is none). */
     public void then(Runnable next) { this.then = next; }
@@ -92,7 +84,7 @@ public final class VistaScreen implements Screen {
     public void update(Game game) {
         ticks++;
         if (started || then == null) return;
-        if (card == null ? ticks >= 20 : ticks >= cardLength()) {
+        if (!hasCard() ? ticks >= 20 : ticks >= cardLength()) {
             started = true;
             then.run();
         }
@@ -108,6 +100,24 @@ public final class VistaScreen implements Screen {
             x -= 34;
         }
         if (card != null) drawCard(c);
+        else if (composedName != null) drawSonic2Name(c);
+    }
+
+    /**
+     * NAME and ZONE in Sonic 2's title-card letters, right-aligned and sliding in from the right
+     * on the stock card's beats (16 pixels a frame in, 32 out, ZONE two frames behind).
+     */
+    private void drawSonic2Name(SceneCanvas c) {
+        int right = c.width() / 2 + 126;
+        long exit = ticks - (28 + HOLD);
+        for (int i = 0; i < 2; i++) {
+            String text = i == 0 ? composedName : "ZONE";
+            long in = Math.max(0, ticks - i * 2);
+            double px = Math.max(0, 640 - 16 * in);
+            if (exit >= exitTick(i + 1)) px = 32 * (exit - exitTick(i + 1));
+            int top = i == 0 ? 72 : 72 + lettering.s2TitleHeight() + 4;
+            lettering.s2Title(c, text, (int) (right + px) - lettering.s2TitleWidth(text), top);
+        }
     }
 
     private void drawCard(SceneCanvas c) {
@@ -123,16 +133,7 @@ public final class VistaScreen implements Screen {
                 if (i == 0) py = p[3] - 32 * out;
                 else px = p[2] + 32 * out;
             }
-            if (composedName == null) {
-                c.draw(card.frame(i), (float) (px + offset), (float) py, SceneDraw.plain());
-            } else if (i == 0) {
-                c.draw(card.frame(0), (float) (px + offset), (float) py, SceneDraw.plain());
-            } else if (i < 3) {
-                // Right-aligned like the stock name and ZONE, riding their objects' slide.
-                String text = i == 1 ? composedName : "ZONE";
-                int right = (int) Math.round(px - p[2]) + offset + NAME_RIGHT;
-                lettering.title(c, text, right - lettering.titleWidth(text), i == 1 ? NAME_TOP : ZONE_TOP);
-            }
+            c.draw(card.frame(i), (float) (px + offset), (float) py, SceneDraw.plain());
         }
     }
 }

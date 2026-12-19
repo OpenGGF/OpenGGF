@@ -22,6 +22,8 @@ import threeislands.core.Item;
 import threeislands.core.Kinds;
 import threeislands.core.Skill;
 import threeislands.field.Field;
+import threeislands.view.Lettering;
+import threeislands.view.Results;
 import threeislands.view.Ui;
 
 /**
@@ -535,11 +537,11 @@ public final class BattleScreen implements Screen {
 
     private void commandInput(Game game) {
         List<String> commands = commands();
-        if (game.controls.up()) {
+        if (game.controls.up() || game.controls.left()) {
             command = (command + commands.size() - 1) % commands.size();
             game.audio.sfx(Audio.SFX_CURSOR);
         }
-        if (game.controls.down()) {
+        if (game.controls.down() || game.controls.right()) {
             command = (command + 1) % commands.size();
             game.audio.sfx(Audio.SFX_CURSOR);
         }
@@ -774,22 +776,225 @@ public final class BattleScreen implements Screen {
                 game.lettering.digits(c, number, (int) p.x() - dw / 2, y - 6 - bounce, body, alpha);
                 continue;
             }
+            if (game.lettering.menuReady()) {
+                if (alpha < 96) continue;
+                int tw = game.lettering.textWidth(p.text());
+                game.lettering.text(c, p.text(), (int) p.x() - tw / 2, y, popupInk(p.colour()));
+                continue;
+            }
             int tw = game.font.width(p.text()) * 2;
             game.font.draw(c, p.text(), (int) p.x() - tw / 2 + 1, y + 1, alpha << 24, 2);
             game.font.draw(c, p.text(), (int) p.x() - tw / 2, y, colour, 2);
         }
-        if (superFlash > 0) c.fill(0, 0, w, h, Math.min(255, superFlash * 8) << 24 | 0xFFFFFF);
-        if (flash > 0) c.fill(0, 0, w, h, (flash * 30) << 24 | 0xFFFFFF);
+        // The transformation flashes once, then leaves Super Sonic in plain view for the rest of it.
+        if (superFlash > 28) c.fill(0, 0, w, h, Math.min(0xC0, (superFlash - 28) * 16) << 24 | 0xFFFFFF);
+        if (flash > 0) c.fill(0, 0, w, h, (flash * 20) << 24 | 0xFFFFFF);
         // Message and turn order.
         if (game.screen() != this || intro != null) return;
         if (mode == Mode.RESULTS || mode == Mode.DONE) {
             if (mode == Mode.RESULTS) drawResults(game, c, w, h);
             return;
         }
-        game.ui.window(c, 4, 4, w - 8, 20);
-        game.font.draw(c, message, 10, 9, Ui.TEXT);
-        turnStrip(game, c, w);
-        panel(game, c, w, h);
+        if (!game.lettering.menuReady()) {
+            game.ui.window(c, 4, 4, w - 8, 20);
+            game.font.draw(c, message, 10, 9, Ui.TEXT);
+            turnStrip(game, c, w);
+            panel(game, c, w, h);
+            return;
+        }
+        nativeTop(game, c, w);
+        nativePanel(game, c, w, h);
+    }
+
+    // ------------------------------------------------------------------ native screen language
+
+    /** The S3K HUD's RINGS counter, top right, in its own letters and digits. */
+    private int ringsCounter(Game game, SceneCanvas c, int w) {
+        Lettering l = game.lettering;
+        if (!l.labelsReady() || !l.digitsReady()) return w;
+        String count = String.valueOf(game.progress.rings());
+        int dw = l.digitsWidth(count);
+        int x = w - 8 - dw;
+        l.digits(c, count, x, 6, 0, 255);
+        int lw = l.labelsWidth("RINGS");
+        l.label(c, "RINGS", x - 8 - lw, 6);
+        return x - 16 - lw;
+    }
+
+    /** Message line and turn order, top left, in the level-select font on plates sized to them. */
+    private void nativeTop(Game game, SceneCanvas c, int w) {
+        Lettering l = game.lettering;
+        int right = ringsCounter(game, c, w);
+        String text = mode == Mode.SKILL ? skillHelp() : mode == Mode.ITEM ? itemHelp(game) : message;
+        Lettering.Ink ink = mode == Mode.SKILL && battle.unusableReason(battle.availableSkills().get(skillIndex)) != null
+                ? Lettering.Ink.RED : Lettering.Ink.WHITE;
+        List<String> lines = l.wrap(text, right - 20);
+        int textW = 0;
+        for (String line : lines) textW = Math.max(textW, l.textWidth(line));
+        int plateH = lines.size() * Lettering.MENU_PITCH + 8;
+        if (!lines.isEmpty()) {
+            l.plate(c, 4, 4, textW + 14, plateH);
+            for (int i = 0; i < lines.size(); i++) l.text(c, lines.get(i), 11, 9 + i * Lettering.MENU_PITCH, ink);
+        }
+        // Turn order: whole names that fit, never cut.
+        int y = 4 + plateH + 2;
+        List<Combatant> order = battle.turnStrip();
+        String round = "ROUND " + Math.max(1, battle.round());
+        int x = 11;
+        int limit = w - 12;
+        List<Object[]> parts = new ArrayList<>();
+        parts.add(new Object[] {round, Lettering.Ink.GREY});
+        int used = l.textWidth(round);
+        for (int i = 0; i < order.size(); i++) {
+            Combatant who = order.get(i);
+            String name = who.name;
+            int nw = l.textWidth(name) + 8;
+            if (x + used + nw > limit) break;
+            Lettering.Ink ink2 = i == 0 && mode != Mode.ANIMATE ? Lettering.Ink.YELLOW
+                    : who.isHero() ? Lettering.Ink.WHITE : Lettering.Ink.RED;
+            parts.add(new Object[] {name, ink2});
+            used += nw;
+        }
+        l.plate(c, 4, y, used + 14, Lettering.MENU_PITCH + 8);
+        int px = x;
+        for (Object[] part : parts) {
+            l.text(c, (String) part[0], px, y + 5, (Lettering.Ink) part[1]);
+            px += l.textWidth((String) part[0]) + 8;
+        }
+    }
+
+    private String skillHelp() {
+        List<Skill> skills = battle.availableSkills();
+        if (skills.isEmpty()) return message;
+        Skill skill = skills.get(Math.min(skillIndex, skills.size() - 1));
+        String reason = battle.unusableReason(skill);
+        return reason == null ? skill.description : reason + ".";
+    }
+
+    private String itemHelp(Game game) {
+        List<Item> items = items(game);
+        return items.isEmpty() ? message : items.get(Math.min(itemIndex, items.size() - 1)).description;
+    }
+
+    /** Command row (or the move in play) over the party's rows, in one compact plate along the bottom. */
+    private void nativePanel(Game game, SceneCanvas c, int w, int h) {
+        Lettering l = game.lettering;
+        int rows = battle.party.size() + 1;
+        int plateH = rows * Lettering.MENU_PITCH + 8;
+        int top = h - plateH - 4;
+        // As wide as its widest row: the command row or a party row with its tags.
+        int width = 84 + 168;
+        for (Combatant hero : battle.party) {
+            String tags = tags(hero);
+            if (!tags.isEmpty()) width = Math.max(width, 84 + 168 + l.textWidth(tags.toUpperCase(java.util.Locale.ROOT)));
+        }
+        int commandsWidth = 0;
+        for (String label : commands()) commandsWidth += l.textWidth(label.replace("!", "").toUpperCase(java.util.Locale.ROOT)) + 14;
+        width = Math.min(w - 8, Math.max(width, commandsWidth + 4) + 8);
+        l.plate(c, 4, top, width, plateH);
+        boolean choosing = mode == Mode.COMMAND || mode == Mode.SKILL || mode == Mode.ITEM
+                || mode == Mode.TARGET_FOE || mode == Mode.TARGET_ALLY;
+        int y = top + 5;
+        if (choosing && battle.actor() != null) {
+            List<String> commands = commands();
+            int x = 12;
+            for (int i = 0; i < commands.size(); i++) {
+                String label = commands.get(i).replace("!", "").toUpperCase(java.util.Locale.ROOT);
+                boolean enabled = !commands.get(i).equals("Flee") || battle.canFlee();
+                boolean selected = i == command;
+                int lw = l.textWidth(label);
+                if (selected) l.highlight(c, x - 3, y - 2, lw + 6, Lettering.MENU_PITCH + 1);
+                Lettering.Ink ink = !enabled ? Lettering.Ink.GREY
+                        : selected && (mode != Mode.COMMAND || ticks / 8 % 4 != 0) ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
+                l.text(c, label, x, y, ink);
+                x += lw + 14;
+            }
+        } else if (!action.isEmpty() && mode == Mode.ANIMATE) {
+            l.text(c, action, 12, y, Lettering.Ink.YELLOW);
+        }
+        for (int i = 0; i < battle.party.size(); i++) {
+            Combatant hero = battle.party.get(i);
+            int ry = y + (i + 1) * Lettering.MENU_PITCH;
+            boolean acting = battle.actor() == hero && choosing;
+            Lettering.Ink name = !hero.alive() ? Lettering.Ink.RED : acting ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
+            l.text(c, hero.name, 12, ry, name);
+            int bx = 84;
+            c.fill(bx, ry + 1, 82, 6, 0xFF000000);
+            int fill = hero.maxHp <= 0 ? 0 : (int) Math.round(80.0 * Math.max(0, hero.hp) / hero.maxHp);
+            int hpColour = hero.hp * 4 <= hero.maxHp ? 0xFFFC2400 : 0xFFFCFCFC;
+            c.fill(bx + 1, ry + 2, fill, 4, hpColour);
+            String hp = String.valueOf(Math.max(0, hero.hp));
+            l.text(c, hp, bx + 112 - l.textWidth(hp), ry, Lettering.Ink.WHITE);
+            l.text(c, "EP", bx + 120, ry, Lettering.Ink.YELLOW);
+            String ep = String.valueOf(hero.ep);
+            l.text(c, ep, bx + 158 - l.textWidth(ep), ry, Lettering.Ink.WHITE);
+            String tags = tags(hero).toUpperCase(java.util.Locale.ROOT);
+            if (!tags.isEmpty()) l.text(c, tags, bx + 168, ry, Lettering.Ink.YELLOW);
+        }
+        if (mode == Mode.SKILL) nativeList(game, c, top, skillLabels(), skillCosts(), skillEnabled(), skillIndex);
+        if (mode == Mode.ITEM) {
+            List<Item> items = items(game);
+            if (!items.isEmpty()) {
+                List<String> labels = new ArrayList<>();
+                List<String> counts = new ArrayList<>();
+                for (Item item : items) {
+                    labels.add(item.label);
+                    counts.add("X" + game.progress.count(item));
+                }
+                nativeList(game, c, top, labels, counts, null, Math.min(itemIndex, items.size() - 1));
+            }
+        }
+    }
+
+    private List<String> skillLabels() {
+        List<String> out = new ArrayList<>();
+        for (Skill skill : battle.availableSkills()) out.add(skill.label);
+        return out;
+    }
+
+    private List<String> skillCosts() {
+        List<String> out = new ArrayList<>();
+        for (Skill skill : battle.availableSkills()) {
+            out.add(skill.ep + "EP" + (skill.isTech() ? "X" + Integer.bitCount(skill.members) : ""));
+        }
+        return out;
+    }
+
+    private List<Boolean> skillEnabled() {
+        List<Boolean> out = new ArrayList<>();
+        for (Skill skill : battle.availableSkills()) out.add(battle.unusableReason(skill) == null);
+        return out;
+    }
+
+    /** A level-select style list standing on the bottom plate: the chosen row lit in yellow. */
+    private void nativeList(Game game, SceneCanvas c, int bottom, List<String> labels, List<String> right,
+            List<Boolean> enabled, int selected) {
+        Lettering l = game.lettering;
+        int rows = Math.min(8, labels.size());
+        int first = Math.max(0, Math.min(selected - rows / 2, labels.size() - rows));
+        int width = 0;
+        for (int i = 0; i < labels.size(); i++) {
+            width = Math.max(width, l.textWidth(labels.get(i)) + 16 + (right == null ? 0 : l.textWidth(right.get(i))));
+        }
+        int plateH = rows * Lettering.MENU_PITCH + 8;
+        int y = bottom - plateH - 2;
+        l.plate(c, 4, y, width + 18, plateH);
+        for (int r = 0; r < rows; r++) {
+            int i = first + r;
+            int ry = y + 5 + r * Lettering.MENU_PITCH;
+            boolean on = i == selected;
+            boolean ok = enabled == null || enabled.get(i);
+            if (on) l.highlight(c, 7, ry - 2, width + 12, Lettering.MENU_PITCH + 1);
+            Lettering.Ink ink = !ok ? Lettering.Ink.GREY : on ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE;
+            l.text(c, labels.get(i), 12, ry, ink);
+            if (right != null) l.text(c, right.get(i), 12 + width - l.textWidth(right.get(i)), ry, ink);
+        }
+    }
+
+    private static Lettering.Ink popupInk(int colour) {
+        if (colour == Ui.BAD) return Lettering.Ink.RED;
+        if (colour == Ui.GOLD) return Lettering.Ink.YELLOW;
+        return Lettering.Ink.WHITE;
     }
 
     private void turnStrip(Game game, SceneCanvas c, int w) {
@@ -819,7 +1024,8 @@ public final class BattleScreen implements Screen {
         int pose = ticks < 24 ? Heroes.WALK : Heroes.IDLE;
         if (!hero.alive()) pose = Heroes.DOWN;
         else if (look.hurt > 0) pose = Heroes.HURT;
-        else if (look.out > 0.1) pose = hero.hero.id == HeroId.TAILS ? Heroes.RUN : Heroes.ROLL;
+        // Super Sonic charges upright, so the golden form stays readable through a tech.
+        else if (look.out > 0.1) pose = hero.hero.id == HeroId.TAILS || hero.superForm ? Heroes.RUN : Heroes.ROLL;
         SceneDraw style = SceneDraw.plain();
         if (look.flash > 0 && look.flash % 4 < 2) style = style.withFlash(0xC0FFFFFF);
         if (hero.guarding && hero.alive()) style = style.withTint(0xFFB0C8FF);
@@ -892,7 +1098,10 @@ public final class BattleScreen implements Screen {
             }
             if (foe.fuse > 0) {
                 String fuse = String.valueOf(foe.fuse);
-                game.font.shadowed(c, fuse, (int) x - game.font.width(fuse) / 2, feet - height - 12,
+                if (game.lettering.menuReady()) {
+                    game.lettering.text(c, fuse, (int) x - game.lettering.textWidth(fuse) / 2, feet - height - 12,
+                            foe.fuse == 1 && ticks / 6 % 2 == 0 ? Lettering.Ink.RED : Lettering.Ink.YELLOW);
+                } else game.font.shadowed(c, fuse, (int) x - game.font.width(fuse) / 2, feet - height - 12,
                         foe.fuse == 1 ? (ticks / 6 % 2 == 0 ? Ui.BAD : Ui.GOLD) : Ui.GOLD);
             }
             statusMarks(game, c, foe, x, feet + 8);
@@ -915,6 +1124,16 @@ public final class BattleScreen implements Screen {
         if (who.stunned) { marks.add("Stun"); colours.add(Element.ELEC.color); }
         if (who.heldBy != null) { marks.add("Held"); colours.add(Ui.BAD); }
         if (who.empowered) { marks.add(who.kind != null && who.kind.signature == Kinds.SIG_SUPER ? "Gold" : "Rage"); colours.add(Ui.GOLD); }
+        if (game.lettering.menuReady()) {
+            int total = 0;
+            for (String mark : marks) total += game.lettering.textWidth(mark) + 6;
+            int px = (int) x - total / 2;
+            for (String mark : marks) {
+                game.lettering.text(c, mark, px, y, Lettering.Ink.YELLOW);
+                px += game.lettering.textWidth(mark) + 6;
+            }
+            return;
+        }
         int total = 0;
         for (String mark : marks) total += game.font.width(mark) + 4;
         int px = (int) x - total / 2;
@@ -1037,25 +1256,32 @@ public final class BattleScreen implements Screen {
      * from the right, then the bonus rows counting into the total.
      */
     private void drawResults(Game game, SceneCanvas c, int w, int h) {
+        // A centred block above the fighters' heads, as the act-clear tally stands clear of the player.
         int slide = Math.max(0, 24 - resultsAge) * 16;
         String heading = resultsHeading();
         String sub = heading.equals("VICTORY") ? "" : "DEFEATED";
-        game.results.heading(c, heading, sub, w / 2 + slide, 52);
+        game.results.heading(c, heading, sub, w / 2 + slide, 10);
         int rowsSlide = Math.max(0, 30 - resultsAge) * 16;
-        int left = w / 2 - 72 + rowsSlide;
-        game.results.row(c, "EXP BONUS", tallyXp, left, 108);
-        game.results.row(c, "RING BONUS", tallyRings, left, 124);
-        game.results.row(c, "TOTAL", tallyTotal, left, 144);
+        int top = sub.isEmpty() ? 42 : 64;
+        int left = w / 2 - Results.rowWidth() / 2 + rowsSlide;
+        game.results.row(c, "EXP BONUS", tallyXp, left, top);
+        game.results.row(c, "RING BONUS", tallyRings, left, top + 16);
+        game.results.row(c, "TOTAL", tallyTotal, left, top + 36);
         if (!tallied) return;
         List<String> lines = new ArrayList<>();
         for (Item item : battle.drops()) lines.add("Found a " + item.label + "!");
         lines.addAll(battle.levelUps());
         if (lines.isEmpty()) return;
-        int y = 168 - lines.size() * Font.LINE;
+        int y = top + 58;
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
-            game.font.shadowed(c, line, w / 2 - game.font.width(line) / 2, y + i * Font.LINE,
-                    line.contains("level") ? Ui.GOOD : Ui.TEXT);
+            if (game.lettering.menuReady()) {
+                game.lettering.text(c, line, w / 2 - game.lettering.textWidth(line) / 2, y + i * Lettering.MENU_PITCH,
+                        line.contains("level") ? Lettering.Ink.YELLOW : Lettering.Ink.WHITE);
+            } else {
+                game.font.shadowed(c, line, w / 2 - game.font.width(line) / 2, y + i * Font.LINE,
+                        line.contains("level") ? Ui.GOOD : Ui.TEXT);
+            }
         }
     }
 }

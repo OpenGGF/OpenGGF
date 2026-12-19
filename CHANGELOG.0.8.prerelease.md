@@ -2984,8 +2984,12 @@ under the matching area heading; see the
   its title card (the ROM's own card for S3K zones, a composed one for Sonic 1 and 2). Dual and
   Triple Techs charge in together with a screen shake and flash, bosses break apart in an
   explosion chain, and victory counts down an S3K-style results tally with the tally and
-  register sounds. The title wordmark, results and damage numbers use S3K's title-card, menu
-  and HUD lettering, and the "Start: skip" and field control hints now fade after a few seconds.
+  register sounds. Battles and dialogue now speak S3K's screen language: compact plates in the level
+  select's colours, its font for commands, names, HP/EP, messages and dialogue, the HUD's RINGS
+  counter, and a results tally laid out as a centred block above the fighters. Sonic 2 zones
+  announce themselves in Sonic 2's own title-card letters, and the title wordmark uses S3K's card
+  letters. Super Sonic stays visible through his transformation and techs, and the "Start: skip"
+  and field control hints fade after a few seconds.
 
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one

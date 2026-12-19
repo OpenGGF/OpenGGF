@@ -23,9 +23,14 @@ public final class Results {
      */
     public void heading(SceneCanvas c, String title, String sub, int centreX, int y) {
         if (lettering != null && lettering.titleFits(title) && lettering.titleFits(sub)) {
+            // One block, as the act results set SONIC GOT / THROUGH: the name from the block's left
+            // edge, the second line ending at its right edge.
             int tw = lettering.titleWidth(title);
-            lettering.title(c, title, centreX - tw / 2, y);
-            if (!sub.isEmpty()) lettering.title(c, sub, centreX - tw / 2 + 24, y + Lettering.TITLE_H);
+            int sw = sub.isEmpty() ? 0 : lettering.titleWidth(sub);
+            int block = Math.max(tw, sw + 24);
+            int left = centreX - block / 2;
+            lettering.title(c, title, left, y);
+            if (!sub.isEmpty()) lettering.title(c, sub, left + block - sw, y + Lettering.TITLE_H);
             return;
         }
         int tw = font.width(title) * 3;
@@ -39,9 +44,12 @@ public final class Results {
     }
 
     /** A bonus row: label in yellow at {@code x}, its count right-aligned {@value #ROW_WIDTH} pixels on. */
+    public static int rowWidth() { return ROW_WIDTH; }
+
     public void row(SceneCanvas c, String label, int value, int x, int y) {
         if (lettering != null && lettering.menuFits(label) && lettering.digitsReady()) {
-            lettering.menu(c, label, x, y, 1, true);
+            // The label sits on the digits' middle, as the tally's TIME BONUS does.
+            lettering.menu(c, label, x, y + 4, 1, true);
             String digits = String.valueOf(value);
             lettering.digits(c, digits, x + ROW_WIDTH - lettering.digitsWidth(digits), y, 0, 255);
             return;

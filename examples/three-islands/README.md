@@ -302,7 +302,7 @@ on the stock Sonic physics or the act's original horizontal route.
 `field:<zone>[:<fraction>]`, `travel:<zone>` (arrive through the loading screen; walk to
 start the arrival), `battle:<zone>[:KIND,...]`, `boss:<zone>`, `win`,
 `story:<scene>`, `level:<n>`, `seed:<n>` (battle RNG), `emeralds`, `gameover`, `ending`, `audiostate`,
-`routestats` and `trace` (each tick's screen and battle/dialogue state to storage as `trace.txt`, so
+`routestats`, `quiet` (capture mode: control hints stay off screen) and `trace` (each tick's screen and battle/dialogue state to storage as `trace.txt`, so
 capture scripts can press buttons when the game is waiting)
 (zones: `ghz slz syz ehz cpz mcz aiz hcz lbz dez`). For example:
 
@@ -337,8 +337,10 @@ java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$
 
 ## Known limits
 
-- Sonic 1 and 2 zones' arrival cards borrow the S3K card banner, whose art carries the
-  SONIC 3 & KNUCKLES legend. The title-card letters have no J, Q, W or X.
+- Arrival cards: S3K zones play the ROM's own card; Sonic 2 zones set their name in Sonic 2's
+  title-card letters without a banner; Sonic 1 zones have none (the engine has no Sonic 1 lettering yet).
+- Battle, dialogue and results text uses S3K's level-select font, which has only capitals, digits
+  and `* : .`; the few other marks (! ? ' , - and so on) are drawn in its own stroke style.
 
 - Green Hill and Star Light are hand-drawn maps; other regions still use simpler ROM texture
   composition around their authored room graphs.

@@ -157,6 +157,7 @@ public final class IslandsScene implements ModScene, DebuggableScene {
                     game.replayStory(parts[1], under, () -> game.swap(under));
                 }
                 case "trace" -> game.startTrace();
+                case "quiet" -> game.setQuiet();
                 case "seed" -> game.progress.rng.restore(Long.parseLong(parts[1]));
                 case "level" -> {
                     int level = Integer.parseInt(parts[1]);

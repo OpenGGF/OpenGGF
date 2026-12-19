@@ -84,7 +84,8 @@ public final class Game {
         this.font = new Font(font);
         this.ui = new Ui(this.font);
         this.art = new Art(ctx.art(), this::ticks, ctx.ownerModId());
-        this.lettering = new threeislands.view.Lettering(art.has("s3k") ? art.rom("s3k") : null);
+        this.lettering = new threeislands.view.Lettering(art.has("s3k") ? art.rom("s3k") : null,
+                art.has("s2") ? art.rom("s2") : null);
         this.results = new threeislands.view.Results(this.font, lettering);
         this.heroes = new Heroes(art);
         this.enemies = new EnemyArt(art, heroes);
@@ -110,6 +111,13 @@ public final class Game {
     public int width() { return ctx.width(); }
     public int height() { return ctx.height(); }
     public long ticks() { return ticks; }
+
+    /** Capture mode (debug jump {@code quiet}): control hints stay off screen. */
+    private boolean quiet;
+
+    public boolean quiet() { return quiet; }
+
+    public void setQuiet() { quiet = true; }
 
     /** Starts the capture trace: each tick's screen and state, written to storage as trace.txt. */
     public void startTrace() {

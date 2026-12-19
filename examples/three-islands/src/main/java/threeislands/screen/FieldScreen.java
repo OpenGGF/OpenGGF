@@ -481,7 +481,7 @@ public final class FieldScreen implements Screen {
         }
         Field.Spot nearby = field.nearby(ticks);
         // The controls line shows for the first few seconds in an area, then only beside things to use.
-        if (nearby != null || ticks < 180) {
+        if (nearby != null || (ticks < 180 && !game.quiet())) {
             String prompt = nearby != null ? "A / Enter: " + nearby.label : "Arrows: explore   Shift: run   M: menu / journal";
             c.fill(0, h - 17, w, 17, 0xE0102030);
             game.font.centered(c, prompt, w / 2, h - 12, nearby != null ? Ui.GOLD : Ui.TEXT);
