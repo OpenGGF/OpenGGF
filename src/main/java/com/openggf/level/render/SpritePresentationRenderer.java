@@ -184,16 +184,16 @@ public final class SpritePresentationRenderer {
         drawNative(graphics, frame, cameraX, cameraY, visible, runtime, 0);
     }
 
-    /** Replay camera-relative tiles into a raster extending inset pixels left of that camera. */
+    /** Replay into a picture extending {@code inset} pixels left of the simulation camera. */
     public static void drawNative(GraphicsManager graphics, Frame frame, int cameraX, int cameraY,
                                   Predicate<Layer> visible, com.openggf.game.mutators.LivePresentationRuntime runtime,
                                   int inset) {
         if (SpritePresentation.isPreparing(graphics)) {
-            draw(graphics, frame, cameraX, cameraY, visible, runtime);
+            draw(graphics, frame, cameraX, cameraY, visible, runtime, inset);
             return;
         }
         try {
-            frame = projectHud(graphics, frame, runtime, inset);
+            frame = projectHud(graphics, frame, runtime);
             if (runtime != null && !runtime.trails().isEmpty()) drawTrails(graphics, frame, cameraX, cameraY, visible, runtime, inset);
             Frame picture = frame;
             satAccess(graphics).replayNativePicture(picture, (first, end, step) ->
@@ -220,7 +220,7 @@ public final class SpritePresentationRenderer {
     public static void draw(GraphicsManager graphics, Frame frame, int cameraX, int cameraY,
                             Predicate<Layer> visible, com.openggf.game.mutators.LivePresentationRuntime runtime, int inset) {
         try {
-            frame = projectHud(graphics, frame, runtime, inset);
+            frame = projectHud(graphics, frame, runtime);
             if (runtime != null && !runtime.trails().isEmpty())
                 drawTrails(graphics, frame, cameraX, cameraY, visible, runtime, inset);
             drawPicture(graphics, frame, cameraX, cameraY, visible, runtime, 1, inset);
@@ -230,12 +230,10 @@ public final class SpritePresentationRenderer {
         }
     }
 
-    private static Frame projectHud(GraphicsManager graphics, Frame frame,
-                                    LivePresentationRuntime runtime, int inset) {
-        int rasterOffsetX = SpriteMotionInternalAccess.cameraOffset(graphics).x() - inset;
+    private static Frame projectHud(GraphicsManager graphics, Frame frame, LivePresentationRuntime runtime) {
         return runtime == null
-                ? HudProfileAccess.projectPresentation(graphics, frame, rasterOffsetX)
-                : HudProfileAccess.projectPresentation(runtime.world(), frame, rasterOffsetX);
+                ? HudProfileAccess.projectPresentation(graphics, frame)
+                : HudProfileAccess.projectPresentation(runtime.world(), graphics, frame);
     }
 
     private static void drawTrails(GraphicsManager graphics, Frame current, int cameraX, int cameraY,
@@ -326,8 +324,9 @@ public final class SpritePresentationRenderer {
                     }
                 }
                 if (index == end) break;
+                var layer = frame.layer(index);
                 var subject = frame.subject(index);
-                if (!visible.test(frame.layer(index)) || subject.suppressed()) continue;
+                if (!visible.test(layer) || subject.suppressed()) continue;
                 var body = subject.body();
                 var transform = policies.isEmpty() || body == null ? SpritePictureTransform.IDENTITY
                         : transforms.computeIfAbsent(body,
@@ -336,6 +335,9 @@ public final class SpritePresentationRenderer {
                 var operation = frame.pixelOperation(index);
                 boolean shadow = operation == SpriteSatEntry.PixelOperation.SHADOW_15;
                 float left = frame.x(index), top = frame.y(index), width = frame.width(index), height = frame.height(index);
+                // The picture's inset can change between publication and replay, even
+                // within one tick. SpriteMotionProjection already cancels camera motion.
+                if (layer.isHud()) left -= inset;
                 int rowStart = frame.rowStart(index), rowEnd = frame.rowEnd(index);
                 boolean clipped = rowStart > 0 || rowEnd < 8;
                 float[] quad = pictureGeometry || shadow

@@ -163,6 +163,10 @@ sprites : tile + ownerD (FOLLOW) | tile + camD (SCREEN, cancels the flush offset
 
 - A camera-followed player has `ownerStep == cameraStep`, so it stays exactly where the latest
   picture puts it.
+- In `NATIVE` widescreen the flush origin also subtracts the picture's left margin. At a level
+  edge that margin can change between pictures while the scenery holds still. Native sprite
+  admission uses the collection camera. The admitted HUD tiles and counters store picture
+  coordinates, so replay subtracts the displayed margin once and `camD` still cancels camera motion.
 - Terrain, the priority FBO, the waterline, zone features and debug geometry all shift by the same
   integer `camD`, so priority composition stays aligned.
 - At `alpha = 1` (`PictureSelection.LATEST`) the exact path runs unchanged. `Between` with zero

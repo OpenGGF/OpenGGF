@@ -2469,9 +2469,12 @@ under the matching area heading; see the
   uncollected ring in a dormant group at its original spacing. Title cards and
   results screens time their exits from the game's own screen rather than the
   picture, and results screens and title, level select and save menus sit centred
-  in the wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
-  a locked boss arena. Where the wider picture holds still against the level's edge (the
-  start and end of an act, or a narrow arena) while the original screen moves inside it,
+  in the wider picture instead of one margin's width to the right. The HUD stays
+  fully visible when the wider picture slides to frame a locked boss arena.
+  With interpolation on, the HUD stays in place at either anchor when the camera
+  starts following Knuckles in Angel Island Act 1. Where the wider picture
+  holds still against the level's edge (the start and end of an act, or a
+  narrow arena) while the original screen moves inside it,
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
   Island foreground plants, Flying Battery and Sky Sanctuary clouds) hold still with it
   instead of scrolling behind a still foreground, and resume from the same place when the
