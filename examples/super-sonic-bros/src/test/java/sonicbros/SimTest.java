@@ -46,6 +46,20 @@ class SimTest {
         }
     }
 
+    @Test void countdownSoundsLikeTheDeathEggTunnelLauncher() {
+        Match m = cpuMatch("sonic", "knuckles", new Rules(), 1);
+        Pad[] pads = {Pad.none(), Pad.none()};
+        java.util.List<String> heard = new java.util.ArrayList<>();
+        while (m.countdown > 0) {
+            m.step(pads);
+            for (Event e : m.events) {
+                if (e.type() == Event.SOUND) heard.add(m.countdown + ":" + Integer.toHexString(e.a()));
+            }
+        }
+        // sfx_LaunchReady ($A7) on 3, 2 and 1, sfx_LaunchGo ($AD) on GO
+        assertEquals(List.of("160:a7", "110:a7", "60:a7", "10:ad"), heard);
+    }
+
     @Test void knockbackGrowsWithDamageAndShrinksWithWeight() {
         double low = Knockback.of(12, 20, 100, 30, 100);
         double high = Knockback.of(12, 120, 100, 30, 100);
