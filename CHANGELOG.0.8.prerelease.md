@@ -2992,7 +2992,8 @@ under the matching area heading; see the
   the water and show the act's own underwater scenery below it, where Hydrocity used to show a
   dark wall. Sandopolis worlds use the zone's own sunset and dunes, and procedural skies are
   dithered rather than banded. Landing seeks open ground with sky above (it used to set down
-  inside Aquatic Ruin's waterfalls), and the launch keeps the planet in view on the way out.
+  inside Aquatic Ruin's waterfalls), and the launch keeps the planet in view on the way out. A
+  distant Sandworm can burrow along the horizon behind the colossus (`farworm`).
 
 - **Sonic Survivors** now looks like a Sonic 2 mode. The HUD uses Sonic 2's yellow TIME and
   RINGS labels and counter digits, with short level and Fever meters. Announcements appear one

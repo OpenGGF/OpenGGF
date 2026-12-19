@@ -251,7 +251,8 @@ Staging commands for footage (positions are pixels from the centre of the view):
 harmless. On a planet: `cam:follow|hold`, `cam:ship:dx:dy`, `cam:sea:dx:dy` (water surface
 `dy` pixels below the top of the view), `cam:pan:dx:dy:ticks`, `ship:dx:dy`,
 `ship:flat[:dy[:sea]]` (park over the levellest open ground, or a shallow seabed),
-`spawn:fauna:count:scale:dx:dy[:vx]` (a herd, flock or school) and `worm[:dx[:dir]]`. In
+`spawn:fauna:count:scale:dx:dy[:vx]` (a herd, flock or school), `worm[:dx[:dir]]` and
+`farworm[:sx[:dir[:scale[:row]]]]` (a distant worm burrowing along background row `row`). In
 space: `wing[:n[:hull]]` (a pirate wing in formation), `face:i|station` and `dive:i`.
 
 ## Art failure classification

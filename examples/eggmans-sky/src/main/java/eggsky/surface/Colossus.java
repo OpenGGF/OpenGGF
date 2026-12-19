@@ -152,7 +152,7 @@ final class Colossus {
         }
     }
 
-    private SceneSpriteSet sprites(Game g) {
+    SceneSpriteSet sprites(Game g) {
         if (art == null) {
             FaunaDef def = g.art.fauna.byKey("sandworm");
             if (def == null || g.art.rom(def.game()) == null) {

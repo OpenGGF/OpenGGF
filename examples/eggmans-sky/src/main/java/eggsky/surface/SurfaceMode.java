@@ -112,6 +112,12 @@ public final class SurfaceMode implements Mode {
     private float descentTargetY;
     private final Sea sea;
     private final Colossus colossus = new Colossus();
+    private final FarWorm farWorm = new FarWorm();
+    /** Background row the distant worm burrows along, and the dune layer's scroll when it started. */
+    private int farWormRow;
+    private double farWormScroll0;
+    /** Screen y of the backdrop's top in the last drawn frame. */
+    private int lastBgY;
     // Staged camera (debug "cam"): 0 follows the pod, 1 holds still, 2 pans.
     private int camMode;
     private float panFromX;
@@ -458,6 +464,7 @@ public final class SurfaceMode implements Mode {
         }
         sea.update(this, g, ship, rng);
         colossus.update(this, g, ship);
+        farWorm.update();
         if (phase == PLAY && !colossus.active() && planet.spec.biome.flora() == eggsky.world.Biome.FLORA_DESERT
                 && Colossus.wakes(rng, ship, terrain)) {
             int dir = rng.chance(0.5) ? 1 : -1;
@@ -2014,6 +2021,13 @@ public final class SurfaceMode implements Mode {
                 }
                 return true;
             }
+            case "farworm" -> {
+                // farworm:sx:dir:scale:row - a distant worm burrowing along background row {@code row}.
+                farWormRow = (int) arg(p, 4, 262);
+                farWormScroll0 = bandScroll(g, farWormRow);
+                farWorm.start(arg(p, 1, 0), (int) arg(p, 2, 1), arg(p, 3, 1.4f));
+                return true;
+            }
             case "worm" -> {
                 int dir = (int) arg(p, 2, 1);
                 float x = p.length > 1 ? camX + arg(p, 1, 0) : ship.x - dir * 150;
@@ -2153,6 +2167,8 @@ public final class SurfaceMode implements Mode {
         float cx = camX - shakeX;
         float cy = camY - shakeY;
         drawSky(g, c, tint, cx, cy);
+        farWorm.draw(g, colossus.sprites(g), c, lastBgY + farWormRow, (float) (bandScroll(g, farWormRow) - farWormScroll0),
+                planet.skyBottom, tint);
         sea.drawDepths(c, g, cy, skyScrollX + terrain.dx(camX, cx), tint);
         drawTerrain(g, c, tint, cx, cy);
         int entityTint = tint;
@@ -2330,6 +2346,7 @@ public final class SurfaceMode implements Mode {
         // The scenery's bottom sits at the screen's bottom when the camera is at the planet's usual
         // ground level, and drifts slowly with altitude.
         int bgY = Math.round(g.height - bgH + (planet.groundLevel - g.height * 0.62f - cy) * 0.12f);
+        lastBgY = bgY;
         int skyRows = planet.skyRows;
         if (skyRows > 0) {
             // Grade the open sky from the zenith to a paler horizon where the scenery starts.
@@ -2382,6 +2399,16 @@ public final class SurfaceMode implements Mode {
         if (below < g.height) {
             c.fill(0, (int) below, g.width, g.height - (int) below + 1, Colour.lerp(bottom, 0xFF101020, space * 0.85f));
         }
+    }
+
+    /** Horizontal scroll of the background band holding row {@code row}, in that band's pixels. */
+    private double bandScroll(Game g, int row) {
+        for (SceneBackdrop.Band band : planet.bands) {
+            if (row >= band.top() && row < band.top() + band.height()) {
+                return skyScrollX * band.speed() + band.drift() * g.ticks;
+            }
+        }
+        return 0;
     }
 
     private void drawTerrain(Game g, SceneCanvas c, int tint, float cx, float cy) {
