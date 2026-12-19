@@ -2,6 +2,8 @@ package eggsky.surface;
 
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.scene.SceneAccessoryPose;
+import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.scene.SceneSpriteSet;
 import eggsky.core.Rng;
@@ -334,6 +336,27 @@ public final class Hero {
             return;
         }
         String set = kind == TAILS ? "tails" : kind == KNUCKLES ? "knuckles" : "sonic";
+        int animId = bodyAnimation();
+        SceneSpriteSet chars = s.game.art.set(set);
+        SceneSprite pose = pose(chars, animId, ticks);
+        if (kind == TAILS) {
+            drawTail(s.game.art.s3k(), c, animId, sx, sy - 16, style, ticks, vx, vy);
+        }
+        if (pose != null) {
+            c.draw(pose, sx, sy - 16, style);
+        } else {
+            c.fill((int) sx - 8, (int) sy - 30, 16, 30, kind == KNUCKLES ? 0xFFE03030 : 0xFF3050FF);
+        }
+        if (kind == SUPER && ticks % 3 == 0) {
+            s.particles.add(x + rng.range(-12f, 12f), y - rng.range(0f, 30f), 0, -0.5f, 0, 2, 0xFFFFFFA0, 20, true);
+        }
+        if (state == WINDUP && (ticks / 3) % 2 == 0) {
+            s.game.font.centre(c, "!", (int) sx, (int) sy - 48, 0xFFFFE040);
+        }
+    }
+
+    /** The ROM player animation the body shows (TailsAni_/SonAni_/KnuxAni_ ids). */
+    int bodyAnimation() {
         int animId;
         if (state == RETREAT || hurtTicks > 0) {
             animId = A_HURT;
@@ -350,25 +373,24 @@ public final class Hero {
         } else {
             animId = A_WAIT;
         }
-        SceneSpriteSet chars = s.game.art.set(set);
-        SceneSprite pose = pose(chars, animId, ticks);
-        if (kind == TAILS) {
-            SceneSpriteSet tails = s.game.art.set("tails_tails");
-            if (tails != null && tails.frameCount() > 0x26) {
-                SceneSprite tail = tails.frame(0x22 + (int) ((ticks / 3) % 5));
-                c.draw(tail, sx, sy - 16, style);
-            }
+        return animId;
+    }
+
+    /**
+     * Tails' tails as Obj_Tails_Tail draws them (sonic3k.asm:30057-30111): at the body's own
+     * position and facing (it copies x_pos, y_pos and status from Tails), with the script that
+     * Obj_Tails_Tail_AniSelection (sonic3k.asm:30116) picks for the body's animation. Flying
+     * (TailsAni_Fly) spins AniTails_Tail0B, frames $27/$28; hurt (TailsAni_Hurt) selects
+     * AniTails_Tail00, the blank frame, so no tail is drawn ("Anim - Tails Tail.asm":15, 26).
+     */
+    static void drawTail(SceneRomArt rom, SceneCanvas c, int animId, float x, float y, SceneDraw style, long ticks,
+            float vx, float vy) {
+        if (rom == null) {
+            return;
         }
-        if (pose != null) {
-            c.draw(pose, sx, sy - 16, style);
-        } else {
-            c.fill((int) sx - 8, (int) sy - 30, 16, 30, kind == KNUCKLES ? 0xFFE03030 : 0xFF3050FF);
-        }
-        if (kind == SUPER && ticks % 3 == 0) {
-            s.particles.add(x + rng.range(-12f, 12f), y - rng.range(0f, 30f), 0, -0.5f, 0, 2, 0xFFFFFFA0, 20, true);
-        }
-        if (state == WINDUP && (ticks / 3) % 2 == 0) {
-            s.game.font.centre(c, "!", (int) sx, (int) sy - 48, 0xFFFFE040);
+        SceneAccessoryPose tail = rom.characterAccessoryPose("tails", animId, -1, ticks, style.flipX(), vx, vy);
+        if (tail != null) {
+            c.draw(tail.sprite(), x, y, style.withFlipX(tail.flipX()).withFlipY(tail.flipY()));
         }
     }
 

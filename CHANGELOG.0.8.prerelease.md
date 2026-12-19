@@ -3011,7 +3011,9 @@ under the matching area heading; see the
   Knuckles' intro plane (the propeller used to draw at the plane's centre, and in space the plane
   flew tail-first). Marble Ruins worlds show their lava pools (Sonic 1's detached zone art now
   carries each animated tile's first frame, as a normal level load does), and Magma Cavern skies
-  are procedural instead of Lava Reef act 2's background, whose unloaded tiles showed stray digits. Holding Up on the hover
+  are procedural instead of Lava Reef act 2's background, whose unloaded tiles showed stray digits.
+  Tails flies with Sonic 3 & Knuckles' spinning flight tails and shows none while hurt, instead of
+  a look-up tail that stuck out behind him. Holding Up on the hover
   cushion now climbs off it (the cushion spring used to cancel Up about 28 pixels above the
   ground), and the "planet discovered" banner no longer follows you into orbit. New staging
   debug commands (`cine`, `cam`, `ship:flat`, `spawn`, `worm`, `wing`, `face`, `dive`) let
