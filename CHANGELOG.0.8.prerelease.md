@@ -3010,7 +3010,8 @@ under the matching area heading; see the
   cushion now climbs off it (the cushion spring used to cancel Up about 28 pixels above the
   ground), and the "planet discovered" banner no longer follows you into orbit. New staging
   debug commands (`cine`, `cam`, `ship:flat`, `spawn`, `worm`, `wing`, `face`, `dive`) let
-  capture tools film the Door 24 trailer from real gameplay. Its wordmark, HUD, menus and station screens now
+  capture tools film the Door 24 trailer from real gameplay; `storm:warn` and `pirates:alert`
+  stage a storm or a pirate/Tornado encounter with its natural warning, banner and system voice. Its wordmark, HUD, menus and station screens now
   use Sonic 3 & Knuckles' own title-card and level-select lettering. Sea worlds open a sky above
   the water and show the act's own underwater scenery below it, where Hydrocity used to show a
   dark wall. Sandopolis worlds use the zone's own sunset and dunes, and procedural skies are

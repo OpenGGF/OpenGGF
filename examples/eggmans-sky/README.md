@@ -244,7 +244,8 @@ planet remixed from every supplied biome, and a save round trip.
 
 Debug commands (for capture tools and tests, through `DebuggableScene`): `new[:seed]`,
 `planet:i[:seed]`, `biome:game:zone:act[:seed]`, `space[:i]`, `station`, `galaxy`, `rich`,
-`wanted:n`, `storm`, `night`, `pirates[:tornado]` and `title`.
+`wanted:n`, `storm` (`storm:warn` runs the natural approach: warning, then the announced storm),
+`night`, `pirates[:tornado][:alert]` (`alert` announces it like a natural encounter) and `title`.
 
 Staging commands for footage (positions are pixels from the centre of the view):
 `cine[:on|off]` hides the HUD, prompts, toasts and the system voice, and makes staged hazards

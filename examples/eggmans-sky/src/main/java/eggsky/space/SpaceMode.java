@@ -774,13 +774,26 @@ public final class SpaceMode implements Mode {
         return false;
     }
 
-    /** Debug: a pirate squad (or the Tornado) right now. */
-    public void debugPirates(Game g, boolean tornado) {
+    /**
+     * Debug: a pirate squad (or the Tornado) right now; with {@code alert}, announced as a natural
+     * encounter is (banner, siren and system voice).
+     */
+    public void debugPirates(Game g, boolean tornado, boolean alert) {
         if (tornado) {
             spawnEnemy(g, true);
+            if (alert) {
+                g.banner(VoiceLine.TORNADO, "THE TORNADO!", "Sonic and Tails are on your tail", 0xFF4080FF);
+                g.sound.music(Sound.M_BOSS);
+                combatMusic = true;
+                return;
+            }
         } else {
             for (int i = 0; i < 3; i++) {
                 spawnEnemy(g, false);
+            }
+            if (alert) {
+                g.banner(VoiceLine.PIRATES, "PIRATES INBOUND!", "3 badnik raiders", 0xFFFF5050);
+                g.sound.sfx(Sound.SIREN, 60);
             }
         }
         combatMusic = true;
