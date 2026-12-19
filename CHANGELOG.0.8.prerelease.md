@@ -3022,6 +3022,8 @@ under the matching area heading; see the
   so it no longer hides the creature, plant or rock being scanned, and a creature staged with
   `spawn` from another game's zone (a Pointdexter on a Labyrinth world) takes its home zone's
   palette instead of drawing fully transparent.
+  The title menu no longer lists *Play Sonic 3 & Knuckles*: Back (B, X, Backspace or a right
+  click) on the title returns to the stock game, and holding Escape still reaches the master title.
   Its wordmark, HUD, menus and station screens now
   use Sonic 3 & Knuckles' own title-card and level-select lettering; the wider letters wrap
   in the controls reminder, the visor card and the intro log instead of running off screen. Sea worlds open a sky above
