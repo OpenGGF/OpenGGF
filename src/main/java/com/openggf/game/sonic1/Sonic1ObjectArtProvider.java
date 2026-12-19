@@ -140,20 +140,18 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load signpost art
         loadSignpostArt(art);
 
-        // Load bridge art (GHZ) - also used by Scenery 0x1C subtype 3
-        loadBridgeArt(art);
-
-        // Load SLZ cannon art (fireball launcher base, used by Scenery 0x1C subtypes 0-2)
-        loadSlzCannonArt(art);
-
-        // Load GHZ edge wall art
-        loadGhzEdgeWallArt(art);
-
-        // Load purple rock art (GHZ)
-        loadPurpleRockArt(art);
-
-        // Load breakable wall art (GHZ/SLZ)
-        loadBreakableWallArt(art, zoneIndex);
+        // PLC_GHZ/PLC_GHZ2 and PLC_SLZ2 (_inc/Pattern Load Cues.asm). The editor
+        // previews Scenery with the bridge stump even for SLZ launcher placements.
+        // LevelManager uses -1 for authored stages, which have no native PLC restrictions.
+        boolean ghz = zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_GHZ;
+        boolean slz = zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_SLZ;
+        if (ghz || slz) loadBridgeArt(art);
+        if (slz) loadSlzCannonArt(art);
+        if (ghz) {
+            loadGhzEdgeWallArt(art);
+            loadPurpleRockArt(art);
+        }
+        if (ghz || slz) loadBreakableWallArt(art, zoneIndex);
 
         // Load spike art
         loadSpikeArt(art);
@@ -180,26 +178,17 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load Crabmeat art (GHZ/SYZ badnik + projectile)
         loadCrabmeatArt(art);
 
-        // Load Chopper art (GHZ badnik)
-        loadChopperArt(art);
-
-        // Load Motobug art (GHZ badnik + exhaust smoke)
-        loadMotobugArt(art);
-
-        // Load Newtron art (GHZ badnik - two subtypes: walking + missile-firing)
-        loadNewtronArt(art);
-
-        // Load Caterkiller art (MZ/SBZ badnik - segmented worm)
+        // PLC_GHZ, PLC_MZ and PLC_SYZ each have exclusive enemies. Keep shared
+        // sheets (including Yadrin and Caterkiller) and the authored-zone roster.
+        if (ghz) {
+            loadChopperArt(art);
+            loadMotobugArt(art); // also supplies the exhaust smoke
+            loadNewtronArt(art);
+        }
         loadCaterkillerArt(art);
-
-        // Load Batbrain/Basaran art (MZ badnik - ceiling bat)
-        loadBatbrainArt(art);
-
-        // Load Yadrin art (SYZ badnik - spiky hedgehog)
+        if (zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_MZ) loadBatbrainArt(art);
         loadYadrinArt(art);
-
-        // Load Roller art (SYZ badnik - rolling armadillo)
-        loadRollerArt(art);
+        if (zoneIndex < 0 || zoneIndex == Sonic1Constants.ZONE_SYZ) loadRollerArt(art);
 
         // Load results screen art (reuses title card + HUD text)
         loadResultsScreenArt(art);

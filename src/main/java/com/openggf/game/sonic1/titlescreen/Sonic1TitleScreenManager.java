@@ -722,6 +722,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
         // Render visible tile rows: 29 rows (28 + 1 for sub-tile Y offset at top/bottom)
         int visibleRows = Math.min(29, mapHeight);
+        int tileColumns = bgTileColumns(viewportWidth());
 
         for (int ty = 0; ty < visibleRows; ty++) {
             // Stop before the nametable wraps vertically. Without this, the bottom
@@ -754,16 +755,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
             int bgPixelPos = -(int) bgScroll;
 
             int subTileX = bgPixelPos & 7;
-            int startTileX = bgPixelPos >> 3;
-
-            // bgTileColumns() returns 42 at native 320 — byte-identical at native width.
-            int tileColumns = bgTileColumns(viewportWidth());
+            int mapTileX = Math.floorMod(bgPixelPos >> 3, mapWidth);
+            int rowStart = mapTileY * mapWidth;
             for (int screenTile = 0; screenTile < tileColumns; screenTile++) {
-                int mapTileX = startTileX + screenTile;
-                // Wrap horizontally within the nametable
-                mapTileX = ((mapTileX % mapWidth) + mapWidth) % mapWidth;
-
-                int idx = mapTileY * mapWidth + mapTileX;
+                int idx = rowStart + mapTileX;
+                if (++mapTileX == mapWidth) mapTileX = 0;
                 if (idx < 0 || idx >= map.length) {
                     continue;
                 }
@@ -854,67 +850,49 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         dataLoader.cacheGhzToGpu(gm);
         dataLoader.cacheForegroundToGpu(gm);
 
-        // --- Render Plane B (GHZ background, unless overridden) ---
-        if (backgroundOverride != null
-                && backgroundOverride.draw(gm, viewportWidth(), paletteFadeMode(), paletteFadeSteps())) {
-            // The override may have drawn with its own palette lines; restore the title's.
+        boolean overridden = backgroundOverride != null
+                && backgroundOverride.draw(gm, viewportWidth(), paletteFadeMode(), paletteFadeSteps());
+        if (overridden) {
+            // The override may have drawn with its own palette lines. Restore the title's.
             dataLoader.cachePalettesToGpu(gm, paletteFadeMode(), paletteFadeSteps());
-        } else {
-            gm.beginPatternBatch();
-            renderPlaneB(gm);
-            gm.flushPatternBatch();
-            // Flush Plane B to framebuffer before Plane A starts (matches S2 pattern)
-            gm.flushScreenSpace();
         }
+        drawTitleLayers(gm, !overridden);
+    }
 
-        // --- Render Plane A upper portion (behind sprites) ---
-        // The original game uses a "sprite line limiter" (M_PSB_Limiter) to mask
-        // Sonic's sprite below screen Y 104 via the VDP per-scanline sprite limit.
-        // We replicate this by splitting Plane A at tile row 9 (screen Y 104 = startPixelY + 9*8).
-        // Rows 0-8 render behind Sonic; rows 9+ render in front.
+    /** Draw in ROM order, draining queued patterns only at the sprite scissor boundaries. */
+    private void drawTitleLayers(GraphicsManager gm, boolean drawBackground) {
+        dataLoader.cacheTmToGpu(gm);
         gm.beginPatternBatch();
-        renderPlaneA(gm, 0, PLANE_A_SPLIT_ROW);
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
+        if (drawBackground) renderPlaneB(gm);
 
-        // --- Render sprites ---
-        gm.beginPatternBatch();
-
-        // TitleSonic sprite (only visible when not in delay state)
-        // xOffset() == 0 at native 320 — byte-identical at native width.
+        // M_PSB_Limiter masks Sonic behind the ribbon from screen Y 104 (tile row 9).
+        // During the initial delay there is no sprite to split the two halves of Plane A.
+        int firstRow = 0;
         if (sonicRoutine >= 4 && sonicSpriteRenderer != null && sonicSpriteRenderer.isReady()) {
-            int screenX = xOffset() + SONIC_X - 128; // VDP to screen coords, centred in viewport
+            renderPlaneA(gm, 0, PLANE_A_SPLIT_ROW);
+            gm.flushPatternBatch();
+            gm.flushScreenSpace();
+
+            int screenX = xOffset() + SONIC_X - 128;
             int screenY = sonicScreenY - 128;
             enableSpriteLimiterScissor(gm);
-            resolveTitleCharacters();
-            if (titleLead == null || !titleLead.draw(TitlePart.BODY, sonicAnimFrame, screenX, screenY))
-                sonicSpriteRenderer.drawFrameIndex(sonicAnimFrame, screenX, screenY);
-            // Pattern draws are queued commands: they only reach GL in
-            // flushScreenSpace(), so the scissor must still be active here.
-            gm.flushPatternBatch();
-            gm.flushScreenSpace();
-            gm.disableScissor();
+            try {
+                gm.beginPatternBatch();
+                resolveTitleCharacters();
+                if (titleLead == null || !titleLead.draw(TitlePart.BODY, sonicAnimFrame, screenX, screenY)) {
+                    sonicSpriteRenderer.drawFrameIndex(sonicAnimFrame, screenX, screenY);
+                }
+                gm.flushPatternBatch();
+                gm.flushScreenSpace();
+            } finally {
+                gm.disableScissor();
+            }
+            firstRow = PLANE_A_SPLIT_ROW;
+            gm.beginPatternBatch();
         }
 
-        gm.flushPatternBatch();
-
-        // --- Render Plane A lower portion (in front of sprites) ---
-        // Replicates the visual effect of M_PSB_Limiter masking Sonic below
-        // the logo's mid-section (red ribbon / "THE HEDGEHOG" text).
-        gm.beginPatternBatch();
-        renderPlaneA(gm, PLANE_A_SPLIT_ROW, dataLoader.getPlaneAHeight());
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
-
-        // TM uses title foreground patterns, render separately
-        gm.beginPatternBatch();
-
-        // Note: "PRESS START BUTTON" is disabled - that text is from the Sonic 1 beta.
-        // Mappings and draw method are retained for potential future use.
-
-        // "TM" symbol - always visible
+        renderPlaneA(gm, firstRow, dataLoader.getPlaneAHeight());
         drawTMSymbol(gm);
-
         gm.flushPatternBatch();
     }
 
@@ -949,29 +927,12 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
     private void drawSegaLogo(GraphicsManager gm) {
         dataLoader.cacheSegaLogoToGpu(gm, segaLogoFadeMode(), segaLogoFadeTimer);
-        drawSegaLogoScan(gm);
-        int[] map = dataLoader.getSegaLogoMap();
-        if (map == null || map.length == 0) {
-            return;
-        }
+        int x = xOffset();
         gm.beginPatternBatch();
-        int width = dataLoader.getSegaLogoWidth();
-        int height = dataLoader.getSegaLogoHeight();
-        for (int ty = 0; ty < height; ty++) {
-            for (int tx = 0; tx < width; tx++) {
-                int word = map[ty * width + tx];
-                if (word == 0) {
-                    continue;
-                }
-                reusableDesc.set(word);
-                int tileIndex = reusableDesc.getPatternIndex();
-                gm.renderPatternWithId(
-                        Sonic1TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + tileIndex,
-                        reusableDesc,
-                        xOffset() + tx * 8,
-                        ty * 8);
-            }
-        }
+        drawSegaLogoMap(gm, dataLoader.getSegaLogoScanMap(), dataLoader.getSegaLogoScanWidth(),
+                dataLoader.getSegaLogoScanHeight(), x + SEGA_LOGO_SCAN_X, SEGA_LOGO_SCAN_Y);
+        drawSegaLogoMap(gm, dataLoader.getSegaLogoMap(), dataLoader.getSegaLogoWidth(),
+                dataLoader.getSegaLogoHeight(), x, 0);
         gm.flushPatternBatch();
     }
 
@@ -982,14 +943,8 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         return SegaPaletteFade.Mode.NONE;
     }
 
-    private void drawSegaLogoScan(GraphicsManager gm) {
-        int[] map = dataLoader.getSegaLogoScanMap();
-        if (map == null || map.length == 0) {
-            return;
-        }
-        gm.beginPatternBatch();
-        int width = dataLoader.getSegaLogoScanWidth();
-        int height = dataLoader.getSegaLogoScanHeight();
+    private void drawSegaLogoMap(GraphicsManager gm, int[] map, int width, int height, int x, int y) {
+        if (map == null || map.length == 0) return;
         for (int ty = 0; ty < height; ty++) {
             for (int tx = 0; tx < width; tx++) {
                 int word = map[ty * width + tx];
@@ -1001,12 +956,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
                 gm.renderPatternWithId(
                         Sonic1TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + tileIndex,
                         reusableDesc,
-                        xOffset() + SEGA_LOGO_SCAN_X + tx * 8,
-                        SEGA_LOGO_SCAN_Y + ty * 8);
+                        x + tx * 8, y + ty * 8);
             }
         }
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
     }
 
     /**
@@ -1163,14 +1115,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
      * Position from disassembly: x=$170, y=$F8 (VDP) → screen (240, 120).
      */
     private void drawTMSymbol(GraphicsManager gm) {
-        dataLoader.cacheTmToGpu(gm);
-
         // xOffset() == 0 at native 320 — byte-identical at native width.
         int baseX = xOffset() + TM_X;
         int baseY = TM_Y;
 
         // TM is 1 piece: 2 tiles wide, 1 tile tall, at tile 0 (relative to TM patterns)
-        reusableDesc.set(0); // palette 0 in the mapping, but TM uses palette 1 in disassembly
         // The TM sprite in original uses make_art_tile(ArtTile_Title_Trademark, 1, 0)
         // palette line 1. We set palette via the desc.
         reusableDesc.set(0x2000); // palette 1
@@ -1341,51 +1290,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
         // Cache patterns to GPU (NOT palettes - level select palette is already active)
         dataLoader.cacheForegroundToGpu(gm);
-        dataLoader.cacheTmToGpu(gm);
 
         if (!spritesInitialized) {
             initSpriteRenderers(gm);
         }
 
-        // Render with the same Plane A split as the normal title screen draw():
-        // rows 0-8 behind Sonic, rows 9+ in front. This replicates the VDP
-        // sprite line limiter (M_PSB_Limiter) masking effect.
-
-        // Plane A upper portion (behind Sonic)
-        gm.beginPatternBatch();
-        renderPlaneA(gm, 0, PLANE_A_SPLIT_ROW);
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
-
-        // Sonic sprite frozen at whatever position/frame he was on
-        // when the user pressed Start. The sonicRoutine >= 4 guard matches
-        // the normal draw() — Sonic is invisible during the initial delay.
-        gm.beginPatternBatch();
-        if (sonicRoutine >= 4 && sonicSpriteRenderer != null && sonicSpriteRenderer.isReady()) {
-            // xOffset() == 0 at native 320 — byte-identical at native width.
-            int screenX = xOffset() + SONIC_X - 128;
-            int screenY = sonicScreenY - 128;
-            enableSpriteLimiterScissor(gm);
-            resolveTitleCharacters();
-            if (titleLead == null || !titleLead.draw(TitlePart.BODY, sonicAnimFrame, screenX, screenY))
-                sonicSpriteRenderer.drawFrameIndex(sonicAnimFrame, screenX, screenY);
-            // Pattern draws are queued commands: they only reach GL in
-            // flushScreenSpace(), so the scissor must still be active here.
-            gm.flushPatternBatch();
-            gm.flushScreenSpace();
-            gm.disableScissor();
-        }
-        gm.flushPatternBatch();
-
-        // Plane A lower portion (in front of Sonic)
-        gm.beginPatternBatch();
-        renderPlaneA(gm, PLANE_A_SPLIT_ROW, dataLoader.getPlaneAHeight());
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
-
-        // TM symbol
-        gm.beginPatternBatch();
-        drawTMSymbol(gm);
-        gm.flushPatternBatch();
+        drawTitleLayers(gm, false);
     }
 }

@@ -2210,7 +2210,9 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
             renderer.renderBackground();
         }
 
-        NativePresentationClip clip = new NativePresentationClip(graphicsManager, specialStageViewport);
+        NativePresentationClip clip = new NativePresentationClip(graphicsManager, specialStageViewport,
+                useBackgroundRenderers ? new Sonic1SpecialStageBackgroundRenderer.BackgroundPass(bgRenderer, fgRenderer)
+                        : null);
         graphicsManager.registerCommand(clip.openCommand());
         try {
             if (useBackgroundRenderers) {
@@ -2349,10 +2351,13 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
         private final GraphicsManager graphicsManager;
         private final SpecialStageViewport viewport;
         private final ArrayDeque<ScissorState> states = new ArrayDeque<>();
+        private final Sonic1SpecialStageBackgroundRenderer.BackgroundPass backgroundPass;
 
-        private NativePresentationClip(GraphicsManager graphicsManager, SpecialStageViewport viewport) {
+        private NativePresentationClip(GraphicsManager graphicsManager, SpecialStageViewport viewport,
+                                       Sonic1SpecialStageBackgroundRenderer.BackgroundPass backgroundPass) {
             this.graphicsManager = graphicsManager;
             this.viewport = viewport;
+            this.backgroundPass = backgroundPass;
         }
 
         private GLCommandable openCommand() {
@@ -2375,9 +2380,11 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
                     SpecialStageViewport.NATIVE_WIDTH * physicalWidth / (float) logicalWidth);
             try {
                 glEnable(GL_SCISSOR_TEST);
-                glScissor(graphicsManager.getViewportX() + outerX,
-                        graphicsManager.getViewportY(), nativeWidth,
-                        graphicsManager.getViewportHeight());
+                int x = graphicsManager.getViewportX() + outerX;
+                int y = graphicsManager.getViewportY();
+                int height = graphicsManager.getViewportHeight();
+                glScissor(x, y, nativeWidth, height);
+                if (backgroundPass != null) backgroundPass.open(x, y, nativeWidth, height);
             } catch (RuntimeException | Error failure) {
                 try {
                     glScissor(prior.scissor[0], prior.scissor[1],
@@ -2396,6 +2403,7 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
             if (states.isEmpty()) {
                 return;
             }
+            if (backgroundPass != null) backgroundPass.close();
             ScissorState prior = states.peek();
             glScissor(prior.scissor[0], prior.scissor[1], prior.scissor[2], prior.scissor[3]);
             if (prior.enabled) {
