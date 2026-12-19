@@ -99,8 +99,14 @@ public final class SurfaceHud {
         }
         // Controls reminder for a little while after landing.
         if (p.pinned == 0 && p.tutorial <= 1 && s.playing() && (g.ticks / 240) % 3 != 2) {
-            f.centre(c, "ARROWS FLY  SPACE LASER  X SCAN/VISOR  C BOOST  ENTER MENU", g.width / 2,
-                    g.height - 36, 0xC0FFFFFF);
+            String controls = "ARROWS FLY  SPACE LASER  X SCAN/VISOR  C BOOST  ENTER MENU";
+            if (f.width(controls) <= g.width - 8) {
+                f.centre(c, controls, g.width / 2, g.height - 36, 0xC0FFFFFF);
+            } else {
+                // The level-select font is wider than the 5x7 one: split rather than run off both edges.
+                f.centre(c, "ARROWS FLY  SPACE LASER  X SCAN/VISOR", g.width / 2, g.height - 46, 0xC0FFFFFF);
+                f.centre(c, "C BOOST  ENTER MENU", g.width / 2, g.height - 36, 0xC0FFFFFF);
+            }
         }
     }
 
@@ -139,7 +145,8 @@ public final class SurfaceHud {
         int sweep = (int) ((g.ticks * 3) % g.height);
         c.fill(0, sweep, g.width, 2, 0x5080FFFF);
         Font f = g.font;
-        f.draw(c, "ANALYSIS VISOR", 6, g.height - 46, 0xFF80FFFF);
+        // Above the two-row controls reminder the level-select font needs.
+        f.draw(c, "ANALYSIS VISOR", 6, g.height - 58, 0xFF80FFFF);
         Object target = s.visorTarget;
         Species sp = s.speciesOf(target);
         if (target == null || sp == null) {
@@ -172,12 +179,14 @@ public final class SurfaceHud {
             Ui.bar(c, Math.round(sx) - bw / 2, Math.round(sy + hh + 6), bw, 4, s.analysis, 0xFFFFE040, false);
         }
         // Catalogue card.
-        int px = g.width - 150;
+        // Wide enough for 23 characters of the current font (the 5x7 font's original 146 pixels).
+        int cardW = Math.max(146, f.width("M".repeat(23)) + 11);
+        int px = g.width - cardW - 4;
         int py = 40;
-        Ui.panel(c, px, py, 146, 92, 0xD0081830);
+        Ui.panel(c, px, py, cardW, 92, 0xD0081830);
         f.draw(c, known ? sp.name.toUpperCase() : "UNKNOWN " + (sp.kind == Species.FAUNA ? "CREATURE" :
                 sp.kind == Species.FLORA ? "FLORA" : "MINERAL"), px + 5, py + 5, col);
-        Ui.rule(c, px + 5, py + 14, 136);
+        Ui.rule(c, px + 5, py + 14, cardW - 10);
         int ly = py + 19;
         f.draw(c, sp.kindName(), px + 5, ly, 0xFFC0D0F0);
         ly += 9;
@@ -192,7 +201,7 @@ public final class SurfaceHud {
             f.draw(c, known ? String.format("%.1fM  %.0fKG", sp.heightM, sp.weightKg) : "SIZE: ???", px + 5, ly, 0xFFC0D0F0);
             ly += 9;
             if (known) {
-                for (String line : Ui.wrap(sp.note, g.font.fit(23))) {
+                for (String line : Ui.wrap(sp.note, 23)) {
                     f.draw(c, line, px + 5, ly, 0xFF90A0C0);
                     ly += 9;
                 }

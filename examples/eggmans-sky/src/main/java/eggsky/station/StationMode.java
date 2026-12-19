@@ -496,7 +496,7 @@ public final class StationMode implements Mode {
             f.draw(c, item.name(), px + 16, ry, id == system.demand ? 0xFF80FF80 : Ui.WHITE);
             f.right(c, g.player.available(id) + "x" + price(g, id, true), px + pw - 6, ry, Ui.GOLD);
         }
-        f.draw(c, "SELL UNRESERVED STOCK: A/ENTER", px + 8, y + 126, Ui.DIM);
+        f.draw(c, f.isNative() ? "CONFIRM: SELL STOCK" : "SELL UNRESERVED STOCK: A/ENTER", px + 8, y + 126, Ui.DIM);
     }
 
     private void drawBuy(Game g, SceneCanvas c, int px, int y, int pw) {
