@@ -60,8 +60,9 @@ public final class SlayScene implements ModScene, DebuggableScene {
      * (character, seed, then {@code fight} or {@code event} and the id, or {@code room} and a
      * room type such as {@code Shop:2} for a shop in act 2). A fight or event id may be followed
      * by {@code +}-separated set-up: card ids (a trailing {@code *} upgrades a fight's card),
-     * {@code relic:} ids, and for a fight {@code deck} to empty the starting deck first; a
-     * trailing {@code @act:floor:column} places the room that far into an act.
+     * {@code relic:} ids, and for a fight {@code deck} to empty the starting deck first. Any
+     * fight, event or room may add {@code rings:N} to stage the ring count at N (a room otherwise
+     * adds 300 rings to spend); a trailing {@code @act:floor:column} places the room that far into an act.
      * Also {@code "compendium:2"},
      * {@code "kill"} to defeat every enemy in the current fight, or {@code "die"} to lose it.
      * Returns false, changing nothing, for a command it cannot read.
@@ -114,7 +115,9 @@ public final class SlayScene implements ModScene, DebuggableScene {
             String[] extras = parts[3].split("\\+");
             for (int i = 1; i < extras.length; i++) {
                 String extra = extras[i];
-                if (extra.equals("deck")) {
+                if (extra.startsWith("rings:")) {
+                    stageRings(run.state(), extra);
+                } else if (extra.equals("deck")) {
                     for (slaytherobotnik.core.Card card : List.copyOf(run.state().deck())) {
                         run.state().deck().remove(card);
                     }
@@ -133,20 +136,28 @@ public final class SlayScene implements ModScene, DebuggableScene {
         } else if (parts[2].equals("map")) {
             run.skipToMap(Integer.parseInt(parts[3]));
         } else if (parts[2].equals("room")) {
-            // "sonic:7:room:Shop:2" enters a Shop / Rest / Treasure room, optionally in act 2.
-            String[] room = parts[3].split(":");
+            // "sonic:7:room:Shop:2" enters a Shop / Rest / Treasure room, optionally in act 2, with
+            // 300 more rings to spend; "...:room:Shop+rings:250" stages exactly 250 instead.
+            String[] roomExtras = parts[3].split("\\+");
+            String[] room = roomExtras[0].split(":");
             if (room.length > 1) {
                 run.state().setPosition(Integer.parseInt(room[1]), run.state().floor(), run.state().actFloor(),
                         run.state().nodeX());
             }
-            run.state().gainRings(300);
+            if (roomExtras.length > 1 && roomExtras[1].startsWith("rings:")) {
+                stageRings(run.state(), roomExtras[1]);
+            } else {
+                run.state().gainRings(300);
+            }
             run.enterRoom(room[0]);
         } else {
             // "sonic:7:event:event:collector+relic:big_ring+curse:lost_rings" hands the run those relics
             // (ids starting "relic:") and cards first.
             String[] extras = parts[3].split("\\+");
             for (int i = 1; i < extras.length; i++) {
-                if (extras[i].startsWith("relic:")) {
+                if (extras[i].startsWith("rings:")) {
+                    stageRings(run.state(), extras[i]);
+                } else if (extras[i].startsWith("relic:")) {
                     run.state().obtainRelic(extras[i]);
                 } else {
                     run.state().addCard(new slaytherobotnik.core.Card(shell.catalog.card(extras[i])));
@@ -161,6 +172,16 @@ public final class SlayScene implements ModScene, DebuggableScene {
         }
         shell.goNow(new RunScreen());
         return true;
+    }
+
+    /** Debug-jump set-up "rings:N": gains or pays the difference so the run holds exactly N rings. */
+    private static void stageRings(slaytherobotnik.core.RunState state, String extra) {
+        int target = Integer.parseInt(extra.substring("rings:".length()));
+        if (target > state.rings()) {
+            state.gainRings(target - state.rings());
+        } else {
+            state.spendRings(state.rings() - target);
+        }
     }
 
     /** The shell, for tests that drive the scene directly. */
