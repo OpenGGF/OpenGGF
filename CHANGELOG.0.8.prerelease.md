@@ -3017,7 +3017,9 @@ under the matching area heading; see the
   stage a storm or a pirate/Tornado encounter with its natural warning, banner and system voice, and `give:warp_cell:1`
   stages one cargo item (a first hyperdrive jump) without changing the ring counter.
   The analysis visor's catalogue card now opens on the half of the screen away from its target,
-  so it no longer hides the creature, plant or rock being scanned.
+  so it no longer hides the creature, plant or rock being scanned, and a creature staged with
+  `spawn` from another game's zone (a Pointdexter on a Labyrinth world) takes its home zone's
+  palette instead of drawing fully transparent.
   Its wordmark, HUD, menus and station screens now
   use Sonic 3 & Knuckles' own title-card and level-select lettering; the wider letters wrap
   in the controls reminder, the visor card and the intro log instead of running off screen. Sea worlds open a sky above
