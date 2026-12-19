@@ -1366,6 +1366,10 @@ final class CombatView implements RunScreen.RoomView {
         if (focusCard != null && selected == null) {
             int bx = Math.max(4, Math.min(w - CardRenderer.BIG_W - 4, focusX + CardRenderer.SMALL_W / 2
                     - CardRenderer.BIG_W / 2));
+            // Keep the hero in view: a zoom that would cover them sits just to their right.
+            if (bx < PLAYER_X + 24 && bx + CardRenderer.BIG_W > PLAYER_X - 24) {
+                bx = PLAYER_X + 24;
+            }
             screen.cards.drawBig(c, focusCard, combat, null, bx, HAND_Y - CardRenderer.BIG_H - 12, false);
             shell.cardTips(focusCard, bx, HAND_Y - CardRenderer.BIG_H - 12, CardRenderer.BIG_W);
         }

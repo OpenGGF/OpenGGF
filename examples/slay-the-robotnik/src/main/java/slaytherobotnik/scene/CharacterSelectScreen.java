@@ -31,7 +31,7 @@ final class CharacterSelectScreen implements Screen {
         int total = 3 * pw + 2 * gap;
         int x = (shell.width() - total) / 2;
         for (int i = 0; i < 3; i++) {
-            spots.add("char" + i, x + i * (pw + gap), 26, pw, 172);
+            spots.add("char" + i, x + i * (pw + gap), 29, pw, 169);
         }
         spots.add("embark", shell.width() / 2 + 6, 203, 90, 16);
         spots.add("back", shell.width() / 2 - 96, 203, 90, 16);
@@ -99,7 +99,7 @@ final class CharacterSelectScreen implements Screen {
         Backdrops.menu(c, shell.width(), shell.height(), shell.ticks);
         SmallFont f = shell.font;
         String title = "CHOOSE YOUR HERO";
-        f.drawOutlined(c, title, (shell.width() - f.width(title) * 2) / 2, 7, Colors.GOLD, 2);
+        TitleWords.heading(shell, c, title, shell.width() / 2, 1);
         layout(shell);
         List<CharacterDef> chars = shell.catalog.characters();
         for (int i = 0; i < 3 && i < chars.size(); i++) {
