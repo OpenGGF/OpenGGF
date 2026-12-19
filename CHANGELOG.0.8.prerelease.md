@@ -2988,7 +2988,13 @@ under the matching area heading; see the
   fight's deck and relics and place a room in an act (`...+deck+knuckles:echidna_pride*@2:15:0`).
   Monkey Dudes cling to Angel Island Act 1's own palm trunk, each on its own, and moving along
   the hand plays the title menu's short cursor blip instead of the slot machine's reel clatter.
-  Gameplay is unchanged.
+  The top bar is now a navy level-select pane: HP in the HUD digits over a red meter along its
+  edge, a spinning ROM ring beside the ring count, recessed item-monitor sockets, FLOOR in
+  yellow beside its digits, framed deck and map buttons and a relic tray beneath. Energy is a
+  gold ring set with one of the AIZ intro's seven Chaos Emeralds per point, dark once spent
+  (the ring's sparkle bursts as one goes), around the count in HUD digits; the draw, discard
+  and exhaust piles are small card stacks (backs, face-up cards, charred cards under an AIZ
+  bridge flame) with HUD-digit counts. Gameplay is unchanged.
 
 - **Three Islands** now stages its story on the games' own acts. Outdoor battles move to a
   flat, open stretch of the zone's real act with its native parallax background, and boss
