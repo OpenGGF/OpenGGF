@@ -2,8 +2,10 @@ package com.openggf.mods.ui;
 
 import com.openggf.data.Rom;
 import com.openggf.game.CharacterPresentation.Image;
+import com.openggf.game.internal.NativeLetteringHost;
 import com.openggf.game.internal.NativeLetteringSource;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.mods.scene.SceneRomArt;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashMap;
@@ -12,13 +14,14 @@ import java.util.Objects;
 
 /**
  * The running game's own lettering, decoded from the player's ROM, for text a level mod draws
- * over gameplay: the menu font, title-card letters and the HUD's labels and counter digits.
+ * over gameplay or on a mod scene's canvas: the menu font, title-card letters and the HUD's labels and counter digits.
  * Glyphs stay palette-indexed, so a mod draws them in the level's live palette line (exactly as
  * the stock HUD and title card appear, fades included) or recolours them with its own sixteen
  * colours. Drawing queues rectangles on any {@link PixelCanvas}; no art is invented or stored.
  *
- * <p>Sonic 2 provides every face. Games without the art return null from {@link #load}. Load
- * once per face and keep the result: each load decodes the ROM art again.
+ * <p>Sonic 2 and Sonic 3 &amp; Knuckles provide every face (S3K's title-card letters are those
+ * its act cards use, so J, Q, W and X are absent). Games without the art return null from
+ * {@code load}. Load once per face and keep the result: each load decodes the ROM art again.
  */
 @com.openggf.game.ModApi
 public final class NativeLettering {
@@ -81,11 +84,36 @@ public final class NativeLettering {
         Objects.requireNonNull(face, "face");
         NativeLetteringSource source = services.gameService(NativeLetteringSource.class);
         if (source == null) return null;
+        Rom rom;
+        try {
+            rom = services.rom();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot decode " + face + " lettering from the ROM", e);
+        }
+        return decode(source, rom, face);
+    }
+
+    /**
+     * Decodes {@code face} from the ROM behind a mod scene's ROM art ({@code ctx.art().rom()} or
+     * {@code rom(gameId)}), for scenes that draw the game's own lettering on their canvas. Returns
+     * null when that game has no such lettering. Outside a level there is no live palette: pass
+     * colours read from the ROM ({@link SceneRomArt#palette}) to {@link #draw}.
+     *
+     * @throws UncheckedIOException if the ROM art cannot be read
+     */
+    public static NativeLettering load(SceneRomArt art, Face face) {
+        Objects.requireNonNull(art, "art");
+        Objects.requireNonNull(face, "face");
+        if (!(art instanceof NativeLetteringHost host)) return null;
+        NativeLetteringSource source = host.letteringSource();
+        return source == null ? null : decode(source, host.letteringRom(), face);
+    }
+
+    private static NativeLettering decode(NativeLetteringSource source, Rom rom, Face face) {
+        if (rom == null) return null;
         NativeLetteringSource.Face sourceFace = NativeLetteringSource.Face.valueOf(face.name());
         Map<Character, Image> glyphs;
         try {
-            Rom rom = services.rom();
-            if (rom == null) return null;
             glyphs = source.glyphs(rom, sourceFace);
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot decode " + face + " lettering from the ROM", e);

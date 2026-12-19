@@ -654,6 +654,9 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.NativeLetteringSource.class) {
+            return type.cast(Sonic3kNativeLettering.INSTANCE);
+        }
         if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
             // loc_1AB0E (sonic3k.asm:36040-36046) runs slots 0–3 and 94–109.
             // sub_1AB1A (sonic3k.asm:36051-36060) only draws visible slots 4–93.
