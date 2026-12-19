@@ -33,16 +33,35 @@ final class EnemyVisuals {
     private record Part(SceneSprite sprite, float dx, float dy, boolean flipX) {
     }
 
+    /**
+     * A palm trunk drawn behind an enemy that clings to one: centred on {@code centreX}, from
+     * {@code bottomY} up to the top of the screen.
+     */
+    record Trunk(float centreX, float bottomY, float scale) {
+    }
+
     record Pose(List<Part> parts, float scale, float originX, float originY, Box box,
-                int flashColor, float alpha, Enemy placeholder, SpriteComposition.Placement prepared) {
+                int flashColor, float alpha, Enemy placeholder, SpriteComposition.Placement prepared, Trunk trunk) {
         Pose { parts = List.copyOf(parts); }
         Pose(List<Part> parts, float scale, float originX, float originY, Box box,
-             int flashColor, float alpha, Enemy placeholder) {
+             int flashColor, float alpha, Enemy placeholder, Trunk trunk) {
             this(parts, scale, originX, originY, box, flashColor, alpha, placeholder,
                     placeholder == null ? composition(parts).place(originX, originY,
-                            SceneDraw.plain().withScale(scale).withFlash(flashColor).withAlpha(alpha)) : null);
+                            SceneDraw.plain().withScale(scale).withFlash(flashColor).withAlpha(alpha)) : null, trunk);
         }
     }
+
+    /**
+     * Angel Island Act 1's palm trunk beside the first Monkey Dude (Obj_MonkeyDude, object $8E at
+     * x $1838, y $410 in Levels/AIZ/Object Pos/1.bin): the act's foreground at x $1840-$184F, whose
+     * trunk repeats every 8 rows. An unflipped Monkey Dude clings 16 pixels left of the trunk's
+     * centre (its flipped placements sit 16 pixels right of theirs).
+     */
+    private static final int TRUNK_X = 0x1840;
+    private static final int TRUNK_Y = 0x410;
+    private static final int TRUNK_W = 16;
+    private static final int TRUNK_SEGMENT = 8;
+    private static final int MONKEY_TO_TRUNK = 16;
 
     private EnemyVisuals() {
     }
@@ -59,7 +78,7 @@ final class EnemyVisuals {
         List<Part> parts = compose(shell, enemy, enemy.art(), ticks);
         if (parts.isEmpty()) {
             return new Pose(parts, 1f, x, groundY, placeholderBounds(enemy, x, groundY),
-                    flash > 0 ? Colors.alpha(Colors.WHITE, Math.min(1f, flash)) : 0, alpha, enemy);
+                    flash > 0 ? Colors.alpha(Colors.WHITE, Math.min(1f, flash)) : 0, alpha, enemy, null);
         }
         float scale = scale(enemy);
         float[] b = bounds(parts);
@@ -72,7 +91,12 @@ final class EnemyVisuals {
         }
         Box box = new Box(Math.round(originX + b[0] * scale), Math.round(originY + b[1] * scale),
                 Math.round((b[2] - b[0]) * scale), Math.round((b[3] - b[1]) * scale));
-        return new Pose(parts, scale, originX, originY, box, flashColor, alpha, null);
+        return new Pose(parts, scale, originX, originY, box, flashColor, alpha, null, trunk(enemy.art(), originX, groundY, scale));
+    }
+
+    /** The trunk an enemy drawn from {@code originX} clings to, or null when it clings to none. */
+    static Trunk trunk(String art, float originX, float groundY, float scale) {
+        return art.equals("aiz:monkey_dude") ? new Trunk(originX + MONKEY_TO_TRUNK * scale, groundY, scale) : null;
     }
 
     static Box draw(Shell shell, SceneCanvas c, Pose pose) {
@@ -80,8 +104,25 @@ final class EnemyVisuals {
             return placeholder(shell, c, pose.placeholder(), Math.round(pose.originX()), Math.round(pose.originY()),
                     ((pose.flashColor() >>> 24) & 255) / 255f, pose.alpha());
         }
+        if (pose.trunk() != null) {
+            drawTrunk(shell, c, pose.trunk(), pose.alpha());
+        }
         pose.prepared().draw(c);
         return pose.box();
+    }
+
+    /** The palm trunk, stacked segment by segment from the ground to the top of the screen. */
+    static void drawTrunk(Shell shell, SceneCanvas c, Trunk trunk, float alpha) {
+        var segment = shell.art.levelForeground(0, 0, TRUNK_X, TRUNK_Y, TRUNK_W, TRUNK_SEGMENT);
+        if (segment == null) {
+            return;
+        }
+        float step = TRUNK_SEGMENT * trunk.scale();
+        float left = trunk.centreX() - TRUNK_W / 2f * trunk.scale();
+        SceneDraw style = SceneDraw.plain().withScale(trunk.scale()).withAlpha(alpha);
+        for (float y = trunk.bottomY() - step; y > -step; y -= step) {
+            c.draw(segment, left, y, style);
+        }
     }
 
     /** {minX, minY, maxX, maxY} of a composition relative to its origin. */
@@ -112,6 +153,7 @@ final class EnemyVisuals {
             case "hcz:jawz", "hcz:mega_chopper" -> 10 + bob;
             case "hcz:buggernaut", "hcz:baby_buggernaut", "lbz:flybot" -> 26 + bob;
             case "hcz:pointdexter" -> 8;
+            case "aiz:monkey_dude" -> 14; // up its palm trunk
             case "lbz:corkey" -> 40;
             case "ssz:egg_robo" -> 8;
             case "ssz:super_mecha_sonic" -> 10 + bob;

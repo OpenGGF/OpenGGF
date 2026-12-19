@@ -790,7 +790,7 @@ final class CombatView implements RunScreen.RoomView {
         String picked = spots.update(in);
         if (before != null && !before.equals(spots.focused()) && spots.focused() != null
                 && spots.focused().startsWith("hand")) {
-            shell.sfx(Sounds.SFX_CURSOR);
+            shell.sfx(Sounds.SFX_CARD_BLIP);
         }
         if (picked == null) {
             return;
@@ -830,7 +830,7 @@ final class CombatView implements RunScreen.RoomView {
                 return;
             }
             selected = card;
-            shell.sfx(Sounds.SFX_CURSOR);
+            shell.sfx(Sounds.SFX_CARD_BLIP);
             return;
         }
         combat.playCard(card, null);
@@ -934,7 +934,7 @@ final class CombatView implements RunScreen.RoomView {
         if (!choicePicks.remove(card) && choicePicks.size() < request.max()) {
             choicePicks.add(card);
         }
-        shell.sfx(Sounds.SFX_CURSOR);
+        shell.sfx(Sounds.SFX_CARD_BLIP);
     }
 
     /** The scrolling grid for a long pile choice, kept while the same options are on offer. */

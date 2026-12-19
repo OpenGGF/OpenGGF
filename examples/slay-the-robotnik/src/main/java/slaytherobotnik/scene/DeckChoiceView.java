@@ -85,7 +85,7 @@ final class DeckChoiceView {
                 finish(shell);
             } else if (!selected.remove(card) && selected.size() < choice.max()) {
                 selected.add(card);
-                shell.sfx(Sounds.SFX_CURSOR);
+                shell.sfx(Sounds.SFX_CARD_BLIP);
             }
         }
     }
