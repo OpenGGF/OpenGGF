@@ -503,7 +503,12 @@ public final class Game {
             }
             case "storm" -> {
                 if (mode instanceof SurfaceMode s) {
-                    s.weather.forceStorm();
+                    // storm:warn runs the natural approach (warning, then the announced storm).
+                    if (p.length > 1 && p[1].equals("warn")) {
+                        s.weather.warnStorm();
+                    } else {
+                        s.weather.forceStorm();
+                    }
                     return true;
                 }
                 return false;
@@ -517,7 +522,8 @@ public final class Game {
             }
             case "pirates" -> {
                 if (mode instanceof SpaceMode s) {
-                    s.debugPirates(this, p.length > 1 && p[1].equals("tornado"));
+                    List<String> args = List.of(p);
+                    s.debugPirates(this, args.contains("tornado"), args.contains("alert"));
                     return true;
                 }
                 return false;

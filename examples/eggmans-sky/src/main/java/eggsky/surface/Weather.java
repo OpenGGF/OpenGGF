@@ -241,6 +241,13 @@ public final class Weather {
     }
 
     /** Starts a storm now (debug and tests). */
+    /** Debug: clear skies now, with the storm warning due next tick and the storm ten seconds later. */
+    public void warnStorm() {
+        stormActive = false;
+        warned = false;
+        timer = 60 * 10;
+    }
+
     public void forceStorm() {
         stormActive = true;
         storm = 0.9f;
