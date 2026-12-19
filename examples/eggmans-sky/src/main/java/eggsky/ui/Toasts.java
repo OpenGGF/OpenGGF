@@ -128,13 +128,21 @@ public final class Toasts {
         int y = 90;
         for (Toast t : toasts) {
             float a = t.age[0] < 10 ? t.age[0] / 10f : t.age[0] > TOAST_TICKS - 20 ? (TOAST_TICKS - t.age[0]) / 20f : 1;
-            int w = g.font.width(t.text) + 10;
+            // Long messages wrap so the wider level-select font never runs off the left edge.
+            java.util.List<String> lines = Ui.wrap(t.text, g.font.chars(g.width - 18));
+            int w = 0;
+            for (String line : lines) {
+                w = Math.max(w, g.font.width(line) + 10);
+            }
             int slide = t.age[0] < 10 ? (10 - t.age[0]) * 6 : 0;
             int x = g.width - w - 4 + slide;
-            int th = g.font.height() + 4;
+            int lh = g.font.height() + 2;
+            int th = lines.size() * lh + 2;
             c.fill(x, y, w, th, Colour.fade(0xC0081028, a));
             c.fill(x, y, 2, th, Colour.fade(t.colour, a));
-            g.font.draw(c, t.text, x + 6, y + 2, Colour.fade(t.colour, a));
+            for (int i = 0; i < lines.size(); i++) {
+                g.font.draw(c, lines.get(i), x + 6, y + 2 + i * lh, Colour.fade(t.colour, a));
+            }
             y += th + 2;
         }
         if (bannerAge >= 0 && warning == null && g.mode() != null && g.mode().live()) {

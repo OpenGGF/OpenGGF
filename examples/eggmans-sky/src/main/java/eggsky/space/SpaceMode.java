@@ -1308,7 +1308,14 @@ public final class SpaceMode implements Mode {
         f.right(c, system.className().toUpperCase(), w - 8, top + 16, system.colour());
         f.right(c, "CORE " + Ui.num((long) system.distanceToCore()) + " LY", w - 8, top + 26, 0xFFC0C8E0);
         if (g.player.tutorial <= 6 && arrivalTicks <= 0 && g.ticks % 600 < 300) {
-            f.centre(c, "ARROWS STEER  SPACE FIRE  HOLD C BOOST/PULSE  X SCAN  ENTER MENU", w / 2, top - 10, 0xC0FFFFFF);
+            String controls = "ARROWS STEER  SPACE FIRE  HOLD C BOOST/PULSE  X SCAN  ENTER MENU";
+            if (f.width(controls) <= w - 8) {
+                f.centre(c, controls, w / 2, top - 10, 0xC0FFFFFF);
+            } else {
+                // The level-select font is wider than the 5x7 one: split rather than run off both edges.
+                f.centre(c, "ARROWS STEER  SPACE FIRE  X SCAN", w / 2, top - 20, 0xC0FFFFFF);
+                f.centre(c, "HOLD C BOOST/PULSE  ENTER MENU", w / 2, top - 10, 0xC0FFFFFF);
+            }
         }
     }
 
