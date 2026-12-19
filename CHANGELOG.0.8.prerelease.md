@@ -3285,6 +3285,8 @@ under the matching area heading; see the
   countdown words, GAME! and the winner line use the title-card letters; percents and results
   numbers use the HUD's counter digits. Matches start their 3-2-1 countdown at once instead of
   holding a frozen "3" for two seconds per fighter, left over from the removed intro voices. The
+  countdown sounds like Death Egg's tunnel launcher: its ready beep on 3, 2 and 1 and its launch
+  sound on GO!, in place of the starpost and big ring sounds. The
   match HUD floats over the stage like the game's own, without grey plates; every fighter,
   CPU or not, keeps its slot colour on its pointer, HUD and stocks, and CPU fighters no longer
   carry a CPU label in play. Monitor and shield-break names no longer float over the fighters.

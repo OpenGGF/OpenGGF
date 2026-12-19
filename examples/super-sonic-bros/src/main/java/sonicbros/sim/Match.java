@@ -69,8 +69,12 @@ public final class Match {
         }
         if (countdown > 0) {
             countdown--;
-            if (countdown == 160 || countdown == 110 || countdown == 60) sound(Sfx.STARPOST);
-            if (countdown == 10) sound(Sfx.BIG_RING);
+            // The countdown sounds like Death Egg's tunnel launcher: Obj_DEZTunnelLauncher_Main
+            // (sonic3k.asm:94270-94291) ticks sfx_LaunchReady ($A7) on each 60-frame countdown step
+            // and plays sfx_LaunchGo ($AD) on the last; sub_48370 (sonic3k.asm:94357-94393) plays the
+            // first tick as it grabs the player. The mod keeps its own 50-tick steps.
+            if (countdown == 160 || countdown == 110 || countdown == 60) sound(Sfx.LAUNCH_READY);
+            if (countdown == 10) sound(Sfx.LAUNCH_GO);
             return;
         }
         frame++;

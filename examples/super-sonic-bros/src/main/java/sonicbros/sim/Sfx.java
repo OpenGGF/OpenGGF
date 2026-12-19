@@ -41,10 +41,12 @@ public final class Sfx {
     public static final int CLANK = 0x9E;          // sfx_Clank
     public static final int SUPER = 0x9F;          // sfx_SuperTransform
     public static final int MISSILE_SHOOT = 0xA0;  // sfx_MissileShoot
+    public static final int LAUNCH_READY = 0xA7;   // sfx_LaunchReady: Obj_DEZTunnelLauncher's countdown tick
     public static final int ENERGY_ZAP = 0xA8;     // sfx_EnergyZap
     public static final int AIR_DING = 0xA9;       // sfx_AirDing
     public static final int BUMPER = 0xAA;         // sfx_Bumper
     public static final int SPINDASH = 0xAB;       // sfx_Spindash
+    public static final int LAUNCH_GO = 0xAD;      // sfx_LaunchGo: Obj_DEZTunnelLauncher firing
     public static final int REGISTER = 0xB0;       // sfx_Register
     public static final int SPRING = 0xB1;         // sfx_Spring
     public static final int ERROR = 0xB2;          // sfx_Error
