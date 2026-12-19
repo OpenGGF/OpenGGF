@@ -20,6 +20,7 @@ import slaytherobotnik.core.Creature;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.Intent;
 import slaytherobotnik.core.IntentKind;
+import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.PotionDef;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.run.CombatRoom;
@@ -74,6 +75,10 @@ final class CombatView implements RunScreen.RoomView {
     // Effects.
     private final Map<Creature, Integer> flash = new IdentityHashMap<>();
     private final Map<Creature, Integer> lunge = new IdentityHashMap<>();
+    /** Ticks into each rooted enemy's throw; they throw instead of lunging. */
+    private final Map<Enemy, Integer> throwing = new IdentityHashMap<>();
+    /** The shell clock the enemy poses were last prepared at. */
+    private long layoutTicks;
     private final Map<Creature, Integer> hurt = new IdentityHashMap<>();
     private final List<Popup> popups = new ArrayList<>();
     private CombatLayout layout;
@@ -121,6 +126,7 @@ final class CombatView implements RunScreen.RoomView {
         float y;
         float vx;
         float vy;
+        float gravity;
         int delay;
         int age;
 
@@ -376,7 +382,15 @@ final class CombatView implements RunScreen.RoomView {
             fx.age++;
             fx.x += fx.vx;
             fx.y += fx.vy;
+            fx.vy += fx.gravity;
         }
+        throwing.replaceAll((enemy, tick) -> {
+            if (tick + 1 == EnemyVisuals.MONKEY_RELEASE) {
+                throwCoconut(enemy);
+            }
+            return tick + 1;
+        });
+        throwing.values().removeIf(tick -> tick >= EnemyVisuals.MONKEY_THROW);
         effects.removeIf(fx -> fx.age >= fx.life);
         flights.forEach(fl -> fl.age++);
         flights.removeIf(fl -> fl.age >= fl.life);
@@ -566,13 +580,19 @@ final class CombatView implements RunScreen.RoomView {
                 yield 0;
             }
             case CombatEvent.EnemyMove m -> {
-                lunge.put(m.enemy(), 14);
+                boolean toss = EnemyVisuals.rooted(m.enemy().art()) && m.move() != null
+                        && IntentKind.ATTACK.equals(m.move().intent());
+                if (toss) {
+                    throwing.put(m.enemy(), 0);
+                } else if (!EnemyVisuals.rooted(m.enemy().art())) {
+                    lunge.put(m.enemy(), 14);
+                }
                 acted.add(m.enemy());
                 if (m.move() != null) {
                     float[] at = anchor(m.enemy());
                     popup(m.move().name().toUpperCase(), Colors.WHITE, at[0], at[1] - 24, 40, 1);
                 }
-                yield 16;
+                yield toss ? EnemyVisuals.MONKEY_RELEASE + COCONUT_FLIGHT : 16;
             }
             case CombatEvent.EnemySpawned s -> {
                 if (!shown.contains(s.enemy())) {
@@ -668,6 +688,35 @@ final class CombatView implements RunScreen.RoomView {
     private void showMessage(String text) {
         message = text;
         messageTicks = 70;
+    }
+
+    /** Ticks a thrown coconut takes to reach the player. */
+    private static final int COCONUT_FLIGHT = 16;
+    /** MoveSprite's gravity, $38 per frame in 1/256 pixels. */
+    private static final float COCONUT_GRAVITY = 0x38 / 256f;
+
+    /**
+     * Lets a coconut (Map_MonkeyDude frame 6, MonkeyDudeCoconut_Init) fly from the Monkey Dude's
+     * hand to the player in {@link #COCONUT_FLIGHT} ticks under MoveSprite gravity.
+     */
+    private void throwCoconut(Enemy enemy) {
+        EnemyVisuals.Pose pose = layout == null ? null : layout.poses().get(enemy);
+        int index = shown.indexOf(enemy);
+        if (pose == null || index < 0) {
+            return;
+        }
+        long ticks = layoutTicks + index * 17L;
+        float[] hand = EnemyVisuals.monkeyArm(ticks, EnemyVisuals.MONKEY_RELEASE)[3];
+        float x0 = pose.originX() + hand[0] * pose.scale();
+        float y0 = pose.originY() + hand[1] * pose.scale();
+        float x1 = PLAYER_X;
+        float y1 = feet(PLAYER_X) - 20;
+        int t = COCONUT_FLIGHT;
+        Fx coconut = new Fx("monkey_dude", new int[] {6}, t, t, x0, y0);
+        coconut.vx = (x1 - x0) / t;
+        coconut.gravity = COCONUT_GRAVITY;
+        coconut.vy = (y1 - y0 - COCONUT_GRAVITY * t * (t - 1) / 2f) / t;
+        effects.add(coconut);
     }
 
     /** Screen point above a creature's head for popups. */
@@ -1228,6 +1277,7 @@ final class CombatView implements RunScreen.RoomView {
 
     /** Prepares picture and hit geometry in logic, including entry, lunge and shake motion. */
     private void prepareLayout(Shell shell) {
+        layoutTicks = shell.ticks;
         LevelStages.Placement stage = LevelStages.place(shell, GROUND);
         Map<Enemy, EnemyVisuals.Pose> poses = new IdentityHashMap<>();
         for (int index = 0; index < shown.size(); index++) {
@@ -1235,9 +1285,11 @@ final class CombatView implements RunScreen.RoomView {
             Integer death = dying.get(enemy);
             float alpha = death == null ? 1f : Math.max(0f, 1f - death / 18f);
             if (alpha <= 0f) continue;
+            boolean rooted = EnemyVisuals.rooted(enemy.art());
             int lunging = lunge.getOrDefault(enemy, 0);
             float offset = lunging > 0 ? -(float) Math.sin((14 - lunging) / 14f * Math.PI) * 30 : 0;
             int x = enemyX(index) + Math.round(offset) + shell.shakeOffset();
+            float climb = 0;
             int ground = LevelStages.feet(stage, enemyX(index), GROUND);
             float flashValue = death == null ? flash.getOrDefault(enemy, 0) / 6f : 1f;
             long ticks = shell.ticks + index * 17L;
@@ -1249,12 +1301,16 @@ final class CombatView implements RunScreen.RoomView {
                     float fall = 1f - (0.35f * arriving + 0.65f * arriving * arriving);
                     ground = Math.round(ground - fall * (ground + 40));
                     ticks = shell.ticks;
+                } else if (rooted) {
+                    // Its trunk is already there; it climbs down into view.
+                    climb = (1f - Ease.outCubic(arriving)) * (ground + 40);
                 } else {
                     float rest = 1f - Ease.outCubic(arriving);
                     x += Math.round(rest * (shell.width() + 60 - x));
                 }
             }
-            poses.put(enemy, EnemyVisuals.prepare(shell, enemy, x, ground, ticks, flashValue, alpha));
+            poses.put(enemy, EnemyVisuals.prepare(shell, enemy, x, ground, ticks, flashValue, alpha, climb,
+                    throwing.getOrDefault(enemy, -1)));
         }
         layout = new CombatLayout(stage, poses);
     }
