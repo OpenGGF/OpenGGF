@@ -7,6 +7,7 @@ import eggsky.Game;
 import eggsky.core.VoiceLine;
 import eggsky.Mode;
 import eggsky.art.Art;
+import eggsky.art.Tornado;
 import eggsky.core.Colour;
 import eggsky.core.Rng;
 import eggsky.core.Sound;
@@ -91,14 +92,7 @@ public final class IntroMode implements Mode {
         if (age > 160) {
             float tx = Math.min(30, -80 + (age - 160) * 1.2f) - Math.max(0, age - 360) * 1.5f;
             float ty = 90 + (float) Math.sin(age * 0.06) * 12;
-            SceneSprite plane = g.art.frame("tornado", 0);
-            SceneSprite prop = g.art.frame("tornado", 1 + (age / 2) % 4);
-            if (plane != null) {
-                c.draw(plane, tx, ty, SceneDraw.plain());
-            }
-            if (prop != null) {
-                c.draw(prop, tx, ty, SceneDraw.plain());
-            }
+            Tornado.draw(g.art, c, tx, ty, SceneDraw.plain(), age);
             if (age > 300 && age < 332 && age % 6 < 3) {
                 c.fill((int) tx + 40 + (age - 300) * 3, (int) ty, 8, 2, 0xFFFFFF60);
             }

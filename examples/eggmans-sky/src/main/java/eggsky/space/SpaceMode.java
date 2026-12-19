@@ -10,6 +10,7 @@ import eggsky.core.VoiceLine;
 import eggsky.Mode;
 import eggsky.art.Art;
 import eggsky.art.FaunaDef;
+import eggsky.art.Tornado;
 import eggsky.core.Colour;
 import eggsky.core.Controls;
 import eggsky.core.Rng;
@@ -1018,19 +1019,14 @@ public final class SpaceMode implements Mode {
             }
             double scale = (e.tornado ? 220 : 160) / p[2] * cam.focal / 48.0;
             scale = Math.max(0.1, Math.min(2.6, scale));
-            SceneDraw style = SceneDraw.plain().withScale((float) scale).withFlipX(e.vx * cam.right[0] + e.vz * cam.right[2] > 0);
+            boolean movingRight = e.vx * cam.right[0] + e.vz * cam.right[2] > 0;
+            // Badnik art faces left, so it mirrors to fly right; the Tornado's art faces right.
+            SceneDraw style = SceneDraw.plain().withScale((float) scale).withFlipX(e.tornado != movingRight);
             if (e.hit > 0 && (g.ticks / 2) % 2 == 0) {
                 style = style.withTint(0xFFFF9090);
             }
             if (e.tornado) {
-                SceneSprite body = art.frame("tornado", 0);
-                SceneSprite prop = art.frame("tornado", 1 + (int) ((g.ticks / 2) % 4));
-                if (body != null) {
-                    c.draw(body, (float) p[0], (float) p[1], style);
-                }
-                if (prop != null) {
-                    c.draw(prop, (float) p[0], (float) p[1], style);
-                }
+                Tornado.draw(art, c, (float) p[0], (float) p[1], style, g.ticks);
             } else {
                 SceneSprite sprite = pirateSprite(g, e);
                 if (sprite != null) {
