@@ -78,13 +78,28 @@ final class CatalogRepository {
     }
 
     static CatalogRepository fromDocuments(Map<String, String> documents) {
+        return fromDocuments(documents, null);
+    }
+
+    /**
+     * With a {@code rejected} sink, a broken locale document (or one whose fallback chain is broken)
+     * is reported and left out, so the rest still load; English source errors always throw.
+     * Without a sink every error throws, as the bundled host catalogs require.
+     */
+    static CatalogRepository fromDocuments(Map<String, String> documents,
+                                           java.util.function.Consumer<String> rejected) {
         Map<String, JsonNode> parsed = new TreeMap<>();
         documents.forEach((path, document) -> {
             try {
                 JsonNode node = JSON.readTree(document);
                 if (node == null || !node.isObject()) throw new IllegalArgumentException("Catalog must be an object: " + path);
                 parsed.put(path, node);
-            } catch (IOException e) { throw new IllegalArgumentException("Invalid JSON catalog " + path, e); }
+            } catch (IOException | IllegalArgumentException e) {
+                IllegalArgumentException failure = e instanceof IllegalArgumentException invalid ? invalid
+                        : new IllegalArgumentException("Invalid JSON catalog " + path, e);
+                if (rejected == null || !path.startsWith("locales/")) throw failure;
+                rejected.accept(failure.getMessage());
+            }
         });
         Map<String, Source> source = new LinkedHashMap<>();
         parsed.forEach((path, document) -> {
@@ -106,42 +121,64 @@ final class CatalogRepository {
         Map<String, Pack> packs = new LinkedHashMap<>();
         parsed.forEach((path, document) -> {
             if (!path.startsWith("locales/")) return;
-            String tag = canonicalTag(document.path("@@locale").asText());
-            if (tag.equals("en") || !path.equals("locales/" + tag + ".arb"))
-                throw new IllegalArgumentException("Locale tag must match filename: " + path);
-            List<String> parents = new ArrayList<>();
-            JsonNode parentNode = document.path("@@parents");
-            if (!parentNode.isMissingNode() && !parentNode.isArray()) throw new IllegalArgumentException("@@parents must be an array: " + path);
-            parentNode.forEach(parent -> parents.add(canonicalTag(parent.asText())));
-            if (!parents.contains("en")) parents.add("en");
-            Map<String, CatalogPattern> messages = new LinkedHashMap<>();
-            int[] stale = {0};
-            document.fields().forEachRemaining(entry -> {
-                String id = entry.getKey();
-                if (id.startsWith("@")) return;
-                Source original = source.get(id);
-                if (original == null) throw new IllegalArgumentException("Unknown message " + id + " in " + path);
-                requireMessage(id, entry.getValue());
-                String pattern = entry.getValue().asText();
-                if (pattern.isEmpty()) return;
-                CatalogPattern compiled = checkedPattern(path, id, pattern, JSON.createObjectNode(),
-                        ULocale.forLanguageTag(tag), original.compiled().arguments());
-                try { compiled.validateTranslationOf(original.compiled()); }
-                catch (IllegalArgumentException e) { throw new IllegalArgumentException(path + ": " + id + ": " + e.getMessage(), e); }
-                JsonNode stamp = document.path("@" + id).path("x-openggf");
-                if (!original.hash().equals(stamp.path("sourceHash").asText())) { stale[0]++; return; }
-                if (pattern.equals(original.pattern())) return; // English copies do not inflate translated coverage.
-                boolean critical = original.metadata().path("x-openggf").path("critical").asBoolean(false);
-                boolean reviewed = stamp.path("reviewed").asBoolean(false)
-                        && hash(pattern).equals(stamp.path("translationHash").asText());
-                if (!critical || reviewed) messages.put(id, compiled);
-            });
-            Pack pack = new Pack(tag, document.path("@@name").asText(tag),
-                    document.path("@@quality").asText("community draft"), List.copyOf(parents), Map.copyOf(messages), stale[0]);
-            if (packs.putIfAbsent(tag, pack) != null) throw new IllegalArgumentException("Duplicate locale " + tag);
+            try {
+                addPack(path, document, source, packs);
+            } catch (IllegalArgumentException e) {
+                if (rejected == null) throw e;
+                String message = String.valueOf(e.getMessage());
+                rejected.accept(message.startsWith(path) ? message : path + ": " + message);
+            }
         });
-        for (Pack pack : packs.values()) validateParents(pack.tag(), packs, new HashSet<>());
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Pack pack : List.copyOf(packs.values())) {
+                try { validateParents(pack.tag(), packs, new HashSet<>()); }
+                catch (IllegalArgumentException e) {
+                    if (rejected == null) throw e;
+                    rejected.accept("locales/" + pack.tag() + ".arb: " + e.getMessage());
+                    packs.remove(pack.tag());
+                    changed = true;
+                }
+            }
+        }
         return new CatalogRepository(source, packs);
+    }
+
+    private static void addPack(String path, JsonNode document, Map<String, Source> source, Map<String, Pack> packs) {
+        String tag = canonicalTag(document.path("@@locale").asText());
+        if (tag.equals("en") || !path.equals("locales/" + tag + ".arb"))
+            throw new IllegalArgumentException("Locale tag must match filename: " + path);
+        List<String> parents = new ArrayList<>();
+        JsonNode parentNode = document.path("@@parents");
+        if (!parentNode.isMissingNode() && !parentNode.isArray()) throw new IllegalArgumentException("@@parents must be an array: " + path);
+        parentNode.forEach(parent -> parents.add(canonicalTag(parent.asText())));
+        if (!parents.contains("en")) parents.add("en");
+        Map<String, CatalogPattern> messages = new LinkedHashMap<>();
+        int[] stale = {0};
+        document.fields().forEachRemaining(entry -> {
+            String id = entry.getKey();
+            if (id.startsWith("@")) return;
+            Source original = source.get(id);
+            if (original == null) throw new IllegalArgumentException("Unknown message " + id + " in " + path);
+            requireMessage(id, entry.getValue());
+            String pattern = entry.getValue().asText();
+            if (pattern.isEmpty()) return;
+            CatalogPattern compiled = checkedPattern(path, id, pattern, JSON.createObjectNode(),
+                    ULocale.forLanguageTag(tag), original.compiled().arguments());
+            try { compiled.validateTranslationOf(original.compiled()); }
+            catch (IllegalArgumentException e) { throw new IllegalArgumentException(path + ": " + id + ": " + e.getMessage(), e); }
+            JsonNode stamp = document.path("@" + id).path("x-openggf");
+            if (!original.hash().equals(stamp.path("sourceHash").asText())) { stale[0]++; return; }
+            if (pattern.equals(original.pattern())) return; // English copies do not inflate translated coverage.
+            boolean critical = original.metadata().path("x-openggf").path("critical").asBoolean(false);
+            boolean reviewed = stamp.path("reviewed").asBoolean(false)
+                    && hash(pattern).equals(stamp.path("translationHash").asText());
+            if (!critical || reviewed) messages.put(id, compiled);
+        });
+        Pack pack = new Pack(tag, document.path("@@name").asText(tag),
+                document.path("@@quality").asText("community draft"), List.copyOf(parents), Map.copyOf(messages), stale[0]);
+        if (packs.putIfAbsent(tag, pack) != null) throw new IllegalArgumentException("Duplicate locale " + tag);
     }
 
     private static void requireMessage(String id, JsonNode value) {

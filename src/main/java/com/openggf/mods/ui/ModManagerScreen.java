@@ -662,7 +662,7 @@ public final class ModManagerScreen {
         for (ModState.Entry entry : editor.pendingState().entries()) {
             if (!affected.contains(entry.id())) continue;
             ModDescriptor descriptor = descriptorsById.get(entry.id());
-            addReadingLines(lines, descriptor == null ? entry.id() : descriptor.manifest().name(),
+            addReadingLines(lines, descriptor == null ? entry.id() : descriptor.displayName(),
                     ReadingStyle.TITLE, Tone.INFO);
             addReadingLines(lines, UiMessages.text("menu.mods.merge.id", Map.of("id", entry.id())), ReadingStyle.FIELD, Tone.MUTED);
         }
@@ -1273,8 +1273,8 @@ public final class ModManagerScreen {
             });
         }
         String label = descriptorCounts.getOrDefault(id, 0) > 1
-                ? descriptor.manifest().name() + " (" + filename(descriptor.jarPath()) + ")"
-                : descriptor.manifest().name();
+                ? descriptor.displayName() + " (" + filename(descriptor.jarPath()) + ")"
+                : descriptor.displayName();
         return new RowView(row.identity(), label, "[" + gameLabel(descriptor.manifest()) + "] ",
                 isEnabled(id), true, false,
                 List.copyOf(badges));
@@ -1322,13 +1322,13 @@ public final class ModManagerScreen {
 
     private String modName(String id) {
         ModDescriptor descriptor = descriptorsById.get(id);
-        return descriptor == null ? id : descriptor.manifest().name();
+        return descriptor == null ? id : descriptor.displayName();
     }
 
     private List<String> descriptorDetailLines(ModDescriptor descriptor) {
         List<String> lines = new ArrayList<>();
         var manifest = descriptor.manifest();
-        lines.add(manifest.name());
+        lines.add(descriptor.displayName());
         lines.add(UiMessages.text("menu.mods.merge.version", Map.of("version", String.valueOf(manifest.version()))));
         lines.add(UiMessages.text("menu.mods.jar", Map.of("file", filename(descriptor.jarPath()))));
         if (isBundled(descriptor)) {
@@ -1343,7 +1343,7 @@ public final class ModManagerScreen {
                 .orElse(UiMessages.text("menu.mods.merge.none_assigned_until_it_loads"));
         lines.add(UiMessages.text("menu.mods.pattern_windows", Map.of("count",requestedWindows,"allocation",allocation)));
         lines.add(UiMessages.text("menu.mods.authors", Map.of("authors",String.join(", ",manifest.authors()))));
-        lines.add(UiMessages.text("menu.mods.description", Map.of("description",manifest.description())));
+        lines.add(UiMessages.text("menu.mods.description", Map.of("description",descriptor.displayDescription())));
         if (manifest.dependencies().isEmpty()) {
             lines.add(UiMessages.text("menu.mods.ui.dependencies_none"));
         } else {

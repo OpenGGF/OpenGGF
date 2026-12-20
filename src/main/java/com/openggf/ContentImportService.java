@@ -172,7 +172,7 @@ public final class ContentImportService {
         List<String> errors = findings.stream().filter(f -> f.severity() == ModFindingSeverity.ERROR)
                 .map(ModFinding::message).toList();
         if (!errors.isEmpty()) throw new IOException(errors.getFirst());
-        descriptor = new ModDescriptor(source, manifest, descriptor.sha256(), code, findings);
+        descriptor = descriptor.withFindings(findings);
         return PreparedImport.mod(source, descriptor, assets);
     }
 
@@ -352,7 +352,7 @@ public final class ContentImportService {
         static PreparedImport mod(Path source, ModDescriptor descriptor, PackedModAssetRoot assets) {
             // The button already says it installs disabled; this line says what comes next.
             String detail = "Afterwards, turn it on" + (descriptor.containsCode() ? " and trust its code" : "") + " in Mods";
-            return new PreparedImport(Kind.MOD, source, descriptor.manifest().name(),
+            return new PreparedImport(Kind.MOD, source, descriptor.displayName(),
                     descriptor.manifest().id() + " " + descriptor.manifest().version(), detail, null, null, null, null, descriptor, assets);
         }
 
