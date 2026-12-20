@@ -235,7 +235,7 @@ under the matching area heading; see the
   Discord now shows which special or bonus stage you're playing and keeps
   the special stage number on the results screen. The level timer returns
   when you go back to the level. Turning off `discord.showZone` hides stage
-  details too.
+  details too. Discord also shows the name Sonic CD in menus and during play.
 - A CPU Tails who rides Death Egg's energy bridges, staircases, gravity
   switches, gravity puzzles, bumper walls or miniboss arms is no longer
   sent away when a gravity tube later catches him off screen.
