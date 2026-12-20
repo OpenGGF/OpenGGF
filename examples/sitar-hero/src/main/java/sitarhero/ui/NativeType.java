@@ -93,7 +93,10 @@ public final class NativeType {
         return true;
     }
 
-    /** The menu font's charset is A-Z, 0-9 and {@code * : .}: other signs become spaces or go. */
+    /**
+     * The menu font's charset is A-Z, 0-9 and {@code * : .}: a semicolon ends a clause with a
+     * full stop, a percent sign is spelt out, and other signs become spaces or go.
+     */
     static String menuText(String text) {
         if (!asciiMenu(text)) return text;
         String t = text.toUpperCase(Locale.ROOT);
@@ -102,7 +105,8 @@ public final class NativeType {
             char c = t.charAt(i);
             if (c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == ' ' || c == '*' || c == ':' || c == '.') out.append(c);
             else if (c == '/' || c == '-' || c == '_' || c == ',') out.append(' ');
-            else if (c == '%') out.append(" PCT");
+            else if (c == ';') out.append('.');
+            else if (c == '%') out.append(" PERCENT");
         }
         return out.toString().replaceAll(" {3,}", "  ").strip();
     }

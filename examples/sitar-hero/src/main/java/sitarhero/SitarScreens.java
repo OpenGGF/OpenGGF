@@ -104,7 +104,7 @@ final class SitarScreens {
 
     private void drawTitle(SceneCanvas base, long now) {
         drawVenue(base, now);
-        s.title.drawCast(base, now, s.reducedFlashes());
+        s.title.drawCast(base, now, s.reducedFlashes(), m());
         List<String> items = s.titleItems();
         if (SitarUi.nativeType(base)) { drawNativeTitle(base, now, items); return; }
         int x = SitarScene.TITLE_X, top = SitarScene.TITLE_TOP, baseRow = SitarScene.TITLE_ROW, width = SitarScene.TITLE_WIDTH;
@@ -192,7 +192,7 @@ final class SitarScreens {
         SitarUi.highlight(c, 18, 60 + bar, width, rowHeight - 1);
         for (int row = 0; row < Math.min(fittedVisible, labels.size()); row++)
             SitarUi.choiceLabel(c, labels.get(first + row), 18, 60 + row * rowHeight, width, rowHeight - 1, s.selected == first + row);
-        if (labels.size() > fittedVisible) SitarUi.text(c, (s.selected + 1) + "/" + labels.size(), c.width() - 188, 181, DIM);
+        if (labels.size() > fittedVisible) position(c, labels.size());
     }
 
     private void drawChoices(SceneCanvas c, SceneCanvas base, long now) {
@@ -233,8 +233,7 @@ final class SitarScreens {
                 int detailY = nativeRow ? y + 17 : Math.min(y + 29 - Math.min(14, SitarUi.lineHeight(c, detail)), y + Math.max(15, titleH + 1));
                 SitarUi.text(c, SitarUi.fit(c, detail, paneWidth - 36), 39, detailY, DIM);
             }
-            if (choices.size() > 4)
-                SitarUi.text(c, m().text("choose.list_count", Map.of("current", s.selected + 1, "total", choices.size())), 18, 184, CYAN);
+            if (choices.size() > 4) position(c, choices.size());
         }
         Roster preview = screen == Screen.CHARACTERS ? s.roster.get(s.selected) : s.performer;
         Role previewRole = screen == Screen.ROLES ? Role.values()[s.selected] : s.role;
@@ -245,9 +244,7 @@ final class SitarScreens {
         int drop = screen == Screen.CHARACTERS || screen == Screen.ROLES
                 ? (int) Math.round(-6 * (1 - Motion.easeOut(s.cursor.settled(now, 8)))) : 0;
         standOnLine(c, s.actor(preview), previewX + 64, 142, now, previewRole, drop);
-        String controlsText = previewRole.drums() ? m().text("choose.pads_kick")
-                : m().text("choose.frets_strum", Map.of("lanes", s.difficulty.lanes()));
-        SitarUi.center(c, SitarUi.fit(c, controlsText, 118), previewX, 158, 128, GOLD);
+        SitarUi.center(c, SitarUi.fit(c, handling(previewRole), 118), previewX, 160, 128, GOLD);
         if (screen == Screen.SONGS && s.mode == Mode.CAREER) {
             SitarUi.frame(c, previewX + 8, 171, 112, 18, CYAN);
             String btn = SitarUi.fit(c, m().text("choose.part_and_level"), 106);
@@ -262,6 +259,22 @@ final class SitarScreens {
         footer(s, base, status, m().text(screen == Screen.SONGS && s.mode == Mode.CAREER ? "choose.keys_career" : "choose.keys_default"));
     }
 
+    /**
+     * List position for a list longer than its panel, on the heading's row and right-aligned to the
+     * list panel's edge, so it never sits on the panel's rim or under the last row.
+     */
+    private void position(SceneCanvas c, int count) {
+        String at = m().text("choose.list_count", Map.of("current", s.selected + 1, "total", count));
+        SitarUi.text(c, at, c.width() - 144 - SitarUi.width(c, at), 42, DIM);
+    }
+
+    /** What a part's player handles: lanes and strum, or pads and the kick. */
+    private String handling(Role role) {
+        return role.drums() ? m().text("choose.pads_kick")
+                : m().text("choose.frets_strum", Map.of("lanes", s.difficulty.lanes()));
+    }
+
+    /** A preview performer standing on a gold stage line at row {@code lineY}. */
     private void standOnLine(SceneCanvas c, PerformerArt art, int x, int lineY, long now, Role role) {
         standOnLine(c, art, x, lineY, now, role, 0);
     }
@@ -275,7 +288,7 @@ final class SitarScreens {
     private void drawCareerBoard(SceneCanvas c, SceneCanvas base, long now) {
         boolean tourMenu = s.screen == Screen.TOURS;
         SitarUi.text(c, tourMenu ? m().text("career.choose_journey")
-                : SitarUi.fit(c, SitarMessages.tourTitle(m(), s.careerTour), c.width() - 24), 12, 42, GOLD);
+                : SitarUi.fit(c, SitarMessages.tourTitle(m(), s.careerTour), c.width() - 230), 12, 42, GOLD);
         int pane = c.width() - 156, x = c.width() - 140;
         SitarUi.panel(c, 12, 55, pane, 136); SitarUi.panel(c, x, 55, 128, 136);
         if (tourMenu) {
@@ -311,7 +324,7 @@ final class SitarScreens {
                         "complete", s.career.complete(world) ? "yes" : "no"));
                 SitarUi.text(c, SitarUi.fit(c, detail, pane - 36), 39, y + 14, DIM);
             }
-            SitarUi.text(c, m().text("career.worlds_counter", Map.of("current", s.selected + 1, "total", worlds.size())), 18, 184, CYAN);
+            position(c, worlds.size());
             CareerWorld preview = worlds.get(s.selected);
             SitarUi.center(c, SitarUi.fit(c, m().text("career.tour_route"), 118), x, 63, 128, GOLD);
             SitarUi.center(c, SitarUi.fit(c, m().text("career.side_gigs", Map.of("count", preview.sideSongIds().size())), 118), x, 78, 128, DIM);
@@ -418,8 +431,8 @@ final class SitarScreens {
         if (!card && SitarUi.nativeType(base)) {
             nativeCard(base, now, false);
             int progress = s.loadingBar.at(now);
-            base.fill(16, 192, width - 128, 4, 0xFF000000);
-            base.fill(16, 192, (width - 128) * progress / 100, 3, SitarUi.CARD_YELLOW);
+            // The same flat, shadowed bar as the performance meters, in the card's yellow.
+            meter(base, 16, 190, width - 128, progress / 100.0, SitarUi.CARD_YELLOW);
             footer(s, base, loadStatus, m().text("loading.keys_native"));
             return;
         }
@@ -586,28 +599,33 @@ final class SitarScreens {
             SitarUi.digits(hud, seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60, 88, 24, 1, CREAM);
             int multiplier = session.multiplier();
             int multiplierColour = session.starActive() && !s.reducedFlashes() && now / 8 % 2 == 0 ? CREAM : GOLD;
+            // The digits follow the X at the HUD's own letter spacing.
+            String times = Integer.toString(multiplier);
+            int timesRight = 16 + SitarUi.headingWidth(hud, "X", 1) + 2 + SitarUi.digitsWidth(hud, times, 1);
             SitarUi.heading(hud, "X", 16, 42, 1, multiplierColour);
-            SitarUi.digits(hud, Integer.toString(multiplier), 48, 42, 1, multiplierColour);
+            SitarUi.digits(hud, times, timesRight, 42, 1, multiplierColour);
+            // These words sit straight on the venue (clouds, water, grass), so they carry a rim.
             String rockLabel = SitarUi.fit(hud, m().text("hud.rock"), 72);
-            SitarUi.text(hud, rockLabel, 16, 62, CREAM);
-            int rockBarY = 62 + Math.max(12, SitarUi.lineHeight(hud, rockLabel) + 2);
+            SitarUi.overlay(hud, rockLabel, 16, 66, CREAM);
+            int rockBarY = 66 + Math.max(10, SitarUi.lineHeight(hud, rockLabel) + 2);
             meter(hud, 16, rockBarY, 72, session.rock(), rockColor(session));
             String spLabel = SitarUi.fit(hud, m().text(session.starActive() ? "hud.star_power"
                     : session.starCharge() >= .5 ? "hud.star_ready" : "hud.star"), 74);
             int spY = rockBarY + 10;
-            SitarUi.text(hud, spLabel, 16, spY, session.starActive() || session.starCharge() >= .5 ? GOLD : CREAM);
+            SitarUi.overlay(hud, spLabel, 16, spY, session.starActive() || session.starCharge() >= .5 ? GOLD : CREAM);
             int spBarY = spY + Math.max(10, SitarUi.lineHeight(hud, spLabel) + 2);
             meter(hud, 16, spBarY, 72, session.starCharge(), CYAN);
             String streakText = SitarUi.fit(hud, m().text("hud.streak", Map.of("count", session.streak())), 76);
             int stY = spBarY + 10;
-            SitarUi.text(hud, streakText, 16, stY, session.streak() >= 50 ? GOLD : CREAM);
+            SitarUi.overlay(hud, streakText, 16, stY, session.streak() >= 50 ? GOLD : CREAM);
             int badgeY = stY + Math.max(14, SitarUi.lineHeight(hud, streakText) + 2);
-            if (s.mode == Mode.PRACTICE) SitarUi.text(hud, SitarUi.fit(hud, m().text("hud.no_fail"), 76), 16, badgeY, CYAN);
-            if (s.online != null) SitarUi.text(hud, SitarUi.fit(hud, m().text("hud.peer_score", Map.of("score", s.online.remoteScore())), 76), 16, badgeY, CYAN);
+            if (s.mode == Mode.PRACTICE) SitarUi.overlay(hud, SitarUi.fit(hud, m().text("hud.no_fail"), 76), 16, badgeY, CYAN);
+            if (s.online != null) SitarUi.overlay(hud, SitarUi.fit(hud, m().text("hud.peer_score", Map.of("score", s.online.remoteScore())), 76), 16, badgeY, CYAN);
         }
+        // The capture tools' scripted player is labelled on screen; it saves nothing.
         if (s.autoplay) {
             String auto = m().text("hud.autoplay");
-            SitarUi.text(c, auto, width - 12 - SitarUi.width(c, auto), 8, DIM);
+            SitarUi.overlay(c, auto, width - 12 - SitarUi.width(c, auto), 8, DIM);
         }
         countIn(c, position, rate);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
@@ -696,8 +714,10 @@ final class SitarScreens {
         boolean nativeType = SitarUi.nativeType(c);
         if (nativeType && heading.chars().noneMatch(Character::isDigit)) {
             double open = Math.min(1, (now - s.screenTick + 1) / 6.0);
-            SitarUi.callout(c, "", heading, 12 + width / 2, 31, open, failed);
-        } else SitarUi.text(c, SitarUi.fit(c, heading, width), 12, 40, GOLD);
+            // A long heading (PRACTICE COMPLETE) grows rightwards, keeping its left edge on the panel's.
+            int band = SitarUi.headingWidth(c, heading, 1) + 28;
+            SitarUi.callout(c, "", heading, Math.max(12 + width / 2, 12 + band / 2), 31, open, failed);
+        } else SitarUi.text(c, SitarUi.fit(c, heading, width), 12, 42, GOLD);
         SitarUi.panel(c, 12, 55, width, 136);
         SitarUi.text(c, SitarUi.fit(c, s.song.label() + " / " + s.shortRole(), width - 20), 22, 60, CREAM);
         long tallyStart = s.screenTick + SitarScene.TALLY_DELAY;
@@ -716,15 +736,28 @@ final class SitarScreens {
         long starsFrom = tallyStart + SitarScene.TALLY_TICKS;
         for (int i = 0; i < 5; i++) {
             boolean shown = !result.cleared() || now >= starsFrom + i * 6L;
-            SitarUi.star(c, width - 86 + i * 12, 80, shown && i < result.stars());
+            // Centred on the score row: the native counter digits are 16 pixels tall from row 74.
+            SitarUi.star(c, width - 92 + i * 12, nativeType ? 78 : 79, shown && i < result.stars());
         }
         if (counted >= 1) {
             int pct = (int) Math.round(result.accuracy() * 100);
             String accLine = result.fullCombo()
                     ? m().text("results.accuracy_fc", Map.of("percent", pct))
                     : m().text("results.accuracy_grade", Map.of("percent", pct, "grade", result.grade()));
-            SitarUi.text(c, SitarUi.fit(c, accLine, width - 24), 22, 95, CYAN);
-            String bestLine = m().text("results.best_streak", Map.of("best", s.best, "streak", session.bestStreak()));
+            String gradeSuffix = " " + result.grade();
+            if (nativeType && !result.fullCombo() && accLine.endsWith(gradeSuffix)
+                    && SitarUi.width(c, accLine) <= width - 36) {
+                // The menu font's S and 5 share a shape, so the grade gets the title-card letter.
+                String prefix = accLine.substring(0, accLine.length() - gradeSuffix.length());
+                SitarUi.text(c, prefix, 22, 96, CYAN);
+                SitarUi.gradeBadge(c, result.grade(), 22 + SitarUi.width(c, prefix) + 6, 91);
+            } else {
+                SitarUi.text(c, SitarUi.fit(c, accLine, width - 24), 22, 96, CYAN);
+            }
+            // With no earlier record there is no best to quote, rather than a bare "BEST 0".
+            String bestLine = s.best > 0
+                    ? m().text("results.best_streak", Map.of("best", s.best, "streak", session.bestStreak()))
+                    : m().text("hud.streak", Map.of("count", session.bestStreak()));
             SitarUi.text(c, SitarUi.fit(c, bestLine, width - 24), 22, 109, DIM);
         }
         List<String> items = List.of(

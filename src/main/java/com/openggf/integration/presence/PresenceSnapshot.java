@@ -35,6 +35,11 @@ public record PresenceSnapshot(
                 actNumber, teamName, displayTime, timerFrames);
     }
 
+    /** Stage names share the zone privacy setting. The level's act and clock do not apply. */
+    public static PresenceSnapshot stage(String gameName, String stageName, String teamName) {
+        return gameplay(gameName, stageName, null, teamName, null, 0);
+    }
+
     public boolean sameExceptTimer(PresenceSnapshot other) {
         if (other == null) {
             return false;

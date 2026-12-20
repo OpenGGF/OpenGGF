@@ -3608,5 +3608,15 @@
   "story.scene.s3k_outro.l.5": "Leave a space. You'll hear it from the forest.",
   "@story.scene.s3k_outro.l.5": {
     "description": "Authored say line 5 (KNUCKLES) in s3k-outro."
+  },
+  "title.live_at": "LIVE AT {venue}",
+  "@title.live_at": {
+    "description": "Venue caption in the lower right of the Sitar Hero title stage.",
+    "placeholders": {
+      "venue": {
+        "type": "String",
+        "example": "GREEN HILL"
+      }
+    }
   }
 }

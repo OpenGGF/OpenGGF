@@ -257,7 +257,7 @@ public final class UserRecordingMenu {
         if (optionCursor < 3) {
             hints.add(MenuChrome.leftRight(menuInput, UiMessages.text("launch.ui.change_caps"))); actions.add(FooterAction.CHANGE);
         }
-        hints.add(MenuChrome.hint(confirmHint(), optionCursor == 3 ? "PLAY" : optionCursor == 0 ? UiMessages.text("settings.screen.edit_caps") : UiMessages.text("hub.ui.select_caps")));
+        hints.add(MenuChrome.hint(confirmHint(), optionCursor == 3 ? UiMessages.text("menu.recording.play_caps") : optionCursor == 0 ? UiMessages.text("settings.screen.edit_caps") : UiMessages.text("hub.ui.select_caps")));
         actions.add(FooterAction.SELECT);
         hints.add(MenuChrome.hint(backHint(), UiMessages.text("language.picker.back"))); actions.add(FooterAction.BACK);
         hints.add(MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("menu.path.details_caps"))); actions.add(FooterAction.DETAILS);

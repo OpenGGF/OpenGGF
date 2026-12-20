@@ -24,17 +24,20 @@ public final class HowToScreen implements Screen {
         }
     }
 
+    /** The left and right margin of the page's text. */
+    private static final int MARGIN = 16;
+
     private int section(SceneCanvas c, ModMessages m, int y, int maxY, String headingKey, String... bodyKeys) {
-        int maxW = g.width() - 32;
+        int maxW = g.width() - 2 * MARGIN;
         if (y < maxY) {
             String head = BrosMessages.fitWidth(c, g.font, m.text(headingKey), maxW);
-            g.font.draw(c, head, 16, y, 0xFFFFE040);
+            g.font.draw(c, head, MARGIN, y, 0xFFFFE040);
             y += Math.max(12, g.font.lineHeight(c, head) + 1);
         }
         for (String key : bodyKeys) {
             for (String line : BrosMessages.wrapLines(c, g.font, m.text(key), maxW, m.languageTag())) {
                 if (y + 8 > maxY) return y;
-                g.font.draw(c, line, 16, y, 0xFFE8E8F0);
+                g.font.draw(c, line, MARGIN, y, 0xFFE8E8F0);
                 y += Math.max(11, g.font.lineHeight(c, line));
             }
         }
@@ -48,7 +51,7 @@ public final class HowToScreen implements Screen {
         g.bigCentered(c, m.text("howto.heading", Map.of("page", page + 1, "total", 3)), 2, w / 2, 8, 0xFFFFFFFF, 0xFF80B0FF);
         String foot = BrosMessages.fitWidth(c, g.font, m.text("howto.footer"), w - 12);
         int footY = g.height() - Math.max(12, g.font.lineHeight(c, foot) + 1);
-        int y = 36;
+        int y = 40;
         switch (page) {
             case 0 -> {
                 y = section(c, m, y, footY - 4, "howto.goal.heading", "howto.goal.body");

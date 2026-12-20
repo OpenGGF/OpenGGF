@@ -248,6 +248,30 @@ public final class Game {
         c.fill(x + w - 1, y, 1, h, border);
     }
 
+    /**
+     * Breaks {@code text} into lines no wider than {@code width} pixels in the small lettering,
+     * at spaces. The ROM's level-select letters are wider than the 5x7 fallback's, so a line
+     * counted in characters ran off the screen.
+     */
+    public java.util.List<String> wrap(String text, int width) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            String next = line.length() == 0 ? word : line + " " + word;
+            if (line.length() > 0 && font.width(next) > width) {
+                lines.add(line.toString());
+                line.setLength(0);
+                line.append(word);
+            } else {
+                line.setLength(0);
+                line.append(next);
+            }
+        }
+        if (line.length() > 0) lines.add(line.toString());
+        return lines;
+    }
+
     public void textCentered(SceneCanvas c, String t, int cx, int y, int color) {
         font.drawCentered(c, t, cx, y, color);
     }

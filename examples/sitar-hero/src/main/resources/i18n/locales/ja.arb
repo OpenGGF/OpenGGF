@@ -6540,5 +6540,13 @@
       "sourceHash": "f6bece6b9d5e3e658496655407a6f6df8e1ee49b636926427b45bb6132676924",
       "reviewed": false
     }
+  },
+  "title.live_at": "{venue} ライブ",
+  "@title.live_at": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2c2c89ae7586298d0182b079a2bfca397dececeebd79912177968fef54538613",
+      "reviewed": false
+    }
   }
 }

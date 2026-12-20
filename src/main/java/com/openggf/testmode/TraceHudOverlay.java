@@ -185,7 +185,8 @@ public final class TraceHudOverlay implements TraceSessionOverlay {
         String rewind = rewindStatusSupplier.get();
         boolean rewinding = rewind != null && rewind.startsWith("REWIND ");
         if (rewinding) { title = "REW"; value = "F:" + rewind.substring(7); }
-        String hint = playback == null ? "Tab: Details" : playback.rateLabel() + "  Tab: Details";
+        String details = com.openggf.game.recording.UserRecordingHud.detailsHint();
+        String hint = playback == null ? details : playback.rateLabel() + "  " + details;
         var status = problem ? com.openggf.game.presentation.TransportHud.Status.WARNING
                 : com.openggf.game.presentation.TransportHud.Status.PLAY;
         if (rewinding) status = com.openggf.game.presentation.TransportHud.Status.REWIND;

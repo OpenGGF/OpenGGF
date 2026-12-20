@@ -1,5 +1,6 @@
 package sitarhero.stage;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneArt;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneRomArt;
@@ -139,12 +140,21 @@ public final class TitleStage {
     }
 
     public void draw(SceneCanvas c, long ticks, boolean reducedFlashes) {
+        draw(c, ticks, reducedFlashes, sitarhero.ui.SitarMessages.fallback());
+    }
+
+    public void draw(SceneCanvas c, long ticks, boolean reducedFlashes, ModMessages messages) {
         stage.draw(c, ticks, sway(ticks));
-        drawCast(c, ticks, reducedFlashes);
+        drawCast(c, ticks, reducedFlashes, messages);
     }
 
     /** Everything in front of the venue: haze, lights, the band and the venue caption. */
     public void drawCast(SceneCanvas c, long ticks, boolean reducedFlashes) {
+        drawCast(c, ticks, reducedFlashes, sitarhero.ui.SitarMessages.fallback());
+    }
+
+    public void drawCast(SceneCanvas c, long ticks, boolean reducedFlashes, ModMessages messages) {
+        ModMessages msg = messages == null ? sitarhero.ui.SitarMessages.fallback() : messages;
         int sway = sway(ticks), shift = sway - stage.slack() / 2;
         // Haze at the top keeps the logo legible over bright skies.
         for (int y = 0; y < 48; y += 4) c.fill(0, y, c.width(), 4, (0x70 - y * 2) << 24 | 0x06102A);
@@ -165,8 +175,9 @@ public final class TitleStage {
             member.art().draw(c, x, y, ticks, member.role(), true);
         }
         if (venue != null) {
-            String caption = "LIVE AT " + venue.name().toUpperCase(java.util.Locale.ROOT);
-            SitarUi.text(c, caption, c.width() - 12 - SitarUi.width(c, caption), 188, SitarUi.GOLD);
+            String caption = msg.text("title.live_at", Map.of("venue", venue.name().toUpperCase(java.util.Locale.ROOT)));
+            int capY = Math.min(188, 198 - SitarUi.lineHeight(c, caption));
+            SitarUi.overlay(c, caption, Math.max(8, c.width() - 12 - SitarUi.width(c, caption)), capY, SitarUi.GOLD);
         }
     }
 

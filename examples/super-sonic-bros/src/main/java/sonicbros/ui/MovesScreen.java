@@ -55,6 +55,8 @@ public final class MovesScreen implements Screen {
         entries.add(new Entry(Slot.USPEC, "moves.input.uspec", prefixed(u | b, u | j, 60)));
         entries.add(new Entry(Slot.DSPEC, "moves.input.dspec", seq(d | b)));
         entries.add(new Entry(Slot.GRAB, "moves.input.grab", seq(s | a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, r)));
+        // A debug jump may name any row; it opens on the nearest one.
+        this.cursor = Math.max(0, Math.min(entries.size() - 1, cursor));
     }
 
     private static int[] seq(int... bits) { return bits; }
@@ -138,10 +140,11 @@ public final class MovesScreen implements Screen {
         FighterDef def = g.roster.get(fighter);
         int panelW = 154;
         c.fill(0, 0, panelW, h, 0xB0081028);
-        g.bigCentered(c, "< " + def.name + " >", 1, panelW / 2, 4, 0xFFFFFFFF, 0xFFFFC040);
+        // The name in the menu letters: the title card's face is 28 rows tall and ran under the list.
+        g.font.drawCentered(c, "< " + def.name.toUpperCase() + " >", panelW / 2, 5, 0xFFFFE040);
         String firstMoveName = BrosMessages.moveName(msg, def.move(entries.get(0).slot()).id, def.move(entries.get(0).slot()).name);
         int rowH = Math.max(11, Math.min(16, g.font.lineHeight(c, firstMoveName) + 1));
-        int listTop = 20;
+        int listTop = 18;
         int visible = Math.max(1, (h - listTop - 4) / rowH);
         if (cursor < scroll) scroll = cursor;
         if (cursor >= scroll + visible) scroll = cursor - visible + 1;
@@ -183,9 +186,9 @@ public final class MovesScreen implements Screen {
         c.fill(panelW, h - boxH, w - panelW, boxH, 0xB0081028);
         g.font.draw(c, info, panelW + 6, h - boxH + 3, 0xFFFFFFFF);
         g.font.draw(c, stats, panelW + 6, h - statsH - 2, 0xFFA0C0FF);
-        // The fighter's description, wrapped across the top using BreakIterator.
+        // The fighter's description, wrapped across the top inside the screen's edge using BreakIterator.
         String blurb = BrosMessages.fighterBlurb(msg, def.id);
-        int ty = 4;
+        int ty = 5;
         for (String line : BrosMessages.wrapLines(c, g.font, blurb, w - panelW - 12, msg.languageTag())) {
             g.font.draw(c, line, panelW + 6, ty, 0xFFFFFFFF);
             ty += Math.max(10, g.font.lineHeight(c, line));

@@ -242,7 +242,9 @@ final class Lettering {
         if (c == ' ') return 8;
         if (card.has(c)) return card.width(String.valueOf(c));
         if (c == '.' || c == ',') return 0;
-        return menu.has(c) || mark(c) != null ? 24 : 0;
+        // A sign from the level-select font or the marks fills one 8-pixel cell, like a HUD digit:
+        // a wider advance left a gap after it ("1/ 3") and pushed a lone "?" off its centre.
+        return menu.has(c) || mark(c) != null ? 8 : 0;
     }
 
     private static boolean isDigit(char c) { return c >= '0' && c <= '9' || c == ':' || c == '%'; }

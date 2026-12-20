@@ -166,6 +166,9 @@ public final class ExampleModCapture {
     }
 
     /** What to keep and what to drive: see {@code --keep-from}, {@code --frames}, {@code --input-csv}. */
+    /** Discarded audio frames presented before the first tick when recording sound. */
+    static final int BOOT_AUDIO_PREROLL_FRAMES = 30;
+
     private record Keep(int from, Path framesDir, PadInput pad, Path inputOut) {
     }
 
@@ -260,6 +263,15 @@ public final class ExampleModCapture {
             wav = new WavWriter(audioOut, rate);
             // Generous: one presented packet is rate / fps stereo frames.
             pcm = new short[(rate / fps + 64) * 2];
+            // HeadlessGameBoot loads a level before the scene opens, which a real launch does
+            // not. Present and discard half a second of audio first so the driver services that
+            // level's leftover work: without it, a Sonic 2 song requested in the scene's first
+            // ticks (Sitar Hero's Options menu theme) decayed to silence within 2.5 seconds,
+            // while the same request made 20 or more presented frames later played on.
+            for (int i = 0; i < BOOT_AUDIO_PREROLL_FRAMES; i++) {
+                HeadlessGameBoot.presentHeadlessOuterAudioFrame();
+                audio.drainCaptureFrame(pcm);
+            }
         }
         Path silentVideo = videoOut == null ? null
                 : (audioOut == null ? videoOut : out.resolve("video-only.mp4"));

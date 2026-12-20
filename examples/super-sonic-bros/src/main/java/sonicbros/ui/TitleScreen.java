@@ -62,17 +62,29 @@ public final class TitleScreen implements Screen {
         SceneImage bros = g.font.text("BROS", 1, 0xFFFFE040, 0xFFF08010);
         int gap = 10;
         int lx = (w - top.width() - gap - bros.width()) / 2;
-        c.draw(top, Math.max(lx, w + 40 - t * 16), 40);
-        c.draw(bros, Math.max(lx + top.width() + gap, w + 120 - t * 16), 40);
-        String tagline = BrosMessages.fitWidth(c, g.font, g.messages().text("title.tagline"), w - 12);
-        int tagH = g.font.lineHeight(c, tagline);
-        int tagY = h - Math.max(11, tagH + 1);
+        // A dark drop shadow keeps the white letters readable as the clouds drift behind them.
+        float topX = Math.max(lx, w + 40 - t * 16);
+        float brosX = Math.max(lx + top.width() + gap, w + 120 - t * 16);
+        SceneDraw shadow = SceneDraw.plain().withTint(0xC0101040);
+        c.draw(top, topX + 2, 42, shadow);
+        c.draw(bros, brosX + 2, 42, shadow);
+        c.draw(top, topX, 40);
+        c.draw(bros, brosX, 40);
+        var m = g.messages();
+        var tagLines = BrosMessages.wrapLines(c, g.font, m.text("title.tagline"), w - 24, m.languageTag());
+        int tagTotalH = 0;
+        for (String line : tagLines) tagTotalH += Math.max(10, g.font.lineHeight(c, line));
+        int tagY = h - tagTotalH - 2;
         if (t > 40 && (t / 30) % 2 == 0) {
-            String press = g.messages().text("title.press_start");
+            String press = m.text("title.press_start");
             int pressH = g.font.lineHeight(c, press);
-            g.textCentered(c, press, w / 2, Math.min(h - 24, tagY - pressH - 3), 0xFFFFFFFF);
+            g.textCentered(c, press, w / 2, Math.min(h - 36, tagY - pressH - 4), 0xFFFFFFFF);
         }
-        g.textCentered(c, tagline, w / 2, tagY, 0x80FFFFFF);
+        int curY = tagY;
+        for (String line : tagLines) {
+            g.textCentered(c, line, w / 2, curY, 0x80FFFFFF);
+            curY += Math.max(10, g.font.lineHeight(c, line));
+        }
     }
 
     @Override public String name() { return "title"; }

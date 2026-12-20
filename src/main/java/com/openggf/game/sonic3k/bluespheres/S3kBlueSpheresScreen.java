@@ -6,6 +6,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.PlayerInputState;
 import com.openggf.data.Rom;
 import com.openggf.game.GameMode;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.competition.NativeMenuRasterRenderer;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -16,6 +17,7 @@ import com.openggf.level.Pattern;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Locale;
 import java.util.Objects;
 
 import static org.lwjgl.opengl.GL11.glClearColor;
@@ -85,6 +87,23 @@ public final class S3kBlueSpheresScreen implements NativeMenuScreen {
     @Override
     public GameMode mode() {
         return GameMode.BLUE_SPHERES;
+    }
+
+    @Override
+    public StageDisplay stageDisplay() {
+        // Generated stages share the provider's layout index 0. The screen owns
+        // the displayed level and the player's independent character selection.
+        return switch (phase) {
+            case STAGE, RESULTS_FADE_IN, RESULTS, PERFECT -> {
+                String name = session.progressDisabled()
+                        ? String.format(Locale.ROOT, "Blue Spheres Stage %09d",
+                                S3kBlueSpheresLevels.packedStageNumber(session.seed))
+                        : "Blue Spheres Level " + (session.level + 1);
+                yield new StageDisplay(phase == Phase.STAGE ? name : name + " Results",
+                        session.character() == PlayerCharacter.KNUCKLES ? "Knuckles" : "Sonic");
+            }
+            default -> null;
+        };
     }
 
     @Override

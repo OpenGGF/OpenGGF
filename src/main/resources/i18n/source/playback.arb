@@ -287,5 +287,135 @@
         "type": "String"
       }
     }
+  },
+  "menu.playback.trace_failure.not_started": "The trace could not be started",
+  "@menu.playback.trace_failure.not_started": {
+    "description": "Plain-language headline above a held trace launch error. A trace is a ROM comparison replay chosen in Playback; the exact diagnostic follows in its own field."
+  },
+  "menu.playback.trace_failure.ended_before_start": "The trace session ended before it started",
+  "@menu.playback.trace_failure.ended_before_start": {
+    "description": "Plain-language headline when a trace replay session closed before its first frame. A trace is a ROM comparison replay."
+  },
+  "menu.playback.trace_failure.file_unreadable": "A trace file could not be read",
+  "@menu.playback.trace_failure.file_unreadable": {
+    "description": "Plain-language headline when one of a trace's files could not be read from disk."
+  },
+  "menu.playback.trace_failure.out_of_memory": "There was not enough memory to load the trace",
+  "@menu.playback.trace_failure.out_of_memory": {
+    "description": "Plain-language headline when loading a trace replay ran out of memory."
+  },
+  "menu.trace_feedback.title_caps": "TRACE REPLAY",
+  "@menu.trace_feedback.title_caps": {
+    "description": "Page title while a ROM comparison trace from Playback loads or after it fails. Capitals for a page title."
+  },
+  "menu.trace_feedback.subtitle_caps": "ROM PARITY",
+  "@menu.trace_feedback.subtitle_caps": {
+    "description": "Page subtitle beside TRACE REPLAY: the replay checks that OpenGGF matches the original game ROM frame by frame."
+  },
+  "menu.trace_feedback.summary": "Replays the recording and compares it with the ROM",
+  "@menu.trace_feedback.summary": {
+    "description": "One-line description under the trace replay page title."
+  },
+  "menu.trace_feedback.loading_caps": "LOADING TRACE",
+  "@menu.trace_feedback.loading_caps": {
+    "description": "Card heading while a selected ROM comparison trace is being prepared."
+  },
+  "menu.trace_feedback.trace_tag": "TRACE",
+  "@menu.trace_feedback.trace_tag": {
+    "description": "Short capital tag naming the entry kind (a ROM comparison trace), as in the Playback list."
+  },
+  "menu.trace_feedback.step_selected": "Trace selected",
+  "@menu.trace_feedback.step_selected": {
+    "description": "Completed first step in the trace loading checklist."
+  },
+  "menu.trace_feedback.step_preparing": "Preparing the recorded game and team",
+  "@menu.trace_feedback.step_preparing": {
+    "description": "Current step in the trace loading checklist: loading the game and playable characters the trace was recorded with."
+  },
+  "menu.trace_feedback.step_autostart": "Replay starts by itself",
+  "@menu.trace_feedback.step_autostart": {
+    "description": "Last step in the trace loading checklist: no input is needed to begin."
+  },
+  "menu.trace_feedback.details_tip": "During the replay, Tab opens its details.",
+  "@menu.trace_feedback.details_tip": {
+    "description": "Tip under the trace loading checklist. Tab is the keyboard key; keep its name."
+  },
+  "menu.trace_feedback.cancel_caps": "CANCEL",
+  "@menu.trace_feedback.cancel_caps": {
+    "description": "Footer action beside a key cap: stop loading the trace and return to Playback."
+  },
+  "menu.trace_feedback.failed_caps": "TRACE FAILED",
+  "@menu.trace_feedback.failed_caps": {
+    "description": "Heading when a running trace replay stopped because it diverged or errored."
+  },
+  "menu.trace_feedback.launch_failed_caps": "TRACE LAUNCH FAILED",
+  "@menu.trace_feedback.launch_failed_caps": {
+    "description": "Heading when a trace replay could not be launched."
+  },
+  "menu.trace_feedback.page": "Page {page} of {pages}",
+  "@menu.trace_feedback.page": {
+    "description": "Page counter of a long trace failure report.",
+    "placeholders": {
+      "page": {
+        "type": "int",
+        "example": "2"
+      },
+      "pages": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "menu.trace_feedback.page_caps": "PAGE",
+  "@menu.trace_feedback.page_caps": {
+    "description": "Footer action beside the left/right key cap: turn pages of the failure report."
+  },
+  "menu.trace_feedback.back_to_list_caps": "BACK TO LIST",
+  "@menu.trace_feedback.back_to_list_caps": {
+    "description": "Footer action: dismiss the failure and return to the Playback list."
+  },
+  "menu.trace_feedback.field.segment": "Segment",
+  "@menu.trace_feedback.field.segment": {
+    "description": "Field label in a trace failure report: index of the trace segment that failed. Values stay exact."
+  },
+  "menu.trace_feedback.field.expected": "Expected",
+  "@menu.trace_feedback.field.expected": {
+    "description": "Field label in a trace failure report: the state the ROM recording expected."
+  },
+  "menu.trace_feedback.field.actual": "Actual",
+  "@menu.trace_feedback.field.actual": {
+    "description": "Field label in a trace failure report: the state OpenGGF reached instead."
+  },
+  "menu.trace_feedback.field.error": "Error",
+  "@menu.trace_feedback.field.error": {
+    "description": "Field label in a trace failure report: the exact diagnostic text, which stays untranslated."
+  },
+  "menu.trace_feedback.field.cursor": "Cursor",
+  "@menu.trace_feedback.field.cursor": {
+    "description": "Field label in a trace failure report: the replay's row position when it stopped."
+  },
+  "menu.trace_feedback.field.steps": "Steps",
+  "@menu.trace_feedback.field.steps": {
+    "description": "Field label in a trace failure report: the number of executed replay steps."
+  },
+  "menu.trace_feedback.field.trace": "Trace",
+  "@menu.trace_feedback.field.trace": {
+    "description": "Field label in a trace failure report: the catalogue identity of the trace (game/folder)."
+  },
+  "menu.trace_feedback.stopped_matching": "The replay stopped matching the recording",
+  "@menu.trace_feedback.stopped_matching": {
+    "description": "Plain-language headline when a trace replay diverged from the ROM recording."
+  },
+  "menu.trace_feedback.stopped_early": "The replay stopped before the end",
+  "@menu.trace_feedback.stopped_early": {
+    "description": "Plain-language headline when a trace replay ended with an error before its last frame."
+  },
+  "menu.transport.tab_details": "Tab: Details",
+  "@menu.transport.tab_details": {
+    "description": "Hint on the small gameplay status plate during a recording or trace replay: pressing the Tab key opens the replay details. Keep the key name Tab and keep it very short; it shares one row with the frame counter."
+  },
+  "menu.recording.play_caps": "PLAY",
+  "@menu.recording.play_caps": {
+    "description": "Footer action beside the confirm key cap in the engine recording menu: start replaying the selected recording."
   }
 }
